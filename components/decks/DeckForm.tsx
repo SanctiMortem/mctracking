@@ -10,12 +10,12 @@
  *
  * DATA-007 (EPIC-01)
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
+  Keyboard,
   Linking,
   Modal,
   Platform,
@@ -25,6 +25,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
@@ -270,11 +271,40 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
-  // KeyboardAvoidingView (behavior="padding") overwrites the sheet's own
-  // paddingBottom with the keyboard height — 0 when the keyboard is closed —
-  // which left the buttons flush against the bottom edge. Space them here.
   const insets = useSafeAreaInsets();
-  const actionsBottomGap = Math.max(insets.bottom, spacing[4]) + spacing[2];
+  const { height: windowHeight } = useWindowDimensions();
+
+  // Keyboard handling is done by hand rather than with KeyboardAvoidingView:
+  // inside this bottom sheet KAV left the lower fields (the decklist box)
+  // hidden under the keyboard. Instead the whole sheet is lifted by the
+  // keyboard's height and capped to the space above it, so everything in
+  // the form can be scrolled into view while typing.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  const keyboardOpen = keyboardHeight > 0;
+
+  // Buttons clear the home indicator when the keyboard is closed (the sheet
+  // already has spacing[8] of bottom padding, so only top that up); with the
+  // keyboard open they sit just above it.
+  const actionsBottomGap = keyboardOpen
+    ? spacing[2]
+    : Math.max(spacing[1], insets.bottom + spacing[2] - spacing[8]);
+
+  // The lower fields are below the fold once the keyboard is up — bring the
+  // focused one into view.
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollToEndSoon = useCallback(() => {
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 280);
+  }, []);
 
   // Deck fields
   const [deckName, setDeckName] = useState('');
@@ -384,14 +414,25 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior="padding"
-        style={styles.sheet}
+      <View
+        style={[
+          styles.sheet,
+          keyboardOpen && {
+            marginBottom: keyboardHeight,
+            maxHeight: Math.max(240, windowHeight - keyboardHeight - insets.top - spacing[4]),
+            paddingBottom: spacing[3],
+          },
+        ]}
       >
         <View style={styles.handle} />
         <Text style={styles.title}>{deck ? t('deck.editDeck') : t('deck.newDeck')}</Text>
 
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
           {/* Deck Name */}
           <Text style={styles.label}>{t('deck.deckName', { defaultValue: 'Deck Name' })}</Text>
           <TextInput
@@ -462,6 +503,7 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
             style={styles.input}
             value={moxfieldUrl}
             onChangeText={setMoxfieldUrl}
+            onFocus={scrollToEndSoon}
             placeholder="https://moxfield.com/decks/…"
             placeholderTextColor={theme.colors.text.muted}
             autoCapitalize="none"
@@ -486,6 +528,7 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
             style={[styles.input, styles.inputDecklist]}
             value={decklistText}
             onChangeText={setDecklistText}
+            onFocus={scrollToEndSoon}
             placeholder={'1 Sol Ring\n1 Arcane Signet\n1 Command Tower'}
             placeholderTextColor={theme.colors.text.muted}
             multiline
@@ -517,7 +560,7 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
             )}
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
