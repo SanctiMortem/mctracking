@@ -1074,6 +1074,324 @@
    "name": "Moraug, Fury of Akoum",
    "batch": "top-008",
    "missing": "condition: it's your main phase"
+  },
+  {
+   "oracleId": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+   "name": "Devoted Druid",
+   "batch": "top-009",
+   "missing": "put counters on itself as a cost"
+  },
+  {
+   "oracleId": "562d71b9-1646-474e-9293-55da6947a758",
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "batch": "top-009",
+   "missing": "targets with different mana values"
+  },
+  {
+   "oracleId": "39d8406a-90c3-460c-b4e8-0f590573db51",
+   "name": "Mechanized Production",
+   "batch": "top-009",
+   "missing": "controls N permanents sharing a name"
+  },
+  {
+   "oracleId": "09b895ff-e729-48d1-bfc1-ea5fd7adda6a",
+   "name": "Caged Sun",
+   "batch": "top-009",
+   "missing": "trigger: a land's ability adds mana"
+  },
+  {
+   "oracleId": "e97f9c2b-b41e-4f36-9245-77c0ac125647",
+   "name": "Bloodghast",
+   "batch": "top-009",
+   "missing": "any one opponent's life total condition"
+  },
+  {
+   "oracleId": "b17ea905-0696-4e58-b564-557e87236e27",
+   "name": "Fumigate",
+   "batch": "top-009",
+   "missing": "count of objects destroyed this way"
+  },
+  {
+   "oracleId": "bc14356c-3a1a-47af-9a6e-2b449de0331f",
+   "name": "Kardur, Doomscourge",
+   "batch": "top-010",
+   "missing": "must attack a player other than you"
+  },
+  {
+   "oracleId": "69fc70b8-b143-4662-ac95-e2743037239d",
+   "name": "Thriving Isle",
+   "batch": "top-010",
+   "missing": "colour choice excluding a colour"
+  },
+  {
+   "oracleId": "cb1afab6-b9c8-4b9c-840b-24106523a783",
+   "name": "Kodama of the East Tree",
+   "batch": "top-010",
+   "missing": "not put onto battlefield by this ability"
+  },
+  {
+   "oracleId": "30ac68e6-160a-41f9-9f0f-0e0eef383150",
+   "name": "Arcane Lighthouse",
+   "batch": "top-010",
+   "missing": "can't have a keyword"
+  },
+  {
+   "oracleId": "8de3eabe-9a8f-4865-beef-a4888c081d39",
+   "name": "Training Grounds",
+   "batch": "top-010",
+   "missing": "cost reduction floor"
+  },
+  {
+   "oracleId": "699b192c-f3f2-4ac5-9ca9-e35bcf08ad8a",
+   "name": "Necromancy",
+   "batch": "top-010",
+   "missing": "sacrifice if cast outside sorcery timing; becomes an Aura with restricted enchant"
+  },
+  {
+   "oracleId": "5ade11c0-41dd-4b6a-9f5b-c5903a3a0d7f",
+   "name": "Elesh Norn, Mother of Machines",
+   "batch": "top-011",
+   "missing": "suppressing triggers caused by permanents entering"
+  },
+  {
+   "oracleId": "8ecdaf4b-4442-42da-9714-4257a83faf50",
+   "name": "Sakashima of a Thousand Faces",
+   "batch": "top-011",
+   "missing": "legend rule doesn't apply"
+  },
+  {
+   "oracleId": "cbe3a4e7-5dbe-4f58-8ee6-a1762b65acfd",
+   "name": "K'rrik, Son of Yawgmoth",
+   "batch": "top-011",
+   "missing": "paying life in place of coloured mana in costs"
+  },
+  {
+   "oracleId": "f15b3b76-d38a-48db-bb44-3296183c8641",
+   "name": "Chatterfang, Squirrel General",
+   "batch": "top-011",
+   "missing": "token creation adds extra tokens of another kind"
+  },
+  {
+   "oracleId": "cf8a0782-f545-445e-abac-d9063dad696b",
+   "name": "Hunter's Insight",
+   "batch": "top-011",
+   "missing": "trigger on combat damage to a planeswalker"
+  },
+  {
+   "oracleId": "5277a68e-1ceb-4b40-8e10-3d0564f5d7be",
+   "name": "Jace, Wielder of Mysteries",
+   "batch": "top-011",
+   "missing": "replacement that applies only under a condition (empty library)"
+  },
+  {
+   "oracleId": "3875aef0-3102-4fbf-be90-e4139f7a2348",
+   "name": "Wayward Swordtooth",
+   "batch": "top-011",
+   "missing": "city's blessing condition"
+  },
+  {
+   "oracleId": "b8f16311-be5a-4648-b024-849a61dff0bc",
+   "name": "Ghalta, Stampede Tyrant",
+   "batch": "top-011",
+   "missing": "untargeted any number of cards"
+  },
+  {
+   "oracleId": "4b1befff-48fa-47a3-832e-bdaf43495c02",
+   "name": "Ram Through",
+   "batch": "top-011",
+   "missing": "excess damage redirected to controller"
+  },
+  {
+   "oracleId": "22f0dbbb-9d8d-42bc-8903-fc0b65e00952",
+   "name": "Marvin, Murderous Mimic",
+   "batch": "top-012",
+   "missing": "has activated abilities of other objects"
+  },
+  {
+   "oracleId": "751f22bc-bcea-4213-a37b-b5f72448a4c4",
+   "name": "The Reality Chip",
+   "batch": "top-012",
+   "missing": "condition: this is attached to a creature"
+  },
+  {
+   "oracleId": "355ed7ef-bfa6-4538-99fb-a2d203eb7005",
+   "name": "Damning Verdict",
+   "batch": "top-012",
+   "missing": "filter: has no counters"
+  },
+  {
+   "oracleId": "d1946630-e224-40db-8f0d-388b09622288",
+   "name": "Thriving Heath",
+   "batch": "top-012",
+   "missing": "as enters choose a color, one color excluded"
+  },
+  {
+   "oracleId": "380c367f-73ea-485f-a37b-5af0ba160893",
+   "name": "Not Dead After All",
+   "batch": "top-012",
+   "missing": "token created attached to an object"
+  },
+  {
+   "oracleId": "b0394cf2-12a0-4d4f-87e0-fe8937e6faff",
+   "name": "Well of Lost Dreams",
+   "batch": "top-012",
+   "missing": "X chosen up to an amount"
+  },
+  {
+   "oracleId": "ae7604bb-4818-45a3-960c-cf3d83f15964",
+   "name": "Teferi, Time Raveler",
+   "batch": "top-012",
+   "missing": "players cast spells only at sorcery timing"
+  },
+  {
+   "oracleId": "dc5dffc8-fac5-4956-bac4-1ad2cc16f6be",
+   "name": "Deflecting Palm",
+   "batch": "top-012",
+   "missing": "prevent only the next damage event from a chosen source"
+  },
+  {
+   "oracleId": "b099fc54-cdbc-46cb-b4e4-7c2ca77b115b",
+   "name": "Plumb the Forbidden",
+   "batch": "top-013",
+   "missing": "optional additional sacrifice cost that copies the spell per creature sacrificed"
+  },
+  {
+   "oracleId": "a3afd8b9-d499-40f7-be41-f8fee6636a1d",
+   "name": "Twilight Prophet",
+   "batch": "top-013",
+   "missing": "city's blessing condition"
+  },
+  {
+   "oracleId": "a8052556-8962-4130-86a8-6fb7b6a324f7",
+   "name": "Thriving Grove",
+   "batch": "top-013",
+   "missing": "choose a color with one excluded"
+  },
+  {
+   "oracleId": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
+   "name": "Silent Arbiter",
+   "batch": "top-013",
+   "missing": "limit on number of attackers/blockers per combat"
+  },
+  {
+   "oracleId": "40eb9904-dea3-47cf-963a-04821f98ba64",
+   "name": "The Black Gate",
+   "batch": "top-014",
+   "missing": "choose a player with the most life"
+  },
+  {
+   "oracleId": "3db16fb8-5650-4568-b975-42ad3d44ebcd",
+   "name": "Electro, Assaulting Battery",
+   "batch": "top-014",
+   "missing": "unspent mana kept between steps (static)"
+  },
+  {
+   "oracleId": "91fceb34-0f2d-4392-be27-00dcd765637f",
+   "name": "Thriving Bluff",
+   "batch": "top-014",
+   "missing": "as-enters colour choice excluding a colour"
+  },
+  {
+   "oracleId": "d0dd425b-fdba-41b4-b9e6-f5161610bd7e",
+   "name": "Ezuri's Predation",
+   "batch": "top-014",
+   "missing": "each token fights a different creature"
+  },
+  {
+   "oracleId": "6e64f1e0-ddd6-4ee7-8797-086e234b02e8",
+   "name": "Steel Hellkite",
+   "batch": "top-014",
+   "missing": "permanents of players dealt combat damage by this"
+  },
+  {
+   "oracleId": "4df579df-fdbb-418a-af2d-709e140ee569",
+   "name": "Forge Anew",
+   "batch": "top-014",
+   "missing": "equip timing and cost permissions"
+  },
+  {
+   "oracleId": "8c0520fa-276b-4d21-b4a9-dce1fce59f6b",
+   "name": "Shark Typhoon",
+   "batch": "top-014",
+   "missing": "token power/toughness from an amount"
+  },
+  {
+   "oracleId": "bff416bb-d193-4c45-b2c1-7c297dbfad08",
+   "name": "Thriving Moor",
+   "batch": "top-015",
+   "missing": "colour choice excluding a colour"
+  },
+  {
+   "oracleId": "c4660b3c-a234-4a3e-83e7-e2fa9d556685",
+   "name": "Lethal Scheme",
+   "batch": "top-015",
+   "missing": "creatures that convoked this spell"
+  },
+  {
+   "oracleId": "05d09c55-f551-4cb4-a8d2-4811dccc848d",
+   "name": "Vraska, Betrayal's Sting",
+   "batch": "top-015",
+   "missing": "counters on a player as an amount"
+  },
+  {
+   "oracleId": "a4280cea-386b-450d-a7e9-29c7aa58ce5a",
+   "name": "Amphibian Downpour",
+   "batch": "top-015",
+   "missing": "static that sets types (only a Frog creature)"
+  },
+  {
+   "oracleId": "10aff3f6-8347-4e1b-b8e7-c204c9e46657",
+   "name": "Wheel of Misfortune",
+   "batch": "top-015",
+   "missing": "secret number choice by each player"
+  },
+  {
+   "oracleId": "51f9a6cc-8eb2-44ed-a2d9-913ac514ad67",
+   "name": "Bane of Progress",
+   "batch": "top-015",
+   "missing": "number of permanents destroyed this way"
+  },
+  {
+   "oracleId": "d90af00a-d322-4265-9954-7b1e80702e18",
+   "name": "Skyclave Apparition",
+   "batch": "top-015",
+   "missing": "token size from an amount"
+  },
+  {
+   "oracleId": "83cf1169-5853-4332-b897-7b17d72d76ab",
+   "name": "Twinflame",
+   "batch": "top-015",
+   "missing": "cost increase per target beyond the first"
+  },
+  {
+   "oracleId": "98492d7d-3b9e-4ae1-ac45-1b508d6d2670",
+   "name": "Coveted Jewel",
+   "batch": "top-015",
+   "missing": "attacks and isn't blocked trigger"
+  },
+  {
+   "oracleId": "95c3976c-33f3-490b-bfd3-7f1af2fe0416",
+   "name": "Chromatic Orrery",
+   "batch": "top-015",
+   "missing": "spend mana as though any colour"
+  },
+  {
+   "oracleId": "c235015e-a7a9-4f8d-bf4a-cf68b3847f83",
+   "name": "Scapeshift",
+   "batch": "top-016",
+   "missing": "untargeted any number of"
+  },
+  {
+   "oracleId": "e7e1b166-9267-426d-897d-24903327b48d",
+   "name": "Defense of the Heart",
+   "batch": "top-016",
+   "missing": "any one opponent controls N or more"
+  },
+  {
+   "oracleId": "81c6c4f0-81ad-463c-a42b-60a73e6d70f3",
+   "name": "Alexios, Deimos of Kosmos",
+   "batch": "top-016",
+   "missing": "can't attack its owner"
   }
  ]
 }
