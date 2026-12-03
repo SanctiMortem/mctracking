@@ -145,6 +145,7 @@ export async function createMatch(
   groupId?: string | null,
   startingLifeTotal: number = 40,
   layout?: MatchLayout | null,
+  tracksTurns: boolean = true,
 ): Promise<CreateMatchResult> {
   // 1. Count
   if (participants.length < 2 || participants.length > 4) {
@@ -210,7 +211,7 @@ export async function createMatch(
   // 5. Insert match then participations (neon-http does not support transactions)
   const [match] = await db
     .insert(matches)
-    .values({ createdBy: userId, groupId: groupId ?? null, layout: layout ?? null })
+    .values({ createdBy: userId, groupId: groupId ?? null, layout: layout ?? null, tracksTurns })
     .returning();
 
   const inserted = await db

@@ -20,3 +20,20 @@ Adds three nullable columns to `match_events` for the "Killed by" panel (`docs/S
 - *App update before the server:* nothing breaks. The panel stays hidden, because the old server never says it can store a killer.
 
 **When copying it to `drizzle/`** name it `0016_killed_by.sql`. It only needs an entry in `drizzle/meta/_journal.json` if `pnpm db:migrate` is ever used against a database; applying by hand does not need one.
+
+## 0019_matches_tracks_turns.sql
+
+Adds `matches.tracks_turns boolean NOT NULL DEFAULT true` for the per-match "Turn timers" On/Off option. Every existing match gets `true`, so nothing is backfilled, dropped or rewritten, and the file is safe to run twice. Numbered 0019 because 0017 (virtual table) and 0018 (undo fix) are claimed by other branches.
+
+**Order to release in**
+
+1. Apply this SQL to the production database. The code that is live today does not know the column; the default fills it on every insert.
+2. Deploy the server (merge to `develop`).
+3. Publish the app update (OTA).
+
+**If the order is wrong**
+
+- *Server deployed before the SQL:* **breaks.** Unlike 0016, the column is in the Drizzle `matches` table, so every `select()` / `returning()` on `matches` names it: creating, opening, listing and closing matches all answer 500 until the SQL is applied. Apply the SQL first.
+- *App update before the server:* nothing breaks. The old server ignores `tracks_turns`, the match is created with turn timers on, and the app treats a match without the field as on.
+
+**When copying it to `drizzle/`** name it `0019_matches_tracks_turns.sql`. It only needs an entry in `drizzle/meta/_journal.json` if `pnpm db:migrate` is ever used against a database; applying by hand does not need one.
