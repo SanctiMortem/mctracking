@@ -39,7 +39,12 @@ Card text and rulings are Wizards'. They must not be copied into `a.json`, `b.js
 12. Static abilities carry their rule 613 layer where the schema has a `layer` field.
 13. Spells (instants and sorceries): one `spell` ability holding the effects in order; a modal spell is one `choose_modes` effect.
 14. **Do not bend the schema.** If a part of the card can't be said with the vocabulary, write `{ "kind": "unparsed", "text": "<what is missing, in a few words>" }` in that place. The card is then listed as blocked on vocabulary, which is useful; a record that looks complete but is wrong is harmful.
-15. Start from `readerDraft`: the parts that aren't `unparsed` are usually right, but verify each against the text.
+15. "Your hand / graveyard / library" is `zone` plus `controller: "you"` (as the reader writes it). Use `owner` only when the text says "you own".
+16. A library search that ends in a shuffle is one `search_library` with `shuffle: true`, not a separate `shuffle` effect.
+17. "Costs {X} less, where X is the number of …" is `delta: "-{1}"` with `per`. Use `"-{X}"` only when X is not a count the schema can express as an Amount.
+18. Words are a last resort. A record with any free-text field still asks the table to confirm that part, so use `enteredThisTurn`, `targets`, `stat`, `is`, structured conditions and amounts first.
+19. When one part of an ability can't be expressed, keep the parts that can and put a single `unparsed` piece exactly where the missing part belongs.
+20. Start from `readerDraft`: the parts that aren't `unparsed` are usually right, but verify each against the text.
 
 ## Writer
 

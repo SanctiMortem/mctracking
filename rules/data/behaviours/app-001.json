@@ -1,0 +1,1261 @@
+{
+ "batch": "app-001",
+ "createdAt": "2026-12-03T03:46:26.938Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "8c52bd39-0586-48ca-b263-17210cf9feb6": {
+   "name": "Craterhoof Behemoth",
+   "typeLine": "Creature — Beast",
+   "faces": [
+    {
+     "name": "Craterhoof Behemoth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-04-04",
+     "says": "Only creatures you control when it resolves get the bonus.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].what.controller",
+     "equals": "you"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "0c85b8f7-0bd0-4680-9ec5-d4b110460a54": {
+   "name": "Fabled Passage",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Fabled Passage",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "types": [
+           "land"
+          ],
+          "supertypes": [
+           "basic"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true
+        },
+        {
+         "kind": "shuffle",
+         "who": "you"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ]
+          },
+          "atLeast": 4
+         },
+         "then": [
+          {
+           "kind": "untap",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-06-23",
+     "says": "The fetched land enters tapped and is untapped afterwards, not entered untapped.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].tapped",
+     "equals": true
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "With four or more lands the fetched land is untapped as a later step.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[2].then[0].kind",
+     "equals": "untap"
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "A land is put onto the battlefield and counts toward the land check.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "landfall",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "e88027a6-24cc-4a8b-86db-734f26149ea8": {
+   "name": "Oran-Rief, the Vastwood",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Oran-Rief, the Vastwood",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "colors": [
+           "green"
+          ],
+          "controller": "any",
+          "other": "entered this turn"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "Counters go on every qualifying green creature, not only yours.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what.controller",
+     "equals": "any"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. 'Entered this turn' has no structured field, kept as a short `other`; colour is checked on resolution, as the ruling says."
+  },
+  "aa854d50-444c-49d9-bfb1-5476b33c1c0b": {
+   "name": "Scute Swarm",
+   "typeLine": "Creature — Insect",
+   "faces": [
+    {
+     "name": "Scute Swarm",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ]
+          },
+          "atLeast": 6
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "this"
+            }
+           }
+          }
+         ],
+         "else": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Insect",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+             "green"
+            ],
+            "types": [
+             "creature",
+             "Insect"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-07-25",
+     "says": "Triggers whenever a land enters under your control for any reason.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "The ability makes a token, a copy of this card once you have six lands.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "The copy token is a copy of this card itself, so it has the same ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].then[0].token.copyOf.quantifier",
+     "equals": "this"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. The 'instead' is written as if/else on six or more lands."
+  },
+  "3ded0c0c-40ce-4d14-a9a6-b023bc19ee0e": {
+   "name": "Triumph of the Hordes",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Triumph of the Hordes",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample",
+          "infect"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "9e774188-caa1-4b62-b9cc-547f8e444b7f": {
+   "name": "Augur of Autumn",
+   "typeLine": "Creature — Human Druid",
+   "faces": [
+    {
+     "name": "Augur of Autumn",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "library_top",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "noun": "spell"
+        },
+        "zone": "library_top",
+        "mode": "cast"
+       },
+       "condition": "you control three or more creatures whose powers all differ"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-09-24",
+     "says": "Lands from the top are played as land plays, at normal timing.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.mode",
+     "equals": "play"
+    },
+    {
+     "ruling": "2021-09-24",
+     "says": "Creature cards on top are cast as spells, paying their costs.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.mode",
+     "equals": "cast"
+    },
+    {
+     "ruling": "2021-09-24",
+     "says": "Only you get to look at your top card.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.who",
+     "equals": "you"
+    }
+   ],
+   "notes": "Writers differed only in the wording of the coven condition. No structured condition says 'three or more creatures with pairwise different powers', so it stays a short string."
+  },
+  "bf1341dd-41a3-49f6-87ec-63170dde4324": {
+   "name": "Boseiju, Who Endures",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Boseiju, Who Endures",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment",
+           "land"
+          ],
+          "controller": "opponent",
+          "other": "a land qualifies only if nonbasic"
+         }
+        },
+        {
+         "kind": "may",
+         "who": "controller_of_target",
+         "effects": [
+          {
+           "kind": "search_library",
+           "who": "controller_of_target",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "land"
+            ],
+            "subtypes": [
+             "Plains",
+             "Island",
+             "Swamp",
+             "Mountain",
+             "Forest"
+            ]
+           },
+           "to": "battlefield"
+          },
+          {
+           "kind": "shuffle",
+           "who": "controller_of_target"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand",
+       "costChange": {
+        "delta": "-{1}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "Discarding the card is part of the activation cost.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[1].kind",
+     "equals": "discard"
+    },
+    {
+     "ruling": "2022-02-18",
+     "says": "The channel ability is activated from hand.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].zone",
+     "equals": "hand"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. 'Nonbasic' applies to the land option only; no structured way to scope a supertype exclusion to one of several types, so it is a short `other`."
+  },
+  "ae120613-97d6-4393-b39d-c3e6c076f5d6": {
+   "name": "Deflecting Swat",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Deflecting Swat",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": "free",
+        "condition": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent",
+          "is": [
+           "commander"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "change_targets",
+           "what": {
+            "quantifier": "target",
+            "noun": "spell_or_ability"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "Controlling a commander lets you cast it without paying its mana cost.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.costs",
+     "equals": "free"
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "Any commander you control counts, whoever owns it.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.condition.what.is",
+     "equals": [
+      "commander"
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "ee35de1c-aef1-4bd4-85fd-fe77bc927790": {
+   "name": "Marwyn, the Nurturer",
+   "typeLine": "Legendary Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Marwyn, the Nurturer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-04-27",
+     "says": "The tap ability is a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "3a198a16-17b9-481e-b516-5bc945c7e247": {
+   "name": "Priest of Titania",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Priest of Titania",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Elf"
+           ],
+           "controller": "any",
+           "zone": "battlefield"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "Counts every Elf on the battlefield, including other players' and itself.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.countOf.controller",
+     "equals": "any"
+    },
+    {
+     "ruling": "2024-06-07",
+     "says": "It is a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "2b76f9e9-cd28-4eaf-8674-215c34263f96": {
+   "name": "Return of the Wildspeaker",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Return of the Wildspeaker",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": {
+             "aggregate": "greatest",
+             "stat": "power",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ],
+              "notSubtypes": [
+               "Human"
+              ],
+              "controller": "you"
+             }
+            }
+           }
+          ],
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "notSubtypes": [
+              "Human"
+             ],
+             "controller": "you"
+            },
+            "power": 3,
+            "toughness": 3,
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. No rulings."
+  },
+  "97407cd0-2bd2-4074-94d3-4ec3d243fa78": {
+   "name": "Rishkar's Expertise",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rishkar's Expertise",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "cast_free",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "spell",
+            "zone": "hand",
+            "owner": "you",
+            "stat": {
+             "stat": "mana_value",
+             "op": "<=",
+             "value": 5
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-02-09",
+     "says": "Draws as it resolves, based on greatest power at that time.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    },
+    {
+     "ruling": "2017-02-09",
+     "says": "The free cast is optional and happens even when no cards were drawn.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "may"
+    },
+    {
+     "ruling": "2017-02-09",
+     "says": "The free spell must have mana value 5 or less.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].what.stat.value",
+     "equals": 5
+    }
+   ],
+   "notes": "Writers differed only in whether the hand is marked as yours (owner: you); kept the explicit one (writer A) since the text says your hand. Same meaning."
+  },
+  "632e2979-d88a-482e-9bb8-57b683c5310f": {
+   "name": "Secret Tunnel",
+   "typeLine": "Land — Cave",
+   "faces": [
+    {
+     "name": "Secret Tunnel",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "target",
+           "count": 2,
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "other": "the two share a creature type"
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "The ability targets two creatures that must share a creature type.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].rule.what.count",
+     "equals": 2
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. 'The two share a creature type' has no structured field, kept as a short `other`."
+  },
+  "78427103-9543-41fb-b6d4-72963fe87275": {
+   "name": "The Great Henge",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Great Henge",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "aggregate": "greatest",
+         "stat": "power",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{G}"
+         ]
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "nontoken"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "The draw is a separate step and happens even if the counter cannot be placed.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].kind",
+     "equals": "draw"
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Once triggered, you draw a card.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "draws",
+     "expect": true
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "A creature entering under your control sets off the last ability.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers differed only in key order. Cost reduction written as -{1} per point of greatest power (generic only). The tap ability is a mana ability under 605.1a even though it also gains life."
+  },
+  "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7": {
+   "name": "Avenger of Zendikar",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Avenger of Zendikar",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Plant",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Plant"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "subtypes": [
+           "Plant"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "optional": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "Landfall triggers whenever a land enters under your control for any reason.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "The landfall ability is the optional one that puts counters on your Plants.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].optional",
+     "equals": true
+    }
+   ],
+   "notes": "Writers differed only in key order."
+  },
+  "3d783beb-9ca6-4681-9276-fc3ad13b993f": {
+   "name": "Balefire Dragon",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Balefire Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player"
+         },
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. The ruling that this damage is not combat damage is not something the record holds."
+  }
+ }
+}

@@ -83,6 +83,10 @@ export interface ObjectSpec {
   hasKeyword?: string;
   /** "of the chosen type" / "of the chosen colour" (see the card's `as_enters_choose`). */
   ofChosen?: 'creature_type' | 'color' | 'card_type' | 'name';
+  /** "spells that target this": the spell or ability has this among its targets. */
+  targets?: ObjectSpec;
+  /** "that entered this turn". */
+  enteredThisTurn?: boolean;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }
@@ -99,7 +103,7 @@ export type Amount =
   | { counters: string; on: ObjectSpec }
   | { devotion: string[] }
   /** A number produced earlier in the same ability: "that much", "the life lost this way". */
-  | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' ; of?: ObjectSpec | Who }
+  | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'die_result' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' ; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number }
   | { text: string };
 
@@ -178,7 +182,7 @@ export type Effect =
       /** What using the mana does to the spell ("that spell can't be countered"). */
       rider?: string;
     }
-  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
+  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec }
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
   | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who }
@@ -200,7 +204,10 @@ export type Effect =
   | { kind: 'impulse'; who: Who; from: Who; amount: Amount; mode: 'play' | 'cast'; until: Duration | 'end_of_next_turn'; free?: boolean; what?: ObjectSpec }
   /** Permission to play/cast specific cards (from exile, graveyard, …). */
   | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean }
-  | { kind: 'cast_free'; who: Who; what: ObjectSpec }
+  /** Cast (or, with mode 'play', also play as a land) right now without paying. */
+  | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean }
+  /** Roll a die; the result is `{ ref: 'die_result' }`. `results` lists what each range does, when the card has a table. */
+  | { kind: 'roll_die'; who: Who; sides: number; results?: { min: number; max: number; effects: Effect[] }[] }
   | { kind: 'copy_spell'; what: ObjectSpec; newTargets?: boolean; times?: Amount }
   | { kind: 'change_targets'; what: ObjectSpec }
   | { kind: 'gain_control'; what: ObjectSpec; duration: Duration }
@@ -267,6 +274,9 @@ export type TriggerEvent =
   | { on: 'leaves_graveyard'; what: ObjectSpec }
   | { on: 'activates'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec; manaAbility?: boolean }
   | { on: 'chapter'; chapters: number[] }
+  | { on: 'turned_face_up'; what: ObjectSpec }
+  /** "When that mana is spent to cast …": mana from this card's own ability pays for `what`. */
+  | { on: 'mana_spent'; what?: ObjectSpec }
   | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any' }
   /** "Whenever this enters or attacks": any of several events. */
   | { on: 'any_of'; events: TriggerEvent[] }
@@ -297,7 +307,7 @@ export type StaticEffect =
   | { kind: 'grant_all'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6' }
   | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
-  | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}". */ delta: string; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition }
+  | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition }
   | {
       kind: 'cant';
       /** Objects restricted; or use `who` for players. */
@@ -318,6 +328,8 @@ export type StaticEffect =
   /** "You may play lands / cast spells from the top of your library / your graveyard." */
   | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string }
   | { kind: 'look_at_top'; who: Who }
+  /** "You may cast spells as though they had flash." */
+  | { kind: 'cast_as_though_flash'; who: Who; what: ObjectSpec }
   /** Another way to pay for this card ("if you control a commander, you may cast this without paying its mana cost"). */
   | { kind: 'alt_cost'; costs: Cost[] | 'free'; condition?: Condition }
   | { kind: 'grant_player'; who: Who; keywords: string[] }
