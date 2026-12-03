@@ -954,6 +954,378 @@
    "name": "Jace, Wielder of Mysteries",
    "batch": "top-024",
    "missing": "replacement with a condition (draw from empty library)"
+  },
+  {
+   "oracleId": "4b1befff-48fa-47a3-832e-bdaf43495c02",
+   "name": "Ram Through",
+   "batch": "top-025",
+   "missing": "excess damage redirected to controller"
+  },
+  {
+   "oracleId": "22f0dbbb-9d8d-42bc-8903-fc0b65e00952",
+   "name": "Marvin, Murderous Mimic",
+   "batch": "top-025",
+   "missing": "has activated abilities of other permanents"
+  },
+  {
+   "oracleId": "380c367f-73ea-485f-a37b-5af0ba160893",
+   "name": "Not Dead After All",
+   "batch": "top-025",
+   "missing": "token created attached to an object"
+  },
+  {
+   "oracleId": "b0394cf2-12a0-4d4f-87e0-fe8937e6faff",
+   "name": "Well of Lost Dreams",
+   "batch": "top-025",
+   "missing": "pay X capped by an amount"
+  },
+  {
+   "oracleId": "ae7604bb-4818-45a3-960c-cf3d83f15964",
+   "name": "Teferi, Time Raveler",
+   "batch": "top-025",
+   "missing": "players cast only at sorcery timing"
+  },
+  {
+   "oracleId": "dc5dffc8-fac5-4956-bac4-1ad2cc16f6be",
+   "name": "Deflecting Palm",
+   "batch": "top-025",
+   "missing": "prevent only the next damage from a chosen source"
+  },
+  {
+   "oracleId": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
+   "name": "Silent Arbiter",
+   "batch": "top-025",
+   "missing": "limit on number of attackers or blockers"
+  },
+  {
+   "oracleId": "40eb9904-dea3-47cf-963a-04821f98ba64",
+   "name": "The Black Gate",
+   "batch": "top-025",
+   "missing": "choose a player with the most life"
+  },
+  {
+   "oracleId": "3db16fb8-5650-4568-b975-42ad3d44ebcd",
+   "name": "Electro, Assaulting Battery",
+   "batch": "top-025",
+   "missing": "unspent mana of a colour persists (static)"
+  },
+  {
+   "oracleId": "d0dd425b-fdba-41b4-b9e6-f5161610bd7e",
+   "name": "Ezuri's Predation",
+   "batch": "top-025",
+   "missing": "each token fights a different creature"
+  },
+  {
+   "oracleId": "6e64f1e0-ddd6-4ee7-8797-086e234b02e8",
+   "name": "Steel Hellkite",
+   "batch": "top-025",
+   "missing": "permanents of players dealt combat damage by this this turn"
+  },
+  {
+   "oracleId": "4df579df-fdbb-418a-af2d-709e140ee569",
+   "name": "Forge Anew",
+   "batch": "top-025",
+   "missing": "equip abilities at instant timing; alternative cost for first equip each turn"
+  },
+  {
+   "oracleId": "c4660b3c-a234-4a3e-83e7-e2fa9d556685",
+   "name": "Lethal Scheme",
+   "batch": "top-025",
+   "missing": "creatures that convoked this spell"
+  },
+  {
+   "oracleId": "05d09c55-f551-4cb4-a8d2-4811dccc848d",
+   "name": "Vraska, Betrayal's Sting",
+   "batch": "top-025",
+   "missing": "counters up to a total (difference of amounts)"
+  },
+  {
+   "oracleId": "a4280cea-386b-450d-a7e9-29c7aa58ce5a",
+   "name": "Amphibian Downpour",
+   "batch": "top-026",
+   "missing": "overwrite card types and subtypes"
+  },
+  {
+   "oracleId": "10aff3f6-8347-4e1b-b8e7-c204c9e46657",
+   "name": "Wheel of Misfortune",
+   "batch": "top-026",
+   "missing": "secret simultaneous number choice"
+  },
+  {
+   "oracleId": "83cf1169-5853-4332-b897-7b17d72d76ab",
+   "name": "Twinflame",
+   "batch": "top-026",
+   "missing": "strive: extra cost per target beyond the first"
+  },
+  {
+   "oracleId": "98492d7d-3b9e-4ae1-ac45-1b508d6d2670",
+   "name": "Coveted Jewel",
+   "batch": "top-026",
+   "missing": "trigger: creatures attack and are not blocked"
+  },
+  {
+   "oracleId": "95c3976c-33f3-490b-bfd3-7f1af2fe0416",
+   "name": "Chromatic Orrery",
+   "batch": "top-026",
+   "missing": "spend mana as though any color"
+  },
+  {
+   "oracleId": "6556c4c0-b10d-4208-821b-0c0a49abd188",
+   "name": "Wandering Archaic // Explore the Vastlands",
+   "batch": "top-026",
+   "missing": "dig taking one card of each of two kinds"
+  },
+  {
+   "oracleId": "5d27c63e-d1ef-48af-b51d-01ebc6daeac9",
+   "name": "Mikaeus, the Unhallowed",
+   "batch": "top-026",
+   "missing": "trigger: filtered source deals damage to you"
+  },
+  {
+   "oracleId": "c85d824b-c190-4d04-ab99-918ad0e6516c",
+   "name": "Endurance",
+   "batch": "top-027",
+   "missing": "up to one target player"
+  },
+  {
+   "oracleId": "a0be9bb2-3234-4c6c-b8ce-0879b1f43003",
+   "name": "Laelia, the Blade Reforged",
+   "batch": "top-027",
+   "missing": "trigger: cards exiled from a library or graveyard"
+  },
+  {
+   "oracleId": "981b0e21-e5e6-4a1e-bfde-679d56623f7f",
+   "name": "Ad Nauseam",
+   "batch": "top-027",
+   "missing": "optional repeat of a process"
+  },
+  {
+   "oracleId": "baf80db7-2ca8-4bfc-b5b6-25ed51878dd7",
+   "name": "Baral, Chief of Compliance",
+   "batch": "top-027",
+   "missing": "trigger: a spell or ability counters a spell"
+  },
+  {
+   "oracleId": "8d11aa49-d4cd-48b1-aa0f-8548fa733416",
+   "name": "Kinnan, Bonder Prodigy",
+   "batch": "top-027",
+   "missing": "mana of a type the tapped permanent produced"
+  },
+  {
+   "oracleId": "b5fa5651-d714-44d6-867b-be0e3224b7ed",
+   "name": "Muraganda Raceway",
+   "batch": "top-027",
+   "missing": "max speed"
+  },
+  {
+   "oracleId": "2ad8ff62-d090-4835-9274-3b755ba0f8e6",
+   "name": "Priest of Forgotten Gods",
+   "batch": "top-027",
+   "missing": "any number of target players"
+  },
+  {
+   "oracleId": "2ffc6372-f63b-4f32-8dd0-2d7938aeb412",
+   "name": "Carpet of Flowers",
+   "batch": "top-028",
+   "missing": "condition: this ability hasn't made mana this turn; count over target opponent's permanents"
+  },
+  {
+   "oracleId": "8859a692-d107-4de2-9110-4681fc2761c7",
+   "name": "Glissa Sunslayer",
+   "batch": "top-028",
+   "missing": "remove up to N counters of any kinds"
+  },
+  {
+   "oracleId": "46779609-4fa7-4fd2-b5b4-7d4d749339e6",
+   "name": "Courser of Kruphix",
+   "batch": "top-028",
+   "missing": "play with top card of library revealed"
+  },
+  {
+   "oracleId": "c259e16f-2a44-4552-8678-815f757a02e8",
+   "name": "Agatha's Soul Cauldron",
+   "batch": "top-028",
+   "missing": "spend mana as any colour on abilities; grant activated abilities of exiled cards"
+  },
+  {
+   "oracleId": "2296370c-fe34-4df6-92a5-260f1634bede",
+   "name": "Crawlspace",
+   "batch": "top-028",
+   "missing": "limit on number of creatures attacking a player"
+  },
+  {
+   "oracleId": "dd4cf149-2fae-40e5-b50b-639f6bcec65e",
+   "name": "Thousand-Year Storm",
+   "batch": "top-028",
+   "missing": "count of spells cast before this one this turn"
+  },
+  {
+   "oracleId": "aae76e5c-f5e0-4d18-b465-e6a829be908a",
+   "name": "Shiny Impetus",
+   "batch": "top-028",
+   "missing": "continuous goad (goaded while attached)"
+  },
+  {
+   "oracleId": "9d5917d5-4fb3-4f37-9278-e08c1f73aae5",
+   "name": "Forensic Gadgeteer",
+   "batch": "top-028",
+   "missing": "cost reduction for activated abilities of other permanents"
+  },
+  {
+   "oracleId": "06ef46c6-00ba-40e6-b866-d0095ab83749",
+   "name": "Wave Goodbye",
+   "batch": "top-029",
+   "missing": "filter: without a given counter kind"
+  },
+  {
+   "oracleId": "c066f921-e349-45d1-8ec3-0955d10bbf19",
+   "name": "Lae'zel, Vlaakith's Champion",
+   "batch": "top-029",
+   "missing": "extra counters on your permanents or yourself"
+  },
+  {
+   "oracleId": "9fcb920c-b8d7-4a79-a335-f63050182cca",
+   "name": "Call of the Ring",
+   "batch": "top-029",
+   "missing": "trigger: Ring-bearer chosen"
+  },
+  {
+   "oracleId": "78301998-fd9b-4cd5-afad-dbcb43cac2a7",
+   "name": "Shatterskull Smashing // Shatterskull, the Hammer Pass",
+   "batch": "top-029",
+   "missing": "damage divided among targets"
+  },
+  {
+   "oracleId": "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+   "name": "Exploration Broodship",
+   "batch": "top-029",
+   "missing": "cast permission with added non-mana cost"
+  },
+  {
+   "oracleId": "b9538d53-480b-481a-abbf-83ab17e1a45b",
+   "name": "No Mercy",
+   "batch": "top-029",
+   "missing": "trigger: creature deals damage to you"
+  },
+  {
+   "oracleId": "9070c98b-fd01-4eeb-a4ec-fc464946c7c0",
+   "name": "Stridehangar Automaton",
+   "batch": "top-029",
+   "missing": "token creation adds a different extra token"
+  },
+  {
+   "oracleId": "6aea681e-88d2-48df-a717-3ce0bc95205b",
+   "name": "Silent Hallcreeper",
+   "batch": "top-029",
+   "missing": "mode chosen only once ever"
+  },
+  {
+   "oracleId": "9c2b262b-53c0-41a1-8f1a-0c336453d4bf",
+   "name": "Comet Storm",
+   "batch": "top-029",
+   "missing": "computed number of targets"
+  },
+  {
+   "oracleId": "0f264e5b-264e-4e97-9a8d-8ae1d6a286ce",
+   "name": "Drown in the Loch",
+   "batch": "top-030",
+   "missing": "count of cards in target's controller's graveyard"
+  },
+  {
+   "oracleId": "c01aeaa5-1d3b-4493-9575-30175dcd780d",
+   "name": "Gleaming Splendor",
+   "batch": "top-030",
+   "missing": "two different target players"
+  },
+  {
+   "oracleId": "21d90735-5e04-4a8c-a546-ff26d4d5998d",
+   "name": "Invasion of Ikoria // Zilortha, Apex of Ikoria",
+   "batch": "top-030",
+   "missing": "assign combat damage as though unblocked"
+  },
+  {
+   "oracleId": "adfcdadd-ddda-477b-8e72-0cae2430fb63",
+   "name": "Baleful Mastery",
+   "batch": "top-030",
+   "missing": "alternative cost was paid condition"
+  },
+  {
+   "oracleId": "7424560f-557f-4bc9-a3e7-eb890c73aaa3",
+   "name": "Mantle of the Ancients",
+   "batch": "top-030",
+   "missing": "returned attached to a permanent"
+  },
+  {
+   "oracleId": "70d35dbd-1d91-4a2a-a643-6870d168f4f5",
+   "name": "Adagia, Windswept Bastion",
+   "batch": "top-030",
+   "missing": "copy exception: legendary"
+  },
+  {
+   "oracleId": "ebef6d84-b724-4a84-bcde-8eb6dc06717d",
+   "name": "Deadeye Navigator",
+   "batch": "top-030",
+   "missing": "paired creature (soulbond)"
+  },
+  {
+   "oracleId": "cd11c27b-9368-4622-bc5a-2e0b993cc42b",
+   "name": "Mystic Confluence",
+   "batch": "top-030",
+   "missing": "same mode chosen more than once"
+  },
+  {
+   "oracleId": "58aec411-167d-4709-8560-793eaaed62c5",
+   "name": "Gifts Ungiven",
+   "batch": "top-030",
+   "missing": "opponent splits searched cards"
+  },
+  {
+   "oracleId": "33d2584b-bf29-4c22-bd45-14ba2fb98c0e",
+   "name": "Cloud, Midgar Mercenary",
+   "batch": "top-030",
+   "missing": "extra trigger for own and attached Equipment's abilities"
+  },
+  {
+   "oracleId": "c9b82110-7dfd-4617-9399-9510be449043",
+   "name": "Dark Depths",
+   "batch": "top-030",
+   "missing": "state trigger"
+  },
+  {
+   "oracleId": "e7af31ff-fa1b-4225-b3bc-fde80ac72d0a",
+   "name": "Frostcliff Siege",
+   "batch": "top-032",
+   "missing": "entering choice between named modes gating abilities"
+  },
+  {
+   "oracleId": "b368121b-9984-4a01-8d35-d1e4a8a87539",
+   "name": "Planar Genesis",
+   "batch": "top-032",
+   "missing": "dig with a fallback take when the optional one is declined"
+  },
+  {
+   "oracleId": "d3b7b541-6f05-46c1-8031-c848c4bd4635",
+   "name": "Ojer Axonil, Deepest Might // Temple of Power",
+   "batch": "top-032",
+   "missing": "raise damage to a minimum amount; condition on damage dealt by your sources this turn"
+  },
+  {
+   "oracleId": "97836c48-8777-4b4e-98fb-e99204f38bdd",
+   "name": "Ulamog, the Defiler",
+   "batch": "top-032",
+   "missing": "keyword with a computed number; exile half of a library"
+  },
+  {
+   "oracleId": "5674f6ae-ed5d-441e-a534-b5dd415165fd",
+   "name": "Eerie Ultimatum",
+   "batch": "top-032",
+   "missing": "chosen cards must have different names"
+  },
+  {
+   "oracleId": "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
+   "name": "Case of the Locked Hothouse",
+   "batch": "top-032",
+   "missing": "Case solved state"
   }
  ]
 }

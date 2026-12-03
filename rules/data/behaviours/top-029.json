@@ -1,0 +1,1204 @@
+{
+ "batch": "top-029",
+ "createdAt": "2026-12-03T05:56:40.088Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "69fd4ddf-9ed8-4c56-bef3-9944daf05e4f": {
+   "name": "Coiling Oracle",
+   "typeLine": "Creature — Snake Elf Druid",
+   "faces": [
+    {
+     "name": "Coiling Oracle",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "types": [
+            "land"
+           ],
+           "noun": "card"
+          }
+         },
+         "then": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "library",
+           "to": "battlefield"
+          }
+         ],
+         "else": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "library",
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; matches the text."
+  },
+  "50d6fd91-23d3-4d32-804f-6233e4386904": {
+   "name": "Ouroboroid",
+   "typeLine": "Creature — Plant Wurm",
+   "faces": [
+    {
+     "name": "Ouroboroid",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.stat",
+     "equals": "power",
+     "says": "X is this creature's power, read once on resolution",
+     "ruling": "2025-07-25"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "a85197ab-dc94-4b72-9716-8dbdbbe90ff8": {
+   "name": "Butcher of Malakir",
+   "typeLine": "Creature — Vampire Warrior",
+   "faces": [
+    {
+     "name": "Butcher of Malakir",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this_or_another",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_opponent",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "Each creature of yours that dies sets it off",
+     "ruling": "2010-03-01"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Each opponent sacrifices on resolution",
+     "ruling": "2010-03-01"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "dies",
+     "expect": true,
+     "says": "The sacrifices can set off another Butcher: chain reaction",
+     "ruling": "2010-03-01"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2b62543f-a475-457a-a96b-b5d070383d3c": {
+   "name": "Goldvein Hydra",
+   "typeLine": "Creature — Hydra",
+   "faces": [
+    {
+     "name": "Goldvein Hydra",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": "X"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         },
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[4].effects[0].amount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "this"
+      }
+     },
+     "says": "Treasure count is the Hydra's own last-known power",
+     "ruling": "2024-04-12"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[4].effects[0].token.tapped",
+     "equals": true,
+     "says": "Treasures enter tapped"
+    }
+   ],
+   "notes": "A kept: the card's own power is quantifier \"this\" (convention 3); B wrote \"that\"."
+  },
+  "e3431dae-969c-4896-9f9e-a80e7bec4bdf": {
+   "name": "Avatar's Wrath",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Avatar's Wrath",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "keyword_action",
+         "name": "airbend",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notThat": true
+         },
+         "rule": "701.65"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "each_opponent",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell",
+           "notCastFrom": [
+            "hand"
+           ]
+          },
+          "action": "cast_spells"
+         },
+         "duration": "until_your_next_turn"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].name",
+     "equals": "airbend",
+     "says": "All other creatures are airbent (exiled, castable for {2})",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Writers differ only in key order."
+  },
+  "99915b5a-5092-4900-8824-6de2aab1b2c1": {
+   "name": "Delayed Blast Fireball",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Delayed Blast Fireball",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "this",
+           "noun": "spell",
+           "castFrom": [
+            "exile"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "damage",
+           "to": "each_opponent",
+           "amount": 5
+          },
+          {
+           "kind": "damage",
+           "to": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "opponent"
+           },
+           "amount": 5
+          }
+         ],
+         "else": [
+          {
+           "kind": "damage",
+           "to": "each_opponent",
+           "amount": 2
+          },
+          {
+           "kind": "damage",
+           "to": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "opponent"
+           },
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "foretell",
+       "param": "{4}{R}{R}",
+       "rule": "702.143"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].condition.what.castFrom",
+     "equals": [
+      "exile"
+     ],
+     "says": "5 damage whenever cast from exile, foretold or not",
+     "ruling": "2022-06-10"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "b8619990-9dc2-4fcc-bc7e-457b77cd2a8e": {
+   "name": "Rankle, Master of Pranks",
+   "typeLine": "Legendary Creature — Faerie Rogue",
+   "faces": [
+    {
+     "name": "Rankle, Master of Pranks",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 0,
+         "max": 3,
+         "modes": [
+          [
+           {
+            "kind": "discard",
+            "who": "each_player",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "lose_life",
+            "who": "each_player",
+            "amount": 1
+           },
+           {
+            "kind": "draw",
+            "who": "each_player",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "sacrifice",
+            "who": "each_player",
+            "what": {
+             "quantifier": "chosen",
+             "types": [
+              "creature"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].min",
+     "equals": 0,
+     "says": "Zero modes may be chosen",
+     "ruling": "2019-10-04"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].max",
+     "equals": 3,
+     "says": "Each mode at most once",
+     "ruling": "2019-10-04"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Third mode makes every player sacrifice",
+     "ruling": "2019-10-04"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "23a79523-4be0-4d17-80aa-5ea024cb3463": {
+   "name": "Echoes of Eternity",
+   "typeLine": "Kindred Enchantment — Eldrazi",
+   "faces": [
+    {
+     "name": "Echoes of Eternity",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "who": "you",
+        "source": {
+         "quantifier": "each",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "noun": "spell",
+           "colors": [
+            "colorless"
+           ],
+           "controller": "you"
+          },
+          {
+           "quantifier": "each",
+           "noun": "permanent",
+           "colors": [
+            "colorless"
+           ],
+           "controller": "you",
+           "notThis": true
+          }
+         ]
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "colors": [
+          "colorless"
+         ],
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "that"
+         },
+         "newTargets": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1,
+     "says": "One extra trigger per Echoes; they add up",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.source.anyOf[1].notThis",
+     "equals": true,
+     "says": "Only other colorless permanents; its own cast trigger is not doubled by itself",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "copy_spell",
+     "says": "The copy is put on the stack, not cast",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "B kept: whose triggers are multiplied goes in source (18e), with who: you; A put it in filter. Same meaning."
+  },
+  "a1f55890-31c5-4ed4-a2cd-7a4a9f05f8ca": {
+   "name": "Reverberate",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Reverberate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "noun": "spell"
+         },
+         "newTargets": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].newTargets",
+     "equals": true,
+     "says": "Copy keeps targets unless you change them",
+     "ruling": "2010-08-15"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.anyTypes",
+     "equals": [
+      "instant",
+      "sorcery"
+     ],
+     "says": "Any instant or sorcery spell, whoever controls it",
+     "ruling": "2010-08-15"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2bb2eda7-3b38-4c56-870f-c3218a1056f5": {
+   "name": "Snapcaster Mage",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Snapcaster Mage",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "keywordCost": "its_mana_cost",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "keywords": [
+          "flashback"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].keywordCost",
+     "equals": "its_mana_cost",
+     "says": "Flashback cost is the card's mana cost; none if it has no mana cost",
+     "ruling": "2025-06-06"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "ad01df89-29fe-44c7-a133-91425f8ff09c": {
+   "name": "Fake Your Own Death",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Fake Your Own Death",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 2,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "dies",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "this"
+             },
+             "to": "battlefield",
+             "tapped": true,
+             "underControlOf": "its_owner"
+            },
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "Treasure",
+              "types": [
+               "artifact",
+               "Treasure"
+              ]
+             }
+            }
+           ]
+          }
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].abilities[0].effects[1].who",
+     "equals": "you",
+     "says": "Treasure goes to the controller of the granted ability, i.e. the creature's controller",
+     "ruling": "2022-04-29"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].abilities[0].effects[0].underControlOf",
+     "equals": "its_owner",
+     "says": "Returns under its owner's control"
+    }
+   ],
+   "notes": "A kept: inside the granted ability the creature is \"this\" (convention 3); B wrote \"that\". Same meaning."
+  },
+  "36041cf2-159f-4809-9377-930ac4db545f": {
+   "name": "Iroas, God of Victory",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Iroas, God of Victory",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "red",
+          "white"
+         ]
+        },
+        "op": "<",
+        "right": 7
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "menace"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "prevent",
+        "damageTo": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "attacking"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.damageTo.is",
+     "equals": [
+      "attacking"
+     ],
+     "says": "All damage to your attackers is prevented, not just combat damage",
+     "ruling": "2014-04-26"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.removeTypes",
+     "equals": [
+      "creature"
+     ],
+     "says": "Below seven devotion it stops being a creature",
+     "ruling": "2020-01-24"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "c39e5fb0-6de3-4105-ad3c-0ecb8951a1d5": {
+   "name": "Misdirection",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Misdirection",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "a",
+           "colors": [
+            "blue"
+           ],
+           "noun": "card",
+           "zone": "hand",
+           "controller": "you"
+          }
+         }
+        ]
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "change_targets",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "singleTarget": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.singleTarget",
+     "equals": true,
+     "says": "Only checks that the spell has one target",
+     "ruling": "2004-10-04"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack",
+     "says": "Alternative cost applies while casting"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "b304ac72-7f40-40de-b8d6-6392909b6029": {
+   "name": "Guide of Souls",
+   "typeLine": "Creature — Human Cleric",
+   "faces": [
+    {
+     "name": "Guide of Souls",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": "you",
+         "counter": "energy",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "keyword",
+             "name": "energy",
+             "param": "{E}{E}{E}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "add_counters",
+             "what": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ],
+              "is": [
+               "attacking"
+              ]
+             },
+             "counter": "+1/+1",
+             "amount": 2
+            },
+            {
+             "kind": "add_counters",
+             "what": {
+              "quantifier": "that"
+             },
+             "counter": "flying",
+             "amount": 1
+            },
+            {
+             "kind": "becomes",
+             "what": {
+              "quantifier": "that"
+             },
+             "addTypes": [
+              "Angel"
+             ],
+             "duration": "permanent"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].ifDo[0].kind",
+     "equals": "reflexive",
+     "says": "Target is chosen only after paying: a reflexive trigger",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].ifDo[0].effects[2].duration",
+     "equals": "permanent",
+     "says": "Becoming an Angel lasts indefinitely",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "Another creature of yours entering sets it off",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "f718e507-296b-4f22-842b-5fb91322069b": {
+   "name": "Feign Death",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Feign Death",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "dies",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "this"
+             },
+             "from": "graveyard",
+             "to": "battlefield",
+             "tapped": true,
+             "underControlOf": "its_owner",
+             "withCounters": {
+              "counter": "+1/+1",
+              "amount": 1
+             }
+            }
+           ]
+          }
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "A kept: inside the granted ability the creature is \"this\"; B wrote \"that\". Same meaning."
+  },
+  "24227761-b50e-4b9e-93a2-e82d053b3e3d": {
+   "name": "Fling",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Fling",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Exactly one creature is sacrificed as a cost",
+     "ruling": "2019-10-04"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.stat",
+     "equals": "power",
+     "says": "Damage is the sacrificed creature's last-known power",
+     "ruling": "2024-04-12"
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}

@@ -1,0 +1,1108 @@
+{
+ "batch": "top-027",
+ "createdAt": "2026-12-03T05:56:38.477Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "11c7662f-e688-40a6-98fd-6ae89d231b44": {
+   "name": "Staff of Compleation",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Staff of Compleation",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "owner": "you"
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 4
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; matches the text. Only the any-colour ability is a mana ability."
+  },
+  "367d4cf2-270f-4236-af10-7d5e8ea8c9fe": {
+   "name": "Persist",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Persist",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "notSupertypes": [
+           "legendary"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "from": "graveyard",
+         "to": "battlefield",
+         "withCounters": {
+          "counter": "-1/-1",
+          "amount": 1
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; move used because it carries the entering counter."
+  },
+  "7798a4d9-1c1d-48e6-b9a2-ecd6aec1efa7": {
+   "name": "Palantír of Orthanc",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Palantír of Orthanc",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "influence",
+         "amount": 1
+        },
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "may",
+         "who": "target_opponent",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "mill",
+           "who": "you",
+           "amount": {
+            "counters": "influence",
+            "on": {
+             "quantifier": "this"
+            }
+           }
+          },
+          {
+           "kind": "lose_life",
+           "who": "target_opponent",
+           "amount": {
+            "aggregate": "total",
+            "stat": "mana_value",
+            "among": {
+             "quantifier": "that",
+             "noun": "card"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2023-06-16",
+     "says": "The opponent is a target chosen when the trigger goes on the stack",
+     "path": "faces[0].abilities[0].effects[2].who",
+     "equals": "target_opponent"
+    }
+   ],
+   "notes": "Identical records; verified against text and ruling."
+  },
+  "4cc014f3-05e0-442e-9dee-03eab1aa65a3": {
+   "name": "Lindblum, Industrial Regency // Mage Siege",
+   "typeLine": "Land — Town // Instant — Adventure",
+   "faces": [
+    {
+     "name": "Lindblum, Industrial Regency",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    },
+    {
+     "name": "Mage Siege",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Wizard",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Wizard"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "cast",
+             "what": {
+              "quantifier": "a",
+              "noun": "spell",
+              "notTypes": [
+               "creature"
+              ]
+             },
+             "who": "you"
+            },
+            "effects": [
+             {
+              "kind": "damage",
+              "to": "each_opponent",
+              "amount": 1
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; token ability hits each opponent on your noncreature spells."
+  },
+  "faf81ae0-0b35-45ef-a50d-6cecf0c0eeeb": {
+   "name": "Dragonlord's Servant",
+   "typeLine": "Creature — Goblin Shaman",
+   "faces": [
+    {
+     "name": "Dragonlord's Servant",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "subtypes": [
+          "Dragon"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2015-02-25",
+     "says": "Only one generic mana is taken off; coloured requirements stay",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "e110ee80-37af-4989-a5fb-95d51dc7f102": {
+   "name": "Shimmer Myr",
+   "typeLine": "Artifact Creature — Myr",
+   "faces": [
+    {
+     "name": "Shimmer Myr",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "artifact"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "Only artifacts cast as spells benefit, not artifact lands",
+     "path": "faces[0].abilities[1].effect.what.noun",
+     "equals": "spell"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "755bd5d8-67f1-4f24-a4e8-d98edf2f2e03": {
+   "name": "Finale of Revelation",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Finale of Revelation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": "X",
+          "op": ">=",
+          "right": 10
+         },
+         "then": [
+          {
+           "kind": "shuffle",
+           "who": "you",
+           "zones": [
+            "graveyard"
+           ]
+          },
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": "X"
+          },
+          {
+           "kind": "untap",
+           "what": {
+            "quantifier": "up_to",
+            "count": 5,
+            "types": [
+             "land"
+            ]
+           }
+          },
+          {
+           "kind": "rule",
+           "rule": {
+            "kind": "no_max_hand_size",
+            "who": "you"
+           },
+           "duration": "rest_of_game"
+          }
+         ],
+         "else": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": "X"
+          }
+         ]
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; untapped lands are not limited to yours, as printed."
+  },
+  "535f405d-94df-4f45-aedc-b331103720b7": {
+   "name": "Atsushi, the Blazing Sky",
+   "typeLine": "Legendary Creature — Dragon Spirit",
+   "faces": [
+    {
+     "name": "Atsushi, the Blazing Sky",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "impulse",
+            "who": "you",
+            "from": "you",
+            "amount": 2,
+            "mode": "play",
+            "until": "until_end_of_your_next_turn"
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 3,
+            "token": {
+             "name": "Treasure",
+             "types": [
+              "artifact",
+              "Treasure"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d53d000f-c92f-4d70-ae60-8be3791da8a2": {
+   "name": "Dolmen Gate",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Dolmen Gate",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "prevent",
+        "damageTo": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "attacking"
+         ]
+        },
+        "combatOnly": true
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "648bd03d-247e-4d6f-87a9-12a67688cbf5": {
+   "name": "Scroll Rack",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Scroll Rack",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "any_number",
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "faceDown": true
+        },
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         },
+         "rest": "hand"
+        },
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         },
+         "from": "exile",
+         "to": "library_top"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2004-10-04",
+     "says": "Taking cards from the top is not drawing",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": false
+    }
+   ],
+   "notes": "Writers differ only in how the exiled cards are referred to; A's exiledWith is unambiguous after the dig. Top cards to hand written as a dig whose rest goes to hand."
+  },
+  "e2487868-f386-438e-a73f-b494f6d35fac": {
+   "name": "Genesis Wave",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Genesis Wave",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": "X",
+         "reveal": true,
+         "take": {
+          "upTo": "any",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "anyTypes": [
+            "artifact",
+            "battle",
+            "creature",
+            "enchantment",
+            "land",
+            "planeswalker"
+           ],
+           "stat": {
+            "stat": "mana_value",
+            "op": "<=",
+            "value": "X"
+           }
+          },
+          "to": "battlefield",
+          "optional": true
+         },
+         "rest": "graveyard"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "Putting permanent cards onto the battlefield is your choice, any number",
+     "path": "faces[0].abilities[0].effects[0].take.upTo",
+     "equals": "any"
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "Everything not put onto the battlefield goes to the graveyard",
+     "path": "faces[0].abilities[0].effects[0].rest",
+     "equals": "graveyard"
+    }
+   ],
+   "notes": "Same meaning; B's explicit permanent types follow the ruling listing them."
+  },
+  "c18013e4-0b99-44e3-a2b2-027ace68723a": {
+   "name": "Skirk Prospector",
+   "typeLine": "Creature — Goblin",
+   "faces": [
+    {
+     "name": "Skirk Prospector",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Goblin"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-12-08",
+     "says": "Any Goblin you control can be sacrificed, the Prospector included",
+     "path": "faces[0].abilities[0].costs[0].what.quantifier",
+     "equals": "a"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2022-12-08",
+     "says": "Activating it sacrifices a permanent",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "63b0538e-aa94-4e23-adf1-704cbf5bc3e5": {
+   "name": "Brass's Bounty",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Brass's Bounty",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "4f597675-0f6d-438c-990c-337171927a5e": {
+   "name": "Leyline Axe",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Leyline Axe",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "opening_hand",
+        "optional": true
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "double strike",
+         "trample"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "Starting with it on the battlefield from the opening hand is a choice",
+     "path": "faces[0].abilities[0].effect.optional",
+     "equals": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "fade8af0-5fdb-4237-9dd6-48bfd1d62767": {
+   "name": "Bulk Up",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Bulk Up",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "double",
+         "what": "power",
+         "of": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "param": "{4}{R}{R}",
+       "rule": "702.34"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "Only power is doubled",
+     "path": "faces[0].abilities[0].effects[0].what",
+     "equals": "power"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "dfbd3afc-9905-4cff-a4f4-df08a4d0a7fa": {
+   "name": "Restoration Angel",
+   "typeLine": "Creature — Angel",
+   "faces": [
+    {
+     "name": "Restoration Angel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "notSubtypes": [
+           "Angel"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "noun": "card"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-03-19",
+     "says": "The card comes back under your control for good",
+     "path": "faces[0].abilities[2].effects[1].underControlOf",
+     "equals": "you"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "939e8448-013a-4aef-9a92-7c883a77a1a0": {
+   "name": "Cavern-Hoard Dragon",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Cavern-Hoard Dragon",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "artifact"
+          ],
+          "controller": "any_opponent"
+         }
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "that_player"
+          }
+         },
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2023-06-16",
+     "says": "The reduction counts the artifacts of one single opponent, the one with the most",
+     "path": "faces[0].abilities[0].effect.per.countOf.controller",
+     "equals": "any_opponent"
+    },
+    {
+     "kind": "field",
+     "ruling": "2023-06-16",
+     "says": "Treasures count artifacts of the damaged player on resolution",
+     "path": "faces[0].abilities[4].effects[0].amount.countOf.controller",
+     "equals": "that_player"
+    }
+   ],
+   "notes": "Identical records. any_opponent as an amount is read as the single opponent with the most artifacts (18e)."
+  },
+  "04046ae4-5c51-434b-930c-f3b1d348bf4b": {
+   "name": "Rootborn Defenses",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Rootborn Defenses",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "populate",
+         "who": "you",
+         "rule": "701.36"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2017-03-14",
+     "says": "Populate happens first, so the new token also gets indestructible",
+     "path": "faces[0].abilities[0].effects[0].name",
+     "equals": "populate"
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}
