@@ -1,0 +1,1496 @@
+{
+ "batch": "app-030",
+ "createdAt": "2026-12-03T05:12:01.705Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "8284c6ae-d86e-4f72-81da-7d3f9861fd12": {
+   "name": "S.S. Botany Bay",
+   "typeLine": "Legendary Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "S.S. Botany Bay",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "choose",
+           "who": "that_player",
+           "choice": "object",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "that_player"
+           }
+          },
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "chosen",
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "addTypes": [
+         "creature"
+        ],
+        "power": 3,
+        "toughness": 5,
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "deals_combat_damage_to_player",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "noun": "card",
+             "owner": "you",
+             "exiledWith": "this"
+            },
+            "from": "exile",
+            "to": "battlefield"
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2026-10-07",
+     "says": "The striation works only while it has eight or more charge counters.",
+     "path": "faces[0].abilities[3].condition.right",
+     "equals": 8
+    },
+    {
+     "kind": "field",
+     "ruling": "2026-10-07",
+     "says": "A striation with a power/toughness box also makes it a creature with that base size.",
+     "path": "faces[0].abilities[2].effect.addTypes",
+     "equals": [
+      "creature"
+     ]
+    },
+    {
+     "kind": "field",
+     "ruling": "2026-10-07",
+     "says": "Station stays a keyword; it can be activated however many counters there are.",
+     "path": "faces[0].abilities[1].name",
+     "equals": "station"
+    }
+   ],
+   "notes": "A's shape kept: the 8+ striation grants flying and the combat-damage trigger (ruling: 'it has [abilities]'), and a second static makes it a 3/5 creature. B's stand-alone trigger with an intervening condition would re-check counters on resolution, which the striation does not. Checker made each opponent's own choice of card explicit (choose by that player, then exile)."
+  },
+  "5aa76c5d-8046-42ce-b61d-cc9b4806c11a": {
+   "name": "Saheeli, the Sun's Brilliance",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Saheeli, the Sun's Brilliance",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{U}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "another_target",
+           "anyTypes": [
+            "creature",
+            "artifact"
+           ],
+           "controller": "you"
+          },
+          "exceptions": {
+           "addTypes": [
+            "artifact"
+           ]
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2023-11-10",
+     "says": "The token entering sets off the copied permanent's enter abilities.",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2023-11-10",
+     "says": "The copy has the listed exception: it is also an artifact.",
+     "path": "faces[0].abilities[0].effects[0].token.exceptions.addTypes",
+     "equals": [
+      "artifact"
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "cf127842-5fb1-44df-8d91-8cc0f48c559a": {
+   "name": "Sakashima's Protege",
+   "typeLine": "Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Sakashima's Protege",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "cascade",
+       "rule": "702.85"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "enteredThisTurn": true
+        },
+        "optional": true
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "Only something already on the battlefield that entered this turn can be copied (a cascade hit qualifies).",
+     "path": "faces[0].abilities[2].effect.of.enteredThisTurn",
+     "equals": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "Any permanent may be chosen, e.g. a planeswalker.",
+     "path": "faces[0].abilities[2].effect.of.noun",
+     "equals": "permanent"
+    }
+   ],
+   "notes": "Writers differ only in B adding zone battlefield; 'permanent' already implies it."
+  },
+  "afcc68e2-3634-43ce-ae99-dd2ec735d146": {
+   "name": "Sakashima's Student",
+   "typeLine": "Creature — Human Ninja",
+   "faces": [
+    {
+     "name": "Sakashima's Student",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ninjutsu",
+       "param": "{1}{U}",
+       "rule": "702.49"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "zone": "battlefield"
+        },
+        "optional": true,
+        "exceptions": {
+         "addSubtypes": [
+          "Ninja"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2012-06-01",
+     "says": "Copying is optional; it may enter as itself.",
+     "path": "faces[0].abilities[1].effect.optional",
+     "equals": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2012-06-01",
+     "says": "It is a Ninja on top of what it copies.",
+     "path": "faces[0].abilities[1].effect.exceptions.addSubtypes",
+     "equals": [
+      "Ninja"
+     ]
+    },
+    {
+     "kind": "field",
+     "ruling": "2012-06-01",
+     "says": "Only a creature already on the battlefield can be chosen.",
+     "path": "faces[0].abilities[1].effect.of.zone",
+     "equals": "battlefield"
+    }
+   ],
+   "notes": "Writers differ only in zone battlefield; kept B's because the card says it."
+  },
+  "2373e035-25f7-473a-9386-2093f77d3f94": {
+   "name": "Salt Road Ambushers",
+   "typeLine": "Creature — Dog Warrior",
+   "faces": [
+    {
+     "name": "Salt Road Ambushers",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "another",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "that",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "megamorph",
+       "param": "{3}{G}{G}",
+       "rule": "702.37"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2015-02-25",
+     "says": "The permanent must be a creature for the counters to be placed (checked as an if-clause).",
+     "path": "faces[0].abilities[0].condition.kind",
+     "equals": "that_is"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2015-02-25",
+     "says": "The trigger puts +1/+1 counters on the turned-up creature.",
+     "face": 0,
+     "ability": 0,
+     "event": "counter_placed",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "73089a39-a2f6-4aa2-a058-e6551475153d": {
+   "name": "Sanguine Bond",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Sanguine Bond",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "target_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2009-10-01",
+     "says": "Each life-gain event sets it off once.",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "gains_life",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2009-10-01",
+     "says": "The loss equals the life gained in that event.",
+     "path": "faces[0].abilities[0].effects[0].amount.ref",
+     "equals": "that_much"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2021-03-19",
+     "says": "It makes an opponent lose life, which can loop with lose-life triggers.",
+     "face": 0,
+     "ability": 0,
+     "event": "loses_life",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "7555c429-5f2d-4171-b6b0-8e3c8da7f314": {
+   "name": "Satoru, the Infiltrator",
+   "typeLine": "Legendary Creature — Human Ninja Rogue",
+   "faces": [
+    {
+     "name": "Satoru, the Infiltrator",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "anyOf": [
+          {
+           "quantifier": "this"
+          },
+          {
+           "quantifier": "another",
+           "types": [
+            "creature"
+           ],
+           "is": [
+            "nontoken"
+           ],
+           "controller": "you"
+          }
+         ]
+        }
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "mana_spent_to_cast",
+         "of": {
+          "quantifier": "that"
+         }
+        },
+        "op": "==",
+        "right": 0
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-04-12",
+     "says": "Any mana spent on casting, even only for extra costs, stops the trigger.",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 0
+    },
+    {
+     "kind": "field",
+     "says": "One trigger for a group entering together.",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "one_or_more"
+    }
+   ],
+   "notes": "A's single batched event kept: B's any_of of two events would trigger twice when Satoru and another creature enter together. Checker reduced the condition to 'no mana spent to cast them' alone: a permanent that was not cast had no mana spent on it, so it covers both halves, and was_cast has no way to point at the other creatures."
+  },
+  "ead4c01a-e2ae-49c9-95d9-651d81005907": {
+   "name": "Satyr Wayfinder",
+   "typeLine": "Creature — Satyr",
+   "faces": [
+    {
+     "name": "Satyr Wayfinder",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 4,
+         "reveal": true,
+         "take": {
+          "upTo": 1,
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ],
+           "noun": "card"
+          },
+          "to": "hand",
+          "optional": true
+         },
+         "rest": "graveyard"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "d895863e-a3c5-4e1f-bd28-e47a8717bbd0": {
+   "name": "Scavenged Brawler",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Scavenged Brawler",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 4
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "flying",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "vigilance",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "trample",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "lifelink",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "b4031540-584b-4c8a-9e4e-d68ae5cdec5b": {
+   "name": "Scion of the Ur-Dragon",
+   "typeLine": "Legendary Creature — Dragon Avatar",
+   "faces": [
+    {
+     "name": "Scion of the Ur-Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Dragon"
+          ],
+          "notTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "noun": "card"
+         },
+         "to": "graveyard",
+         "shuffle": true
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "becomes",
+           "what": {
+            "quantifier": "this"
+           },
+           "copyOf": {
+            "quantifier": "that"
+           },
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2006-09-25",
+     "says": "It becomes a full copy (so its own ability is gone) only until end of turn.",
+     "path": "faces[0].abilities[1].effects[1].then[0].duration",
+     "equals": "end_of_turn"
+    },
+    {
+     "kind": "field",
+     "ruling": "2006-09-25",
+     "says": "The Dragon card goes to the graveyard; what happens to it later does not matter.",
+     "path": "faces[0].abilities[1].effects[0].to",
+     "equals": "graveyard"
+    }
+   ],
+   "notes": "Same record, keys in a different order. 'Dragon permanent card' written as a Dragon card that is neither instant nor sorcery."
+  },
+  "0a147009-a57c-4ac1-ab81-d8bd8b737631": {
+   "name": "Scourge of Valkas",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Scourge of Valkas",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this_or_another",
+         "subtypes": [
+          "Dragon"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Dragon"
+           ],
+           "controller": "you"
+          }
+         },
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2017-11-17",
+     "says": "The Dragon that entered is the source of the damage.",
+     "path": "faces[0].abilities[1].effects[0].source.quantifier",
+     "equals": "that"
+    },
+    {
+     "kind": "field",
+     "ruling": "2017-11-17",
+     "says": "Damage counts your Dragons on resolution.",
+     "path": "faces[0].abilities[1].effects[0].amount.countOf.subtypes",
+     "equals": [
+      "Dragon"
+     ]
+    },
+    {
+     "kind": "triggers",
+     "says": "A creature entering can set it off.",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "c15c13d2-8db9-4801-a1f0-f087f2551c92": {
+   "name": "Scroll of Fate",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Scroll of Fate",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "manifest",
+         "who": "you",
+         "what": {
+          "quantifier": "chosen",
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "rule": "701.40"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "3a46d85b-ce1a-4842-a342-92a5bddb1053": {
+   "name": "Scrounging Skyray",
+   "typeLine": "Creature — Fish Pirate",
+   "faces": [
+    {
+     "name": "Scrounging Skyray",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{2}",
+       "rule": "702.29"
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "d1961110-575b-4a1b-9cee-db0e1f0fdbc1": {
+   "name": "Scryb Ranger",
+   "typeLine": "Creature — Faerie Ranger",
+   "faces": [
+    {
+     "name": "Scryb Ranger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "protection",
+       "param": "from blue",
+       "rule": "702.16"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "return_to_hand",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Forest"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "oncePerTurn": true
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "1d725121-e50c-42f0-9128-56802f07c89e": {
+   "name": "Selvala, Heart of the Wilds",
+   "typeLine": "Legendary Creature — Elf Scout",
+   "faces": [
+    {
+     "name": "Selvala, Heart of the Wilds",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "stat": "power",
+           "of": {
+            "quantifier": "that"
+           }
+          },
+          "op": ">",
+          "right": {
+           "aggregate": "greatest",
+           "stat": "power",
+           "among": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "notThat": true
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "its_controller",
+           "effects": [
+            {
+             "kind": "draw",
+             "who": "its_controller",
+             "amount": 1
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "choice": "any_combination",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2016-08-23",
+     "says": "The mana ability is a mana ability.",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2016-08-23",
+     "says": "Power is compared when the trigger resolves, not as a trigger condition.",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "if"
+    },
+    {
+     "kind": "field",
+     "ruling": "2016-08-23",
+     "says": "A tie for highest power means nobody draws.",
+     "path": "faces[0].abilities[0].effects[0].condition.op",
+     "equals": ">"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "5d451958-25f3-4e70-8be2-c832f60f39e9": {
+   "name": "Serpent's Soul-Jar",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Serpent's Soul-Jar",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "noun": "spell",
+          "exiledWith": "this",
+          "count": 1
+         },
+         "mode": "cast",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-02-05",
+     "says": "Exiling the dead Elf is a triggered ability that can be responded to.",
+     "path": "faces[0].abilities[0].kind",
+     "equals": "triggered"
+    },
+    {
+     "kind": "field",
+     "ruling": "2021-02-05",
+     "says": "Only cards this artifact exiled can be cast.",
+     "path": "faces[0].abilities[1].effects[0].what.exiledWith",
+     "equals": "this"
+    }
+   ],
+   "notes": "Writers differ only in B adding zone exile. One creature spell per activation (count 1)."
+  },
+  "7a56c6e1-0509-4783-9b29-cf3163977166": {
+   "name": "Serra's Emissary",
+   "typeLine": "Creature — Angel",
+   "faces": [
+    {
+     "name": "Serra's Emissary",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "card_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_player",
+        "who": "you",
+        "keywords": [
+         "protection from the chosen card type"
+        ]
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "protection from the chosen card type"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-06-18",
+     "says": "Choosing the type is a replacement effect, not a trigger.",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "replacement"
+    },
+    {
+     "kind": "field",
+     "ruling": "2021-06-18",
+     "says": "A card type is chosen, not a subtype or supertype.",
+     "path": "faces[0].abilities[1].effect.choice",
+     "equals": "card_type"
+    }
+   ],
+   "notes": "Identical records. The one printed line is two statics because players and permanents are granted keywords by different effects."
+  },
+  "e7604cd9-d00d-4957-82c9-46a7cdb88209": {
+   "name": "Shalai and Hallar",
+   "typeLine": "Legendary Creature — Angel Elf",
+   "faces": [
+    {
+     "name": "Shalai and Hallar",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "counter_placed",
+        "counter": "+1/+1",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "says": "Counters put on a creature can set it off.",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "counter_placed",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "4976f08c-6f8e-42e4-9584-f04793518ddb": {
+   "name": "Shield-Wall Sentinel",
+   "typeLine": "Artifact Creature — Golem",
+   "faces": [
+    {
+     "name": "Shield-Wall Sentinel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "hasKeyword": "defender"
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "b5f50ad0-a9b3-4bfc-aaf4-55199e489265": {
+   "name": "Shore Leave Planet",
+   "typeLine": "Land — Planet",
+   "faces": [
+    {
+     "name": "Shore Leave Planet",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "copyOf": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "exceptions": {
+          "notLegendary": true,
+          "addTypes": [
+           "artifact"
+          ],
+          "addSubtypes": [
+           "Robot"
+          ]
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2026-10-07",
+     "says": "Becoming a copy is not entering, so enter abilities do not apply.",
+     "face": 0,
+     "ability": 2,
+     "event": "enters",
+     "expect": false
+    },
+    {
+     "kind": "field",
+     "ruling": "2026-10-07",
+     "says": "The copy keeps the listed exceptions (not legendary, Robot artifact).",
+     "path": "faces[0].abilities[2].effects[0].exceptions.notLegendary",
+     "equals": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  }
+ }
+}

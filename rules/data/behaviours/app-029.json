@@ -1,0 +1,1181 @@
+{
+ "batch": "app-029",
+ "createdAt": "2026-12-03T05:12:00.845Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "9d2d6479-531c-4ce1-b52b-00e36fa63b64": {
+   "name": "Rancor",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Rancor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "this"
+        },
+        "from": "battlefield"
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].event.from",
+     "equals": "battlefield",
+     "says": "Returns only when it goes to the graveyard from the battlefield; a fizzled Aura spell never triggers it.",
+     "ruling": "2018-03-16"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "22008c3b-6e15-41cc-a15c-7871495191aa": {
+   "name": "Raphael, the Muscle",
+   "typeLine": "Legendary Creature — Mutant Ninja Turtle",
+   "faces": [
+    {
+     "name": "Raphael, the Muscle",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "factor": 2,
+        "filter": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "any"
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Mutagen",
+          "types": [
+           "artifact",
+           "Mutagen"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "partner",
+       "param": "Character select",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].token.types",
+     "equals": [
+      "artifact",
+      "Mutagen"
+     ],
+     "says": "Mutagen is a predefined artifact token.",
+     "ruling": "2026-01-27"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.factor",
+     "equals": 2,
+     "says": "Damage from your creatures with counters is doubled, source unchanged.",
+     "ruling": "2026-01-27"
+    }
+   ],
+   "notes": "Identical. multiply.filter is read as the creatures dealing the damage (recipient would be `to`). Mutagen treated as predefined token per ruling."
+  },
+  "8c1e5b25-ee5a-4ea9-a715-08dd1a4f51c4": {
+   "name": "Raphael, the Nightwatcher",
+   "typeLine": "Legendary Creature — Mutant Ninja Turtle",
+   "faces": [
+    {
+     "name": "Raphael, the Nightwatcher",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "sneak",
+       "param": "{1}{R}{R}",
+       "rule": "702.190"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "attacking"
+         ]
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; sneak kept as keyword."
+  },
+  "01a79429-7d57-4a51-9815-a20905ed4707": {
+   "name": "Rashmi, Eternities Crafter",
+   "typeLine": "Legendary Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Rashmi, Eternities Crafter",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "you",
+        "nth": 1
+       },
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "cast_free",
+           "who": "you",
+           "what": {
+            "quantifier": "that",
+            "noun": "card",
+            "notTypes": [
+             "land"
+            ],
+            "stat": {
+             "stat": "mana_value",
+             "op": "<",
+             "value": {
+              "stat": "mana_value",
+              "of": {
+               "quantifier": "that",
+               "noun": "spell"
+              }
+             }
+            }
+           }
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that",
+            "noun": "card"
+           },
+           "from": "library",
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].what.notTypes",
+     "equals": [
+      "land"
+     ],
+     "says": "A revealed land cannot be cast and goes to hand.",
+     "ruling": "2016-09-20"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.nth",
+     "equals": 1,
+     "says": "Triggers on your first spell of each turn, any player's turn.",
+     "ruling": "2016-09-20"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "instant"
+      ]
+     },
+     "expect": true,
+     "says": "Any first spell you cast sets it off.",
+     "ruling": "2016-09-20"
+    }
+   ],
+   "notes": "Same meaning; B kept (plain `that` per convention 3; A repeated zone/position on it)."
+  },
+  "70dc830e-d05b-4fc7-88dd-879e140b3fbf": {
+   "name": "Reality Shift",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Reality Shift",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "keyword_action",
+         "name": "manifest",
+         "who": "controller_of_target",
+         "rule": "701.40"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; manifest done by the exiled creature's controller."
+  },
+  "a044474a-cd72-4e9d-bd8d-a08f2de9cdc0": {
+   "name": "Reanimate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Reanimate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard"
+         },
+         "to": "battlefield",
+         "underControlOf": "you"
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "loses_life",
+     "expect": true,
+     "says": "You lose life after the creature is on the battlefield.",
+     "ruling": "2025-09-19"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true,
+     "says": "The creature card enters under your control.",
+     "ruling": "2025-09-19"
+    }
+   ],
+   "notes": "Identical; any graveyard."
+  },
+  "d1620449-930a-4895-a143-fd2a0a3c8b17": {
+   "name": "Rejuvenating Springs",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Rejuvenating Springs",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{U}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left",
+     "equals": {
+      "countPlayers": "opponents"
+     },
+     "says": "Counts opponents you have right now.",
+     "ruling": "2020-11-10"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.right",
+     "equals": 2,
+     "says": "With one opponent left it enters tapped.",
+     "ruling": "2020-11-10"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "91320daf-f69c-4350-b0fc-4bb37a6904b1": {
+   "name": "Restless Anchorage",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Restless Anchorage",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{W}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 2,
+         "toughness": 3,
+         "addTypes": [
+          "creature",
+          "Bird"
+         ],
+         "colors": [
+          "white",
+          "blue"
+         ],
+         "keywords": [
+          "flying"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Map",
+          "types": [
+           "artifact",
+           "Map"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0].token.types",
+     "equals": [
+      "artifact",
+      "Map"
+     ],
+     "says": "Map is a predefined token.",
+     "ruling": "2023-11-10"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].event.what.quantifier",
+     "equals": "this",
+     "says": "Attack trigger works however it became a creature.",
+     "ruling": "2023-11-10"
+    }
+   ],
+   "notes": "Identical; stays a land (addTypes)."
+  },
+  "5d2acd3e-4782-42e3-bcd5-80f8b439cc28": {
+   "name": "Rhonas the Indomitable",
+   "typeLine": "Legendary Creature — God",
+   "faces": [
+    {
+     "name": "Rhonas the Indomitable",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "fewerThan": 1
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "fewerThan": 1
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 2,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].condition.kind",
+     "equals": "controls",
+     "says": "Only controlling the other big creature matters; it need not attack.",
+     "ruling": "2017-04-18"
+    }
+   ],
+   "notes": "Same meaning; B kept (fewerThan 1 is simpler than not/atLeast). One printed restriction split into attack and block statics because `cant` takes one action."
+  },
+  "7613c50b-4568-4340-b64a-ab427aaffd51": {
+   "name": "Rhys the Exiled",
+   "typeLine": "Legendary Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Rhys the Exiled",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "subtypes": [
+            "Elf"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent",
+          "subtypes": [
+           "Elf"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "regenerate",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Paying the cost sacrifices an Elf, which may be Rhys itself.",
+     "ruling": "2008-04-01"
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "e5223a09-f732-4747-8914-e6546ab0ef4c": {
+   "name": "Rise of the Dark Realms",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rise of the Dark Realms",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard"
+         },
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; all graveyards."
+  },
+  "327121a1-f193-44c6-a834-802095abec84": {
+   "name": "Rite of Consumption",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rite of Consumption",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_player_or_planeswalker",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "ref": "damage_dealt_this_way"
+         }
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Casting it requires sacrificing exactly one creature.",
+     "ruling": "2013-04-15"
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "ecff46b9-fcc9-4895-8b6f-c697fd15d01a": {
+   "name": "Rivaz of the Claw",
+   "typeLine": "Legendary Creature — Lizard Warlock",
+   "faces": [
+    {
+     "name": "Rivaz of the Claw",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "amount": 2,
+         "choice": "any_combination",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ],
+           "subtypes": [
+            "Dragon"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Dragon"
+         ]
+        },
+        "zone": "graveyard",
+        "mode": "cast",
+        "oncePerTurn": true,
+        "ownTurnOnly": true
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Dragon"
+         ],
+         "castFrom": [
+          "graveyard"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "dies",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "exile",
+             "what": {
+              "quantifier": "this"
+             }
+            }
+           ]
+          }
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].event.what.castFrom",
+     "equals": [
+      "graveyard"
+     ],
+     "says": "Triggers on any Dragon creature spell cast from your graveyard, whatever paid for it.",
+     "ruling": "2022-09-09"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0].duration",
+     "equals": "permanent",
+     "says": "The gained ability stays on the permanent the spell becomes.",
+     "ruling": "2022-09-09"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "3640c29b-1534-4952-b297-619ade948431": {
+   "name": "Roaming Throne",
+   "typeLine": "Artifact Creature — Golem",
+   "faces": [
+    {
+     "name": "Roaming Throne",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{2}",
+       "rule": "702.21"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "this"
+        },
+        "subtypes": "chosen_type",
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "filter": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "ofChosen": "creature_type"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.plus",
+     "equals": 1,
+     "says": "Each Throne adds one more trigger, not a copy.",
+     "ruling": "2023-11-10"
+    }
+   ],
+   "notes": "Same meaning; B kept (A's who:you repeats the filter's controller)."
+  },
+  "d1ecfad3-e79a-447b-a932-68ef728eaf1f": {
+   "name": "Rockalanche",
+   "typeLine": "Sorcery — Lesson",
+   "faces": [
+    {
+     "name": "Rockalanche",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Forest"
+           ],
+           "controller": "you",
+           "noun": "permanent"
+          }
+         },
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "param": "{5}{G}",
+       "rule": "702.34"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].param",
+     "equals": "{5}{G}",
+     "says": "Flashback cost replaces the mana cost when cast from graveyard.",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "4f945baa-40a9-4494-b2f9-f1926f3fec84": {
+   "name": "Ruinous Intrusion",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Ruinous Intrusion",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount.stat",
+     "equals": "mana_value",
+     "says": "X is the exiled permanent's mana value as it last existed.",
+     "ruling": "2021-09-24"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "61f68cf6-e083-4264-89b4-cc17749b2a8b": {
+   "name": "Ruthless Winnower",
+   "typeLine": "Creature — Elf Rogue",
+   "faces": [
+    {
+     "name": "Ruthless Winnower",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "that_player",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "creature"
+          ],
+          "notSubtypes": [
+           "Elf"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "A kept: \"of their choice\" is quantifier `chosen` per types.ts; B used `a`."
+  }
+ }
+}

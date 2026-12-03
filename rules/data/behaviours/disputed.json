@@ -228,6 +228,264 @@
    "name": "Overgrown Zealot",
    "batch": "app-027",
    "missing": "mana spendable only to turn permanents face up"
+  },
+  {
+   "oracleId": "7472af8e-2e93-43b2-bc32-a3741f6d7502",
+   "name": "Ozai, the Phoenix King",
+   "batch": "app-028",
+   "missing": "unspent mana (kept and recoloured; counted in a condition)"
+  },
+  {
+   "oracleId": "1e1a787a-2294-472d-908d-d4d72821a7cc",
+   "name": "Panoptic Projektor",
+   "batch": "app-028",
+   "missing": "cost reduction for only the next matching spell"
+  },
+  {
+   "oracleId": "1c95b7cf-be4d-4961-9073-3e39487492c8",
+   "name": "Plagon, Lord of the Beach",
+   "batch": "app-028",
+   "missing": "filter comparing an object's own toughness with its own power"
+  },
+  {
+   "oracleId": "3cbed112-9f2b-46b4-a9c3-bfd8a6856f79",
+   "name": "Printlifter Ooze",
+   "batch": "app-028",
+   "missing": "created token enters with counters"
+  },
+  {
+   "oracleId": "c3acf94e-3adc-4397-a736-3f6072a5967d",
+   "name": "Proteus Machine",
+   "batch": "app-028",
+   "missing": "becomes the chosen creature type"
+  },
+  {
+   "oracleId": "b685757b-521e-4353-a233-97052359723d",
+   "name": "Questing Beast",
+   "batch": "app-028",
+   "missing": "damage can't be prevented"
+  },
+  {
+   "oracleId": "ef1e2d3d-e977-4729-9430-eba6242e5dfe",
+   "name": "Rain of Riches",
+   "batch": "app-029",
+   "missing": "spell gains keyword by mana spent on it"
+  },
+  {
+   "oracleId": "82563a5f-cae4-4ece-876c-0df245d2dc58",
+   "name": "Raph & Mikey, Troublemakers",
+   "batch": "app-029",
+   "missing": "reveal_until card enters attacking"
+  },
+  {
+   "oracleId": "35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44",
+   "name": "Reidane, God of the Worthy // Valkmira, Protector's Shield",
+   "batch": "app-029",
+   "missing": "static prevention of a fixed amount of damage (also: you become the target trigger)"
+  },
+  {
+   "oracleId": "b36286fa-4007-4276-af9c-d8f0da9e94d1",
+   "name": "Restricted Office // Lecture Hall",
+   "batch": "app-029",
+   "missing": "unlock door trigger (Room)"
+  },
+  {
+   "oracleId": "c450f6b7-bb2a-4b8c-aec7-d27555137b63",
+   "name": "Retreat to Coralhelm",
+   "batch": "app-029",
+   "missing": "tap or untap one target (choice on resolution)"
+  },
+  {
+   "oracleId": "3e7df01c-75af-440d-97fd-1b1b794281b9",
+   "name": "Reyhan, Last of the Abzan",
+   "batch": "app-029",
+   "missing": "put into command zone trigger"
+  },
+  {
+   "oracleId": "9f013b5d-fff0-4c50-8621-158b6dc34834",
+   "name": "Rhys, the Evermore",
+   "batch": "app-029",
+   "missing": "remove any number of counters of any kind"
+  },
+  {
+   "oracleId": "6f981e70-5828-49ac-8a72-cf1cc09be991",
+   "name": "Rielle, the Everwise",
+   "batch": "app-029",
+   "missing": "first time each turn trigger (discard)"
+  },
+  {
+   "oracleId": "9f8f29ba-7e64-455d-be05-ec7973f2bd0a",
+   "name": "Sauron, the Dark Lord",
+   "batch": "app-030",
+   "missing": "ward with a non-mana cost"
+  },
+  {
+   "oracleId": "06496a05-7f1a-402c-9594-304cd82bfefd",
+   "name": "Scourge of the Throne",
+   "batch": "app-030",
+   "missing": "attacks the player with the most life / first attack each turn"
+  },
+  {
+   "oracleId": "c3936db3-d3b6-4a92-9773-6f3c52dc419d",
+   "name": "Seasoned Cryomancer",
+   "batch": "app-030",
+   "missing": "computed number of targets"
+  },
+  {
+   "oracleId": "70113003-be5e-406a-9aec-cb480468c36d",
+   "name": "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
+   "batch": "app-030",
+   "missing": "as this transforms (not a trigger)"
+  },
+  {
+   "oracleId": "8372115d-c963-4a41-8759-72f7f6a8935a",
+   "name": "Shelob, Child of Ungoliant",
+   "batch": "app-030",
+   "missing": "died after being dealt damage this turn by a given source"
+  },
+  {
+   "oracleId": "b1a0ae56-77aa-43ad-9aa8-dc1ab779e9d9",
+   "name": "Silverback Elder",
+   "batch": "app-031",
+   "missing": "dig: taken card enters tapped"
+  },
+  {
+   "oracleId": "59c7496b-19a2-478b-b28f-6f153c2458ae",
+   "name": "Siren Stormtamer",
+   "batch": "app-031",
+   "missing": "spell or ability that targets you (the player)"
+  },
+  {
+   "oracleId": "088ac883-6f44-4046-bf19-81c7fd952e55",
+   "name": "Skullbriar, the Walking Grave",
+   "batch": "app-031",
+   "missing": "counters stay on the card across zone changes"
+  },
+  {
+   "oracleId": "7a3569a0-a55f-40c9-9588-92db35e26567",
+   "name": "Slaughter the Strong",
+   "batch": "app-031",
+   "missing": "each player keeps chosen creatures under a total power cap, sacrifices the rest"
+  },
+  {
+   "oracleId": "ce2fc562-7a71-4846-bfef-0a7c5f6c1ff3",
+   "name": "Smaug the Impenetrable",
+   "batch": "app-031",
+   "missing": "dealt noncombat damage trigger"
+  },
+  {
+   "oracleId": "20535126-f811-4386-bdce-d73f30691724",
+   "name": "Smaug, Wicked Worm",
+   "batch": "app-031",
+   "missing": "mana from a Treasure was spent to cast it"
+  },
+  {
+   "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
+   "name": "Sméagol, Helpful Guide",
+   "batch": "app-031",
+   "missing": "reveal_until: card enters under your control"
+  },
+  {
+   "oracleId": "ab94985c-5a3e-42c7-be10-29c5b638346b",
+   "name": "Snort",
+   "batch": "app-031",
+   "missing": "effect on each player who did the optional action this way"
+  },
+  {
+   "oracleId": "3319b2df-7354-44b5-afa1-b9bc4a577254",
+   "name": "Solidarity of Heroes",
+   "batch": "app-031",
+   "missing": "strive: cost increase per target beyond the first"
+  },
+  {
+   "oracleId": "7c3944fa-7c86-4979-85a9-86196aa94594",
+   "name": "Song of the Dryads",
+   "batch": "app-031",
+   "missing": "permanent loses all other types, colours and abilities (set types)"
+  },
+  {
+   "oracleId": "2cfd5c18-47d0-4549-aacc-2428db21df2f",
+   "name": "Soul Partition",
+   "batch": "app-031",
+   "missing": "may_play cost increase only when an opponent casts it"
+  },
+  {
+   "oracleId": "c6aadaf0-eb47-4228-95e2-48e3ff7b6e2f",
+   "name": "Sower of Discord",
+   "batch": "app-032",
+   "missing": "choose two players; the other chosen player"
+  },
+  {
+   "oracleId": "81036c9f-fe0a-45a7-bcd5-0d344f31055a",
+   "name": "Spikefield Hazard // Spikefield Cave",
+   "batch": "app-032",
+   "missing": "exile instead if it would die this turn"
+  },
+  {
+   "oracleId": "d5560aaa-7459-498f-b3c5-e096d8c75b51",
+   "name": "Starfleet Communicator",
+   "batch": "app-032",
+   "missing": "filter by subtype of attached Equipment"
+  },
+  {
+   "oracleId": "a0665c10-e652-4608-920b-66206c0e5905",
+   "name": "Temur Charger",
+   "batch": "app-033",
+   "missing": "morph with a non-mana cost"
+  },
+  {
+   "oracleId": "a336c10a-b5bd-47ff-ba2d-31e27af1e15a",
+   "name": "Tendershoot Dryad",
+   "batch": "app-033",
+   "missing": "city's blessing condition"
+  },
+  {
+   "oracleId": "d4f5748f-bb0e-4c48-8802-45a7ad5a80a4",
+   "name": "Teysa, Opulent Oligarch",
+   "batch": "app-033",
+   "missing": "count of opponents who lost life this turn"
+  },
+  {
+   "oracleId": "06c25d71-f3f4-4089-b9bc-de96fbad73a5",
+   "name": "The Cyber-Controller",
+   "batch": "app-033",
+   "missing": "characteristics of a permanent put face down"
+  },
+  {
+   "oracleId": "5e7ef7fe-968b-4ada-9fe4-6fda0541aafc",
+   "name": "The Earth Crystal",
+   "batch": "app-033",
+   "missing": "distribute counters among targets"
+  },
+  {
+   "oracleId": "8c89ba89-9bb3-4609-873c-6f5a961733ce",
+   "name": "The Irencrag",
+   "batch": "app-033",
+   "missing": "becomes with a new name"
+  },
+  {
+   "oracleId": "22e70ad0-1a9c-4d9e-8cc1-ebea485282ca",
+   "name": "The Lost and the Damned",
+   "batch": "app-033",
+   "missing": "enters from anywhere except a zone"
+  },
+  {
+   "oracleId": "1946ded1-5f53-409f-b0a6-5433bb0357d2",
+   "name": "The Ozolith",
+   "batch": "app-033",
+   "missing": "put the same counters a departed permanent had"
+  },
+  {
+   "oracleId": "87b22b09-4f6d-4bc5-9cfc-663e4c7c6981",
+   "name": "The Ur-Dragon",
+   "batch": "app-033",
+   "missing": "static that works from command zone and battlefield"
+  },
+  {
+   "oracleId": "0c7f18d5-36cb-4bc6-a358-443b97666215",
+   "name": "The Wandering Emperor",
+   "batch": "app-033",
+   "missing": "loyalty abilities at instant speed"
   }
  ]
 }

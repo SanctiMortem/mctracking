@@ -1,0 +1,1002 @@
+{
+ "batch": "app-031",
+ "createdAt": "2026-12-03T05:12:02.554Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "c15cad77-e70f-42cc-a9f5-50e1fd8c9c96": {
+   "name": "Shoreline Looter",
+   "typeLine": "Creature — Rat Rogue",
+   "faces": [
+    {
+     "name": "Shoreline Looter",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "countOf": {
+            "quantifier": "each",
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you"
+           }
+          },
+          "op": "<",
+          "right": 7
+         },
+         "then": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical. Threshold is an ability word: the trigger always happens, the discard is skipped at seven or more cards in the graveyard."
+  },
+  "e16cbcbd-b03a-404c-8d1e-0a05848181d9": {
+   "name": "Showstopping Surprise",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Showstopping Surprise",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "turn_face_up",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notThat": true
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         },
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "The damage is dealt by the chosen creature even if it stays face down",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].source.quantifier",
+     "equals": "that"
+    },
+    {
+     "ruling": "2024-02-02",
+     "says": "Damage goes to every other creature, so it can kill creatures",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "12e4e6b6-e684-49df-9373-d1e057664272": {
+   "name": "Shuttlecraft Galileo",
+   "typeLine": "Legendary Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "Shuttlecraft Galileo",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Officer",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Officer"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 6
+       },
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "addTypes": [
+         "creature"
+        ],
+        "power": 3,
+        "toughness": 3,
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 6
+       },
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6",
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "attacks",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "up_to_target",
+             "count": 7,
+             "types": [
+              "creature"
+             ],
+             "is": [
+              "attacking"
+             ]
+            },
+            "keywords": [
+             "flying"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "At six or more charge counters it is a creature with its printed base 3/3 in addition to its other types",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.addTypes",
+     "equals": [
+      "creature"
+     ]
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "The striation abilities exist only while it has six or more charge counters",
+     "kind": "field",
+     "path": "faces[0].abilities[3].condition.right",
+     "equals": 6
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "Landfall triggers when a land you control enters for any reason",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "B kept: A left out that it becomes a 3/3 artifact creature at six charge counters (station rulings). The 6+ striation is two statics: animate, and the granted flying plus attack trigger."
+  },
+  "8aed54cb-d1bb-45ad-adbe-38e55d84ff31": {
+   "name": "Silence",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Silence",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "each_opponent",
+          "action": "cast_spells"
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "Only casting spells is stopped; abilities and land plays are untouched",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rule.action",
+     "equals": "cast_spells"
+    },
+    {
+     "ruling": "2021-03-19",
+     "says": "It restricts opponents only",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rule.who",
+     "equals": "each_opponent"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "6dbeeb49-55c6-4ceb-94dd-3e4110dff8c0": {
+   "name": "Silkguard",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Silkguard",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": "X",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "anyOf": [
+           {
+            "quantifier": "each",
+            "subtypes": [
+             "Aura"
+            ]
+           },
+           {
+            "quantifier": "each",
+            "subtypes": [
+             "Equipment"
+            ]
+           },
+           {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "modified"
+            ]
+           }
+          ]
+         },
+         "keywords": [
+          "hexproof"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "The creatures that gain hexproof are the modified ones, whatever kind of counter or whose Equipment",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].what.anyOf[2].is",
+     "equals": [
+      "modified"
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "a7d20fb0-005b-4bcc-9592-cdbd3fbdd43a": {
+   "name": "Skirk Alarmist",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Skirk Alarmist",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "turn_face_up",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "is": [
+           "face_down"
+          ]
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "The sacrifice waits for the next end step to begin, so used during an end step it happens next turn",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].event.whose",
+     "equals": "next"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "daf6c421-e7f7-4fc6-967c-65f4ab96fcfd": {
+   "name": "Skithiryx, the Blight Dragon",
+   "typeLine": "Legendary Creature — Phyrexian Dragon Skeleton",
+   "faces": [
+    {
+     "name": "Skithiryx, the Blight Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "infect",
+       "rule": "702.90"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "regenerate",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-09-19",
+     "says": "The second ability sets up a regeneration shield for Skithiryx itself",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0]",
+     "equals": {
+      "kind": "regenerate",
+      "what": {
+       "quantifier": "this"
+      }
+     }
+    }
+   ],
+   "notes": "Identical."
+  },
+  "ab431f93-73bb-49d9-9321-a0712f096ed7": {
+   "name": "Slaughter Specialist",
+   "typeLine": "Creature — Vampire Warrior",
+   "faces": [
+    {
+     "name": "Slaughter Specialist",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "each_opponent",
+         "amount": 1,
+         "token": {
+          "name": "Human",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Human"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "opponent"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical. No rulings."
+  },
+  "2f946c13-cfab-415f-9df7-6d621761b2fc": {
+   "name": "Slippery Bogbonder",
+   "typeLine": "Creature — Human Druid",
+   "faces": [
+    {
+     "name": "Slippery Bogbonder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "hexproof",
+         "amount": 1
+        },
+        {
+         "kind": "move_counters",
+         "from": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "notThat": true
+         },
+         "to": {
+          "quantifier": "that"
+         },
+         "counter": "any",
+         "amount": "any_number"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "Moving zero counters is allowed",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].amount",
+     "equals": "any_number"
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "Counters cannot come from the target creature itself",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].from.notThat",
+     "equals": true
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "Counters come from creatures you control even when the target is an opponent's",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].from.controller",
+     "equals": "you"
+    }
+   ],
+   "notes": "Identical. Counter \"any\" on the move means counters of any kind, as hasCounter \"any\" does."
+  },
+  "762d864b-69bc-43ac-af2f-e18186010169": {
+   "name": "Sliver Overlord",
+   "typeLine": "Legendary Creature — Sliver Mutant",
+   "faces": [
+    {
+     "name": "Sliver Overlord",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "subtypes": [
+           "Sliver"
+          ]
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_control",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "subtypes": [
+           "Sliver"
+          ]
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical. No rulings."
+  },
+  "49136bdc-bc50-49a2-999a-1ef9c16ea130": {
+   "name": "Smuggler's Copter",
+   "typeLine": "Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Smuggler's Copter",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "blocks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "1",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "Identical. Rulings are all about crew, which stays a keyword."
+  },
+  "8609ed1a-f202-483e-9299-408ef6e84ad6": {
+   "name": "Solid Ground",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Solid Ground",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "3",
+         "who": "you",
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "counters",
+        "counter": "+1/+1",
+        "filter": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you"
+        },
+        "plus": 1
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "Each copy adds one more +1/+1 counter",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.plus",
+     "equals": 1
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Applies to any permanent you control, including one entering with counters",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.filter.controller",
+     "equals": "you"
+    }
+   ],
+   "notes": "A kept: earthbend stays a keyword action with its number; its target comes from rule 701.66, so B spelling it out is the same thing written the long way."
+  },
+  "5f4d0c87-7d59-41d5-9910-86765a0c144b": {
+   "name": "Song of Totentanz",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Song of Totentanz",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": "X",
+         "token": {
+          "name": "Rat",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Rat"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "this"
+             },
+             "action": "block"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-09-01",
+     "says": "Haste is a one-shot grant to creatures you control at resolution, tokens included",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "grant"
+    },
+    {
+     "ruling": "2023-09-01",
+     "says": "The Rats are created before haste is handed out",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "create_token"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "50fd4cf3-c347-4eb9-ab15-a9b0c5ea8b0f": {
+   "name": "Soul's Majesty",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Soul's Majesty",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-02-01",
+     "says": "The creature is the spell's one target",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.of.quantifier",
+     "equals": "target"
+    },
+    {
+     "ruling": "2009-02-01",
+     "says": "Resolving draws cards",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  }
+ }
+}
