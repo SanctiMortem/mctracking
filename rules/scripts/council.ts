@@ -10,7 +10,7 @@
  *   npx tsx rules/scripts/council.ts accept <batch>        # final.json → rules/data/behaviours/<batch>.json + disputed list
  *
  * Priority: cards in decks people added in the app (most decks first; run
- * app-decks.ts to refresh), then EDHREC's most-played. Cards whose latest
+ * app-decks.ts to refresh), then EDHREC's most-played (the top `TOP`). Cards whose latest
  * record is complete are skipped, as are cards waiting on the disputed list.
  *
  * Work files live in rules/data/generated/council/ (gitignored: they hold
@@ -26,7 +26,8 @@ import { validateFaces } from '../behaviour/validate';
 const GEN = path.join(__dirname, '..', 'data', 'generated');
 const WORK = path.join(GEN, 'council');
 const DISPUTED = path.join(BEHAVIOURS_DIR, 'disputed.json');
-const TOP = 500;
+/** How far down EDHREC's most-played list the queue reaches (plan §6: 500, then 2,000, then the rest). */
+const TOP = 2000;
 
 interface Disputed {
   /** Two readings that can't both be right; Gabo picks. */
