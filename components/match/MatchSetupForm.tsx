@@ -101,6 +101,8 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
     layoutVariant,
     startingLife,
     setStartingLife,
+    tracksTurns,
+    setTracksTurns,
     togglePlayer,
     setDeck,
     reorderPlayers,
@@ -315,6 +317,29 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
               })}
             </View>
             <Text style={styles.hintText}>{t('match.startingLifeHint')}</Text>
+
+            <View style={styles.divider} />
+            <Text style={styles.sectionLabel}>{t('match.turnTimersSection')}</Text>
+            <View style={styles.lifePickerRow}>
+              {([true, false] as const).map((value) => {
+                const selected = tracksTurns === value;
+                return (
+                  <Pressable
+                    key={String(value)}
+                    onPress={() => setTracksTurns(value)}
+                    style={[styles.lifeChip, selected && styles.lifeChipSelected]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`${t('match.turnTimersSection')}: ${t(value ? 'match.turnTimersOn' : 'match.turnTimersOff')}`}
+                  >
+                    <Text style={[styles.lifeChipText, selected && styles.lifeChipTextSelected]}>
+                      {t(value ? 'match.turnTimersOn' : 'match.turnTimersOff')}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.hintText}>{t('match.turnTimersHint')}</Text>
           </>
         )}
 

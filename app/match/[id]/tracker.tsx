@@ -101,6 +101,12 @@ function useTurnTimers(
    * of the match (no prior actor).
    */
   onTurnPassed?: (incomingId: string, outgoingDurationSeconds: number | null) => void,
+  /**
+   * The match's "Turn timers" option. false = no turns at all: toggling and
+   * seeding are no-ops, and the per-second interval below is never created
+   * (not merely hidden) — that is the battery win of turning timers off.
+   */
+  enabled: boolean = true,
 ) {
   // Elapsed seconds per player (persists across start/stop)
   const [elapsed, setElapsed] = useState<Record<string, number>>({});
@@ -118,6 +124,8 @@ function useTurnTimers(
   onTurnPassedRef.current = onTurnPassed;
   const orderRef = useRef(clockwiseOrder);
   orderRef.current = clockwiseOrder;
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
   const deadRef = useRef(deadIds);
   deadRef.current = deadIds;
 
@@ -177,7 +185,7 @@ function useTurnTimers(
   // Tick the active player's timer every second
   useEffect(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
-    if (!activeId) return;
+    if (!enabled || !activeId) return;
 
     intervalRef.current = setInterval(() => {
       setElapsed((prev) => {
@@ -190,7 +198,7 @@ function useTurnTimers(
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [activeId]);
+  }, [activeId, enabled]);
 
   const incrementTurn = useCallback((id: string) => {
     const nextCounts = {
@@ -222,6 +230,7 @@ function useTurnTimers(
   }, []);
 
   const toggle = useCallback((id: string) => {
+    if (!enabledRef.current) return;
     setActiveId((prev) => {
       // A dead player cannot take, pause or resume the turn.
       if (deadRef.current.has(id)) return prev;
@@ -253,6 +262,7 @@ function useTurnTimers(
   // Force-set the starting player (used by the dice roll). Bypasses the
   // rotation check so the chosen player anchors a fresh sequence.
   const seedActivePlayer = useCallback((id: string) => {
+    if (!enabledRef.current) return;
     incrementTurn(id);
     setActiveId(id);
   }, [incrementTurn]);
@@ -605,7 +615,10 @@ export default function MatchTrackerScreen() {
         .map((p) => p.id)
     : participations.map((p) => p.id);
   const clockwiseIds = clockwiseParticipationIds(resolvedLayoutVariant, sortedParticipationIds);
-  const turnTimers = useTurnTimers(clockwiseIds, deadPlayerIds, recordTurnPassed);
+  // "Turn timers" option chosen at setup. Missing (older server, or a match
+  // created before the option) means on, exactly as before.
+  const tracksTurns = match?.tracksTurns !== false;
+  const turnTimers = useTurnTimers(clockwiseIds, deadPlayerIds, recordTurnPassed, tracksTurns);
 
   // LABS — "Killed by". Reads the dead set and the sync snapshot; writes
   // nothing back into either. Its own state (who killed whom) lives beside
@@ -854,10 +867,11 @@ export default function MatchTrackerScreen() {
     return {
       id: p.id,
       rotation: rotationMap[p.playerId] ?? 0,
-      isActive: turnTimers.activeId === p.id,
+      isActive: tracksTurns && turnTimers.activeId === p.id,
       content: (
         <PlayerDashboard
           playerName={p.player.name}
+          tracksTurns={tracksTurns}
           artCrop={p.commander.artCrop ?? p.commander2?.artCrop ?? null}
           timerSeconds={turnTimers.elapsed[p.id] ?? 0}
           timerActive={turnTimers.activeId === p.id}
@@ -939,7 +953,8 @@ export default function MatchTrackerScreen() {
         </Pressable>
         <Text style={styles.timer}>{timer}</Text>
         <View style={styles.headerActions}>
-          {!hasRolled && (
+          {/* The dice picks who takes turn 1 — meaningless without turns. */}
+          {!hasRolled && tracksTurns && (
             <Pressable
               onPress={handleRandomStart}
               style={styles.diceBtn}

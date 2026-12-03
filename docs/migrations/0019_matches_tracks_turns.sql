@@ -1,0 +1,14 @@
+-- 0019_matches_tracks_turns — per-match "Turn timers" On/Off option
+--
+-- One boolean on matches. true (the default) = the tracker shows turn timers,
+-- turn counts and the active-player highlight, exactly as before. false = a
+-- pure life tracker: no turn header, no active player, no per-second timer.
+--
+-- Every existing row gets true through the DEFAULT, so no backfill is needed
+-- and every match played so far keeps behaving as it did.
+--
+-- Numbered 0019 because 0017 (virtual table) and 0018 (undo fix) are claimed
+-- by other branches.
+--
+-- Idempotent: safe to re-run. Additive only: nothing is dropped or rewritten.
+ALTER TABLE "matches" ADD COLUMN IF NOT EXISTS "tracks_turns" boolean DEFAULT true NOT NULL;

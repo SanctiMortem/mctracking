@@ -80,7 +80,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const { group_id, starting_life_total, layout } = body as Record<string, unknown>;
+  const { group_id, starting_life_total, layout, tracks_turns } = body as Record<string, unknown>;
   const groupId = typeof group_id === 'string' ? group_id : undefined;
 
   // Seat layout is optional — absent means "no cross-device default", which is
@@ -115,6 +115,15 @@ export async function POST(req: Request) {
     };
   }
 
+  // "Turn timers" option. Optional: absent (an older app) means on, as before.
+  if (tracks_turns !== undefined && typeof tracks_turns !== 'boolean') {
+    return Response.json(
+      { error: 'VALIDATION_ERROR', message: 'tracks_turns must be a boolean' },
+      { status: 400 },
+    );
+  }
+  const tracksTurns = tracks_turns !== false;
+
   let startingLife: number | undefined;
   if (starting_life_total !== undefined) {
     if (
@@ -137,6 +146,7 @@ export async function POST(req: Request) {
     groupId,
     startingLife,
     matchLayout,
+    tracksTurns,
   );
 
   if ('invalidPlayerCount' in result) {

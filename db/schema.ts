@@ -295,6 +295,10 @@ export const matches = pgTable(
     // Nullable — matches created before this column, and casual/guest matches,
     // simply have no server-side layout.
     layout: jsonb('layout').$type<MatchLayout>(),
+    // "Turn timers" option chosen at setup. false = pure life tracker: no turn
+    // timers, turn counts or active-player highlight. Default true, so every
+    // match created before this column keeps its turn timers.
+    tracksTurns: boolean('tracks_turns').notNull().default(true),
   },
   (table) => [index('matches_group_id_idx').on(table.groupId)],
 );
