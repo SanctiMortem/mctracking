@@ -53,7 +53,7 @@
   },
   "2a800427-ff8c-4b3c-baee-85211b70656d": {
    "name": "Aurelia, the Law Above",
-   "typeLine": "Legendary Creature — Angel",
+   "typeLine": "Legendary Creature \u2014 Angel",
    "faces": [
     {
      "name": "Aurelia, the Law Above",
@@ -135,72 +135,9 @@
    ],
    "notes": "Writers identical."
   },
-  "0f5a3a09-2f07-4774-9e0f-e99d9a444166": {
-   "name": "Aurelia, the Warleader",
-   "typeLine": "Legendary Creature — Angel",
-   "faces": [
-    {
-     "name": "Aurelia, the Warleader",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "flying",
-       "rule": "702.9"
-      },
-      {
-       "kind": "keyword",
-       "name": "vigilance",
-       "rule": "702.20"
-      },
-      {
-       "kind": "keyword",
-       "name": "haste",
-       "rule": "702.10"
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "attacks",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "oncePerTurn": true,
-       "effects": [
-        {
-         "kind": "untap",
-         "what": {
-          "quantifier": "each",
-          "types": [
-           "creature"
-          ],
-          "controller": "you"
-         }
-        },
-        {
-         "kind": "extra_combat"
-        }
-       ]
-      }
-     ]
-    }
-   ],
-   "checks": [
-    {
-     "says": "Extra combat phase comes with no extra main phase.",
-     "kind": "field",
-     "path": "faces[0].abilities[3].effects[1]",
-     "equals": {
-      "kind": "extra_combat"
-     },
-     "ruling": "2024-11-08"
-    }
-   ],
-   "notes": "Writers identical. \"First time each turn\" written as oncePerTurn."
-  },
   "a98cc4d0-a322-4142-aee0-83f39b137616": {
    "name": "Aurora Phoenix",
-   "typeLine": "Creature — Phoenix",
+   "typeLine": "Creature \u2014 Phoenix",
    "faces": [
     {
      "name": "Aurora Phoenix",
@@ -260,7 +197,7 @@
   },
   "b4872bac-5822-4c35-9b73-38c4e3ffa477": {
    "name": "Avatar Aang // Aang, Master of Elements",
-   "typeLine": "Legendary Creature — Human Avatar Ally // Legendary Creature — Avatar Ally",
+   "typeLine": "Legendary Creature \u2014 Human Avatar Ally // Legendary Creature \u2014 Avatar Ally",
    "faces": [
     {
      "name": "Avatar Aang",
@@ -458,7 +395,7 @@
   },
   "fd751ed4-4002-4cae-9d1d-1fe0f1fd4965": {
    "name": "Avatar Kyoshi, Earthbender",
-   "typeLine": "Legendary Creature — Human Avatar",
+   "typeLine": "Legendary Creature \u2014 Human Avatar",
    "faces": [
     {
      "name": "Avatar Kyoshi, Earthbender",
@@ -518,7 +455,7 @@
   },
   "060e0378-e335-4b3d-82aa-ae36639339f6": {
    "name": "Axebane Guardian",
-   "typeLine": "Creature — Human Druid",
+   "typeLine": "Creature \u2014 Human Druid",
    "faces": [
     {
      "name": "Axebane Guardian",
@@ -576,7 +513,7 @@
   },
   "a79d2fc8-467f-464d-9e73-2dae4b059628": {
    "name": "Ayula, Queen Among Bears",
-   "typeLine": "Legendary Creature — Bear",
+   "typeLine": "Legendary Creature \u2014 Bear",
    "faces": [
     {
      "name": "Ayula, Queen Among Bears",
@@ -755,7 +692,7 @@
   },
   "2084a7f6-226b-4fb4-a30e-703f674d33b4": {
    "name": "Badgermole",
-   "typeLine": "Creature — Badger Mole",
+   "typeLine": "Creature \u2014 Badger Mole",
    "faces": [
     {
      "name": "Badgermole",
@@ -811,7 +748,7 @@
   },
   "90194ff1-db61-463f-b5a3-15cd85311d0e": {
    "name": "Beledros Witherbloom",
-   "typeLine": "Legendary Creature — Elder Dragon",
+   "typeLine": "Legendary Creature \u2014 Elder Dragon",
    "faces": [
     {
      "name": "Beledros Witherbloom",
@@ -897,7 +834,7 @@
   },
   "01dbf1bc-ca62-4fb6-959c-ef7c0dc03bb0": {
    "name": "Benevolent Hydra",
-   "typeLine": "Creature — Hydra",
+   "typeLine": "Creature \u2014 Hydra",
    "faces": [
     {
      "name": "Benevolent Hydra",
@@ -980,7 +917,7 @@
   },
   "30ca8e92-5955-46a1-86c1-094a873f518f": {
    "name": "Beorn the Fierce",
-   "typeLine": "Legendary Creature — Bear Shapeshifter Warrior",
+   "typeLine": "Legendary Creature \u2014 Bear Shapeshifter Warrior",
    "faces": [
     {
      "name": "Beorn the Fierce",

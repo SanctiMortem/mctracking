@@ -1,0 +1,360 @@
+{
+ "batch": "top-023",
+ "createdAt": "2026-12-03T05:51:04.444Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "d5ea905b-4bb6-48d0-9082-c472703db550": {
+   "name": "Bloodchief Ascension",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Bloodchief Ascension",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_lost_this_turn",
+         "of": "any_opponent"
+        },
+        "op": ">=",
+        "right": 2
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "quest",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "a",
+         "noun": "card",
+         "owner": "opponent"
+        },
+        "from": "anywhere"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "quest",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 3
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "lose_life",
+           "who": "that_player",
+           "amount": 2
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2009-10-01",
+     "says": "One single opponent must have lost the 2 life; losses are not pooled across opponents.",
+     "path": "faces[0].abilities[0].condition.left.of",
+     "equals": "any_opponent"
+    },
+    {
+     "kind": "field",
+     "ruling": "2009-10-01",
+     "says": "Only life lost this turn is counted; life gained does not offset it.",
+     "path": "faces[0].abilities[0].condition.left.ref",
+     "equals": "life_lost_this_turn"
+    },
+    {
+     "kind": "field",
+     "ruling": "2009-10-01",
+     "says": "The second ability watches cards arriving in the graveyard from any zone.",
+     "path": "faces[0].abilities[1].event.from",
+     "equals": "anywhere"
+    },
+    {
+     "kind": "triggers",
+     "ruling": "2009-10-01",
+     "says": "The first ability is an end-step trigger with an intervening if.",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "step",
+      "types": null
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. Each \"you may\" on the quest counter covers the whole effect (optional); the drain is a may/ifDo step."
+  },
+  "4dc5726e-2f7e-4c2b-9616-c3301d212f78": {
+   "name": "Thousand-Year Elixir",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Thousand-Year Elixir",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "activate_as_though_haste",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2007-10-01",
+     "says": "It only lets abilities be activated as if hasty; it does not give haste or allow attacking.",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "activate_as_though_haste"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "895f23a2-55b7-4cc0-8939-2efaaf097e6f": {
+   "name": "Solphim, Mayhem Dominus",
+   "typeLine": "Legendary Creature — Phyrexian Horror",
+   "faces": [
+    {
+     "name": "Solphim, Mayhem Dominus",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "factor": 2,
+        "noncombatOnly": true,
+        "source": {
+         "quantifier": "a",
+         "noun": "object",
+         "controller": "you"
+        },
+        "to": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "opponent",
+         "orPlayer": "opponent"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R/P}{R/P}"
+        },
+        {
+         "kind": "discard",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "indestructible",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers differ only in the source's noun; kept A (noun object for 'a source'). No rulings."
+  },
+  "913e6182-706a-4872-8c8a-e146b0ae0738": {
+   "name": "Sword of Hearth and Home",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Sword of Hearth and Home",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "protection from green",
+         "protection from white"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "owner": "you"
+         }
+        },
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "supertypes": [
+           "basic"
+          ],
+          "noun": "card"
+         },
+         "to": "battlefield",
+         "shuffle": true
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "exile"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{2}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-06-18",
+     "says": "The creature is an optional target of the trigger.",
+     "path": "faces[0].abilities[2].effects[0].what.quantifier",
+     "equals": "up_to_target"
+    },
+    {
+     "kind": "field",
+     "ruling": "2021-06-18",
+     "says": "Only a card comes back from exile; an exiled token does not return.",
+     "path": "faces[0].abilities[2].effects[2].what.noun",
+     "equals": "card"
+    }
+   ],
+   "notes": "Writers identical. The land and the creature enter together (ruling); the record lists them as search then move."
+  }
+ }
+}

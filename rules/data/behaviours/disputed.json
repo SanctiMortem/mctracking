@@ -1,4 +1,959 @@
 {
  "disputed": [],
- "blocked": []
+ "blocked": [
+  {
+   "oracleId": "4f9e07ae-6341-4b46-9f77-f17ab659d266",
+   "name": "Guardian Project",
+   "batch": "top-017",
+   "missing": "condition: shares a name with another object"
+  },
+  {
+   "oracleId": "73d8c33d-916a-4220-96ae-9622aad36210",
+   "name": "Call the Coppercoats",
+   "batch": "top-017",
+   "missing": "strive (cost more per target) and any number of target players"
+  },
+  {
+   "oracleId": "2588f348-d7a3-46c8-9ace-dca53ed5ef99",
+   "name": "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
+   "batch": "top-017",
+   "missing": "each player keeps one permanent of each type, sacrifices the rest"
+  },
+  {
+   "oracleId": "23695bc2-86d3-4d78-b374-9e83c4cc9cc4",
+   "name": "Averna, the Chaos Bloom",
+   "batch": "top-017",
+   "missing": "modify how cascade resolves"
+  },
+  {
+   "oracleId": "8f351961-69e3-4637-b010-d13f19daca39",
+   "name": "Bigger on the Inside",
+   "batch": "top-017",
+   "missing": "next spell a player casts gains a keyword"
+  },
+  {
+   "oracleId": "3ceb23f5-abb1-4569-a1e4-1eed9a9babcf",
+   "name": "Call the Spirit Dragons",
+   "batch": "top-017",
+   "missing": "for each colour, act on a permanent of that colour"
+  },
+  {
+   "oracleId": "fa53cc50-f06f-44b0-850f-cfa6e0caa4c5",
+   "name": "Cemetery Prowler",
+   "batch": "top-017",
+   "missing": "cost reduction per card type shared with exiled cards"
+  },
+  {
+   "oracleId": "07f9c121-8a12-4f28-ae89-ec71f073b9ba",
+   "name": "Chief Montgomery Scott",
+   "batch": "top-017",
+   "missing": "conditional second counter kind on entering"
+  },
+  {
+   "oracleId": "5c4cbf1c-95ee-4555-8351-ea962e17ae1f",
+   "name": "Corrupted Shapeshifter",
+   "batch": "top-017",
+   "missing": "as it enters, choose one of several size-and-keyword sets"
+  },
+  {
+   "oracleId": "49a46cfa-f2e9-4718-a6cb-47dbb0792b56",
+   "name": "Crystalline Giant",
+   "batch": "top-017",
+   "missing": "random counter kind from a list"
+  },
+  {
+   "oracleId": "ba0d3df2-3acf-46d7-8d64-8d67d1579adc",
+   "name": "Curse of Opulence",
+   "batch": "top-017",
+   "missing": "additional effect for each opponent attacking the same player"
+  },
+  {
+   "oracleId": "52c3fe55-74ee-44cb-b62b-dc6c5dfdc33e",
+   "name": "Detective's Phoenix",
+   "batch": "top-017",
+   "missing": "cast from graveyard only with a named keyword cost"
+  },
+  {
+   "oracleId": "e633412b-e36b-4ec5-b0d0-7cb24c7503f4",
+   "name": "Dollmaker's Shop // Porcelain Gallery",
+   "batch": "top-017",
+   "missing": "attack trigger filtered by creature kind, once per player attacked"
+  },
+  {
+   "oracleId": "39acc3d0-85fc-4814-93f2-e709c3b2c86b",
+   "name": "Everything Comes to Dust",
+   "batch": "top-017",
+   "missing": "refer to the creatures that convoked this spell"
+  },
+  {
+   "oracleId": "d181310f-404b-4f26-8024-b7b537d1fd90",
+   "name": "Frantic Scapegoat",
+   "batch": "top-017",
+   "missing": "stop being suspected or saddled / become saddled"
+  },
+  {
+   "oracleId": "66f9f325-5e8e-4ebf-b5b3-c6410d80f2c5",
+   "name": "Gisela, Blade of Goldnight",
+   "batch": "top-017",
+   "missing": "prevent half of damage"
+  },
+  {
+   "oracleId": "afe2f7a4-9440-4d93-801f-a18b627efb21",
+   "name": "Great Train Heist",
+   "batch": "top-017",
+   "missing": "targeted player must be an opponent (conditional target restriction)"
+  },
+  {
+   "oracleId": "5320f5a6-8066-47d4-aa0a-4c879f39d413",
+   "name": "Henzie \"Toolbox\" Torre",
+   "batch": "top-017",
+   "missing": "cost reduction for a keyword cost"
+  },
+  {
+   "oracleId": "da6e24a4-8adc-41a1-b5eb-3e31dc1250c9",
+   "name": "Kang the Conqueror",
+   "batch": "top-017",
+   "missing": "power-up abilities"
+  },
+  {
+   "oracleId": "45682055-d02a-450c-a41d-aa67162ff015",
+   "name": "Kolodin, Triumph Caster",
+   "batch": "top-017",
+   "missing": "stop being suspected or saddled / become saddled"
+  },
+  {
+   "oracleId": "ae9f5c80-bc96-4ab3-bb5b-e8bd470e9eab",
+   "name": "Magus Lucea Kane",
+   "batch": "top-017",
+   "missing": "delayed trigger that expires at end of turn"
+  },
+  {
+   "oracleId": "5aafc6c3-14f2-45b1-bd5b-c27760d791dd",
+   "name": "Marina Vendrell",
+   "batch": "top-017",
+   "missing": "lock or unlock a Room door"
+  },
+  {
+   "oracleId": "d135c457-9be5-4a6e-a6fb-5b35cfb70cb0",
+   "name": "Master of Cruelties",
+   "batch": "top-017",
+   "missing": "can only attack alone; assigns no combat damage"
+  },
+  {
+   "oracleId": "201269a1-8f11-485a-a9be-6447b189b4df",
+   "name": "Merciful Mandate",
+   "batch": "top-018",
+   "missing": "end the combat phase"
+  },
+  {
+   "oracleId": "0310dfdb-0498-488d-9f1a-279f8239e024",
+   "name": "Meren of Clan Nel Toth",
+   "batch": "top-018",
+   "missing": "counters on a player as an amount"
+  },
+  {
+   "oracleId": "852657c0-18a4-4b28-b9ae-7728acdb5044",
+   "name": "Mirari's Wake",
+   "batch": "top-018",
+   "missing": "mana of a type the tapped land produced"
+  },
+  {
+   "oracleId": "eaffdf95-8e20-408d-99fa-3adc9e19523d",
+   "name": "Misleading Signpost",
+   "batch": "top-018",
+   "missing": "reselect what an attacker is attacking"
+  },
+  {
+   "oracleId": "e4625704-1d52-44e4-804f-2f45644d76ac",
+   "name": "Muldrotha, the Gravetide",
+   "batch": "top-018",
+   "missing": "one play per permanent type each turn"
+  },
+  {
+   "oracleId": "83e047ac-aaa9-4bd8-9ea0-49761d39139c",
+   "name": "Myth Unbound",
+   "batch": "top-018",
+   "missing": "commander put into command zone trigger"
+  },
+  {
+   "oracleId": "d04b6c2c-50fc-464d-9991-230efec70d2b",
+   "name": "Nashi, Moon Sage's Scion",
+   "batch": "top-018",
+   "missing": "pay life equal to mana value instead of mana cost"
+  },
+  {
+   "oracleId": "55e4b27e-5447-4fc2-8cae-a03e344600c6",
+   "name": "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen",
+   "batch": "top-018",
+   "missing": "all but the bottom card of a library"
+  },
+  {
+   "oracleId": "70bfb805-2009-44c8-b5bd-2ca281637566",
+   "name": "Obscuring Aether",
+   "batch": "top-018",
+   "missing": "turn a permanent face down"
+  },
+  {
+   "oracleId": "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+   "name": "Opal Palace",
+   "batch": "top-018",
+   "missing": "spell paid with this mana enters with counters"
+  },
+  {
+   "oracleId": "5146b291-1170-481f-a4b9-709dd5c4b09c",
+   "name": "Overgrown Zealot",
+   "batch": "top-018",
+   "missing": "mana spendable only on turning face up"
+  },
+  {
+   "oracleId": "7472af8e-2e93-43b2-bc32-a3741f6d7502",
+   "name": "Ozai, the Phoenix King",
+   "batch": "top-018",
+   "missing": "unspent mana (amount and keeping it)"
+  },
+  {
+   "oracleId": "1e1a787a-2294-472d-908d-d4d72821a7cc",
+   "name": "Panoptic Projektor",
+   "batch": "top-018",
+   "missing": "next spell this turn costs less"
+  },
+  {
+   "oracleId": "3cbed112-9f2b-46b4-a9c3-bfd8a6856f79",
+   "name": "Printlifter Ooze",
+   "batch": "top-018",
+   "missing": "token enters with counters"
+  },
+  {
+   "oracleId": "c3acf94e-3adc-4397-a736-3f6072a5967d",
+   "name": "Proteus Machine",
+   "batch": "top-018",
+   "missing": "set creature type to a chosen type"
+  },
+  {
+   "oracleId": "b685757b-521e-4353-a233-97052359723d",
+   "name": "Questing Beast",
+   "batch": "top-018",
+   "missing": "damage can't be prevented"
+  },
+  {
+   "oracleId": "ef1e2d3d-e977-4729-9430-eba6242e5dfe",
+   "name": "Rain of Riches",
+   "batch": "top-018",
+   "missing": "spell paid for with Treasure mana"
+  },
+  {
+   "oracleId": "82563a5f-cae4-4ece-876c-0df245d2dc58",
+   "name": "Raph & Mikey, Troublemakers",
+   "batch": "top-018",
+   "missing": "reveal_until card enters attacking"
+  },
+  {
+   "oracleId": "35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44",
+   "name": "Reidane, God of the Worthy // Valkmira, Protector's Shield",
+   "batch": "top-018",
+   "missing": "static prevention of a fixed amount; player becomes target trigger"
+  },
+  {
+   "oracleId": "b36286fa-4007-4276-af9c-d8f0da9e94d1",
+   "name": "Restricted Office // Lecture Hall",
+   "batch": "top-018",
+   "missing": "room door unlock trigger"
+  },
+  {
+   "oracleId": "3e7df01c-75af-440d-97fd-1b1b794281b9",
+   "name": "Reyhan, Last of the Abzan",
+   "batch": "top-019",
+   "missing": "put into command zone trigger"
+  },
+  {
+   "oracleId": "9f013b5d-fff0-4c50-8621-158b6dc34834",
+   "name": "Rhys, the Evermore",
+   "batch": "top-019",
+   "missing": "remove any number of counters of any kinds"
+  },
+  {
+   "oracleId": "6f981e70-5828-49ac-8a72-cf1cc09be991",
+   "name": "Rielle, the Everwise",
+   "batch": "top-019",
+   "missing": "first time each turn trigger"
+  },
+  {
+   "oracleId": "06496a05-7f1a-402c-9594-304cd82bfefd",
+   "name": "Scourge of the Throne",
+   "batch": "top-019",
+   "missing": "first time each turn trigger; attacked player has most life"
+  },
+  {
+   "oracleId": "c3936db3-d3b6-4a92-9773-6f3c52dc419d",
+   "name": "Seasoned Cryomancer",
+   "batch": "top-019",
+   "missing": "computed number of targets"
+  },
+  {
+   "oracleId": "70113003-be5e-406a-9aec-cb480468c36d",
+   "name": "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
+   "batch": "top-019",
+   "missing": "as this transforms (not a trigger)"
+  },
+  {
+   "oracleId": "8372115d-c963-4a41-8759-72f7f6a8935a",
+   "name": "Shelob, Child of Ungoliant",
+   "batch": "top-019",
+   "missing": "copy loses other card types"
+  },
+  {
+   "oracleId": "59c7496b-19a2-478b-b28f-6f153c2458ae",
+   "name": "Siren Stormtamer",
+   "batch": "top-019",
+   "missing": "spell or ability that targets a player"
+  },
+  {
+   "oracleId": "088ac883-6f44-4046-bf19-81c7fd952e55",
+   "name": "Skullbriar, the Walking Grave",
+   "batch": "top-019",
+   "missing": "keeps counters across zones"
+  },
+  {
+   "oracleId": "7a3569a0-a55f-40c9-9588-92db35e26567",
+   "name": "Slaughter the Strong",
+   "batch": "top-019",
+   "missing": "chosen objects with total power limit"
+  },
+  {
+   "oracleId": "ce2fc562-7a71-4846-bfef-0a7c5f6c1ff3",
+   "name": "Smaug the Impenetrable",
+   "batch": "top-019",
+   "missing": "dealt noncombat damage trigger"
+  },
+  {
+   "oracleId": "20535126-f811-4386-bdce-d73f30691724",
+   "name": "Smaug, Wicked Worm",
+   "batch": "top-019",
+   "missing": "mana from a Treasure spent condition"
+  },
+  {
+   "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
+   "name": "Sméagol, Helpful Guide",
+   "batch": "top-019",
+   "missing": "reveal_until under your control"
+  },
+  {
+   "oracleId": "ab94985c-5a3e-42c7-be10-29c5b638346b",
+   "name": "Snort",
+   "batch": "top-019",
+   "missing": "only players who did so this way"
+  },
+  {
+   "oracleId": "3319b2df-7354-44b5-afa1-b9bc4a577254",
+   "name": "Solidarity of Heroes",
+   "batch": "top-019",
+   "missing": "strive cost per target"
+  },
+  {
+   "oracleId": "7c3944fa-7c86-4979-85a9-86196aa94594",
+   "name": "Song of the Dryads",
+   "batch": "top-019",
+   "missing": "set types losing all others"
+  },
+  {
+   "oracleId": "2cfd5c18-47d0-4549-aacc-2428db21df2f",
+   "name": "Soul Partition",
+   "batch": "top-019",
+   "missing": "cost change by who casts"
+  },
+  {
+   "oracleId": "c6aadaf0-eb47-4228-95e2-48e3ff7b6e2f",
+   "name": "Sower of Discord",
+   "batch": "top-019",
+   "missing": "choose two players as enters"
+  },
+  {
+   "oracleId": "81036c9f-fe0a-45a7-bcd5-0d344f31055a",
+   "name": "Spikefield Hazard // Spikefield Cave",
+   "batch": "top-019",
+   "missing": "exile instead of dying this turn"
+  },
+  {
+   "oracleId": "d5560aaa-7459-498f-b3c5-e096d8c75b51",
+   "name": "Starfleet Communicator",
+   "batch": "top-019",
+   "missing": "attached-subtype filter"
+  },
+  {
+   "oracleId": "d4f5748f-bb0e-4c48-8802-45a7ad5a80a4",
+   "name": "Teysa, Opulent Oligarch",
+   "batch": "top-019",
+   "missing": "count of opponents who lost life this turn"
+  },
+  {
+   "oracleId": "06c25d71-f3f4-4089-b9bc-de96fbad73a5",
+   "name": "The Cyber-Controller",
+   "batch": "top-020",
+   "missing": "face-down permanents with set characteristics"
+  },
+  {
+   "oracleId": "5e7ef7fe-968b-4ada-9fe4-6fda0541aafc",
+   "name": "The Earth Crystal",
+   "batch": "top-020",
+   "missing": "distribute counters among targets"
+  },
+  {
+   "oracleId": "8c89ba89-9bb3-4609-873c-6f5a961733ce",
+   "name": "The Irencrag",
+   "batch": "top-020",
+   "missing": "becomes a new card name"
+  },
+  {
+   "oracleId": "22e70ad0-1a9c-4d9e-8cc1-ebea485282ca",
+   "name": "The Lost and the Damned",
+   "batch": "top-020",
+   "missing": "enters from anywhere other than a zone"
+  },
+  {
+   "oracleId": "1946ded1-5f53-409f-b0a6-5433bb0357d2",
+   "name": "The Ozolith",
+   "batch": "top-020",
+   "missing": "put the counters a departed object had onto another"
+  },
+  {
+   "oracleId": "87b22b09-4f6d-4bc5-9cfc-663e4c7c6981",
+   "name": "The Ur-Dragon",
+   "batch": "top-020",
+   "missing": "static working from two zones (eminence)"
+  },
+  {
+   "oracleId": "0c7f18d5-36cb-4bc6-a358-443b97666215",
+   "name": "The Wandering Emperor",
+   "batch": "top-020",
+   "missing": "loyalty abilities at instant speed"
+  },
+  {
+   "oracleId": "f00e4df1-13fb-4514-8abb-92954068689a",
+   "name": "Tiamat",
+   "batch": "top-020",
+   "missing": "search for cards with different names, not named this"
+  },
+  {
+   "oracleId": "2993dc7d-723d-4a9b-94bd-4bb02a9f7243",
+   "name": "Tishana's Tidebinder",
+   "batch": "top-020",
+   "missing": "source of the countered ability"
+  },
+  {
+   "oracleId": "9aaf1149-eccb-434a-a1a7-14b93fa50141",
+   "name": "Tombstone Stairwell",
+   "batch": "top-020",
+   "missing": "objects created with this"
+  },
+  {
+   "oracleId": "ad5d3e7e-bf8c-4fa3-a81e-1523aec2585f",
+   "name": "Toph, Earthbending Master",
+   "batch": "top-020",
+   "missing": "number of counters a player has"
+  },
+  {
+   "oracleId": "1372dd15-cdb9-470c-b3e8-3423697e46e8",
+   "name": "Tree of Redemption",
+   "batch": "top-020",
+   "missing": "exchange life total with a stat"
+  },
+  {
+   "oracleId": "a21d321b-2172-4577-a05b-399a019e3448",
+   "name": "Tyvar the Bellicose",
+   "batch": "top-020",
+   "missing": "mana ability resolves trigger; amount of mana produced"
+  },
+  {
+   "oracleId": "54c18f09-5c5a-46e7-9f66-ff91bc12537c",
+   "name": "Unctus, Grand Metatect",
+   "batch": "top-020",
+   "missing": "add a colour in addition to other colours"
+  },
+  {
+   "oracleId": "27e0948b-9916-473b-8d8c-a51bdfbc7457",
+   "name": "Underworld Breach",
+   "batch": "top-020",
+   "missing": "grant a keyword with a computed cost to cards in a zone"
+  },
+  {
+   "oracleId": "4c6a0c30-b547-4eff-8ff4-0ca25803c076",
+   "name": "Urza's Saga",
+   "batch": "top-020",
+   "missing": "filter by exact mana cost"
+  },
+  {
+   "oracleId": "cae3ec72-436d-4086-9dcb-17b3d92ad5c4",
+   "name": "Valgavoth, Terror Eater",
+   "batch": "top-020",
+   "missing": "replace a card going to a graveyard by whose it was; pay life instead of mana cost"
+  },
+  {
+   "oracleId": "67c603cc-ad66-4a1c-8386-5901c9c01bfb",
+   "name": "Variable Chaser // Arc of Fortune",
+   "batch": "top-020",
+   "missing": "prepared"
+  },
+  {
+   "oracleId": "08d64b16-9221-4532-890c-d5cdbf181e28",
+   "name": "Volatile Stormdrake",
+   "batch": "top-020",
+   "missing": "exchange control; energy cost by amount"
+  },
+  {
+   "oracleId": "741e4f32-0587-40fa-a73d-5bcf66b52348",
+   "name": "Wall of Frost",
+   "batch": "top-020",
+   "missing": "doesn't untap during controller's next untap step"
+  },
+  {
+   "oracleId": "a59897cb-7ead-494a-a1d0-c9baf79bf18b",
+   "name": "Wall of Glare",
+   "batch": "top-020",
+   "missing": "block any number of creatures"
+  },
+  {
+   "oracleId": "2bace3ea-7d28-4a1c-857a-d3c3a1c11b59",
+   "name": "Wan Shi Tong, Librarian",
+   "batch": "top-021",
+   "missing": "trigger: a player searches their library"
+  },
+  {
+   "oracleId": "71c52bf5-2a5d-488e-8b15-7ef290e4b77d",
+   "name": "War Room",
+   "batch": "top-021",
+   "missing": "amount: colours in commander's colour identity"
+  },
+  {
+   "oracleId": "ce107656-f222-4d9a-9ba2-b33b4d47bdb5",
+   "name": "Wargling",
+   "batch": "top-021",
+   "missing": "trigger condition checked only when triggering, not on resolution"
+  },
+  {
+   "oracleId": "0903b941-82f1-4d3e-9717-29ab7d0c8cef",
+   "name": "Weathered Sentinels",
+   "batch": "top-021",
+   "missing": "players who attacked you during their last turn"
+  },
+  {
+   "oracleId": "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f",
+   "name": "Weathered Wayfarer",
+   "batch": "top-021",
+   "missing": "one single opponent's permanent count compared with yours"
+  },
+  {
+   "oracleId": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
+   "name": "Land Tax",
+   "batch": "top-021",
+   "missing": "one single opponent's permanent count compared with yours"
+  },
+  {
+   "oracleId": "8ec7c7ce-23a5-4ba7-8cfd-4caf8601a9c8",
+   "name": "Whisperwood Elemental",
+   "batch": "top-021",
+   "missing": "face-up filter on permanents"
+  },
+  {
+   "oracleId": "a450ef56-8511-43e0-bdca-0c25f54ba338",
+   "name": "Wild-Magic Sorcerer",
+   "batch": "top-021",
+   "missing": "first spell each turn (from a zone) has a keyword"
+  },
+  {
+   "oracleId": "64df560a-905f-45d1-bc70-14d99e3112d3",
+   "name": "Windcrag Siege",
+   "batch": "top-021",
+   "missing": "entering choice between named modes gating abilities"
+  },
+  {
+   "oracleId": "08becc07-28bc-4a2f-a6b0-28a2998d2f50",
+   "name": "Windfall",
+   "batch": "top-021",
+   "missing": "greatest number among players of cards discarded this way"
+  },
+  {
+   "oracleId": "0f0f3712-8d13-41a5-b332-2ab34e48d79d",
+   "name": "Xantcha, Sleeper Agent",
+   "batch": "top-021",
+   "missing": "enters under an opponent's control; any player may activate"
+  },
+  {
+   "oracleId": "a0af158b-f42a-4022-a438-e0a2e1fd6d9e",
+   "name": "Zendikar Resurgent",
+   "batch": "top-021",
+   "missing": "mana of a type the tapped land produced"
+  },
+  {
+   "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+   "name": "Myriad Landscape",
+   "batch": "top-021",
+   "missing": "searched cards must share a land type"
+  },
+  {
+   "oracleId": "c0adbddc-b070-4c5f-afe0-0474c72a9251",
+   "name": "Gemstone Caverns",
+   "batch": "top-021",
+   "missing": "opening-hand start with condition, counter and follow-up cost"
+  },
+  {
+   "oracleId": "c0d8fef4-65f4-4769-982d-b397d2b7e977",
+   "name": "Animate Dead",
+   "batch": "top-021",
+   "missing": "aura swaps its own enchant ability"
+  },
+  {
+   "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",
+   "name": "Sylvan Library",
+   "batch": "top-021",
+   "missing": "choose among cards drawn this turn"
+  },
+  {
+   "oracleId": "ac2173f9-f223-440a-9231-fd98762bdc6f",
+   "name": "Force of Negation",
+   "batch": "top-021",
+   "missing": "countered spell goes to another zone instead of graveyard"
+  },
+  {
+   "oracleId": "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+   "name": "Bolas's Citadel",
+   "batch": "top-021",
+   "missing": "structured alternative cost on casting from a zone (life equal to mana value)"
+  },
+  {
+   "oracleId": "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+   "name": "Braids, Arisen Nightmare",
+   "batch": "top-021",
+   "missing": "shares a card type with another object"
+  },
+  {
+   "oracleId": "339f5334-b65a-445a-a016-20e997e0b4bb",
+   "name": "Mistrise Village",
+   "batch": "top-021",
+   "missing": "next spell you cast this turn gets a property"
+  },
+  {
+   "oracleId": "8dcb35e5-ae44-455f-86e3-4a77d496ff34",
+   "name": "Spark Double",
+   "batch": "top-021",
+   "missing": "copy exception: counters conditional on type"
+  },
+  {
+   "oracleId": "3233af43-7826-4895-b67e-03c6102c2cd5",
+   "name": "Kutzil, Malamet Exemplar",
+   "batch": "top-022",
+   "missing": "trigger filtered by power above base power"
+  },
+  {
+   "oracleId": "cae166de-e681-40a0-83a8-3c17cf40e2fc",
+   "name": "Commander's Plate",
+   "batch": "top-022",
+   "missing": "protection from colours outside commander's identity"
+  },
+  {
+   "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
+   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+   "batch": "top-022",
+   "missing": "boast twice each turn"
+  },
+  {
+   "oracleId": "6c5b02eb-7829-436a-8555-fea200e4b67f",
+   "name": "Oracle of Mul Daya",
+   "batch": "top-022",
+   "missing": "play with top card of library revealed"
+  },
+  {
+   "oracleId": "aa286dd5-aa19-446d-9003-684d81eb57ca",
+   "name": "Laboratory Maniac",
+   "batch": "top-022",
+   "missing": "replacement that applies only under a condition (empty library)"
+  },
+  {
+   "oracleId": "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
+   "name": "Conduit of Worlds",
+   "batch": "top-022",
+   "missing": "cast a card now paying its costs; no more spells this turn"
+  },
+  {
+   "oracleId": "b01e698b-608a-4fc7-8073-b01d044743ec",
+   "name": "Thespian's Stage",
+   "batch": "top-022",
+   "missing": "copy that keeps this ability"
+  },
+  {
+   "oracleId": "05a4f8ff-49da-42af-add5-6248c4b0644b",
+   "name": "Darksteel Mutation",
+   "batch": "top-022",
+   "missing": "loses other card types and creature types"
+  },
+  {
+   "oracleId": "6623cb85-fb1e-4561-8b21-0977c25096c2",
+   "name": "Tibalt's Trickery",
+   "batch": "top-022",
+   "missing": "number chosen at random; reveal-until by different name"
+  },
+  {
+   "oracleId": "1f438b8f-fe23-4f3b-ab2e-f6c33676c462",
+   "name": "Opposition Agent",
+   "batch": "top-022",
+   "missing": "control another player while they search; exile cards an opponent finds"
+  },
+  {
+   "oracleId": "cbcb6d9a-6ae5-4bcd-8013-2b657553764a",
+   "name": "Mangara, the Diplomat",
+   "batch": "top-022",
+   "missing": "opponent attacks you with N or more creatures"
+  },
+  {
+   "oracleId": "f349f58b-8cc8-45e4-9565-2b46fdf976c9",
+   "name": "Trouble in Pairs",
+   "batch": "top-022",
+   "missing": "opponent attacks you with N or more creatures; skip extra turns"
+  },
+  {
+   "oracleId": "d04e0975-f401-41b8-a9db-9bcf9cbbce66",
+   "name": "Starting Town",
+   "batch": "top-022",
+   "missing": "turn-number-of-the-game condition"
+  },
+  {
+   "oracleId": "7d0efc64-151f-45b4-8c0b-c32609f9d862",
+   "name": "Knight of the White Orchid",
+   "batch": "top-022",
+   "missing": "one opponent's permanent count compared with yours"
+  },
+  {
+   "oracleId": "c68faebc-b2cd-461b-b93e-e1fcd4816810",
+   "name": "Midnight Clock",
+   "batch": "top-022",
+   "missing": "trigger when the Nth counter is put on"
+  },
+  {
+   "oracleId": "437b2dab-15e0-4b9a-a204-58622d37a3b3",
+   "name": "Fact or Fiction",
+   "batch": "top-023",
+   "missing": "opponent splits cards into two piles"
+  },
+  {
+   "oracleId": "92f6c063-a740-4c3c-a60a-569fd298854d",
+   "name": "Sphere of Safety",
+   "batch": "top-023",
+   "missing": "attack restriction covering your planeswalkers"
+  },
+  {
+   "oracleId": "08b13e1f-27ca-40a8-b5ed-88ac933d24bf",
+   "name": "Archivist of Oghma",
+   "batch": "top-023",
+   "missing": "trigger on a player searching their library"
+  },
+  {
+   "oracleId": "53987a39-c18c-4c13-b1ea-fd1b2a369f9e",
+   "name": "Whip of Erebos",
+   "batch": "top-023",
+   "missing": "exile instead if it would leave the battlefield"
+  },
+  {
+   "oracleId": "a492a323-df8a-40fd-bff0-50091baa7700",
+   "name": "Kenrith's Transformation",
+   "batch": "top-023",
+   "missing": "loses other card types and creature types"
+  },
+  {
+   "oracleId": "5e958212-6a5b-4288-8d31-f1572619d7dc",
+   "name": "Liliana, Dreadhorde General",
+   "batch": "top-023",
+   "missing": "keep one permanent of each type, sacrifice the rest"
+  },
+  {
+   "oracleId": "b15c6203-6311-44eb-916d-a4c271960c74",
+   "name": "Kaya's Ghostform",
+   "batch": "top-023",
+   "missing": "trigger on being put into exile"
+  },
+  {
+   "oracleId": "ddd649f4-dbaf-48ec-8ff7-95581257772d",
+   "name": "Isochron Scepter",
+   "batch": "top-023",
+   "missing": "copy a card in exile and cast the copy"
+  },
+  {
+   "oracleId": "92cfba68-12f6-4f97-9187-0f6a39656a0f",
+   "name": "The Soul Stone",
+   "batch": "top-023",
+   "missing": "harness and harnessed-only ability"
+  },
+  {
+   "oracleId": "690c7f8e-fea2-4920-afa7-02ff120701a1",
+   "name": "Spinerock Knoll",
+   "batch": "top-023",
+   "missing": "condition on damage dealt to a player this turn"
+  },
+  {
+   "oracleId": "188da0ad-8524-4fb2-915e-1876dc9df89f",
+   "name": "Peregrin Took",
+   "batch": "top-023",
+   "missing": "extra token added when creating tokens"
+  },
+  {
+   "oracleId": "40362fe0-a1a9-4d76-8c35-eac474b91af5",
+   "name": "Mizzix's Mastery",
+   "batch": "top-023",
+   "missing": "copy a card in exile and cast the copy"
+  },
+  {
+   "oracleId": "45bcebd0-5e93-4433-b92f-b4c161d04bd6",
+   "name": "Ripples of Potential",
+   "batch": "top-023",
+   "missing": "objects that got a counter this way"
+  },
+  {
+   "oracleId": "7777fab1-df3f-467f-b9e2-46dd2bd2166e",
+   "name": "Forsaken Monument",
+   "batch": "top-023",
+   "missing": "trigger on tapping for colourless mana"
+  },
+  {
+   "oracleId": "cbbe535b-12d6-4e6c-8b26-9220f06a1604",
+   "name": "Beseech the Mirror",
+   "batch": "top-023",
+   "missing": "search to exile face down"
+  },
+  {
+   "oracleId": "c7aecca5-2f67-4245-ab2d-e723d8b23a67",
+   "name": "Expressive Iteration",
+   "batch": "top-023",
+   "missing": "dig split across three destinations"
+  },
+  {
+   "oracleId": "1a85ba2b-ae10-4917-954a-7709b75a9740",
+   "name": "Tainted Pact",
+   "batch": "top-023",
+   "missing": "repeat exile from top until a choice or repeated name"
+  },
+  {
+   "oracleId": "e1d294e8-67b1-4a4a-86b8-f98f28a327d9",
+   "name": "Promise of Loyalty",
+   "batch": "top-023",
+   "missing": "attack restriction covering your planeswalkers; restriction while a counter remains"
+  },
+  {
+   "oracleId": "5b9a2b81-a645-43be-8001-03817ac210ca",
+   "name": "Throne of Eldraine",
+   "batch": "top-023",
+   "missing": "cost payable only with mana of the chosen colour"
+  },
+  {
+   "oracleId": "4001b868-ada1-43f4-92e2-27ab0e80c913",
+   "name": "Vesuva",
+   "batch": "top-023",
+   "missing": "enters tapped as a copy"
+  },
+  {
+   "oracleId": "bfa20bc7-4626-4a52-87f4-6e2763cb8ed5",
+   "name": "Archway of Innovation",
+   "batch": "top-023",
+   "missing": "next spell you cast gains a keyword"
+  },
+  {
+   "oracleId": "c53ba31a-ba27-4e17-9a92-311acb1cab29",
+   "name": "Myr Battlesphere",
+   "batch": "top-024",
+   "missing": "damage to the player or planeswalker this is attacking"
+  },
+  {
+   "oracleId": "70dd5013-f18f-4501-882f-70590c424e20",
+   "name": "Tataru Taru",
+   "batch": "top-024",
+   "missing": "condition: not the event player's own turn"
+  },
+  {
+   "oracleId": "8b5cffd5-5db3-4151-9275-d91387554412",
+   "name": "Cut a Deal",
+   "batch": "top-024",
+   "missing": "count of players who did something this way"
+  },
+  {
+   "oracleId": "e4125377-34c0-4b54-bdf8-4e88f5d24565",
+   "name": "Approach of the Second Sun",
+   "batch": "top-024",
+   "missing": "win if same-named spell cast earlier this game; put Nth from top of library"
+  },
+  {
+   "oracleId": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+   "name": "Devoted Druid",
+   "batch": "top-024",
+   "missing": "put a counter on itself as a cost"
+  },
+  {
+   "oracleId": "562d71b9-1646-474e-9293-55da6947a758",
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "batch": "top-024",
+   "missing": "targets must each have a different mana value"
+  },
+  {
+   "oracleId": "39d8406a-90c3-460c-b4e8-0f590573db51",
+   "name": "Mechanized Production",
+   "batch": "top-024",
+   "missing": "count of permanents sharing one name"
+  },
+  {
+   "oracleId": "09b895ff-e729-48d1-bfc1-ea5fd7adda6a",
+   "name": "Caged Sun",
+   "batch": "top-024",
+   "missing": "trigger: land produces mana of a given colour"
+  },
+  {
+   "oracleId": "bc14356c-3a1a-47af-9a6e-2b449de0331f",
+   "name": "Kardur, Doomscourge",
+   "batch": "top-024",
+   "missing": "must attack a player other than you"
+  },
+  {
+   "oracleId": "cb1afab6-b9c8-4b9c-840b-24106523a783",
+   "name": "Kodama of the East Tree",
+   "batch": "top-024",
+   "missing": "condition: not put onto the battlefield by this ability"
+  },
+  {
+   "oracleId": "30ac68e6-160a-41f9-9f0f-0e0eef383150",
+   "name": "Arcane Lighthouse",
+   "batch": "top-024",
+   "missing": "which keywords a can't-have-keyword rule names"
+  },
+  {
+   "oracleId": "8de3eabe-9a8f-4865-beef-a4888c081d39",
+   "name": "Training Grounds",
+   "batch": "top-024",
+   "missing": "cost reduction with a minimum of one mana"
+  },
+  {
+   "oracleId": "699b192c-f3f2-4ac5-9ca9-e35bcf08ad8a",
+   "name": "Necromancy",
+   "batch": "top-024",
+   "missing": "becomes an Aura attached to the returned creature; flash with sacrifice at cleanup"
+  },
+  {
+   "oracleId": "5ade11c0-41dd-4b6a-9f5b-c5903a3a0d7f",
+   "name": "Elesh Norn, Mother of Machines",
+   "batch": "top-024",
+   "missing": "entering permanents don't cause opponents' triggers"
+  },
+  {
+   "oracleId": "cbe3a4e7-5dbe-4f58-8ee6-a1762b65acfd",
+   "name": "K'rrik, Son of Yawgmoth",
+   "batch": "top-024",
+   "missing": "pay life in place of coloured mana symbols"
+  },
+  {
+   "oracleId": "f15b3b76-d38a-48db-bb44-3296183c8641",
+   "name": "Chatterfang, Squirrel General",
+   "batch": "top-024",
+   "missing": "replacement adding extra tokens of another kind"
+  },
+  {
+   "oracleId": "5277a68e-1ceb-4b40-8e10-3d0564f5d7be",
+   "name": "Jace, Wielder of Mysteries",
+   "batch": "top-024",
+   "missing": "replacement with a condition (draw from empty library)"
+  }
+ ]
 }

@@ -1,0 +1,377 @@
+{
+ "batch": "top-019",
+ "createdAt": "2026-12-03T05:51:01.273Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "9f8f29ba-7e64-455d-be05-ec7973f2bd0a": {
+   "name": "Sauron, the Dark Lord",
+   "typeLine": "Legendary Creature — Avatar Horror",
+   "faces": [
+    {
+     "name": "Sauron, the Dark Lord",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "rule": "702.21",
+       "cost": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "anyTypes": [
+           "artifact",
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "amass",
+         "param": "Orcs",
+         "amount": 1,
+         "rule": "701.47"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Army"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "the ring tempts you",
+         "who": "you",
+         "rule": "701.54"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "keyword_action",
+        "name": "the ring tempts you",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": "hand"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 4
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2023-06-16",
+     "says": "Amass here is of Orcs, size 1",
+     "path": "faces[0].abilities[1].effects[0].param",
+     "equals": "Orcs"
+    },
+    {
+     "kind": "triggers",
+     "ruling": "2023-06-16",
+     "says": "Being tempted sets off the discard-and-draw ability even with no creature to pick",
+     "face": 0,
+     "ability": 3,
+     "event": {
+      "kind": "keyword_action",
+      "types": null
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers differed only in an explicit who on the tempt action; kept it. Ward cost held in the keyword cost (18e)."
+  },
+  "b1a0ae56-77aa-43ad-9aa8-dc1ab779e9d9": {
+   "name": "Silverback Elder",
+   "typeLine": "Creature — Ape Shaman",
+   "faces": [
+    {
+     "name": "Silverback Elder",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "anyTypes": [
+              "artifact",
+              "enchantment"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "dig",
+            "who": "you",
+            "amount": 5,
+            "take": {
+             "upTo": 1,
+             "what": {
+              "quantifier": "a",
+              "noun": "card",
+              "types": [
+               "land"
+              ]
+             },
+             "to": "battlefield",
+             "tapped": true,
+             "optional": true
+            },
+            "rest": "bottom_random"
+           }
+          ],
+          [
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 4
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2022-09-09",
+     "says": "Triggers on casting a creature spell, so it resolves first and regardless of that spell being countered",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "a0665c10-e652-4608-920b-66206c0e5905": {
+   "name": "Temur Charger",
+   "typeLine": "Creature — Horse",
+   "faces": [
+    {
+     "name": "Temur Charger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "morph",
+       "rule": "702.37",
+       "cost": [
+        {
+         "kind": "reveal",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "colors": [
+           "green"
+          ],
+          "zone": "hand",
+          "controller": "you"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2014-09-20",
+     "says": "Turning face up is not entering, so an enters event does not set this off",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false
+    },
+    {
+     "kind": "field",
+     "ruling": "2014-09-20",
+     "says": "Morph cost is a reveal, not mana",
+     "path": "faces[0].abilities[0].cost[0].kind",
+     "equals": "reveal"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "a336c10a-b5bd-47ff-ba2d-31e27af1e15a": {
+   "name": "Tendershoot Dryad",
+   "typeLine": "Creature — Dryad",
+   "faces": [
+    {
+     "name": "Tendershoot Dryad",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ascend",
+       "rule": "702.131"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Saproling",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Saproling"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Saproling"
+         ],
+         "controller": "you"
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "city_blessing"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "Saproling bonus is a continuous effect tied to this permanent, so it ends if this leaves",
+     "path": "faces[0].abilities[2].effect.layer",
+     "equals": "7c"
+    },
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "Bonus depends on having the blessing, which is never lost",
+     "path": "faces[0].abilities[2].condition.kind",
+     "equals": "city_blessing"
+    }
+   ],
+   "notes": "Records differ only in key order."
+  }
+ }
+}

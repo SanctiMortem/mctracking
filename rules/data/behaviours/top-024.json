@@ -1,0 +1,533 @@
+{
+ "batch": "top-024",
+ "createdAt": "2026-12-03T05:51:05.238Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "6288c0cb-cf32-4ae9-abf0-104ec71654fa": {
+   "name": "Moraug, Fury of Akoum",
+   "typeLine": "Legendary Creature — Minotaur Warrior",
+   "faces": [
+    {
+     "name": "Moraug, Fury of Akoum",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "power": {
+         "thisTurn": {
+          "on": "attacks",
+          "what": {
+           "quantifier": "that"
+          }
+         }
+        },
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "condition": {
+        "kind": "your_main_phase"
+       },
+       "effects": [
+        {
+         "kind": "extra_combat",
+         "untap": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-09-25",
+     "says": "Bonus counts times a creature attacked this turn, not damage dealt",
+     "path": "faces[0].abilities[0].effect.power.thisTurn.on",
+     "equals": "attacks"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-09-25",
+     "says": "Creatures untap at the start of the added combat",
+     "path": "faces[0].abilities[1].effects[0].untap.types",
+     "equals": [
+      "creature"
+     ]
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-09-25",
+     "says": "Only works during your main phase; no extra main phase follows",
+     "path": "faces[0].abilities[1].condition.kind",
+     "equals": "your_main_phase"
+    }
+   ],
+   "notes": "Identical records. Per-creature attack count written as thisTurn attacks of \"that\"; no thenMainPhase, as the ruling says."
+  },
+  "e97f9c2b-b41e-4f36-9245-77c0ac125647": {
+   "name": "Bloodghast",
+   "typeLine": "Creature — Vampire Spirit",
+   "faces": [
+    {
+     "name": "Bloodghast",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_total",
+         "of": "any_opponent"
+        },
+        "op": "<=",
+        "right": 10
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "optional": true,
+       "zone": "graveyard",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2009-10-01",
+     "says": "Triggers only while already in the graveyard",
+     "path": "faces[0].abilities[2].zone",
+     "equals": "graveyard"
+    },
+    {
+     "kind": "triggers",
+     "ruling": "2025-07-25",
+     "says": "A land entering under your control for any reason sets it off",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f": {
+   "name": "Narset, Parter of Veils",
+   "typeLine": "Legendary Planeswalker — Narset",
+   "faces": [
+    {
+     "name": "Narset, Parter of Veils",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "action": "draw_extra"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "timing": "sorcery",
+       "isManaAbility": false,
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 4,
+         "take": {
+          "upTo": 1,
+          "reveal": true,
+          "optional": true,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "notTypes": [
+            "creature",
+            "land"
+           ]
+          },
+          "to": "hand"
+         },
+         "rest": "bottom_random"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2019-05-03",
+     "says": "Each opponent is held to one draw per turn",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "draw_extra"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "b17ea905-0696-4e58-b564-557e87236e27": {
+   "name": "Fumigate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Fumigate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "ref": "destroyed_this_way"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "Life gained counts creatures actually destroyed",
+     "path": "faces[0].abilities[0].effects[1].amount.ref",
+     "equals": "destroyed_this_way"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2024-11-08",
+     "says": "It destroys creatures",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "69fc70b8-b143-4662-ac95-e2743037239d": {
+   "name": "Thriving Isle",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Thriving Isle",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "color",
+        "exclude": [
+         "blue"
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": true,
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{U}"
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "chosen_color"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; no rulings. Mana choice written as choose_one between blue and the chosen colour."
+  },
+  "8ecdaf4b-4442-42da-9714-4257a83faf50": {
+   "name": "Sakashima of a Thousand Faces",
+   "typeLine": "Legendary Creature — Human Rogue",
+   "faces": [
+    {
+     "name": "Sakashima of a Thousand Faces",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "optional": true,
+        "exceptions": {
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "legend_rule_off",
+            "what": {
+             "quantifier": "each",
+             "noun": "permanent",
+             "controller": "you"
+            }
+           }
+          },
+          {
+           "kind": "keyword",
+           "name": "partner",
+           "rule": "702.124"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "legend_rule_off",
+        "what": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "partner",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "The copy keeps Sakashima's other abilities, partner included",
+     "path": "faces[0].abilities[0].effect.exceptions.abilities[1].name",
+     "equals": "partner"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "Legend rule is off for your permanents",
+     "path": "faces[0].abilities[1].effect.kind",
+     "equals": "legend_rule_off"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "cf8a0782-f545-445e-abac-d9063dad696b": {
+   "name": "Hunter's Insight",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Hunter's Insight",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "delayed",
+         "repeatsUntil": "end_of_turn",
+         "event": {
+          "on": "deals_combat_damage_to_player",
+          "orPlaneswalker": true,
+          "what": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": {
+            "ref": "that_much"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; no rulings. Target lives in the delayed trigger's event, which repeats until end of turn."
+  },
+  "3875aef0-3102-4fbf-be90-e4139f7a2348": {
+   "name": "Wayward Swordtooth",
+   "typeLine": "Creature — Dinosaur",
+   "faces": [
+    {
+     "name": "Wayward Swordtooth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ascend",
+       "rule": "702.131"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "city_blessing"
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "city_blessing"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "Extra land drop is one per copy and stacks",
+     "path": "faces[0].abilities[1].effect.amount",
+     "equals": 1
+    }
+   ],
+   "notes": "Identical records. The single attack-or-block restriction is written as two statics because a cant holds one action; same meaning."
+  }
+ }
+}

@@ -89,7 +89,8 @@ export interface ObjectSpec {
   /** Any of these colours ('white', …, 'colorless', 'multicolored'). */
   colors?: string[];
   notColors?: string[];
-  controller?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player' | 'defending_player';
+  /** 'any_opponent': one single opponent's objects, for counts compared with yours. */
+  controller?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player' | 'defending_player' | 'any_opponent';
   owner?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player';
   zone?: Zone;
   /** "with power 4 or greater", "with mana value 3 or less". */
@@ -517,6 +518,8 @@ export type Ability =
       optional?: boolean;
       /** "This ability triggers only once each turn." */
       oncePerTurn?: boolean;
+      /** "…for the first time each turn": only the first such event in a turn counts. Not the same as `oncePerTurn`, which lets any one event that turn trigger it. */
+      firstTimeEachTurn?: boolean;
       /** Zone the card must be in for this to trigger, when not the battlefield. */
       zone?: Zone;
       /** Class cards: works only at this level or higher. */

@@ -34,7 +34,7 @@ const OBJECT_SPEC: Fields = {
   noun: `'permanent'|'card'|'spell'|'object'|'ability'|'spell_or_ability'|'token'|'graveyard'|'hand'|'library'?`,
   supertypes: `'legendary'|'basic'|'snow'[]?`, notSupertypes: `'legendary'|'basic'|'snow'[]?`,
   colors: 'string[]?', notColors: 'string[]?',
-  controller: `'you'|'opponent'|'any'|'that_player'|'target_player'|'defending_player'?`,
+  controller: `'you'|'opponent'|'any'|'that_player'|'target_player'|'defending_player'|'any_opponent'?`,
   owner: `'you'|'opponent'|'any'|'that_player'|'target_player'?`,
   zone: 'Zone?',
   stat: 'StatFilter?',
@@ -297,7 +297,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
     tag: 'kind',
     kinds: {
       keyword: { name: 'string', param: 'string?', rule: 'string?', cost: 'Cost[]?' },
-      triggered: { event: 'TriggerEvent', condition: 'Condition?', optional: 'boolean?', oncePerTurn: 'boolean?', zone: 'Zone?', level: 'number?', effects: 'Effect[]' },
+      triggered: { event: 'TriggerEvent', condition: 'Condition?', optional: 'boolean?', oncePerTurn: 'boolean?', firstTimeEachTurn: 'boolean?', zone: 'Zone?', level: 'number?', effects: 'Effect[]' },
       activated: {
         costs: 'Cost[]', effects: 'Effect[]', isManaAbility: 'boolean', timing: `'sorcery'|'instant'?`, restriction: 'Condition?',
         oncePerTurn: 'boolean?', zone: 'Zone?', costChange: 'CostChange?', level: 'number?',
