@@ -144,7 +144,7 @@
   },
   "6e2c2423-d854-4478-99e6-64f29851f026": {
    "name": "Elvish Archdruid",
-   "typeLine": "Creature — Elf Druid",
+   "typeLine": "Creature \u2014 Elf Druid",
    "faces": [
     {
      "name": "Elvish Archdruid",
@@ -224,7 +224,7 @@
   },
   "7df3e379-c217-416e-a1c8-46338608c49e": {
    "name": "Elvish Promenade",
-   "typeLine": "Kindred Sorcery — Elf",
+   "typeLine": "Kindred Sorcery \u2014 Elf",
    "faces": [
     {
      "name": "Elvish Promenade",
@@ -267,7 +267,7 @@
   },
   "bda83ef4-e345-495d-878c-4da171f997ba": {
    "name": "Elvish Warmaster",
-   "typeLine": "Creature — Elf Warrior",
+   "typeLine": "Creature \u2014 Elf Warrior",
    "faces": [
     {
      "name": "Elvish Warmaster",
@@ -389,7 +389,7 @@
   },
   "716b3ea2-45b7-4a8f-af72-de7f4e510eff": {
    "name": "Goldspan Dragon",
-   "typeLine": "Creature — Dragon",
+   "typeLine": "Creature \u2014 Dragon",
    "faces": [
     {
      "name": "Goldspan Dragon",
@@ -582,138 +582,6 @@
    ],
    "notes": "Identical records; verified against text."
   },
-  "ea9c459a-6047-43aa-968f-a582be4000e8": {
-   "name": "Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun",
-   "typeLine": "Legendary Enchantment // Legendary Land",
-   "faces": [
-    {
-     "name": "Growing Rites of Itlimoc",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "enters",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "dig",
-         "who": "you",
-         "amount": 4,
-         "take": {
-          "upTo": 1,
-          "what": {
-           "quantifier": "a",
-           "types": [
-            "creature"
-           ],
-           "noun": "card"
-          },
-          "to": "hand",
-          "optional": true
-         },
-         "rest": "bottom_any_order"
-        }
-       ]
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "step",
-        "step": "end",
-        "whose": "your"
-       },
-       "condition": {
-        "kind": "controls",
-        "who": "you",
-        "what": {
-         "quantifier": "a",
-         "types": [
-          "creature"
-         ]
-        },
-        "atLeast": 4
-       },
-       "effects": [
-        {
-         "kind": "transform",
-         "what": {
-          "quantifier": "this"
-         }
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "name": "Itlimoc, Cradle of the Sun",
-     "abilities": [
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "tap"
-        }
-       ],
-       "effects": [
-        {
-         "kind": "add_mana",
-         "produces": [
-          "{G}"
-         ]
-        }
-       ],
-       "isManaAbility": true
-      },
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "tap"
-        }
-       ],
-       "effects": [
-        {
-         "kind": "add_mana",
-         "produces": [
-          "{G}"
-         ],
-         "amount": {
-          "countOf": {
-           "quantifier": "each",
-           "controller": "you",
-           "types": [
-            "creature"
-           ]
-          }
-         }
-        }
-       ],
-       "isManaAbility": true
-      }
-     ]
-    }
-   ],
-   "checks": [
-    {
-     "ruling": "2017-09-29",
-     "says": "Needs four or more creatures at the end step",
-     "kind": "field",
-     "path": "faces[0].abilities[1].condition.atLeast",
-     "equals": 4
-    },
-    {
-     "ruling": "2017-09-29",
-     "says": "The creature count is a condition on the trigger, checked again on resolution",
-     "kind": "field",
-     "path": "faces[0].abilities[1].condition.kind",
-     "equals": "controls"
-    }
-   ],
-   "notes": "Identical records; verified against text."
-  },
   "34bcc217-dd91-45a0-90d7-a94d02f1f317": {
    "name": "Growth Spiral",
    "typeLine": "Instant",
@@ -771,7 +639,7 @@
   },
   "d9b066ff-9519-415c-ae17-bfea703c9889": {
    "name": "Hellkite Tyrant",
-   "typeLine": "Creature — Dragon",
+   "typeLine": "Creature \u2014 Dragon",
    "faces": [
     {
      "name": "Hellkite Tyrant",
@@ -849,7 +717,7 @@
   },
   "3fa71348-fa4d-4f39-a451-cf1570591991": {
    "name": "Imperious Perfect",
-   "typeLine": "Creature — Elf Warrior",
+   "typeLine": "Creature \u2014 Elf Warrior",
    "faces": [
     {
      "name": "Imperious Perfect",
@@ -1063,7 +931,7 @@
   },
   "d69b1e68-8d8e-460b-9eb4-6a68be886197": {
    "name": "Kodama of the West Tree",
-   "typeLine": "Legendary Creature — Spirit",
+   "typeLine": "Legendary Creature \u2014 Spirit",
    "faces": [
     {
      "name": "Kodama of the West Tree",
@@ -1303,7 +1171,7 @@
   },
   "3ecaefc8-ead2-47a3-a7ea-b030faab65a7": {
    "name": "Quirion Ranger",
-   "typeLine": "Creature — Elf Ranger",
+   "typeLine": "Creature \u2014 Elf Ranger",
    "faces": [
     {
      "name": "Quirion Ranger",
@@ -1373,7 +1241,7 @@
   },
   "b81eaa2f-0554-41c6-bdf6-d1cb73b8f56f": {
    "name": "Realmwalker",
-   "typeLine": "Creature — Shapeshifter",
+   "typeLine": "Creature \u2014 Shapeshifter",
    "faces": [
     {
      "name": "Realmwalker",

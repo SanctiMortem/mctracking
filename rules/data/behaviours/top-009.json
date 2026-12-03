@@ -5,7 +5,7 @@
  "records": {
   "0e07f1af-5ff6-4da5-8683-aea4cc390975": {
    "name": "Evolution Witness",
-   "typeLine": "Creature — Elf Shaman Mutant",
+   "typeLine": "Creature \u2014 Elf Shaman Mutant",
    "faces": [
     {
      "name": "Evolution Witness",
@@ -143,7 +143,7 @@
   },
   "0aeeb0d7-15a3-4722-ad67-8fc7fe89220d": {
    "name": "Jaheira, Friend of the Forest",
-   "typeLine": "Legendary Creature — Human Elf Druid",
+   "typeLine": "Legendary Creature \u2014 Human Elf Druid",
    "faces": [
     {
      "name": "Jaheira, Friend of the Forest",
@@ -204,7 +204,7 @@
   },
   "14693689-d087-43b6-9c3f-63ab0648fc20": {
    "name": "All Is Dust",
-   "typeLine": "Kindred Sorcery — Eldrazi",
+   "typeLine": "Kindred Sorcery \u2014 Eldrazi",
    "faces": [
     {
      "name": "All Is Dust",
@@ -442,7 +442,7 @@
   },
   "d6b2c998-a226-426c-a40d-6e6007041bfe": {
    "name": "Mask of Memory",
-   "typeLine": "Artifact — Equipment",
+   "typeLine": "Artifact \u2014 Equipment",
    "faces": [
     {
      "name": "Mask of Memory",
@@ -491,7 +491,7 @@
   },
   "14878a5f-7983-4133-a1a7-9d539531e092": {
    "name": "Angel of the Ruins",
-   "typeLine": "Artifact Creature — Angel",
+   "typeLine": "Artifact Creature \u2014 Angel",
    "faces": [
     {
      "name": "Angel of the Ruins",
@@ -614,7 +614,7 @@
   },
   "8242cd78-6675-43b5-8924-0a88c3aa6f76": {
    "name": "Genji Glove",
-   "typeLine": "Artifact — Equipment",
+   "typeLine": "Artifact \u2014 Equipment",
    "faces": [
     {
      "name": "Genji Glove",
@@ -769,74 +769,6 @@
      ]
     }
    ]
-  },
-  "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f": {
-   "name": "Narset, Parter of Veils",
-   "typeLine": "Legendary Planeswalker — Narset",
-   "faces": [
-    {
-     "name": "Narset, Parter of Veils",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "cant",
-        "who": "each_opponent",
-        "action": "draw_extra"
-       }
-      },
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "loyalty",
-         "amount": -2
-        }
-       ],
-       "effects": [
-        {
-         "kind": "dig",
-         "who": "you",
-         "amount": 4,
-         "take": {
-          "upTo": 1,
-          "what": {
-           "quantifier": "a",
-           "noun": "card",
-           "notTypes": [
-            "creature",
-            "land"
-           ]
-          },
-          "to": "hand",
-          "optional": true
-         },
-         "rest": "bottom_random"
-        }
-       ],
-       "isManaAbility": false,
-       "timing": "sorcery"
-      }
-     ]
-    }
-   ],
-   "checks": [
-    {
-     "ruling": "2019-05-03",
-     "says": "Each opponent draws at most one card in any turn.",
-     "kind": "field",
-     "path": "faces[0].abilities[0].effect.action",
-     "equals": "draw_extra"
-    },
-    {
-     "ruling": "2019-05-03",
-     "says": "The limit is on opponents only.",
-     "kind": "field",
-     "path": "faces[0].abilities[0].effect.who",
-     "equals": "each_opponent"
-    }
-   ],
-   "notes": "Kept B. The taken card is revealed; dig.take has no reveal flag and the accepted Growing Rites of Itlimoc record is written the same way, so the reveal is not held."
   },
   "ddbe0d17-5cac-417c-afc0-e4aebae83205": {
    "name": "Restoration Magic",
