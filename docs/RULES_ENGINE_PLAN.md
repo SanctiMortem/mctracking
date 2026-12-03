@@ -111,14 +111,14 @@ These are the starting numbers. The council's progress is measured against them.
 
 | Cards | Fully understood |
 |---|---|
-| Cards in decks people added in the app (1,091) | 83.2% (the first reader: 26.5%) |
-| 100 most-played | 96% |
-| 500 most-played | 79.2% |
-| 2,000 most-played | 51.5% |
-| All Commander-legal | 28.2% |
+| Cards in decks people added in the app (1,091) | 89.6% (the first reader: 26.5%) |
+| 100 most-played | 99% |
+| 500 most-played | 96.0% |
+| 2,000 most-played | 56.3% |
+| All Commander-legal | 28.6% |
 
-- 527 council records in `rules/data/behaviours/`, tied to rulings by 828 checks; no dispute open (one decided by Gabo).
-- 81 cards are blocked on vocabulary (`rules/data/behaviours/DISPUTED.md` names each gap); 192 are still queued.
+- 674 council records in `rules/data/behaviours/`, tied to rulings by 1,027 checks; no dispute open (one decided by Gabo).
+- 126 cards are blocked on vocabulary (`rules/data/behaviours/DISPUTED.md` names each gap). The queue (app decks + the 500 most-played) is empty; the next step in §6's order is the 2,000 most-played.
 - The queue is demand-first: cards in app decks, most decks first (`rules/scripts/app-decks.ts`, read-only), then the most-played cards. Process: `rules/COUNCIL.md`.
 
 ### 4.3 Who writes and checks records

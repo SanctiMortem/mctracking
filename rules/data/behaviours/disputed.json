@@ -486,6 +486,276 @@
    "name": "The Wandering Emperor",
    "batch": "app-033",
    "missing": "loyalty abilities at instant speed"
+  },
+  {
+   "oracleId": "f00e4df1-13fb-4514-8abb-92954068689a",
+   "name": "Tiamat",
+   "batch": "app-034",
+   "missing": "search: not named / all different names"
+  },
+  {
+   "oracleId": "2993dc7d-723d-4a9b-94bd-4bb02a9f7243",
+   "name": "Tishana's Tidebinder",
+   "batch": "app-034",
+   "missing": "source of countered ability loses all abilities"
+  },
+  {
+   "oracleId": "9aaf1149-eccb-434a-a1a7-14b93fa50141",
+   "name": "Tombstone Stairwell",
+   "batch": "app-034",
+   "missing": "tokens created with this"
+  },
+  {
+   "oracleId": "ad5d3e7e-bf8c-4fa3-a81e-1523aec2585f",
+   "name": "Toph, Earthbending Master",
+   "batch": "app-034",
+   "missing": "amount: counters a player has"
+  },
+  {
+   "oracleId": "1372dd15-cdb9-470c-b3e8-3423697e46e8",
+   "name": "Tree of Redemption",
+   "batch": "app-034",
+   "missing": "exchange life total with toughness"
+  },
+  {
+   "oracleId": "a21d321b-2172-4577-a05b-399a019e3448",
+   "name": "Tyvar the Bellicose",
+   "batch": "app-034",
+   "missing": "trigger: mana ability resolves; amount of mana produced"
+  },
+  {
+   "oracleId": "848c2b8f-8086-4047-8ad0-24b701dc4d0d",
+   "name": "Tyvar, Jubilant Brawler",
+   "batch": "app-034",
+   "missing": "activate abilities as though haste"
+  },
+  {
+   "oracleId": "d6158860-ada8-4e39-8156-23dee2f68f79",
+   "name": "Ugin's Mastery",
+   "batch": "app-035",
+   "missing": "attack trigger gated on attackers' total power"
+  },
+  {
+   "oracleId": "54c18f09-5c5a-46e7-9f66-ff91bc12537c",
+   "name": "Unctus, Grand Metatect",
+   "batch": "app-035",
+   "missing": "becomes a colour in addition to its other colours"
+  },
+  {
+   "oracleId": "27e0948b-9916-473b-8d8c-a51bdfbc7457",
+   "name": "Underworld Breach",
+   "batch": "app-035",
+   "missing": "granted escape with an added exile cost"
+  },
+  {
+   "oracleId": "7c4b2203-a937-4d91-8e39-2283fe686b45",
+   "name": "Urabrask's Forge",
+   "batch": "app-035",
+   "missing": "token power from a count"
+  },
+  {
+   "oracleId": "4c6a0c30-b547-4eff-8ff4-0ca25803c076",
+   "name": "Urza's Saga",
+   "batch": "app-035",
+   "missing": "filter by exact printed mana cost"
+  },
+  {
+   "oracleId": "cae3ec72-436d-4086-9dcb-17b3d92ad5c4",
+   "name": "Valgavoth, Terror Eater",
+   "batch": "app-035",
+   "missing": "ward with a non-mana cost; replacement for cards going to an opponent's graveyard"
+  },
+  {
+   "oracleId": "663d9559-6619-46fe-8ff4-655f1d5e0e4c",
+   "name": "Valgavoth's Onslaught",
+   "batch": "app-035",
+   "missing": "repeat a keyword action X times"
+  },
+  {
+   "oracleId": "67c603cc-ad66-4a1c-8386-5901c9c01bfb",
+   "name": "Variable Chaser // Arc of Fortune",
+   "batch": "app-035",
+   "missing": "prepared (enters prepared)"
+  },
+  {
+   "oracleId": "08d64b16-9221-4532-890c-d5cdbf181e28",
+   "name": "Volatile Stormdrake",
+   "batch": "app-036",
+   "missing": "exchange control; energy payment of a computed amount"
+  },
+  {
+   "oracleId": "741e4f32-0587-40fa-a73d-5bcf66b52348",
+   "name": "Wall of Frost",
+   "batch": "app-036",
+   "missing": "doesn't untap during its controller's next untap step; reference to the blocked creature"
+  },
+  {
+   "oracleId": "a59897cb-7ead-494a-a1d0-c9baf79bf18b",
+   "name": "Wall of Glare",
+   "batch": "app-036",
+   "missing": "can block any number of creatures"
+  },
+  {
+   "oracleId": "5825d718-6a32-4f4c-9b56-1a50051cfe28",
+   "name": "Wall of Tears",
+   "batch": "app-036",
+   "missing": "reference to the blocked creature"
+  },
+  {
+   "oracleId": "2bace3ea-7d28-4a1c-857a-d3c3a1c11b59",
+   "name": "Wan Shi Tong, Librarian",
+   "batch": "app-036",
+   "missing": "trigger on a player searching their library"
+  },
+  {
+   "oracleId": "71c52bf5-2a5d-488e-8b15-7ef290e4b77d",
+   "name": "War Room",
+   "batch": "app-036",
+   "missing": "number of colours in commander's colour identity"
+  },
+  {
+   "oracleId": "ce107656-f222-4d9a-9ba2-b33b4d47bdb5",
+   "name": "Wargling",
+   "batch": "app-036",
+   "missing": "trigger condition checked only when triggering"
+  },
+  {
+   "oracleId": "0903b941-82f1-4d3e-9717-29ab7d0c8cef",
+   "name": "Weathered Sentinels",
+   "batch": "app-036",
+   "missing": "attack despite defender limited to certain players"
+  },
+  {
+   "oracleId": "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f",
+   "name": "Weathered Wayfarer",
+   "batch": "app-036",
+   "missing": "a single opponent controls more than you"
+  },
+  {
+   "oracleId": "8ec7c7ce-23a5-4ba7-8cfd-4caf8601a9c8",
+   "name": "Whisperwood Elemental",
+   "batch": "app-036",
+   "missing": "face-up filter"
+  },
+  {
+   "oracleId": "a450ef56-8511-43e0-bdca-0c25f54ba338",
+   "name": "Wild-Magic Sorcerer",
+   "batch": "app-037",
+   "missing": "grant a keyword to the first spell cast each turn"
+  },
+  {
+   "oracleId": "64df560a-905f-45d1-bc70-14d99e3112d3",
+   "name": "Windcrag Siege",
+   "batch": "app-037",
+   "missing": "choose a named option as it enters; abilities tied to that option"
+  },
+  {
+   "oracleId": "08becc07-28bc-4a2f-a6b0-28a2998d2f50",
+   "name": "Windfall",
+   "batch": "app-037",
+   "missing": "amount: greatest number a player discarded this way"
+  },
+  {
+   "oracleId": "0f0f3712-8d13-41a5-b332-2ab34e48d79d",
+   "name": "Xantcha, Sleeper Agent",
+   "batch": "app-037",
+   "missing": "enters under an opponent's control; can't attack its owner; any player may activate"
+  },
+  {
+   "oracleId": "3268251a-8292-44f9-9267-c961b182f739",
+   "name": "Y'shtola, Night's Blessed",
+   "batch": "app-037",
+   "missing": "condition: any one player lost N or more life this turn"
+  },
+  {
+   "oracleId": "1fa20b05-cc06-4fb7-ae76-677a29e2185a",
+   "name": "Yedora, Grave Gardener",
+   "batch": "app-037",
+   "missing": "characteristics of a permanent put face down"
+  },
+  {
+   "oracleId": "a0af158b-f42a-4022-a438-e0a2e1fd6d9e",
+   "name": "Zendikar Resurgent",
+   "batch": "app-038",
+   "missing": "mana of a type the tapped land produced"
+  },
+  {
+   "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+   "name": "Myriad Landscape",
+   "batch": "app-038",
+   "missing": "searched cards share a land type"
+  },
+  {
+   "oracleId": "c0adbddc-b070-4c5f-afe0-0474c72a9251",
+   "name": "Gemstone Caverns",
+   "batch": "app-038",
+   "missing": "opening hand start with condition, counter and follow-up cost"
+  },
+  {
+   "oracleId": "c0d8fef4-65f4-4769-982d-b397d2b7e977",
+   "name": "Animate Dead",
+   "batch": "app-038",
+   "missing": "aura swaps its own enchant ability"
+  },
+  {
+   "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",
+   "name": "Sylvan Library",
+   "batch": "app-039",
+   "missing": "cards drawn this turn"
+  },
+  {
+   "oracleId": "ac2173f9-f223-440a-9231-fd98762bdc6f",
+   "name": "Force of Negation",
+   "batch": "app-039",
+   "missing": "countered spell exiled instead"
+  },
+  {
+   "oracleId": "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+   "name": "Bolas's Citadel",
+   "batch": "app-039",
+   "missing": "structured alternative cost on play-from permission"
+  },
+  {
+   "oracleId": "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+   "name": "Braids, Arisen Nightmare",
+   "batch": "app-039",
+   "missing": "shares a card type with"
+  },
+  {
+   "oracleId": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
+   "name": "Land Tax",
+   "batch": "app-040",
+   "missing": "one opponent has more of something than you"
+  },
+  {
+   "oracleId": "339f5334-b65a-445a-a016-20e997e0b4bb",
+   "name": "Mistrise Village",
+   "batch": "app-040",
+   "missing": "next spell you cast this turn"
+  },
+  {
+   "oracleId": "8dcb35e5-ae44-455f-86e3-4a77d496ff34",
+   "name": "Spark Double",
+   "batch": "app-040",
+   "missing": "copy exception counters depending on type"
+  },
+  {
+   "oracleId": "37c06f89-db36-4937-9404-2b07cd22e1a6",
+   "name": "Dawn's Truce",
+   "batch": "app-040",
+   "missing": "gift promised condition"
+  },
+  {
+   "oracleId": "3233af43-7826-4895-b67e-03c6102c2cd5",
+   "name": "Kutzil, Malamet Exemplar",
+   "batch": "app-040",
+   "missing": "power greater than base power"
+  },
+  {
+   "oracleId": "cae166de-e681-40a0-83a8-3c17cf40e2fc",
+   "name": "Commander's Plate",
+   "batch": "app-041",
+   "missing": "protection from colours outside commander's colour identity"
   }
  ]
 }
