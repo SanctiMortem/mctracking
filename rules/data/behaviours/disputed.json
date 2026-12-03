@@ -216,6 +216,330 @@
    "name": "Everything Comes to Dust",
    "batch": "app-015",
    "missing": "creatures that convoked this spell"
+  },
+  {
+   "oracleId": "d8e6294d-51cc-44ff-8bc6-b0a168e4f423",
+   "name": "Faldorn, Dread Wolf Herald",
+   "batch": "app-016",
+   "missing": "spells cast from a given zone; permanent entering from a given zone"
+  },
+  {
+   "oracleId": "c92f78c4-c8ec-4bdb-85f4-3a206b709f0f",
+   "name": "Fast Forward",
+   "batch": "app-016",
+   "missing": "amount: number of opponents you attacked this turn"
+  },
+  {
+   "oracleId": "8d0adc5c-3fdd-4e22-b783-5651f8e57b65",
+   "name": "Final Fortune",
+   "batch": "app-016",
+   "missing": "delayed trigger at the end step of the extra turn"
+  },
+  {
+   "oracleId": "6fd5e591-fae8-4128-a4d3-a848c8a8ffda",
+   "name": "Fist of Suns",
+   "batch": "app-016",
+   "missing": "alternative cost offered for other spells you cast"
+  },
+  {
+   "oracleId": "d181310f-404b-4f26-8024-b7b537d1fd90",
+   "name": "Frantic Scapegoat",
+   "batch": "app-016",
+   "missing": "suspected state: condition on it and ending it"
+  },
+  {
+   "oracleId": "16e015b2-f8a3-4b1a-80be-58a8f5fb5e8c",
+   "name": "Frantic Search",
+   "batch": "app-017",
+   "missing": "up to N untargeted objects"
+  },
+  {
+   "oracleId": "659dfdbf-5e9d-4828-a967-348cb3bcf05a",
+   "name": "Freyalise, Llanowar's Fury",
+   "batch": "app-017",
+   "missing": "can be your commander"
+  },
+  {
+   "oracleId": "3c2f87eb-b0f4-4578-b143-6fba313a82ec",
+   "name": "Full Throttle",
+   "batch": "app-017",
+   "missing": "creatures that attacked this turn"
+  },
+  {
+   "oracleId": "c0b1fba1-4338-4671-934b-098689ad2085",
+   "name": "Fynn, the Fangbearer",
+   "batch": "app-017",
+   "missing": "counters on a player"
+  },
+  {
+   "oracleId": "faf44683-339d-4fc0-8029-1e867c69de0e",
+   "name": "Galadriel, Light of Valinor",
+   "batch": "app-017",
+   "missing": "mode not chosen earlier this turn"
+  },
+  {
+   "oracleId": "06f42f49-32f0-413b-8437-b8efa4d647c2",
+   "name": "Genesis Ultimatum",
+   "batch": "app-017",
+   "missing": "dig with rest to hand"
+  },
+  {
+   "oracleId": "fe168bf1-f626-460c-890b-1ce758af01fc",
+   "name": "Ghostly Pilferer",
+   "batch": "app-017",
+   "missing": "cast from a zone other than hand"
+  },
+  {
+   "oracleId": "10b8d4c7-7553-4d76-b643-d98b80701e13",
+   "name": "Gingerbrute",
+   "batch": "app-017",
+   "missing": "objects without a keyword"
+  },
+  {
+   "oracleId": "66f9f325-5e8e-4ebf-b5b3-c6410d80f2c5",
+   "name": "Gisela, Blade of Goldnight",
+   "batch": "app-017",
+   "missing": "damage to a player or their permanents"
+  },
+  {
+   "oracleId": "97febf6b-302c-4c41-8838-eef7c7353bdc",
+   "name": "Glen Elendra Guardian",
+   "batch": "app-017",
+   "missing": "remove a counter of any kind"
+  },
+  {
+   "oracleId": "7923ef4a-b1be-4f6a-b17b-4eab101390de",
+   "name": "Gonti, Canny Acquisitor",
+   "batch": "app-017",
+   "missing": "mana of any type can be spent"
+  },
+  {
+   "oracleId": "afe2f7a4-9440-4d93-801f-a18b627efb21",
+   "name": "Great Train Heist",
+   "batch": "app-018",
+   "missing": "spree: a cost per chosen mode; extra combat only during your combat; combat damage to a chosen player"
+  },
+  {
+   "oracleId": "5f143d87-35fb-40e3-94ae-f85cfff9adb5",
+   "name": "Gwen Stacy // Ghost-Spider",
+   "batch": "app-018",
+   "missing": "playing a land from exile as a trigger; removing counters of any kind as a cost"
+  },
+  {
+   "oracleId": "36a9de4c-8073-475d-8679-e50844eef09e",
+   "name": "Halo Fountain",
+   "batch": "app-018",
+   "missing": "untapping other permanents as a cost"
+  },
+  {
+   "oracleId": "ec6d52f9-1c8f-48da-951c-be8d7813c7be",
+   "name": "Harvest Season",
+   "batch": "app-018",
+   "missing": "search for up to a computed number of cards"
+  },
+  {
+   "oracleId": "09c275bd-8323-485e-81f6-aff1f99d0d03",
+   "name": "Hauntwoods Shrieker",
+   "batch": "app-018",
+   "missing": "turning a permanent face up as an effect"
+  },
+  {
+   "oracleId": "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+   "name": "Hearthhull, the Worldseed",
+   "batch": "app-018",
+   "missing": "station: becomes a creature with set power and toughness at N or more charge counters"
+  },
+  {
+   "oracleId": "5320f5a6-8066-47d4-aa0a-4c879f39d413",
+   "name": "Henzie \"Toolbox\" Torre",
+   "batch": "app-018",
+   "missing": "giving spells blitz; reducing blitz costs per commander cast"
+  },
+  {
+   "oracleId": "94b15f1d-827b-45e9-a684-5d0c52ea0a09",
+   "name": "Hide in Plain Sight",
+   "batch": "app-018",
+   "missing": "cloaking cards chosen from the top of the library"
+  },
+  {
+   "oracleId": "637ddd65-112d-40f7-9bab-a61724d9165c",
+   "name": "Hooded Hydra",
+   "batch": "app-018",
+   "missing": "counters put on as it is turned face up"
+  },
+  {
+   "oracleId": "187a110c-032a-42e1-be2d-3cfaaa9495f8",
+   "name": "Hope Estheim",
+   "batch": "app-018",
+   "missing": "amount of life gained this turn"
+  },
+  {
+   "oracleId": "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2",
+   "name": "Horizon Explorer",
+   "batch": "app-018",
+   "missing": "lands enter untapped; one or more attack a player: triggers once per player attacked"
+  },
+  {
+   "oracleId": "573151f0-00d4-4a8a-8a09-745c5f376532",
+   "name": "Hydroelectric Specimen // Hydroelectric Laboratory",
+   "batch": "app-019",
+   "missing": "change target to a named object (this)"
+  },
+  {
+   "oracleId": "57ff1665-0a7b-4d98-bd8f-cc07cf04f701",
+   "name": "Ian Malcolm, Chaotician",
+   "batch": "app-019",
+   "missing": "standing permission to cast cards exiled with this, once per own turn, any mana type"
+  },
+  {
+   "oracleId": "da93264e-4e04-401a-9809-e4e1056cf604",
+   "name": "Inkshield",
+   "batch": "app-019",
+   "missing": "follow-up for damage prevented by a one-shot prevention effect"
+  },
+  {
+   "oracleId": "915b75d1-b5e3-4aca-a54c-beaccef0a2e4",
+   "name": "Innkeeper's Talent",
+   "batch": "app-019",
+   "missing": "level on a replacement ability; has-any-counter filter"
+  },
+  {
+   "oracleId": "176f5ba8-6e7b-4234-a298-b6164f51656f",
+   "name": "Inti, Seneschal of the Sun",
+   "batch": "app-019",
+   "missing": "duration: until your next end step"
+  },
+  {
+   "oracleId": "86c32a56-3272-4738-b0b3-a8aa49a17ce4",
+   "name": "Invasion of Gobakhan // Lightshield Array",
+   "batch": "app-019",
+   "missing": "look at a hand; attacked-this-turn filter; cost increase on a permitted cast"
+  },
+  {
+   "oracleId": "2130193c-3518-4a7d-9cb3-ea65aec845b4",
+   "name": "Janice Rand, Essential Aide",
+   "batch": "app-019",
+   "missing": "reveal_until: enters tapped"
+  },
+  {
+   "oracleId": "c5c19d6e-16d5-4d24-be2d-c63646bdf00c",
+   "name": "Jon Irenicus, Shattered One",
+   "batch": "app-020",
+   "missing": "goad with no end (rest of the game)"
+  },
+  {
+   "oracleId": "cb8d80c9-ed58-4f2d-aa8c-c383370c7f1a",
+   "name": "Kaalia of the Vast",
+   "batch": "app-020",
+   "missing": "card put onto battlefield attacking a given player"
+  },
+  {
+   "oracleId": "da6e24a4-8adc-41a1-b5eb-3e31dc1250c9",
+   "name": "Kang the Conqueror",
+   "batch": "app-020",
+   "missing": "power-up abilities (once ever; none during the extra turn)"
+  },
+  {
+   "oracleId": "b488e75f-af9c-43e2-8aca-f269fa2c720e",
+   "name": "Kindred Summons",
+   "batch": "app-020",
+   "missing": "reveal until a computed number of matching cards"
+  },
+  {
+   "oracleId": "2452be47-cc23-47f7-a3a1-fec900bb0119",
+   "name": "Kitesail Larcenist",
+   "batch": "app-020",
+   "missing": "loses all other abilities"
+  },
+  {
+   "oracleId": "45682055-d02a-450c-a41d-aa67162ff015",
+   "name": "Kolodin, Triumph Caster",
+   "batch": "app-020",
+   "missing": "becomes saddled"
+  },
+  {
+   "oracleId": "46ea8d02-b087-44f7-8403-93ffc1d3a8ad",
+   "name": "Leonardo, the Balance",
+   "batch": "app-021",
+   "missing": "effect may be done only once each turn (not a trigger limit)"
+  },
+  {
+   "oracleId": "1197a595-3afc-4f18-b868-bbb096771922",
+   "name": "Leyline of Abundance",
+   "batch": "app-021",
+   "missing": "begin the game on the battlefield from opening hand"
+  },
+  {
+   "oracleId": "9dc65ffe-17fc-4280-b4bd-78073ac7e12b",
+   "name": "Leyline of Anticipation",
+   "batch": "app-021",
+   "missing": "begin the game on the battlefield from opening hand"
+  },
+  {
+   "oracleId": "d55f0074-2772-48b1-8d60-ca2da52d4c9d",
+   "name": "Lieutenant Nyota Uhura",
+   "batch": "app-021",
+   "missing": "rest of the cards exiled by an impulse go to the bottom of the library"
+  },
+  {
+   "oracleId": "d0d7250b-70d2-43f9-ae15-837227061ccb",
+   "name": "Life and Limb",
+   "batch": "app-021",
+   "missing": "static that turns permanents into creatures (types, colour and P/T together)"
+  },
+  {
+   "oracleId": "81b90905-fbc0-426a-a084-c3300533abb4",
+   "name": "Lightning Axe",
+   "batch": "app-021",
+   "missing": "choice between two additional costs"
+  },
+  {
+   "oracleId": "afd8ff3e-1d57-4fc5-91dc-1a8400c98787",
+   "name": "Linvala, Shield of Sea Gate",
+   "batch": "app-021",
+   "missing": "condition: full party (party size)"
+  },
+  {
+   "oracleId": "626b85f8-8889-46e6-9659-460bac79ae9b",
+   "name": "Lord of the Void",
+   "batch": "app-021",
+   "missing": "choose one of the objects an earlier effect returned"
+  },
+  {
+   "oracleId": "51a2671b-677e-434c-9f1a-d768fe1190c9",
+   "name": "Lt. Arex, Ever-Adapting",
+   "batch": "app-021",
+   "missing": "up to N untargeted chosen objects"
+  },
+  {
+   "oracleId": "2f9263d7-916f-4535-95d2-888ab73cf339",
+   "name": "Luxior, Giada's Gift",
+   "batch": "app-021",
+   "missing": "amount: counters of any kind on an object; static that removes a card type"
+  },
+  {
+   "oracleId": "900b9409-9c16-414d-8674-2ea42c2415a1",
+   "name": "Magmakin Artillerist",
+   "batch": "app-021",
+   "missing": "trigger: when you cycle this card"
+  },
+  {
+   "oracleId": "ae9f5c80-bc96-4ab3-bb5b-e8bd470e9eab",
+   "name": "Magus Lucea Kane",
+   "batch": "app-021",
+   "missing": "trigger: next spell or ability with {X} in its cost"
+  },
+  {
+   "oracleId": "a035f865-b4db-4b9f-bccc-8572acd2033c",
+   "name": "Magus of the Moat",
+   "batch": "app-021",
+   "missing": "filter: creatures without a keyword"
+  },
+  {
+   "oracleId": "5aafc6c3-14f2-45b1-bd5b-c27760d791dd",
+   "name": "Marina Vendrell",
+   "batch": "app-021",
+   "missing": "dig that must take all matching cards; lock or unlock a Room door"
   }
  ]
 }

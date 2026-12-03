@@ -1,0 +1,1565 @@
+{
+ "batch": "app-019",
+ "createdAt": "2026-12-03T04:18:55.098Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "559903cd-5cba-47a5-8b5b-7067e393e76a": {
+   "name": "Hydra's Growth",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Hydra's Growth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "enchanted",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "double",
+         "what": "counters",
+         "of": {
+          "quantifier": "enchanted",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "double",
+     "ruling": "2020-01-24",
+     "says": "Upkeep trigger doubles the +1/+1 counters by adding as many again."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "counter_placed",
+     "expect": true,
+     "ruling": "2020-01-24",
+     "says": "The enter trigger puts a counter on the enchanted creature."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "e6e38bd4-e6dc-400b-8e08-956726842dc4": {
+   "name": "Immaculate Magistrate",
+   "typeLine": "Creature — Elf Shaman",
+   "faces": [
+    {
+     "name": "Immaculate Magistrate",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Elf"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.types",
+     "equals": [
+      "creature"
+     ],
+     "ruling": "2020-11-10",
+     "says": "Any creature can be targeted, Elf or not."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.countOf.subtypes",
+     "equals": [
+      "Elf"
+     ],
+     "ruling": "2020-11-10",
+     "says": "Counter count is your Elves, counted on resolution."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "eca32dcd-6845-433e-a631-ed1f0ee78f25": {
+   "name": "Imoti, Celebrant of Bounty",
+   "typeLine": "Legendary Creature — Snake Druid",
+   "faces": [
+    {
+     "name": "Imoti, Celebrant of Bounty",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "cascade",
+       "rule": "702.85"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you",
+         "stat": {
+          "stat": "mana_value",
+          "op": ">=",
+          "value": 6
+         }
+        },
+        "keywords": [
+         "cascade"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "static",
+     "ruling": "2020-11-10",
+     "says": "Cascade is granted by a static ability, so it applies only while Imoti is under your control as the spell is cast."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.stat.value",
+     "equals": 6,
+     "ruling": "2021-06-18",
+     "says": "Only printed mana value 6 or more counts."
+    }
+   ],
+   "notes": "Writers identical. Cascade grant to your spells written as grant_all over spells."
+  },
+  "616c7f45-5295-4b8c-a828-ff3a5ba4d917": {
+   "name": "Increasing Savagery",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Increasing Savagery",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "cast_from_graveyard"
+         },
+         "then": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ]
+           },
+           "counter": "+1/+1",
+           "amount": 10
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ]
+           },
+           "counter": "+1/+1",
+           "amount": 5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "param": "{5}{G}{G}",
+       "rule": "702.34"
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Five or ten counters on the single target, by whether cast from graveyard."
+  },
+  "354defd2-f63f-4a48-9fd4-2526b3878a84": {
+   "name": "Ingenious Infiltrator",
+   "typeLine": "Creature — Vedalken Ninja",
+   "faces": [
+    {
+     "name": "Ingenious Infiltrator",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ninjutsu",
+       "param": "{U}{B}",
+       "rule": "702.49"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Ninja"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "deals_combat_damage_to_player",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "ruling": "2019-06-14",
+     "says": "A Ninja you control connecting with a player sets off the draw."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "bda098cb-31ec-41a1-a9d7-122877cc69d2": {
+   "name": "Ingris Stingerquill",
+   "typeLine": "Legendary Creature — Elder Sphinx",
+   "faces": [
+    {
+     "name": "Ingris Stingerquill",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1,
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Cadet",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Wizard",
+           "Soldier"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "675281ff-b81f-4e5e-9f85-9f8cd202b50b": {
+   "name": "Inkmoth Nexus",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Inkmoth Nexus",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 1,
+         "toughness": 1,
+         "addTypes": [
+          "artifact",
+          "creature",
+          "Phyrexian",
+          "Blinkmoth"
+         ],
+         "keywords": [
+          "flying",
+          "infect"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].addTypes",
+     "equals": [
+      "artifact",
+      "creature",
+      "Phyrexian",
+      "Blinkmoth"
+     ],
+     "ruling": "2011-06-01",
+     "says": "Animation adds types; it stays a land that can be a creature."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true,
+     "ruling": "2011-06-01",
+     "says": "It taps for mana as a land."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "a5e28749-18ea-4a2b-b7d9-905cf2913d4e": {
+   "name": "Inscription of Abundance",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Inscription of Abundance",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "kicker",
+       "param": "{2}{G}",
+       "rule": "702.33"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "allIf": {
+          "kind": "kicked"
+         },
+         "modes": [
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "counter": "+1/+1",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "gain_life",
+            "who": "target_player",
+            "amount": {
+             "aggregate": "greatest",
+             "stat": "power",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ],
+              "controller": "target_player"
+             }
+            }
+           }
+          ],
+          [
+           {
+            "kind": "fight",
+            "a": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "b": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ],
+             "controller": "opponent"
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].allIf",
+     "equals": {
+      "kind": "kicked"
+     },
+     "ruling": "2024-11-08",
+     "says": "Paying kicker is what unlocks choosing more modes."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].modes[1][0].amount.aggregate",
+     "equals": "greatest",
+     "ruling": "2020-09-25",
+     "says": "Life gained is the highest power among that player's creatures."
+    }
+   ],
+   "notes": "Writers identical. \"Any number if kicked\" written as allIf; each mode at most once."
+  },
+  "0a8d0217-ff24-4177-b6be-707eb2b6b9e9": {
+   "name": "Insidious Fungus",
+   "typeLine": "Creature — Fungus",
+   "faces": [
+    {
+     "name": "Insidious Fungus",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "artifact"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "enchantment"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           },
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "land"
+             ],
+             "noun": "card",
+             "zone": "hand",
+             "controller": "you"
+            },
+            "from": "hand",
+            "to": "battlefield",
+            "tapped": true,
+            "optional": true
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[2][1].kind",
+     "equals": "move",
+     "ruling": "2024-09-20",
+     "says": "The land is put onto the battlefield, not played, so no land drop is used."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "9b9a10ff-5a5d-4df8-88aa-18d84ff9117c": {
+   "name": "Inspiring Call",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Inspiring Call",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasCounter": "+1/+1"
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "hasCounter": "+1/+1"
+         },
+         "keywords": [
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "grant",
+     "ruling": "2017-11-17",
+     "says": "One-shot grant to the creatures that had counters on resolution; later ones get nothing."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].duration",
+     "equals": "end_of_turn",
+     "ruling": "2017-11-17",
+     "says": "Indestructible lasts the turn even if the counters go away."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "554df866-3dbb-4811-8573-6033481591aa": {
+   "name": "Inspirit, Flagship Vessel",
+   "typeLine": "Legendary Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "Inspirit, Flagship Vessel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 1
+       },
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "up_to_target",
+             "count": 1,
+             "types": [
+              "artifact"
+             ],
+             "notThis": true
+            },
+            "counter": "+1/+1",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "up_to_target",
+             "count": 1,
+             "types": [
+              "artifact"
+             ],
+             "notThis": true
+            },
+            "counter": "charge",
+            "amount": 2
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "artifact"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "hexproof",
+         "indestructible"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "B is right by rule 722.2: every ability in the 8+ band (flying and the hexproof/indestructible grant) needs 8 or more charge counters; A left the grant unconditional. Station bands written as charge-counter conditions; being a creature with its printed P/T at 8+ comes from rule 722.2b, not recorded. One target, counter kind chosen on resolution. No rulings."
+  },
+  "5daac63a-1534-4194-8cb7-506508e364f4": {
+   "name": "Invigorating Surge",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Invigorating Surge",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "double",
+         "what": "counters",
+         "of": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "double",
+     "ruling": "2020-06-23",
+     "says": "After the first counter, the counters on that creature are doubled."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "counter_placed",
+     "expect": true,
+     "ruling": "2020-06-23",
+     "says": "The spell puts counters on the creature."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "87adda41-113b-4126-8978-25a258b31bdd": {
+   "name": "Iroh, Tea Master",
+   "typeLine": "Legendary Creature — Human Citizen Ally",
+   "faces": [
+    {
+     "name": "Iroh, Tea Master",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Food",
+          "types": [
+           "artifact",
+           "Food"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "rule",
+           "rule": {
+            "kind": "control",
+            "what": {
+             "quantifier": "target",
+             "noun": "permanent",
+             "controller": "you"
+            },
+            "who": "target_opponent",
+            "layer": "2"
+           },
+           "duration": "permanent"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "Ally",
+              "power": "1",
+              "toughness": "1",
+              "colors": [
+               "white"
+              ],
+              "types": [
+               "creature",
+               "Ally"
+              ]
+             }
+            },
+            {
+             "kind": "add_counters",
+             "what": {
+              "quantifier": "that"
+             },
+             "counter": "+1/+1",
+             "amount": {
+              "countOf": {
+               "quantifier": "each",
+               "noun": "permanent",
+               "owner": "you",
+               "controller": "opponent"
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "may",
+     "ruling": "2025-10-02",
+     "says": "Targets are picked every combat; whether to hand the permanent over is decided on resolution."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].ifDo[0].kind",
+     "equals": "reflexive",
+     "ruling": "2025-10-02",
+     "says": "The token comes only from actually giving the permanent away."
+    }
+   ],
+   "notes": "Writers identical. Opponent gaining control written as an indefinite control rule for target opponent."
+  },
+  "65114758-9a75-43a7-96e8-0aa68faa6b24": {
+   "name": "Isshin, Two Heavens as One",
+   "typeLine": "Legendary Creature — Human Samurai",
+   "faces": [
+    {
+     "name": "Isshin, Two Heavens as One",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "cause": {
+         "on": "any_of",
+         "events": [
+          {
+           "on": "attacks",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ]
+           }
+          },
+          {
+           "on": "attack_declared",
+           "who": "any"
+          },
+          {
+           "on": "player_attacked",
+           "who": "any"
+          }
+         ]
+        },
+        "filter": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1,
+     "ruling": "2022-02-18",
+     "says": "The ability triggers one extra time; it is not a copy."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.cause.events[0].on",
+     "equals": "attacks",
+     "ruling": "2022-02-18",
+     "says": "Only triggers whose condition is about attacking are affected."
+    }
+   ],
+   "notes": "B kept: it also lists \"a player is attacked\" triggers, which a creature attacking causes; A omitted them. Otherwise the same."
+  },
+  "9e31ef54-b2f2-4f3f-9779-151b74470ce4": {
+   "name": "Jackdaw Savior",
+   "typeLine": "Creature — Bird Cleric",
+   "faces": [
+    {
+     "name": "Jackdaw Savior",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "another",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasKeyword": "flying"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<",
+           "value": {
+            "stat": "mana_value",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          }
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "ruling": "2024-07-26",
+     "says": "Its own death or another flyer of yours dying sets it off."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.stat.op",
+     "equals": "<",
+     "ruling": "2024-07-26",
+     "says": "The returned card must have lower mana value than the creature that died."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "170adfe9-ffbe-40b1-b665-e756e7eb0302": {
+   "name": "Jeering Instigator",
+   "typeLine": "Creature — Goblin Rogue",
+   "faces": [
+    {
+     "name": "Jeering Instigator",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "morph",
+       "param": "{2}{R}",
+       "rule": "702.37"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "gain_control",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ]
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "another_target",
+     "ruling": "2014-09-20",
+     "says": "Any other creature can be targeted, whoever controls it, tapped or not."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2ca270f1-a8a2-438f-9321-2c653165f3e4": {
+   "name": "Jefferies Tube",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Jefferies Tube",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ]
+         },
+         "counter": "charge",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "target",
+           "controller": "you",
+           "types": [
+            "creature"
+           ]
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "tapped": true,
+         "optional": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.action",
+     "equals": "be_blocked",
+     "ruling": "2026-10-07",
+     "says": "It only stops future blocks; an existing block stays."
+    }
+   ],
+   "notes": "Writers differ only in key order."
+  },
+  "da72a4bc-ce6f-4b72-bc66-2ee33cfa87df": {
+   "name": "Jetmir, Nexus of Revels",
+   "typeLine": "Legendary Creature — Cat Demon",
+   "faces": [
+    {
+     "name": "Jetmir, Nexus of Revels",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 0,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "atLeast": 3
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "vigilance"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "atLeast": 3
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 0,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "atLeast": 6
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "atLeast": 6
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 0,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "atLeast": 9
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "atLeast": 9
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[5].condition.atLeast",
+     "equals": 9,
+     "ruling": "2022-04-29",
+     "says": "Double strike is held only while you have nine creatures."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[5].effect.keywords",
+     "equals": [
+      "double strike"
+     ],
+     "ruling": "2022-04-29",
+     "says": "The third tier grants double strike."
+    }
+   ],
+   "notes": "Writers identical. Each printed ability split into its pump and its keyword grant, same condition."
+  }
+ }
+}

@@ -1,0 +1,890 @@
+{
+ "batch": "app-021",
+ "createdAt": "2026-12-03T04:18:56.759Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "565cfa73-8c6b-4296-bcb8-388de8c960ff": {
+   "name": "Lieutenant Hikaru Sulu",
+   "typeLine": "Legendary Creature — Human Pilot",
+   "faces": [
+    {
+     "name": "Lieutenant Hikaru Sulu",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_tapped",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "explore",
+         "what": {
+          "quantifier": "this"
+         },
+         "rule": "701.44"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ]
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].name",
+     "equals": "explore",
+     "says": "Becoming tapped makes him explore.",
+     "ruling": "2026-10-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what",
+     "equals": {
+      "quantifier": "this"
+     },
+     "says": "The trigger does not need him to be a creature; he explores even as a noncreature permanent.",
+     "ruling": "2026-10-07"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "becomes_tapped",
+      "types": null
+     },
+     "expect": true,
+     "says": "Any way of becoming tapped sets off the explore.",
+     "ruling": "2026-10-07"
+    }
+   ],
+   "notes": "Writers identical; verified against text and explore rulings."
+  },
+  "9e6a3df4-67a3-452e-a6ef-f04dbadb21ef": {
+   "name": "Living Death",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Living Death",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard"
+         }
+        },
+        {
+         "kind": "sacrifice",
+         "who": "each_player",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[2].what.exiledWith",
+     "equals": "this",
+     "says": "Only the cards exiled by the first step come back, not creatures exiled later by a replacement.",
+     "ruling": "2018-03-16"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "each_player",
+     "says": "Every player sacrifices all their creatures between the exile and the return.",
+     "ruling": "2018-03-16"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true,
+     "says": "Creatures on the battlefield are sacrificed.",
+     "ruling": "2018-03-16"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true,
+     "says": "The exiled creature cards are put onto the battlefield.",
+     "ruling": "2018-03-16"
+    }
+   ],
+   "notes": "Took A: the returned cards are those exiled by this spell (exiledWith), per the 2018 ruling; B's 'that' would point at the creatures just sacrificed. Each player exiles from their own graveyard, so the cards return under their owners' control."
+  },
+  "fd15e02a-dd1e-42ee-8c69-a3e5bcb5ede6": {
+   "name": "Living Laser",
+   "typeLine": "Legendary Creature — Elemental Villain",
+   "faces": [
+    {
+     "name": "Living Laser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "thisTurn": {
+           "on": "discards",
+           "who": "you"
+          }
+         },
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "this"
+          },
+          "exceptions": {
+           "notLegendary": true
+          },
+          "tapped": true,
+          "attacking": true
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; no rulings. Tokens are copies except not legendary, enter tapped and attacking, exiled at next end step."
+  },
+  "134d5b82-7940-4b33-a922-7f9d1f403e50": {
+   "name": "Lotus Field",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Lotus Field",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 3,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what",
+     "equals": {
+      "quantifier": "a",
+      "count": 2,
+      "types": [
+       "land"
+      ]
+     },
+     "says": "The two lands are any lands you control, this one included; with fewer than two others it goes too.",
+     "ruling": "2019-07-12"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Entering forces a sacrifice of lands.",
+     "ruling": "2019-07-12"
+    }
+   ],
+   "notes": "Writers identical. any_color with amount 3 is three mana of one colour (any_combination is the other reading)."
+  },
+  "7f268b15-ac92-4e98-821b-78d15d9285d9": {
+   "name": "Loyal Apprentice",
+   "typeLine": "Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Loyal Apprentice",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "owner": "you",
+         "is": [
+          "commander"
+         ]
+        },
+        "atLeast": 1
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Thopter",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Thopter"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.kind",
+     "equals": "controls",
+     "says": "Controlling your commander is checked again on resolution (intervening if).",
+     "ruling": "2018-07-13"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.atLeast",
+     "equals": 1,
+     "says": "One commander under your control is enough when you have several.",
+     "ruling": "2018-07-13"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": 1,
+     "says": "Only one Thopter each combat even with several commanders.",
+     "ruling": "2018-07-13"
+    }
+   ],
+   "notes": "Same meaning; kept A (noun and atLeast written out, as in earlier records). Lieutenant is an ability word."
+  },
+  "819e1765-8325-4e6f-89c1-63ea86de369f": {
+   "name": "Luxury Suite",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Luxury Suite",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless",
+     "equals": {
+      "kind": "compare",
+      "left": {
+       "countPlayers": "opponents"
+      },
+      "op": ">=",
+      "right": 2
+     },
+     "says": "Counts opponents still in the game as it enters, not how many you started with.",
+     "ruling": "2018-06-08"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "9464ddf2-4bcb-44f6-b945-89a132544de6": {
+   "name": "Maestros Theater",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Maestros Theater",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "supertypes": [
+             "basic"
+            ],
+            "subtypes": [
+             "Island",
+             "Swamp",
+             "Mountain"
+            ]
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true
+          },
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same record apart from key order; no rulings. Matches the other cards of this cycle."
+  },
+  "3bba3b36-f8d7-4fd6-892a-797226210b6e": {
+   "name": "Malcolm, Alluring Scoundrel",
+   "typeLine": "Legendary Creature — Siren Pirate",
+   "faces": [
+    {
+     "name": "Malcolm, Alluring Scoundrel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "chorus",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "chorus",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 4
+         },
+         "then": [
+          {
+           "kind": "cast_free",
+           "who": "you",
+           "what": {
+            "quantifier": "that",
+            "noun": "card"
+           },
+           "mode": "cast",
+           "optional": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[3].then[0].mode",
+     "equals": "cast",
+     "says": "A discarded land cannot be played this way.",
+     "ruling": "2023-11-10"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[3].then[0].kind",
+     "equals": "cast_free",
+     "says": "The card is cast while the ability resolves, without paying its mana cost.",
+     "ruling": "2023-11-10"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[3].condition.right",
+     "equals": 4,
+     "says": "Needs four or more chorus counters.",
+     "ruling": "2023-11-10"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "discards",
+     "expect": true,
+     "says": "You draw and discard even if Malcolm has left the battlefield.",
+     "ruling": "2023-11-10"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "20582c7b-edd3-4189-98ec-8fabd39034b0": {
+   "name": "Mandate of Abaddon",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Mandate of Abaddon",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "stat": {
+           "stat": "power",
+           "op": "<",
+           "value": {
+            "stat": "power",
+            "of": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            }
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.stat.value.of.quantifier",
+     "equals": "target",
+     "says": "The creature you control is a target; if it is illegal on resolution nothing is destroyed.",
+     "ruling": "2022-10-07"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true,
+     "says": "Creatures with lower power are destroyed.",
+     "ruling": "2022-10-07"
+    }
+   ],
+   "notes": "Writers identical. The target appears only as the object whose power is compared."
+  },
+  "17475cf0-661d-4361-827b-1e4d638089f1": {
+   "name": "Marisi, Breaker of the Coil",
+   "typeLine": "Legendary Creature — Cat Warrior",
+   "faces": [
+    {
+     "name": "Marisi, Breaker of the Coil",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "action": "cast_spells",
+        "during": "combat"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player"
+         },
+         "rule": "701.15"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "cast_spells",
+     "says": "Only casting spells is stopped; opponents can still activate abilities in combat.",
+     "ruling": "2019-08-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.during",
+     "equals": "combat",
+     "says": "The restriction covers the combat phase.",
+     "ruling": "2019-08-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "each",
+     "says": "Goads the creatures that player controls as it resolves; later arrivals are not goaded.",
+     "ruling": "2019-08-23"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "2b934761-5720-477b-94b7-d1d91dc581a6": {
+   "name": "Marrow-Gnawer",
+   "typeLine": "Legendary Creature — Rat Rogue",
+   "faces": [
+    {
+     "name": "Marrow-Gnawer",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Rat"
+         ]
+        },
+        "keywords": [
+         "fear"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Rat"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Rat"
+           ],
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Rat",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Rat"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": {
+      "countOf": {
+       "quantifier": "each",
+       "subtypes": [
+        "Rat"
+       ],
+       "controller": "you"
+      }
+     },
+     "says": "Rats are counted on resolution, so the sacrificed one is not counted.",
+     "ruling": "2004-12-01"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "A Rat is sacrificed as a cost.",
+     "ruling": "2004-12-01"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "token_created",
+     "expect": true,
+     "says": "Makes Rat tokens.",
+     "ruling": "2004-12-01"
+    }
+   ],
+   "notes": "Writers identical. Fear applies to all Rats, whoever controls them."
+  }
+ }
+}

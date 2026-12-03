@@ -118,12 +118,20 @@ async function main() {
     name: string; kind: string; rule: string | null; commanderCards: number | null;
   }[];
 
-  const list = await fetchJson<BulkList>('https://api.scryfall.com/bulk-data');
-  const [oracleFile, rulingsFile, tagsFile] = [
-    await bulk('oracle_cards', list),
-    await bulk('rulings', list),
-    await bulk('oracle_tags', list),
-  ];
+  // Offline, or Scryfall unreachable: rebuild from the newest bulk files already downloaded.
+  const local = (prefix: string) => {
+    const f = fs.readdirSync(GEN).filter((n) => n.startsWith(`${prefix}-`) && n.endsWith('.jsonl.gz')).sort().pop();
+    if (!f) throw new Error(`Scryfall is unreachable and there is no local ${prefix} file`);
+    return path.join(GEN, f);
+  };
+  let oracleFile: string, rulingsFile: string, tagsFile: string;
+  try {
+    const list = await fetchJson<BulkList>('https://api.scryfall.com/bulk-data');
+    [oracleFile, rulingsFile, tagsFile] = [await bulk('oracle_cards', list), await bulk('rulings', list), await bulk('oracle_tags', list)];
+  } catch (e) {
+    console.warn(`Scryfall unreachable (${(e as Error).message}); using the bulk files already in data/generated/`);
+    [oracleFile, rulingsFile, tagsFile] = [local('oracle-cards'), local('rulings'), local('oracle-tags')];
+  }
 
   if (fs.existsSync(DB_FILE)) fs.rmSync(DB_FILE);
   const db = new DatabaseSync(DB_FILE);
