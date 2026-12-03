@@ -1,0 +1,306 @@
+/**
+ * The stack and priority (docs/STACK_DESIGN.md).
+ *
+ * Event-sourced like `game/`: `applyStack(state, event)` is the only way the
+ * stack changes, so every action — including every FIX a player makes — is
+ * an event in the log: visible to everyone, attributable, and undoable by
+ * replaying without it.
+ *
+ * Rules implemented (Comprehensive Rules 2026-11-06):
+ *   117.3b  after a spell or ability resolves, the active player gets priority
+ *   117.3c  after casting / activating, the same player gets priority again
+ *   117.3d  passing gives priority to the next player in turn order
+ *   117.4 / 405.5  all players pass in succession → the top item resolves;
+ *           with an empty stack the step ends
+ *   603.3b  simultaneous triggers go on the stack in APNAP order, each player
+ *           ordering their own (so the last non-active player's end up on top)
+ *   608.2b  targets are re-checked on resolution (rules/stack/resolve.ts)
+ *
+ * Mana abilities never use the stack (605.3); callers apply them directly.
+ */
+import type { SeatId } from '@/game/types';
+import type { Effect } from '../behaviour/types';
+
+export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
+
+/** A chosen target: a card on the table, a player seat, or another item on the stack (for counterspells). */
+export type Target = { iid: string } | { seat: SeatId } | { stackId: string };
+
+export interface StackItem {
+  id: string;
+  kind: StackItemKind;
+  controller: SeatId;
+  /** The card it comes from. `iid` null for a manual item with no card. */
+  source: { iid: string | null; oracleId: string | null; name: string };
+  /** Which ability of the card's behaviour record, when it came from one. */
+  ability: { face: number; index: number } | null;
+  /** What it will do. Copied from the behaviour record when created; a fix can replace it. */
+  effects: Effect[];
+  /** Chosen targets per slot (see `targetSlots`). */
+  targets: Record<string, Target[]>;
+  /** One line for the stack list: "Lightning Bolt → Ana's Birds of Paradise". */
+  text: string;
+  /** 'engine' = the rules engine put it here; 'player' = a player did by hand. */
+  origin: 'engine' | 'player';
+  /** True once any fix touched it, so the list can mark it. */
+  edited: boolean;
+}
+
+export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
+
+export interface StackState {
+  /** Bottom → top. The last item resolves first. */
+  items: StackItem[];
+  /** Triggered abilities waiting to go on the stack, until their controllers order them (603.3b). */
+  pendingTriggers: StackItem[];
+  /** Seats that must still order their pending triggers. */
+  mustOrder: SeatId[];
+  /** Who has priority now; null while triggers wait to be ordered. */
+  priority: SeatId | null;
+  /** Seats that passed since the last action; all live seats → resolve or end step. */
+  passed: SeatId[];
+  activeSeat: SeatId;
+  /** Seats still in the game, in turn order. */
+  seats: SeatId[];
+  /** Left the stack: resolved, fizzled, countered or removed, newest last. */
+  history: { item: StackItem; outcome: Outcome; by: SeatId | 'engine'; reason?: string }[];
+  /** Set when all players passed with an empty stack: the caller moves to the next step. */
+  stepEnded: boolean;
+  nextId: number;
+  seq: number;
+  /** Every fix, for the game log. */
+  fixes: { seq: number; by: SeatId; what: string }[];
+}
+
+export type StackEvent =
+  /** A player casts a spell or activates an ability (or adds something by hand). */
+  | { type: 'push'; seat: SeatId; item: NewItem }
+  /** Abilities triggered at the same time (from the engine or added by hand). */
+  | { type: 'trigger'; items: NewItem[] }
+  /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
+  | { type: 'order_triggers'; seat: SeatId; ids: string[] }
+  | { type: 'pass'; seat: SeatId }
+  /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
+  | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled' }
+  /** Countered by a spell or ability (counter_spell effect). */
+  | { type: 'counter'; id: string; by: SeatId }
+  // ── Fixes: any seat may make them; each is logged with who and why ──
+  | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
+  | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
+  | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string }
+  | { type: 'fix_effects'; seat: SeatId; id: string; effects: Effect[]; text?: string; reason: string }
+  | { type: 'fix_controller'; seat: SeatId; id: string; controller: SeatId; reason: string }
+  /** Add a forgotten trigger (or anything) at a position; default on top. */
+  | { type: 'fix_add'; seat: SeatId; item: NewItem; at?: number; reason: string }
+  /** Give priority to a seat (e.g. "wait, I wanted to respond"). */
+  | { type: 'fix_priority'; seat: SeatId; to: SeatId; reason: string }
+  /** The step changed: clear passes, active player gets priority (117.3a). */
+  | { type: 'new_step'; activeSeat: SeatId; seats?: SeatId[] };
+
+export type NewItem = Omit<StackItem, 'id' | 'edited'> & { edited?: boolean };
+
+export class StackError extends Error {}
+
+export function emptyStack(activeSeat: SeatId, seats: SeatId[]): StackState {
+  return {
+    items: [], pendingTriggers: [], mustOrder: [], priority: activeSeat, passed: [], activeSeat, seats: [...seats],
+    history: [], stepEnded: false, nextId: 1, seq: 0, fixes: [],
+  };
+}
+
+/** Seats in APNAP order: the active player, then the others in turn order (101.4). */
+export function apnap(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId[] {
+  const i = s.seats.indexOf(s.activeSeat);
+  return i < 0 ? [...s.seats] : [...s.seats.slice(i), ...s.seats.slice(0, i)];
+}
+
+function nextSeat(s: StackState, seat: SeatId): SeatId {
+  const order = s.seats;
+  const i = order.indexOf(seat);
+  return order[(i + 1) % order.length];
+}
+
+export function topItem(s: StackState): StackItem | null {
+  return s.items[s.items.length - 1] ?? null;
+}
+
+/** True when every live seat passed in succession: the top item should resolve now. */
+export function shouldResolve(s: StackState): boolean {
+  return s.items.length > 0 && s.priority !== null && s.seats.every((x) => s.passed.includes(x));
+}
+
+function find(s: StackState, id: string): number {
+  const i = s.items.findIndex((x) => x.id === id);
+  if (i < 0) throw new StackError(`No stack item ${id}`);
+  return i;
+}
+
+function mint(s: StackState, n: NewItem): StackItem {
+  return { ...n, id: `s${s.nextId++}`, edited: n.edited ?? false };
+}
+
+/**
+ * Put pending triggers on the stack once nobody has an order left to choose:
+ * APNAP — the active player's first, so a non-active player's end up on top (603.3b).
+ */
+function flushTriggers(s: StackState) {
+  if (s.mustOrder.length || !s.pendingTriggers.length) return;
+  for (const seat of apnap(s)) {
+    s.items.push(...s.pendingTriggers.filter((t) => t.controller === seat));
+  }
+  // Triggers controlled by a seat no longer in the game are dropped (800.4a).
+  s.pendingTriggers = [];
+  s.priority = s.activeSeat;
+  s.passed = [];
+}
+
+function fixed(s: StackState, seat: SeatId, what: string) {
+  s.fixes.push({ seq: s.seq, by: seat, what });
+  // A fix is an action: everyone gets a new chance to respond, starting with the fixer (117.3c by analogy).
+  s.passed = [];
+  if (s.priority !== null) s.priority = seat;
+}
+
+export function applyStack(state: StackState, event: StackEvent): StackState {
+  const s: StackState = {
+    ...state,
+    items: [...state.items],
+    pendingTriggers: [...state.pendingTriggers],
+    mustOrder: [...state.mustOrder],
+    passed: [...state.passed],
+    seats: [...state.seats],
+    history: [...state.history],
+    fixes: [...state.fixes],
+    seq: state.seq + 1,
+    stepEnded: false,
+  };
+  const edit = (id: string, patch: Partial<StackItem>) => {
+    const i = find(s, id);
+    s.items[i] = { ...s.items[i], ...patch, edited: true };
+    return s.items[i];
+  };
+
+  switch (event.type) {
+    case 'push': {
+      if (s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
+      s.items.push(mint(s, event.item));
+      s.priority = event.seat; // 117.3c
+      s.passed = [];
+      break;
+    }
+    case 'trigger': {
+      const items = event.items.filter((t) => s.seats.includes(t.controller)).map((t) => mint(s, t));
+      s.pendingTriggers.push(...items);
+      // A player with two or more pending triggers chooses their order.
+      const counts = new Map<SeatId, number>();
+      for (const t of s.pendingTriggers) counts.set(t.controller, (counts.get(t.controller) ?? 0) + 1);
+      s.mustOrder = apnap(s).filter((seat) => (counts.get(seat) ?? 0) > 1);
+      if (s.mustOrder.length) s.priority = null;
+      flushTriggers(s);
+      break;
+    }
+    case 'order_triggers': {
+      const mine = s.pendingTriggers.filter((t) => t.controller === event.seat);
+      if (!s.mustOrder.includes(event.seat)) throw new StackError('No triggers to order for this seat');
+      if (mine.length !== event.ids.length || !mine.every((t) => event.ids.includes(t.id))) {
+        throw new StackError('Order every one of your pending triggers exactly once');
+      }
+      const others = s.pendingTriggers.filter((t) => t.controller !== event.seat);
+      s.pendingTriggers = [...others, ...event.ids.map((id) => mine.find((t) => t.id === id)!)];
+      s.mustOrder = s.mustOrder.filter((x) => x !== event.seat);
+      flushTriggers(s);
+      break;
+    }
+    case 'pass': {
+      if (s.priority !== event.seat) throw new StackError('Only the player with priority can pass');
+      if (!s.passed.includes(event.seat)) s.passed.push(event.seat);
+      if (s.seats.every((x) => s.passed.includes(x))) {
+        if (s.items.length === 0) {
+          s.stepEnded = true; // 117.4: the step ends
+          s.priority = null;
+        }
+        // Otherwise the caller resolves the top item (shouldResolve) and sends 'resolve'.
+      } else {
+        s.priority = nextSeat(s, event.seat); // 117.3d
+      }
+      break;
+    }
+    case 'resolve': {
+      const top = topItem(s);
+      if (!top || top.id !== event.id) throw new StackError('Only the top of the stack resolves');
+      s.items.pop();
+      s.history.push({ item: top, outcome: event.outcome, by: 'engine' });
+      s.priority = s.activeSeat; // 117.3b
+      s.passed = [];
+      break;
+    }
+    case 'counter': {
+      const i = find(s, event.id);
+      const [item] = s.items.splice(i, 1);
+      s.history.push({ item, outcome: 'countered', by: event.by });
+      break;
+    }
+    case 'fix_remove': {
+      const i = find(s, event.id);
+      const [item] = s.items.splice(i, 1);
+      s.history.push({ item, outcome: 'removed', by: event.seat, reason: event.reason });
+      fixed(s, event.seat, `removed "${item.text}": ${event.reason}`);
+      break;
+    }
+    case 'fix_move': {
+      const i = find(s, event.id);
+      const [item] = s.items.splice(i, 1);
+      const to = Math.max(0, Math.min(event.to, s.items.length));
+      s.items.splice(to, 0, { ...item, edited: true });
+      fixed(s, event.seat, `moved "${item.text}" to position ${to + 1} from the bottom: ${event.reason}`);
+      break;
+    }
+    case 'fix_targets': {
+      const item = edit(event.id, { targets: event.targets });
+      fixed(s, event.seat, `changed targets of "${item.text}": ${event.reason}`);
+      break;
+    }
+    case 'fix_effects': {
+      const item = edit(event.id, { effects: event.effects, ...(event.text ? { text: event.text } : {}) });
+      fixed(s, event.seat, `changed what "${item.text}" does: ${event.reason}`);
+      break;
+    }
+    case 'fix_controller': {
+      if (!s.seats.includes(event.controller)) throw new StackError('That seat is not in the game');
+      const item = edit(event.id, { controller: event.controller });
+      fixed(s, event.seat, `gave "${item.text}" to seat ${event.controller}: ${event.reason}`);
+      break;
+    }
+    case 'fix_add': {
+      const item = { ...mint(s, event.item), edited: true };
+      const at = event.at === undefined ? s.items.length : Math.max(0, Math.min(event.at, s.items.length));
+      s.items.splice(at, 0, item);
+      fixed(s, event.seat, `added "${item.text}": ${event.reason}`);
+      break;
+    }
+    case 'fix_priority': {
+      if (!s.seats.includes(event.to)) throw new StackError('That seat is not in the game');
+      s.fixes.push({ seq: s.seq, by: event.seat, what: `gave priority to seat ${event.to}: ${event.reason}` });
+      s.priority = event.to;
+      s.passed = [];
+      break;
+    }
+    case 'new_step': {
+      if (s.items.length) throw new StackError('The stack must be empty to change step');
+      s.activeSeat = event.activeSeat;
+      if (event.seats) s.seats = [...event.seats];
+      s.priority = event.activeSeat; // 117.3a
+      s.passed = [];
+      break;
+    }
+    default: {
+      const never: never = event;
+      throw new StackError(`Unknown stack event ${(never as { type: string }).type}`);
+    }
+  }
+  return s;
+}
+
+export function replayStack(initial: StackState, events: StackEvent[]): StackState {
+  return events.reduce(applyStack, initial);
+}

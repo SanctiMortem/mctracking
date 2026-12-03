@@ -13,6 +13,8 @@ Pure TypeScript (no React, no network) except `scripts/`. Nothing here changes a
 | `sba/commander.ts` | Commander state-based actions as proposals over `game/` state |
 | `behaviour/types.ts` | Card behaviour schema: one versioned record per card |
 | `behaviour/read.ts` | Oracle text → behaviour draft (refuses rather than guesses) |
+| `stack/stack.ts` | The stack and priority, event-sourced, with fix events (docs/STACK_DESIGN.md) |
+| `stack/resolve.ts` | Target slots, stack items from behaviours, resolution → TableEvents (608.2b re-check) |
 | `match/compile.ts` | Per-match index: listeners, producers, derived interactions, statics, to-confirm |
 | `data/keywords.json` | Committed: the keyword catalogue |
 | `data/oracle-coverage.json` | Committed: aggregate coverage numbers |
