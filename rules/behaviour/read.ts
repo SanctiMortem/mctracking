@@ -234,11 +234,17 @@ const EFFECT_READERS: Reader[] = [
     return o ? { kind: 'damage', to: o, amount } : null;
   },
   (s): Effect | null => {
-    const m = s.match(new RegExp(`^(?:(${SUBJECT}) )?(gains?|loses?) (?:(\\w+) life|life equal to (its|that (?:card|creature|permanent|spell)'s) (power|toughness|mana value))$`, 'i'));
+    const m = s.match(new RegExp(`^(?:(${SUBJECT}) )?(gains?|loses?) (?:(\\w+) life|life equal to (its|that (?:card|creature|permanent|spell)'s) (power|toughness|mana value)|life equal to (the life lost this way|the life gained this way|the damage dealt this way|that much))$`, 'i'));
     if (!m) return null;
     // "lose 2 life" (imperative) is you; "loses 2 life" needs its subject.
     if (!m[1] && /s$/i.test(m[2])) return null;
-    const amount: Amount | null = m[3] ? readNumber(m[3]) : { stat: m[5].replace(' ', '_') as 'power', of: { quantifier: 'that' } };
+    const REFS: Record<string, Amount> = {
+      'the life lost this way': { ref: 'life_lost_this_way' },
+      'the life gained this way': { ref: 'life_gained_this_way' },
+      'the damage dealt this way': { ref: 'damage_dealt_this_way' },
+      'that much': { ref: 'that_much' },
+    };
+    const amount: Amount | null = m[3] ? readNumber(m[3]) : m[6] ? REFS[m[6].toLowerCase()] : { stat: m[5].replace(' ', '_') as 'power', of: { quantifier: 'that' } };
     const w = m[1] ? who(m[1]) : 'you';
     if (amount === null || !w) return null;
     return m[2].toLowerCase().startsWith('gain') ? { kind: 'gain_life', who: w, amount } : { kind: 'lose_life', who: w, amount };

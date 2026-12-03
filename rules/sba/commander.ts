@@ -36,6 +36,7 @@
  *   - Copies of spells, world rule, sagas, battles, roles, speed (704.5e,k,s–aa): not modelled.
  * Tokens outside the battlefield (704.5d) never happen: `game/core` deletes them as they leave.
  */
+import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { CardDef, CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
 
 /** Commander identity across zone changes: the owner's seat plus the card definition. */
@@ -60,6 +61,10 @@ export interface SbaOptions {
    * it, every commander sitting there is proposed.
    */
   previous?: TableState;
+  /** Damage and power/toughness changes the rules engine tracks (rules/state/overlay.ts). */
+  overlay?: RulesOverlay;
+  /** Keywords a permanent has now; indestructible stops 704.5g/h (not 704.5f). */
+  keywordsOf?: (iid: string) => string[];
 }
 
 interface Base {
@@ -75,7 +80,7 @@ interface Base {
 
 export type SbaProposal =
   | (Base & { kind: 'player_loses'; seat: SeatId; cause: 'life' | 'poison' | 'commander_damage'; commander?: CommanderKey })
-  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' })
+  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' })
   | (Base & { kind: 'legend_rule'; controller: SeatId; name: string; iids: string[] })
   | (Base & { kind: 'annihilate_counters'; iid: string; amount: number })
   | (Base & { kind: 'commander_to_command_zone'; iid: string; owner: SeatId; from: 'graveyard' | 'exile' });
@@ -185,14 +190,19 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       if (!face) continue;
 
       if (isType(face.typeLine, 'Creature')) {
-        const t = knownToughness(card, def);
-        if (t !== null && t <= 0) {
-          out.push({
-            kind: 'to_graveyard', iid, owner: card.owner, cause: 'zero_toughness', rule: '704.5f',
-            reason: `${face.name} has toughness ${t}`,
-            events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }],
-            optional: false,
-          });
+        const t = options.overlay ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
+        const dmg = options.overlay?.damage[iid] ?? 0;
+        const indestructible = (options.keywordsOf?.(iid) ?? []).includes('indestructible');
+        const toGraveyard = (cause: 'zero_toughness' | 'lethal_damage' | 'deathtouch', rule: string, reason: string) => out.push({
+          kind: 'to_graveyard', iid, owner: card.owner, cause, rule, reason,
+          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }],
+          optional: false,
+        });
+        if (t !== null && t <= 0) toGraveyard('zero_toughness', '704.5f', `${face.name} has toughness ${t}`);
+        else if (t !== null && dmg > 0 && dmg >= t && !indestructible) {
+          toGraveyard('lethal_damage', '704.5g', `${face.name} has ${dmg} damage marked and toughness ${t}`);
+        } else if (dmg > 0 && options.overlay?.deathtouch[iid] && !indestructible) {
+          toGraveyard('deathtouch', '704.5h', `${face.name} was dealt damage by a source with deathtouch`);
         }
       }
       // game/core deletes a counter that reaches 0, so "0 loyalty" looks like "no loyalty

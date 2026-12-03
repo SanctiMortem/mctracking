@@ -1,7 +1,7 @@
 # The Stack: Model, Priority and Fixing It by Hand
 
 > **Date:** 2026-12-02
-> **Status:** Model built and tested (`rules/stack/`, 13 tests). No UI yet. Part of `docs/RULES_ENGINE_PLAN.md` phase E2.
+> **Status:** Model built and tested (`rules/stack/`, `rules/engine/`). Triggers, damage, P/T changes, state-based deaths and choices during resolution work end to end (11 judge-checked scenarios, 2026-12-03). No UI yet. Part of `docs/RULES_ENGINE_PLAN.md` phase E2.
 
 ## 1. The idea in one paragraph
 
@@ -40,7 +40,21 @@ The stack is a list everyone can see and touch. The engine puts things on it (sp
 - tap/untap, counters and tokens
 - counterspells, as stack events
 
-Anything the table can't do exactly yet goes to a `manual` list in plain words ("deal 3 damage to Bear", "+2/+0 until end of turn"). Those are damage on creatures, pumps, and anything unparsed. Players do them by hand.
+Damage to creatures and P/T changes go to the **rules overlay** (`rules/state/overlay.ts`), which sits beside the table without touching `game/`. It holds damage marked this turn and P/T changes with their duration, cleared at cleanup (514.2) and dropped when the permanent leaves (400.7).
+
+**Choices during resolution** ("unless that player pays", "you may", scry/surveil, "sacrifice a creature", "choose one") are questions. The resolver takes the answers given so far. When it needs another, it stops with `needs_answer` and the question; the table asks that player and resolves again with one more answer. Same answers, same result, so the answers go in the game log and replays stay exact.
+
+**What's left for players** goes to a `manual` list in plain words: keyword grants until end of turn, anything unparsed, and effects with no exact handling yet.
+
+## 3b. Triggers and the loop (`rules/stack/triggers.ts`, `rules/engine/run.ts`)
+
+- **Detection (603.2):** what happened (a permanent entering, a creature dying, a spell being cast) is matched against every listener's trigger filter.
+  - Deaths look back in time (603.10a): a Blood Artist dying in a Wrath sees itself and everything dying with it.
+  - "Triggers an additional time" (Panharmonicon, Teysa) applies only to the controller's own permanents.
+  - A filter the detector can't check is reported, never guessed.
+- **Context:** each trigger remembers its event, for "that player", "that creature" and "that much". Totals like "the life lost this way" are added up as the item resolves.
+- **Settle (`settle`):** apply the events, then run state-based actions until none apply (704.3): toughness 0, lethal damage, deathtouch, the commander checks. Collect every trigger along the way and hand them to the stack in APNAP order.
+- **Sandbox and scenarios (`rules/engine/sandbox.ts`, `scenarios.ts`):** classic interactions played end to end, with answers checked against the Comprehensive Rules by an independent judge. They run as unit tests from inline card text, and against the full database with `npx tsx rules/scripts/trigger-bench.ts <rules.db>`.
 
 ## 4. Fixes
 
@@ -84,11 +98,21 @@ The table plan says no flashy UI, so this is a plain list:
 
 ## 6. Not done yet
 
-- **Damage on permanents, P/T until end of turn, and steps** need small `game/` additions (RULES_ENGINE_PLAN §7). Until then, those effects come back as manual steps.
+- **Steps and combat.** The table has no steps yet, so these aren't detected:
+  - upkeep, end-step and other "at the beginning of" triggers
+  - attack, block and combat-damage triggers
+  - "until your next turn" ending on time
+
+  The overlay and detector are ready for them; they need step events from `game/` (RULES_ENGINE_PLAN §7).
+- **Trigger conditions the detector doesn't check yet:**
+  - intervening "if" (603.4), once each turn, first time each turn
+  - leaves-the-battlefield other than dying, and triggers from other zones
+
+  Each one is passed along as a caveat on the trigger, not silently ignored.
 - **Auto-pass.** Four remote players can't be asked "respond?" at every step. It needs:
   - per-player auto-pass settings ("stop only when something targets me or my stuff", "stop at my opponents' end step")
   - a short response window before passing on your behalf
 
   This decides whether games feel fast. It needs its own design pass with play-testing.
 - **The stack on the table server (Phase 2):** stack events go through the Durable Object like table events. Targets in hidden zones need the same redaction as cards.
-- **Choices during resolution** ("search for a card", "choose a creature to sacrifice", scry): these come back as manual steps until the table has prompts for them.
+- **Mana.** Payment is the player's word ("pays {1}": yes or no); mana pools aren't tracked.

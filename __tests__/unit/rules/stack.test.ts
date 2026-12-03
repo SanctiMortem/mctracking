@@ -49,8 +49,8 @@ describe('priority and resolution (117, 405)', () => {
     expect(shouldResolve(s)).toBe(true);
 
     const r = resolveItem(table(), topItem(s)!);
-    expect(r).toEqual({ outcome: 'resolved', tableEvents: [{ type: 'draw', seat: 0, count: 2 }], stackEvents: [], manual: [] });
-    s = applyStack(s, { type: 'resolve', id: topItem(s)!.id, outcome: r.outcome });
+    expect(r).toEqual({ outcome: 'resolved', tableEvents: [{ type: 'draw', seat: 0, count: 2 }], overlayEvents: [], stackEvents: [], manual: [] });
+    s = applyStack(s, { type: 'resolve', id: topItem(s)!.id, outcome: r.outcome as 'resolved' });
     expect(s.items).toEqual([]);
     expect(s.priority).toBe(0); // 117.3b
   });
@@ -88,18 +88,20 @@ describe('a real exchange: Bolt, Counterspell in response', () => {
 
     const r = resolveItem(t, topItem(s)!, { onStack: s.items.map((i) => i.id) });
     expect(r.stackEvents).toEqual([{ type: 'counter', id: boltId, by: 1 }]);
-    s = applyStack(s, { type: 'resolve', id: topItem(s)!.id, outcome: r.outcome });
+    s = applyStack(s, { type: 'resolve', id: topItem(s)!.id, outcome: r.outcome as 'resolved' });
     for (const e of r.stackEvents) s = applyStack(s, e);
     expect(s.items).toEqual([]);
     expect(s.history.map((h) => `${h.item.source.name}:${h.outcome}`)).toEqual(['Counterspell:resolved', 'Lightning Bolt:countered']);
   });
 
-  it('Bolt to a player becomes a life event; Bolt to a creature is left to the players (no damage tracking yet)', () => {
+  it('Bolt to a player becomes a life event; Bolt to a creature marks damage in the rules overlay', () => {
     const t = table();
     const face = stackItemFrom({ behaviour: BOLT, index: 0, sourceIid: null, controller: 0, targets: { t0: [{ seat: 1 }] } });
     expect(resolveItem(t, { ...face, id: 'x', edited: false }).tableEvents).toEqual([{ type: 'life', seat: 1, delta: -3 }]);
     const creature = stackItemFrom({ behaviour: BOLT, index: 0, sourceIid: null, controller: 0, targets: { t0: [{ iid: bearOf(t, 1) }] } });
-    expect(resolveItem(t, { ...creature, id: 'y', edited: false }).manual).toEqual(['Lightning Bolt: deal 3 damage to Bear']);
+    const r = resolveItem(t, { ...creature, id: 'y', edited: false });
+    expect(r.manual).toEqual([]);
+    expect(r.overlayEvents).toEqual([{ type: 'damage', iid: bearOf(t, 1), amount: 3 }]);
   });
 });
 
@@ -113,7 +115,7 @@ describe('targets on resolution (608.2b)', () => {
     expect(replay(t, r.tableEvents).players[1].zones.graveyard).toEqual([target]);
 
     t = apply(t, { type: 'move', seat: 1, iids: [target], to: 'hand' }); // bounced in response
-    expect(resolveItem(t, blade)).toEqual({ outcome: 'fizzled', tableEvents: [], stackEvents: [], manual: [] });
+    expect(resolveItem(t, blade)).toEqual({ outcome: 'fizzled', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [] });
   });
 
   it('respects the target description: a creature spell can\'t hit a land, a counterspell can\'t hit a card', () => {

@@ -1,0 +1,66 @@
+/**
+ * Trigger scenarios end to end (rules/engine/scenarios.ts): detect → stack →
+ * resolve → state-based actions → triggers again. Records come from the
+ * reader run on the card text below, or from committed council records for
+ * cards the reader can't read, so this runs without the generated database.
+ * `rules/scripts/trigger-bench.ts` runs the same scenarios against rules.db.
+ */
+import type { CardDef } from '@/game/types';
+import { readCard } from '@/rules/behaviour/read';
+import { loadCouncilFiles } from '@/rules/behaviour/store';
+import type { CardBehaviour } from '@/rules/behaviour/types';
+import { SCENARIOS } from '@/rules/engine/scenarios';
+import { keywordMatcher } from '@/rules/oracle/analyze';
+
+const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]; council?: true }> = {
+  "Blood Artist": { type: "Creature \u2014 Vampire", text: "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", pt: ["0", "1"] },
+  "Zulaport Cutthroat": { type: "Creature \u2014 Human Rogue Ally", text: "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.", pt: ["1", "1"] },
+  "Grizzly Bears": { type: "Creature \u2014 Bear", text: "", pt: ["2", "2"] },
+  "Wrath of God": { type: "Sorcery", text: "Destroy all creatures. They can't be regenerated." },
+  "Forest": { type: "Basic Land \u2014 Forest", text: "({T}: Add {G}.)" },
+  "Cruel Celebrant": { type: "Creature \u2014 Vampire", text: "Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.", pt: ["1", "2"] },
+  "Teysa Karlov": { type: "Legendary Creature \u2014 Human Advisor", pt: ["2", "4"], council: true },
+  "Murder": { type: "Instant", text: "Destroy target creature." },
+  "Young Pyromancer": { type: "Creature \u2014 Human Shaman", text: "Whenever you cast an instant or sorcery spell, create a 1/1 red Elemental creature token.", pt: ["2", "1"] },
+  "Guttersnipe": { type: "Creature \u2014 Goblin Shaman", text: "Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.", pt: ["2", "2"] },
+  "Soul Warden": { type: "Creature \u2014 Human Cleric", text: "Whenever another creature enters, you gain 1 life.", pt: ["1", "1"] },
+  "Lightning Bolt": { type: "Instant", text: "Lightning Bolt deals 3 damage to any target." },
+  "Essence Warden": { type: "Creature \u2014 Elf Shaman", text: "Whenever another creature enters, you gain 1 life.", pt: ["1", "1"] },
+  "Panharmonicon": { type: "Artifact", council: true },
+  "Impact Tremors": { type: "Enchantment", text: "Whenever a creature you control enters, this enchantment deals 1 damage to each opponent." },
+  "Raise the Alarm": { type: "Instant", text: "Create two 1/1 white Soldier creature tokens." },
+  "Ravenous Chupacabra": { type: "Creature \u2014 Beast Horror", text: "When this creature enters, destroy target creature an opponent controls.", pt: ["2", "2"] },
+  "Viscera Seer": { type: "Creature \u2014 Vampire Wizard", text: "Sacrifice a creature: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)", pt: ["1", "1"] },
+  "Esper Sentinel": { type: "Artifact Creature \u2014 Human Soldier", pt: ["1", "1"], council: true },
+  "Divination": { type: "Sorcery", text: "Draw two cards." },
+  "Counterspell": { type: "Instant", text: "Counter target spell." },
+  "Massacre Wurm": { type: "Creature \u2014 Phyrexian Wurm", text: "When this creature enters, creatures your opponents control get -2/-2 until end of turn.\nWhenever a creature an opponent controls dies, that player loses 2 life.", pt: ["6", "5"] },
+  "Kokusho, the Evening Star": { type: "Legendary Creature \u2014 Dragon Spirit", text: "Flying\nWhen Kokusho dies, each opponent loses 5 life. You gain life equal to the life lost this way.", pt: ["5", "5"] },
+  "Grave Pact": { type: "Enchantment", council: true },
+  "Mentor of the Meek": { type: "Creature \u2014 Human Soldier", pt: ["2", "2"], council: true },
+};
+
+const council = new Map<string, CardBehaviour>();
+for (const f of loadCouncilFiles()) {
+  for (const [oracleId, r] of Object.entries(f.records)) {
+    council.set(r.name, { oracleId, name: r.name, faces: r.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour);
+  }
+}
+const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch']) };
+
+function card(name: string) {
+  const c = CARDS[name];
+  if (!c) throw new Error(`Add ${name} to CARDS`);
+  const def: CardDef = { id: name, name, typeLine: c.type, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: [], power: c.pt?.[0] ?? null, toughness: c.pt?.[1] ?? null };
+  const behaviour = c.council ? council.get(name)! : readCard({ oracle_id: name, name, oracle_text: c.text ?? '', type_line: c.type }, ctx);
+  if (!behaviour) throw new Error(`No council record for ${name}`);
+  return { def, behaviour };
+}
+
+describe('trigger scenarios (answers checked against the Comprehensive Rules)', () => {
+  it.each(SCENARIOS.map((s) => [s.id, s] as const))('%s', (_id, s) => {
+    const { checks, sandbox } = s.play(card);
+    for (const c of checks) expect({ what: c.what, got: c.got }).toEqual({ what: c.what, got: c.want });
+    expect(sandbox.stack.items).toEqual([]);
+  });
+});

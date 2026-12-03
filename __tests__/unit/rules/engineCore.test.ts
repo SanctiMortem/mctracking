@@ -1,0 +1,76 @@
+import { apply, createTable, type CardDef, type TableState } from '@/game';
+import { readCard } from '@/rules/behaviour/read';
+import { checkCommanderStateBasedActions } from '@/rules/sba/commander';
+import { applyOverlay, currentPT, emptyOverlay, pruneOverlay } from '@/rules/state/overlay';
+import { resolveItem, stackItemFrom } from '@/rules/stack/resolve';
+import { keywordMatcher } from '@/rules/oracle/analyze';
+
+const def = (id: string, typeLine: string, pt: [string, string] | null = null): CardDef =>
+  ({ id, name: id, typeLine, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null });
+
+function board(): { t: TableState; bear: string; wall: string } {
+  let t = createTable([
+    { name: 'Gabo', deck: { deckId: 'a', name: 'a', commanders: [], library: [{ def: def('Forest', 'Basic Land — Forest'), quantity: 5 }] } },
+    { name: 'Ana', deck: { deckId: 'b', name: 'b', commanders: [], library: [{ def: def('Bear', 'Creature — Bear', ['2', '2']), quantity: 1 }, { def: def('Wall', 'Creature — Wall', ['0', '4']), quantity: 1 }] } },
+  ]);
+  t = { ...t, phase: 'playing' };
+  const [bear, wall] = t.players[1].zones.library;
+  t = apply(t, { type: 'move', seat: 1, iids: [bear, wall], to: 'battlefield' });
+  return { t, bear, wall };
+}
+
+describe('rules overlay: damage and P/T changes', () => {
+  it('pumps add up; cleanup ends "until end of turn" and removes damage (514.2)', () => {
+    const { t, bear } = board();
+    let o = applyOverlay(emptyOverlay(), { type: 'pump', iid: bear, power: 3, toughness: 3, until: 'end_of_turn' });
+    o = applyOverlay(o, { type: 'damage', iid: bear, amount: 4 });
+    expect(currentPT(t.cards[bear], t.defs.Bear, o)).toEqual({ power: 5, toughness: 5 });
+    o = applyOverlay(o, { type: 'cleanup' });
+    expect(o.damage).toEqual({});
+    expect(currentPT(t.cards[bear], t.defs.Bear, o)).toEqual({ power: 2, toughness: 2 });
+  });
+
+  it('a permanent that leaves the battlefield loses its entries (400.7)', () => {
+    const { t, bear } = board();
+    const o = applyOverlay(emptyOverlay(), { type: 'damage', iid: bear, amount: 1 });
+    const gone = apply(t, { type: 'move', seat: 1, iids: [bear], to: 'hand' });
+    expect(pruneOverlay(o, gone).damage).toEqual({});
+  });
+});
+
+describe('state-based actions with the overlay', () => {
+  it('704.5g lethal damage, but not when indestructible; 704.5f toughness 0 even when indestructible', () => {
+    const { t, bear, wall } = board();
+    let o = applyOverlay(emptyOverlay(), { type: 'damage', iid: bear, amount: 2 });
+    o = applyOverlay(o, { type: 'pump', iid: wall, power: 0, toughness: -4, until: 'end_of_turn' });
+    const rules = (kw: string[]) => checkCommanderStateBasedActions(t, { overlay: o, keywordsOf: () => kw }).map((p) => p.rule).sort();
+    expect(rules([])).toEqual(['704.5f', '704.5g']);
+    expect(rules(['indestructible'])).toEqual(['704.5f']);
+  });
+
+  it('704.5h: any damage from a deathtouch source', () => {
+    const { t, wall } = board();
+    const o = applyOverlay(emptyOverlay(), { type: 'damage', iid: wall, amount: 1, deathtouch: true });
+    expect(checkCommanderStateBasedActions(t, { overlay: o }).map((p) => p.rule)).toEqual(['704.5h']);
+  });
+});
+
+describe('questions during resolution', () => {
+  const ctx = { keywords: keywordMatcher([]) };
+  const tithe = readCard({ oracle_id: 'r', name: 'Rhystic Thing', type_line: 'Enchantment', oracle_text: 'Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.' }, ctx);
+
+  it('stops with the question, then finishes with the answer; without answers it is a manual step', () => {
+    const { t } = board();
+    const ability = tithe.faces[0].abilities[0];
+    if (ability.kind !== 'triggered') throw new Error('expected a trigger');
+    const item = { ...stackItemFrom({ behaviour: tithe, index: 0, sourceIid: null, controller: 0, context: { player: 1 } }), id: 's1', edited: false };
+    const first = resolveItem(t, item, { answers: [] });
+    expect(first.outcome).toBe('needs_answer');
+    expect(first.question?.seat).toBe(1); // "that player" is the caster
+    const done = resolveItem(t, item, { answers: [false, true] }); // doesn't pay; Gabo chooses to draw
+    expect(done.outcome).toBe('resolved');
+    expect(done.tableEvents).toEqual([{ type: 'draw', seat: 0, count: 1 }]);
+    expect(resolveItem(t, item, { answers: [true] }).tableEvents).toEqual([]);
+    expect(resolveItem(t, item).manual.length).toBe(1);
+  });
+});

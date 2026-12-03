@@ -1,0 +1,88 @@
+/**
+ * What the rules engine tracks next to the table, without touching game/:
+ * damage marked on permanents (120.3e, removed at cleanup 514.2) and power/
+ * toughness changes with a duration (613.4c). `game/core` keeps zones, counters,
+ * tapping and life; this keeps the rest, event-sourced the same way.
+ *
+ * A permanent that leaves the battlefield is a new object (400.7), so its
+ * entries are dropped by `pruneOverlay` after each table change.
+ */
+import type { CardDef, CardInstance, TableState } from '@/game/types';
+import type { Duration } from '../behaviour/types';
+
+export interface Pump {
+  iid: string;
+  power: number;
+  toughness: number;
+  until: Duration;
+  /** Event number that made it, so "last applied" order is kept (613.7). */
+  seq: number;
+}
+
+export interface RulesOverlay {
+  /** Damage marked on each permanent this turn. */
+  damage: Record<string, number>;
+  /** Permanents dealt damage by a source with deathtouch since the last check (704.5h). */
+  deathtouch: Record<string, true>;
+  pumps: Pump[];
+  seq: number;
+}
+
+export type OverlayEvent =
+  | { type: 'damage'; iid: string; amount: number; deathtouch?: boolean }
+  | { type: 'pump'; iid: string; power: number; toughness: number; until: Duration }
+  /** Cleanup step (514.2): damage is removed and "until end of turn" effects end. */
+  | { type: 'cleanup' }
+  /** A player's next turn began: "until your next turn" effects of theirs end. */
+  | { type: 'turn_started' };
+
+export function emptyOverlay(): RulesOverlay {
+  return { damage: {}, deathtouch: {}, pumps: [], seq: 0 };
+}
+
+export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
+  const seq = o.seq + 1;
+  switch (e.type) {
+    case 'damage':
+      if (e.amount <= 0) return { ...o, seq };
+      return {
+        ...o, seq,
+        damage: { ...o.damage, [e.iid]: (o.damage[e.iid] ?? 0) + e.amount },
+        deathtouch: e.deathtouch ? { ...o.deathtouch, [e.iid]: true } : o.deathtouch,
+      };
+    case 'pump':
+      return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, seq }] };
+    case 'cleanup':
+      return {
+        ...o, seq, damage: {}, deathtouch: {},
+        pumps: o.pumps.filter((p) => p.until !== 'end_of_turn' && p.until !== 'this_combat'),
+      };
+    case 'turn_started':
+      return { ...o, seq, pumps: o.pumps.filter((p) => p.until !== 'until_your_next_turn') };
+  }
+}
+
+/** Drop entries for objects no longer on the battlefield (they became new objects, 400.7). */
+export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
+  const here = new Set(table.players.flatMap((p) => p.zones.battlefield));
+  const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => here.has(k)));
+  return { ...o, damage: keep(o.damage), deathtouch: keep(o.deathtouch), pumps: o.pumps.filter((p) => here.has(p.iid)) };
+}
+
+function printed(v: string | null | undefined): number | null {
+  return v != null && /^-?\d+$/.test(v.trim()) ? Number(v) : null;
+}
+
+/**
+ * Power and toughness now: printed value, then counters (613.4c), then
+ * pumps. Null when the printed value isn't a plain number ("*", back faces).
+ */
+export function currentPT(card: CardInstance, def: CardDef, o?: RulesOverlay): { power: number; toughness: number } | null {
+  if (card.faceIndex !== 0) return null;
+  const p = printed(def.power), t = printed(def.toughness);
+  if (p === null || t === null) return null;
+  const c = (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
+  let power = p + c, toughness = t + c;
+  for (const x of o?.pumps ?? []) if (x.iid === card.iid) { power += x.power; toughness += x.toughness; }
+  return { power, toughness };
+}

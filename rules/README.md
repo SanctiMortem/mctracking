@@ -17,7 +17,11 @@ Pure TypeScript (no React, no network) except `scripts/`. Nothing here changes a
 | `behaviour/store.ts` | Council records on disk, and the checks that pin them to rulings |
 | `COUNCIL.md` | How a council batch is written, checked and filed |
 | `stack/stack.ts` | The stack and priority, event-sourced, with fix events (docs/STACK_DESIGN.md) |
-| `stack/resolve.ts` | Target slots, stack items from behaviours, resolution → TableEvents (608.2b re-check) |
+| `stack/resolve.ts` | Target slots, stack items from behaviours, resolution → table/overlay events (608.2b re-check), questions during resolution |
+| `stack/triggers.ts` | Trigger detection from what happened (603.2, look-back 603.10a, "triggers an additional time") |
+| `state/overlay.ts` | Damage marked and P/T changes, beside the table (no game/ changes) |
+| `engine/run.ts` | Apply events → state-based actions until none (704.3) → triggers |
+| `engine/sandbox.ts`, `engine/scenarios.ts` | Scenario table and judge-checked trigger scenarios (also `scripts/trigger-bench.ts`) |
 | `match/compile.ts` | Per-match index: listeners, producers, derived interactions, statics, to-confirm |
 | `data/keywords.json` | Committed: the keyword catalogue |
 | `data/behaviours/*.json` | Committed: council records keyed by oracle id (no card text), `disputed.json` and `DISPUTED.md` |

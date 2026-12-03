@@ -44,6 +44,16 @@ export interface StackItem {
   origin: 'engine' | 'player';
   /** True once any fix touched it, so the list can mark it. */
   edited: boolean;
+  /** For triggers: what set it off ("that player", "that creature", "that much"). */
+  context?: TriggerContext;
+}
+
+/** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
+export interface TriggerContext {
+  player?: SeatId;
+  /** The object involved; for a death, the card now in the graveyard. */
+  iid?: string;
+  amount?: number;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
