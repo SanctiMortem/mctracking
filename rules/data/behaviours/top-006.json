@@ -1,0 +1,1518 @@
+{
+ "batch": "top-006",
+ "createdAt": "2026-12-03T05:38:45.423Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "57276db8-9d8d-4587-ae88-dfdc44343f17": {
+   "name": "The Fire Crystal",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Fire Crystal",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "colors": [
+          "red"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{R}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}",
+     "says": "Reduction takes one generic mana off red spells you cast",
+     "ruling": "2025-06-06"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "enters",
+     "expect": true,
+     "says": "The copy token enters, so its enter abilities trigger",
+     "ruling": "2025-06-06"
+    }
+   ],
+   "notes": "Writers identical apart from key order."
+  },
+  "776341cb-d2ec-423f-9250-92dc8bd8d503": {
+   "name": "Bitter Triumph",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Bitter Triumph",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ]
+         }
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "one_of",
+         "options": [
+          [
+           {
+            "kind": "discard",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "pay_life",
+            "amount": 3
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same record; additional cost is a choice of discard or 3 life."
+  },
+  "fd505c02-c59e-476d-8e88-35da862ddc23": {
+   "name": "Bloodthirsty Conqueror",
+   "typeLine": "Creature — Vampire Knight",
+   "faces": [
+    {
+     "name": "Bloodthirsty Conqueror",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "loses_life",
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "loses_life",
+      "types": null
+     },
+     "expect": true,
+     "says": "Any life loss by an opponent, from damage or payment, sets it off",
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "8ec03b88-8d3a-4a32-8b7c-7da59b0c03d0": {
+   "name": "Colossus Hammer",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Colossus Hammer",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 10,
+        "toughness": 10,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "remove": [
+         "flying"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{8}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.remove",
+     "equals": [
+      "flying"
+     ],
+     "says": "Hammer takes flying away; it grants nothing",
+     "ruling": "2019-07-12"
+    }
+   ],
+   "notes": "One printed ability split into a pump static and a lose-flying static, as the schema requires."
+  },
+  "5e060d58-4d6e-425c-b7d4-727669fcce5b": {
+   "name": "Buster Sword",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Buster Sword",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 3,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "cast_free",
+         "who": "you",
+         "optional": true,
+         "mode": "cast",
+         "what": {
+          "quantifier": "a",
+          "noun": "spell",
+          "zone": "hand",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": {
+            "ref": "that_much"
+           }
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{2}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].kind",
+     "equals": "cast_free",
+     "says": "The free spell is cast while the trigger resolves, not later",
+     "ruling": "2025-06-06"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].optional",
+     "equals": true,
+     "says": "Casting is a choice made on resolution",
+     "ruling": "2025-06-06"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "cada3481-cc2b-4412-b9b5-0436af53aad2": {
+   "name": "Ranger-Captain of Eos",
+   "typeLine": "Creature — Human Soldier Ranger",
+   "faces": [
+    {
+     "name": "Ranger-Captain of Eos",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "creature"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 1
+          }
+         },
+         "shuffle": true,
+         "to": "hand",
+         "reveal": true
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "each_opponent",
+          "action": "cast_spells",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell",
+           "notTypes": [
+            "creature"
+           ]
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].duration",
+     "equals": "end_of_turn",
+     "says": "Restriction only covers spells cast after it resolves, for the rest of the turn",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Sacrificing itself is the cost of the ability"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "7514e401-7aa1-405d-9f7a-312b4e630cc2": {
+   "name": "Etali, Primal Conqueror // Etali, Primal Sickness",
+   "typeLine": "Legendary Creature — Elder Dinosaur // Legendary Creature — Phyrexian Elder Dinosaur",
+   "faces": [
+    {
+     "name": "Etali, Primal Conqueror",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "reveal_until",
+         "who": "each_player",
+         "until": {
+          "quantifier": "a",
+          "noun": "card",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "to": "exile",
+         "rest": "exile"
+        },
+        {
+         "kind": "cast_free",
+         "who": "you",
+         "optional": true,
+         "mode": "cast",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "notTypes": [
+           "land"
+          ],
+          "zone": "exile",
+          "exiledWith": "this"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{9}{G/P}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    },
+    {
+     "name": "Etali, Primal Sickness",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": "that_player",
+         "counter": "poison",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].kind",
+     "equals": "cast_free",
+     "says": "Exiled cards are cast during the trigger, never later",
+     "ruling": "2023-04-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].optional",
+     "equals": true,
+     "says": "Uncast cards just stay exiled",
+     "ruling": "2023-04-14"
+    },
+    {
+     "kind": "causes",
+     "face": 1,
+     "ability": 2,
+     "event": "counter_placed",
+     "expect": true,
+     "says": "Back face gives poison counters to the damaged player"
+    }
+   ],
+   "notes": "Took A for the free cast: each nonland card exiled with this, optional (any number). B pointed at the same cards with a bare that. Exile-until-nonland written as reveal_until to exile, rest exile."
+  },
+  "3cda958a-f777-433d-850e-a6c8f581db4e": {
+   "name": "Flowering of the White Tree",
+   "typeLine": "Legendary Enchantment",
+   "faces": [
+    {
+     "name": "Flowering of the White Tree",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "supertypes": [
+          "legendary"
+         ],
+         "controller": "you"
+        },
+        "power": 2,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "supertypes": [
+          "legendary"
+         ],
+         "controller": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "keyword",
+          "name": "ward",
+          "param": "{1}",
+          "rule": "702.21"
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "notSupertypes": [
+          "legendary"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Took B: ward is granted as a keyword ability with its own param rather than a ward {1} string. First printed ability split into pump and grant statics."
+  },
+  "3e41648f-c5a9-4b26-b97e-8176fe5e9c85": {
+   "name": "Brash Taunter",
+   "typeLine": "Creature — Goblin",
+   "faces": [
+    {
+     "name": "Brash Taunter",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "fight",
+         "a": {
+          "quantifier": "this"
+         },
+         "b": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": {
+      "ref": "that_much"
+     },
+     "says": "Deals the full damage it was dealt, even beyond its toughness",
+     "ruling": "2020-06-23"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "240f0835-36af-4ad8-9336-d6d3d816d293": {
+   "name": "The Wind Crystal",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Wind Crystal",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "colors": [
+          "white"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "life_gain",
+        "factor": 2,
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{W}{W}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "flying",
+          "lifelink"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.factor",
+     "equals": 2,
+     "says": "Life gained is doubled; two copies make it four times",
+     "ruling": "2025-06-06"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}",
+     "says": "Reduction takes one generic mana off white spells",
+     "ruling": "2025-06-06"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "28c1a4a0-f58c-4d07-a918-51ff8a74f050": {
+   "name": "High Fae Trickster",
+   "typeLine": "Creature — Faerie Wizard",
+   "faces": [
+    {
+     "name": "High Fae Trickster",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.what.noun",
+     "equals": "spell",
+     "says": "Flash permission is for spells only, not sorcery-speed abilities",
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "32fbb638-ab14-4e8b-a07a-d4c44e3496f2": {
+   "name": "Urza's Tower",
+   "typeLine": "Land — Urza's Tower",
+   "faces": [
+    {
+     "name": "Urza's Tower",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "and",
+          "of": [
+           {
+            "kind": "controls",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "land"
+             ],
+             "subtypes": [
+              "Mine"
+             ]
+            }
+           },
+           {
+            "kind": "controls",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "land"
+             ],
+             "subtypes": [
+              "Power-Plant"
+             ]
+            }
+           }
+          ]
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ],
+           "amount": 3
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].condition.of[0].what.subtypes",
+     "equals": [
+      "Mine"
+     ],
+     "says": "Looks for the land type, not the card name",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Urza's Mine read as a land with the Mine type; every land with that type is also an Urza's."
+  },
+  "33e85a8a-86df-4cdc-a9cc-8cbabe92c3c0": {
+   "name": "Urza's Mine",
+   "typeLine": "Land — Urza's Mine",
+   "faces": [
+    {
+     "name": "Urza's Mine",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "and",
+          "of": [
+           {
+            "kind": "controls",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "land"
+             ],
+             "subtypes": [
+              "Power-Plant"
+             ]
+            }
+           },
+           {
+            "kind": "controls",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "land"
+             ],
+             "subtypes": [
+              "Tower"
+             ]
+            }
+           }
+          ]
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ],
+           "amount": 2
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "if",
+     "says": "With the full set the bigger amount is mandatory",
+     "ruling": "2004-10-04"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].condition.of[1].what.subtypes",
+     "equals": [
+      "Tower"
+     ],
+     "says": "Looks for the land type, not the card name",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Land types read as Power-Plant and Tower; the Urza's type always comes with them."
+  },
+  "e11966cd-2ee3-4df4-b099-abf42dcdf0db": {
+   "name": "Urza's Power Plant",
+   "typeLine": "Land — Urza's Power-Plant",
+   "faces": [
+    {
+     "name": "Urza's Power Plant",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "and",
+          "of": [
+           {
+            "kind": "controls",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "land"
+             ],
+             "subtypes": [
+              "Mine"
+             ]
+            }
+           },
+           {
+            "kind": "controls",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "land"
+             ],
+             "subtypes": [
+              "Tower"
+             ]
+            }
+           }
+          ]
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ],
+           "amount": 2
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "if",
+     "says": "With the full set the bigger amount is mandatory",
+     "ruling": "2004-10-04"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].condition.of[0].what.subtypes",
+     "equals": [
+      "Mine"
+     ],
+     "says": "Looks for the land type, not the card name",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Land types read as Mine and Tower; the Urza's type always comes with them."
+  },
+  "e9117015-1050-44dd-a46b-e7ffe2085fae": {
+   "name": "Ledger Shredder",
+   "typeLine": "Creature — Bird Advisor",
+   "faces": [
+    {
+     "name": "Ledger Shredder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "any",
+        "nth": 2
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "connive",
+         "what": {
+          "quantifier": "this"
+         },
+         "rule": "701.50"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.nth",
+     "equals": 2,
+     "says": "Counts each player's second spell of the turn, including spells cast before it arrived",
+     "ruling": "2022-04-29"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.who",
+     "equals": "any",
+     "says": "Any player's second spell counts"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "4f5f2792-0cc4-4caa-b798-2ee9597f2524": {
+   "name": "Sigarda's Aid",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Sigarda's Aid",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "subtypes": [
+          "Aura",
+          "Equipment"
+         ]
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "subtypes": [
+          "Equipment"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "f55a3781-fe33-4301-9bb5-6a54b9c13c4f": {
+   "name": "Raise the Palisade",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Raise the Palisade",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "creature_type"
+        },
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notOfChosen": "creature_type"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].choice",
+     "equals": "creature_type",
+     "says": "One existing creature type is chosen",
+     "ruling": "2023-06-16"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "03f5c566-825c-4c46-9c01-a2f9b1e70a13": {
+   "name": "The Mycosynth Gardens",
+   "typeLine": "Land — Sphere",
+   "faces": [
+    {
+     "name": "The Mycosynth Gardens",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "copyOf": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ],
+          "is": [
+           "nontoken"
+          ],
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": "X"
+          }
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].copyOf.stat.value",
+     "equals": "X",
+     "says": "Target's mana value must equal the X paid",
+     "ruling": "2023-02-04"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "610af0f7-b5e3-43fb-9d02-7c59bd99034c": {
+   "name": "Tear Asunder",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Tear Asunder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "kicker",
+       "param": "{1}{B}",
+       "rule": "702.33"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "kicked"
+         },
+         "then": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "target",
+            "noun": "permanent",
+            "notTypes": [
+             "land"
+            ]
+           }
+          }
+         ],
+         "else": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "target",
+            "anyTypes": [
+             "artifact",
+             "enchantment"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].then[0].what.notTypes",
+     "equals": [
+      "land"
+     ],
+     "says": "Kicked, it may target any nonland permanent",
+     "ruling": "2022-09-09"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "f6476884-f73f-465f-8e7f-ea312a5b306d": {
+   "name": "Loot, Exuberant Explorer",
+   "typeLine": "Legendary Creature — Beast Noble",
+   "faces": [
+    {
+     "name": "Loot, Exuberant Explorer",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{G}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 6,
+         "take": {
+          "upTo": 1,
+          "optional": true,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "stat": {
+            "stat": "mana_value",
+            "op": "<=",
+            "value": {
+             "countOf": {
+              "quantifier": "each",
+              "types": [
+               "land"
+              ],
+              "controller": "you"
+             }
+            }
+           }
+          },
+          "to": "battlefield"
+         },
+         "rest": "bottom_random"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount",
+     "equals": 1,
+     "says": "One extra land drop, stacking with similar effects",
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  }
+ }
+}

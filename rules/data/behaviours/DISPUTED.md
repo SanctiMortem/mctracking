@@ -6,27 +6,39 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (126)
+## Blocked on vocabulary (179)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
 - **Weathered Wayfarer** — a single opponent controls more than you
+- **Bloodchief Ascension** — a single opponent lost N or more life this turn
+- **Throne of Eldraine** — ability payable only with chosen-colour mana
 - **Tyvar, Jubilant Brawler** — activate abilities as though haste
+- **Thousand-Year Elixir** — activate abilities as though haste
+- **Unbreakable Formation** — addendum condition (cast during your main phase)
 - **Nashi, Moon Sage's Scion** — alternative cost of life equal to mana value for cards played this way
 - **Toph, Earthbending Master** — amount: counters a player has
 - **Windfall** — amount: greatest number a player discarded this way
+- **Culling Ritual** — amount: permanents destroyed this way
 - **Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel** — as this transforms (not a trigger)
+- **Cloud Key** — as-enters choice from a limited list of card types
 - **Weathered Sentinels** — attack despite defender limited to certain players
+- **Sphere of Safety** — attack tax that also covers your planeswalkers
 - **Ugin's Mastery** — attack trigger gated on attackers' total power
 - **Scourge of the Throne** — attacks the player with the most life / first attack each turn
 - **Animate Dead** — aura swaps its own enchant ability
+- **Beseech the Mirror** — bargained condition; search exiling face down
 - **Unctus, Grand Metatect** — becomes a colour in addition to its other colours
 - **Proteus Machine** — becomes the chosen creature type
 - **The Irencrag** — becomes with a new name
 - **Henzie "Toolbox" Torre** — blitz cost reduction per times commander was cast from command zone
+- **Birgi, God of Storytelling // Harnfel, Horn of Bounty** — boast twice per turn
 - **Wall of Glare** — can block any number of creatures
 - **Master of Cruelties** — can only attack alone; attacks and isn't blocked trigger; assigns no combat damage
+- **Promise of Loyalty** — can't attack you while it has the counter
 - **Sylvan Library** — cards drawn this turn
+- **Conduit of Worlds** — cast a card while the ability resolves, paying its costs
+- **Approach of the Second Sun** — cast a same-named spell this game; library position N
 - **Detective's Phoenix** — cast from graveyard only using a named keyword cost
 - **The Cyber-Controller** — characteristics of a permanent put face down
 - **Yedora, Grave Gardener** — characteristics of a permanent put face down
@@ -35,20 +47,33 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Sower of Discord** — choose two players; the other chosen player
 - **Ocelot Pride** — city's blessing condition
 - **Tendershoot Dryad** — city's blessing condition
+- **The Reaver Cleaver** — combat damage to a player or planeswalker
 - **Seasoned Cryomancer** — computed number of targets
 - **Y'shtola, Night's Blessed** — condition: any one player lost N or more life this turn
+- **Moraug, Fury of Akoum** — condition: it's your main phase
+- **Tataru Taru** — condition: not that player's turn
 - **Guardian Project** — condition: shares a name with another object
+- **Opposition Agent** — control another player during a search; found cards exiled instead
+- **Mizzix's Mastery** — copy a card and cast the copy
+- **Isochron Scepter** — copy a card in exile and cast the copy
 - **Spark Double** — copy exception counters depending on type
+- **Thespian's Stage** — copy that keeps this ability (self-reference)
 - **Panoptic Projektor** — cost reduction for only the next matching spell
 - **Morophon, the Boundless** — cost reduction limited to coloured mana (overrides rule 118.7b); both writers dropped it
 - **Cemetery Prowler** — cost reduction per card type shared with exiled cards
+- **Mangara, the Diplomat** — count of attackers attacking you or your planeswalkers
 - **Teysa, Opulent Oligarch** — count of opponents who lost life this turn
+- **Cut a Deal** — count of players who did it
+- **Mindbreak Trap** — count per single opponent
 - **Force of Negation** — countered spell exiled instead
 - **Skullbriar, the Walking Grave** — counters stay on the card across zone changes
 - **Printlifter Ooze** — created token enters with counters
 - **Everything Comes to Dust** — creatures that convoked this spell
 - **Questing Beast** — damage can't be prevented
+- **Spinerock Knoll** — damage dealt to a player this turn
 - **Neriv, Heart of the Storm** — damage multiplier limited by source
+- **Solphim, Mayhem Dominus** — damage multiplier limited to noncombat damage
+- **Myr Battlesphere** — damage to the player or planeswalker it attacks
 - **Smaug the Impenetrable** — dealt noncombat damage trigger
 - **Magus Lucea Kane** — delayed trigger that expires at end of turn
 - **Shelob, Child of Ungoliant** — died after being dealt damage this turn by a given source
@@ -61,11 +86,15 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Kolodin, Triumph Caster** — effect: a Mount becomes saddled
 - **Merciful Mandate** — end the combat phase
 - **The Lost and the Damned** — enters from anywhere except a zone
+- **Vesuva** — enters tapped as a copy
 - **Xantcha, Sleeper Agent** — enters under an opponent's control; can't attack its owner; any player may activate
 - **Volatile Stormdrake** — exchange control; energy payment of a computed amount
 - **Tree of Redemption** — exchange life total with toughness
 - **Nicol Bolas, the Ravager // Nicol Bolas, the Arisen** — exile all but bottom card of library
 - **Spikefield Hazard // Spikefield Cave** — exile instead if it would die this turn
+- **Whip of Erebos** — exile instead if it would leave the battlefield
+- **Peregrin Took** — extra token of another kind when tokens are created
+- **Trouble in Pairs** — extra-turn replacement event; attack trigger limited to attacks on you
 - **Whisperwood Elemental** — face-up filter
 - **Urza's Saga** — filter by exact printed mana cost
 - **Starfleet Communicator** — filter by subtype of attached Equipment
@@ -73,11 +102,18 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Rielle, the Everwise** — first time each turn trigger (discard)
 - **Call the Spirit Dragons** — for each colour, choose a permanent of that colour; count of distinct objects affected
 - **Dawn's Truce** — gift promised condition
+- **Into the Flood Maw** — gift promised condition
 - **Wild-Magic Sorcerer** — grant a keyword to the first spell cast each turn
 - **Underworld Breach** — granted escape with an added exile cost
 - **Muldrotha, the Gravetide** — graveyard play permission once per permanent type each turn
+- **The Soul Stone** — harnessed condition (infinity ability)
 - **Ajani, Nacatl Pariah // Ajani, Nacatl Avenger** — keep one permanent of each type, sacrifice the rest
+- **Liliana, Dreadhorde General** — keep one permanent of each type, sacrifice the rest
+- **Hexing Squelcher** — keyword with a non-mana cost
+- **Dread Return** — keyword with a non-mana cost
 - **Marina Vendrell** — lock or unlock a Room door
+- **Expressive Iteration** — look at top cards split three ways
+- **Darksteel Mutation** — loses all other card types and creature types
 - **The Wandering Emperor** — loyalty abilities at instant speed
 - **Smaug, Wicked Worm** — mana from a Treasure was spent to cast it
 - **Mirari's Wake** — mana of a type the tapped land produced
@@ -88,13 +124,17 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Averna, the Chaos Bloom** — modifying how cascade resolves
 - **Temur Charger** — morph with a non-mana cost
 - **Bigger on the Inside** — next spell a player casts gains a keyword
+- **Archway of Innovation** — next spell you cast gains a keyword
 - **Mistrise Village** — next spell you cast this turn
 - **War Room** — number of colours in commander's colour identity
 - **Meren of Clan Nel Toth** — number of counters a player has
 - **Maskwood Nexus** — objects in every zone except the battlefield
+- **Ripples of Potential** — objects that got a counter this way
+- **Knight of the White Orchid** — one opponent controls more of something than you
 - **Land Tax** — one opponent has more of something than you
 - **Dollmaker's Shop // Porcelain Gallery** — one or more filtered creatures attack a player
 - **Gemstone Caverns** — opening hand start with condition, counter and follow-up cost
+- **Fact or Fiction** — opponent separates cards into two piles
 - **Song of the Dryads** — permanent loses all other types, colours and abilities (set types)
 - **Kutzil, Malamet Exemplar** — power greater than base power
 - **Kang the Conqueror** — power-up abilities
@@ -104,14 +144,20 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Reyhan, Last of the Abzan** — put into command zone trigger
 - **The Ozolith** — put the same counters a departed permanent had
 - **Crystalline Giant** — random counter kind from a list
+- **Tibalt's Trickery** — random number choice; exile-until by different name
 - **Wall of Tears** — reference to the blocked creature
 - **Rhys, the Evermore** — remove any number of counters of any kind
 - **Valgavoth's Onslaught** — repeat a keyword action X times
+- **Tainted Pact** — repeat a process until
+- **Torment of Hailfire** — repeat a process X times
+- **Kenrith's Transformation** — replace creature types in a static (lose other creature types)
+- **Laboratory Maniac** — replacement with a condition
 - **Raph & Mikey, Troublemakers** — reveal_until card enters attacking
 - **Sméagol, Helpful Guide** — reveal_until: card enters under your control
 - **Tiamat** — search: not named / all different names
 - **Myriad Landscape** — searched cards share a land type
 - **Chief Montgomery Scott** — second enters-with counter kind on a move
+- **Sword of Hearth and Home** — several cards enter the battlefield together
 - **Braids, Arisen Nightmare** — shares a card type with
 - **Tishana's Tidebinder** — source of countered ability loses all abilities
 - **Rain of Riches** — spell gains keyword by mana spent on it
@@ -123,16 +169,23 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Solidarity of Heroes** — strive: cost increase per target beyond the first
 - **Bolas's Citadel** — structured alternative cost on play-from permission
 - **Retreat to Coralhelm** — tap or untap one target (choice on resolution)
+- **Forsaken Monument** — tapped for mana of a specific type
 - **Great Train Heist** — target player named only for a later delayed trigger
 - **Myth Unbound** — times commander was cast from command zone; trigger on card put into command zone
 - **Urabrask's Forge** — token power from a count
 - **Tombstone Stairwell** — tokens created with this
+- **Oracle of Mul Daya** — top card of library kept revealed
 - **Wargling** — trigger condition checked only when triggering
+- **Kaya's Ghostform** — trigger on a permanent being put into exile
 - **Wan Shi Tong, Librarian** — trigger on a player searching their library
+- **Archivist of Oghma** — trigger on a player searching their library
 - **Misleading Signpost** — trigger only during a given step; reselect what an attacker attacks
+- **Midnight Clock** — trigger when the Nth counter is put on (threshold crossed)
 - **Tyvar the Bellicose** — trigger: mana ability resolves; amount of mana produced
 - **Obscuring Aether** — turn permanent face down
+- **Starting Town** — turn-number condition
 - **Restricted Office // Lecture Hall** — unlock door trigger (Room)
 - **Ozai, the Phoenix King** — unspent mana (kept and recoloured; counted in a condition)
+- **Valakut Awakening // Valakut Stoneforge** — untargeted any number of cards moved
 - **Sauron, the Dark Lord** — ward with a non-mana cost
 - **Valgavoth, Terror Eater** — ward with a non-mana cost; replacement for cards going to an opponent's graveyard

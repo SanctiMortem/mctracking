@@ -1,0 +1,1150 @@
+{
+ "batch": "top-001",
+ "createdAt": "2026-12-03T05:38:41.057Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "b7d4b7dd-fbb1-4ca3-875f-ef13a95e66ad": {
+   "name": "Liquimetal Torque",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Liquimetal Torque",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "addTypes": [
+          "artifact"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; matches the text."
+  },
+  "a3c8d817-7949-4dae-b9f5-f9d952479270": {
+   "name": "Crypt Ghast",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Crypt Ghast",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "extort",
+       "rule": "702.101"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Swamp"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Extort stays a keyword (convention 2)."
+  },
+  "002965be-a36f-4a09-9ce0-c6535bca1703": {
+   "name": "Veil of Summer",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Veil of Summer",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "this_turn",
+          "event": {
+           "on": "cast",
+           "what": {
+            "quantifier": "a",
+            "noun": "spell",
+            "colors": [
+             "blue",
+             "black"
+            ]
+           },
+           "who": "opponent"
+          }
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell",
+           "controller": "you"
+          },
+          "action": "be_countered"
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant_player",
+         "who": "you",
+         "keywords": [
+          "hexproof from blue",
+          "hexproof from black"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "controller": "you"
+         },
+         "keywords": [
+          "hexproof from blue",
+          "hexproof from black"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2019-07-12",
+     "says": "Only one card is drawn however many blue or black spells opponents cast.",
+     "path": "faces[0].abilities[0].effects[0].then[0].amount",
+     "equals": 1
+    },
+    {
+     "kind": "field",
+     "ruling": "2019-07-12",
+     "says": "Your spells can still be targeted by counterspells; they just are not countered.",
+     "path": "faces[0].abilities[0].effects[1].rule.action",
+     "equals": "be_countered"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "42bb7ea9-f6e4-4551-8d93-3b1eae84b865": {
+   "name": "Clever Concealment",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Clever Concealment",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "convoke",
+       "rule": "702.51"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "phase_out",
+         "what": {
+          "quantifier": "any_number_target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2023-02-04",
+     "says": "Phasing out is not leaving the battlefield.",
+     "face": 0,
+     "ability": 1,
+     "event": "leaves",
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "4d9554de-c005-41ab-a941-39328ebff9de": {
+   "name": "Relic of Legends",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Relic of Legends",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you",
+          "is": [
+           "untapped"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-09-09",
+     "says": "The cost taps another creature, not the Relic, so summoning sickness does not matter.",
+     "path": "faces[0].abilities[1].costs[0].kind",
+     "equals": "tap_other"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "153fac93-5d2b-4348-a468-a5eef6a12da3": {
+   "name": "Unwinding Clock",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Unwinding Clock",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "untap_during",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "artifact"
+         ],
+         "controller": "you"
+        },
+        "when": "each_other_untap_step"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2011-06-01",
+     "says": "Artifacts untap in other players' untap steps, with no choice.",
+     "path": "faces[0].abilities[0].effect.when",
+     "equals": "each_other_untap_step"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "81c70ae7-3c18-4c9b-8505-e4db9e0e6518": {
+   "name": "Wishclaw Talisman",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Wishclaw Talisman",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "wish",
+        "amount": 3
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "remove_counters",
+         "counter": "wish",
+         "amount": 1,
+         "from": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you"
+         },
+         "to": "hand",
+         "shuffle": true
+        },
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "opponent"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "control",
+          "what": {
+           "quantifier": "this"
+          },
+          "who": "chosen_player",
+          "layer": "2"
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2019-10-04",
+     "says": "The opponent is chosen on resolution, not targeted.",
+     "path": "faces[0].abilities[1].effects[1].choice",
+     "equals": "opponent"
+    }
+   ],
+   "notes": "Writers differ only in how the searched card is written; kept the reader's form (convention 15)."
+  },
+  "1d67f5ff-1fce-45e5-b6a1-416c569351e2": {
+   "name": "Gitaxian Probe",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Gitaxian Probe",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": "hand",
+         "of": "target_player"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2011-06-01",
+     "says": "You draw even if the targeted hand is empty.",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2acf8e34-9215-4a72-a24f-09d3bdd0083a": {
+   "name": "Ripples of Undeath",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Ripples of Undeath",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "main1",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{1}"
+            },
+            {
+             "kind": "pay_life",
+             "amount": 3
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "one_of_those",
+            "noun": "card"
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Kept A: the card says \"from among those cards\", not from the graveyard, so no `from` zone (milled cards may have gone elsewhere)."
+  },
+  "7536eb66-959d-4dca-9b75-895572ef733c": {
+   "name": "Emergence Zone",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Emergence Zone",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cast_as_though_flash",
+          "who": "you",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "09ef446c-a13d-49d9-a94c-cd5f5a2d440b": {
+   "name": "Displacer Kitten",
+   "typeLine": "Creature — Cat Beast",
+   "faces": [
+    {
+     "name": "Displacer Kitten",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "noun": "card"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2022-06-10",
+     "says": "The permanent leaves and comes back as a new object.",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true
+    },
+    {
+     "kind": "causes",
+     "ruling": "2022-06-10",
+     "says": "The permanent leaves and comes back as a new object.",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": true
+    }
+   ],
+   "notes": "Same meaning; kept B (\"that card\"). Avoidance is an ability word."
+  },
+  "30377bd5-99ab-4888-9ea7-e5a069b527e8": {
+   "name": "Return the Favor",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Return the Favor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 2,
+         "modeCosts": [
+          "{1}",
+          "{1}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "copy_spell",
+            "what": {
+             "quantifier": "target",
+             "anyOf": [
+              {
+               "quantifier": "target",
+               "noun": "spell",
+               "anyTypes": [
+                "instant",
+                "sorcery"
+               ]
+              },
+              {
+               "quantifier": "target",
+               "noun": "ability",
+               "abilityKind": "activated"
+              },
+              {
+               "quantifier": "target",
+               "noun": "ability",
+               "abilityKind": "triggered"
+              }
+             ]
+            },
+            "newTargets": true
+           }
+          ],
+          [
+           {
+            "kind": "change_targets",
+            "what": {
+             "quantifier": "target",
+             "noun": "spell_or_ability",
+             "singleTarget": true
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-04-12",
+     "says": "At least one mode must be chosen.",
+     "path": "faces[0].abilities[1].effects[0].min",
+     "equals": 1
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-04-12",
+     "says": "Second mode cannot target something with several targets.",
+     "path": "faces[0].abilities[1].effects[0].modes[1][0].what.singleTarget",
+     "equals": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-04-12",
+     "says": "The copy keeps its targets unless you choose new ones.",
+     "path": "faces[0].abilities[1].effects[0].modes[0][0].newTargets",
+     "equals": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "d0901053-6de0-46d0-9ee3-8d40510236c1": {
+   "name": "Sword of Feast and Famine",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Sword of Feast and Famine",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "protection from black",
+         "protection from green"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "that_player",
+         "amount": 1
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{2}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-08-07",
+     "says": "Lands untap whether or not a card was discarded: two separate effects.",
+     "path": "faces[0].abilities[2].effects[1].kind",
+     "equals": "untap"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2020-08-07",
+     "says": "The damaged player discards.",
+     "face": 0,
+     "ability": 2,
+     "event": "discards",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "bdeb440d-a714-40e8-9038-f651e6ae45fb": {
+   "name": "Springleaf Drum",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Springleaf Drum",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "is": [
+           "untapped"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-08-07",
+     "says": "The creature is tapped as a cost of the Drum, so summoning sickness does not matter.",
+     "path": "faces[0].abilities[0].costs[1].kind",
+     "equals": "tap_other"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "d27bb97d-286b-4947-8d7b-443e4df93319": {
+   "name": "Nesting Grounds",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Nesting Grounds",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move_counters",
+         "from": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "another_target",
+          "noun": "permanent"
+         },
+         "counter": "any",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "A counter moves from one permanent to another: two different targets.",
+     "path": "faces[0].abilities[1].effects[0].to.quantifier",
+     "equals": "another_target"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "The kind of counter is chosen on resolution: any kind.",
+     "path": "faces[0].abilities[1].effects[0].counter",
+     "equals": "any"
+    }
+   ],
+   "notes": "Kept A: \"a second target\" is a different permanent (rulings speak of the two targets, one to another)."
+  },
+  "8c45bf9d-a017-43bf-9e32-67810a8a217b": {
+   "name": "Talon Gates of Madara",
+   "typeLine": "Land — Gate",
+   "faces": [
+    {
+     "name": "Talon Gates of Madara",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "phase_out",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "this"
+         },
+         "from": "hand",
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2024-06-07",
+     "says": "Phasing out is not leaving the battlefield.",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": false
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-06-07",
+     "says": "The last ability is activated from the hand.",
+     "path": "faces[0].abilities[3].zone",
+     "equals": "hand"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "38a12bd7-4394-44a8-91a0-6a4ff7fa4f71": {
+   "name": "Maze of Ith",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Maze of Ith",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "is": [
+           "attacking"
+          ],
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "prevent_damage",
+         "to": {
+          "quantifier": "that"
+         },
+         "amount": "all",
+         "combatOnly": true,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "prevent_damage",
+         "from": {
+          "quantifier": "that"
+         },
+         "amount": "all",
+         "combatOnly": true,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-12-08",
+     "says": "It has no mana ability.",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": false
+    },
+    {
+     "kind": "field",
+     "ruling": "2022-12-08",
+     "says": "Only combat damage is prevented.",
+     "path": "faces[0].abilities[0].effects[1].combatOnly",
+     "equals": true
+    }
+   ],
+   "notes": "Same record, keys in a different order."
+  }
+ }
+}
