@@ -6,7 +6,7 @@
  * Tap a battlefield card to tap it, long-press for its menu, drag to move it.
  */
 import { Feather } from '@expo/vector-icons';
-import { memo, type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,7 +26,7 @@ import {
   type TableState,
   type ZoneId,
 } from '@/game';
-import { useGoldfish } from '@/hooks/useGoldfish';
+import { useGoldfish, type LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { FocusPanel } from './FocusPanel';
@@ -75,15 +75,68 @@ interface Props {
   searchTokens: (q: string) => Promise<TokenResult[]>;
 }
 
+/** Where the board's game comes from: this phone (solo) or the table server (Phase 2). */
+export interface BoardGame {
+  state: TableState;
+  log: LogLine[];
+  canUndo: boolean;
+  dispatch: (events: TableEvent | TableEvent[] | null) => boolean;
+  undo: () => void;
+  /** Solo only: deal a new game. */
+  restart?: () => void;
+  /** Table games: ask the server to show library cards (top N, search), or stop. */
+  peek?: (what: { top: number } | 'all' | null) => Promise<void>;
+  /** Table games: the server's last roll for this seat. */
+  lastRoll?: string | null;
+}
+
 export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props) {
-  const styles = useThemedStyles(createStyles);
   const game = useGoldfish(deck, playerName);
+  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} />;
+}
+
+interface BoardProps {
+  game: BoardGame;
+  deck: { name: string; commanders: { id: string }[] };
+  onExit: () => void;
+  searchTokens: (q: string) => Promise<TokenResult[]>;
+  /** Shown under the top bar (opponents at a table game). */
+  header?: ReactNode;
+}
+
+/** The board for seat 0. A table game shows the phone's own seat as seat 0. */
+export function TableBoard({ game, deck, onExit, searchTokens, header }: BoardProps) {
+  const styles = useThemedStyles(createStyles);
   const { state, dispatch } = game;
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   const [bottomPicks, setBottomPicks] = useState<string[]>([]);
   const [lastRoll, setLastRoll] = useState<string | null>(null);
   const close = useCallback(() => setSheet({ kind: 'none' }), []);
+
+  // Table games: library cards are hidden until the server shows them.
+  const peekStage = useRef<'idle' | 'opening' | 'open'>('idle');
+  const openPeek = (what: { top: number } | 'all', next: SheetState) => {
+    if (!game.peek) {
+      setTimeout(() => setSheet(next), 0);
+      return;
+    }
+    peekStage.current = 'opening';
+    game.peek(what).then(() => {
+      peekStage.current = 'open';
+      setSheet(next);
+    });
+  };
+  const peekRef = useRef(game.peek);
+  peekRef.current = game.peek;
+  useEffect(() => {
+    // The look or search sheet closed: the cards go back to hidden.
+    const looking = sheet.kind === 'look' || (sheet.kind === 'zone' && sheet.zone === 'library');
+    if (peekStage.current === 'open' && !looking) {
+      peekStage.current = 'idle';
+      void peekRef.current?.(null);
+    }
+  }, [sheet]);
 
   const commanderDefIds = useMemo(() => new Set(deck.commanders.map((c) => c.id)), [deck]);
   const me = state.players[SEAT];
@@ -230,6 +283,7 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
           onExit={onExit}
           onLife={() => setSheet({ kind: 'life' })}
         />
+        {header}
 
         {attachFrom ? (
           <Banner
@@ -329,14 +383,14 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
       <NumberPrompt prompt={sheet.kind === 'number' ? sheet : null} onClose={close} />
       <CountersSheet state={state} iid={sheet.kind === 'counters' ? sheet.iid : null} dispatch={dispatch} onClose={close} />
       <TokenSheet visible={sheet.kind === 'tokens'} onClose={close} dispatch={dispatch} searchTokens={searchTokens} />
-      <DiceSheet visible={sheet.kind === 'dice'} last={lastRoll} onRoll={roll} onClose={close} />
+      <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
       <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} />
 
       <Sheet visible={sheet.kind === 'library'} title="Library" subtitle={`${libSize} cards`} onClose={close}>
         <SheetAction primary label="Draw 1" disabled={libSize === 0 || mulligan} onPress={() => { dispatch({ type: 'draw', seat: SEAT, count: 1 }); close(); }} />
         <SheetAction label="Draw…" disabled={libSize === 0 || mulligan} onPress={() => askNumber('Draw how many?', 2, (n) => dispatch({ type: 'draw', seat: SEAT, count: n }))} />
-        <SheetAction label="Look at the top…" hint="scry, surveil" disabled={libSize === 0 || mulligan} onPress={() => askNumber('Look at how many?', 3, (n) => setTimeout(() => setSheet({ kind: 'look', count: n }), 0))} />
-        <SheetAction label="Search" hint="tutor" disabled={libSize === 0 || mulligan} onPress={() => setSheet({ kind: 'zone', zone: 'library' })} />
+        <SheetAction label="Look at the top…" hint="scry, surveil" disabled={libSize === 0 || mulligan} onPress={() => askNumber('Look at how many?', 3, (n) => openPeek({ top: n }, { kind: 'look', count: n }))} />
+        <SheetAction label="Search" hint="tutor" disabled={libSize === 0 || mulligan} onPress={() => openPeek('all', { kind: 'zone', zone: 'library' })} />
         <SheetAction label="Shuffle" disabled={mulligan} onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
         <SheetAction label="Mill…" disabled={libSize === 0 || mulligan} onPress={() => askNumber('Mill how many?', 1, (n) => dispatch({ type: 'mill', seat: SEAT, count: n }))} />
         <SheetAction
@@ -366,7 +420,9 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
         <SheetAction label="Roll a die or flip a coin…" onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label="Game log" onPress={() => setSheet({ kind: 'log' })} />
         <SheetAction label="Discard at random" disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
-        <SheetAction label="New game" hint="reshuffle, new hand" danger onPress={() => { game.restart(); setBottomPicks([]); close(); }} />
+        {game.restart ? (
+          <SheetAction label="New game" hint="reshuffle, new hand" danger onPress={() => { game.restart?.(); setBottomPicks([]); close(); }} />
+        ) : null}
         <SheetAction label="Leave the table" onPress={() => { close(); onExit(); }} />
       </Sheet>
     </DragProvider>

@@ -1,0 +1,7 @@
+# Copy to .dev.vars for `wrangler dev`. Never deployed.
+TABLE_SETUP_SECRET=local-setup-secret
+# Lets `dev:<userId>` stand in for a Clerk token, on localhost only.
+DEV_AUTH=true
+# Optional locally. Leave unset to skip the Neon copy (events stay in the Durable Object).
+# DATABASE_URL=
+# CLERK_SECRET_KEY=

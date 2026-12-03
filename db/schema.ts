@@ -203,6 +203,15 @@ export const cards = pgTable(
     colorIdentity: text('color_identity').array().notNull().default([]),
     // Scryfall image_uris.normal (front face for multi-faced cards)
     imageUrl: text('image_url'),
+    // ── Virtual table (migration 0017, docs/VIRTUAL_TABLE_PLAN.md §3.8) ──
+    // Null on rows cached before it until the backfill refetches them.
+    layout: text('layout'), // Scryfall layout: normal, transform, modal_dfc, split, adventure…
+    faces: jsonb('faces').$type<CardFaceData[]>(),
+    imageSmall: text('image_small'),
+    manaCost: text('mana_cost'),
+    power: text('power'),
+    toughness: text('toughness'),
+    loyalty: text('loyalty'),
     fetchedAt: timestamp('fetched_at').defaultNow().notNull(),
   },
   (table) => [
@@ -299,6 +308,8 @@ export const matches = pgTable(
     // timers, turn counts or active-player highlight. Default true, so every
     // match created before this column keeps its turn timers.
     tracksTurns: boolean('tracks_turns').notNull().default(true),
+    // 'paper' = the tracker; 'table' = a virtual table game (migration 0017).
+    mode: text('mode').$type<'paper' | 'table'>().notNull().default('paper'),
   },
   (table) => [index('matches_group_id_idx').on(table.groupId)],
 );
@@ -605,4 +616,62 @@ export const userSettings = pgTable(
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
   (table) => [uniqueIndex('user_settings_user_id_unique').on(table.userId)],
+);
+
+// ─────────────────────────────────────────────
+// Virtual table (migration 0017, docs/VIRTUAL_TABLE_PLAN.md §3.5, §4)
+// ─────────────────────────────────────────────
+
+/** One face of a card as stored in cards.faces. */
+export type CardFaceData = {
+  name: string;
+  manaCost: string | null;
+  typeLine: string | null;
+  oracleText: string | null;
+  power: string | null;
+  toughness: string | null;
+  loyalty: string | null;
+  imageSmall: string | null;
+  imageNormal: string | null;
+};
+
+/**
+ * Every event of a table game, copied from the table server about every 10 s.
+ * seq 0 is the table before any event ('table_created', private = initial
+ * state), so the log can be replayed. `private` holds hidden card identities
+ * and shuffle orders: read by the server and stats code only, never sent to
+ * a phone. Undo sets undone_at; nothing is deleted.
+ */
+export const tableEvents = pgTable(
+  'table_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    seq: integer('seq').notNull(),
+    // Events from one request share the seq of the first (they undo together).
+    groupSeq: integer('group_seq').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    // null = the server (the opening shuffle and deal).
+    actorSeat: integer('actor_seat'),
+    turn: integer('turn').notNull(),
+    type: text('type').notNull(),
+    public: jsonb('public').notNull(),
+    private: jsonb('private'),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+  },
+  (table) => [uniqueIndex('table_events_match_seq_unique').on(table.matchId, table.seq)],
+);
+
+/** Who sits where at a table game, and the device that last connected. */
+export const tableSeats = pgTable(
+  'table_seats',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    seat: integer('seat').notNull(),
+    participationId: uuid('participation_id').notNull().references(() => participations.id),
+    connectedAt: timestamp('connected_at', { withTimezone: true }),
+    deviceId: text('device_id'),
+  },
+  (table) => [uniqueIndex('table_seats_match_seat_unique').on(table.matchId, table.seat)],
 );
