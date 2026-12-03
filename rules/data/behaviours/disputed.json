@@ -1,4 +1,161 @@
 {
  "disputed": [],
- "blocked": []
+ "blocked": [
+  {
+   "oracleId": "9aff3d55-e25d-4f06-a783-c3aa9eb9fd50",
+   "name": "Eladamri, Korvecdal",
+   "batch": "app-003",
+   "missing": "reveal a card from a choice of zones (hand or library top)"
+  },
+  {
+   "oracleId": "44cf5ef4-2b0f-4d9d-bf87-8835424721d0",
+   "name": "Evolutionary Leap",
+   "batch": "app-003",
+   "missing": "reveal from library top until a matching card"
+  },
+  {
+   "oracleId": "334c284e-7bc3-4c18-9f8d-4d846f80008e",
+   "name": "Haunting Voyage",
+   "batch": "app-003",
+   "missing": "was-foretold condition; up to N untargeted cards from graveyard"
+  },
+  {
+   "oracleId": "84dc18f0-8225-4b40-a165-b10321e41769",
+   "name": "Nykthos, Shrine to Nyx",
+   "batch": "app-003",
+   "missing": "devotion to the chosen colour as an amount"
+  },
+  {
+   "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+   "name": "Path of Ancestry",
+   "batch": "app-002",
+   "missing": "shares a creature type with your commander"
+  },
+  {
+   "oracleId": "4f9e07ae-6341-4b46-9f77-f17ab659d266",
+   "name": "Guardian Project",
+   "batch": "app-002",
+   "missing": "shares a name with another object"
+  },
+  {
+   "oracleId": "73d8c33d-916a-4220-96ae-9622aad36210",
+   "name": "Call the Coppercoats",
+   "batch": "app-002",
+   "missing": "any number of target players; cost per target beyond the first"
+  },
+  {
+   "oracleId": "de75e5dd-8a52-406c-b55c-96d686885500",
+   "name": "Castle Garenbrig",
+   "batch": "app-002",
+   "missing": "mana spending restriction"
+  },
+  {
+   "oracleId": "59324efc-65b7-4b31-89c5-17aed5c7eeb1",
+   "name": "Den Protector",
+   "batch": "app-002",
+   "missing": "can't be blocked by creatures matching a filter"
+  },
+  {
+   "oracleId": "060deaff-44d6-4f03-9568-bcb7add80255",
+   "name": "Drakuseth, Maw of Flames",
+   "batch": "app-002",
+   "missing": "targets that must differ from an earlier target in the same ability"
+  },
+  {
+   "oracleId": "f743d85f-754e-4e70-9907-af54acb9e8d4",
+   "name": "Savage Ventmaw",
+   "batch": "app-004",
+   "missing": "mana that is not lost as steps and phases end"
+  },
+  {
+   "oracleId": "cf751552-156f-4f81-ac94-9814dce099f9",
+   "name": "Strionic Resonator",
+   "batch": "app-004",
+   "missing": "target triggered ability (kind of ability as a filter)"
+  },
+  {
+   "oracleId": "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+   "name": "Tireless Provisioner",
+   "batch": "app-004",
+   "missing": "choice between effects made on resolution (not a mode)"
+  },
+  {
+   "oracleId": "321b5cc6-8df6-4292-97a0-a6a3a22f3b55",
+   "name": "Twinflame Tyrant",
+   "batch": "app-004",
+   "missing": "damage replacement limited by who or what is dealt the damage"
+  },
+  {
+   "oracleId": "2c49d24a-98a4-43c2-bb59-1ef13d4214c2",
+   "name": "Untimely Malfunction",
+   "batch": "app-004",
+   "missing": "target spell or ability with a single target; also 'one or two targets'"
+  },
+  {
+   "oracleId": "38515f89-348b-4cf3-b7bd-1f6fe4ce2fba",
+   "name": "Adeline, Resplendent Cathar",
+   "batch": "app-004",
+   "missing": "token enters attacking a chosen player or planeswalker"
+  },
+  {
+   "oracleId": "20129459-a386-41eb-899d-1aede3427300",
+   "name": "Aggravated Assault",
+   "batch": "app-004",
+   "missing": "additional main phase after an extra combat"
+  },
+  {
+   "oracleId": "477374dc-042c-48f7-9ebe-99c15d8ae04f",
+   "name": "All Will Be One",
+   "batch": "app-004",
+   "missing": "trigger on a player putting counters on a permanent or player; also target opponent or opponent's creature/planeswalker"
+  },
+  {
+   "oracleId": "3bcf090c-e890-4a9f-a8aa-6079e4ec9947",
+   "name": "Ancient Greenwarden",
+   "batch": "app-005",
+   "missing": "trigger doubling limited by cause (abilities set off by a land entering)"
+  },
+  {
+   "oracleId": "3c7bafe9-80cd-48d0-bcae-e7910c9fb83b",
+   "name": "Anti-Venom, Horrifying Healer",
+   "batch": "app-005",
+   "missing": "damage prevention with a follow-up effect using the amount prevented"
+  },
+  {
+   "oracleId": "1a62ba93-153c-4bed-9f6a-ff914df360c1",
+   "name": "Araumi of the Dead Tide",
+   "batch": "app-005",
+   "missing": "exile cost with a computed count; granted keyword with a cost"
+  },
+  {
+   "oracleId": "3c1ef404-e2c6-486d-a5a2-d5779c71d498",
+   "name": "Archdruid's Charm",
+   "batch": "app-005",
+   "missing": "search destination that depends on the card found"
+  },
+  {
+   "oracleId": "63dfe794-5f56-41ec-9883-5523b41cc3e0",
+   "name": "Arena of Glory",
+   "batch": "app-005",
+   "missing": "mana rider that gives the spell paid for a keyword (not a trigger)"
+  },
+  {
+   "oracleId": "fb2d7c3d-b68f-410e-9a73-cfcbfe702ade",
+   "name": "Ashcloud Phoenix",
+   "batch": "app-005",
+   "missing": "return to the battlefield face down"
+  },
+  {
+   "oracleId": "77a9e7cf-76e9-4323-8504-a5b831de00be",
+   "name": "Ashling, the Limitless",
+   "batch": "app-005",
+   "missing": "granting a keyword with a cost to spells as they are cast"
+  },
+  {
+   "oracleId": "180ba940-2b11-4953-b7ce-74847e1aebfd",
+   "name": "Assemble the Players",
+   "batch": "app-005",
+   "missing": "once-each-turn limit on a static casting permission"
+  }
+ ]
 }

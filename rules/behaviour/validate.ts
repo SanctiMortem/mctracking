@@ -22,13 +22,13 @@ const CMP = `'<'|'<='|'=='|'>='|'>'|'!='`;
 
 const ENUMS: Record<string, string> = {
   Zone: ZONE,
-  Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'it'`,
+  Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'it'`,
   Duration: `'end_of_turn'|'permanent'|'until_your_next_turn'|'until_end_of_your_next_turn'|'this_combat'|'while_source_on_battlefield'`,
   Choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'number'|'basic_land_type'|'object'`,
 };
 
 const OBJECT_SPEC: Fields = {
-  quantifier: `'target'|'each'|'this'|'up_to_target'|'another_target'|'another_each'|'a'|'equipped'|'enchanted'|'this_or_another'|'another'|'that'|'chosen'|'one_or_more'`,
+  quantifier: `'target'|'each'|'this'|'up_to_target'|'another_target'|'another_each'|'a'|'equipped'|'enchanted'|'this_or_another'|'another'|'that'|'chosen'|'one_or_more'|'up_to_another_target'`,
   count: `number / 'X'?`,
   types: 'string[]?', anyTypes: 'string[]?', notTypes: 'string[]?', subtypes: 'string[]?', notSubtypes: 'string[]?',
   noun: `'permanent'|'card'|'spell'|'object'|'ability'|'spell_or_ability'|'token'|'graveyard'|'hand'|'library'?`,
@@ -72,7 +72,8 @@ const AMOUNT_BY_KEY: Record<string, Fields> = {
     ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'`,
     of: 'ObjectSpec / Who?',
   },
-  multiply: { multiply: 'Amount', by: 'number' },
+  multiply: { multiply: 'Amount', by: 'number', round: `'down'|'up'?` },
+  sum: { sum: 'Amount[]' },
   text: { text: 'string' },
 };
 
@@ -86,7 +87,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       turn: { whose: `'your'|'not_your'|'opponent'` },
       kicked: {}, cast_from_graveyard: {}, cast_from_hand: {}, was_cast: {}, did: {}, did_not: {},
       that_is: { what: 'ObjectSpec' },
-      this_turn: { happened: 'string' },
+      this_turn: { event: 'TriggerEvent?', happened: 'string?' },
       and: { of: 'Condition[]' }, or: { of: 'Condition[]' }, not: { of: 'Condition' },
       text: { text: 'string' },
     },
@@ -115,7 +116,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       add_mana: {
         produces: 'string[]', amount: 'Amount?', who: 'Who?',
         choice: `'one_of'|'any_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'?`,
-        among: 'ObjectSpec?', spendOnly: 'string?', rider: 'string?',
+        among: 'ObjectSpec?', persists: 'Duration?', spendOnly: 'string?', rider: 'string?',
       },
       search_library: { who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', upTo: 'boolean?', shuffle: 'boolean?', alsoFrom: 'Zone[]?', restTo: 'Zone?' },
       shuffle: { who: 'Who', what: 'ObjectSpec?' },
@@ -137,7 +138,9 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       grant_player: { who: 'Who', keywords: 'string[]', duration: 'Duration' },
       extra_land: { who: 'Who', amount: 'number', duration: 'Duration' },
       extra_turn: { who: 'Who' },
-      extra_combat: { untap: 'ObjectSpec?' },
+      extra_combat: { untap: 'ObjectSpec?', thenMainPhase: 'boolean?' },
+      remove_from_combat: { what: 'ObjectSpec' },
+      reflexive: { effects: 'Effect[]' },
       win_game: { who: 'Who' }, lose_game: { who: 'Who' },
       set_life: { who: 'Who', amount: 'Amount' },
       keyword_action: { name: 'string', param: 'string?', who: 'Who?', what: 'ObjectSpec?', rule: 'string?' },
@@ -223,6 +226,8 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
         during: `'your_turn'|'opponents_turns'|'combat'?`, unless: 'UnlessPay?', detail: 'string?',
       },
       must: { what: 'ObjectSpec', action: `'attack'|'block'|'be_blocked'` },
+      damage_by_toughness: { what: 'ObjectSpec' },
+      attack_despite_defender: { what: 'ObjectSpec' },
       no_max_hand_size: { who: 'Who' },
       hand_size: { who: 'Who', delta: 'number?', set: 'number?' },
       extra_land: { who: 'Who', amount: 'number' },
@@ -243,7 +248,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       as_enters_choose: { choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'basic_land_type'|'number'` },
       enters_as_copy: { of: 'ObjectSpec', optional: 'boolean?', except: 'string?', duration: 'Duration?' },
       multiply: {
-        what: `'tokens'|'counters'|'damage'|'life_gain'|'triggers'|'mana'|'draws'`, factor: 'number?', plus: 'number?', who: `${PLAYER3}?`,
+        what: `'tokens'|'counters'|'damage'|'life_gain'|'triggers'|'mana'|'draws'`, factor: 'number?', round: `'down'|'up'?`, plus: 'number?', who: `${PLAYER3}?`,
         filter: 'ObjectSpec / string?', counter: 'string?',
       },
       instead: { event: 'TriggerEvent / Would', effects: 'Effect[]', optional: 'boolean?' },

@@ -1,0 +1,1511 @@
+{
+ "batch": "app-003",
+ "createdAt": "2026-12-03T03:52:34.126Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "a2373025-20c1-4416-91f7-e51f68dbd146": {
+   "name": "Elven Ambush",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Elven Ambush",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "controller": "you",
+           "subtypes": [
+            "Elf"
+           ]
+          }
+         },
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Token count is the number of Elves you control, counted on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.countOf.subtypes",
+     "equals": [
+      "Elf"
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "4d5df2d9-06bf-4bec-9be0-dabe75a858fb": {
+   "name": "Elven Chorus",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Elven Chorus",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "noun": "spell"
+        },
+        "zone": "library_top",
+        "mode": "cast"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "any_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "Only casting is allowed from the top, with normal costs and timing",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.mode",
+     "equals": "cast"
+    },
+    {
+     "ruling": "2023-06-16",
+     "says": "Looking at the top card is a standing permission for you",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "look_at_top"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "6e2c2423-d854-4478-99e6-64f29851f026": {
+   "name": "Elvish Archdruid",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Elvish Archdruid",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Elf"
+         ],
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "controller": "you",
+           "subtypes": [
+            "Elf"
+           ]
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "The bonus goes only to other Elves",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.quantifier",
+     "equals": "another_each"
+    },
+    {
+     "ruling": "2009-10-01",
+     "says": "The mana count includes every Elf you control, itself too",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount.countOf.quantifier",
+     "equals": "each"
+    },
+    {
+     "ruling": "2011-09-22",
+     "says": "The tap ability is a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "7df3e379-c217-416e-a1c8-46338608c49e": {
+   "name": "Elvish Promenade",
+   "typeLine": "Kindred Sorcery — Elf",
+   "faces": [
+    {
+     "name": "Elvish Promenade",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "controller": "you",
+           "subtypes": [
+            "Elf"
+           ]
+          }
+         },
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. Rulings are about the kindred type only."
+  },
+  "bda83ef4-e345-495d-878c-4da171f997ba": {
+   "name": "Elvish Warmaster",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Elvish Warmaster",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "subtypes": [
+          "Elf"
+         ]
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "power": 2,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "keywords": [
+          "deathtouch"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "However many Elves enter, one token is made",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": 1
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "Triggers at most once a turn",
+     "kind": "field",
+     "path": "faces[0].abilities[0].oncePerTurn",
+     "equals": true
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "An Elf creature entering sets it off",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "The boost covers the Elves you control on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "each"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "716b3ea2-45b7-4a8f-af72-de7f4e510eff": {
+   "name": "Goldspan Dragon",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Goldspan Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "becomes_target",
+          "what": {
+           "quantifier": "this"
+          },
+          "by": "spell"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "subtypes": [
+          "Treasure"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           },
+           {
+            "kind": "sacrifice",
+            "what": {
+             "quantifier": "this"
+            }
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 2,
+            "choice": "any_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Being targeted by a spell (not an ability) is what triggers it",
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.events[1].by",
+     "equals": "spell"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "The trigger makes a token",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "0d96b60b-a060-48ee-bb83-93f1c4a10669": {
+   "name": "Green Sun's Zenith",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Green Sun's Zenith",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "creature"
+          ],
+          "colors": [
+           "green"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": "X"
+          }
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        },
+        {
+         "kind": "shuffle",
+         "who": "its_owner",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2016-06-08",
+     "says": "The search shuffles the library",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].shuffle",
+     "equals": true
+    },
+    {
+     "ruling": "2016-06-08",
+     "says": "Then the spell itself is shuffled in: a second shuffle",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "shuffle"
+    },
+    {
+     "ruling": "2016-06-08",
+     "says": "The spell goes to its owner's library, whoever cast it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "its_owner"
+    },
+    {
+     "ruling": "2016-06-08",
+     "says": "The found creature enters the battlefield",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "ea9c459a-6047-43aa-968f-a582be4000e8": {
+   "name": "Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun",
+   "typeLine": "Legendary Enchantment // Legendary Land",
+   "faces": [
+    {
+     "name": "Growing Rites of Itlimoc",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 4,
+         "take": {
+          "upTo": 1,
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "noun": "card"
+          },
+          "to": "hand",
+          "optional": true
+         },
+         "rest": "bottom_any_order"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        },
+        "atLeast": 4
+       },
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Itlimoc, Cradle of the Sun",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "controller": "you",
+           "types": [
+            "creature"
+           ]
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-09-29",
+     "says": "Needs four or more creatures at the end step",
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.atLeast",
+     "equals": 4
+    },
+    {
+     "ruling": "2017-09-29",
+     "says": "The creature count is a condition on the trigger, checked again on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.kind",
+     "equals": "controls"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "34bcc217-dd91-45a0-90d7-a94d02f1f317": {
+   "name": "Growth Spiral",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Growth Spiral",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "optional": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-01-25",
+     "says": "The land is put onto the battlefield, not played",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "move"
+    },
+    {
+     "ruling": "2019-01-25",
+     "says": "A land can enter through this spell",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "landfall",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "d9b066ff-9519-415c-ae17-bfea703c9889": {
+   "name": "Hellkite Tyrant",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Hellkite Tyrant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_control",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "artifact"
+          ],
+          "controller": "that_player"
+         },
+         "duration": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "artifact"
+         ]
+        },
+        "atLeast": 20
+       },
+       "effects": [
+        {
+         "kind": "win_game",
+         "who": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2013-01-24",
+     "says": "Needs twenty or more artifacts at upkeep",
+     "kind": "field",
+     "path": "faces[0].abilities[3].condition.atLeast",
+     "equals": 20
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "3fa71348-fa4d-4f39-a451-cf1570591991": {
+   "name": "Imperious Perfect",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Imperious Perfect",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Elf"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "The bonus is a continuous one that ends when this leaves",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "pump_all"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "c6911265-54ef-4c16-bcf2-1ffb24b7d426": {
+   "name": "Kessig Wolf Run",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Kessig Wolf Run",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}{R}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": "X",
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. No rulings."
+  },
+  "37a55560-6e32-4f54-b9a8-fd157aea6eb5": {
+   "name": "Khalni Ambush // Khalni Territory",
+   "typeLine": "Instant // Land",
+   "faces": [
+    {
+     "name": "Khalni Ambush",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "fight",
+         "a": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "b": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Khalni Territory",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-09-25",
+     "says": "Your creature is a target",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].a.quantifier",
+     "equals": "target"
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "The other creature is a target too; if either is illegal nothing happens",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].b.quantifier",
+     "equals": "target"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "d69b1e68-8d8e-460b-9eb4-6a68be886197": {
+   "name": "Kodama of the West Tree",
+   "typeLine": "Legendary Creature — Spirit",
+   "faces": [
+    {
+     "name": "Kodama of the West Tree",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "modified"
+         ]
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "modified"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "land"
+          ],
+          "supertypes": [
+           "basic"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "The trample grant looks at modified creatures you control",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.is",
+     "equals": [
+      "modified"
+     ]
+    },
+    {
+     "ruling": "2022-02-18",
+     "says": "The trigger also looks at modified creatures",
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.what.is",
+     "equals": [
+      "modified"
+     ]
+    },
+    {
+     "ruling": "2022-02-18",
+     "says": "The land fetched enters the battlefield",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "landfall",
+     "expect": true
+    }
+   ],
+   "notes": "Writers differ only in count 1 on the search; kept the reader-style form with count."
+  },
+  "cb7baa46-7963-4d45-9a6e-e3c34db3c0e6": {
+   "name": "Life's Legacy",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Life's Legacy",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2014-07-18",
+     "says": "Exactly one creature is sacrificed as a cost",
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts[0].what.quantifier",
+     "equals": "a"
+    },
+    {
+     "ruling": "2014-07-18",
+     "says": "Casting it sends one of your creatures to the graveyard as a cost",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "41fed659-237c-4d8e-ad31-d17fa0d3f764": {
+   "name": "Ozolith, the Shattered Spire",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Ozolith, the Shattered Spire",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "counters",
+        "plus": 1,
+        "counter": "+1/+1",
+        "filter": {
+         "quantifier": "a",
+         "anyTypes": [
+          "artifact",
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{2}",
+       "rule": "702.29"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-04-14",
+     "says": "Adds one counter rather than multiplying, so copies stack by one each",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1
+    },
+    {
+     "ruling": "2023-04-14",
+     "says": "Only +1/+1 counters are affected",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.counter",
+     "equals": "+1/+1"
+    }
+   ],
+   "notes": "Writers differ only in the filter quantifier (each vs a); same meaning, kept \"a\" as the text says."
+  },
+  "3ecaefc8-ead2-47a3-a7ea-b030faab65a7": {
+   "name": "Quirion Ranger",
+   "typeLine": "Creature — Elf Ranger",
+   "faces": [
+    {
+     "name": "Quirion Ranger",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "return_to_hand",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Forest"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "oncePerTurn": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-06-18",
+     "says": "Any creature can be targeted, tapped or not",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what",
+     "equals": {
+      "quantifier": "target",
+      "types": [
+       "creature"
+      ]
+     }
+    },
+    {
+     "ruling": "2021-06-18",
+     "says": "The cost takes any land with the Forest subtype",
+     "kind": "field",
+     "path": "faces[0].abilities[0].costs[0].what.subtypes",
+     "equals": [
+      "Forest"
+     ]
+    },
+    {
+     "ruling": "2021-06-18",
+     "says": "Returning the Forest is the cost",
+     "kind": "field",
+     "path": "faces[0].abilities[0].costs[0].kind",
+     "equals": "return_to_hand"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "b81eaa2f-0554-41c6-bdf6-d1cb73b8f56f": {
+   "name": "Realmwalker",
+   "typeLine": "Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Realmwalker",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "noun": "spell",
+         "ofChosen": "creature_type"
+        },
+        "zone": "library_top",
+        "mode": "cast"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Only creature spells of the chosen type can be cast from the top",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.what.ofChosen",
+     "equals": "creature_type"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "A creature type is chosen as it enters",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.choice",
+     "equals": "creature_type"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "Casting only, with normal costs and timing",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.mode",
+     "equals": "cast"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "acfa77fd-3610-4f12-9c3c-bd860ce91700": {
+   "name": "Rhythm of the Wild",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Rhythm of the Wild",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "noun": "spell",
+         "controller": "you"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ]
+        },
+        "keywords": [
+         "riot"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-01-25",
+     "says": "Your creature spells can still be targeted, just not countered",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "be_countered"
+    },
+    {
+     "ruling": "2019-01-25",
+     "says": "Riot goes to nontoken creatures you control",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.is",
+     "equals": [
+      "nontoken"
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text. First static protects other spells from the battlefield, so no stack zone."
+  }
+ }
+}

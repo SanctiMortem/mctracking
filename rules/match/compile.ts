@@ -146,7 +146,8 @@ export function eventsCausedBy(e: Effect, self: string[] | null = null): Caused[
 
 function costCauses(what: ObjectSpec, self: string[] | null): Caused[] {
   const t = objTypes(what, self);
-  return !t || t.includes('creature') ? [{ kind: 'dies', types: t }, { kind: 'leaves', types: t }] : [{ kind: 'leaves', types: t }];
+  const out: Caused[] = !t || t.includes('creature') ? [{ kind: 'dies', types: t }, { kind: 'leaves', types: t }] : [{ kind: 'leaves', types: t }];
+  return [...out, { kind: 'sacrifices', types: t }];
 }
 
 export function eventsCausedByAbility(a: Ability, self: string[] | null): Caused[] {

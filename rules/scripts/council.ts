@@ -228,6 +228,8 @@ function main() {
   const [cmd, arg, arg2] = process.argv.slice(2);
   if (cmd === 'validate') process.exit(validateFile(arg) ? 1 : 0);
   if (cmd === 'diff') return diff(arg);
+  // After editing disputed.json by hand (a decision made, a gap closed): rewrite DISPUTED.md.
+  if (cmd === 'doc') return writeDisputedDoc(readJson<Disputed>(DISPUTED, { disputed: [], blocked: [] }));
   const db = openDb();
   if (cmd === 'coverage') return coverage(db);
   if (cmd === 'queue') {

@@ -1,0 +1,1301 @@
+{
+ "batch": "app-002",
+ "createdAt": "2026-12-03T03:52:45.182Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "69872a9a-fe54-4e58-940c-89395af71acd": {
+   "name": "Finale of Devastation",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Finale of Devastation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": "X"
+          }
+         },
+         "to": "battlefield",
+         "shuffle": true,
+         "alsoFrom": [
+          "graveyard"
+         ]
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": "X",
+          "op": ">=",
+          "right": 10
+         },
+         "then": [
+          {
+           "kind": "pump",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           },
+           "power": "X",
+           "toughness": "X",
+           "duration": "end_of_turn"
+          },
+          {
+           "kind": "grant",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           },
+           "keywords": [
+            "haste"
+           ],
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-05-03",
+     "says": "The team boost does not depend on finding a card: it is its own step after the search.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "if"
+    },
+    {
+     "ruling": "2019-05-03",
+     "says": "The boost needs X of ten or more.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].condition",
+     "equals": {
+      "kind": "compare",
+      "left": "X",
+      "op": ">=",
+      "right": 10
+     }
+    },
+    {
+     "ruling": "2019-05-03",
+     "says": "The found creature goes straight onto the battlefield, so it is there for the boost.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. Search covers library and graveyard (alsoFrom), shuffle folded into the search."
+  },
+  "7cb9e29f-835f-4155-a2a5-4b778866c773": {
+   "name": "Mosswort Bridge",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Mosswort Bridge",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "hideaway",
+       "param": "4",
+       "rule": "702.75"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "aggregate": "total",
+           "stat": "power",
+           "among": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           }
+          },
+          "op": ">=",
+          "right": 10
+         },
+         "then": [
+          {
+           "kind": "cast_free",
+           "who": "you",
+           "what": {
+            "quantifier": "that",
+            "noun": "card",
+            "zone": "exile"
+           },
+           "mode": "play",
+           "optional": true
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-04-29",
+     "says": "Older hideaway lands now have hideaway 4.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].param",
+     "equals": "4"
+    },
+    {
+     "ruling": "2022-04-29",
+     "says": "Entering tapped is its own line, no longer part of hideaway.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.kind",
+     "equals": "enters_tapped"
+    }
+   ],
+   "notes": "Writers identical. Last ability checks total power on resolution, then lets you play the hidden card free."
+  },
+  "45fe016e-1a09-410c-bbe3-4663ba06c5b7": {
+   "name": "Spire Garden",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Spire Garden",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-06-08",
+     "says": "Counts the opponents you have now, not at the start of the game.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left",
+     "equals": {
+      "countPlayers": "opponents"
+     }
+    }
+   ],
+   "notes": "Writers meant the same but wrote the condition in words; rewritten as a comparison on the number of opponents."
+  },
+  "761cb262-f83b-4a99-9345-b773182a7671": {
+   "name": "Bountiful Promenade",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Bountiful Promenade",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{W}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-06-08",
+     "says": "Counts the opponents you have now, not at the start of the game.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left",
+     "equals": {
+      "countPlayers": "opponents"
+     }
+    }
+   ],
+   "notes": "Writers meant the same but wrote the condition in words; rewritten as a comparison on the number of opponents."
+  },
+  "f8e17f4f-080d-4bba-bd05-ca27e94ccecc": {
+   "name": "Terror of the Peaks",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Terror of the Peaks",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "targets": {
+          "quantifier": "this"
+         }
+        },
+        "delta": "",
+        "extraCosts": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ],
+        "who": "opponent"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-06-23",
+     "says": "Damage equals the entering creature's power, read on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "that"
+      }
+     }
+    },
+    {
+     "says": "A creature entering sets it off.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "says": "A land entering does not.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical. Life surcharge on opposing spells that target it uses targets + extraCosts."
+  },
+  "7a5dae5f-29ab-4996-b236-c754de8769bc": {
+   "name": "Ainok Survivalist",
+   "typeLine": "Creature — Dog Shaman",
+   "faces": [
+    {
+     "name": "Ainok Survivalist",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "megamorph",
+       "param": "{1}{G}",
+       "rule": "702.37"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ],
+          "controller": "opponent"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The face-up trigger can remove an artifact or enchantment but never kills a creature by itself.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "leaves",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. Megamorph kept as a keyword; rulings only cover the keyword itself."
+  },
+  "357ed28b-899f-404b-94ff-6fb2ef81d87b": {
+   "name": "Alchemist's Refuge",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Alchemist's Refuge",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}{U}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cast_as_though_flash",
+          "who": "you",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2012-05-01",
+     "says": "The permission covers spells from any zone, so the filter names no zone.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.what",
+     "equals": {
+      "quantifier": "each",
+      "noun": "spell"
+     }
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "48daee9d-ddaf-410f-8c3a-12fa1064ab56": {
+   "name": "Ancient Copper Dragon",
+   "typeLine": "Creature — Elder Dragon",
+   "faces": [
+    {
+     "name": "Ancient Copper Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "roll_die",
+         "who": "you",
+         "sides": 20
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "ref": "die_result"
+         },
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Makes as many Treasures as the die shows.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].amount",
+     "equals": {
+      "ref": "die_result"
+     }
+    },
+    {
+     "says": "It makes tokens.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "44cb725a-72fc-4e0d-b966-f0b6d33f6b79": {
+   "name": "Ancient Gold Dragon",
+   "typeLine": "Creature — Elder Dragon",
+   "faces": [
+    {
+     "name": "Ancient Gold Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "roll_die",
+         "who": "you",
+         "sides": 20
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "ref": "die_result"
+         },
+         "token": {
+          "name": "Faerie Dragon",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "creature",
+           "Faerie",
+           "Dragon"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Makes as many tokens as the die shows.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].amount",
+     "equals": {
+      "ref": "die_result"
+     }
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "11b5308d-5bc0-4782-875f-a28be36e665d": {
+   "name": "Beastmaster Ascension",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Beastmaster Ascension",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "quest",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "power": 5,
+        "toughness": 5,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "quest",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "Triggers once per attacking creature.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.quantifier",
+     "equals": "a"
+    },
+    {
+     "ruling": "2009-10-01",
+     "says": "A creature attacking sets it off.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "attacks",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2679d0dd-ba30-4a1c-b6a0-b3ac6c790496": {
+   "name": "Boros Charm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Boros Charm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "damage",
+            "to": "target_player_or_planeswalker",
+            "amount": 4
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "controller": "you",
+             "noun": "permanent"
+            },
+            "keywords": [
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "keywords": [
+             "double strike"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "First mode can only hit a player or a planeswalker.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[0][0].to",
+     "equals": "target_player_or_planeswalker"
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "Second mode covers the permanents you control on resolution, as a one-shot grant.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[1][0].what.quantifier",
+     "equals": "each"
+    }
+   ],
+   "notes": "A left the first mode unparsed, B bent a type filter to hold \"player\". The schema now has a player-or-planeswalker damage target; used that. Other modes identical."
+  },
+  "36cd2364-d113-47d1-b2c4-b088d9eb88dd": {
+   "name": "Brainstorm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Brainstorm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "chosen",
+          "count": 2,
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "library_top"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-03-16",
+     "says": "Drawing and putting back happen in one resolution, as two steps of one spell.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].to",
+     "equals": "library_top"
+    },
+    {
+     "says": "It draws cards.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "9cb7f23f-322d-4a87-b6c6-15b9d446aef3": {
+   "name": "Champions of the Perfect",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Champions of the Perfect",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "",
+        "extraCosts": [
+         {
+          "kind": "keyword",
+          "name": "behold",
+          "param": "Elf"
+         },
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "that"
+          }
+         }
+        ]
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "noun": "card",
+          "zone": "exile"
+         },
+         "from": "exile",
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-11-17",
+     "says": "The Elf is exiled as a cost while casting, so it stays exiled if the spell never resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    },
+    {
+     "ruling": "2025-11-17",
+     "says": "The card comes back only through the leaves-the-battlefield trigger.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "leaves",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "A left the additional cost unparsed; B wrote it as extra costs on the card itself while on the stack (behold as a keyword cost, then exile what was beheld). B kept: extraCosts with an empty delta is what the schema provides for this. Judgement call: behold rides on the keyword cost, rule 701.4."
+  },
+  "7e8c2a18-e404-40ff-a9e0-ec3eeb6d576e": {
+   "name": "Command Beacon",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Command Beacon",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "chosen",
+          "noun": "card",
+          "is": [
+           "commander"
+          ],
+          "controller": "you",
+          "zone": "command"
+         },
+         "from": "command",
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Does nothing unless the commander is in the command zone.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.zone",
+     "equals": "command"
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "With two commanders there, you pick one.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "chosen"
+    },
+    {
+     "says": "Sacrificing the land is not a creature dying.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "dies",
+     "expect": false
+    }
+   ],
+   "notes": "Only difference: A said owner, B said controller. Convention 15: \"your\" is controller unless the text says \"you own\". B kept."
+  },
+  "52a0dae4-2a95-487e-acd4-eabdb2d031e2": {
+   "name": "Crux of Fate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Crux of Fate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "subtypes": [
+              "Dragon"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "notSubtypes": [
+              "Dragon"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Either mode destroys creatures.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "9b084cd4-cc21-4f3a-9ac5-1e1160a31aa6": {
+   "name": "Disrupt Decorum",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Disrupt Decorum",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "rule": "701.15"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-08-25",
+     "says": "One-shot over the creatures there on resolution; later arrivals are untouched.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "keyword_action"
+    }
+   ],
+   "notes": "Writers identical. \"You don't control\" written as opponent-controlled."
+  },
+  "b9bacb46-fd1d-459b-81c2-d7d08fe73848": {
+   "name": "Dragon Tempest",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Dragon Tempest",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "flying"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Dragon"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Dragon"
+           ],
+           "controller": "you"
+          }
+         },
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-11-17",
+     "says": "Damage counts your Dragons on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": {
+      "countOf": {
+       "quantifier": "each",
+       "subtypes": [
+        "Dragon"
+       ],
+       "controller": "you"
+      }
+     }
+    },
+    {
+     "ruling": "2017-11-17",
+     "says": "The Dragon that entered is the source of the damage, even if it has left.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].source",
+     "equals": {
+      "quantifier": "that"
+     }
+    },
+    {
+     "ruling": "2017-11-17",
+     "says": "A flying creature entering sets off the haste ability.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2017-11-17",
+     "says": "The same entering can set off the damage ability too.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Only difference: A added noun \"permanent\" to the Dragon filters. Same meaning; B kept as the text just says Dragon."
+  }
+ }
+}

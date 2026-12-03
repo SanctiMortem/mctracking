@@ -27,6 +27,8 @@ export type Who =
   | 'each_opponent'
   | 'each_player'
   | 'each_other_player'
+  /** Every opponent except the one the ability already singled out. */
+  | 'each_other_opponent'
   | 'target_player'
   | 'target_opponent'
   | 'controller_of_target'
@@ -54,7 +56,9 @@ export interface ObjectSpec {
    */
   quantifier:
     | 'target' | 'each' | 'this' | 'up_to_target' | 'another_target' | 'another_each' | 'a'
-    | 'equipped' | 'enchanted' | 'this_or_another' | 'another' | 'that' | 'chosen' | 'one_or_more';
+    | 'equipped' | 'enchanted' | 'this_or_another' | 'another' | 'that' | 'chosen' | 'one_or_more'
+    /** "up to N other target …": targets that must differ from the ability's earlier target. */
+    | 'up_to_another_target';
   count?: number | 'X';
   /** Card types that must all match: ['artifact','creature'] for "artifact creature". */
   types?: string[];
@@ -110,7 +114,8 @@ export type Amount =
   | { countPlayers: 'opponents' | 'players' }
   /** A number produced earlier in the same ability: "that much", "the life lost this way". */
   | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'die_result' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' ; of?: ObjectSpec | Who }
-  | { multiply: Amount; by: number }
+  | { multiply: Amount; by: number; round?: 'down' | 'up' }
+  | { sum: Amount[] }
   | { text: string };
 
 export type Duration =
@@ -131,7 +136,8 @@ export type Condition =
   | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
   | { kind: 'that_is'; what: ObjectSpec }
-  | { kind: 'this_turn'; happened: string }
+  /** Something happened earlier this turn: give the `event` ("you created a token this turn"); `happened` is the worded fallback. */
+  | { kind: 'this_turn'; event?: TriggerEvent; happened?: string }
   | { kind: 'and' | 'or'; of: Condition[] }
   | { kind: 'not'; of: Condition }
   | { kind: 'text'; text: string };
@@ -189,6 +195,8 @@ export type Effect =
       among?: ObjectSpec;
       /** "Spend this mana only to cast …". */
       spendOnly?: string;
+      /** "You don't lose this mana as steps and phases end" until then. */
+      persists?: Duration;
       /** What using the mana does to the spell ("that spell can't be countered"). */
       rider?: string;
     }
@@ -231,7 +239,10 @@ export type Effect =
   | { kind: 'grant_player'; who: Who; keywords: string[]; duration: Duration }
   | { kind: 'extra_land'; who: Who; amount: number; duration: Duration }
   | { kind: 'extra_turn'; who: Who }
-  | { kind: 'extra_combat'; untap?: ObjectSpec }
+  | { kind: 'extra_combat'; untap?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
+  | { kind: 'remove_from_combat'; what: ObjectSpec }
+  /** "When you do, …": a new trigger made on resolution, with its own targets (rule 603.12). */
+  | { kind: 'reflexive'; effects: Effect[] }
   | { kind: 'win_game' | 'lose_game'; who: Who }
   | { kind: 'set_life'; who: Who; amount: Amount }
   /** A keyword action with its own rule (701): proliferate, investigate, amass, goad, manifest, explore, connive… */
@@ -332,6 +343,10 @@ export type StaticEffect =
       detail?: string;
     }
   | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked' }
+  /** "assigns combat damage equal to its toughness rather than its power". */
+  | { kind: 'damage_by_toughness'; what: ObjectSpec }
+  /** "can attack as though it didn't have defender". */
+  | { kind: 'attack_despite_defender'; what: ObjectSpec }
   | { kind: 'no_max_hand_size'; who: Who }
   | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
   | { kind: 'extra_land'; who: Who; amount: number }
@@ -360,7 +375,7 @@ export type ReplacementEffect =
   | { kind: 'as_enters_choose'; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'basic_land_type' | 'number' }
   | { kind: 'enters_as_copy'; of: ObjectSpec; optional?: boolean; except?: string; duration?: Duration }
   /** Doubling Season, Hardened Scales (plus 1), Panharmonicon (triggers, plus 1). */
-  | { kind: 'multiply'; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'triggers' | 'mana' | 'draws'; factor?: number; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string }
+  | { kind: 'multiply'; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string }
   /** "If X would happen, Y instead." `event` says what is replaced. */
   | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
   | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean }
