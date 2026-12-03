@@ -1,0 +1,258 @@
+/**
+ * Virtual table — what each seat may see (docs/VIRTUAL_TABLE_PLAN.md §3.4).
+ *
+ * `viewFor` is the ONLY way table state leaves the server: every message a
+ * phone gets is built from a view (or a patch between two views) and from
+ * `redact`ed events. A view has the same shape as `TableState`, so the phone
+ * runs the same reducer and board on it, but:
+ *
+ *  - another seat's hand and every library hold placeholder ids (`?<seat>h3`,
+ *    `?<seat>l12`) that say nothing about the card, and those cards are not
+ *    in `cards`;
+ *  - a face-down card shows as `HIDDEN_DEF_ID` to everyone but its owner and
+ *    controller;
+ *  - `defs` holds only the cards the viewer can see right now;
+ *  - a seat sees its own library cards only while it peeks (look at top N,
+ *    search), and everyone sees the top card when "top revealed" is on.
+ */
+import type { CardDef, CardInstance, PlayerState, SeatId, TableEvent, TableState, ZoneId } from './types';
+
+/** `defId` of a face-down card seen by someone who may not see its face. */
+export const HIDDEN_DEF_ID = 'hidden';
+
+export const HIDDEN_DEF: CardDef = {
+  id: HIDDEN_DEF_ID,
+  name: 'Face-down card',
+  typeLine: null,
+  oracleText: null,
+  imageNormal: null,
+  imageSmall: null,
+  faces: null,
+  colors: [],
+};
+
+/** A seat (0…5) or a spectator (null). */
+export type Viewer = SeatId | null;
+
+/** Library cards a seat is allowed to see right now (its own, while it peeks). */
+export type Peek = ReadonlySet<string> | undefined;
+
+export function isPlaceholder(iid: string): boolean {
+  return iid.startsWith('?');
+}
+
+function placeholder(seat: SeatId, zone: 'h' | 'l', index: number): string {
+  return `?${seat}${zone}${index}`;
+}
+
+type Visibility = 'full' | 'facedown' | 'none';
+
+/** How much of a card `viewer` sees, given where it is. */
+function visibility(
+  state: TableState,
+  card: CardInstance,
+  holder: PlayerState,
+  zone: ZoneId,
+  index: number,
+  viewer: Viewer,
+  peek: Peek,
+): Visibility {
+  switch (zone) {
+    case 'hand':
+      return viewer === holder.seat ? 'full' : 'none';
+    case 'library':
+      if (holder.topRevealed && index === 0) return 'full';
+      return viewer === holder.seat && peek?.has(card.iid) ? 'full' : 'none';
+    default:
+      if (!card.faceDown) return 'full';
+      return viewer !== null && (viewer === card.owner || viewer === card.controller) ? 'full' : 'facedown';
+  }
+}
+
+/** Whether `viewer` can see which card `iid` is (not just that it exists). */
+export function canSee(state: TableState, iid: string, viewer: Viewer, peek?: Peek): boolean {
+  const card = state.cards[iid];
+  if (!card) return false;
+  for (const p of state.players) {
+    for (const zone of Object.keys(p.zones) as ZoneId[]) {
+      const index = p.zones[zone].indexOf(iid);
+      if (index >= 0) return visibility(state, card, p, zone, index, viewer, peek) === 'full';
+    }
+  }
+  return false;
+}
+
+/** Whether `viewer` knows card `iid` exists under that id (face-down cards count). */
+function canTrack(state: TableState, iid: string, viewer: Viewer, peek?: Peek): boolean {
+  const card = state.cards[iid];
+  if (!card) return false;
+  for (const p of state.players) {
+    for (const zone of Object.keys(p.zones) as ZoneId[]) {
+      const index = p.zones[zone].indexOf(iid);
+      if (index >= 0) return visibility(state, card, p, zone, index, viewer, peek) !== 'none';
+    }
+  }
+  return false;
+}
+
+/** The table as `viewer` may see it. */
+export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableState {
+  const cards: Record<string, CardInstance> = {};
+  const defs: Record<string, CardDef> = {};
+  const players = state.players.map((p) => {
+    const zones = { ...p.zones };
+    for (const zone of Object.keys(p.zones) as ZoneId[]) {
+      zones[zone] = p.zones[zone].map((iid, index) => {
+        const card = state.cards[iid];
+        const vis = visibility(state, card, p, zone, index, viewer, peek);
+        if (vis === 'none') return placeholder(p.seat, zone === 'hand' ? 'h' : 'l', index);
+        if (vis === 'facedown') {
+          cards[iid] = { ...card, defId: HIDDEN_DEF_ID, faceIndex: 0 };
+          defs[HIDDEN_DEF_ID] = HIDDEN_DEF;
+        } else {
+          cards[iid] = card;
+          const def = state.defs[card.defId];
+          if (def) defs[def.id] = def;
+        }
+        return iid;
+      });
+    }
+    return { ...p, zones };
+  });
+  // Commander tax is keyed by card: keep only cards the viewer can see, or a
+  // commander cast face down would be named here.
+  for (const p of players) {
+    const keys = Object.keys(p.commanderCasts);
+    if (keys.some((k) => !defs[k])) {
+      p.commanderCasts = Object.fromEntries(Object.entries(p.commanderCasts).filter(([k]) => defs[k]));
+    }
+  }
+  return { ...state, defs, cards, players };
+}
+
+// ─── Events ───────────────────────────────────────────────────────────────────
+
+/**
+ * The event as `viewer` may see it, given the table just before it. Random
+ * orders are dropped for everyone (even the actor: a shuffle's result is the
+ * point of hiding it), and ids of cards the viewer could not see become `?`.
+ */
+export function redact(event: TableEvent, viewer: Viewer, before: TableState, peek?: Peek): TableEvent {
+  const id = (iid: string) => (canTrack(before, iid, viewer, peek) ? iid : '?');
+  switch (event.type) {
+    case 'shuffle':
+    case 'mulligan':
+      return { ...event, order: [] };
+    case 'move':
+      return { ...event, iids: event.iids.map(id) };
+    case 'tap':
+      return { ...event, iids: event.iids.map(id) };
+    case 'flip':
+    case 'transform':
+    case 'counter':
+    case 'arrange':
+    case 'copy':
+      return { ...event, iid: id(event.iid) };
+    case 'attach':
+      return { ...event, iid: id(event.iid), to: event.to === null ? null : id(event.to) };
+    default:
+      return event;
+  }
+}
+
+// ─── Patches ──────────────────────────────────────────────────────────────────
+
+/** What changed between two views of the same seat. Applying it to the first gives the second. */
+export interface ViewPatch {
+  phase: TableState['phase'];
+  turn: number;
+  activeSeat: SeatId;
+  nextIid: number;
+  seq: number;
+  /** Defs the viewer did not have in the previous view. Defs are never taken away. */
+  defs?: Record<string, CardDef>;
+  /** Changed or new cards; `null` = gone from view. */
+  cards?: Record<string, CardInstance | null>;
+  /** Whole players that changed, by seat. */
+  players?: Record<number, PlayerState>;
+}
+
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+export function diffView(prev: TableState, next: TableState): ViewPatch {
+  const patch: ViewPatch = {
+    phase: next.phase,
+    turn: next.turn,
+    activeSeat: next.activeSeat,
+    nextIid: next.nextIid,
+    seq: next.seq,
+  };
+  for (const [id, def] of Object.entries(next.defs)) {
+    if (!prev.defs[id]) (patch.defs ??= {})[id] = def;
+  }
+  for (const [iid, card] of Object.entries(next.cards)) {
+    if (!same(prev.cards[iid], card)) (patch.cards ??= {})[iid] = card;
+  }
+  for (const iid of Object.keys(prev.cards)) {
+    if (!next.cards[iid]) (patch.cards ??= {})[iid] = null;
+  }
+  next.players.forEach((p, seat) => {
+    if (!same(prev.players[seat], p)) (patch.players ??= {})[seat] = p;
+  });
+  return patch;
+}
+
+export function applyPatch(view: TableState, patch: ViewPatch): TableState {
+  const cards = patch.cards ? { ...view.cards } : view.cards;
+  for (const [iid, card] of Object.entries(patch.cards ?? {})) {
+    if (card) cards[iid] = card;
+    else delete cards[iid];
+  }
+  const players = patch.players
+    ? view.players.map((p, seat) => patch.players![seat] ?? p)
+    : view.players;
+  return {
+    ...view,
+    phase: patch.phase,
+    turn: patch.turn,
+    activeSeat: patch.activeSeat,
+    nextIid: patch.nextIid,
+    seq: patch.seq,
+    defs: patch.defs ? { ...view.defs, ...patch.defs } : view.defs,
+    cards,
+    players,
+  };
+}
+
+// ─── Seat swap (phone side) ───────────────────────────────────────────────────
+
+/**
+ * Swap two seats everywhere in a table. The phone shows its own seat as seat
+ * 0, so the Phase 1 board (which draws seat 0) works unchanged; it swaps
+ * back before sending anything. Swapping is its own inverse.
+ */
+export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
+  if (a === b) return state;
+  const map = (s: SeatId) => (s === a ? b : s === b ? a : s);
+  const cards: Record<string, CardInstance> = {};
+  for (const [iid, c] of Object.entries(state.cards)) {
+    cards[iid] =
+      c.owner === a || c.owner === b || c.controller === a || c.controller === b
+        ? { ...c, owner: map(c.owner), controller: map(c.controller) }
+        : c;
+  }
+  const players = [...state.players];
+  [players[a], players[b]] = [players[b], players[a]];
+  return {
+    ...state,
+    cards,
+    players: players.map((p, i) => (p && p.seat !== i ? { ...p, seat: i } : p)),
+    activeSeat: map(state.activeSeat),
+  };
+}
+
+export function swapEventSeats(event: TableEvent, a: SeatId, b: SeatId): TableEvent {
+  if (a === b) return event;
+  const s = event.seat === a ? b : event.seat === b ? a : event.seat;
+  return s === event.seat ? event : { ...event, seat: s };
+}
