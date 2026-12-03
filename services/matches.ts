@@ -31,6 +31,7 @@ import { matchEventsCore, withNoKiller } from '@/db/matchEventsCore';
 import type { Commander, Deck, Match, MatchEvent, MatchResult, Participation, Player } from '@/db/index';
 import type { MatchLayout } from '@/db/schema';
 import { loadDeathKillers } from '@/services/deathKillers';
+import { loadGroupIds, loadNewestUndoGroup } from '@/services/matchEventGroups';
 import type { DeathKillerEntry } from '@/services/killedBy';
 
 // ─────────────────────────────────────────────
@@ -525,6 +526,13 @@ export type MatchSyncState = {
   /** Drives the Undo button's enabled state across devices. */
   undoableEventCount: number;
   /**
+   * The match's newest undoable group (one debounce flush, or one event), by
+   * `created_at desc, id desc` — what a match-wide Undo would revert if this
+   * device has nothing newer. Lets a phone undo another phone's action by its
+   * exact ids. Absent when the read failed (an older server never sends it).
+   */
+  undoTarget?: MatchEvent[];
+  /**
    * "Killed by" (Labs): the current selection of each dead player, in the
    * order they died — one entry per dead player, including those with nothing
    * selected, so the list also gives the order of deaths.
@@ -568,7 +576,7 @@ export async function getMatchSyncState(
   // reads, so a Promise.all is safe (same pattern as getMatchById).
   // The killer read is last and cannot reject (it catches its own errors), so
   // it can neither fail this Promise.all nor change the four reads before it.
-  const [participationRows, turnRows, deathRows, undoableRows, killers] = await Promise.all([
+  const [participationRows, turnRows, deathRows, undoableRows, killers, undoTarget] = await Promise.all([
     db
       .select({
         id: participations.id,
@@ -608,6 +616,8 @@ export async function getMatchSyncState(
       .from(matchEvents)
       .where(and(eq(matchEvents.matchId, matchId), eq(matchEvents.isUndone, false))),
     options.includeKillers ? loadDeathKillers(matchId) : null,
+    // Best-effort like the killers: a failure here must not fail the poll.
+    loadNewestUndoGroup(matchId).catch(() => null),
   ]);
 
   // Same pairing rule as the match detail screen: the duration recorded on a
@@ -637,6 +647,7 @@ export async function getMatchSyncState(
       lastTurnPassedAt: lastTurn ? new Date(lastTurn.createdAt).toISOString() : null,
       deadParticipationIds: Array.from(new Set(deathRows.map((r) => r.participationId))),
       undoableEventCount: undoableRows[0]?.count ?? 0,
+      ...(undoTarget ? { undoTarget } : {}),
       ...(killers?.status === 'ok'
         ? { deathKillers: killers.entries }
         : killers?.status === 'unavailable'
@@ -739,7 +750,7 @@ export async function getMatchById(userId: string, matchId: string): Promise<Get
   // database has — so opening a match cannot fail on a database without the
   // "Killed by" columns. Those come from their own read, which answers
   // "unavailable" instead of throwing (and so cannot reject this Promise.all).
-  const [matchResult, coreEvents, killers] = await Promise.all([
+  const [matchResult, coreEvents, killers, groupIds] = await Promise.all([
     db
       .select()
       .from(matchResults)
@@ -750,8 +761,12 @@ export async function getMatchById(userId: string, matchId: string): Promise<Get
       .select()
       .from(matchEventsCore)
       .where(eq(matchEventsCore.matchId, matchId))
-      .orderBy(asc(matchEventsCore.createdAt)),
+      // id breaks created_at ties so every reader sees one deterministic order
+      // (the same one Undo uses — services/undoGroups.ts).
+      .orderBy(asc(matchEventsCore.createdAt), asc(matchEventsCore.id)),
     loadDeathKillers(matchId),
+    // Never throws; empty without migration 0018 (events read as groups of one).
+    loadGroupIds(matchId),
   ]);
 
   // A killer is reported only on a death that is not undone: `killers.rows`
@@ -761,14 +776,16 @@ export async function getMatchById(userId: string, matchId: string): Promise<Get
   );
   const events: MatchEvent[] = coreEvents.map((e) => {
     const k = killerByEventId.get(e.id);
+    const debounceGroupId = groupIds.get(e.id) ?? null;
     return k
       ? {
           ...e,
+          debounceGroupId,
           deathCause: k.deathCause,
           killerParticipationId: k.killerParticipationId,
           killerCommanderId: k.killerCommanderId,
         }
-      : withNoKiller(e);
+      : withNoKiller(e, debounceGroupId);
   });
 
   return {

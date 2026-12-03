@@ -385,6 +385,14 @@ export const matchEvents = pgTable(
     // NULL = not specified. 'opponent' always comes with killerParticipationId;
     // 'self' always comes with both killer columns NULL.
     deathCause: deathCauseEnum('death_cause'),
+    // ── Undo groups (migration 0018) ──
+    // Every event written by one debounce flush of one player (life + poison +
+    // each commander-damage source) shares this id, and Undo reverts them
+    // together (BR-TRACK-09). NULL = a group of one: events from before 0018,
+    // from older app bundles, and one-shot events (player_died, turn_passed).
+    // Written and read only through db/matchEventsCore.ts `matchEventsGrouped`
+    // and services/matchEventGroups.ts, which fail soft without the column.
+    debounceGroupId: uuid('debounce_group_id'),
   },
   (table) => [
     // Supports: find last non-undone event for undo, and event log queries

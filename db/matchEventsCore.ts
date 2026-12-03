@@ -24,7 +24,7 @@
  * Once migration 0016 is applied everywhere this could be folded back into
  * `matchEvents`; keeping it costs nothing.
  */
-import { pgTable } from 'drizzle-orm/pg-core';
+import { pgTable, uuid } from 'drizzle-orm/pg-core';
 
 import { matchEventCoreColumns } from './schema';
 import type { MatchEvent } from './index';
@@ -34,10 +34,37 @@ export const matchEventsCore = pgTable('match_events', { ...matchEventCoreColumn
 export type MatchEventCore = typeof matchEventsCore.$inferSelect;
 
 /**
+ * matchEventsGrouped — the core columns plus `debounce_group_id`
+ * (migration 0018), and still none of the "Killed by" columns.
+ *
+ * Used ONLY by services/matchEventGroups.ts, which catches "column does not
+ * exist" and falls back to `matchEventsCore`, so the tracker keeps writing on
+ * a database that has not had 0018 applied (it just loses the grouping).
+ */
+export const matchEventsGrouped = pgTable('match_events', {
+  ...matchEventCoreColumns,
+  debounceGroupId: uuid('debounce_group_id'),
+});
+
+export type MatchEventGrouped = typeof matchEventsGrouped.$inferSelect;
+
+/**
  * A core row as a full MatchEvent, with no killer. True by construction for
  * the rows this is used on: a freshly inserted event, and an undone one (an
  * undone death has no killer — see the rule on `matchEvents`).
+ *
+ * `debounceGroupId` is taken from the row when it carries one (a
+ * `matchEventsGrouped` row), else from the second argument, else null.
  */
-export function withNoKiller(row: MatchEventCore): MatchEvent {
-  return { ...row, killerParticipationId: null, killerCommanderId: null, deathCause: null };
+export function withNoKiller(
+  row: MatchEventCore & { debounceGroupId?: string | null },
+  debounceGroupId: string | null = null,
+): MatchEvent {
+  return {
+    ...row,
+    debounceGroupId: row.debounceGroupId ?? debounceGroupId,
+    killerParticipationId: null,
+    killerCommanderId: null,
+    deathCause: null,
+  };
 }

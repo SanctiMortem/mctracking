@@ -71,12 +71,13 @@ describe('matchEventsCore — the SQL the tracker sends', () => {
 });
 
 describe('matchEventsCore — stays in step with matchEvents', () => {
-  it('has every column of matchEvents except the three killer columns', () => {
+  it('has every column of matchEvents except the three killer columns and the 0018 group column', () => {
     const full = Object.entries(getTableColumns(matchEvents)).map(([key, col]) => `${key}:${col.name}`);
     const core = Object.entries(getTableColumns(matchEventsCore)).map(([key, col]) => `${key}:${col.name}`);
 
     expect(full.filter((c) => !core.includes(c)).sort()).toEqual([
       'deathCause:death_cause',
+      'debounceGroupId:debounce_group_id',
       'killerCommanderId:killer_commander_id',
       'killerParticipationId:killer_participation_id',
     ]);
@@ -97,6 +98,7 @@ describe('matchEventsCore — stays in step with matchEvents', () => {
     };
     expect(withNoKiller(row)).toEqual({
       ...row,
+      debounceGroupId: null,
       killerParticipationId: null,
       killerCommanderId: null,
       deathCause: null,
