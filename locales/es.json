@@ -51,7 +51,24 @@
     "magicLinkSent": "¡Magic link enviado! Revisa tu email y toca el link para iniciar sesión.",
     "emailAndPasswordRequired": "El email y la contraseña son obligatorios.",
     "enterEmailFirst": "Ingresa tu email arriba, luego toca \"Enviar magic link\".",
-    "guestNote": "Modo invitado: solo tracker básico. Sin guardado en la nube."
+    "guestNote": "Modo invitado: solo tracker básico. Sin guardado en la nube.",
+    "codeSent": "Enviamos un código de 6 dígitos a {{email}}. Escríbelo para continuar.",
+    "verifyCode": "Verificar",
+    "resendCode": "Reenviar código",
+    "useDifferentEmail": "Usar otro email",
+    "errors": {
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "otherProvider": "Este email está registrado con otro proveedor. Intenta iniciar sesión con ese método.",
+      "wrongPassword": "Contraseña incorrecta para este email. Inténtalo de nuevo.",
+      "passwordPwned": "Esa contraseña apareció en una filtración de datos. Elige otra.",
+      "passwordShort": "La contraseña debe tener al menos 8 caracteres.",
+      "invalidEmail": "Ese email no parece válido.",
+      "wrongCode": "Ese código no es correcto. Revisa el email e inténtalo de nuevo.",
+      "codeExpired": "Ese código expiró. Toca \"Reenviar código\" para recibir uno nuevo.",
+      "tooMany": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+      "enterCode": "Escribe el código de 6 dígitos del email.",
+      "unsupportedStep": "Esta cuenta necesita un paso que la app aún no soporta. Prueba con Google o Apple, o contáctanos."
+    }
   },
   "game": {
     "commander": "Commander",

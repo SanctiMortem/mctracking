@@ -35,17 +35,43 @@ import { spacing } from '@/styles/tokens';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type LoadingProvider = 'email' | 'google' | 'apple' | 'magic' | null;
+type LoadingProvider = 'email' | 'google' | 'apple' | 'magic' | 'code' | 'resend' | null;
 type EmailMode = 'idle' | 'expanded';
+/** Waiting for the 6-digit code Clerk emailed: to verify a new account, or as a sign-in second step. */
+type CodeStep = 'signUp' | 'signIn' | null;
+type ClerkErr = { errors?: { code?: string; message?: string; longMessage?: string }[] };
+type Translate = (key: string) => string;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** Maps Clerk error codes to user-facing messages (BR-AUTH-05). */
-function clerkErrorMessage(code: string | undefined): string {
-  if (code === 'form_identifier_exists' || code === 'oauth_account_exists') {
-    return 'This email is registered with a different provider. Try signing in with that method.';
-  }
-  return 'Something went wrong. Please try again.';
+const KNOWN_ERRORS: Record<string, string> = {
+  form_identifier_exists: 'auth.errors.otherProvider',
+  oauth_account_exists: 'auth.errors.otherProvider',
+  external_account_exists: 'auth.errors.otherProvider',
+  form_password_incorrect: 'auth.errors.wrongPassword',
+  form_password_pwned: 'auth.errors.passwordPwned',
+  form_password_length_too_short: 'auth.errors.passwordShort',
+  form_param_format_invalid: 'auth.errors.invalidEmail',
+  form_code_incorrect: 'auth.errors.wrongCode',
+  verification_expired: 'auth.errors.codeExpired',
+  verification_failed: 'auth.errors.codeExpired',
+  too_many_requests: 'auth.errors.tooMany',
+};
+
+/**
+ * User-facing message for a Clerk error (BR-AUTH-05). Known codes are
+ * translated; anything else shows Clerk's own message instead of a generic
+ * "something went wrong", so a new failure is visible instead of hidden.
+ */
+function clerkErrorMessage(e: unknown, t: Translate): string {
+  const first = (e as ClerkErr)?.errors?.[0];
+  if (first?.code && KNOWN_ERRORS[first.code]) return t(KNOWN_ERRORS[first.code]);
+  if (__DEV__) console.warn('[auth] Clerk error', JSON.stringify((e as ClerkErr)?.errors ?? e));
+  return first?.longMessage || first?.message || t('auth.errors.generic');
+}
+
+function clerkErrorCode(e: unknown): string | undefined {
+  return (e as ClerkErr)?.errors?.[0]?.code;
 }
 
 /** Calls GET /auth/session to bootstrap user_settings after successful auth (PLAT-002). */
@@ -77,6 +103,9 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [magicSent, setMagicSent] = useState(false);
+  const [codeStep, setCodeStep] = useState<CodeStep>(null);
+  const [code, setCode] = useState('');
+  const [codeSentTo, setCodeSentTo] = useState('');
 
   const anyLoading = loading !== null;
 
@@ -104,8 +133,7 @@ export default function AuthScreen() {
         await onAuthSuccess();
       }
     } catch (e: unknown) {
-      const code = (e as { errors?: { code: string }[] })?.errors?.[0]?.code;
-      setError(clerkErrorMessage(code));
+      setError(clerkErrorMessage(e, t));
     } finally {
       setLoading(null);
     }
@@ -124,8 +152,7 @@ export default function AuthScreen() {
         await onAuthSuccess();
       }
     } catch (e: unknown) {
-      const code = (e as { errors?: { code: string }[] })?.errors?.[0]?.code;
-      setError(clerkErrorMessage(code));
+      setError(clerkErrorMessage(e, t));
     } finally {
       setLoading(null);
     }
@@ -135,7 +162,8 @@ export default function AuthScreen() {
 
   async function handleEmailSubmit() {
     if (!signInLoaded || !signUpLoaded) return;
-    if (!email.trim() || !password.trim()) {
+    const identifier = email.trim();
+    if (!identifier || !password.trim()) {
       setError(t('auth.emailAndPasswordRequired'));
       return;
     }
@@ -144,30 +172,123 @@ export default function AuthScreen() {
 
     // Try sign-in first; fall back to sign-up if identifier not found.
     try {
-      const result = await signIn!.create({ identifier: email, password });
-      if (result.status === 'complete') {
-        await setSignInActive!({ session: result.createdSessionId });
-        await onAuthSuccess();
-      }
+      const result = await signIn!.create({ identifier, password });
+      await continueSignIn(result);
     } catch (e: unknown) {
-      const code = (e as { errors?: { code: string }[] })?.errors?.[0]?.code;
-      if (code === 'form_identifier_not_found') {
+      if (clerkErrorCode(e) === 'form_identifier_not_found') {
         try {
-          const result = await signUp!.create({ emailAddress: email, password });
-          if (result.status === 'complete') {
-            await setSignUpActive!({ session: result.createdSessionId });
-            await onAuthSuccess();
-          }
+          const result = await signUp!.create({ emailAddress: identifier, password });
+          await continueSignUp(result);
         } catch (e2: unknown) {
-          const code2 = (e2 as { errors?: { code: string }[] })?.errors?.[0]?.code;
-          setError(clerkErrorMessage(code2));
+          setError(clerkErrorMessage(e2, t));
         }
       } else {
-        setError(clerkErrorMessage(code));
+        setError(clerkErrorMessage(e, t));
       }
     } finally {
       setLoading(null);
     }
+  }
+
+  type SignInResult = Awaited<ReturnType<NonNullable<typeof signIn>['create']>>;
+  type SignUpResult = Awaited<ReturnType<NonNullable<typeof signUp>['create']>>;
+
+  /** Finishes a sign-in, or asks for the emailed code when Clerk wants a second step. */
+  async function continueSignIn(result: SignInResult) {
+    if (result.status === 'complete') {
+      await setSignInActive!({ session: result.createdSessionId });
+      await onAuthSuccess();
+      return;
+    }
+    if (result.status === 'needs_second_factor') {
+      const factor = result.supportedSecondFactors?.find((f) => f.strategy === 'email_code');
+      if (factor && factor.strategy === 'email_code') {
+        await signIn!.prepareSecondFactor({ strategy: 'email_code', emailAddressId: factor.emailAddressId });
+        setCodeSentTo(factor.safeIdentifier || email.trim());
+        setCode('');
+        setCodeStep('signIn');
+        return;
+      }
+    }
+    if (__DEV__) console.warn('[auth] sign-in stopped at', result.status, result.supportedSecondFactors);
+    setError(t('auth.errors.unsupportedStep'));
+  }
+
+  /**
+   * Finishes a sign-up. Clerk Production requires the email to be verified,
+   * so create() returns 'missing_requirements' until the emailed code is
+   * entered — this used to fall through silently (the "broken signup" bug).
+   */
+  async function continueSignUp(result: SignUpResult) {
+    if (result.status === 'complete') {
+      await setSignUpActive!({ session: result.createdSessionId });
+      await onAuthSuccess();
+      return;
+    }
+    const needsEmailCode =
+      result.unverifiedFields.includes('email_address') && result.missingFields.length === 0;
+    if (needsEmailCode) {
+      await signUp!.prepareEmailAddressVerification({ strategy: 'email_code' });
+      setCodeSentTo(email.trim());
+      setCode('');
+      setCodeStep('signUp');
+      return;
+    }
+    if (__DEV__) console.warn('[auth] sign-up missing', result.missingFields, result.unverifiedFields);
+    setError(t('auth.errors.unsupportedStep'));
+  }
+
+  async function handleVerifyCode() {
+    if (!codeStep) return;
+    const value = code.trim();
+    if (value.length < 6) {
+      setError(t('auth.errors.enterCode'));
+      return;
+    }
+    setLoading('code');
+    setError(null);
+    try {
+      if (codeStep === 'signUp') {
+        const result = await signUp!.attemptEmailAddressVerification({ code: value });
+        if (result.status === 'complete') {
+          await setSignUpActive!({ session: result.createdSessionId });
+          await onAuthSuccess();
+        } else {
+          if (__DEV__) console.warn('[auth] sign-up after code', result.status, result.missingFields);
+          setError(t('auth.errors.unsupportedStep'));
+        }
+      } else {
+        const result = await signIn!.attemptSecondFactor({ strategy: 'email_code', code: value });
+        await continueSignIn(result);
+      }
+    } catch (e: unknown) {
+      setError(clerkErrorMessage(e, t));
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  async function handleResendCode() {
+    if (!codeStep) return;
+    setLoading('resend');
+    setError(null);
+    try {
+      if (codeStep === 'signUp') {
+        await signUp!.prepareEmailAddressVerification({ strategy: 'email_code' });
+      } else {
+        await signIn!.prepareSecondFactor({ strategy: 'email_code' });
+      }
+    } catch (e: unknown) {
+      setError(clerkErrorMessage(e, t));
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  function leaveCodeStep() {
+    setCodeStep(null);
+    setCode('');
+    setError(null);
   }
 
   // ─── Magic Link ─────────────────────────────────────────────────────────
@@ -189,8 +310,7 @@ export default function AuthScreen() {
       });
       setMagicSent(true);
     } catch (e: unknown) {
-      const code = (e as { errors?: { code: string }[] })?.errors?.[0]?.code;
-      setError(clerkErrorMessage(code));
+      setError(clerkErrorMessage(e, t));
     } finally {
       setLoading(null);
     }
@@ -258,8 +378,43 @@ export default function AuthScreen() {
             />
           )}
 
-          {/* Email / Password */}
-          {emailMode === 'idle' ? (
+          {/* Email code (new-account verification or sign-in second step) */}
+          {codeStep !== null ? (
+            <View style={styles.emailForm}>
+              <Text style={styles.codeHint}>
+                {t('auth.codeSent', { email: codeSentTo })}
+              </Text>
+              <TextInput
+                style={[styles.input, styles.codeInput]}
+                placeholder="123456"
+                placeholderTextColor={theme.colors.text.muted}
+                value={code}
+                onChangeText={(v) => { setCode(v.replace(/[^0-9]/g, '').slice(0, 6)); clearError(); }}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={6}
+                editable={!anyLoading}
+                onSubmitEditing={handleVerifyCode}
+              />
+              <AuthProviderButton
+                label={t('auth.verifyCode')}
+                onPress={handleVerifyCode}
+                loading={loading === 'code'}
+                anyLoading={anyLoading}
+                variant="primary"
+              />
+              <View style={styles.codeLinks}>
+                <TouchableOpacity onPress={handleResendCode} disabled={anyLoading} style={anyLoading && styles.dimmed}>
+                  <Text style={styles.magicLinkText}>{t('auth.resendCode')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={leaveCodeStep} disabled={anyLoading} style={anyLoading && styles.dimmed}>
+                  <Text style={styles.magicLinkText}>{t('auth.useDifferentEmail')}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : emailMode === 'idle' ? (
             <AuthProviderButton
               label={t('auth.continueWithEmail')}
               onPress={() => { setEmailMode('expanded'); clearError(); }}
@@ -300,6 +455,7 @@ export default function AuthScreen() {
           )}
 
           {/* Magic Link */}
+          {codeStep === null && (
           <TouchableOpacity
             onPress={handleMagicLink}
             disabled={anyLoading}
@@ -307,6 +463,7 @@ export default function AuthScreen() {
           >
             <Text style={styles.magicLinkText}>{t('auth.sendMagicLink')}</Text>
           </TouchableOpacity>
+          )}
 
           {/* Divider */}
           <View style={styles.divider}>
@@ -413,6 +570,21 @@ const createStyles = (t: AppTheme) => ({
     paddingHorizontal: spacing[4],
     color: t.colors.text.primary,
     fontSize: t.typography.size['body-lg'],
+  },
+  codeHint: {
+    color: t.colors.text.secondary,
+    fontSize: t.typography.size['body-sm'],
+    textAlign: 'center' as const,
+  },
+  codeInput: {
+    textAlign: 'center' as const,
+    letterSpacing: 8,
+    fontSize: t.typography.size['heading-md'],
+  },
+  codeLinks: {
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+    paddingTop: spacing[1],
   },
   magicLinkRow: {
     alignItems: 'center' as const,

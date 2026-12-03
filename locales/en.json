@@ -51,7 +51,24 @@
     "magicLinkSent": "Magic link sent! Check your email and tap the link to sign in.",
     "emailAndPasswordRequired": "Email and password are required.",
     "enterEmailFirst": "Enter your email above, then tap \"Send magic link\".",
-    "guestNote": "Guest mode: basic tracker only. No cloud save."
+    "guestNote": "Guest mode: basic tracker only. No cloud save.",
+    "codeSent": "We emailed a 6-digit code to {{email}}. Enter it to continue.",
+    "verifyCode": "Verify",
+    "resendCode": "Resend code",
+    "useDifferentEmail": "Use a different email",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "otherProvider": "This email is registered with a different provider. Try signing in with that method.",
+      "wrongPassword": "Wrong password for this email. Please try again.",
+      "passwordPwned": "That password appeared in a data breach. Please choose a different one.",
+      "passwordShort": "Password must be at least 8 characters.",
+      "invalidEmail": "That doesn't look like a valid email address.",
+      "wrongCode": "That code isn't right. Check the email and try again.",
+      "codeExpired": "That code expired. Tap \"Resend code\" for a new one.",
+      "tooMany": "Too many attempts. Wait a minute and try again.",
+      "enterCode": "Enter the 6-digit code from the email.",
+      "unsupportedStep": "This account needs a step the app can't do yet. Try Google or Apple, or contact us."
+    }
   },
   "game": {
     "commander": "Commander",
