@@ -1,0 +1,1002 @@
+{
+ "batch": "top-009",
+ "createdAt": "2026-12-03T05:44:15.004Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "0e07f1af-5ff6-4da5-8683-aea4cc390975": {
+   "name": "Evolution Witness",
+   "typeLine": "Creature \u2014 Elf Shaman Mutant",
+   "faces": [
+    {
+     "name": "Evolution Witness",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "adapt",
+         "param": "2",
+         "rule": "701.46"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "counter_placed",
+        "counter": "+1/+1",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "Adapt only adds counters if it has none as the ability resolves; kept as the adapt keyword action.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].name",
+     "equals": "adapt"
+    },
+    {
+     "ruling": "2024-06-07",
+     "says": "Counters landing on it (from adapt or anything else) set off the return ability.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "counter_placed",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ]
+  },
+  "d54e4e37-042b-44a5-918d-757308545d4d": {
+   "name": "Sejiri Shelter // Sejiri Glacier",
+   "typeLine": "Instant // Land",
+   "faces": [
+    {
+     "name": "Sejiri Shelter",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "color"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "protection from the chosen color"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sejiri Glacier",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Colour chosen on resolution, then protection from the chosen color, as in earlier accepted records."
+  },
+  "0aeeb0d7-15a3-4722-ad67-8fc7fe89220d": {
+   "name": "Jaheira, Friend of the Forest",
+   "typeLine": "Legendary Creature \u2014 Human Elf Druid",
+   "faces": [
+    {
+     "name": "Jaheira, Friend of the Forest",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "token",
+         "controller": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{G}"
+            ]
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "choose a background",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-06-10",
+     "says": "Every token you control gets the mana ability, not only creatures.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what",
+     "equals": {
+      "quantifier": "each",
+      "noun": "token",
+      "controller": "you"
+     }
+    }
+   ]
+  },
+  "14693689-d087-43b6-9c3f-63ab0648fc20": {
+   "name": "All Is Dust",
+   "typeLine": "Kindred Sorcery \u2014 Eldrazi",
+   "faces": [
+    {
+     "name": "All Is Dust",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_player",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notColors": [
+           "colorless"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2013-07-01",
+     "says": "Permanents are sacrificed, not destroyed.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    },
+    {
+     "ruling": "2013-07-01",
+     "says": "It is a sacrifice effect.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "sacrifice"
+    }
+   ],
+   "notes": "A and B write \"one or more colors\" two ways (not colorless / any of five colours); same meaning, kept the shorter."
+  },
+  "a3faf698-1dac-45ef-9c43-c8cead489ffc": {
+   "name": "Irenicus's Vile Duplication",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Irenicus's Vile Duplication",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          },
+          "exceptions": {
+           "keywords": [
+            "flying"
+           ],
+           "notLegendary": true
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-06-10",
+     "says": "The token has flying whether or not the original is legendary.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.exceptions.keywords",
+     "equals": [
+      "flying"
+     ]
+    }
+   ]
+  },
+  "c786a0aa-d86f-42c3-a7ea-5cb6ab72b5ec": {
+   "name": "Teleportation Circle",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Teleportation Circle",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "anyTypes": [
+           "artifact",
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "5f7f133e-58ea-41ab-b1be-be4b400fac4c": {
+   "name": "Coat of Arms",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Coat of Arms",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notThat": true,
+          "sharesCreatureTypeWith": "that"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notThat": true,
+          "sharesCreatureTypeWith": "that"
+         }
+        },
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "It counts other creatures sharing a type, not the types shared.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.power.countOf.sharesCreatureTypeWith",
+     "equals": "that"
+    }
+   ]
+  },
+  "5b5ef43b-13fd-4461-8d2d-18be65e9a790": {
+   "name": "Ichor Wellspring",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Ichor Wellspring",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "put_into_graveyard",
+          "what": {
+           "quantifier": "this"
+          },
+          "from": "battlefield"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-06-01",
+     "says": "Going to the graveyard from the battlefield is its own trigger, separate from entering.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.events[1].from",
+     "equals": "battlefield"
+    }
+   ]
+  },
+  "d6b2c998-a226-426c-a40d-6e6007041bfe": {
+   "name": "Mask of Memory",
+   "typeLine": "Artifact \u2014 Equipment",
+   "faces": [
+    {
+     "name": "Mask of Memory",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{1}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "14878a5f-7983-4133-a1a7-9d539531e092": {
+   "name": "Angel of the Ruins",
+   "typeLine": "Artifact Creature \u2014 Angel",
+   "faces": [
+    {
+     "name": "Angel of the Ruins",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 2,
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "plainscycling",
+       "param": "{2}",
+       "rule": "702.29"
+      }
+     ]
+    }
+   ]
+  },
+  "78b2b68d-6e27-49f3-8373-6e19faf6f679": {
+   "name": "Inspiring Statuary",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Inspiring Statuary",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "notTypes": [
+          "artifact"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "improvise"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "49dddec0-d958-4810-8c6e-225fc8118c8f": {
+   "name": "Defile",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Defile",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": {
+          "multiply": {
+           "countOf": {
+            "quantifier": "each",
+            "subtypes": [
+             "Swamp"
+            ],
+            "controller": "you"
+           }
+          },
+          "by": -1
+         },
+         "toughness": {
+          "multiply": {
+           "countOf": {
+            "quantifier": "each",
+            "subtypes": [
+             "Swamp"
+            ],
+            "controller": "you"
+           }
+          },
+          "by": -1
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "8242cd78-6675-43b5-8924-0a88c3aa6f76": {
+   "name": "Genji Glove",
+   "typeLine": "Artifact \u2014 Equipment",
+   "faces": [
+    {
+     "name": "Genji Glove",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "condition": {
+        "kind": "first_combat_this_turn"
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "c73c1d91-0163-49c6-832a-b9327e7a2c9b": {
+   "name": "Mindcrank",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Mindcrank",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "loses_life",
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "that_player",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-11-17",
+     "says": "Any life loss by an opponent (damage, paying life) sets it off.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "loses_life",
+      "types": null
+     },
+     "expect": true
+    }
+   ]
+  },
+  "2167ac25-d042-4b48-b770-8b94acc1a965": {
+   "name": "Chain of Vapor",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Chain of Vapor",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "may",
+         "who": "controller_of_target",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "controller_of_target",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "land"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "may",
+           "who": "controller_of_target",
+           "effects": [
+            {
+             "kind": "copy_spell",
+             "what": {
+              "quantifier": "this"
+             },
+             "newTargets": true
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ddbe0d17-5cac-417c-afc0-e4aebae83205": {
+   "name": "Restoration Magic",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Restoration Magic",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "tiered",
+       "rule": "702.183"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modeCosts": [
+          "{0}",
+          "{1}",
+          "{3}{W}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "target",
+             "noun": "permanent"
+            },
+            "keywords": [
+             "hexproof",
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "target",
+             "noun": "permanent"
+            },
+            "keywords": [
+             "hexproof",
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           },
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 3
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "noun": "permanent",
+             "controller": "you"
+            },
+            "keywords": [
+             "hexproof",
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           },
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 6
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-06-06",
+     "says": "Exactly one mode is chosen.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].max",
+     "equals": 1
+    },
+    {
+     "ruling": "2025-06-06",
+     "says": "Exactly one mode is chosen.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].min",
+     "equals": 1
+    }
+   ],
+   "notes": "Tiered written as one mode with per-mode extra costs (modeCosts), plus the keyword."
+  },
+  "4c3ad545-b375-44a7-a24e-58baacc4e4b6": {
+   "name": "Annie Joins Up",
+   "typeLine": "Legendary Enchantment",
+   "faces": [
+    {
+     "name": "Annie Joins Up",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "opponent"
+         },
+         "amount": 5
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "filter": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "supertypes": [
+          "legendary"
+         ],
+         "controller": "you"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "The ability triggers one more time; it is not copied.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.plus",
+     "equals": 1
+    },
+    {
+     "ruling": "2024-04-12",
+     "says": "Only triggered abilities are affected.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what",
+     "equals": "triggers"
+    }
+   ],
+   "notes": "Kept A (no who), as Roaming Throne and Delney are written; the filter already says whose creatures."
+  },
+  "0634091a-a74c-4cea-b6d1-7324a725554a": {
+   "name": "Eerie Interlude",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Eerie Interlude",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "any_number_target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "exile",
+           "to": "battlefield",
+           "underControlOf": "its_owner"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2016-04-08",
+     "says": "The creatures really leave the battlefield (exile), so attachments and counters fall away.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": true
+    }
+   ]
+  }
+ }
+}

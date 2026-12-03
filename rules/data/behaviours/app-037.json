@@ -1,0 +1,1308 @@
+{
+ "batch": "app-037",
+ "createdAt": "2026-12-03T05:21:29.125Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "a38828be-781e-4340-9c6f-f40b1d34773f": {
+   "name": "White Sun's Twilight",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "White Sun's Twilight",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": "X"
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": "X",
+         "token": {
+          "name": "Phyrexian Mite",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Phyrexian",
+           "Mite"
+          ],
+          "keywords": [
+           "toxic 1"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "this"
+             },
+             "action": "block"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": "X",
+          "op": ">=",
+          "right": 5
+         },
+         "then": [
+          {
+           "kind": "destroy",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "notThat": true
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. 'Other creatures' = every creature except the tokens just made (notThat). Rulings only cover toxic."
+  },
+  "ea4a9299-c2b3-4092-89dd-28142b203d60": {
+   "name": "White Sun's Zenith",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "White Sun's Zenith",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": "X",
+         "token": {
+          "name": "Cat",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Cat"
+          ]
+         }
+        },
+        {
+         "kind": "shuffle",
+         "who": "its_owner",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; matches text."
+  },
+  "3589bcfc-42b0-414a-adce-bc690dc631c8": {
+   "name": "Windbrisk Heights",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Windbrisk Heights",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "hideaway",
+       "param": "4",
+       "rule": "702.75"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "thisTurn": {
+            "on": "attacks",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            }
+           }
+          },
+          "op": ">=",
+          "right": 3
+         },
+         "then": [
+          {
+           "kind": "cast_free",
+           "who": "you",
+           "what": {
+            "quantifier": "that",
+            "noun": "card",
+            "zone": "exile",
+            "exiledWith": "this"
+           },
+           "mode": "play",
+           "optional": true
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.kind",
+     "equals": "enters_tapped",
+     "says": "Entering tapped is a separate ability, no longer part of hideaway.",
+     "ruling": "2022-04-29"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0].condition.right",
+     "equals": 3,
+     "says": "Three attackers declared at some point this turn are needed when the ability resolves.",
+     "ruling": "2007-10-01"
+    }
+   ],
+   "notes": "Writers identical. The count of attack declarations this turn stands for 'attacked with three or more creatures' (same form as Ojer Taq); the ruling's one-creature-attacking-twice case is not distinguished."
+  },
+  "c9404d7d-a026-4082-9fcb-1ab571a136b5": {
+   "name": "Winding Constrictor",
+   "typeLine": "Creature — Snake",
+   "faces": [
+    {
+     "name": "Winding Constrictor",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "counters",
+        "plus": 1,
+        "filter": {
+         "quantifier": "a",
+         "anyTypes": [
+          "artifact",
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "counters",
+        "plus": 1,
+        "to": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1,
+     "says": "Each Constrictor adds one more counter, so two add two.",
+     "ruling": "2017-02-09"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.filter.anyTypes",
+     "equals": [
+      "artifact",
+      "creature"
+     ],
+     "says": "Only artifacts and creatures you control get the extra counter.",
+     "ruling": "2017-09-29"
+    }
+   ],
+   "notes": "Same meaning in both; kept A's permanent filter (as Ozolith, the Shattered Spire) without its extra who, and 'to: you' for counters a player gets. Applies to every counter kind (no counter field)."
+  },
+  "5e038a3a-fbab-46c2-8773-1327d953da16": {
+   "name": "Windreader Sphinx",
+   "typeLine": "Creature — Sphinx",
+   "faces": [
+    {
+     "name": "Windreader Sphinx",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "hasKeyword": "flying"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "attacks",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "Any flying creature attacking sets it off, its own attack included, whoever controls it.",
+     "ruling": "2018-07-13"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].optional",
+     "equals": true,
+     "says": "Its controller chooses whether to draw.",
+     "ruling": "2018-07-13"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "99e24041-910e-4ae2-a55b-b938d752eeff": {
+   "name": "Wingmantle Chaplain",
+   "typeLine": "Creature — Human Cleric",
+   "faces": [
+    {
+     "name": "Wingmantle Chaplain",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasKeyword": "defender"
+          }
+         },
+         "token": {
+          "name": "Bird",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Bird"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "defender"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Bird",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Bird"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount.countOf.quantifier",
+     "equals": "each",
+     "says": "Counted on resolution over all your defenders, itself included.",
+     "ruling": "2022-09-09"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.what.quantifier",
+     "equals": "another",
+     "says": "The last ability fires once per other defender entering, not for itself.",
+     "ruling": "2022-09-09"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "8badfd34-9b63-4ada-8012-b8cddaf5b492": {
+   "name": "Wirewood Channeler",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Wirewood Channeler",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "subtypes": [
+            "Elf"
+           ]
+          }
+         },
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Counts Elves under any control."
+  },
+  "05899372-9784-4bdb-9c28-504c71fed906": {
+   "name": "Witch's Clinic",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Witch's Clinic",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "is": [
+           "commander"
+          ]
+         },
+         "keywords": [
+          "lifelink"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Only noun differs; A kept."
+  },
+  "c29724c7-dc2e-4a66-8371-449fd012d429": {
+   "name": "Wolf-Skull Shaman",
+   "typeLine": "Creature — Elf Shaman",
+   "faces": [
+    {
+     "name": "Wolf-Skull Shaman",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": "top_of_library",
+         "of": "you"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "sharesCreatureTypeWith": "this"
+          }
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "reveal",
+             "who": "you",
+             "what": "top_of_library"
+            }
+           ],
+           "ifDo": [
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "Wolf",
+              "power": "2",
+              "toughness": "2",
+              "colors": [
+               "green"
+              ],
+              "types": [
+               "creature",
+               "Wolf"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then[0].kind",
+     "equals": "may",
+     "says": "Revealing is optional even when the card shares a type.",
+     "ruling": "2008-04-01"
+    }
+   ],
+   "notes": "Differ only in how the revealed card is named; A kept."
+  },
+  "09070db6-01f6-4a8a-b167-a7825e6959f4": {
+   "name": "Wolverine Riders",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Wolverine Riders",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "stat": "toughness",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount.stat",
+     "equals": "toughness",
+     "says": "Life gained is the Elf's toughness as the ability resolves.",
+     "ruling": "2021-02-05"
+    }
+   ],
+   "notes": "Only noun differs; A kept."
+  },
+  "232284f7-c623-4895-9ab9-8b1a39926830": {
+   "name": "Wonder",
+   "typeLine": "Creature — Incarnation",
+   "faces": [
+    {
+     "name": "Wonder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Island"
+         ]
+        }
+       },
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning (atLeast 1 is the default); A kept. Works from the graveyard."
+  },
+  "39da2aa8-f4d9-44f6-a446-488beaec821f": {
+   "name": "Wrap in Vigor",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Wrap in Vigor",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "regenerate",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "each",
+     "says": "Every creature you control at resolution gets its own shield.",
+     "ruling": "2007-05-01"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "d4d27fef-e86b-4dd3-a15e-a0db8d0725ee": {
+   "name": "Wren's Run Packmaster",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Wren's Run Packmaster",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "champion",
+       "param": "an Elf",
+       "rule": "702.72"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Wolf",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Wolf"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Wolf"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.what.subtypes",
+     "equals": [
+      "Wolf"
+     ],
+     "says": "All Wolves you control get deathtouch, not only its own tokens.",
+     "ruling": "2007-10-01"
+    }
+   ],
+   "notes": "Only noun differs; A kept."
+  },
+  "30fd6171-3e57-4c05-a86b-e1c0479ba236": {
+   "name": "Yarus, Roar of the Old Gods",
+   "typeLine": "Legendary Creature — Centaur Druid",
+   "faces": [
+    {
+     "name": "Yarus, Roar of the Old Gods",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "face_down"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "face_down"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "notTypes": [
+            "instant",
+            "sorcery"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "that"
+           },
+           "to": "battlefield",
+           "underControlOf": "its_owner",
+           "faceDown": true
+          },
+          {
+           "kind": "turn_face_up",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].then[0].faceDown",
+     "equals": true,
+     "says": "It comes back face down first, and stays that way if it cannot be turned up.",
+     "ruling": "2024-02-02"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "one_or_more",
+     "says": "One trigger per damaged player however many face-down creatures hit.",
+     "ruling": "2024-02-02"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "A face-down creature dying sets off the last ability.",
+     "ruling": "2024-02-02"
+    }
+   ],
+   "notes": "Writers identical. 'Permanent card' written as not instant or sorcery."
+  },
+  "53d6113d-acdb-4754-9641-f7991a96c7b9": {
+   "name": "Yavimaya Hollow",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Yavimaya Hollow",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "regenerate",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical apart from key order."
+  },
+  "9913da11-07f0-494a-8c47-11629dcb5be2": {
+   "name": "You Come to a River",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "You Come to a River",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "target",
+             "noun": "permanent",
+             "notTypes": [
+              "land"
+             ]
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "end_of_turn"
+           },
+           {
+            "kind": "rule",
+            "rule": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "that"
+             },
+             "action": "be_blocked"
+            },
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "41cdeb52-e90f-44f8-94d2-23aa032c4870": {
+   "name": "You Find the Villains' Lair",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "You Find the Villains' Lair",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "spell"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 2
+           },
+           {
+            "kind": "discard",
+            "who": "you",
+            "amount": 2
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "a7043fbd-1dfd-42cf-be4b-cc343d0949e5": {
+   "name": "Yuriko, the Tiger's Shadow",
+   "typeLine": "Legendary Creature — Human Ninja",
+   "faces": [
+    {
+     "name": "Yuriko, the Tiger's Shadow",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "commander ninjutsu",
+       "param": "{U}{B}",
+       "rule": "702.49"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Ninja"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "noun": "card"
+         },
+         "from": "library",
+         "to": "hand"
+        },
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Only nouns differ; A kept."
+  },
+  "a9946ea0-bf0e-4c9c-a3c6-21337a5029ab": {
+   "name": "Zaxara, the Exemplary",
+   "typeLine": "Legendary Creature — Nightmare Hydra",
+   "faces": [
+    {
+     "name": "Zaxara, the Exemplary",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 2,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "hasXInCost": true
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Hydra",
+          "power": "0",
+          "toughness": "0",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Hydra"
+          ]
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": "X"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].token.power",
+     "equals": "0",
+     "says": "The token enters as a 0/0, then gets its counters.",
+     "ruling": "2020-04-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].amount",
+     "equals": "X",
+     "says": "It gets X counters, X being the value chosen for the spell, even with two X in the cost.",
+     "ruling": "2020-04-17"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "enters",
+     "expect": true,
+     "says": "The token entering is an event other abilities can see before the counters arrive.",
+     "ruling": "2020-04-17"
+    }
+   ],
+   "notes": "Writers identical apart from key order."
+  }
+ }
+}

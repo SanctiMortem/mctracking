@@ -17,7 +17,9 @@
  *   cr_rules      the Comprehensive Rules, one row per numbered rule
  *   cr_glossary   glossary terms
  *   keywords      keyword catalogue with rule numbers
- *   behaviours    CardBehaviour JSON, versioned: (oracle_id, version) — never updated in place
+ *   behaviours    CardBehaviour JSON, versioned: (oracle_id, version) — never updated in place.
+ *                 Version 1 is the reader's draft; council records committed under
+ *                 rules/data/behaviours/ are loaded as versions 2+ (source 'council').
  *
  * Downloads Scryfall's rulings and oracle-tags bulk files (~6 MB each) into
  * rules/data/generated/ if today's copies aren't there.
@@ -29,7 +31,8 @@ import zlib from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 import type { ComprehensiveRules } from '../cr/parse';
 import { readCard } from '../behaviour/read';
-import { isComplete } from '../behaviour/types';
+import { loadCouncilFiles, recordProblems } from '../behaviour/store';
+import { isComplete, looseEnds } from '../behaviour/types';
 import { keywordMatcher } from '../oracle/analyze';
 import { fetchJson, politeFetch } from './http';
 
@@ -115,12 +118,20 @@ async function main() {
     name: string; kind: string; rule: string | null; commanderCards: number | null;
   }[];
 
-  const list = await fetchJson<BulkList>('https://api.scryfall.com/bulk-data');
-  const [oracleFile, rulingsFile, tagsFile] = [
-    await bulk('oracle_cards', list),
-    await bulk('rulings', list),
-    await bulk('oracle_tags', list),
-  ];
+  // Offline, or Scryfall unreachable: rebuild from the newest bulk files already downloaded.
+  const local = (prefix: string) => {
+    const f = fs.readdirSync(GEN).filter((n) => n.startsWith(`${prefix}-`) && n.endsWith('.jsonl.gz')).sort().pop();
+    if (!f) throw new Error(`Scryfall is unreachable and there is no local ${prefix} file`);
+    return path.join(GEN, f);
+  };
+  let oracleFile: string, rulingsFile: string, tagsFile: string;
+  try {
+    const list = await fetchJson<BulkList>('https://api.scryfall.com/bulk-data');
+    [oracleFile, rulingsFile, tagsFile] = [await bulk('oracle_cards', list), await bulk('rulings', list), await bulk('oracle_tags', list)];
+  } catch (e) {
+    console.warn(`Scryfall unreachable (${(e as Error).message}); using the bulk files already in data/generated/`);
+    [oracleFile, rulingsFile, tagsFile] = [local('oracle-cards'), local('rulings'), local('oracle-tags')];
+  }
 
   if (fs.existsSync(DB_FILE)) fs.rmSync(DB_FILE);
   const db = new DatabaseSync(DB_FILE);
@@ -143,6 +154,16 @@ async function main() {
       JSON.stringify(c.color_identity ?? []), JSON.stringify(c.keywords ?? []),
       c.card_faces ? JSON.stringify(c.card_faces) : null, c.legalities?.commander === 'legal' ? 1 : 0, c.edhrec_rank ?? null,
     );
+  }
+  // Names for deck lookup. First come, first kept, so: full names of real cards, then their face
+  // names, then everything else. Otherwise an art-series card or a token ("Storm-Kiln Artist //
+  // Storm-Kiln Artist", no rules text) can claim a real card's name.
+  const EXTRAS = new Set(['art_series', 'token', 'double_faced_token', 'emblem', 'planar', 'scheme', 'vanguard']);
+  const real = cards.filter((c) => !EXTRAS.has(c.layout ?? ''));
+  for (const c of real) insName.run(c.name.toLowerCase(), c.oracle_id);
+  for (const c of real) for (const f of c.card_faces ?? []) insName.run(f.name.toLowerCase(), c.oracle_id);
+  for (const c of cards) {
+    if (!EXTRAS.has(c.layout ?? '')) continue;
     insName.run(c.name.toLowerCase(), c.oracle_id);
     for (const f of c.card_faces ?? []) insName.run(f.name.toLowerCase(), c.oracle_id);
   }
@@ -187,6 +208,28 @@ async function main() {
     if (ok) complete++;
     insB.run(b.oracleId, b.version, b.source, b.schema, ok ? 1 : 0, JSON.stringify(b.faces), now, 'reader');
   }
+
+  // Council records (rules/data/behaviours/*.json): one more version per batch that covers the card.
+  const known = new Set(cards.map((c) => c.oracle_id));
+  const nextVersion = new Map<string, number>();
+  let council = 0;
+  for (const file of loadCouncilFiles()) {
+    for (const [oracleId, rec] of Object.entries(file.records)) {
+      if (!known.has(oracleId)) {
+        console.warn(`${file.batch}: ${rec.name} (${oracleId}) is not in Scryfall's oracle cards; skipped`);
+        continue;
+      }
+      const problems = recordProblems(rec);
+      if (problems.length) throw new Error(`${file.batch}: ${rec.name}: ${problems.join('; ')}`);
+      const version = nextVersion.get(oracleId) ?? 2;
+      nextVersion.set(oracleId, version + 1);
+      // `complete` stays strict: a council record with a detail left in words still asks the table to confirm it.
+      insB.run(oracleId, version, 'council', 2, looseEnds(rec.faces).length ? 0 : 1, JSON.stringify(rec.faces), file.createdAt, `${file.by} (${file.batch})`);
+      council++;
+    }
+  }
+  const nowComplete = (db.prepare('SELECT COUNT(*) n FROM behaviours_latest WHERE complete = 1').get() as { n: number }).n;
+  console.log(`council records loaded: ${council} (${nextVersion.size} cards); cards fully understood now: ${nowComplete}`);
 
   db.exec('COMMIT');
   db.close();

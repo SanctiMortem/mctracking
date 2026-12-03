@@ -110,6 +110,13 @@ interface PlayerDashboardProps {
   turnCount?: number;
   onToggleTimer: () => void;
   /**
+   * The match's "Turn timers" option. false = pure life tracker: the sidebar
+   * shows only the name (no timer, turn count or turn hint) and tapping it
+   * never starts a turn. Overlays and the Dead button are unchanged.
+   * Defaults to true, the behaviour every match had before the option.
+   */
+  tracksTurns?: boolean;
+  /**
    * A dead player is out of the game: this frame stops taking life, poison
    * and commander-damage changes, and can no longer take the turn. The
    * LifeCounter passed in should get `disabled` too.
@@ -155,6 +162,7 @@ export function PlayerDashboard({
   timerActive,
   turnCount = 0,
   onToggleTimer,
+  tracksTurns = true,
   isDead = false,
   onMarkDead,
   onRevive,
@@ -212,10 +220,10 @@ export function PlayerDashboard({
   const handleSidebarTap = useCallback(() => {
     if (mode !== 'life') {
       switchMode('life');
-    } else if (!isDead) {
+    } else if (!isDead && tracksTurns) {
       onToggleTimer();
     }
-  }, [mode, switchMode, onToggleTimer, isDead]);
+  }, [mode, switchMode, onToggleTimer, isDead, tracksTurns]);
 
   const onDashboardLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -295,7 +303,7 @@ export function PlayerDashboard({
                 </Text>
               )}
             </>
-          ) : (
+          ) : !tracksTurns ? null : (
           <>
           <Text
             style={[

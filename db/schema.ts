@@ -295,6 +295,10 @@ export const matches = pgTable(
     // Nullable — matches created before this column, and casual/guest matches,
     // simply have no server-side layout.
     layout: jsonb('layout').$type<MatchLayout>(),
+    // "Turn timers" option chosen at setup. false = pure life tracker: no turn
+    // timers, turn counts or active-player highlight. Default true, so every
+    // match created before this column keeps its turn timers.
+    tracksTurns: boolean('tracks_turns').notNull().default(true),
   },
   (table) => [index('matches_group_id_idx').on(table.groupId)],
 );
@@ -385,6 +389,14 @@ export const matchEvents = pgTable(
     // NULL = not specified. 'opponent' always comes with killerParticipationId;
     // 'self' always comes with both killer columns NULL.
     deathCause: deathCauseEnum('death_cause'),
+    // ── Undo groups (migration 0018) ──
+    // Every event written by one debounce flush of one player (life + poison +
+    // each commander-damage source) shares this id, and Undo reverts them
+    // together (BR-TRACK-09). NULL = a group of one: events from before 0018,
+    // from older app bundles, and one-shot events (player_died, turn_passed).
+    // Written and read only through db/matchEventsCore.ts `matchEventsGrouped`
+    // and services/matchEventGroups.ts, which fail soft without the column.
+    debounceGroupId: uuid('debounce_group_id'),
   },
   (table) => [
     // Supports: find last non-undone event for undo, and event log queries

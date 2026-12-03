@@ -1,0 +1,1054 @@
+{
+ "batch": "app-017",
+ "createdAt": "2026-12-03T04:18:53.414Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "a54f0869-94c8-42af-9080-166efb9486a4": {
+   "name": "Gamble",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Gamble",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card"
+         },
+         "to": "hand",
+         "shuffle": true
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1,
+         "random": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].random",
+     "equals": true,
+     "says": "The discard is random, so the card just fetched can be the one lost.",
+     "ruling": "2022-12-08"
+    }
+   ],
+   "notes": "B kept: convention 16 (search with shuffle: true). A wrote a separate shuffle effect; same game result."
+  },
+  "ff45677d-977e-4ef5-859c-52393ed71a6c": {
+   "name": "Gather the Townsfolk",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Gather the Townsfolk",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "ref": "life_total",
+           "of": "you"
+          },
+          "op": "<=",
+          "right": 5
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 5,
+           "token": {
+            "name": "Human",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+             "white"
+            ],
+            "types": [
+             "creature",
+             "Human"
+            ]
+           }
+          }
+         ],
+         "else": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 2,
+           "token": {
+            "name": "Human",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+             "white"
+            ],
+            "types": [
+             "creature",
+             "Human"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; fateful hour written as if/else on life total."
+  },
+  "ff9f3d23-a12f-428b-8001-90dafac0c6d7": {
+   "name": "Giant Space Amoeba",
+   "typeLine": "Creature — Germ",
+   "faces": [
+    {
+     "name": "Giant Space Amoeba",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "defending_player"
+         },
+         "power": -3,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].token.copyOf.quantifier",
+     "equals": "this",
+     "says": "The token copies this creature, so it carries the same copy-making ability.",
+     "ruling": "2026-10-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "target",
+     "says": "The ability needs a target creature of the defending player; with none, or an illegal one, no token is made.",
+     "ruling": "2026-10-07"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "token_created",
+     "expect": true,
+     "says": "The attack trigger makes a token.",
+     "ruling": "2026-10-07"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "7b1a59db-0ffc-490b-a881-c8192f3747db": {
+   "name": "Gift of the Viper",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Gift of the Viper",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "reach",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "deathtouch",
+         "amount": 1
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; keyword counters written by counter name."
+  },
+  "85573a3d-2993-491a-8f8d-bbdb844fa84e": {
+   "name": "Gilt-Leaf Palace",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Gilt-Leaf Palace",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "reveal",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "subtypes": [
+            "Elf"
+           ],
+           "zone": "hand",
+           "controller": "you"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; reveal-or-tapped uses unlessPays as the schema comment describes."
+  },
+  "f3e23d5e-bd88-4e7c-a3fb-db2a8cb05b22": {
+   "name": "Gisela, the Broken Blade",
+   "typeLine": "Legendary Creature — Angel Horror",
+   "faces": [
+    {
+     "name": "Gisela, the Broken Blade",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "and",
+        "of": [
+         {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "this",
+           "owner": "you"
+          }
+         },
+         {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "named": [
+            "Bruna, the Fading Light"
+           ],
+           "controller": "you",
+           "owner": "you"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "named": [
+           "Bruna, the Fading Light"
+          ],
+          "controller": "you",
+          "owner": "you"
+         }
+        },
+        {
+         "kind": "keyword_action",
+         "name": "meld",
+         "param": "Brisela, Voice of Nightmares",
+         "rule": "701.42"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Meld is a keyword_action (701.42) with the melded card name as param; own-and-control written as controls + owner you."
+  },
+  "4ec85850-f274-4c0c-9a03-0488267caa14": {
+   "name": "Giver of Runes",
+   "typeLine": "Creature — Kor Cleric",
+   "faces": [
+    {
+     "name": "Giver of Runes",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "another_target",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "keywords": [
+             "protection from colorless"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "choose",
+            "who": "you",
+            "choice": "color"
+           },
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "another_target",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "keywords": [
+             "protection from the chosen color"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Colourless-or-a-colour is a choice on resolution (choose_one); both options name the same single target."
+  },
+  "928d977e-cff0-4e0e-83bb-16d73a754f35": {
+   "name": "Gix, Yawgmoth Praetor",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Gix, Yawgmoth Praetor",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        },
+        "to": "opponent",
+        "combat": true
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "its_controller",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "its_controller",
+           "costs": [
+            {
+             "kind": "pay_life",
+             "amount": 1
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "its_controller",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{B}{B}{B}"
+        },
+        {
+         "kind": "discard",
+         "amount": "X"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "target_opponent",
+         "amount": "X",
+         "mode": "play",
+         "until": "resolution",
+         "free": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].until",
+     "equals": "resolution",
+     "says": "The exiled cards can only be played while the ability resolves, not later.",
+     "ruling": "2022-10-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].free",
+     "equals": true,
+     "says": "Cards are played without paying mana costs (so X is 0).",
+     "ruling": "2022-10-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].mode",
+     "equals": "play",
+     "says": "Lands may be played this way too, under the normal land rules.",
+     "ruling": "2022-10-14"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "64ad5657-78e9-4f34-8877-18c4f51fff9a": {
+   "name": "Glint-Horn Buccaneer",
+   "typeLine": "Creature — Minotaur Pirate",
+   "faces": [
+    {
+     "name": "Glint-Horn Buccaneer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "card"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "attacking"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "triggered",
+     "says": "The middle ability is triggered; it gives no way to discard by itself.",
+     "ruling": "2019-07-12"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "discards",
+      "types": null
+     },
+     "expect": true,
+     "says": "Any discard of yours, from whatever cause, sets it off.",
+     "ruling": "2019-07-12"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "6dbcd542-ddb0-434e-b8ee-3e31e1a8b051": {
+   "name": "Go-Shintai of Life's Origin",
+   "typeLine": "Legendary Enchantment Creature — Shrine",
+   "faces": [
+    {
+     "name": "Go-Shintai of Life's Origin",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W}{U}{B}{R}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "enchantment"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "another",
+           "subtypes": [
+            "Shrine"
+           ],
+           "is": [
+            "nontoken"
+           ],
+           "controller": "you"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Shrine",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "enchantment",
+           "creature",
+           "Shrine"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.events[0].what.quantifier",
+     "equals": "this",
+     "says": "The card entering sets off its own trigger, token copy or not.",
+     "ruling": "2022-02-18"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.events[1].what.is",
+     "equals": [
+      "nontoken"
+     ],
+     "says": "Only for other Shrines does the nontoken limit apply.",
+     "ruling": "2022-02-18"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "token_created",
+     "expect": true,
+     "says": "The trigger makes a Shrine token."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "befb211f-37ca-4083-98d4-9ff1f28be3f2": {
+   "name": "Goreclaw, Terror of Qal Sisma",
+   "typeLine": "Legendary Creature — Bear",
+   "faces": [
+    {
+     "name": "Goreclaw, Terror of Qal Sisma",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "delta": "-{2}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "stat": {
+           "stat": "power",
+           "op": ">=",
+           "value": 4
+          }
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "stat": {
+           "stat": "power",
+           "op": ">=",
+           "value": 4
+          }
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.stat",
+     "equals": {
+      "stat": "power",
+      "op": ">=",
+      "value": 4
+     },
+     "says": "The discount looks at the creature spell’s own power, 4 or more.",
+     "ruling": "2018-07-13"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.stat",
+     "equals": {
+      "stat": "power",
+      "op": ">=",
+      "value": 4
+     },
+     "says": "The bonus goes to creatures with power 4 or more as the ability resolves.",
+     "ruling": "2018-07-13"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "854bdd4a-d549-41d5-af43-0e2154ed017e": {
+   "name": "Goro-Goro and Satoru",
+   "typeLine": "Legendary Creature — Goblin Human",
+   "faces": [
+    {
+     "name": "Goro-Goro and Satoru",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "enteredThisTurn": true
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Dragon Spirit",
+          "power": "5",
+          "toughness": "5",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Dragon",
+           "Spirit"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "each",
+     "says": "Haste goes to all your creatures at resolution, this one included.",
+     "ruling": "2023-04-14"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true,
+     "says": "The combat-damage trigger makes a Dragon Spirit token."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "a37387f0-9d57-49ff-aa38-2c6b359e8916": {
+   "name": "Grab the Prize",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Grab the Prize",
+     "abilities": [
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "notTypes": [
+            "land"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "damage",
+           "to": "each_opponent",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "A kept (notTypes land); B wrote the same test as not(that_is land). \"that\" is the card discarded as the additional cost."
+  },
+  "09ff28b1-b6c9-48e6-b12e-2f0e644f709f": {
+   "name": "Gravecrawler",
+   "typeLine": "Creature — Zombie",
+   "faces": [
+    {
+     "name": "Gravecrawler",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        },
+        "zone": "graveyard",
+        "mode": "cast"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Zombie"
+         ]
+        }
+       },
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].zone",
+     "equals": "graveyard",
+     "says": "The permission works from the graveyard."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.mode",
+     "equals": "cast",
+     "says": "It is cast, at its normal timing; the ability only changes where from.",
+     "ruling": "2011-01-22"
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}

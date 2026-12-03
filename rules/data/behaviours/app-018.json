@@ -1,0 +1,1192 @@
+{
+ "batch": "app-018",
+ "createdAt": "2026-12-03T04:18:54.257Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "d22ff377-d282-4a28-9dce-96f25913dc96": {
+   "name": "Grazilaxx, Illithid Scholar",
+   "typeLine": "Legendary Creature — Horror",
+   "faces": [
+    {
+     "name": "Grazilaxx, Illithid Scholar",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_blocked",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-07-23",
+     "says": "Returning the blocked creature is a choice made when the trigger resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].optional",
+     "equals": true
+    },
+    {
+     "ruling": "2021-07-23",
+     "says": "The first ability fires on becoming blocked, before damage.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.on",
+     "equals": "becomes_blocked"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "dc0593c2-ccb4-4648-a592-c5bcd121dc72": {
+   "name": "Greater Good",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Greater Good",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-08-07",
+     "says": "Cards drawn equal the sacrificed creature's power.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "that"
+      }
+     }
+    },
+    {
+     "ruling": "2020-08-07",
+     "says": "The discard is three cards, in the same resolution as the draw.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1]",
+     "equals": {
+      "kind": "discard",
+      "who": "you",
+      "amount": 3
+     }
+    },
+    {
+     "ruling": "2020-08-07",
+     "says": "The creature is sacrificed as the cost.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. The sacrificed creature is \"that\"."
+  },
+  "d0a4efc3-fa68-48f2-a6d0-2fff93e05c77": {
+   "name": "Greenbelt Radical",
+   "typeLine": "Creature — Centaur Citizen",
+   "faces": [
+    {
+     "name": "Greenbelt Radical",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{5}{G}{G}",
+       "rule": "702.168"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "The ability fires on being turned face up, not on entering.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "turned_face_up"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "8e04a5e0-e22c-430b-a39a-c9f38e16ea86": {
+   "name": "Guardian of Faith",
+   "typeLine": "Creature — Spirit Knight",
+   "faces": [
+    {
+     "name": "Guardian of Faith",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "phase_out",
+         "what": {
+          "quantifier": "any_number_target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "notThis": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-07-23",
+     "says": "Phasing out is not leaving the battlefield.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "leaves",
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical. Any number of other creatures you control: any_number_target with notThis."
+  },
+  "653217b1-1e92-49a7-81d9-fc4d70d4f27f": {
+   "name": "Haldir, Lórien Lieutenant",
+   "typeLine": "Legendary Creature — Elf Soldier",
+   "faces": [
+    {
+     "name": "Haldir, Lórien Lieutenant",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": "X"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "another_each",
+          "subtypes": [
+           "Elf"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "vigilance"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "another_each",
+          "subtypes": [
+           "Elf"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "counters": "+1/+1",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "toughness": {
+          "counters": "+1/+1",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "acc9c16a-5e72-43bd-87e1-56a16aa892f5": {
+   "name": "Haven of the Spirit Dragon",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Haven of the Spirit Dragon",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ],
+           "subtypes": [
+            "Dragon"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "anyOf": [
+           {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ],
+            "subtypes": [
+             "Dragon"
+            ],
+            "noun": "card"
+           },
+           {
+            "quantifier": "target",
+            "types": [
+             "planeswalker"
+            ],
+            "subtypes": [
+             "Ugin"
+            ],
+            "noun": "card"
+           }
+          ]
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2015-02-25",
+     "says": "The coloured mana is for Dragon creature spells (any of their costs).",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].spendOn",
+     "equals": [
+      {
+       "quantifier": "a",
+       "noun": "spell",
+       "types": [
+        "creature"
+       ],
+       "subtypes": [
+        "Dragon"
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers differ only in repeating noun \"card\" inside anyOf; A kept (the text calls both alternatives cards)."
+  },
+  "f02a4cbf-f0bb-4bc7-99c2-6afa1b41ebb8": {
+   "name": "Hazoret's Monument",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Hazoret's Monument",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "colors": [
+          "red"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-04-18",
+     "says": "The trigger fires for any creature spell you cast, not only red ones.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2017-04-18",
+     "says": "The reduction is for red creature spells only.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.colors",
+     "equals": [
+      "red"
+     ]
+    }
+   ],
+   "notes": "Writers the same apart from key order."
+  },
+  "c27c6ba9-8d72-4101-b3a5-1e8d81755568": {
+   "name": "Heliod, the Radiant Dawn // Heliod, the Warped Eclipse",
+   "typeLine": "Legendary Enchantment Creature — God // Legendary Enchantment Creature — Phyrexian God",
+   "faces": [
+    {
+     "name": "Heliod, the Radiant Dawn",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "enchantment"
+          ],
+          "noun": "card",
+          "notSubtypes": [
+           "God"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{U/P}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    },
+    {
+     "name": "Heliod, the Warped Eclipse",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you",
+        "per": {
+         "thisTurn": {
+          "on": "draws",
+          "who": "opponent"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-04-14",
+     "says": "Flash permission covers casting spells only.",
+     "kind": "field",
+     "path": "faces[1].abilities[0].effect.what.noun",
+     "equals": "spell"
+    },
+    {
+     "ruling": "2023-04-14",
+     "says": "The reduction is generic mana, one per card opponents drew this turn.",
+     "kind": "field",
+     "path": "faces[1].abilities[1].effect.delta",
+     "equals": "-{1}"
+    },
+    {
+     "ruling": "2023-04-14",
+     "says": "It counts opponents' draws this turn.",
+     "kind": "field",
+     "path": "faces[1].abilities[1].effect.per",
+     "equals": {
+      "thisTurn": {
+       "on": "draws",
+       "who": "opponent"
+      }
+     }
+    }
+   ],
+   "notes": "Writers the same apart from key order."
+  },
+  "d4f28a4b-d821-4132-bdec-4c528318f8e2": {
+   "name": "Hellkite Charger",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Hellkite Charger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{5}{R}{R}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "untap",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "attacking"
+            ]
+           }
+          },
+          {
+           "kind": "extra_combat"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "Paying is decided as the trigger resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "may"
+    },
+    {
+     "ruling": "2009-10-01",
+     "says": "The new combat follows directly, with no main phase between.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].ifDo[1]",
+     "equals": {
+      "kind": "extra_combat"
+     }
+    },
+    {
+     "ruling": "2009-10-01",
+     "says": "Attackers untap on resolution, before the extra combat is made.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].ifDo[0].kind",
+     "equals": "untap"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "5f657279-cc0f-4431-b517-47bd1c7109b6": {
+   "name": "High Alert",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "High Alert",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "damage_by_toughness",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "attack_despite_defender",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{W}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-01-25",
+     "says": "Only the combat damage assigned changes; power itself is untouched.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "damage_by_toughness"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "dd27c5fa-4355-4e5c-8219-b74cfe209da0": {
+   "name": "High Perfect Morcant",
+   "typeLine": "Legendary Creature — Elf Noble",
+   "faces": [
+    {
+     "name": "High Perfect Morcant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this_or_another",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "blight",
+         "param": "1",
+         "who": "each_opponent",
+         "rule": "701.68"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "a",
+          "count": 3,
+          "subtypes": [
+           "Elf"
+          ],
+          "controller": "you",
+          "is": [
+           "untapped"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-11-17",
+     "says": "Fires for each Elf of yours that enters, itself included.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2025-11-17",
+     "says": "Each opponent blights 1.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "each_opponent"
+    }
+   ],
+   "notes": "Writers differ only in naming who proliferates; B kept. The tap cost may include Morcant itself."
+  },
+  "d17163d4-dd43-4de6-b7cf-576448160b7f": {
+   "name": "Hive of the Eye Tyrant",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Hive of the Eye Tyrant",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "fewerThan": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "creature",
+          "Beholder"
+         ],
+         "colors": [
+          "black"
+         ],
+         "keywords": [
+          "menace"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "attacks",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "exile",
+             "what": {
+              "quantifier": "target",
+              "noun": "card",
+              "zone": "graveyard",
+              "controller": "defending_player"
+             }
+            }
+           ]
+          }
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-07-23",
+     "says": "Only other lands count for entering tapped.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.quantifier",
+     "equals": "another"
+    },
+    {
+     "ruling": "2021-07-23",
+     "says": "Each activation adds its own copy of the attack trigger.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].kind",
+     "equals": "grant"
+    },
+    {
+     "ruling": "2021-07-23",
+     "says": "It stays a land while a creature.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].addTypes",
+     "equals": [
+      "creature",
+      "Beholder"
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "c1d9c41a-0941-4b7e-b8a6-890d30386458": {
+   "name": "Hunted Bonebrute",
+   "typeLine": "Creature — Skeleton Beast",
+   "faces": [
+    {
+     "name": "Hunted Bonebrute",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "target_opponent",
+         "amount": 2,
+         "token": {
+          "name": "Dog",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Dog"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 3
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{1}{B}",
+       "rule": "702.168"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "The Dogs come when it enters, not when it is turned face up.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "enters"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "3469463e-ed4d-44bb-81f3-42bbe09d34ad": {
+   "name": "Hunted Horror",
+   "typeLine": "Creature — Horror",
+   "faces": [
+    {
+     "name": "Hunted Horror",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "target_opponent",
+         "amount": 2,
+         "token": {
+          "name": "Centaur",
+          "power": "3",
+          "toughness": "3",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Centaur"
+          ],
+          "keywords": [
+           "protection from black"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  }
+ }
+}

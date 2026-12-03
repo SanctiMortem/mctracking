@@ -1,7 +1,18 @@
 /**
  * POST /api/match-events — record a tracker state change.
  *
- * Body: { match_id, participation_id, event_type, delta, commander_id_source?, turn_duration_seconds? }
+ * Body (one event — every app bundle):
+ *   { match_id, participation_id, event_type, delta, commander_id_source?, turn_duration_seconds? }
+ *   → 201 { success, data: MatchEvent }
+ *
+ * Body (one debounce flush — bundles with grouped Undo, BR-TRACK-09):
+ *   { match_id, participation_id, debounce_group_id,
+ *     changes: [{ event_type, delta, commander_id_source? }, …] }
+ *   → 201 { success, data: MatchEvent[] }
+ *   Every change is written in one statement under `debounce_group_id` (a
+ *   client-generated UUID) and Undo reverts them together. Re-sending the
+ *   same group id returns what was already written (safe retry).
+ *   event_type here is life_change | poison_change | commander_damage.
  *
  * `turn_duration_seconds` is only meaningful on event_type = 'turn_passed' events;
  * it's the wall-time the outgoing player spent on their turn (excluding paused
@@ -14,8 +25,41 @@
  */
 import { getAuth } from '@/services/auth';
 
-import { recordEvent } from '@/services/matchEvents';
+import { recordEvent, recordEventGroup } from '@/services/matchEvents';
 import type { EventType } from '@/services/matchEvents';
+import { isUuid, type FlushChange } from '@/services/undoGroups';
+
+const GROUP_EVENT_TYPES = new Set(['life_change', 'poison_change', 'commander_damage']);
+const MAX_CHANGES = 20;
+
+function validationError(message: string) {
+  return Response.json({ error: 'VALIDATION_ERROR', message }, { status: 400 });
+}
+
+/** Parse the `changes` of a grouped write; a string is the validation error. */
+function parseChanges(raw: unknown[]): FlushChange[] | string {
+  if (raw.length === 0 || raw.length > MAX_CHANGES) return `changes must hold 1–${MAX_CHANGES} items`;
+  const out: FlushChange[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') return 'each change must be an object';
+    const { event_type, delta, commander_id_source } = item as Record<string, unknown>;
+    if (typeof event_type !== 'string' || !GROUP_EVENT_TYPES.has(event_type)) {
+      return 'change event_type must be life_change, poison_change, or commander_damage';
+    }
+    if (typeof delta !== 'number' || !Number.isInteger(delta) || delta === 0) {
+      return 'change delta must be a non-zero integer';
+    }
+    if (event_type === 'commander_damage' && typeof commander_id_source !== 'string') {
+      return 'commander_id_source is required for commander_damage changes';
+    }
+    out.push({
+      eventType: event_type as FlushChange['eventType'],
+      delta,
+      ...(event_type === 'commander_damage' ? { commanderIdSource: commander_id_source as string } : {}),
+    });
+  }
+  return out;
+}
 
 const VALID_EVENT_TYPES = new Set<EventType>([
   'life_change',
@@ -43,6 +87,40 @@ export async function POST(req: Request) {
   if (typeof participation_id !== 'string' || !participation_id) {
     return Response.json({ error: 'VALIDATION_ERROR', message: 'participation_id is required' }, { status: 400 });
   }
+
+  // ── One debounce flush (grouped) ──
+  const { changes, debounce_group_id } = body as Record<string, unknown>;
+  if (changes !== undefined) {
+    if (!Array.isArray(changes)) return validationError('changes must be an array');
+    if (!isUuid(debounce_group_id)) return validationError('debounce_group_id must be a UUID');
+    const parsed = parseChanges(changes);
+    if (typeof parsed === 'string') return validationError(parsed);
+
+    const result = await recordEventGroup({
+      matchId: match_id,
+      participationId: participation_id,
+      debounceGroupId: debounce_group_id,
+      changes: parsed,
+    });
+    if ('notFound' in result) {
+      return Response.json({ error: 'NOT_FOUND', message: 'Match not found' }, { status: 404 });
+    }
+    if ('notInProgress' in result) {
+      return Response.json({ error: 'MATCH_NOT_IN_PROGRESS', message: 'Match is not in progress' }, { status: 400 });
+    }
+    if ('missingCommander' in result) {
+      return validationError('commander_id_source is required for commander_damage changes');
+    }
+    if ('forbidden' in result) {
+      return Response.json(
+        { error: 'FORBIDDEN', message: 'participation_id does not belong to this match' },
+        { status: 403 },
+      );
+    }
+    return Response.json({ success: true, data: result.data }, { status: 201 });
+  }
+
+  // ── One event (every bundle) ──
   if (typeof event_type !== 'string' || !VALID_EVENT_TYPES.has(event_type as EventType)) {
     return Response.json(
       { error: 'VALIDATION_ERROR', message: 'event_type must be life_change, poison_change, or commander_damage' },

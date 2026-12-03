@@ -1,0 +1,1365 @@
+{
+ "batch": "app-035",
+ "createdAt": "2026-12-03T05:21:27.439Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "5a242eab-204c-4411-860f-c0f3582a8f38": {
+   "name": "Tyvar, the Pummeler",
+   "typeLine": "Legendary Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Tyvar, the Pummeler",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "is": [
+           "untapped"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "tap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-09-20",
+     "says": "The cost taps a different creature, so Tyvar itself may already be tapped.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].costs[0].kind",
+     "equals": "tap_other"
+    },
+    {
+     "ruling": "2024-09-20",
+     "says": "X is the greatest power among your creatures, worked out on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].power.aggregate",
+     "equals": "greatest"
+    }
+   ],
+   "notes": "Identical records; match text and rulings."
+  },
+  "c7c529c4-08eb-480b-a699-0d783215419b": {
+   "name": "U.S.S. Defiant, Mirror Migrant",
+   "typeLine": "Legendary Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "U.S.S. Defiant, Mirror Migrant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "phase_out",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "phase_out",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "addTypes": [
+         "creature"
+        ],
+        "power": 5,
+        "toughness": 5,
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "The creature target is optional.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].what.quantifier",
+     "equals": "up_to_target"
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "Phasing out is not leaving the battlefield.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "leaves",
+     "expect": false
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "It is a creature only with eight or more charge counters.",
+     "kind": "field",
+     "path": "faces[0].abilities[4].condition.right",
+     "equals": 8
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "At the threshold it becomes a creature in addition to its other types.",
+     "kind": "field",
+     "path": "faces[0].abilities[4].effect.addTypes",
+     "equals": [
+      "creature"
+     ]
+    }
+   ],
+   "notes": "Identical records. Station striation written as two statics gated on 8 charge counters (flying; creature 5/5), as the station rulings describe."
+  },
+  "3b2e3deb-1f21-4311-b8a9-4153089ac5ff": {
+   "name": "U.S.S. Farragut, Bold Explorer",
+   "typeLine": "Legendary Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "U.S.S. Farragut, Bold Explorer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "zone": "hand",
+            "controller": "you"
+           },
+           "from": "hand",
+           "to": "battlefield"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "grant",
+           "what": {
+            "quantifier": "that"
+           },
+           "keywords": [
+            "haste"
+           ],
+           "duration": "permanent"
+          },
+          {
+           "kind": "delayed",
+           "event": {
+            "on": "step",
+            "step": "end",
+            "whose": "next"
+           },
+           "effects": [
+            {
+             "kind": "bounce",
+             "what": {
+              "quantifier": "that"
+             },
+             "to": "library_bottom"
+            },
+            {
+             "kind": "reflexive",
+             "effects": [
+              {
+               "kind": "draw",
+               "who": "you",
+               "amount": 1
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "addTypes": [
+         "creature"
+        ],
+        "power": 4,
+        "toughness": 4,
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "A land entering under your control for any reason sets it off.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "It is a creature only with seven or more charge counters.",
+     "kind": "field",
+     "path": "faces[0].abilities[3].condition.right",
+     "equals": 7
+    }
+   ],
+   "notes": "Same meaning; kept A: the \"you may\" covers only the first step, the rest hangs on it (convention 6)."
+  },
+  "40b85f70-78b6-427a-9fb9-c3a72b8528ed": {
+   "name": "Ulvenwald Hydra",
+   "typeLine": "Creature — Hydra",
+   "faces": [
+    {
+     "name": "Ulvenwald Hydra",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7a"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "land"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "7c69f718-acc8-4851-8e5d-0cbaaa86192c": {
+   "name": "Undergrowth Stadium",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Undergrowth Stadium",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Counts the opponents you have now, not at the start.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left",
+     "equals": {
+      "countPlayers": "opponents"
+     }
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "dfa8415d-2474-46ca-b92f-6e12e3268cf5": {
+   "name": "Unexpected Fangs",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Unexpected Fangs",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "lifelink",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "7324abaa-48da-439d-9339-b0ea5eea612e": {
+   "name": "Unnatural Growth",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Unnatural Growth",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "double",
+         "what": "power_and_toughness",
+         "of": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-09-24",
+     "says": "Each copy doubles separately as its own trigger resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "double"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "050f5733-7c0b-4991-9a6c-7ea12ccf0ca9": {
+   "name": "Up the Beanstalk",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Up the Beanstalk",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell",
+           "stat": {
+            "stat": "mana_value",
+            "op": ">=",
+            "value": 5
+           }
+          },
+          "who": "you"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "99c2d3ef-e5b4-48cd-b3f5-de9b02c7c36a": {
+   "name": "Ureni of the Unwritten",
+   "typeLine": "Legendary Creature — Spirit Dragon",
+   "faces": [
+    {
+     "name": "Ureni of the Unwritten",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 8,
+         "take": {
+          "upTo": 1,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "subtypes": [
+            "Dragon"
+           ]
+          },
+          "to": "battlefield",
+          "optional": true
+         },
+         "rest": "bottom_random"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "e87906d2-db1a-4e19-b910-adb4eb339945": {
+   "name": "Urza, Lord High Artificer",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Urza, Lord High Artificer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Construct",
+          "power": "0",
+          "toughness": "0",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Construct"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "pump_all",
+             "what": {
+              "quantifier": "this"
+             },
+             "power": {
+              "countOf": {
+               "quantifier": "each",
+               "types": [
+                "artifact"
+               ],
+               "controller": "you"
+              }
+             },
+             "toughness": {
+              "countOf": {
+               "quantifier": "each",
+               "types": [
+                "artifact"
+               ],
+               "controller": "you"
+              }
+             },
+             "layer": "7c"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "artifact"
+          ],
+          "controller": "you",
+          "is": [
+           "untapped"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "shuffle",
+         "who": "you"
+        },
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "end_of_turn",
+         "free": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-12-08",
+     "says": "The token counts every artifact you control, itself included.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.abilities[0].effect.power.countOf.types",
+     "equals": [
+      "artifact"
+     ]
+    },
+    {
+     "ruling": "2022-12-08",
+     "says": "The mana ability taps any untapped artifact you control, not Urza.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[0].kind",
+     "equals": "tap_other"
+    },
+    {
+     "ruling": "2022-12-08",
+     "says": "The exiled card may be a land played, under the usual timing.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].mode",
+     "equals": "play"
+    },
+    {
+     "ruling": "2022-12-08",
+     "says": "A card not played this turn stays exiled.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].until",
+     "equals": "end_of_turn"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "05a6a571-643e-429e-8e5c-1c3f8b0dc746": {
+   "name": "Utvara Hellkite",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Utvara Hellkite",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Dragon"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Dragon",
+          "power": "6",
+          "toughness": "6",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Dragon"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "95e66851-7aff-4559-91b4-6b8a95c6e1f8": {
+   "name": "Vega, the Watcher",
+   "typeLine": "Legendary Creature — Bird Spirit",
+   "faces": [
+    {
+     "name": "Vega, the Watcher",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notCastFrom": [
+          "hand"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Triggers on casting, so it resolves before the spell.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "cast",
+      "types": null
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "50a16634-ebf7-477f-ad6f-23332599f838": {
+   "name": "Vendetta",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Vendetta",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "notColors": [
+           "black"
+          ]
+         },
+         "noRegenerate": true
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": {
+          "stat": "toughness",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2010-06-15",
+     "says": "Life lost equals the creature's toughness as it last existed.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount.stat",
+     "equals": "toughness"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "240e85d3-e495-4877-8609-4b4056c402f7": {
+   "name": "Victimize",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Victimize",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "target",
+            "count": 2,
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "zone": "graveyard",
+            "controller": "you"
+           },
+           "to": "battlefield",
+           "tapped": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Exactly two targets are required.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then[0].what.count",
+     "equals": 2
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "The sacrifice is mandatory and chosen on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "sacrifice"
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "A creature is sacrificed as it resolves.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Same meaning; B adds a redundant controller on the sacrifice. Kept A (as printed)."
+  },
+  "0613a0d8-f6bc-41ca-8070-b2506f756fc8": {
+   "name": "Vihaan, Goldwaker",
+   "typeLine": "Legendary Creature — Dwarf Warlock",
+   "faces": [
+    {
+     "name": "Vihaan, Goldwaker",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Assassin",
+          "Mercenary",
+          "Pirate",
+          "Rogue",
+          "Warlock"
+         ]
+        },
+        "keywords": [
+         "vigilance",
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Treasure"
+          ],
+          "controller": "you"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "artifact",
+          "creature",
+          "Construct",
+          "Assassin"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "An outlaw is a permanent with any of these five creature types.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.subtypes",
+     "equals": [
+      "Assassin",
+      "Mercenary",
+      "Pirate",
+      "Rogue",
+      "Warlock"
+     ]
+    },
+    {
+     "ruling": "2024-04-12",
+     "says": "Treasures get base power and toughness 3/3, overriding earlier set values.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].power",
+     "equals": 3
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "7c209753-121b-4859-944b-4e33f885e777": {
+   "name": "Vilis, Broker of Blood",
+   "typeLine": "Legendary Creature — Demon",
+   "faces": [
+    {
+     "name": "Vilis, Broker of Blood",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B}"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": -1,
+         "toughness": -1,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "loses_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-07-12",
+     "says": "Any loss of life, including paying life, sets it off.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "loses_life",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2019-07-12",
+     "says": "Paying this cost is a loss of life.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[1]",
+     "equals": {
+      "kind": "pay_life",
+      "amount": 2
+     }
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "7336a541-3ae9-4ab2-acb8-f574c0a5b3a9": {
+   "name": "Vito, Thorn of the Dusk Rose",
+   "typeLine": "Legendary Creature — Vampire Cleric",
+   "faces": [
+    {
+     "name": "Vito, Thorn of the Dusk Rose",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "target_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{B}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "lifelink"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-06-23",
+     "says": "Each life-gain event of yours triggers it once.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "gains_life",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "It is loss of life, not damage, so lifelink does nothing here.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "lose_life"
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "An opponent is targeted separately for each trigger.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "target_opponent"
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}

@@ -1,0 +1,1195 @@
+{
+ "batch": "app-011",
+ "createdAt": "2026-12-03T04:00:33.724Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "413fb2db-f1a1-4d22-ac37-a52821d35ca2": {
+   "name": "Dragonback Assault",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Dragonback Assault",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ]
+         },
+         "amount": 3
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Dragon",
+          "power": "4",
+          "toughness": "4",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Dragon"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true,
+     "ruling": "2025-04-04",
+     "says": "A land put onto the battlefield by a spell or ability also sets off landfall."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true,
+     "says": "The entering damage can kill creatures and planeswalkers."
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "6a29f36b-7911-4d84-a3ae-546b131d5159": {
+   "name": "Dragonspeaker Shaman",
+   "typeLine": "Creature — Human Barbarian Shaman",
+   "faces": [
+    {
+     "name": "Dragonspeaker Shaman",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "subtypes": [
+          "Dragon"
+         ]
+        },
+        "delta": "-{2}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "7776c114-c02a-4694-9b9d-00fbfad2d2a2": {
+   "name": "Dream Chisel",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Dream Chisel",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "face_down"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "03dee43b-6377-4f7b-956b-a384160322e4": {
+   "name": "Drumbellower",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Drumbellower",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "untap_during",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "when": "each_other_untap_step"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.when",
+     "equals": "each_other_untap_step",
+     "says": "Applies in other players' untap steps, not its controller's.",
+     "ruling": "2022-02-18"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.quantifier",
+     "equals": "each",
+     "says": "Every creature you control untaps; no choosing.",
+     "ruling": "2022-02-18"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "d8b770c2-0406-4a2d-95d9-e14bb5d3bdc6": {
+   "name": "Duskfang Mentor",
+   "typeLine": "Creature — Human Cleric",
+   "faces": [
+    {
+     "name": "Duskfang Mentor",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "notSubtypes": [
+           "Human"
+          ],
+          "controller": "you"
+         },
+         "counter": "lifelink",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "hasKeyword": "lifelink"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "e54ad5a1-e79d-42db-a3e9-5caecae62c9f": {
+   "name": "Duskshell Crawler",
+   "typeLine": "Creature — Insect",
+   "faces": [
+    {
+     "name": "Duskshell Crawler",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "+1/+1"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "30d0d75f-e94c-460b-b957-9f1d655c0f65": {
+   "name": "Dwynen, Gilt-Leaf Daen",
+   "typeLine": "Legendary Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Dwynen, Gilt-Leaf Daen",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Elf"
+           ],
+           "controller": "you",
+           "is": [
+            "attacking"
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount.countOf.is",
+     "equals": [
+      "attacking"
+     ],
+     "says": "Life gained counts attacking Elves you control on resolution.",
+     "ruling": "2015-06-22"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "f8966fd5-2926-4ba0-b7d6-cfea40cd4e05": {
+   "name": "Earthbender Ascension",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Earthbender Ascension",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "2",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        },
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "shuffle": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "quest",
+         "amount": 1
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "compare",
+            "left": {
+             "counters": "quest",
+             "on": {
+              "quantifier": "this"
+             }
+            },
+            "op": ">=",
+            "right": 4
+           },
+           "then": [
+            {
+             "kind": "add_counters",
+             "what": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             },
+             "counter": "+1/+1",
+             "amount": 1
+            },
+            {
+             "kind": "grant",
+             "what": {
+              "quantifier": "that"
+             },
+             "keywords": [
+              "trample"
+             ],
+             "duration": "end_of_turn"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.types",
+     "equals": [
+      "land"
+     ],
+     "says": "Earthbend targets a land you control.",
+     "ruling": "2025-10-02"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "landfall",
+     "expect": true,
+     "says": "The searched land enters, so it can set off landfall."
+    }
+   ],
+   "notes": "Identical records. The reflexive trigger's intervening condition is written as an `if` inside `reflexive`."
+  },
+  "5e113f0f-4469-4276-82e1-0a804f3de444": {
+   "name": "Earthbending Lesson",
+   "typeLine": "Sorcery — Lesson",
+   "faces": [
+    {
+     "name": "Earthbending Lesson",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "4",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.controller",
+     "equals": "you",
+     "says": "Earthbend targets a land you control.",
+     "ruling": "2025-10-02"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].param",
+     "equals": "4",
+     "says": "Four counters go on the land.",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "dcbb6b0e-2219-4ba4-9720-3e58b59b4328": {
+   "name": "Eladamri, Lord of Leaves",
+   "typeLine": "Legendary Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Eladamri, Lord of Leaves",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Elf"
+         ]
+        },
+        "keywords": [
+         "forestwalk"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "noun": "permanent",
+         "subtypes": [
+          "Elf"
+         ]
+        },
+        "keywords": [
+         "shroud"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.types",
+     "equals": [
+      "creature"
+     ],
+     "says": "Forestwalk goes only to other Elf creatures.",
+     "ruling": "2008-04-01"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.noun",
+     "equals": "permanent",
+     "says": "Shroud goes to every other Elf permanent, creature or not.",
+     "ruling": "2008-04-01"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "4741d842-12e6-4a8c-96b1-9e68c7074874": {
+   "name": "Elderfang Venom",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Elderfang Venom",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you",
+         "is": [
+          "attacking"
+         ]
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "f78af825-023a-42e9-8374-5c52303a1417": {
+   "name": "Elspeth, Storm Slayer",
+   "typeLine": "Legendary Planeswalker — Elspeth",
+   "faces": [
+    {
+     "name": "Elspeth, Storm Slayer",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "tokens",
+        "factor": 2,
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Soldier",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Soldier"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "flying"
+         ],
+         "duration": "until_your_next_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent",
+          "stat": {
+           "stat": "mana_value",
+           "op": ">=",
+           "value": 3
+          }
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.factor",
+     "equals": 2,
+     "says": "Token creation under your control is doubled.",
+     "ruling": "2025-04-04"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "token_created",
+     "expect": true,
+     "says": "The +1 creates a token."
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "28ddc23c-5b0b-4747-9a33-6845acf27bec": {
+   "name": "Elvish Harbinger",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Elvish Harbinger",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "to": "library_top",
+         "reveal": true,
+         "shuffle": true
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Whole effect is optional, so optional: true on the trigger."
+  },
+  "ee1c7532-dc97-432d-964f-1c4087ab5248": {
+   "name": "Embodiment of Insight",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Embodiment of Insight",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land",
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "vigilance"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "creature",
+          "Elemental"
+         ],
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.types",
+     "equals": [
+      "land",
+      "creature"
+     ],
+     "says": "A land creature is both a land and a creature.",
+     "ruling": "2016-01-22"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].power",
+     "equals": 3,
+     "says": "Base power and toughness become 3/3; counters still add.",
+     "ruling": "2016-01-22"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "270d14b2-07bc-46bc-918f-658102265ccf": {
+   "name": "Empyrean Eagle",
+   "typeLine": "Creature — Bird Spirit",
+   "faces": [
+    {
+     "name": "Empyrean Eagle",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "flying"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "9d2460c3-8eeb-4f35-b6f6-748c478664c7": {
+   "name": "Enduring Curiosity",
+   "typeLine": "Enchantment Creature — Cat Glimmer",
+   "faces": [
+    {
+     "name": "Enduring Curiosity",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "setTypes": [
+          "enchantment"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].setTypes",
+     "equals": [
+      "enchantment"
+     ],
+     "says": "Returned permanent is only an enchantment, with no creature types.",
+     "ruling": "2024-09-20"
+    }
+   ],
+   "notes": "A is right: `becomes` with setTypes says the returned card is only an enchantment (ruling 2024-09-20); B left that part unparsed. 'this' in the condition is the card as it last existed."
+  },
+  "736017e2-bc33-49e8-812d-1639443fdb51": {
+   "name": "Entish Restoration",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Entish Restoration",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "stat": {
+            "stat": "power",
+            "op": ">=",
+            "value": 4
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "count": 3,
+            "noun": "card",
+            "zone": "library",
+            "controller": "you",
+            "supertypes": [
+             "basic"
+            ],
+            "types": [
+             "land"
+            ]
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true,
+           "upTo": true
+          }
+         ],
+         "else": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "count": 2,
+            "noun": "card",
+            "zone": "library",
+            "controller": "you",
+            "supertypes": [
+             "basic"
+            ],
+            "types": [
+             "land"
+            ]
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true,
+           "upTo": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "sacrifice",
+     "says": "The land is sacrificed on resolution, not as an additional cost.",
+     "ruling": "2023-06-16"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "landfall",
+     "expect": true,
+     "says": "Searched lands enter the battlefield."
+    }
+   ],
+   "notes": "Records differ only in key order."
+  }
+ }
+}

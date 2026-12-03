@@ -1,5 +1,5 @@
 /**
- * matchEvents service — recordEvent + undoLastEvent.
+ * matchEvents service — recordEvent, recordEventGroup, undoEvents, undoLastEvent.
  *
  * ADR-002 (Option A): participations.commander_damage is the source of truth.
  * ADR-003 (Option A): participations.life_total is the source of truth.
@@ -14,12 +14,14 @@
  *
  * TRACK-002 (EPIC-03)
  */
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 
 import { db } from '@/services/db';
 import { matches, participations } from '@/db/schema';
 import { matchEventsCore, withNoKiller } from '@/db/matchEventsCore';
 import type { MatchEvent } from '@/db/index';
+import { findGroupEvents, insertEventRows, loadNewestUndoGroup } from '@/services/matchEventGroups';
+import { counterDeltas, isEmptyDelta, sortEvents, type CounterDelta, type FlushChange } from '@/services/undoGroups';
 
 // ─────────────────────────────────────────────
 // Types
@@ -49,9 +51,37 @@ export type RecordEventResult =
   | { forbidden: true };       // participationId not in this match
 
 export type UndoResult =
-  | { data: MatchEvent }   // the event that was undone
+  | { data: MatchEvent; events: MatchEvent[] } // newest event undone + every event undone (one group)
   | { noEvents: true }     // no non-undone events to undo
   | { notFound: true };    // match not found
+
+export type RecordEventGroupInput = {
+  matchId: string;
+  participationId: string;
+  /** Client-generated id shared by every event of this flush (BR-TRACK-09). */
+  debounceGroupId: string;
+  changes: FlushChange[];
+};
+
+export type RecordEventGroupResult =
+  | { data: MatchEvent[] }
+  | { notFound: true }
+  | { notInProgress: true }
+  | { missingCommander: true }
+  | { forbidden: true };
+
+export type UndoEventsResult =
+  | {
+      data: {
+        /** Events this request flipped to undone (and whose counters it reverted). */
+        undone: MatchEvent[];
+        /** Requested ids that were already undone (by another device, or a retry). */
+        alreadyUndone: string[];
+        /** Requested ids that are not events of this match. */
+        unknown: string[];
+      };
+    }
+  | { notFound: true };
 
 // ─────────────────────────────────────────────
 // recordEvent
@@ -91,67 +121,135 @@ export async function recordEvent(input: RecordEventInput): Promise<RecordEventR
 
   if (!part) return { forbidden: true };
 
-  // 1. Insert MatchEvent
-  const [inserted] = await db
-    .insert(matchEventsCore)
-    .values({
-      matchId,
-      participationId,
-      eventType,
-      delta,
-      commanderIdSource: commanderIdSource ?? null,
-      isUndone: false,
-      // Only meaningful on turn_passed events. Validated >0 at the API layer.
-      turnDurationSeconds: eventType === 'turn_passed' && typeof turnDurationSeconds === 'number'
-        ? turnDurationSeconds
-        : null,
-    })
-    .returning();
+  // 1. Insert MatchEvent (exactly the pre-0018 SQL: no group column)
+  const [inserted] = await insertEventRows(
+    [
+      {
+        matchId,
+        participationId,
+        eventType,
+        delta,
+        commanderIdSource: commanderIdSource ?? null,
+        // Only meaningful on turn_passed events. Validated >0 at the API layer.
+        turnDurationSeconds: eventType === 'turn_passed' && typeof turnDurationSeconds === 'number'
+          ? turnDurationSeconds
+          : null,
+      },
+    ],
+    null,
+  );
 
   // 2. Update participation snapshot (player_died and turn_passed have no snapshot effect)
-  if (eventType === 'player_died' || eventType === 'turn_passed') {
-    // No snapshot update — marker events only
-  } else if (eventType === 'life_change') {
-    await db
-      .update(participations)
-      .set({ lifeTotal: sql`life_total + ${delta}` })
-      .where(eq(participations.id, participationId));
-  } else if (eventType === 'poison_change') {
-    await db
-      .update(participations)
-      .set({ poisonCounters: sql`poison_counters + ${delta}` })
-      .where(eq(participations.id, participationId));
-  } else if (eventType === 'commander_damage' && commanderIdSource) {
-    // Commander damage updates the JSONB tracker AND reduces life_total
-    await db
-      .update(participations)
-      .set({
-        lifeTotal: sql`life_total - ${delta}`,
-        commanderDamage: sql`commander_damage || jsonb_build_object(
-          ${commanderIdSource}::text,
-          (COALESCE((commander_damage->>cast(${commanderIdSource} as text))::int, 0) + ${delta})
-        )`,
-      })
-      .where(eq(participations.id, participationId));
-  }
+  await applyCounterDeltas(counterDeltas([inserted]), 1);
 
   // A new event never has a killer; one is added later, to a player_died
   // row, by services/setDeathKiller.ts.
-  return { data: withNoKiller(inserted) };
+  return { data: inserted };
 }
 
 // ─────────────────────────────────────────────
-// undoLastEvent
+// Counter snapshot updates
 // ─────────────────────────────────────────────
 
 /**
- * Marks the most recent non-undone MatchEvent for the given match as is_undone=true
- * and reverts the participation snapshot.
- *
- * Undo is soft — the event remains in the log (BR-TRACK-11).
+ * Apply `sign` × each participation's net delta in ONE UPDATE per
+ * participation (life, poison and every commander-damage source together),
+ * so a group can never leave a participation half-applied.
  */
-export async function undoLastEvent(matchId: string): Promise<UndoResult> {
-  // Verify match exists
+async function applyCounterDeltas(deltas: Map<string, CounterDelta>, sign: 1 | -1): Promise<void> {
+  for (const [participationId, d] of deltas) {
+    if (isEmptyDelta(d)) continue;
+    const set: { lifeTotal?: SQL; poisonCounters?: SQL; commanderDamage?: SQL } = {};
+    if (d.life !== 0) set.lifeTotal = sql`life_total + ${sign * d.life}`;
+    if (d.poison !== 0) set.poisonCounters = sql`poison_counters + ${sign * d.poison}`;
+    const sources = Object.entries(d.commanderDamage).filter(([, v]) => v !== 0);
+    if (sources.length > 0) {
+      let expr = sql`commander_damage`;
+      for (const [src, v] of sources) {
+        expr = sql`${expr} || jsonb_build_object(
+          ${src}::text,
+          (COALESCE((commander_damage->>cast(${src} as text))::int, 0) + ${sign * v})
+        )`;
+      }
+      set.commanderDamage = expr;
+    }
+    await db.update(participations).set(set).where(eq(participations.id, participationId));
+  }
+}
+
+// ─────────────────────────────────────────────
+// recordEventGroup
+// ─────────────────────────────────────────────
+
+/**
+ * Records one debounce flush of one player: every change in ONE insert
+ * statement, all tagged with the flush's `debounceGroupId`, then the
+ * participation snapshot in one update. Undo reverts the group as a unit.
+ *
+ * Idempotent on the group id: a retry of a flush that already landed returns
+ * the events already written instead of applying the change twice. (Needs
+ * migration 0018; without it a retry behaves as it always has.)
+ */
+export async function recordEventGroup(input: RecordEventGroupInput): Promise<RecordEventGroupResult> {
+  const { matchId, participationId, debounceGroupId, changes } = input;
+
+  if (changes.some((c) => c.eventType === 'commander_damage' && !c.commanderIdSource)) {
+    return { missingCommander: true };
+  }
+
+  const [match] = await db
+    .select({ status: matches.status })
+    .from(matches)
+    .where(eq(matches.id, matchId))
+    .limit(1);
+
+  if (!match) return { notFound: true };
+  if (match.status !== 'in_progress') return { notInProgress: true };
+
+  const [part] = await db
+    .select({ id: participations.id })
+    .from(participations)
+    .where(and(eq(participations.id, participationId), eq(participations.matchId, matchId)))
+    .limit(1);
+
+  if (!part) return { forbidden: true };
+
+  const existing = await findGroupEvents(matchId, debounceGroupId);
+  if (existing.length > 0) return { data: sortEvents(existing) };
+
+  const inserted = await insertEventRows(
+    changes.map((c) => ({
+      matchId,
+      participationId,
+      eventType: c.eventType,
+      delta: c.delta,
+      commanderIdSource: c.eventType === 'commander_damage' ? c.commanderIdSource ?? null : null,
+      turnDurationSeconds: null,
+    })),
+    debounceGroupId,
+  );
+
+  await applyCounterDeltas(counterDeltas(inserted), 1);
+
+  return { data: sortEvents(inserted) };
+}
+
+// ─────────────────────────────────────────────
+// undoEvents — id-explicit undo
+// ─────────────────────────────────────────────
+
+/** Upper bound on ids per undo request (one group is a handful of events). */
+export const MAX_UNDO_IDS = 50;
+
+/**
+ * Undo exactly `eventIds` of `matchId` — never anything else.
+ *
+ * The flip is ONE `UPDATE … WHERE is_undone = false RETURNING`, so when two
+ * phones undo the same event at once only one of them gets the row back, and
+ * only that one reverts the counters. Ids already undone are reported, not
+ * reverted again. Undo is soft (BR-TRACK-11): rows stay in the log.
+ */
+export async function undoEvents(matchId: string, eventIds: string[]): Promise<UndoEventsResult> {
   const [match] = await db
     .select({ status: matches.status })
     .from(matches)
@@ -160,51 +258,77 @@ export async function undoLastEvent(matchId: string): Promise<UndoResult> {
 
   if (!match) return { notFound: true };
 
-  // Find the last non-undone event
-  const [lastEvent] = await db
-    .select()
-    .from(matchEventsCore)
-    .where(and(eq(matchEventsCore.matchId, matchId), eq(matchEventsCore.isUndone, false)))
-    .orderBy(desc(matchEventsCore.createdAt))
-    .limit(1);
+  const ids = Array.from(new Set(eventIds));
+  if (ids.length === 0) return { data: { undone: [], alreadyUndone: [], unknown: [] } };
 
-  if (!lastEvent) return { noEvents: true };
-
-  // Mark event as undone. For a player_died event this is also what removes
-  // its killer: the "Killed by" columns are left as they are, and a killer
-  // on an undone row counts for nothing (see the rule on `matchEvents`).
-  const [updated] = await db
+  // Mark as undone. For a player_died event this is also what removes its
+  // killer: the "Killed by" columns are left as they are, and a killer on an
+  // undone row counts for nothing (see the rule on `matchEvents`).
+  const flipped = await db
     .update(matchEventsCore)
     .set({ isUndone: true })
-    .where(eq(matchEventsCore.id, lastEvent.id))
+    .where(
+      and(
+        eq(matchEventsCore.matchId, matchId),
+        inArray(matchEventsCore.id, ids),
+        eq(matchEventsCore.isUndone, false),
+      ),
+    )
     .returning();
 
-  // Revert participation snapshot (apply inverse delta)
-  const inverseDelta = -lastEvent.delta;
+  await applyCounterDeltas(counterDeltas(flipped), -1);
 
-  if (lastEvent.eventType === 'life_change') {
-    await db
-      .update(participations)
-      .set({ lifeTotal: sql`life_total + ${inverseDelta}` })
-      .where(eq(participations.id, lastEvent.participationId));
-  } else if (lastEvent.eventType === 'poison_change') {
-    await db
-      .update(participations)
-      .set({ poisonCounters: sql`poison_counters + ${inverseDelta}` })
-      .where(eq(participations.id, lastEvent.participationId));
-  } else if (lastEvent.eventType === 'commander_damage' && lastEvent.commanderIdSource) {
-    // Undo commander damage: revert JSONB tracker AND restore life_total
-    await db
-      .update(participations)
-      .set({
-        lifeTotal: sql`life_total - ${inverseDelta}`,
-        commanderDamage: sql`commander_damage || jsonb_build_object(
-          ${lastEvent.commanderIdSource}::text,
-          (COALESCE((commander_damage->>cast(${lastEvent.commanderIdSource} as text))::int, 0) + ${inverseDelta})
-        )`,
-      })
-      .where(eq(participations.id, lastEvent.participationId));
+  const flippedIds = new Set(flipped.map((e) => e.id));
+  const rest = ids.filter((id) => !flippedIds.has(id));
+  let alreadyUndone: string[] = [];
+  if (rest.length > 0) {
+    const found = await db
+      .select({ id: matchEventsCore.id })
+      .from(matchEventsCore)
+      .where(and(eq(matchEventsCore.matchId, matchId), inArray(matchEventsCore.id, rest)));
+    const foundIds = new Set(found.map((r) => r.id));
+    alreadyUndone = rest.filter((id) => foundIds.has(id));
   }
 
-  return { data: withNoKiller(updated) };
+  return {
+    data: {
+      undone: sortEvents(flipped.map((row) => withNoKiller(row))),
+      alreadyUndone,
+      unknown: rest.filter((id) => !alreadyUndone.includes(id)),
+    },
+  };
+}
+
+// ─────────────────────────────────────────────
+// undoLastEvent — legacy, id-less undo
+// ─────────────────────────────────────────────
+
+/**
+ * The undo older app bundles send (no ids): picks the newest undoable group
+ * of the match by `created_at desc, id desc` — deterministic, unlike the old
+ * `created_at`-only order — and undoes it through `undoEvents`.
+ *
+ * Undo is soft — the event remains in the log (BR-TRACK-11).
+ */
+export async function undoLastEvent(matchId: string): Promise<UndoResult> {
+  const [match] = await db
+    .select({ status: matches.status })
+    .from(matches)
+    .where(eq(matches.id, matchId))
+    .limit(1);
+
+  if (!match) return { notFound: true };
+
+  // A concurrent undo can take the group between the read and the flip; try
+  // the next newest a couple of times before giving up.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const group = await loadNewestUndoGroup(matchId);
+    if (group.length === 0) return { noEvents: true };
+
+    const result = await undoEvents(matchId, group.map((e) => e.id));
+    if ('notFound' in result) return { notFound: true };
+    const { undone } = result.data;
+    if (undone.length > 0) return { data: undone[undone.length - 1], events: undone };
+  }
+  return { noEvents: true };
 }

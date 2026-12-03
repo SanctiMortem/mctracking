@@ -1,0 +1,1523 @@
+{
+ "batch": "top-013",
+ "createdAt": "2026-12-03T05:44:18.268Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "273f5483-b67e-4dd6-bba8-c0a047fa34d7": {
+   "name": "Crackle with Power",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Crackle with Power",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "up_to_target",
+          "count": "X",
+          "anyTypes": [
+           "creature",
+           "planeswalker",
+           "battle"
+          ],
+          "orPlayer": "any"
+         },
+         "amount": {
+          "multiply": "X",
+          "by": 5
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-04-16",
+     "says": "Damage to each target is five times X",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": {
+      "multiply": "X",
+      "by": 5
+     }
+    },
+    {
+     "kind": "field",
+     "ruling": "2021-04-16",
+     "says": "The number of targets is at most X",
+     "path": "faces[0].abilities[0].effects[0].to.count",
+     "equals": "X"
+    }
+   ],
+   "notes": "Any target written as creature/planeswalker/battle or a player so the count can be X; writers differed only in an unneeded noun."
+  },
+  "4716ab91-30e6-4c63-8389-a9db8f9414d8": {
+   "name": "Tekuthal, Inquiry Dominus",
+   "typeLine": "Legendary Creature — Phyrexian Horror",
+   "faces": [
+    {
+     "name": "Tekuthal, Inquiry Dominus",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "keyword_action",
+         "name": "proliferate",
+         "who": "you"
+        },
+        "effects": [
+         {
+          "kind": "keyword_action",
+          "name": "proliferate",
+          "who": "you",
+          "rule": "701.34"
+         },
+         {
+          "kind": "keyword_action",
+          "name": "proliferate",
+          "who": "you",
+          "rule": "701.34"
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{U/P}{U/P}"
+        },
+        {
+         "kind": "remove_counters",
+         "counter": "any",
+         "amount": 3,
+         "from": {
+          "quantifier": "another_each",
+          "anyTypes": [
+           "artifact",
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "indestructible",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2023-02-04",
+     "says": "The replaced action is your own proliferating",
+     "path": "faces[0].abilities[1].effect.event",
+     "equals": {
+      "on": "keyword_action",
+      "name": "proliferate",
+      "who": "you"
+     }
+    }
+   ],
+   "notes": "Same meaning; A names who proliferates. Counters of any kind removed from among the other permanents."
+  },
+  "28c7c816-07e7-42fb-923c-bf149ba28b38": {
+   "name": "Luminous Broodmoth",
+   "typeLine": "Creature — Insect",
+   "faces": [
+    {
+     "name": "Luminous Broodmoth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "lacksKeyword": "flying"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "graveyard",
+         "to": "battlefield",
+         "underControlOf": "its_owner",
+         "withCounters": {
+          "counter": "flying",
+          "amount": 1
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2020-04-17",
+     "says": "A creature of yours without flying dying sets it off, the Broodmoth included if it lost flying",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "Returned cards come back with a flying counter",
+     "path": "faces[0].abilities[1].effects[0].withCounters.counter",
+     "equals": "flying"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "fe9f6825-597b-4d80-ab7c-f4ee4e824b6f": {
+   "name": "Summon: Bahamut",
+   "typeLine": "Enchantment Creature — Saga Dragon",
+   "faces": [
+    {
+     "name": "Summon: Bahamut",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1,
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         4
+        ]
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": {
+          "aggregate": "total",
+          "stat": "mana_value",
+          "among": {
+           "quantifier": "another_each",
+           "noun": "permanent",
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-06-06",
+     "says": "Chapter IV damage is the total mana value of your other permanents, counted on resolution",
+     "path": "faces[0].abilities[2].effects[0].amount.aggregate",
+     "equals": "total"
+    },
+    {
+     "kind": "field",
+     "ruling": "2025-06-06",
+     "says": "Flying is not a chapter ability",
+     "path": "faces[0].abilities[3].kind",
+     "equals": "keyword"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "1b26a54f-6c27-4940-b77e-2a66175c5eff": {
+   "name": "Grasp of Fate",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Grasp of Fate",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "up_to_target",
+            "count": 1,
+            "noun": "permanent",
+            "notTypes": [
+             "land"
+            ],
+            "controller": "that_player"
+           },
+           "until": "source_leaves"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2015-11-04",
+     "says": "Exiled cards come back when Grasp leaves the battlefield",
+     "path": "faces[0].abilities[0].effects[0].effects[0].until",
+     "equals": "source_leaves"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2015-11-04",
+     "says": "It makes permanents leave the battlefield",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "7bd36106-04fe-481f-b16e-e076dcbb183b": {
+   "name": "Kalonian Hydra",
+   "typeLine": "Creature — Hydra",
+   "faces": [
+    {
+     "name": "Kalonian Hydra",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": 4
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "double",
+         "what": "counters",
+         "of": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2013-07-01",
+     "says": "Doubling concerns +1/+1 counters only",
+     "path": "faces[0].abilities[2].effects[0].counter",
+     "equals": "+1/+1"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "c178953c-3888-4edd-9d0c-265bd82b1d24": {
+   "name": "Glasspool Mimic // Glasspool Shore",
+   "typeLine": "Creature — Shapeshifter Rogue // Land",
+   "faces": [
+    {
+     "name": "Glasspool Mimic",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "optional": true,
+        "exceptions": {
+         "addSubtypes": [
+          "Shapeshifter",
+          "Rogue"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "Glasspool Shore",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-09-25",
+     "says": "The copy is also a Shapeshifter Rogue",
+     "path": "faces[0].abilities[0].effect.exceptions.addSubtypes",
+     "equals": [
+      "Shapeshifter",
+      "Rogue"
+     ]
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-09-25",
+     "says": "Only a creature you already control can be chosen",
+     "path": "faces[0].abilities[0].effect.of.controller",
+     "equals": "you"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "f586ecb8-310c-4f40-a766-6a7ca46a254d": {
+   "name": "Flare of Duplication",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Flare of Duplication",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "sacrifice",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "colors": [
+            "red"
+           ],
+           "is": [
+            "nontoken"
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "newTargets": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-06-07",
+     "says": "You may change the targets of the copy",
+     "path": "faces[0].abilities[1].effects[0].newTargets",
+     "equals": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "79a71fe5-38ce-4bb5-aea0-c9b9a856d397": {
+   "name": "Mirrormade",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Mirrormade",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "anyTypes": [
+          "artifact",
+          "enchantment"
+         ],
+         "noun": "permanent"
+        },
+        "optional": true
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2019-10-04",
+     "says": "Copying is a choice of an artifact or enchantment already on the battlefield",
+     "path": "faces[0].abilities[0].effect.of.anyTypes",
+     "equals": [
+      "artifact",
+      "enchantment"
+     ]
+    }
+   ],
+   "notes": "Same meaning; differed only in noun."
+  },
+  "57296ea3-3c0d-49b7-bc08-0d0d8414e9ad": {
+   "name": "Nightscape Familiar",
+   "typeLine": "Creature — Zombie",
+   "faces": [
+    {
+     "name": "Nightscape Familiar",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "colors": [
+          "blue",
+          "red"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "regenerate",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-12-08",
+     "says": "A blue and red spell costs one less, not two",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "df08ac72-010f-42f8-beb3-6d645c638e1e": {
+   "name": "Uthros, Titanic Godcore",
+   "typeLine": "Land — Planet",
+   "faces": [
+    {
+     "name": "Uthros, Titanic Godcore",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 12
+       },
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [],
+        "layer": "6",
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "mana",
+            "mana": "{U}"
+           },
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{U}"
+            ],
+            "amount": {
+             "countOf": {
+              "quantifier": "each",
+              "types": [
+               "artifact"
+              ],
+              "controller": "you"
+             }
+            }
+           }
+          ],
+          "isManaAbility": true
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "A is right by rule 722.2: a station symbol is a static ability giving the abilities in its striation while the counter threshold is met; B wrote it as an activation restriction."
+  },
+  "69ddca4b-5cc0-45f3-b2e6-a047c8d601be": {
+   "name": "Spymaster's Vault",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Spymaster's Vault",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Swamp"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "connive",
+         "amount": {
+          "thisTurn": {
+           "on": "dies",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         },
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.50"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-06-07",
+     "says": "Untapped only if you already control a Swamp",
+     "path": "faces[0].abilities[0].effect.unless.what.subtypes",
+     "equals": [
+      "Swamp"
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "b3de29cb-7d7d-4566-b5bf-37e571bd5d78": {
+   "name": "Enduring Courage",
+   "typeLine": "Enchantment Creature — Dog Glimmer",
+   "faces": [
+    {
+     "name": "Enduring Courage",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": 2,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "that",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "setTypes": [
+          "enchantment"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-09-20",
+     "says": "It comes back with enchantment as its only card type",
+     "path": "faces[0].abilities[1].effects[1].setTypes",
+     "equals": [
+      "enchantment"
+     ]
+    }
+   ],
+   "notes": "Writers differed only in this/that for the returned card; convention 3 gives that."
+  },
+  "4e34a49d-f031-48ac-a458-97b79124b76c": {
+   "name": "Midgar, City of Mako // Reactor Raid",
+   "typeLine": "Land — Town // Sorcery — Adventure",
+   "faces": [
+    {
+     "name": "Midgar, City of Mako",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    },
+    {
+     "name": "Reactor Raid",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "anyTypes": [
+             "artifact",
+             "creature"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "111889d4-bcca-4b1f-ad48-3077e2f5136f": {
+   "name": "Fiery Inscription",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Fiery Inscription",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "the ring tempts you",
+         "who": "you",
+         "rule": "701.54"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "anyTypes": [
+          "instant",
+          "sorcery"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2023-06-16",
+     "says": "Casting an instant sets off the damage ability, which resolves before that spell",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "instant"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "5bd06f9e-9a42-455d-ad26-24bc04e51c7c": {
+   "name": "Formidable Speaker",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Formidable Speaker",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ],
+            "noun": "card"
+           },
+           "to": "hand",
+           "reveal": true,
+           "shuffle": true
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "another_target",
+          "noun": "permanent"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning."
+  },
+  "b3f16f34-d78c-4b61-821b-05fc6bd0da37": {
+   "name": "Moonshaker Cavalry",
+   "typeLine": "Creature — Spirit Knight",
+   "faces": [
+    {
+     "name": "Moonshaker Cavalry",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "flying"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2023-09-01",
+     "says": "The bonus is fixed on resolution and lasts the turn",
+     "path": "faces[0].abilities[1].effects[1].duration",
+     "equals": "end_of_turn"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "d0ade00d-a496-441d-9b7e-7dc033d3292c": {
+   "name": "Titania, Protector of Argoth",
+   "typeLine": "Legendary Creature — Elemental",
+   "faces": [
+    {
+     "name": "Titania, Protector of Argoth",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "land"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ],
+         "controller": "you"
+        },
+        "from": "battlefield"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elemental",
+          "power": "5",
+          "toughness": "3",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elemental"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning."
+  },
+  "46c727cb-1f47-4775-8af4-0230ef53966b": {
+   "name": "Brainsurge",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Brainsurge",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 4
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "chosen",
+          "count": 2,
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "library_top"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-06-07",
+     "says": "The two cards put back can be any cards in hand",
+     "path": "faces[0].abilities[0].effects[1].what.zone",
+     "equals": "hand"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "cc3fcd26-c088-4335-9a35-0e11019e3d5b": {
+   "name": "Revel in Riches",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Revel in Riches",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "controller": "opponent",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Treasure"
+         ]
+        },
+        "atLeast": 10
+       },
+       "effects": [
+        {
+         "kind": "win_game",
+         "who": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2017-09-29",
+     "says": "Ten Treasures needed when it triggers and when it resolves",
+     "path": "faces[0].abilities[1].condition.atLeast",
+     "equals": 10
+    },
+    {
+     "kind": "triggers",
+     "ruling": "2017-09-29",
+     "says": "A creature dying sets off the Treasure ability",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Same meaning."
+  },
+  "09669283-eb14-46a2-b37a-51d7a52da891": {
+   "name": "Requisition Raid",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Requisition Raid",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 3,
+         "modeCosts": [
+          "{1}",
+          "{1}",
+          "{1}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "artifact"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "enchantment"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "target_player"
+            },
+            "counter": "+1/+1",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-04-12",
+     "says": "At least one mode must be chosen",
+     "path": "faces[0].abilities[1].effects[0].min",
+     "equals": 1
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-04-12",
+     "says": "No mode twice, so at most three",
+     "path": "faces[0].abilities[1].effects[0].max",
+     "equals": 3
+    }
+   ],
+   "notes": "Identical."
+  }
+ }
+}

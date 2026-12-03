@@ -1,0 +1,1415 @@
+{
+ "batch": "app-025",
+ "createdAt": "2026-12-03T04:48:51.152Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "46ea8d02-b087-44f7-8403-93ffc1d3a8ad": {
+   "name": "Leonardo, the Balance",
+   "typeLine": "Legendary Creature — Mutant Ninja Turtle",
+   "faces": [
+    {
+     "name": "Leonardo, the Balance",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "is": [
+          "token"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           },
+           "counter": "+1/+1",
+           "amount": 1
+          }
+         ],
+         "oncePerTurn": true
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W}{U}{B}{R}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "menace",
+          "trample",
+          "lifelink"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "keyword",
+       "name": "partner",
+       "param": "Character select",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The optional counters can be taken only once each turn",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].oncePerTurn",
+     "equals": true
+    },
+    {
+     "ruling": "2026-01-27",
+     "says": "Pairs only with other Character select partners",
+     "kind": "field",
+     "path": "faces[0].abilities[2].param",
+     "equals": "Character select"
+    }
+   ],
+   "notes": "Writers differ only in how \"token\" is written; kept is:[\"token\"] (convention 5)."
+  },
+  "1197a595-3afc-4f18-b868-bbb096771922": {
+   "name": "Leyline of Abundance",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Leyline of Abundance",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "opening_hand",
+        "optional": true
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{6}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-07-12",
+     "says": "Tapping a creature for mana with its own ability sets it off",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "tapped_for_mana",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2019-07-12",
+     "says": "Tapping something that is not a creature for mana does not set it off",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "tapped_for_mana",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false
+    },
+    {
+     "ruling": "2021-03-19",
+     "says": "May start on the battlefield from the opening hand",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "opening_hand"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "9dc65ffe-17fc-4280-b4bd-78073ac7e12b": {
+   "name": "Leyline of Anticipation",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Leyline of Anticipation",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "opening_hand",
+        "optional": true
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "Starting with it on the battlefield from the opening hand is a choice",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.optional",
+     "equals": true
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "d55f0074-2772-48b1-8d60-ca2da52d4c9d": {
+   "name": "Lieutenant Nyota Uhura",
+   "typeLine": "Legendary Creature — Human Officer",
+   "faces": [
+    {
+     "name": "Lieutenant Nyota Uhura",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "target_opponent",
+         "amount": {
+          "distinct": "name",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          }
+         },
+         "mode": "cast",
+         "until": "resolution",
+         "free": true,
+         "what": {
+          "quantifier": "a",
+          "noun": "spell",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "rest": "bottom_random"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "X counts lands you control by different names",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.distinct",
+     "equals": "name"
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "The spell is cast without paying its mana cost",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].free",
+     "equals": true
+    }
+   ],
+   "notes": "Same meaning; B only adds a redundant count 1. One instant or sorcery may be cast while the ability resolves; the rest go to the bottom at random."
+  },
+  "d0d7250b-70d2-43f9-ae15-837227061ccb": {
+   "name": "Life and Limb",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Life and Limb",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Forest",
+          "Saproling"
+         ]
+        },
+        "addTypes": [
+         "creature",
+         "land"
+        ],
+        "addSubtypes": [
+         "Saproling",
+         "Forest"
+        ],
+        "colors": [
+         "green"
+        ],
+        "power": 1,
+        "toughness": 1,
+        "layer": "4"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "Each Forest and Saproling is both a creature and a land",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.addTypes",
+     "equals": [
+      "creature",
+      "land"
+     ]
+    },
+    {
+     "ruling": "2021-03-19",
+     "says": "Each has both subtypes",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.addSubtypes",
+     "equals": [
+      "Saproling",
+      "Forest"
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. Affects all players."
+  },
+  "81b90905-fbc0-426a-a084-c3300533abb4": {
+   "name": "Lightning Axe",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Lightning Axe",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": 5
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "one_of",
+         "options": [
+          [
+           {
+            "kind": "discard",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "mana",
+            "mana": "{5}"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "Discard or {5} is an additional cost, not part of the mana cost",
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts[0].kind",
+     "equals": "one_of"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "afd8ff3e-1d57-4fc5-91dc-1a8400c98787": {
+   "name": "Linvala, Shield of Sea Gate",
+   "typeLine": "Legendary Creature — Angel Wizard",
+   "faces": [
+    {
+     "name": "Linvala, Shield of Sea Gate",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "full_party"
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "target",
+           "noun": "permanent",
+           "notTypes": [
+            "land"
+           ],
+           "controller": "opponent"
+          },
+          "action": "attack"
+         },
+         "duration": "until_your_next_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "that"
+          },
+          "action": "block"
+         },
+         "duration": "until_your_next_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "that"
+          },
+          "action": "activate_abilities"
+         },
+         "duration": "until_your_next_turn"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "keywords": [
+             "hexproof"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "keywords": [
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-09-25",
+     "says": "Needs a full party to trigger and again to resolve",
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.kind",
+     "equals": "full_party"
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "Lasts until your next turn even if Linvala leaves",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].duration",
+     "equals": "until_your_next_turn"
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "No activated abilities of the permanent, mana abilities included",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[2].rule.action",
+     "equals": "activate_abilities"
+    },
+    {
+     "says": "Sacrificing itself is the cost of the last ability",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "626b85f8-8889-46e6-9659-460bac79ae9b": {
+   "name": "Lord of the Void",
+   "typeLine": "Creature — Demon",
+   "faces": [
+    {
+     "name": "Lord of the Void",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "each",
+          "count": 7,
+          "noun": "card",
+          "zone": "library",
+          "position": "top",
+          "controller": "that_player"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "one_of_those",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2013-01-24",
+     "says": "Putting a creature card onto the battlefield is not optional",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].kind",
+     "equals": "move"
+    }
+   ],
+   "notes": "Same record (key order only). Top seven written as each/count 7/position top of that player's library."
+  },
+  "51a2671b-677e-434c-9f1a-d768fe1190c9": {
+   "name": "Lt. Arex, Ever-Adapting",
+   "typeLine": "Legendary Creature — Edosian Officer",
+   "faces": [
+    {
+     "name": "Lt. Arex, Ever-Adapting",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "distinct": "name",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "distinct": "name",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7a"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "up_to",
+            "count": 3,
+            "types": [
+             "land"
+            ],
+            "noun": "card",
+            "zone": "hand",
+            "controller": "you"
+           },
+           "from": "hand",
+           "to": "battlefield",
+           "tapped": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "Its power and toughness come from a characteristic-defining ability (works in every zone)",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.layer",
+     "equals": "7a"
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "Counts lands you control by different names",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.power.distinct",
+     "equals": "name"
+    }
+   ],
+   "notes": "Writers differ only in move.optional vs a may wrapper; kept may (convention 6). Layer 7a marks the characteristic-defining ability, as in earlier batches."
+  },
+  "2f9263d7-916f-4535-95d2-888ab73cf339": {
+   "name": "Luxior, Giada's Gift",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Luxior, Giada's Gift",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": {
+         "counters": "any",
+         "on": {
+          "quantifier": "equipped"
+         }
+        },
+        "toughness": {
+         "counters": "any",
+         "on": {
+          "quantifier": "equipped"
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "equipped",
+         "noun": "permanent"
+        },
+        "addTypes": [
+         "creature"
+        ],
+        "removeTypes": [
+         "planeswalker"
+        ],
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "planeswalker {1}",
+       "rule": "702.6"
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-04-29",
+     "says": "Equip planeswalker is a variant of equip that targets a planeswalker you control",
+     "kind": "field",
+     "path": "faces[0].abilities[2].param",
+     "equals": "planeswalker {1}"
+    },
+    {
+     "ruling": "2022-04-29",
+     "says": "The equipped planeswalker becomes a creature with no set power or toughness (0/0 before the bonus)",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.addTypes",
+     "equals": [
+      "creature"
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. Note: counters \"any\" is used in an Amount to mean counters of every kind, by analogy with hasCounter \"any\"."
+  },
+  "900b9409-9c16-414d-8674-2ea42c2415a1": {
+   "name": "Magmakin Artillerist",
+   "typeLine": "Creature — Elemental Pirate",
+   "faces": [
+    {
+     "name": "Magmakin Artillerist",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{1}{R}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "hand",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-02-07",
+     "says": "Discarding, including by cycling, sets off the first ability",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "discards",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2025-02-07",
+     "says": "The cycle trigger is separate from the cycling ability",
+     "kind": "field",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "a035f865-b4db-4b9f-bccc-8572acd2033c": {
+   "name": "Magus of the Moat",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Magus of the Moat",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "lacksKeyword": "flying"
+        },
+        "action": "attack"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. No rulings."
+  },
+  "210940f1-3c11-4877-bbfc-2429c03f98ee": {
+   "name": "Masked Vandal",
+   "typeLine": "Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Masked Vandal",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "zone": "graveyard",
+            "controller": "you"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "target",
+            "anyTypes": [
+             "artifact",
+             "enchantment"
+            ],
+            "controller": "opponent"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "The artifact or enchantment is targeted when the trigger is put on the stack",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].ifDo[0].what.quantifier",
+     "equals": "target"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "The creature card is chosen on resolution, not targeted",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].effects[0].what.quantifier",
+     "equals": "a"
+    }
+   ],
+   "notes": "Same record (key order only); verified."
+  },
+  "18ed0c8a-db8f-4247-87c4-544b833f01bd": {
+   "name": "Master of Ceremonies",
+   "typeLine": "Creature — Rhino Druid",
+   "faces": [
+    {
+     "name": "Master of Ceremonies",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "choose_one",
+           "who": "that_player",
+           "options": [
+            [
+             {
+              "kind": "create_token",
+              "who": "you",
+              "amount": 1,
+              "token": {
+               "name": "Treasure",
+               "types": [
+                "artifact",
+                "Treasure"
+               ]
+              }
+             },
+             {
+              "kind": "create_token",
+              "who": "that_player",
+              "amount": 1,
+              "token": {
+               "name": "Treasure",
+               "types": [
+                "artifact",
+                "Treasure"
+               ]
+              }
+             }
+            ],
+            [
+             {
+              "kind": "create_token",
+              "who": "you",
+              "amount": 1,
+              "token": {
+               "name": "Citizen",
+               "power": "1",
+               "toughness": "1",
+               "colors": [
+                "green",
+                "white"
+               ],
+               "types": [
+                "creature",
+                "Citizen"
+               ]
+              }
+             },
+             {
+              "kind": "create_token",
+              "who": "that_player",
+              "amount": 1,
+              "token": {
+               "name": "Citizen",
+               "power": "1",
+               "toughness": "1",
+               "colors": [
+                "green",
+                "white"
+               ],
+               "types": [
+                "creature",
+                "Citizen"
+               ]
+              }
+             }
+            ],
+            [
+             {
+              "kind": "draw",
+              "who": "you",
+              "amount": 1
+             },
+             {
+              "kind": "draw",
+              "who": "that_player",
+              "amount": 1
+             }
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. No rulings. Each opponent's choice is written as a choose_one made by that player inside for_each."
+  },
+  "16182e01-22ff-4786-985d-919b47c4aa4d": {
+   "name": "Matzalantli, the Great Door // The Core",
+   "typeLine": "Legendary Artifact // Legendary Land",
+   "faces": [
+    {
+     "name": "Matzalantli, the Great Door",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "distinct": "card_type",
+         "among": {
+          "quantifier": "each",
+          "anyTypes": [
+           "artifact",
+           "battle",
+           "creature",
+           "enchantment",
+           "land",
+           "planeswalker"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       }
+      }
+     ]
+    },
+    {
+     "name": "The Core",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "anyTypes": [
+            "artifact",
+            "battle",
+            "creature",
+            "enchantment",
+            "land",
+            "planeswalker"
+           ],
+           "noun": "card",
+           "zone": "graveyard",
+           "controller": "you"
+          }
+         },
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-10",
+     "says": "The back face's ability is a mana ability",
+     "kind": "field",
+     "path": "faces[1].abilities[0].isManaAbility",
+     "equals": true
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "Transforming does not make it leave the battlefield",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "leaves",
+     "expect": false
+    }
+   ],
+   "notes": "Same meaning; kept B: permanent cards listed by the six permanent types (so Kindred instants/sorceries are out), and any_color with empty produces as in earlier batches."
+  },
+  "c71c7e0c-64d8-486a-9e66-1b343868eb0a": {
+   "name": "McCoy, Not a Bricklayer",
+   "typeLine": "Legendary Creature — Human Doctor",
+   "faces": [
+    {
+     "name": "McCoy, Not a Bricklayer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this_or_another",
+         "subtypes": [
+          "Doctor"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "any"
+        },
+        "keywords": [
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. No rulings."
+  },
+  "5ba73182-30a7-4bad-9cb6-c0feecc2db33": {
+   "name": "Meekstone",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Meekstone",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 3
+         }
+        },
+        "action": "untap"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. No rulings."
+  },
+  "880fcf86-e6a9-482c-b91d-750f293127b2": {
+   "name": "Miirym, Sentinel Wyrm",
+   "typeLine": "Legendary Creature — Dragon Spirit",
+   "faces": [
+    {
+     "name": "Miirym, Sentinel Wyrm",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{2}",
+       "rule": "702.21"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "subtypes": [
+          "Dragon"
+         ],
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "that"
+          },
+          "exceptions": {
+           "notLegendary": true
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The token copy is not legendary",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].token.exceptions.notLegendary",
+     "equals": true
+    },
+    {
+     "ruling": "2022-06-10",
+     "says": "The token copies the Dragon that entered (its copiable values)",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].token.copyOf.quantifier",
+     "equals": "that"
+    },
+    {
+     "says": "Another Dragon entering sets it off",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Same record (key order only); verified."
+  }
+ }
+}

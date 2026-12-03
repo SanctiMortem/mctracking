@@ -1,0 +1,631 @@
+{
+ "batch": "app-001",
+ "createdAt": "2026-12-03T03:46:26.938Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "8c52bd39-0586-48ca-b263-17210cf9feb6": {
+   "name": "Craterhoof Behemoth",
+   "typeLine": "Creature — Beast",
+   "faces": [
+    {
+     "name": "Craterhoof Behemoth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-04-04",
+     "says": "Only creatures you control when it resolves get the bonus.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].what.controller",
+     "equals": "you"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "aa854d50-444c-49d9-bfb1-5476b33c1c0b": {
+   "name": "Scute Swarm",
+   "typeLine": "Creature — Insect",
+   "faces": [
+    {
+     "name": "Scute Swarm",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ]
+          },
+          "atLeast": 6
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "this"
+            }
+           }
+          }
+         ],
+         "else": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Insect",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+             "green"
+            ],
+            "types": [
+             "creature",
+             "Insect"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-07-25",
+     "says": "Triggers whenever a land enters under your control for any reason.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "The ability makes a token, a copy of this card once you have six lands.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "The copy token is a copy of this card itself, so it has the same ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].then[0].token.copyOf.quantifier",
+     "equals": "this"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. The 'instead' is written as if/else on six or more lands."
+  },
+  "3ded0c0c-40ce-4d14-a9a6-b023bc19ee0e": {
+   "name": "Triumph of the Hordes",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Triumph of the Hordes",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample",
+          "infect"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "ee35de1c-aef1-4bd4-85fd-fe77bc927790": {
+   "name": "Marwyn, the Nurturer",
+   "typeLine": "Legendary Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Marwyn, the Nurturer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-04-27",
+     "says": "The tap ability is a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "3a198a16-17b9-481e-b516-5bc945c7e247": {
+   "name": "Priest of Titania",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Priest of Titania",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Elf"
+           ],
+           "controller": "any",
+           "zone": "battlefield"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "Counts every Elf on the battlefield, including other players' and itself.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.countOf.controller",
+     "equals": "any"
+    },
+    {
+     "ruling": "2024-06-07",
+     "says": "It is a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "2b76f9e9-cd28-4eaf-8674-215c34263f96": {
+   "name": "Return of the Wildspeaker",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Return of the Wildspeaker",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": {
+             "aggregate": "greatest",
+             "stat": "power",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ],
+              "notSubtypes": [
+               "Human"
+              ],
+              "controller": "you"
+             }
+            }
+           }
+          ],
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "notSubtypes": [
+              "Human"
+             ],
+             "controller": "you"
+            },
+            "power": 3,
+            "toughness": 3,
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. No rulings."
+  },
+  "97407cd0-2bd2-4074-94d3-4ec3d243fa78": {
+   "name": "Rishkar's Expertise",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rishkar's Expertise",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "cast_free",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "spell",
+            "zone": "hand",
+            "owner": "you",
+            "stat": {
+             "stat": "mana_value",
+             "op": "<=",
+             "value": 5
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-02-09",
+     "says": "Draws as it resolves, based on greatest power at that time.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    },
+    {
+     "ruling": "2017-02-09",
+     "says": "The free cast is optional and happens even when no cards were drawn.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "may"
+    },
+    {
+     "ruling": "2017-02-09",
+     "says": "The free spell must have mana value 5 or less.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].what.stat.value",
+     "equals": 5
+    }
+   ],
+   "notes": "Writers differed only in whether the hand is marked as yours (owner: you); kept the explicit one (writer A) since the text says your hand. Same meaning."
+  },
+  "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7": {
+   "name": "Avenger of Zendikar",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Avenger of Zendikar",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Plant",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Plant"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "subtypes": [
+           "Plant"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "optional": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "Landfall triggers whenever a land enters under your control for any reason.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "The landfall ability is the optional one that puts counters on your Plants.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].optional",
+     "equals": true
+    }
+   ],
+   "notes": "Writers differed only in key order."
+  },
+  "3d783beb-9ca6-4681-9276-fc3ad13b993f": {
+   "name": "Balefire Dragon",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Balefire Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player"
+         },
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. The ruling that this damage is not combat damage is not something the record holds."
+  }
+ }
+}

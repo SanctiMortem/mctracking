@@ -52,6 +52,7 @@ interface SetupProps {
     startingLife: StartingLife,
     layoutVariant: string,
     slotRotations: number[],
+    tracksTurns: boolean,
   ) => void;
   onBack: () => void;
 }
@@ -67,6 +68,7 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
 
   const [count, setCount] = useState<PlayerCount>(4);
   const [startingLife, setStartingLife] = useState<StartingLife>(40);
+  const [tracksTurns, setTracksTurns] = useState(true);
 
   const initialVariant = LAYOUT_VARIANTS[4]?.[0] ?? '';
   const [layoutVariant, setLayoutVariant] = useState<string>(initialVariant);
@@ -129,7 +131,7 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
   );
 
   function handleStart() {
-    onStart(count, startingLife, layoutVariant, slotRotations);
+    onStart(count, startingLife, layoutVariant, slotRotations, tracksTurns);
   }
 
   return (
@@ -198,6 +200,28 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
         </View>
 
         <View style={styles.divider} />
+        <Text style={styles.sectionLabel}>{t('match.turnTimersSection')}</Text>
+        <View style={styles.pickerRow}>
+          {([true, false] as const).map((value) => {
+            const selected = tracksTurns === value;
+            return (
+              <Pressable
+                key={String(value)}
+                onPress={() => setTracksTurns(value)}
+                style={[styles.pickerChip, selected && styles.pickerChipSelected]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${t('match.turnTimersSection')}: ${t(value ? 'match.turnTimersOn' : 'match.turnTimersOff')}`}
+              >
+                <Text style={[styles.pickerChipText, selected && styles.pickerChipTextSelected]}>
+                  {t(value ? 'match.turnTimersOn' : 'match.turnTimersOff')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.divider} />
         <Text style={styles.sectionLabel}>{t('guest.layout')}</Text>
         <LayoutPreview
           players={previewPlayers}
@@ -227,7 +251,9 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
 
 // ─── Per-player turn timer (memory-only, mirrors useTurnTimers) ──────────────
 
-function useCasualTurnTimers(participationIds: string[]) {
+// `enabled` false ("Turn timers: Off") keeps activeId null for good, so the
+// per-second interval below is never created — not merely hidden.
+function useCasualTurnTimers(participationIds: string[], enabled: boolean) {
   const [elapsed, setElapsed] = useState<Record<string, number>>({});
   const [turnCounts, setTurnCounts] = useState<Record<string, number>>({});
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -236,14 +262,14 @@ function useCasualTurnTimers(participationIds: string[]) {
 
   useEffect(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
-    if (!activeId) return;
+    if (!enabled || !activeId) return;
     intervalRef.current = setInterval(() => {
       setElapsed((prev) => ({ ...prev, [activeId]: (prev[activeId] ?? 0) + 1 }));
     }, 1000);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [activeId]);
+  }, [activeId, enabled]);
 
   useEffect(() => {
     setElapsed({});
@@ -253,6 +279,7 @@ function useCasualTurnTimers(participationIds: string[]) {
   }, [participationIds.join('|')]);
 
   const toggle = useCallback((id: string) => {
+    if (!enabled) return;
     setActiveId((prev) => {
       if (prev === id) return null;
       if (lastNonNullActiveIdRef.current !== id) {
@@ -261,7 +288,7 @@ function useCasualTurnTimers(participationIds: string[]) {
       }
       return id;
     });
-  }, []);
+  }, [enabled]);
 
   return { elapsed, activeId, toggle, turnCounts };
 }
@@ -272,6 +299,8 @@ interface TrackerProps {
   participations: ReturnType<typeof useGuestTracker>['participations'];
   layoutVariant: string;
   slotRotations: number[];
+  /** "Turn timers" option from setup. Off = pure life tracker. */
+  tracksTurns: boolean;
   applyLifeChange: ReturnType<typeof useGuestTracker>['applyLifeChange'];
   applyPoisonChange: ReturnType<typeof useGuestTracker>['applyPoisonChange'];
   applyCommanderDamage: ReturnType<typeof useGuestTracker>['applyCommanderDamage'];
@@ -283,6 +312,7 @@ function CasualTrackerView({
   participations,
   layoutVariant,
   slotRotations,
+  tracksTurns,
   applyLifeChange,
   applyPoisonChange,
   applyCommanderDamage,
@@ -299,7 +329,7 @@ function CasualTrackerView({
   const insets = useSafeAreaInsets();
 
   const participationIds = useMemo(() => participations.map((p) => p.id), [participations]);
-  const turnTimers = useCasualTurnTimers(participationIds);
+  const turnTimers = useCasualTurnTimers(participationIds, tracksTurns);
   const [deadIds, setDeadIds] = useState<Set<string>>(new Set());
 
   const sections = participations.map((p, idx) => {
@@ -318,10 +348,11 @@ function CasualTrackerView({
     return {
       id: p.id,
       rotation: slotRotations[idx] ?? 0,
-      isActive: turnTimers.activeId === p.id,
+      isActive: tracksTurns && turnTimers.activeId === p.id,
       content: (
         <PlayerDashboard
           playerName={p.name}
+          tracksTurns={tracksTurns}
           artCrop={null}
           timerSeconds={turnTimers.elapsed[p.id] ?? 0}
           timerActive={turnTimers.activeId === p.id}
@@ -426,12 +457,20 @@ export function CasualMatch({ onExit }: CasualMatchProps) {
   const [phase, setPhase] = useState<'setup' | 'tracking'>('setup');
   const [layoutVariant, setLayoutVariant] = useState<string>('');
   const [slotRotations, setSlotRotations] = useState<number[]>([]);
+  const [tracksTurns, setTracksTurns] = useState(true);
 
   const handleStart = useCallback(
-    (count: PlayerCount, startingLife: StartingLife, variant: string, rotations: number[]) => {
+    (
+      count: PlayerCount,
+      startingLife: StartingLife,
+      variant: string,
+      rotations: number[],
+      turns: boolean,
+    ) => {
       init(count, startingLife);
       setLayoutVariant(variant);
       setSlotRotations(rotations);
+      setTracksTurns(turns);
       setPhase('tracking');
     },
     [init],
@@ -477,6 +516,7 @@ export function CasualMatch({ onExit }: CasualMatchProps) {
       participations={participations}
       layoutVariant={layoutVariant}
       slotRotations={slotRotations}
+      tracksTurns={tracksTurns}
       applyLifeChange={applyLifeChange}
       applyPoisonChange={applyPoisonChange}
       applyCommanderDamage={applyCommanderDamage}

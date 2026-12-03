@@ -64,6 +64,9 @@ describe('canSetOff', () => {
 
   it('damage to players kills nothing; a sacrifice of "this" uses the card\'s own types', () => {
     expect(eventsCausedBy({ kind: 'damage', to: 'each_opponent', amount: 2 })).toEqual([]);
-    expect(eventsCausedBy({ kind: 'sacrifice', who: 'you', what: { quantifier: 'this' } }, ['land'])).toEqual([{ kind: 'leaves', types: ['land'] }]);
+    expect(eventsCausedBy({ kind: 'sacrifice', who: 'you', what: { quantifier: 'this' } }, ['land'])).toEqual([
+      { kind: 'leaves', types: ['land'] },
+      { kind: 'sacrifices', types: ['land'] },
+    ]);
   });
 });

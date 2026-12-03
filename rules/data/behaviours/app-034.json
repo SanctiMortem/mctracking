@@ -1,0 +1,1434 @@
+{
+ "batch": "app-034",
+ "createdAt": "2026-12-03T05:21:26.561Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "f7cd7ede-51c1-4117-99b5-484d0d80c95f": {
+   "name": "Thrakkus the Butcher",
+   "typeLine": "Legendary Creature — Dragon Peasant",
+   "faces": [
+    {
+     "name": "Thrakkus the Butcher",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "double",
+         "what": "power",
+         "of": {
+          "quantifier": "each",
+          "subtypes": [
+           "Dragon"
+          ],
+          "controller": "you"
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what",
+     "equals": "power",
+     "says": "Doubling adds the current power as a bonus; only power is doubled",
+     "ruling": "2022-06-10"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "5c104ac8-738a-4a9d-a68b-5706018d2061": {
+   "name": "Threats Around Every Corner",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Threats Around Every Corner",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "manifest dread",
+         "rule": "701.62"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "is": [
+          "face_down"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "supertypes": [
+           "basic"
+          ],
+          "noun": "card"
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].name",
+     "equals": "manifest dread",
+     "says": "Manifest dread is a defined action: look at two, one face down, other to graveyard",
+     "ruling": "2024-09-20"
+    }
+   ],
+   "notes": "Same meaning; B only adds who: you to the keyword action."
+  },
+  "da3b17a2-e1e1-44e9-b9b1-ae54a92037db": {
+   "name": "Three Tree City",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Three Tree City",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "color"
+        },
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "choice": "chosen_color",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "ofChosen": "creature_type"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.choice",
+     "equals": "creature_type",
+     "says": "One existing creature type is chosen",
+     "ruling": "2024-07-26"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "50cee3ac-cba0-4abb-babf-de1928b1590e": {
+   "name": "Timberwatch Elf",
+   "typeLine": "Creature — Elf",
+   "faces": [
+    {
+     "name": "Timberwatch Elf",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Elf"
+           ]
+          }
+         },
+         "toughness": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Elf"
+           ]
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].power.countOf.quantifier",
+     "equals": "each",
+     "says": "Counts every Elf on resolution, itself included",
+     "ruling": "2016-06-08"
+    }
+   ],
+   "notes": "Same meaning; battlefield is the default zone, so A kept."
+  },
+  "fde3c8df-cc57-4e64-b78b-301e103d8487": {
+   "name": "Tin Street Dodger",
+   "typeLine": "Creature — Goblin Rogue",
+   "faces": [
+    {
+     "name": "Tin Street Dodger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "this"
+          },
+          "action": "be_blocked",
+          "by": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "lacksKeyword": "defender"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.by.lacksKeyword",
+     "equals": "defender",
+     "says": "Only restricts future blocks by creatures without defender",
+     "ruling": "2019-01-25"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "8656a32b-eb95-402b-9daf-0b6d876b4b13": {
+   "name": "Titanoth Rex",
+   "typeLine": "Creature — Dinosaur Beast",
+   "faces": [
+    {
+     "name": "Titanoth Rex",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{1}{G}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "hand",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "trample",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "keyword",
+     "says": "Cycling and the cycle trigger are separate abilities",
+     "ruling": "2020-04-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered",
+     "says": "Cycling and the cycle trigger are separate abilities",
+     "ruling": "2020-04-17"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "3741206f-8ef5-4b8f-ae4c-df3ab0a17683": {
+   "name": "Toph, Greatest Earthbender",
+   "typeLine": "Legendary Creature — Human Warrior Ally",
+   "faces": [
+    {
+     "name": "Toph, Greatest Earthbender",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": {
+          "ref": "mana_spent_to_cast",
+          "of": {
+           "quantifier": "this"
+          }
+         },
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land",
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.controller",
+     "equals": "you",
+     "says": "Earthbend targets a land you control",
+     "ruling": "2025-10-02"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.types",
+     "equals": [
+      "land"
+     ],
+     "says": "Any land you control may be targeted, even one already a creature",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Same meaning; B names the earthbend target (land you control), kept."
+  },
+  "8c1c0117-6fc0-43c5-a4c8-6472de6503d9": {
+   "name": "Toph, Hardheaded Teacher",
+   "typeLine": "Legendary Creature — Human Warrior Ally",
+   "faces": [
+    {
+     "name": "Toph, Hardheaded Teacher",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "target",
+            "anyTypes": [
+             "instant",
+             "sorcery"
+            ],
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you"
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": 1,
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "spell",
+           "subtypes": [
+            "Lesson"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "that",
+            "types": [
+             "land"
+            ]
+           },
+           "counter": "+1/+1",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.controller",
+     "equals": "you",
+     "says": "Earthbend targets a land you control",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Same meaning; B names the earthbend target, kept."
+  },
+  "fbfef028-b10c-4ade-9503-d9af5b0c211b": {
+   "name": "Toph, the First Metalbender",
+   "typeLine": "Legendary Creature — Human Warrior Ally",
+   "faces": [
+    {
+     "name": "Toph, the First Metalbender",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "artifact"
+         ],
+         "is": [
+          "nontoken"
+         ],
+         "controller": "you"
+        },
+        "types": [
+         "land"
+        ],
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": 2,
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.is",
+     "equals": [
+      "nontoken"
+     ],
+     "says": "Only nontoken artifacts on the battlefield become lands",
+     "ruling": "2025-10-02"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.controller",
+     "equals": "you",
+     "says": "Earthbend targets a land you control",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Same meaning; B names the earthbend target, kept."
+  },
+  "a8e707ec-ce77-4bc5-8c76-5ea3e81e8c7f": {
+   "name": "Toski, Bearer of Secrets",
+   "typeLine": "Legendary Creature — Squirrel",
+   "faces": [
+    {
+     "name": "Toski, Bearer of Secrets",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "must",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "be_countered",
+     "says": "Counterspells may target it but do not counter it",
+     "ruling": "2021-02-05"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.action",
+     "equals": "attack",
+     "says": "Must attack only if able",
+     "ruling": "2021-02-05"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "a95309ac-f920-474d-81b5-0f68c8a54f34": {
+   "name": "Towering Titan",
+   "typeLine": "Creature — Giant",
+   "faces": [
+    {
+     "name": "Towering Titan",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": {
+         "aggregate": "total",
+         "stat": "toughness",
+         "among": {
+          "quantifier": "another_each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "hasKeyword": "defender"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount.among.quantifier",
+     "equals": "another_each",
+     "says": "Only other creatures already on the battlefield count",
+     "ruling": "2020-06-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].kind",
+     "equals": "replacement",
+     "says": "Counters are fixed as it enters, not updated later",
+     "ruling": "2020-06-23"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "0e09aaba-5c32-4a45-8a07-b69e873510ef": {
+   "name": "Trail of Mystery",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Trail of Mystery",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "face_down"
+         ],
+         "controller": "you"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "supertypes": [
+           "basic"
+          ],
+          "noun": "card"
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "that",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": 2,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; no rulings."
+  },
+  "1c1caf0f-9ee8-4eaa-b8e7-309ba9be9282": {
+   "name": "Tribble Cluster",
+   "typeLine": "Creature — Tribble",
+   "faces": [
+    {
+     "name": "Tribble Cluster",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         },
+         "token": {
+          "name": "Tribble",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Tribble"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "this"
+             },
+             "action": "block"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount.stat",
+     "equals": "power",
+     "says": "X is its power as it last was on the battlefield",
+     "ruling": "2026-10-07"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "c13c5f07-dac5-47d0-a088-e24b9fbec3c5": {
+   "name": "Turbulent Shore",
+   "typeLine": "Land — Plains Island",
+   "faces": [
+    {
+     "name": "Turbulent Shore",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "opponent"
+          }
+         },
+         "op": ">=",
+         "right": 8
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left.countOf.controller",
+     "equals": "opponent",
+     "says": "Counts lands opponents already control",
+     "ruling": "2026-08-21"
+    }
+   ],
+   "notes": "Identical records; mana ability comes from its land types."
+  },
+  "9aef7510-9f06-4939-8cae-f71330d1105e": {
+   "name": "Turbulent Springs",
+   "typeLine": "Land — Island Mountain",
+   "faces": [
+    {
+     "name": "Turbulent Springs",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "opponent"
+          }
+         },
+         "op": ">=",
+         "right": 8
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left.countOf.controller",
+     "equals": "opponent",
+     "says": "Counts lands opponents already control",
+     "ruling": "2026-03-20"
+    }
+   ],
+   "notes": "Identical records; mana ability comes from its land types."
+  },
+  "6a83d976-8087-48d7-b6f5-63efb8329e99": {
+   "name": "Tuvasa the Sunlit",
+   "typeLine": "Legendary Creature — Merfolk Shaman",
+   "faces": [
+    {
+     "name": "Tuvasa the Sunlit",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "enchantment"
+         ],
+         "noun": "spell"
+        },
+        "who": "you",
+        "nth": 1
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].kind",
+     "equals": "static",
+     "says": "Bonus changes as enchantments come and go",
+     "ruling": "2018-07-13"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "cast",
+     "says": "Triggers on casting, so it resolves even if the spell is countered",
+     "ruling": "2018-07-13"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "38c83332-2d21-450c-ae97-34109b565f59": {
+   "name": "Tyrite Sanctum",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Tyrite Sanctum",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ]
+         },
+         "addTypes": [
+          "God"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "God"
+          ]
+         },
+         "counter": "indestructible",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.supertypes",
+     "equals": [
+      "legendary"
+     ],
+     "says": "Any legendary creature can be targeted, God already or not",
+     "ruling": "2021-02-05"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].counter",
+     "equals": "indestructible",
+     "says": "The counter gives indestructible",
+     "ruling": "2021-02-05"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "14c8a590-88ec-4982-ad7b-36a219ff6de7": {
+   "name": "Tyvar Kell",
+   "typeLine": "Legendary Planeswalker — Tyvar",
+   "faces": [
+    {
+     "name": "Tyvar Kell",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{B}"
+            ]
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "deathtouch"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -6
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "cast",
+            "what": {
+             "quantifier": "a",
+             "subtypes": [
+              "Elf"
+             ],
+             "noun": "spell"
+            },
+            "who": "you"
+           },
+           "effects": [
+            {
+             "kind": "grant",
+             "what": {
+              "quantifier": "that"
+             },
+             "keywords": [
+              "haste"
+             ],
+             "duration": "end_of_turn"
+            },
+            {
+             "kind": "draw",
+             "who": "you",
+             "amount": 2
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.subtypes",
+     "equals": [
+      "Elf"
+     ],
+     "says": "Only Elf creatures get the mana ability, not Tyvar",
+     "ruling": "2021-02-05"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.subtypes",
+     "equals": [
+      "Elf"
+     ],
+     "says": "First loyalty ability targets an Elf, tapped or not",
+     "ruling": "2021-02-05"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0].abilities[0].effects[0].keywords",
+     "equals": [
+      "haste"
+     ],
+     "says": "The Elf spell gains haste, carried to the permanent",
+     "ruling": "2021-02-05"
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}

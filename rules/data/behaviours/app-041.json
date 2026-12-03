@@ -1,0 +1,1031 @@
+{
+ "batch": "app-041",
+ "createdAt": "2026-12-03T05:21:32.473Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "7e00b0cd-d212-4604-ba07-da21f4fe00b0": {
+   "name": "Sram, Senior Edificer",
+   "typeLine": "Legendary Creature — Dwarf Advisor",
+   "faces": [
+    {
+     "name": "Sram, Senior Edificer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "subtypes": [
+          "Aura",
+          "Equipment",
+          "Vehicle"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-06-06",
+     "says": "Triggers on casting, so it resolves before the spell and regardless of what happens to it.",
+     "path": "faces[0].abilities[0].event.on",
+     "equals": "cast"
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "e1afaef7-9fa3-4662-a95f-adfb0da9fd11": {
+   "name": "Bident of Thassa",
+   "typeLine": "Legendary Enchantment Artifact",
+   "faces": [
+    {
+     "name": "Bident of Thassa",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{U}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "must",
+          "what": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "opponent"
+          },
+          "action": "attack"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2018-03-16",
+     "says": "Opposing creatures are only required to attack; their controllers still choose whom.",
+     "path": "faces[0].abilities[1].effects[0].rule.action",
+     "equals": "attack"
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "cd1eda60-53e4-44d0-9b2c-7a57395e291f": {
+   "name": "Conjurer's Closet",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Conjurer's Closet",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "noun": "card"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-08-07",
+     "says": "The card comes back under your control with no time limit.",
+     "path": "faces[0].abilities[0].effects[1].underControlOf",
+     "equals": "you"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2020-08-07",
+     "says": "The creature leaves and comes back as a new object.",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true
+    }
+   ],
+   "notes": "Same meaning; kept A, which names the returning object as a card as the text does."
+  },
+  "b0b6be0c-41cf-4757-9f0e-87227b6ba6b3": {
+   "name": "Ghalta, Primal Hunger",
+   "typeLine": "Legendary Creature — Elder Dinosaur",
+   "faces": [
+    {
+     "name": "Ghalta, Primal Hunger",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "aggregate": "total",
+         "stat": "power",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "Only generic mana is reduced, so the coloured part always remains.",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}"
+    },
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "The reduction is the summed power of your creatures.",
+     "path": "faces[0].abilities[0].effect.per.aggregate",
+     "equals": "total"
+    }
+   ],
+   "notes": "Identical records; convention 17 with total power as the count."
+  },
+  "9c58d241-4d9f-4b46-b8ee-f4587f9acfd6": {
+   "name": "Plaza of Heroes",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Plaza of Heroes",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "supertypes": [
+            "legendary"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "colors_among",
+         "among": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; match the text. No rulings."
+  },
+  "34f34409-326d-4994-a0ea-1a69aa278f03": {
+   "name": "Sheoldred, the Apocalypse",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Sheoldred, the Apocalypse",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "that_player",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-09-09",
+     "says": "Your draws and opponents' draws are two separate triggers.",
+     "path": "faces[0].abilities[2].event.who",
+     "equals": "opponent"
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "1de1b591-a73f-4974-b507-8c63e07a0868": {
+   "name": "Thassa's Oracle",
+   "typeLine": "Creature — Merfolk Wizard",
+   "faces": [
+    {
+     "name": "Thassa's Oracle",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": {
+          "devotion": [
+           "blue"
+          ]
+         },
+         "take": {
+          "upTo": 1,
+          "to": "library_top"
+         },
+         "rest": "bottom_random"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "devotion": [
+            "blue"
+           ]
+          },
+          "op": ">=",
+          "right": {
+           "countOf": {
+            "quantifier": "each",
+            "noun": "card",
+            "zone": "library",
+            "controller": "you"
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "win_game",
+           "who": "you"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-01-24",
+     "says": "Winning needs devotion at least the library size, so zero against an empty library wins.",
+     "path": "faces[0].abilities[0].effects[1].condition.op",
+     "equals": ">="
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-01-24",
+     "says": "Devotion is counted as the ability resolves.",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": {
+      "devotion": [
+       "blue"
+      ]
+     }
+    }
+   ],
+   "notes": "Identical records; with devotion 0 and an empty library the comparison still holds, as the ruling says."
+  },
+  "d8ad23a1-0b43-48ea-9fbe-d89b29194509": {
+   "name": "Accursed Marauder",
+   "typeLine": "Creature — Zombie Warrior",
+   "faces": [
+    {
+     "name": "Accursed Marauder",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_player",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "nontoken"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-06-07",
+     "says": "Every player, you included, makes the sacrifice.",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "each_player"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2024-06-07",
+     "says": "It can end up sacrificed to its own ability.",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "1a0770e6-b093-4439-baff-6889a50ba12e": {
+   "name": "Mental Misstep",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Mental Misstep",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": 1
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; the Phyrexian mana is part of the mana cost, not an ability."
+  },
+  "c62b5c22-e058-436f-9575-a01cb2112829": {
+   "name": "Redirect Lightning",
+   "typeLine": "Instant — Lesson",
+   "faces": [
+    {
+     "name": "Redirect Lightning",
+     "abilities": [
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "one_of",
+         "options": [
+          [
+           {
+            "kind": "pay_life",
+            "amount": 5
+           }
+          ],
+          [
+           {
+            "kind": "mana",
+            "mana": "{2}"
+           }
+          ]
+         ]
+        }
+       ],
+       "effects": [
+        {
+         "kind": "change_targets",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell_or_ability",
+          "singleTarget": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-10-02",
+     "says": "Only a spell or ability with exactly one target can be chosen.",
+     "path": "faces[0].abilities[0].effects[0].what.singleTarget",
+     "equals": true
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "3bc46467-323f-4cbf-9d0a-f3d2ae3c3a34": {
+   "name": "Bender's Waterskin",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Bender's Waterskin",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "untap_during",
+        "what": {
+         "quantifier": "this"
+        },
+        "when": "each_other_untap_step"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-10-02",
+     "says": "It untaps in other players' untap steps.",
+     "path": "faces[0].abilities[0].effect.when",
+     "equals": "each_other_untap_step"
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "ecc435e2-deb1-420a-a79f-01dd08747314": {
+   "name": "Pyroblast",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Pyroblast",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "if",
+            "condition": {
+             "kind": "that_is",
+             "what": {
+              "quantifier": "that",
+              "colors": [
+               "blue"
+              ]
+             }
+            },
+            "then": [
+             {
+              "kind": "counter_spell",
+              "what": {
+               "quantifier": "target",
+               "noun": "spell"
+              }
+             }
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "if",
+            "condition": {
+             "kind": "that_is",
+             "what": {
+              "quantifier": "that",
+              "colors": [
+               "blue"
+              ]
+             }
+            },
+            "then": [
+             {
+              "kind": "destroy",
+              "what": {
+               "quantifier": "target",
+               "noun": "permanent"
+              }
+             }
+            ]
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2016-06-08",
+     "says": "The target need not be blue; any spell is a legal target.",
+     "path": "faces[0].abilities[0].effects[0].modes[0][0].then[0].what",
+     "equals": {
+      "quantifier": "target",
+      "noun": "spell"
+     }
+    },
+    {
+     "kind": "field",
+     "ruling": "2016-06-08",
+     "says": "Colour is checked only when it resolves.",
+     "path": "faces[0].abilities[0].effects[0].modes[1][0].kind",
+     "equals": "if"
+    },
+    {
+     "kind": "field",
+     "ruling": "2004-10-04",
+     "says": "One mode is picked on casting.",
+     "path": "faces[0].abilities[0].effects[0].max",
+     "equals": 1
+    }
+   ],
+   "notes": "Identical records; any spell or permanent can be targeted, colour is tested on resolution."
+  },
+  "70a6f08e-854d-4e2f-9d8c-c45ec3231157": {
+   "name": "Faeburrow Elder",
+   "typeLine": "Creature — Treefolk Druid",
+   "faces": [
+    {
+     "name": "Faeburrow Elder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "distinct": "color",
+         "among": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "distinct": "color",
+         "among": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "controller": "you"
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "choice": "each_color_among",
+         "among": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "controller": "you"
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2019-10-04",
+     "says": "The bonus counts different colours, so five at most.",
+     "path": "faces[0].abilities[1].effect.power.distinct",
+     "equals": "color"
+    },
+    {
+     "kind": "field",
+     "ruling": "2019-10-04",
+     "says": "One mana for each colour found among your permanents.",
+     "path": "faces[0].abilities[2].effects[0].choice",
+     "equals": "each_color_among"
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "c20a96f7-aa5a-4c15-b8b1-806685c99b27": {
+   "name": "Bolt Bend",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Bolt Bend",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{3}",
+        "condition": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "stat": {
+           "stat": "power",
+           "op": ">=",
+           "value": 4
+          }
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "change_targets",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell_or_ability",
+          "singleTarget": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "Only a spell or ability with exactly one target can be chosen.",
+     "path": "faces[0].abilities[1].effects[0].what.singleTarget",
+     "equals": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "The discount is a casting-time cost reduction.",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    }
+   ],
+   "notes": "Same meaning; kept A, which states the minimum of one explicitly."
+  },
+  "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5": {
+   "name": "Ramunap Excavator",
+   "typeLine": "Creature — Snake Cleric",
+   "faces": [
+    {
+     "name": "Ramunap Excavator",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ]
+        },
+        "zone": "graveyard",
+        "mode": "play"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2017-07-14",
+     "says": "It lets you play the lands, nothing else, with normal land timing.",
+     "path": "faces[0].abilities[0].effect.mode",
+     "equals": "play"
+    }
+   ],
+   "notes": "Identical records; match the text."
+  },
+  "6cf50e21-0f60-4e9a-b910-ebe1bad2a29e": {
+   "name": "Blasphemous Edict",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Blasphemous Edict",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "mana",
+          "mana": "{B}"
+         }
+        ],
+        "condition": {
+         "kind": "compare",
+         "left": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "zone": "battlefield"
+          }
+         },
+         "op": ">=",
+         "right": 13
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_player",
+         "what": {
+          "quantifier": "chosen",
+          "count": 13,
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "Each player sacrifices creatures of their own choosing.",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "chosen"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2024-11-08",
+     "says": "Creatures are sacrificed.",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; match the text."
+  }
+ }
+}

@@ -3,6 +3,7 @@
  *
  *   npx tsx rules/scripts/compile-match.ts deck1.txt deck2.txt deck3.txt deck4.txt
  *   npx tsx rules/scripts/compile-match.ts --sample      # 4 made-up decks from popular Commander cards
+ *   npx tsx rules/scripts/compile-match.ts --app         # every deck people added in the app (after app-decks.ts)
  *
  * Deck list format: one card per line, "1 Sol Ring" or "Sol Ring" (Moxfield /
  * Archidekt plain-text export). Lines that aren't cards ("Commander", blank) are skipped.
@@ -48,10 +49,13 @@ function main() {
   if (!fs.existsSync(dbFile)) throw new Error('Run rules/scripts/build-rules-db.ts first');
   const db = new DatabaseSync(dbFile, { readOnly: true });
 
+  const appFile = path.join(GEN, 'app-decks.json');
   const decks = process.argv.includes('--sample')
     ? sampleDecks(db)
-    : process.argv.slice(2).map((f) => parseDeck(fs.readFileSync(f, 'utf8')));
-  if (!decks.length) throw new Error('Give deck list files or --sample');
+    : process.argv.includes('--app')
+      ? (JSON.parse(fs.readFileSync(appFile, 'utf8')) as { decks: { cards: string[] }[] }).decks.map((d) => d.cards.map((c) => c.split(' // ')[0]))
+      : process.argv.slice(2).map((f) => parseDeck(fs.readFileSync(f, 'utf8')));
+  if (!decks.length) throw new Error('Give deck list files, --sample, or --app (after rules/scripts/app-decks.ts)');
 
   const t0 = performance.now();
   const byName = db.prepare('SELECT oracle_id FROM card_names WHERE name_lower = ?');
@@ -96,7 +100,8 @@ function main() {
   const rulingCount = Object.values(index.rulings).reduce((n, r) => n + r.length, 0);
   console.log(`${decks.length} decks, ${index.cards} cards (${index.uniqueCards} distinct per seat)`);
   console.log(`load from SQLite: ${(t1 - t0).toFixed(0)} ms · compile: ${(t2 - t1).toFixed(0)} ms`);
-  console.log(`fully understood: ${(index.complete * 100).toFixed(1)}% · abilities to confirm: ${index.toConfirm.length}`);
+  const council = new Set(cards.filter((c) => c.behaviour.source === 'council').map((c) => c.behaviour.oracleId)).size;
+  console.log(`fully understood: ${(index.complete * 100).toFixed(1)}% · abilities to confirm: ${index.toConfirm.length} · cards with a council record: ${council}`);
   console.log(`interactions found: ${index.interactions.length} · rulings loaded: ${rulingCount} · keywords: ${Object.keys(index.keywords).length}`);
   if (missing.length) console.log(`not found (check spelling): ${[...new Set(missing)].join(', ')}`);
   console.log('\nSample interactions:');

@@ -1,0 +1,1133 @@
+{
+ "batch": "top-002",
+ "createdAt": "2026-12-03T05:38:41.930Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "e9319f13-1f2b-429c-9d61-e58a3cbec86a": {
+   "name": "Goblin Anarchomancer",
+   "typeLine": "Creature — Goblin Shaman",
+   "faces": [
+    {
+     "name": "Goblin Anarchomancer",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "colors": [
+          "red",
+          "green"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.colors",
+     "equals": [
+      "red",
+      "green"
+     ],
+     "says": "A spell that is both colours still gets only one reduction of {1}; the filter is red-or-green",
+     "ruling": "2021-06-18"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}",
+     "says": "Reduction is {1}",
+     "ruling": "2021-06-18"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "726d9d2c-736a-4852-9938-a0f50d8fd89f": {
+   "name": "Marionette Apprentice",
+   "typeLine": "Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Marionette Apprentice",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "fabricate",
+       "param": "1",
+       "rule": "702.123"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "another",
+         "anyTypes": [
+          "creature",
+          "artifact"
+         ],
+         "controller": "you"
+        },
+        "from": "battlefield"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "put_into_graveyard",
+      "types": [
+       "artifact"
+      ]
+     },
+     "expect": true,
+     "says": "An artifact of yours going to the graveyard from play sets it off"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "put_into_graveyard",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false,
+     "says": "A plain land does not"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].param",
+     "equals": "1",
+     "says": "Fabricate 1: one counter or one Servo, chosen on resolution",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Identical records; fabricate kept as a keyword."
+  },
+  "4709f11c-aef8-45ac-b2bf-e640c568dfac": {
+   "name": "Mayhem Devil",
+   "typeLine": "Creature — Devil",
+   "faces": [
+    {
+     "name": "Mayhem Devil",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "any",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "sacrifices",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "Any player sacrificing any permanent sets it off, including the Devil itself",
+     "ruling": "2019-05-03"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false,
+     "says": "A permanent put into the graveyard without being sacrificed (legend rule) does not",
+     "ruling": "2019-05-03"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.who",
+     "equals": "any",
+     "says": "Triggers no matter who sacrificed",
+     "ruling": "2019-05-03"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "eea18c55-8695-4ba1-9b38-3e7638692f5f": {
+   "name": "Saw in Half",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Saw in Half",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "this_turn",
+          "event": {
+           "on": "dies",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "its_controller",
+           "amount": 2,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "that"
+            },
+            "exceptions": {
+             "power": {
+              "multiply": {
+               "stat": "power",
+               "of": {
+                "quantifier": "that"
+               }
+              },
+              "by": 0.5,
+              "round": "up"
+             },
+             "toughness": {
+              "multiply": {
+               "stat": "toughness",
+               "of": {
+                "quantifier": "that"
+               }
+              },
+              "by": 0.5,
+              "round": "up"
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true,
+     "says": "The target is destroyed and can die",
+     "ruling": "2025-09-19"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true,
+     "says": "Its controller gets two token copies if it died",
+     "ruling": "2025-09-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then[0].who",
+     "equals": "its_controller",
+     "says": "The creature's controller makes the tokens",
+     "ruling": "2025-09-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then[0].token.exceptions.power.round",
+     "equals": "up",
+     "says": "Half power, rounded up",
+     "ruling": "2025-09-19"
+    }
+   ],
+   "notes": "B: the \"died this way\" test as a structured this_turn dies check on that creature (no tokens if indestructible or exiled instead, per 2025-09-19 ruling); A had it in words."
+  },
+  "d169738e-af0b-4488-a399-3aa1d1933aa1": {
+   "name": "Brotherhood Regalia",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Brotherhood Regalia",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "ward {2}"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "subtypes": [
+         "Assassin"
+        ],
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "action": "be_blocked"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "legendary creature {1}",
+       "rule": "702.6"
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "notes": "B: ward {2} as a keyword string, the way the reader writes granted ward; A wrapped it as a quoted ability. Same meaning. One printed static split into three effects because a static holds one effect."
+  },
+  "109cdefd-e8cc-4ac7-b6ba-2cfdef8d780f": {
+   "name": "Icetill Explorer",
+   "typeLine": "Creature — Insect Scout",
+   "faces": [
+    {
+     "name": "Icetill Explorer",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "graveyard",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount",
+     "equals": 1,
+     "says": "One extra land per turn, adding up with similar effects",
+     "ruling": "2025-07-25"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.mode",
+     "equals": "play",
+     "says": "Permission is to play lands only, not to activate abilities of cards in the graveyard, at normal timing",
+     "ruling": "2025-07-25"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true,
+     "says": "A land entering under your control mills a card"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "mills",
+     "expect": true,
+     "says": "Landfall mills"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "223fa044-d387-4884-bf4e-75f1b61c6a46": {
+   "name": "Curiosity",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Curiosity",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "to": "opponent"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.to",
+     "equals": "opponent",
+     "says": "Only damage to an opponent of the Aura's controller counts, not to planeswalkers or to you",
+     "ruling": "2023-09-01"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": 1,
+     "says": "One card per damage event regardless of amount",
+     "ruling": "2023-09-01"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].optional",
+     "equals": true,
+     "says": "Drawing is optional"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].who",
+     "equals": "you",
+     "says": "The Aura's controller draws",
+     "ruling": "2011-09-22"
+    }
+   ],
+   "notes": "Identical records; no combat-only flag, so any damage counts (2011-09-22)."
+  },
+  "6f4ac4a4-53ec-4bc9-8f5c-d4b801d867b2": {
+   "name": "Grave Pact",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Grave Pact",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_other_player",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "A creature of yours dying sets it off",
+     "ruling": "2023-09-01"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Each other player sacrifices, which can chain into another Grave Pact",
+     "ruling": "2023-09-01"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "each_other_player",
+     "says": "Every other player, untargeted",
+     "ruling": "2023-09-01"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "chosen",
+     "says": "Each player picks their own creature on resolution",
+     "ruling": "2023-09-01"
+    }
+   ],
+   "notes": "A: \"of their choice\" is the chosen quantifier (types.ts); B used \"a\"."
+  },
+  "a8abd966-de7b-46a3-8ac7-8747ab35653a": {
+   "name": "Wheel of Fortune",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Wheel of Fortune",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_player",
+         "amount": "hand"
+        },
+        {
+         "kind": "draw",
+         "who": "each_player",
+         "amount": 7
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "discards",
+     "expect": true,
+     "says": "Everyone discards their hand"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true,
+     "says": "Everyone draws seven"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "1c9e1f75-73f0-4846-b53f-458a0984b1bb": {
+   "name": "Teferi's Ageless Insight",
+   "typeLine": "Legendary Enchantment",
+   "faces": [
+    {
+     "name": "Teferi's Ageless Insight",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "draws",
+         "who": "you",
+         "exceptFirstInDrawStep": true
+        },
+        "effects": [
+         {
+          "kind": "draw",
+          "who": "you",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.event.on",
+     "equals": "draws",
+     "says": "Only actual draws are replaced, not cards put into hand another way",
+     "ruling": "2020-06-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.effects[0].amount",
+     "equals": 2,
+     "says": "Each replaced draw becomes two",
+     "ruling": "2020-06-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.event.exceptFirstInDrawStep",
+     "equals": true,
+     "says": "First draw of your own draw step is exempt"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "74a62c7b-4753-4af2-b7a1-9a4ae8988801": {
+   "name": "Puresteel Paladin",
+   "typeLine": "Creature — Human Knight",
+   "faces": [
+    {
+     "name": "Puresteel Paladin",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Equipment"
+         ],
+         "controller": "you"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Equipment"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "equip {0}"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "artifact"
+         ]
+        },
+        "atLeast": 3
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].optional",
+     "equals": true,
+     "says": "Draw is optional"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.atLeast",
+     "equals": 3,
+     "says": "Equip {0} exists only while you control three or more artifacts",
+     "ruling": "2020-08-07"
+    }
+   ],
+   "notes": "B: equip {0} as a keyword string, same form as granted ward in this batch; A wrapped it as a quoted keyword ability. Same meaning."
+  },
+  "dbcbdf37-c40f-4068-b4a7-a849cab1056c": {
+   "name": "Six",
+   "typeLine": "Legendary Creature — Treefolk",
+   "faces": [
+    {
+     "name": "Six",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "one_of_those",
+            "types": [
+             "land"
+            ],
+            "noun": "card"
+           },
+           "from": "graveyard",
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "notTypes": [
+          "land"
+         ],
+         "zone": "graveyard",
+         "controller": "you"
+        },
+        "keywords": [
+         "retrace"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "mills",
+     "expect": true,
+     "says": "Attack trigger mills three"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].condition.whose",
+     "equals": "your",
+     "says": "Retrace is granted only during your turn"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.keywords",
+     "equals": [
+      "retrace"
+     ],
+     "says": "Cards cast this way use retrace and can be recast if they return to the graveyard",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "A: names the graveyard as where the milled land comes from; B left the zone out. Same meaning."
+  },
+  "ad0070db-6454-41cb-861f-8f5b8fc2a3b8": {
+   "name": "Ghostly Flicker",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Ghostly Flicker",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "count": 2,
+          "anyTypes": [
+           "artifact",
+           "creature",
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.anyTypes",
+     "equals": [
+      "artifact",
+      "creature",
+      "land"
+     ],
+     "says": "The two targets may be of different listed types",
+     "ruling": "2017-03-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.count",
+     "equals": 2,
+     "says": "Two targets",
+     "ruling": "2017-03-14"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true,
+     "says": "The exiled cards come back onto the battlefield"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "33c722cf-b4bf-431f-aefd-ee96241a7fbf": {
+   "name": "Crucible of Worlds",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Crucible of Worlds",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "graveyard",
+        "mode": "play"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.mode",
+     "equals": "play",
+     "says": "Lets you play lands only, with normal timing and land-drop limits; no activating abilities from the graveyard",
+     "ruling": "2018-07-13"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.zone",
+     "equals": "graveyard",
+     "says": "From your graveyard",
+     "ruling": "2018-07-13"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "da3e7d3d-2ca0-40c3-9602-fca37c92f507": {
+   "name": "Emry, Lurker of the Loch",
+   "typeLine": "Legendary Creature — Merfolk Wizard",
+   "faces": [
+    {
+     "name": "Emry, Lurker of the Loch",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "affinity",
+       "param": "for artifacts",
+       "rule": "702.41"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 4
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "mode": "cast",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].mode",
+     "equals": "cast",
+     "says": "Cast only: an artifact land chosen this way cannot be played",
+     "ruling": "2019-10-04"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].until",
+     "equals": "end_of_turn",
+     "says": "Permission lasts this turn, at the card's normal timing",
+     "ruling": "2019-10-04"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "mills",
+     "expect": true,
+     "says": "Enter trigger mills four"
+    }
+   ],
+   "notes": "B: target carried directly in the cast permission; A added a separate choose step. Same meaning. Costs are still paid (no free flag)."
+  },
+  "7fd61a18-6e4f-40c5-aa00-3d101ec1ec82": {
+   "name": "Stitcher's Supplier",
+   "typeLine": "Creature — Zombie",
+   "faces": [
+    {
+     "name": "Stitcher's Supplier",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "Its own death sets it off"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "mills",
+     "expect": true,
+     "says": "Mills three"
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}

@@ -1,0 +1,1560 @@
+{
+ "batch": "app-038",
+ "createdAt": "2026-12-03T05:21:29.966Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "514179c0-a50b-4565-8e71-9dad256edd85": {
+   "name": "Zedruu the Greathearted",
+   "typeLine": "Legendary Creature — Minotaur Monk",
+   "faces": [
+    {
+     "name": "Zedruu the Greathearted",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "owner": "you",
+           "controller": "opponent"
+          }
+         }
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "owner": "you",
+           "controller": "opponent"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{U}{R}{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "control",
+          "what": {
+           "quantifier": "target",
+           "noun": "permanent",
+           "controller": "you"
+          },
+          "who": "target_opponent",
+          "layer": "2"
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Control change to the target opponent written as a permanent control rule, since gain_control has no recipient."
+  },
+  "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37": {
+   "name": "Arcane Denial",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Arcane Denial",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell"
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "upkeep",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "may",
+           "who": "its_controller",
+           "effects": [
+            {
+             "kind": "choose_one",
+             "who": "its_controller",
+             "options": [
+              [
+               {
+                "kind": "draw",
+                "who": "its_controller",
+                "amount": 1
+               }
+              ],
+              [
+               {
+                "kind": "draw",
+                "who": "its_controller",
+                "amount": 2
+               }
+              ]
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "upkeep",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2007-09-16",
+     "says": "The countered spell’s controller decides on resolution whether to draw none, one or two.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].kind",
+     "equals": "may"
+    },
+    {
+     "ruling": "2007-09-16",
+     "says": "The draw can be one or two cards.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].effects[0].options[1][0].amount",
+     "equals": 2
+    }
+   ],
+   "notes": "Up to two draws written as an optional choice between one and two."
+  },
+  "f25351e3-539b-4bbc-b92d-6480acf4d722": {
+   "name": "City of Brass",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "City of Brass",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_tapped",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "Triggers however the land becomes tapped.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "becomes_tapped",
+      "types": null
+     },
+     "expect": true
+    }
+   ]
+  },
+  "3aa83ed2-f48b-4ce6-a614-2c54ddf50538": {
+   "name": "The One Ring",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The One Ring",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "was_cast"
+       },
+       "effects": [
+        {
+         "kind": "grant_player",
+         "who": "you",
+         "keywords": [
+          "protection from everything"
+         ],
+         "duration": "until_your_next_turn"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": {
+          "counters": "burden",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "burden",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "counters": "burden",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "The player, not a permanent, gains protection from everything.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "grant_player"
+    },
+    {
+     "ruling": "2023-06-16",
+     "says": "The protection is from everything.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].keywords",
+     "equals": [
+      "protection from everything"
+     ]
+    }
+   ]
+  },
+  "0fd114c4-092b-4e28-b0dc-ef529f3bc73e": {
+   "name": "Jeska's Will",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Jeska's Will",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "allIf": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "is": [
+            "commander"
+           ]
+          },
+          "atLeast": 1
+         },
+         "modes": [
+          [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{R}"
+            ],
+            "amount": {
+             "ref": "cards_in_hand",
+             "of": "target_opponent"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "impulse",
+            "who": "you",
+            "from": "you",
+            "amount": 3,
+            "mode": "play",
+            "until": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-03-20",
+     "says": "Controlling any commander lets you pick both modes.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].allIf.what.is",
+     "equals": [
+      "commander"
+     ]
+    },
+    {
+     "ruling": "2026-03-20",
+     "says": "Without a commander exactly one mode is chosen.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].max",
+     "equals": 1
+    },
+    {
+     "ruling": "2026-03-20",
+     "says": "Exiled cards are played, so lands follow land timing and costs are paid.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[1][0].mode",
+     "equals": "play"
+    },
+    {
+     "ruling": "2026-03-20",
+     "says": "Mana equals the target opponent’s hand size on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[0][0].amount",
+     "equals": {
+      "ref": "cards_in_hand",
+      "of": "target_opponent"
+     }
+    }
+   ]
+  },
+  "ea9709b6-4c37-4d5a-b04d-cd4c42e4f9dd": {
+   "name": "Propaganda",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Propaganda",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ]
+        },
+        "action": "attack_you",
+        "unless": {
+         "who": "its_controller",
+         "costs": [
+          {
+           "kind": "mana",
+           "mana": "{2}"
+          }
+         ],
+         "per": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player",
+          "is": [
+           "attacking"
+          ],
+          "attackingWhom": "you"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2014-02-01",
+     "says": "Only attacks on you are taxed; planeswalkers can still be attacked.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "attack_you"
+    },
+    {
+     "ruling": "2007-02-01",
+     "says": "The cost is counted once per attacking creature.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.per.is",
+     "equals": [
+      "attacking"
+     ]
+    }
+   ]
+  },
+  "74d3277a-38e5-4732-afed-084a56148f20": {
+   "name": "Mana Drain",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Mana Drain",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell"
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "any_of",
+          "events": [
+           {
+            "on": "step",
+            "step": "main1",
+            "whose": "your_next"
+           },
+           {
+            "on": "step",
+            "step": "main2",
+            "whose": "your_next"
+           }
+          ]
+         },
+         "effects": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ],
+           "amount": {
+            "stat": "mana_value",
+            "of": {
+             "quantifier": "that",
+             "noun": "spell"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "The mana comes at whichever of your main phases begins next, first or second.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].event.events[1].step",
+     "equals": "main2"
+    }
+   ],
+   "notes": "Writers differed only in naming the countered spell (noun spell kept). Next main phase written as first-or-second main of your next."
+  },
+  "d2664f28-49e1-46f8-a863-b217e961a57c": {
+   "name": "Black Market Connections",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Black Market Connections",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "main1",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 3,
+         "modes": [
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Treasure",
+             "types": [
+              "artifact",
+              "Treasure"
+             ]
+            }
+           },
+           {
+            "kind": "lose_life",
+            "who": "you",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           },
+           {
+            "kind": "lose_life",
+            "who": "you",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Shapeshifter",
+             "power": "3",
+             "toughness": "2",
+             "colors": [
+              "colorless"
+             ],
+             "types": [
+              "creature",
+              "Shapeshifter"
+             ],
+             "keywords": [
+              "changeling"
+             ]
+            }
+           },
+           {
+            "kind": "lose_life",
+            "who": "you",
+            "amount": 3
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f9d3b046-0b95-4103-a630-4b3fb88bb60b": {
+   "name": "Delighted Halfling",
+   "typeLine": "Creature — Halfling Citizen",
+   "faces": [
+    {
+     "name": "Delighted Halfling",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "supertypes": [
+            "legendary"
+           ]
+          }
+         ],
+         "grantsSpell": {
+          "cantBeCountered": true
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "A legendary spell paid for with this mana cannot be countered.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].grantsSpell.cantBeCountered",
+     "equals": true
+    }
+   ]
+  },
+  "bd004c9d-771e-4e63-a97d-a2259c096af8": {
+   "name": "Morphic Pool",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Morphic Pool",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}",
+          "{B}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-06-08",
+     "says": "Counts opponents you have now, not at the start.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left.countPlayers",
+     "equals": "opponents"
+    }
+   ]
+  },
+  "736892cb-a34b-4bb9-b56c-e26e3db207a2": {
+   "name": "Mana Vault",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Mana Vault",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "untap"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{4}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "untap",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "draw",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "tapped"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}",
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Untap-step restriction written as cant untap, as in earlier accepted records."
+  },
+  "e3570ac7-c593-40e3-bbd6-ec3da6d8158d": {
+   "name": "Training Center",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Training Center",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}",
+          "{R}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Counts opponents you currently have.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left.countPlayers",
+     "equals": "opponents"
+    }
+   ]
+  },
+  "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2": {
+   "name": "Herald's Horn",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Herald's Horn",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "ofChosen": "creature_type"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": "top_of_library",
+         "of": "you"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "ofChosen": "creature_type"
+          }
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "reveal",
+             "who": "you",
+             "what": {
+              "quantifier": "that"
+             }
+            },
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "that"
+             },
+             "from": "library",
+             "to": "hand"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-08-25",
+     "says": "Only generic mana is reduced, by one.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.delta",
+     "equals": "-{1}"
+    },
+    {
+     "ruling": "2017-08-25",
+     "says": "Taking the card is optional; otherwise it stays on top unrevealed.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].then[0].kind",
+     "equals": "may"
+    },
+    {
+     "ruling": "2017-08-25",
+     "says": "Only a creature card of the chosen type can be taken.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].condition.what.ofChosen",
+     "equals": "creature_type"
+    }
+   ],
+   "notes": "Writers differed only in quantifier on the cost reduction; each kept (applies to all such spells)."
+  },
+  "ec3d4466-547c-4e02-b1b5-a156ec4637e9": {
+   "name": "Chrome Mox",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Chrome Mox",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "zone": "hand",
+          "controller": "you",
+          "noun": "card",
+          "notTypes": [
+           "artifact",
+           "land"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "colors_among",
+         "among": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-02-07",
+     "says": "Mana is one colour of the exiled card; none if there is no card or it is colourless.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].choice",
+     "equals": "colors_among"
+    },
+    {
+     "ruling": "2025-02-07",
+     "says": "One mana per activation.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": 1
+    }
+   ]
+  },
+  "e828b189-0e8f-43b8-b909-4c23e742e028": {
+   "name": "Ghostly Prison",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Ghostly Prison",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ]
+        },
+        "action": "attack_you",
+        "unless": {
+         "who": "its_controller",
+         "costs": [
+          {
+           "kind": "mana",
+           "mana": "{2}"
+          }
+         ],
+         "per": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player",
+          "is": [
+           "attacking"
+          ],
+          "attackingWhom": "you"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2014-02-01",
+     "says": "Only attacks on you are taxed; planeswalkers can still be attacked.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "attack_you"
+    },
+    {
+     "ruling": "2007-02-01",
+     "says": "The cost is counted once per attacking creature.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.per.is",
+     "equals": [
+      "attacking"
+     ]
+    }
+   ]
+  },
+  "ebc5ac83-08d4-4d6b-b840-0c4ba71a38ab": {
+   "name": "Vault of Champions",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Vault of Champions",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{B}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Counts opponents you currently have.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.left.countPlayers",
+     "equals": "opponents"
+    }
+   ]
+  },
+  "fd949f82-fc10-4e37-8aa9-6c7569fe3c55": {
+   "name": "Akroma's Will",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Akroma's Will",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "allIf": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "is": [
+            "commander"
+           ]
+          },
+          "atLeast": 1
+         },
+         "modes": [
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "keywords": [
+             "flying",
+             "vigilance",
+             "double strike"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "keywords": [
+             "lifelink",
+             "indestructible",
+             "protection from each color"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Controlling any commander lets you pick both modes.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].allIf.what.is",
+     "equals": [
+      "commander"
+     ]
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "Without a commander exactly one mode is chosen.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].max",
+     "equals": 1
+    }
+   ]
+  },
+  "7a43bd27-fdd8-41f0-9bc4-92568f3408f1": {
+   "name": "Mox Amber",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Mox Amber",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "colors_among",
+         "among": {
+          "quantifier": "each",
+          "supertypes": [
+           "legendary"
+          ],
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-04-27",
+     "says": "One mana of a chosen colour among them, not one of each.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].choice",
+     "equals": "colors_among"
+    },
+    {
+     "ruling": "2018-04-27",
+     "says": "Both the creatures and the planeswalkers must be legendary.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].among.supertypes",
+     "equals": [
+      "legendary"
+     ]
+    }
+   ]
+  },
+  "956381ba-6d37-4a8a-846c-bad79222dbee": {
+   "name": "Force of Will",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Force of Will",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "pay_life",
+          "amount": 1
+         },
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "colors": [
+            "blue"
+           ],
+           "zone": "hand",
+           "controller": "you"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-12-08",
+     "says": "Life and exiling a blue card are an alternative cost applied while casting.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "alt_cost"
+    }
+   ]
+  },
+  "06692cd9-ac2f-4a32-8fd1-043ba3c0fe71": {
+   "name": "Rapid Hybridization",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Rapid Hybridization",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "noRegenerate": true
+        },
+        {
+         "kind": "create_token",
+         "who": "controller_of_target",
+         "amount": 1,
+         "token": {
+          "name": "Frog Lizard",
+          "power": "3",
+          "toughness": "3",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Frog",
+           "Lizard"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2013-07-01",
+     "says": "The token is made even if the creature survives; it is not conditional on the destruction.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "create_token"
+    },
+    {
+     "ruling": "2013-07-01",
+     "says": "The target’s controller gets the token.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "controller_of_target"
+    },
+    {
+     "ruling": "2013-01-24",
+     "says": "The spell can make a creature die.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ]
+  },
+  "79ba18fd-f184-43c1-86df-56ee18ce806c": {
+   "name": "Secluded Courtyard",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Secluded Courtyard",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ],
+           "ofChosen": "creature_type"
+          },
+          {
+           "quantifier": "a",
+           "noun": "ability",
+           "types": [
+            "creature"
+           ],
+           "ofChosen": "creature_type"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "The coloured mana is tied to the chosen creature type.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].spendOn[0].ofChosen",
+     "equals": "creature_type"
+    }
+   ]
+  }
+ }
+}

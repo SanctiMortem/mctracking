@@ -1,0 +1,1020 @@
+{
+ "batch": "app-005",
+ "createdAt": "2026-12-03T03:54:09.086Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "98295bdc-db58-4e1f-ad4c-63092aea207e": {
+   "name": "Allosaurus Shepherd",
+   "typeLine": "Creature — Elf Shaman",
+   "faces": [
+    {
+     "name": "Allosaurus Shepherd",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "colors": [
+          "green"
+         ],
+         "controller": "you"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ],
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "power": 5,
+         "toughness": 5,
+         "addTypes": [
+          "Dinosaur"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-06-23",
+     "says": "Its own uncounterability applies while it is a spell",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "Your green spells stay uncountered when a counter effect resolves",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.action",
+     "equals": "be_countered"
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "Dinosaur is added on top of what the Elves already are; nothing is lost",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].addTypes",
+     "equals": [
+      "Dinosaur"
+     ]
+    }
+   ],
+   "notes": "Writers identical. Own-spell protection sits on the stack; the activated ability sets base 5/5 and adds Dinosaur without removing types."
+  },
+  "d64e9152-ef24-4394-aeb0-9c3befc56549": {
+   "name": "Altar of Dementia",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Altar of Dementia",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "target_player",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-06-14",
+     "says": "Cards milled equal the sacrificed creature's last known power",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "that"
+      }
+     }
+    },
+    {
+     "ruling": "2019-06-14",
+     "says": "The targeted player mills",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "mills",
+     "expect": true
+    },
+    {
+     "says": "Paying the cost sends a creature to the graveyard",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. The sacrificed creature is the object the cost was about, so its power is read from it."
+  },
+  "dba16032-66c1-4ccb-9d65-d41ac550d182": {
+   "name": "Amulet of Vigor",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Amulet of Vigor",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you",
+         "is": [
+          "tapped"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2010-03-01",
+     "says": "Only a permanent that enters already tapped sets it off",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.is",
+     "equals": [
+      "tapped"
+     ]
+    },
+    {
+     "ruling": "2010-03-01",
+     "says": "A land of yours entering tapped is seen by each Amulet",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. Entering tapped is carried by the tapped state on the entering permanent."
+  },
+  "939556c8-e363-4453-a624-ca52b151467e": {
+   "name": "Ancient Silver Dragon",
+   "typeLine": "Creature — Elder Dragon",
+   "faces": [
+    {
+     "name": "Ancient Silver Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "roll_die",
+         "who": "you",
+         "sides": 20
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "ref": "die_result"
+         }
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "no_max_hand_size",
+          "who": "you"
+         },
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Cards drawn equal the d20 result",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].amount",
+     "equals": {
+      "ref": "die_result"
+     }
+    },
+    {
+     "says": "No maximum hand size from then on, not just this turn",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[2].duration",
+     "equals": "permanent"
+    }
+   ],
+   "notes": "Writers identical. No rulings. The hand-size change lasts for the rest of the game, written as a permanent rule change."
+  },
+  "eaabd151-2160-4bff-82c0-3fa88659be98": {
+   "name": "Anger",
+   "typeLine": "Creature — Incarnation",
+   "faces": [
+    {
+     "name": "Anger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Mountain"
+         ]
+        },
+        "atLeast": 1
+       },
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "The haste grant is the ability that works while the card is in the graveyard",
+     "kind": "field",
+     "path": "faces[0].abilities[1].zone",
+     "equals": "graveyard"
+    }
+   ],
+   "notes": "Writers identical. Works only from the graveyard; the Mountain test is the condition."
+  },
+  "05551d91-50c6-46d1-86a4-cd3d177d0923": {
+   "name": "Anim Pakal, Thousandth Moon",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Anim Pakal, Thousandth Moon",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "notSubtypes": [
+          "Gnome"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "counters": "+1/+1",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "token": {
+          "name": "Gnome",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Gnome"
+          ],
+          "tapped": true,
+          "attacking": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-10",
+     "says": "Any non-Gnome attackers of yours will do; this card need not be among them",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.quantifier",
+     "equals": "one_or_more"
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "Gnomes made equal the +1/+1 counters on it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount",
+     "equals": {
+      "counters": "+1/+1",
+      "on": {
+       "quantifier": "this"
+      }
+     }
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "Tokens put in attacking were never declared as attackers",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "attacks",
+     "expect": false
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "It makes Gnome tokens",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. The trigger is a group attack by non-Gnomes, so it is an attacks event on one or more matching creatures rather than attack_declared, which has no filter."
+  },
+  "4adcd967-9ff7-4940-b8b9-0c4215bbcb75": {
+   "name": "Anzrag, the Quake-Mole",
+   "typeLine": "Legendary Creature — Mole God",
+   "faces": [
+    {
+     "name": "Anzrag, the Quake-Mole",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_blocked",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{R}{R}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "must",
+          "what": {
+           "quantifier": "this"
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "Each resolution adds one more combat phase",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "extra_combat"
+    },
+    {
+     "ruling": "2024-02-02",
+     "says": "A block requirement on it for the turn, not on every creature",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule",
+     "equals": {
+      "kind": "must",
+      "what": {
+       "quantifier": "this"
+      },
+      "action": "be_blocked"
+     }
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "62648946-1708-48f4-ba40-c057563ab11b": {
+   "name": "Argoth, Sanctum of Nature",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Argoth, Sanctum of Nature",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Bear",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Bear"
+          ]
+         }
+        },
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The last ability mills its controller",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "mills",
+     "expect": true
+    },
+    {
+     "says": "The token ability is sorcery speed only",
+     "kind": "field",
+     "path": "faces[0].abilities[2].timing",
+     "equals": "sorcery"
+    }
+   ],
+   "notes": "Writers identical. Meld card: only the front face is in the input; the meld line is reminder text and the rulings are all about melding, which the record does not hold."
+  },
+  "3be3d7e6-7860-438a-b8c8-ef154c18c163": {
+   "name": "Arid Archway",
+   "typeLine": "Land — Desert",
+   "faces": [
+    {
+     "name": "Arid Archway",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "a",
+          "controller": "you",
+          "types": [
+           "land"
+          ]
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "another",
+           "subtypes": [
+            "Desert"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "surveil",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "Any land you control may be returned, including this one",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what",
+     "equals": {
+      "quantifier": "a",
+      "controller": "you",
+      "types": [
+       "land"
+      ]
+     }
+    },
+    {
+     "says": "Surveil only when a different Desert was the one returned",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].condition.what.quantifier",
+     "equals": "another"
+    },
+    {
+     "says": "A land leaves the battlefield",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "leaves",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. The land returned is chosen on resolution and may be this land; the surveil needs the returned land to be a Desert other than this one."
+  },
+  "e77e8768-3ea8-44f9-aba6-1e023e006946": {
+   "name": "Artifact Mutation",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Artifact Mutation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ]
+         },
+         "noRegenerate": true
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         },
+         "token": {
+          "name": "Saproling",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Saproling"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The artifact cannot be regenerated",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].noRegenerate",
+     "equals": true
+    },
+    {
+     "ruling": "2004-10-04",
+     "says": "Saprolings equal the targeted artifact's mana value; none without that target",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount",
+     "equals": {
+      "stat": "mana_value",
+      "of": {
+       "quantifier": "that"
+      }
+     }
+    }
+   ],
+   "notes": "Writers identical. Token count reads the destroyed artifact's mana value."
+  },
+  "c0891157-f3dd-4866-866f-fd13e9be9633": {
+   "name": "Arwen, Weaver of Hope",
+   "typeLine": "Legendary Creature — Elf Noble",
+   "faces": [
+    {
+     "name": "Arwen, Weaver of Hope",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "counter": "+1/+1",
+        "amount": {
+         "stat": "toughness",
+         "of": {
+          "quantifier": "this"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "Counter count is this card's toughness as the other creature enters",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount",
+     "equals": {
+      "stat": "toughness",
+      "of": {
+       "quantifier": "this"
+      }
+     }
+    },
+    {
+     "ruling": "2023-06-16",
+     "says": "Only other creatures, and only ones entering while this is already out",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.quantifier",
+     "equals": "another_each"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "9396546c-d067-4ce3-9c3d-b62cca970b4f": {
+   "name": "Asceticism",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Asceticism",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "hexproof"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "regenerate",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-01-01",
+     "says": "Any creature may be regenerated, not only yours",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what",
+     "equals": {
+      "quantifier": "target",
+      "types": [
+       "creature"
+      ]
+     }
+    }
+   ],
+   "notes": "Writers identical. The regeneration target has no controller limit."
+  },
+  "162572f2-1757-42e9-bd97-e6bd9a762c0e": {
+   "name": "Ashaya, Soul of the Wild",
+   "typeLine": "Legendary Creature — Elemental",
+   "faces": [
+    {
+     "name": "Ashaya, Soul of the Wild",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "land"
+          ]
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "land"
+          ]
+         }
+        },
+        "layer": "7a"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "nontoken"
+         ]
+        },
+        "types": [
+         "land"
+        ],
+        "subtypes": [
+         "Forest"
+        ],
+        "layer": "4"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-09-25",
+     "says": "Its power and toughness definition is characteristic-defining and applies everywhere",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.layer",
+     "equals": "7a"
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "Only nontoken creatures of yours become Forest lands",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.is",
+     "equals": [
+      "nontoken"
+     ]
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "They become Forests, so they can tap for green",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.subtypes",
+     "equals": [
+      "Forest"
+     ]
+    }
+   ],
+   "notes": "Writers identical. The power/toughness line is characteristic-defining (layer 7a); the type change is layer 4 and covers this card too, so it counts itself."
+  }
+ }
+}

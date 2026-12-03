@@ -1,0 +1,1355 @@
+{
+ "batch": "app-033",
+ "createdAt": "2026-12-03T05:12:04.241Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "fb683e18-50b8-4821-9a1a-86c6dea63ac9": {
+   "name": "Temur War Shaman",
+   "typeLine": "Creature — Human Shaman",
+   "faces": [
+    {
+     "name": "Temur War Shaman",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "manifest",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         },
+         "rule": "701.40"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "that",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "fight",
+         "a": {
+          "quantifier": "that"
+         },
+         "b": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2014-11-24",
+     "says": "Turning a permanent face up is not entering, so enters events do not set off the face-up trigger.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical. \"Creature you don't control\" written as controller opponent."
+  },
+  "8485cfaa-1dbf-432b-b5d0-92a6aa6a329b": {
+   "name": "Tergrid, God of Fright // Tergrid's Lantern",
+   "typeLine": "Legendary Creature — God // Legendary Artifact",
+   "faces": [
+    {
+     "name": "Tergrid, God of Fright",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "sacrifices",
+          "who": "opponent",
+          "what": {
+           "quantifier": "a",
+           "noun": "permanent",
+           "is": [
+            "nontoken"
+           ]
+          }
+         },
+         {
+          "on": "discards",
+          "who": "opponent",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "notTypes": [
+            "instant",
+            "sorcery"
+           ]
+          }
+         }
+        ]
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tergrid's Lantern",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "target_player",
+         "costs": [
+          {
+           "kind": "one_of",
+           "options": [
+            [
+             {
+              "kind": "sacrifice",
+              "what": {
+               "quantifier": "a",
+               "noun": "permanent",
+               "notTypes": [
+                "land"
+               ]
+              }
+             }
+            ],
+            [
+             {
+              "kind": "discard",
+              "amount": 1
+             }
+            ]
+           ]
+          }
+         ],
+         "effects": [
+          {
+           "kind": "lose_life",
+           "who": "target_player",
+           "amount": 3
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "An opponent sacrificing a nontoken permanent, even as a cost, sets off the ability.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "sacrifices",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "The card must still be in the graveyard to be put onto the battlefield.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "return_from_graveyard"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "The targeted player may always choose to lose the life instead of sacrificing or discarding.",
+     "kind": "field",
+     "path": "faces[1].abilities[0].effects[0].kind",
+     "equals": "unless_pays"
+    }
+   ],
+   "notes": "Permanent card: B's \"not instant or sorcery\" kept over A's five-type list, since rule 110.4a also counts battle cards; otherwise the writers agree."
+  },
+  "ceeeacbc-01b0-4421-aaca-2ce6cdbe45d7": {
+   "name": "Tetsuko Umezawa, Fugitive",
+   "typeLine": "Legendary Creature — Human Rogue",
+   "faces": [
+    {
+     "name": "Tetsuko Umezawa, Fugitive",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "stat": {
+            "stat": "power",
+            "op": "<=",
+            "value": 1
+           }
+          },
+          {
+           "quantifier": "each",
+           "stat": {
+            "stat": "toughness",
+            "op": "<=",
+            "value": 1
+           }
+          }
+         ]
+        },
+        "action": "be_blocked"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; power-or-toughness written as anyOf of two stat filters."
+  },
+  "644eeefd-e684-4ca8-8aef-a892ca130c07": {
+   "name": "Teysa Karlov",
+   "typeLine": "Legendary Creature — Human Advisor",
+   "faces": [
+    {
+     "name": "Teysa Karlov",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "cause": {
+         "on": "dies",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        "plus": 1,
+        "filter": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "token"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "vigilance",
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-01-25",
+     "says": "Only triggers caused by a creature dying are added to; a sacrifice trigger is not.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.cause.on",
+     "equals": "dies"
+    },
+    {
+     "ruling": "2019-01-25",
+     "says": "Each Teysa adds one more trigger rather than doubling.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1
+    }
+   ],
+   "notes": "A kept: same shape as earlier accepted records (filter says whose permanents); B's extra who:you says the same thing."
+  },
+  "6c7e4e51-099a-4398-a4b7-e2f0ddd36429": {
+   "name": "The Astonishing Ant-Man",
+   "typeLine": "Legendary Creature — Human Scientist Hero",
+   "faces": [
+    {
+     "name": "The Astonishing Ant-Man",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "remove_counters",
+         "counter": "+1/+1",
+         "amount": "X",
+         "from": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": "X",
+         "token": {
+          "name": "Insect",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Insect"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "d73191d8-6f94-4fba-acd2-2d0490e3ac00": {
+   "name": "The Balrog of Moria",
+   "typeLine": "Legendary Creature — Avatar Demon",
+   "faces": [
+    {
+     "name": "The Balrog of Moria",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "for_each",
+             "of": "each_opponent",
+             "effects": [
+              {
+               "kind": "exile",
+               "what": {
+                "quantifier": "up_to_target",
+                "count": 1,
+                "types": [
+                 "creature"
+                ],
+                "controller": "that_player"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{3}{R}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "hand",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "5144361a-0308-49b8-96e6-c948d4beae09": {
+   "name": "The Guardian of Forever",
+   "typeLine": "Legendary Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "The Guardian of Forever",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "another",
+          "is": [
+           "nontoken"
+          ],
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "that"
+           },
+           "to": "battlefield",
+           "underControlOf": "its_owner"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "e41e8754-028c-4399-b530-de9e134d04b0": {
+   "name": "The Legend of Kyoshi // Avatar Kyoshi",
+   "typeLine": "Enchantment — Saga // Legendary Creature — Avatar",
+   "faces": [
+    {
+     "name": "The Legend of Kyoshi",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "card",
+           "zone": "hand",
+           "controller": "you"
+          }
+         },
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "addTypes": [
+          "Island"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Avatar Kyoshi",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "land"
+         ]
+        },
+        "keywords": [
+         "trample",
+         "hexproof"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "choice": "any_color",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "Greatest power is read as chapter I resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.aggregate",
+     "equals": "greatest"
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "The land stays an Island indefinitely.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].duration",
+     "equals": "permanent"
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "It comes back with its back face up.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].transformed",
+     "equals": true
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Avatar Kyoshi's mana ability is a mana ability.",
+     "kind": "field",
+     "path": "faces[1].abilities[1].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Chapter II: B kept because it names the target land that \"that land\" refers to; the two ways of counting the hand mean the same."
+  },
+  "3b38f314-d997-4c2a-b4c9-40dbe780993d": {
+   "name": "The Lord of the Eagles",
+   "typeLine": "Legendary Creature — Bird Noble",
+   "faces": [
+    {
+     "name": "The Lord of the Eagles",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "aggregate": "total",
+         "stat": "power",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "hasKeyword": "flying"
+         }
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-06-29",
+     "says": "The reduction takes off generic mana only, one per point of power.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.delta",
+     "equals": "-{1}"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "bbd7b756-bbee-451e-9446-06019791cb36": {
+   "name": "The Pride of Hull Clade",
+   "typeLine": "Legendary Creature — Crocodile Elk Turtle",
+   "faces": [
+    {
+     "name": "The Pride of Hull Clade",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "aggregate": "total",
+         "stat": "toughness",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{U}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "deals_combat_damage_to_player",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "draw",
+             "who": "you",
+             "amount": {
+              "stat": "toughness",
+              "of": {
+               "quantifier": "this"
+              }
+             }
+            }
+           ]
+          }
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "attack_despite_defender",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "The reduction takes off generic mana only.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}"
+    },
+    {
+     "ruling": "2024-02-02",
+     "says": "Cards drawn equal the creature's toughness.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].abilities[0].effects[0].amount.stat",
+     "equals": "toughness"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "a2ec1dd0-86c7-423d-b562-ed95b79bf8f7": {
+   "name": "The Queen of Dale",
+   "typeLine": "Legendary Creature — Human Noble",
+   "faces": [
+    {
+     "name": "The Queen of Dale",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "opponent",
+        "nth": 1
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "recruit",
+         "who": "you",
+         "rule": "701.70"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-06-29",
+     "says": "Only each opponent's first noncreature spell of the turn counts.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.nth",
+     "equals": 1
+    }
+   ],
+   "notes": "Writers identical. nth counts among noncreature spells."
+  },
+  "5ad8963b-8091-4787-9147-20a1fe7bf0fb": {
+   "name": "The Wondrous Wasp",
+   "typeLine": "Legendary Creature — Human Hero",
+   "faces": [
+    {
+     "name": "The Wondrous Wasp",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "tap",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "removeAll": true,
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [],
+         "duration": "while_source_on_battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "3437d504-bf62-4c27-b15f-f6330182ff7e": {
+   "name": "The World Tree",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "The World Tree",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ]
+        },
+        "atLeast": 6
+       },
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "controller": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "choice": "any_color",
+            "amount": 1
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "subtypes": [
+           "God"
+          ]
+         },
+         "to": "battlefield",
+         "upTo": true,
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Lands gain the mana ability and keep everything else.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.kind",
+     "equals": "grant_all"
+    }
+   ],
+   "notes": "Writers differ only in the quantifier inside the six-lands condition. \"Any number of God cards\" written as each + upTo."
+  },
+  "69d2e5f3-2f4d-4a36-bcd5-181164ecd894": {
+   "name": "Thelonite Hermit",
+   "typeLine": "Creature — Elf Shaman",
+   "faces": [
+    {
+     "name": "Thelonite Hermit",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Saproling"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "morph",
+       "param": "{3}{G}{G}",
+       "rule": "702.37"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 4,
+         "token": {
+          "name": "Saproling",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Saproling"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "4d60dae0-7be4-4859-99ac-781a27bcfd93": {
+   "name": "Thickest in the Thicket",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Thickest in the Thicket",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "and",
+          "of": [
+           {
+            "kind": "controls",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "creature"
+             ]
+            },
+            "atLeast": 1
+           },
+           {
+            "kind": "compare",
+            "left": {
+             "aggregate": "greatest",
+             "stat": "power",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             }
+            },
+            "op": ">=",
+            "right": {
+             "aggregate": "greatest",
+             "stat": "power",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ]
+             }
+            }
+           }
+          ]
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-07-26",
+     "says": "X is the target's power, read once on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.stat",
+     "equals": "power"
+    },
+    {
+     "ruling": "2024-07-26",
+     "says": "The end step ability always triggers; greatest power is checked on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "if"
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}

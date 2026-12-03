@@ -1,0 +1,1403 @@
+{
+ "batch": "top-034",
+ "createdAt": "2026-12-03T06:02:13.778Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "5c58353a-fd60-4528-bf0d-669626cda0b2": {
+   "name": "Ugin, Eye of the Storms",
+   "typeLine": "Legendary Planeswalker — Ugin",
+   "faces": [
+    {
+     "name": "Ugin, Eye of the Storms",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "this"
+        },
+        "who": "you"
+       },
+       "zone": "stack",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notColors": [
+           "colorless"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "colors": [
+          "colorless"
+         ],
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notColors": [
+           "colorless"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}",
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -11
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "any_number",
+          "colors": [
+           "colorless"
+          ],
+          "notTypes": [
+           "land"
+          ],
+          "noun": "card"
+         },
+         "to": "exile",
+         "shuffle": true
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "that"
+         },
+         "mode": "cast",
+         "until": "end_of_turn",
+         "free": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[4].effects[1].free",
+     "equals": true,
+     "says": "The exiled cards are cast without paying mana costs",
+     "ruling": "2025-04-04"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "367bb252-41e1-4f98-9d22-442dd332cccf": {
+   "name": "Parting Gust",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Parting Gust",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "gift",
+       "param": "a tapped Fish",
+       "rule": "702.174"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "is": [
+           "nontoken"
+          ],
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "not",
+          "of": {
+           "kind": "gift_promised"
+          }
+         },
+         "then": [
+          {
+           "kind": "delayed",
+           "event": {
+            "on": "step",
+            "step": "end",
+            "whose": "next"
+           },
+           "effects": [
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "that"
+             },
+             "from": "exile",
+             "to": "battlefield",
+             "underControlOf": "its_owner",
+             "withCounters": {
+              "counter": "+1/+1",
+              "amount": 1
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "02070488-9203-4304-9392-a111d20218c5": {
+   "name": "Flashback",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Flashback",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "keywords": [
+          "flashback"
+         ],
+         "keywordCost": "its_mana_cost",
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].keywordCost",
+     "equals": "its_mana_cost",
+     "says": "Flashback cost comes from the card's mana cost; none means uncastable",
+     "ruling": "2026-03-20"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "e46d0b57-5eec-4ab6-b9a7-a5c5cc01cc34": {
+   "name": "Galadriel's Dismissal",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Galadriel's Dismissal",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "kicker",
+       "param": "{2}{W}",
+       "rule": "702.33"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "kicked"
+         },
+         "then": [
+          {
+           "kind": "phase_out",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "controller": "target_player"
+           }
+          }
+         ],
+         "else": [
+          {
+           "kind": "phase_out",
+           "what": {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Kicked version replaces the single-creature effect (text says instead)."
+  },
+  "ddc7f59a-bbb1-4ba1-82c8-6813fd191940": {
+   "name": "Siege-Gang Commander",
+   "typeLine": "Creature — Goblin",
+   "faces": [
+    {
+     "name": "Siege-Gang Commander",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 3,
+         "token": {
+          "name": "Goblin",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Goblin"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Goblin"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[1].what.quantifier",
+     "equals": "a",
+     "says": "Any Goblin you control may be sacrificed, the Commander included",
+     "ruling": "2022-12-08"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "bea3ff6e-7649-4e51-b2ad-763f9ac2d4b8": {
+   "name": "Renewed Solidarity",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Renewed Solidarity",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "ofChosen": "creature_type",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": {
+          "quantifier": "each",
+          "noun": "token",
+          "is": [
+           "token"
+          ],
+          "controller": "you",
+          "ofChosen": "creature_type",
+          "enteredThisTurn": true
+         },
+         "effects": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "that"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].effects[0].token.copyOf.quantifier",
+     "equals": "that",
+     "says": "Each new token copies the token it was made for",
+     "ruling": "2025-02-07"
+    }
+   ],
+   "notes": "Writers differ only in a redundant token marker; kept A."
+  },
+  "dabbf796-3b88-499e-8839-06fa36fe01ac": {
+   "name": "Marionette Master",
+   "typeLine": "Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Marionette Master",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "fabricate",
+       "param": "3",
+       "rule": "702.123"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "artifact"
+         ],
+         "controller": "you"
+        },
+        "from": "battlefield"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "target_opponent",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount.stat",
+     "equals": "power",
+     "says": "Life lost equals its power, read on resolution",
+     "ruling": "2016-09-20"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.from",
+     "equals": "battlefield",
+     "says": "Artifact tokens going to the graveyard from play count",
+     "ruling": "2016-09-20"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "978e0d87-3ff2-4a73-916c-ff0dc0ab2797": {
+   "name": "Urza's Ruinous Blast",
+   "typeLine": "Legendary Sorcery",
+   "faces": [
+    {
+     "name": "Urza's Ruinous Blast",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "notSupertypes": [
+           "legendary"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "debc69ea-372a-4720-838a-16856cd50b07": {
+   "name": "March of Swirling Mist",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "March of Swirling Mist",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{2}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "exiledWith": "this"
+         }
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "any_number",
+          "colors": [
+           "blue"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "phase_out",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": "X",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{2}",
+     "says": "Each exiled card takes off two generic; coloured part stays",
+     "ruling": "2022-02-18"
+    }
+   ],
+   "notes": "A is right: reduction counted from cards exiled with this spell as its additional cost; B left it unparsed."
+  },
+  "c8c3a293-ae6d-4c52-be2d-2d4b6a8edb66": {
+   "name": "Overprotect",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Overprotect",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 3,
+         "toughness": 3,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "trample",
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "35d458fb-dfdb-41e4-92e3-f0fd392e1c69": {
+   "name": "Masterwork of Ingenuity",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Masterwork of Ingenuity",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "subtypes": [
+          "Equipment"
+         ],
+         "zone": "battlefield"
+        },
+        "optional": true
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; kept B (text does not say \"permanent\")."
+  },
+  "f8410804-632b-4f18-9a73-6dccc7e4582d": {
+   "name": "Kazuul's Fury // Kazuul's Cliffs",
+   "typeLine": "Instant // Land",
+   "faces": [
+    {
+     "name": "Kazuul's Fury",
+     "abilities": [
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kazuul's Cliffs",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.stat",
+     "equals": "power",
+     "says": "Damage uses the sacrificed creature's last known power",
+     "ruling": "2020-09-25"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts[0].what.quantifier",
+     "equals": "a",
+     "says": "Exactly one creature is sacrificed as a cost",
+     "ruling": "2020-09-25"
+    }
+   ],
+   "notes": "Same meaning; kept A. \"that\" is the creature sacrificed as the cost."
+  },
+  "f0ab7166-9fcf-46e5-af2c-b7f628db4789": {
+   "name": "Golgari Charm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Golgari Charm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ]
+            },
+            "power": -1,
+            "toughness": -1,
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "enchantment"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "regenerate",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "17ce2c17-b69b-4ebf-9c3c-c64e771af101": {
+   "name": "Alesha, Who Laughs at Fate",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Alesha, Who Laughs at Fate",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "this_turn",
+        "event": {
+         "on": "attack_declared",
+         "who": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": {
+            "stat": "power",
+            "of": {
+             "quantifier": "this"
+            }
+           }
+          }
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].condition.kind",
+     "equals": "this_turn",
+     "says": "Raid looks at whether you attacked at any point this turn",
+     "ruling": "2024-11-08"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what.stat.op",
+     "equals": "<=",
+     "says": "Target's mana value may not exceed Alesha's power",
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "e0f0f290-c83f-4d97-9f5d-786c7136b0d1": {
+   "name": "Maddening Cacophony",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Maddening Cacophony",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "kicker",
+       "param": "{3}{U}",
+       "rule": "702.33"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "kicked"
+         },
+         "then": [
+          {
+           "kind": "for_each",
+           "of": "each_opponent",
+           "effects": [
+            {
+             "kind": "mill",
+             "who": "that_player",
+             "amount": {
+              "multiply": {
+               "countOf": {
+                "quantifier": "each",
+                "noun": "card",
+                "zone": "library",
+                "controller": "that_player"
+               }
+              },
+              "by": 0.5,
+              "round": "up"
+             }
+            }
+           ]
+          }
+         ],
+         "else": [
+          {
+           "kind": "mill",
+           "who": "each_opponent",
+           "amount": 8
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "69b52907-8aff-4f2a-a391-7d1ab2669b5c": {
+   "name": "End-Raze Forerunners",
+   "typeLine": "Creature — Boar",
+   "faces": [
+    {
+     "name": "End-Raze Forerunners",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "another_each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 2,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "another_each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "vigilance",
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0].what.quantifier",
+     "equals": "another_each",
+     "says": "Only your other creatures present on resolution get the bonus",
+     "ruling": "2019-01-25"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "33869ba6-13e5-4e48-8963-92f7965648fb": {
+   "name": "Felidar Guardian",
+   "typeLine": "Creature — Cat Beast",
+   "faces": [
+    {
+     "name": "Felidar Guardian",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "another_target",
+          "controller": "you",
+          "noun": "permanent"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].from",
+     "equals": "exile",
+     "says": "The exiled card comes back as a new object",
+     "ruling": "2017-02-09"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "99024aa8-5687-4d38-8a4b-feef42d6c1ff": {
+   "name": "Death Baron",
+   "typeLine": "Creature — Zombie Wizard",
+   "faces": [
+    {
+     "name": "Death Baron",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "subtypes": [
+            "Skeleton"
+           ],
+           "controller": "you"
+          },
+          {
+           "quantifier": "each",
+           "subtypes": [
+            "Zombie"
+           ],
+           "controller": "you",
+           "notThis": true
+          }
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "subtypes": [
+            "Skeleton"
+           ],
+           "controller": "you"
+          },
+          {
+           "quantifier": "each",
+           "subtypes": [
+            "Zombie"
+           ],
+           "controller": "you",
+           "notThis": true
+          }
+         ]
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.anyOf[1].notThis",
+     "equals": true,
+     "says": "It does not boost itself as a Zombie, but would as a Skeleton",
+     "ruling": "2018-07-13"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "26d3a818-7faf-443a-a6bd-9773edaedf17": {
+   "name": "Orim's Chant",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Orim's Chant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "kicker",
+       "param": "{W}",
+       "rule": "702.33"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "target_player",
+          "action": "cast_spells"
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "kicked"
+         },
+         "then": [
+          {
+           "kind": "rule",
+           "rule": {
+            "kind": "cant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ]
+            },
+            "action": "attack"
+           },
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.action",
+     "equals": "cast_spells",
+     "says": "Only casting spells is stopped; abilities and lands still work",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "debce64a-18bd-42f5-9e85-158c2242e9e9": {
+   "name": "Deepglow Skate",
+   "typeLine": "Creature — Fish",
+   "faces": [
+    {
+     "name": "Deepglow Skate",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "double",
+         "what": "counters",
+         "of": {
+          "quantifier": "any_number_target",
+          "noun": "permanent"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].of.quantifier",
+     "equals": "any_number_target",
+     "says": "Zero targets may be chosen",
+     "ruling": "2020-08-07"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "14f6fcb0-bed4-4a38-b7df-1e438d81bedb": {
+   "name": "Chainer, Nightmare Adept",
+   "typeLine": "Legendary Creature — Human Minion",
+   "faces": [
+    {
+     "name": "Chainer, Nightmare Adept",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "noun": "spell",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "mode": "cast",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "oncePerTurn": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "cast_from_hand"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "until_your_next_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.kind",
+     "equals": "not",
+     "says": "Triggers for anything not cast from hand, including not cast at all",
+     "ruling": "2019-08-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "a",
+     "says": "Each activation permits one creature spell",
+     "ruling": "2019-08-23"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  }
+ }
+}

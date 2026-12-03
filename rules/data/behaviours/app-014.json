@@ -1,0 +1,1104 @@
+{
+ "batch": "app-014",
+ "createdAt": "2026-12-03T04:12:18.568Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "41f53bb5-8a62-4e6b-b9c3-5aa530a036bc": {
+   "name": "Bumi's Feast Lecture",
+   "typeLine": "Sorcery — Lesson",
+   "faces": [
+    {
+     "name": "Bumi's Feast Lecture",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Food",
+          "types": [
+           "artifact",
+           "Food"
+          ]
+         }
+        },
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": {
+          "multiply": {
+           "countOf": {
+            "quantifier": "each",
+            "subtypes": [
+             "Food"
+            ],
+            "controller": "you"
+           }
+          },
+          "by": 2
+         },
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "Any Food you control counts, token or not",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount.multiply.countOf.subtypes",
+     "equals": [
+      "Food"
+     ]
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Earthbend targets a land you control",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].what.types",
+     "equals": [
+      "land"
+     ]
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "The spell makes a Food token",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. Food made first, then counted; earthbend kept as a keyword action with its target land."
+  },
+  "ec79255f-4b4d-4a0a-89d8-c59ba640275b": {
+   "name": "Caller of the Claw",
+   "typeLine": "Creature — Elf",
+   "faces": [
+    {
+     "name": "Caller of the Claw",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "thisTurn": {
+           "on": "put_into_graveyard",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "nontoken"
+            ],
+            "owner": "you"
+           },
+           "from": "battlefield"
+          }
+         },
+         "token": {
+          "name": "Bear",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Bear"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Count is of nontoken creatures that went from the battlefield to your graveyard this turn (owner you, since a graveyard holds its owner's cards). No rulings."
+  },
+  "46c99d67-8307-4af0-afd0-377714806614": {
+   "name": "Captain Howler, Sea Scourge",
+   "typeLine": "Legendary Creature — Shark Pirate",
+   "faces": [
+    {
+     "name": "Captain Howler, Sea Scourge",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{2}, Pay 2 life",
+       "rule": "702.21"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card"
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": {
+          "multiply": {
+           "ref": "cards_discarded_this_way"
+          },
+          "by": 2
+         },
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "deals_combat_damage_to_player",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "repeatsUntil": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Ward cost kept as printed. Pump is twice the cards discarded; the draw trigger repeats until end of turn. No rulings."
+  },
+  "5228fffe-6347-4177-bccb-b15621c7159c": {
+   "name": "Captain Kirk, Boldly Going",
+   "typeLine": "Legendary Creature — Human Officer",
+   "faces": [
+    {
+     "name": "Captain Kirk, Boldly Going",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Spacecraft"
+         ],
+         "controller": "you"
+        },
+        "power": 3,
+        "toughness": 3,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "anyOf": [
+           {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "land"
+            ],
+            "supertypes": [
+             "basic"
+            ]
+           },
+           {
+            "quantifier": "a",
+            "noun": "card",
+            "named": [
+             "Starship Enterprise"
+            ]
+           }
+          ]
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": true,
+         "alsoFrom": [
+          "graveyard"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; only key order differed. Shuffle is set although it happens only when the library was searched."
+  },
+  "89ca686a-7c72-4d8f-9290-e89635624a83": {
+   "name": "Cavern of Souls",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Cavern of Souls",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ],
+           "ofChosen": "creature_type"
+          }
+         ],
+         "grantsSpell": {
+          "cantBeCountered": true
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-10",
+     "says": "A spell paid for with this mana cannot be countered",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].grantsSpell.cantBeCountered",
+     "equals": true
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "The choice is a creature type",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.choice",
+     "equals": "creature_type"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "c549b0fd-1e08-4873-952e-a14dc45a0fd2": {
+   "name": "Champion of Lambholt",
+   "typeLine": "Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Champion of Lambholt",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": "<",
+          "value": {
+           "stat": "power",
+           "of": {
+            "quantifier": "this"
+           }
+          }
+         }
+        },
+        "action": "block",
+        "whom": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-08-07",
+     "says": "Protects every creature you control, whether or not this one attacks",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.whom.quantifier",
+     "equals": "each"
+    },
+    {
+     "ruling": "2020-08-07",
+     "says": "Blockers are compared on power against this creature",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.stat.op",
+     "equals": "<"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "f61680da-606e-4d16-b0a0-361aa5210901": {
+   "name": "Chandra's Ignition",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Chandra's Ignition",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "source": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notThat": true
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        },
+        {
+         "kind": "damage",
+         "source": {
+          "quantifier": "that"
+         },
+         "to": "each_opponent",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-02-07",
+     "says": "The targeted creature, not the spell, is the source",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].source.quantifier",
+     "equals": "target"
+    },
+    {
+     "ruling": "2025-02-07",
+     "says": "Damage equals that creature's power on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.stat",
+     "equals": "power"
+    }
+   ],
+   "notes": "Same meaning; only key order differed. Two damage effects stand for one simultaneous deal."
+  },
+  "02583549-b618-4d41-9f46-209a99e30cd7": {
+   "name": "Chief Kyle, Transporter Tech",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Chief Kyle, Transporter Tech",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "notThis": true
+         },
+         "until": "next_end_step"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "Any land entering under your control sets it off",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "The exiled creature comes back at the next end step",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].until",
+     "equals": "next_end_step"
+    }
+   ],
+   "notes": "Same game result. Kept B: exile with the next-end-step return field rather than a hand-built delayed trigger; a card returning from exile comes back under its owner's control."
+  },
+  "330e8a18-d224-4416-b59d-02b749c3a674": {
+   "name": "Christine Chapel, Combat Medic",
+   "typeLine": "Legendary Creature — Human Doctor",
+   "faces": [
+    {
+     "name": "Christine Chapel, Combat Medic",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "distinct": "name",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "Lands are counted by different names",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.distinct",
+     "equals": "name"
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "Each life-gain event sets off the counter ability once",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "gains_life",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "Her own entering life gain is one life-gain event",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "gains_life",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "d5e9b04f-4a97-4da1-bf86-3715fc75ab23": {
+   "name": "Cold-Blooded Crew",
+   "typeLine": "Creature — Gorn Warrior",
+   "faces": [
+    {
+     "name": "Cold-Blooded Crew",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked",
+        "by": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": "<=",
+          "value": 2
+         }
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "basic landcycling",
+       "param": "{2}",
+       "rule": "702.29"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "The limit is on blockers with power 2 or less",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.by.stat.value",
+     "equals": 2
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "94fee2cf-7604-48fa-9d3c-03ca4af0edfd": {
+   "name": "Colossal Clone Master",
+   "typeLine": "Creature — Giant",
+   "faces": [
+    {
+     "name": "Colossal Clone Master",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "zone": "battlefield"
+        },
+        "optional": true,
+        "exceptions": {
+         "notLegendary": true,
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "set_pt",
+            "what": {
+             "quantifier": "this"
+            },
+            "power": {
+             "distinct": "name",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "land"
+              ],
+              "controller": "you"
+             }
+            },
+            "toughness": {
+             "distinct": "name",
+             "among": {
+              "quantifier": "each",
+              "types": [
+               "land"
+              ],
+              "controller": "you"
+             }
+            },
+            "layer": "7a"
+           }
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "Copies with the listed exceptions: not legendary",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.exceptions.notLegendary",
+     "equals": true
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "Lands are counted by different names",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.exceptions.abilities[0].effect.power.distinct",
+     "equals": "name"
+    }
+   ],
+   "notes": "Writers identical. The added power/toughness ability is characteristic-defining (layer 7a)."
+  },
+  "60644afe-9645-45a1-9eac-70f327daa6a7": {
+   "name": "Commander Spock",
+   "typeLine": "Legendary Creature — Vulcan Human Scientist",
+   "faces": [
+    {
+     "name": "Commander Spock",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "stat": "mana_value",
+           "of": {
+            "quantifier": "that"
+           }
+          },
+          "op": "<=",
+          "right": {
+           "distinct": "name",
+           "among": {
+            "quantifier": "each",
+            "types": [
+             "land"
+            ],
+            "controller": "you"
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "cast_free",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           },
+           "optional": true
+          }
+         ]
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "types": [
+            "land"
+           ],
+           "noun": "card"
+          }
+         },
+         "then": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "library",
+           "to": "battlefield",
+           "tapped": true,
+           "optional": true
+          }
+         ]
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "zone": "library",
+           "position": "top",
+           "controller": "you"
+          }
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "The card is cast while the ability resolves",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then[0].kind",
+     "equals": "cast_free"
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "Lands are counted by different names",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].condition.right.distinct",
+     "equals": "name"
+    }
+   ],
+   "notes": "Same meaning; A only spelled out the default cast mode. Three steps in printed order: free cast gated on mana value, land drop tapped, draw if the card is still on top."
+  },
+  "a29e2c70-8909-465b-9cec-1a7037250313": {
+   "name": "Connecting the Dots",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Connecting the Dots",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         },
+         "faceDown": true
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "discard",
+         "amount": {
+          "ref": "cards_in_hand",
+          "of": "you"
+         }
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "exiledWith": "this"
+         },
+         "from": "exile",
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "Only cards exiled by this very enchantment are returned",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.exiledWith",
+     "equals": "this"
+    },
+    {
+     "ruling": "2024-02-02",
+     "says": "The cost is the whole hand, even an empty one",
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[1].amount.ref",
+     "equals": "cards_in_hand"
+    },
+    {
+     "ruling": "2024-02-02",
+     "says": "Cards are exiled face down",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].faceDown",
+     "equals": true
+    }
+   ],
+   "notes": "Same meaning; only key order differed. Discarding the hand is a discard cost of however many cards are in hand."
+  },
+  "e7a7ba65-ad14-41d5-889b-9bbeae9ab3f7": {
+   "name": "Crippling Fear",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Crippling Fear",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "creature_type"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notOfChosen": "creature_type"
+         },
+         "power": -3,
+         "toughness": -3,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "The type is chosen as the spell resolves",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "choose"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "Only creatures not of the chosen type shrink",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].what.notOfChosen",
+     "equals": "creature_type"
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}

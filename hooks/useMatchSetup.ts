@@ -75,6 +75,9 @@ export type UseMatchSetupReturn = {
   layoutVariant: string;
   startingLife: number;
   setStartingLife: (value: number) => void;
+  /** "Turn timers" option for this match. Default true (timers on). */
+  tracksTurns: boolean;
+  setTracksTurns: (value: boolean) => void;
   togglePlayer: (playerId: string) => void;
   setDeck: (playerId: string, deckId: string) => void;
   /** Replace selectedPlayerIds with a new order (same IDs, different positions). */
@@ -103,6 +106,7 @@ export function useMatchSetup(
   const [layoutVariant, setLayoutVariant] = useState<string>('');
   const [startingLife, setStartingLifeState] = useState<number>(defaultStartingLife);
   const [startingLifeTouched, setStartingLifeTouched] = useState(false);
+  const [tracksTurns, setTracksTurns] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -208,6 +212,7 @@ export function useMatchSetup(
       const body: Record<string, unknown> = { participants };
       if (groupId) body.group_id = groupId;
       body.starting_life_total = startingLife;
+      body.tracks_turns = tracksTurns;
       // Persist the seat arrangement with the match so any other device that
       // opens it reproduces this table instead of prompting for a layout.
       if (effectiveLayout) {
@@ -237,7 +242,7 @@ export function useMatchSetup(
     } finally {
       setIsSubmitting(false);
     }
-  }, [isValid, isSubmitting, getToken, selectedPlayerIds, deckAssignments, groupId, startingLife, rotations, effectiveLayout]);
+  }, [isValid, isSubmitting, getToken, selectedPlayerIds, deckAssignments, groupId, startingLife, tracksTurns, rotations, effectiveLayout]);
 
   // Apply default rotations whenever the effective layout or player list changes.
   // This sets sensible defaults (top=180°, bottom=0°) without overriding manual changes
@@ -261,6 +266,8 @@ export function useMatchSetup(
     layoutVariant: effectiveLayout,
     startingLife,
     setStartingLife,
+    tracksTurns,
+    setTracksTurns,
     togglePlayer,
     setDeck,
     reorderPlayers,

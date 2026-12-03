@@ -1,0 +1,1278 @@
+{
+ "batch": "top-014",
+ "createdAt": "2026-12-03T05:44:19.073Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "615927c2-3fb0-4e64-a1a7-55fb56de1423": {
+   "name": "Soul Shatter",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Soul Shatter",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_opponent",
+         "what": {
+          "quantifier": "a",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": {
+            "aggregate": "greatest",
+            "stat": "mana_value",
+            "among": {
+             "quantifier": "each",
+             "anyTypes": [
+              "creature",
+              "planeswalker"
+             ],
+             "controller": "that_player"
+            }
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-09-25",
+     "says": "Each opponent picks their own permanent to sacrifice",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "each_opponent"
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "Highest mana value is measured among that player's own creatures and planeswalkers",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.stat.value.among.controller",
+     "equals": "that_player"
+    },
+    {
+     "ruling": "2020-09-25",
+     "says": "The chosen permanents are sacrificed",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; match text and ruling."
+  },
+  "0ffce5e0-6b1d-4d1a-9318-1a1a219df532": {
+   "name": "Glaring Fleshraker",
+   "typeLine": "Creature — Eldrazi Drone",
+   "faces": [
+    {
+     "name": "Glaring Fleshraker",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "colors": [
+          "colorless"
+         ],
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Eldrazi Spawn",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Eldrazi",
+           "Spawn"
+          ],
+          "abilities": [
+           {
+            "kind": "activated",
+            "costs": [
+             {
+              "kind": "sacrifice",
+              "what": {
+               "quantifier": "this"
+              }
+             }
+            ],
+            "effects": [
+             {
+              "kind": "add_mana",
+              "produces": [
+               "{C}"
+              ]
+             }
+            ],
+            "isManaAbility": true
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "colors": [
+          "colorless"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "First ability triggers on casting, independent of the spell resolving",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "cast",
+      "types": null
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "f4770345-f15e-4e31-b6ef-4c2608df9644": {
+   "name": "Sphere Grid",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Sphere Grid",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "+1/+1"
+        },
+        "keywords": [
+         "reach",
+         "trample"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-06-06",
+     "says": "Reach comes only while the creature has a +1/+1 counter",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.hasCounter",
+     "equals": "+1/+1"
+    }
+   ],
+   "notes": "Identical records. Unlock Ability is an ability word, ignored."
+  },
+  "cb8ec2e4-8223-4172-8f2c-37c918a573fa": {
+   "name": "Homeward Path",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Homeward Path",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "control",
+          "what": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ]
+          },
+          "who": "its_owner",
+          "layer": "2"
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-09-22",
+     "says": "Control goes to each creature's owner",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.who",
+     "equals": "its_owner"
+    }
+   ],
+   "notes": "Identical records. Control change written as a one-shot rule with no end."
+  },
+  "fa4dffda-6f04-4d0b-829d-28a1a5794dee": {
+   "name": "Millikin",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Millikin",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "mill",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-08-05",
+     "says": "Not a mana ability because it moves a library card",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": false
+    }
+   ],
+   "notes": "Same meaning; B added timing instant from reminder text, which convention 1 ignores (a non-mana activated ability is instant speed anyway)."
+  },
+  "8cf77dc4-763b-41b7-a5da-0ef2734f08e6": {
+   "name": "Dragon's Hoard",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Dragon's Hoard",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Dragon"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "gold",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "remove_counters",
+         "counter": "gold",
+         "amount": 1,
+         "from": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "df13dafb-f82e-42ac-b6dc-efe82af5db58": {
+   "name": "Magus of the Wheel",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Magus of the Wheel",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_player",
+         "amount": "hand"
+        },
+        {
+         "kind": "draw",
+         "who": "each_player",
+         "amount": 7
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-03-16",
+     "says": "Every player draws seven",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "each_player"
+    },
+    {
+     "ruling": "2018-03-16",
+     "says": "The ability makes players draw",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "c37051cc-6683-4dbb-b5ff-5c3a5bdab1df": {
+   "name": "Painful Quandary",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Painful Quandary",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "that_player",
+         "costs": [
+          {
+           "kind": "discard",
+           "amount": 1
+          }
+         ],
+         "effects": [
+          {
+           "kind": "lose_life",
+           "who": "that_player",
+           "amount": 5
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-01-01",
+     "says": "Triggers whenever an opponent casts a spell",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "cast",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2011-01-01",
+     "says": "Only opponents' spells trigger it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.who",
+     "equals": "opponent"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "9abf9a0e-8e7d-406b-a01d-d4870b30134e": {
+   "name": "The Shire",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "The Shire",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "is": [
+           "untapped"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Food",
+          "types": [
+           "artifact",
+           "Food"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "Untapped only if a legendary creature is already under your control as it enters",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.kind",
+     "equals": "controls"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d9c87cc2-943e-49b6-becc-748857549617": {
+   "name": "Kediss, Emberclaw Familiar",
+   "typeLine": "Legendary Creature — Elemental Lizard",
+   "faces": [
+    {
+     "name": "Kediss, Emberclaw Familiar",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "is": [
+          "commander"
+         ],
+         "controller": "you"
+        },
+        "player": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_other_opponent",
+         "amount": {
+          "ref": "that_much"
+         },
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "partner",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Any commander you control counts, not only your own",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.is",
+     "equals": [
+      "commander"
+     ]
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "Combat damage to a planeswalker does not trigger it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.on",
+     "equals": "deals_combat_damage_to_player"
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "Only damage to an opponent triggers it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.player",
+     "equals": "opponent"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "967e8b3f-8266-4d9a-a38b-d0e10184e1e4": {
+   "name": "Akroma's Memorial",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Akroma's Memorial",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "flying",
+         "first strike",
+         "vigilance",
+         "trample",
+         "haste",
+         "protection from black",
+         "protection from red"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d98b4250-3492-4864-9c4c-42db09b3ccd4": {
+   "name": "Cascading Cataracts",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Cascading Cataracts",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "amount": 5,
+         "choice": "any_combination"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; kept the form listing the five colours, as most accepted records do for any_combination."
+  },
+  "3d268e48-3004-4384-bf52-e63243fb5e02": {
+   "name": "Magda, Brazen Outlaw",
+   "typeLine": "Legendary Creature — Dwarf Berserker",
+   "faces": [
+    {
+     "name": "Magda, Brazen Outlaw",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "subtypes": [
+          "Dwarf"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_tapped",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Dwarf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "count": 5,
+          "subtypes": [
+           "Treasure"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "anyOf": [
+           {
+            "quantifier": "a",
+            "types": [
+             "artifact"
+            ]
+           },
+           {
+            "quantifier": "a",
+            "subtypes": [
+             "Dragon"
+            ]
+           }
+          ]
+         },
+         "to": "battlefield",
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Triggers when a Dwarf actually becomes tapped",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "becomes_tapped",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "says": "Cost sacrifices Treasures",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d4ec0df9-a4a3-48cf-a0aa-b1aea5c49142": {
+   "name": "Clever Impersonator",
+   "typeLine": "Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Clever Impersonator",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "notTypes": [
+          "land"
+         ],
+         "zone": "battlefield"
+        },
+        "optional": true
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2014-09-20",
+     "says": "You may choose to copy nothing",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.optional",
+     "equals": true
+    },
+    {
+     "ruling": "2014-09-20",
+     "says": "The copied permanent is chosen, not targeted",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.of.quantifier",
+     "equals": "a"
+    },
+    {
+     "ruling": "2014-09-20",
+     "says": "Only a nonland permanent can be chosen",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.of.notTypes",
+     "equals": [
+      "land"
+     ]
+    }
+   ],
+   "notes": "Same meaning; kept quantifier \"a\" as most accepted enters_as_copy records do."
+  },
+  "b0d3fd57-1420-4dd1-8410-9d659655287f": {
+   "name": "Neheb, the Eternal",
+   "typeLine": "Legendary Creature — Zombie Minotaur Warrior",
+   "faces": [
+    {
+     "name": "Neheb, the Eternal",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "afflict",
+       "param": "3",
+       "rule": "702.130"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "main2",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ],
+         "amount": {
+          "ref": "life_lost_this_turn",
+          "of": "each_opponent"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-07-14",
+     "says": "Counts life opponents lost during the turn, not net change",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount.ref",
+     "equals": "life_lost_this_turn"
+    },
+    {
+     "ruling": "2017-07-14",
+     "says": "Triggers at each postcombat main phase",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.step",
+     "equals": "main2"
+    },
+    {
+     "ruling": "2017-07-14",
+     "says": "Triggered, so not a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "triggered"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "2068185c-1b50-47d0-aa3f-bf505d199428": {
+   "name": "Dark Confidant",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Dark Confidant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "library",
+         "to": "hand"
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; A only added noun card."
+  },
+  "8ea46945-d5ab-4209-b473-4769e7b8b962": {
+   "name": "Shrine of the Forsaken Gods",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Shrine of the Forsaken Gods",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}"
+         ],
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "colors": [
+            "colorless"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ]
+        },
+        "atLeast": 7
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "995c8dac-fd27-468a-abd4-02372cf0c850": {
+   "name": "Mount Doom",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Mount Doom",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}{B}{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "artifact"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "up_to",
+          "count": 2,
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notThat": true
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "The spared creatures are chosen, not targeted",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what.quantifier",
+     "equals": "up_to"
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "batch": "decided-001",
+ "createdAt": "2026-12-03T04:57:57.290Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "57ff1665-0a7b-4d98-bd8f-cc07cf04f701": {
+   "name": "Ian Malcolm, Chaotician",
+   "typeLine": "Legendary Creature — Human Scientist",
+   "faces": [
+    {
+     "name": "Ian Malcolm, Chaotician",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "any",
+        "nth": 2
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "position": "top",
+          "controller": "that_player"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "each_player",
+        "what": {
+         "quantifier": "a",
+         "noun": "card",
+         "exiledWith": "this",
+         "owner": "opponent"
+        },
+        "zone": "exile",
+        "mode": "cast",
+        "oncePerTurn": true,
+        "anyManaType": true,
+        "ownTurnOnly": true
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The cast permission is one spell per turn per Ian Malcolm: 'during each turn, may cast a spell' is the one-per-turn wording (same as Karador's and Gisa and Geralf's rulings)",
+     "path": "faces[0].abilities[1].effect.oncePerTurn",
+     "equals": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2023-11-10",
+     "says": "The exile trigger fires on a player's second draw of the turn",
+     "path": "faces[0].abilities[0].event.nth",
+     "equals": 2
+    }
+   ],
+   "notes": "Disputed between the writers; decided by Gabo on 2026-12-02 (one spell per turn), confirmed against rulings on cards with the same wording."
+  }
+ }
+}

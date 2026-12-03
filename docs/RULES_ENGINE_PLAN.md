@@ -107,6 +107,21 @@ One `CardBehaviour` per Scryfall `oracle_id`. It has one `faces[]` entry per fac
 
 These are the starting numbers. The council's progress is measured against them.
 
+**Progress, 2026-12-03** (run `npx tsx rules/scripts/council.ts coverage` for today's). "Understood" is now strict: a card counts only when nothing in its record is left in words, so these are not directly comparable with the table above, which counted worded conditions as understood.
+
+| Cards | Fully understood |
+|---|---|
+| Cards in decks people added in the app (1,091) | 91.2% (the first reader: 26.5%) |
+| 100 most-played | 99% |
+| 500 most-played | 96.4% |
+| 2,000 most-played | 89.1% |
+| All Commander-legal | 30.7% |
+
+- 1,344 council records in `rules/data/behaviours/`, tied to rulings by 1,928 checks; no dispute open (one decided by Gabo).
+- 288 cards are blocked on vocabulary (`rules/data/behaviours/DISPUTED.md` names each gap); nearly all are one-off mechanics.
+- The queue (app decks + the 2,000 most-played) is empty. Next in §6's order: cards that appear in played table games, then the rest.
+- The queue is demand-first: cards in app decks, most decks first (`rules/scripts/app-decks.ts`, read-only), then the most-played cards. Process: `rules/COUNCIL.md`.
+
 ### 4.3 Who writes and checks records
 
 1. **Reader** drafts everything, at version 1.

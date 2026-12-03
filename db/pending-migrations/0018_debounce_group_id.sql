@@ -1,0 +1,21 @@
+-- 0018_debounce_group_id — one debounce flush = one Undo (BR-TRACK-09)
+--
+-- (Numbered 0018 because another branch, the virtual table, already uses
+-- 0017. The two are independent and can be applied in either order.)
+--
+-- One nullable column on match_events. Every event written by one debounce
+-- flush of one player (life + poison + each commander-damage source) carries
+-- the same id, and Undo reverts the whole group at once. NULL = a group of
+-- one: every existing row, events written by older app bundles, and the
+-- one-shot events (player_died, turn_passed). Nothing is backfilled.
+--
+-- Deploy order does not matter: the code reads and writes this column only
+-- through services/matchEventGroups.ts, which falls back to the old SQL when
+-- the column is missing (the tracker then just loses the grouping until this
+-- is applied).
+--
+-- No index: groups are only ever looked up inside one match, through the
+-- existing match_events_match_id_is_undone_idx.
+--
+-- Idempotent: safe to re-run. Additive only: nothing is dropped or rewritten.
+ALTER TABLE "match_events" ADD COLUMN IF NOT EXISTS "debounce_group_id" uuid;

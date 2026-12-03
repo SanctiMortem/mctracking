@@ -1,0 +1,273 @@
+{
+ "batch": "top-017",
+ "createdAt": "2026-12-03T05:50:59.647Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "ea9c459a-6047-43aa-968f-a582be4000e8": {
+   "name": "Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun",
+   "typeLine": "Legendary Enchantment // Legendary Land",
+   "faces": [
+    {
+     "name": "Growing Rites of Itlimoc",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 4,
+         "take": {
+          "upTo": 1,
+          "reveal": true,
+          "optional": true,
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "noun": "card"
+          },
+          "to": "hand"
+         },
+         "rest": "bottom_any_order"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        },
+        "atLeast": 4
+       },
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Itlimoc, Cradle of the Sun",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2017-09-29",
+     "says": "The transform trigger needs four or more creatures both when the end step starts and when it resolves.",
+     "path": "faces[0].abilities[1].condition.atLeast",
+     "equals": 4
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "9b2cdbed-c733-409b-b0e4-2c8960c25111": {
+   "name": "Maskwood Nexus",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Maskwood Nexus",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          },
+          {
+           "quantifier": "each",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          },
+          {
+           "quantifier": "each",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "owner": "you",
+           "zone": "library"
+          },
+          {
+           "quantifier": "each",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "owner": "you",
+           "zone": "hand"
+          },
+          {
+           "quantifier": "each",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "owner": "you",
+           "zone": "graveyard"
+          },
+          {
+           "quantifier": "each",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "owner": "you",
+           "zone": "exile"
+          },
+          {
+           "quantifier": "each",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "owner": "you",
+           "zone": "command"
+          },
+          {
+           "quantifier": "each",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "owner": "you",
+           "zone": "stack"
+          }
+         ]
+        },
+        "subtypes": "every_creature_type",
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Shapeshifter",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "creature",
+           "Shapeshifter"
+          ],
+          "keywords": [
+           "changeling"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-02-05",
+     "says": "The tokens keep every creature type after the Nexus leaves because they have changeling themselves.",
+     "path": "faces[0].abilities[1].effects[0].token.keywords",
+     "equals": [
+      "changeling"
+     ]
+    }
+   ],
+   "notes": "Writer A's record kept: one static over creatures you control, your creature spells, and creature cards you own listed zone by zone (every zone but the battlefield). Writer B split it and put zone 'stack' on a static that works from the battlefield, which is wrong, and left the off-battlefield part unparsed."
+  }
+ }
+}

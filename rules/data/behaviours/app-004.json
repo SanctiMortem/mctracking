@@ -1,0 +1,870 @@
+{
+ "batch": "app-004",
+ "createdAt": "2026-12-03T03:52:46.044Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "672e190d-8ea0-4a2e-b74f-5d35304631e4": {
+   "name": "Sea of Clouds",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Sea of Clouds",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "compare",
+         "left": {
+          "countPlayers": "opponents"
+         },
+         "op": ">=",
+         "right": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2018-06-08",
+     "says": "The opponent count is taken when the land enters, so with one opponent left it enters tapped.",
+     "path": "faces[0].abilities[0].effect.unless",
+     "equals": {
+      "kind": "compare",
+      "left": {
+       "countPlayers": "opponents"
+      },
+      "op": ">=",
+      "right": 2
+     }
+    }
+   ],
+   "notes": "Writers identical but left the condition in words; rewritten as a comparison on the current number of opponents."
+  },
+  "61a6341e-0d36-44b6-8026-9c87c8ef61cb": {
+   "name": "Second Harvest",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Second Harvest",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "is": [
+           "token"
+          ],
+          "controller": "you"
+         },
+         "effects": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "that"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-01-24",
+     "says": "Every token you control is copied, not just creatures.",
+     "path": "faces[0].abilities[0].effects[0].of",
+     "equals": {
+      "quantifier": "each",
+      "noun": "permanent",
+      "is": [
+       "token"
+      ],
+      "controller": "you"
+     }
+    },
+    {
+     "kind": "causes",
+     "ruling": "2025-01-24",
+     "says": "The spell makes new tokens.",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; matches text and rulings."
+  },
+  "ac8952c9-bd30-48cd-b964-7e6271f9cbc8": {
+   "name": "Sephara, Sky's Blade",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Sephara, Sky's Blade",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "mana",
+          "mana": "{W}"
+         },
+         {
+          "kind": "tap_other",
+          "what": {
+           "quantifier": "a",
+           "count": 4,
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "is": [
+            "untapped"
+           ],
+           "hasKeyword": "flying"
+          }
+         }
+        ]
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "flying"
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2019-07-12",
+     "says": "The four fliers are tapped as a plain tap of other creatures, not with the tap symbol, so new arrivals can be used.",
+     "path": "faces[0].abilities[0].effect.costs[1].kind",
+     "equals": "tap_other"
+    },
+    {
+     "kind": "field",
+     "ruling": "2019-07-12",
+     "says": "The alternative cost applies while casting the card.",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    }
+   ],
+   "notes": "Writers identical; added zone stack to the alternative cost (convention 18a)."
+  },
+  "153376c9-dffd-458c-8ce3-a4c8269bc4e9": {
+   "name": "Smothering Tithe",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Smothering Tithe",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "that_player",
+         "costs": [
+          {
+           "kind": "mana",
+           "mana": "{2}"
+          }
+         ],
+         "effects": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Treasure",
+            "types": [
+             "artifact",
+             "Treasure"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2023-09-01",
+     "says": "Each card an opponent draws sets it off separately.",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "draws",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "kind": "causes",
+     "says": "An unpaid trigger makes a Treasure.",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "A (unless_pays) and B (may pay / if not) mean the same; kept A, the dedicated construct."
+  },
+  "c5ee72d5-3a9e-4fe5-8802-3286ee612055": {
+   "name": "Sokenzan, Crucible of Defiance",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Sokenzan, Crucible of Defiance",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{R}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Spirit",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand",
+       "costChange": {
+        "delta": "-{1}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "controller": "you",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-02-18",
+     "says": "Discarding the card is part of the activation cost.",
+     "path": "faces[0].abilities[1].costs[1].kind",
+     "equals": "discard"
+    },
+    {
+     "kind": "field",
+     "ruling": "2022-02-18",
+     "says": "The channel ability is used from hand.",
+     "path": "faces[0].abilities[1].zone",
+     "equals": "hand"
+    }
+   ],
+   "notes": "Writers agree (key order only). Channel written as an ability activated from hand, as the schema documents."
+  },
+  "b1305916-53cc-4021-897e-bbefc65dce78": {
+   "name": "Springleaf Parade",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Springleaf Parade",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": "X",
+         "token": {
+          "name": "Shapeshifter",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Shapeshifter"
+          ],
+          "keywords": [
+           "changeling"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "token"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "any_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Writers agree (key order only); no rulings."
+  },
+  "4247b667-a0a8-4995-97c7-622d20132f7d": {
+   "name": "Tyvar's Stand",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Tyvar's Stand",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": "X",
+         "toughness": "X",
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; no rulings."
+  },
+  "1275653f-de4e-4fe9-aad8-88555fa11680": {
+   "name": "Wirewood Lodge",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Wirewood Lodge",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "Elf"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; kept A (text gives no noun for the Elf target). No rulings."
+  },
+  "82333385-631f-4abf-b159-bb367f1c6fd9": {
+   "name": "Abandon Attachments",
+   "typeLine": "Instant — Lesson",
+   "faces": [
+    {
+     "name": "Abandon Attachments",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; no rulings."
+  },
+  "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e": {
+   "name": "Aerial Extortionist",
+   "typeLine": "Creature — Bird Soldier",
+   "faces": [
+    {
+     "name": "Aerial Extortionist",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "deals_combat_damage_to_player",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "its_owner",
+         "what": {
+          "quantifier": "that"
+         },
+         "mode": "cast",
+         "until": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "opponent"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "cast_from_hand"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. 'Another player' written as opponent; cast permission lasts while the card stays exiled."
+  },
+  "172a8f58-c420-4497-b962-c5853f923667": {
+   "name": "Aerid Konstrari",
+   "typeLine": "Legendary Creature — Elder Sphinx",
+   "faces": [
+    {
+     "name": "Aerid Konstrari",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Heartwood",
+          "types": [
+           "artifact",
+           "Heartwood"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{6}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Heartwood",
+          "types": [
+           "artifact",
+           "Heartwood"
+          ]
+         }
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2026-08-21",
+     "says": "Heartwood is a predefined token, so the record names it without restating its colours or ability.",
+     "path": "faces[0].abilities[1].effects[0].token",
+     "equals": {
+      "name": "Heartwood",
+      "types": [
+       "artifact",
+       "Heartwood"
+      ]
+     }
+    },
+    {
+     "kind": "causes",
+     "says": "The activated ability makes a token.",
+     "face": 0,
+     "ability": 2,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical but spelled out the Heartwood token; the ruling and rule 111.10 make it predefined, so name and types only (convention 11)."
+  },
+  "9e830359-ab92-4bfd-82b3-d9c67ac80cf7": {
+   "name": "Air Nomad Legacy",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Air Nomad Legacy",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Clue",
+          "types": [
+           "artifact",
+           "Clue"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "hasKeyword": "flying"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-10-02",
+     "says": "The Clue is made by plain token creation, not by investigating.",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "create_token"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2025-10-02",
+     "says": "Entering makes a Clue token.",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers agree (key order only)."
+  }
+ }
+}
