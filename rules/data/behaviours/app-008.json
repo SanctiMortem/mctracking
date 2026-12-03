@@ -1,0 +1,774 @@
+{
+ "batch": "app-008",
+ "createdAt": "2026-12-03T04:00:32.015Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "055e1799-8188-48f4-854e-d3e28363084f": {
+   "name": "Boltbender",
+   "typeLine": "Creature — Goblin Wizard",
+   "faces": [
+    {
+     "name": "Boltbender",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{1}{R}",
+       "rule": "702.168"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "change_targets",
+         "what": {
+          "quantifier": "another_each",
+          "noun": "spell_or_ability"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "Turning face up is not entering, so enter triggers do not fire",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical. Whole effect is optional; retargets any other spells and abilities."
+  },
+  "be455184-c57d-4504-8c34-3be42bc3f04b": {
+   "name": "Bramblewood Paragon",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Bramblewood Paragon",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Warrior"
+         ]
+        },
+        "counter": "+1/+1",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "hasCounter": "+1/+1"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2008-04-01",
+     "says": "Only Warriors entering under your control get the counter",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.controller",
+     "equals": "you"
+    },
+    {
+     "ruling": "2008-04-01",
+     "says": "Adds one counter on top of any others it enters with",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount",
+     "equals": 1
+    }
+   ],
+   "notes": "Writers mean the same (key order only)."
+  },
+  "7a30316b-dcd5-4a4b-b959-eecde7ca92e7": {
+   "name": "Branch of Vitu-Ghazi",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Branch of Vitu-Ghazi",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{3}",
+       "rule": "702.168"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 2,
+         "choice": "any_color",
+         "persists": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "Turning face up is not entering",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical. Two mana of one colour, kept until end of turn."
+  },
+  "d3b2d8a2-d3bc-448c-9cf6-6bead6010c28": {
+   "name": "Bristly Bill, Spine Sower",
+   "typeLine": "Legendary Creature — Plant Druid",
+   "faces": [
+    {
+     "name": "Bristly Bill, Spine Sower",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "double",
+         "what": "counters",
+         "of": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "Triggers for any land entering under your control, played or put there by an effect",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2024-04-12",
+     "says": "The activated ability doubles counters already there",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what",
+     "equals": "counters"
+    }
+   ],
+   "notes": "Writers mean the same (key order only)."
+  },
+  "bd002797-a545-4bee-88bf-b878436e7cca": {
+   "name": "Brokers Hideout",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Brokers Hideout",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "supertypes": [
+             "basic"
+            ],
+            "subtypes": [
+             "Forest",
+             "Plains",
+             "Island"
+            ]
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true
+          },
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Search and life gain sit inside the reflexive trigger."
+  },
+  "301af2b2-e2f7-4220-a3f5-7702fb62664a": {
+   "name": "Bumi, Eclectic Earthbender",
+   "typeLine": "Legendary Creature — Human Noble Ally",
+   "faces": [
+    {
+     "name": "Bumi, Eclectic Earthbender",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "1",
+         "who": "you",
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "land",
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "Earthbend is a keyword action with its own rule; the number is 1",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].param",
+     "equals": "1"
+    }
+   ],
+   "notes": "Kept A: keyword action names who does it, as the reader writes it. B only omitted `who`."
+  },
+  "65424bea-fd53-4f85-9757-0b91a6d40ba4": {
+   "name": "Cabaretti Courtyard",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Cabaretti Courtyard",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "supertypes": [
+             "basic"
+            ],
+            "subtypes": [
+             "Mountain",
+             "Forest",
+             "Plains"
+            ]
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true
+          },
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "fcf22321-2f55-41ca-b8e1-4792540ba3ee": {
+   "name": "Cadira, Caller of the Small",
+   "typeLine": "Legendary Creature — Orc Ranger",
+   "faces": [
+    {
+     "name": "Cadira, Caller of the Small",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "is": [
+            "token"
+           ],
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Rabbit",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Rabbit"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Kept A: tokens written with is:['token'] (convention 5, reader's form). B's noun 'token' means the same."
+  },
+  "d5b80895-621a-40df-bf48-6c7295658f21": {
+   "name": "Cankerbloom",
+   "typeLine": "Creature — Phyrexian Fungus",
+   "faces": [
+    {
+     "name": "Cankerbloom",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "artifact"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "enchantment"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "keyword_action",
+            "name": "proliferate",
+            "who": "you",
+            "rule": "701.34"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-02-04",
+     "says": "Third mode is the proliferate keyword action, done by you",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[2][0].name",
+     "equals": "proliferate"
+    }
+   ],
+   "notes": "Kept A: proliferate carries who:'you' as the reader writes it. B only omitted `who`."
+  },
+  "8b20d6f4-6322-4435-92d5-acaae74774f4": {
+   "name": "Canopy Tactician",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Canopy Tactician",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Elf"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{G}",
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers mean the same (key order only)."
+  },
+  "916cf34a-fd2c-47fe-bebb-f7b52b3dabed": {
+   "name": "Captain America, Team Leader",
+   "typeLine": "Legendary Creature — Human Soldier Hero",
+   "faces": [
+    {
+     "name": "Captain America, Team Leader",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "subtypes": [
+          "Hero"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "vigilance",
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers mean the same (key order only)."
+  },
+  "be811e70-aaaa-41f3-bf9e-5d3f9f719b49": {
+   "name": "Castle Locthwain",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Castle Locthwain",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Swamp"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": {
+          "ref": "cards_in_hand",
+          "of": "you"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-10-04",
+     "says": "Draw happens first, then the life loss, with no gap",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "draw"
+    },
+    {
+     "ruling": "2019-10-04",
+     "says": "Draw happens first, then the life loss, with no gap",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].kind",
+     "equals": "lose_life"
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}

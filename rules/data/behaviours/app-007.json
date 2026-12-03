@@ -1,0 +1,1078 @@
+{
+ "batch": "app-007",
+ "createdAt": "2026-12-03T04:00:31.159Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "19bb51dd-2b93-45f0-927d-bbafddadd0a3": {
+   "name": "Aura Mutation",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Aura Mutation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         },
+         "token": {
+          "name": "Saproling",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Saproling"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Token count reads the destroyed enchantment's mana value."
+  },
+  "2a800427-ff8c-4b3c-baee-85211b70656d": {
+   "name": "Aurelia, the Law Above",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Aurelia, the Law Above",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "any",
+        "min": 3
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "any",
+        "min": 5
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 3
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Draw trigger only needs a player to have attacked with three or more; later changes to the attackers do not matter.",
+     "kind": "field",
+     "path": "faces[0].abilities[3].event.min",
+     "equals": 3,
+     "ruling": "2024-02-02"
+    },
+    {
+     "says": "Damage-and-life trigger only needs an attack with five or more creatures.",
+     "kind": "field",
+     "path": "faces[0].abilities[4].event.min",
+     "equals": 5,
+     "ruling": "2024-02-02"
+    },
+    {
+     "says": "Any player attacking counts, not only you.",
+     "kind": "field",
+     "path": "faces[0].abilities[3].event.who",
+     "equals": "any"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "0f5a3a09-2f07-4774-9e0f-e99d9a444166": {
+   "name": "Aurelia, the Warleader",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Aurelia, the Warleader",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Extra combat phase comes with no extra main phase.",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[1]",
+     "equals": {
+      "kind": "extra_combat"
+     },
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "Writers identical. \"First time each turn\" written as oncePerTurn."
+  },
+  "a98cc4d0-a322-4142-aee0-83f39b137616": {
+   "name": "Aurora Phoenix",
+   "typeLine": "Creature — Phoenix",
+   "faces": [
+    {
+     "name": "Aurora Phoenix",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "cascade",
+       "rule": "702.85"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "hasKeyword": "cascade"
+        },
+        "who": "you"
+       },
+       "zone": "graveyard",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Return ability only triggers while the card sits in your graveyard.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].zone",
+     "equals": "graveyard",
+     "ruling": "2020-11-10"
+    },
+    {
+     "says": "Cascade stays a keyword; its own cast trigger is the rules' job.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "keyword",
+     "ruling": "2021-06-18"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "b4872bac-5822-4c35-9b73-38c4e3ffa477": {
+   "name": "Avatar Aang // Aang, Master of Elements",
+   "typeLine": "Legendary Creature — Human Avatar Ally // Legendary Creature — Avatar Ally",
+   "faces": [
+    {
+     "name": "Avatar Aang",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "firebending",
+       "param": "2",
+       "rule": "702.189"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "keyword_action",
+          "name": "waterbend",
+          "who": "you"
+         },
+         {
+          "on": "keyword_action",
+          "name": "earthbend",
+          "who": "you"
+         },
+         {
+          "on": "keyword_action",
+          "name": "firebend",
+          "who": "you"
+         },
+         {
+          "on": "keyword_action",
+          "name": "airbend",
+          "who": "you"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "and",
+          "of": [
+           {
+            "kind": "this_turn",
+            "event": {
+             "on": "keyword_action",
+             "name": "waterbend",
+             "who": "you"
+            }
+           },
+           {
+            "kind": "this_turn",
+            "event": {
+             "on": "keyword_action",
+             "name": "earthbend",
+             "who": "you"
+            }
+           },
+           {
+            "kind": "this_turn",
+            "event": {
+             "on": "keyword_action",
+             "name": "firebend",
+             "who": "you"
+            }
+           },
+           {
+            "kind": "this_turn",
+            "event": {
+             "on": "keyword_action",
+             "name": "airbend",
+             "who": "you"
+            }
+           }
+          ]
+         },
+         "then": [
+          {
+           "kind": "transform",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Aang, Master of Elements",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        },
+        "delta": "-{W}{U}{B}{R}{G}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "transform",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 4
+          },
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 4
+          },
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "this"
+           },
+           "counter": "+1/+1",
+           "amount": 4
+          },
+          {
+           "kind": "damage",
+           "to": "each_opponent",
+           "amount": 4
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Transform check looks at all four bendings over the whole turn.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].condition.kind",
+     "equals": "and",
+     "ruling": "2025-10-02"
+    },
+    {
+     "says": "Firebending N is a keyword, left unexpanded.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "keyword",
+     "ruling": "2025-10-02"
+    },
+    {
+     "says": "Reduction is applied to the total cost of spells you cast.",
+     "kind": "field",
+     "path": "faces[1].abilities[1].effect.delta",
+     "equals": "-{W}{U}{B}{R}{G}",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "fd751ed4-4002-4cae-9d1d-1fe0f1fd4965": {
+   "name": "Avatar Kyoshi, Earthbender",
+   "typeLine": "Legendary Creature — Human Avatar",
+   "faces": [
+    {
+     "name": "Avatar Kyoshi, Earthbender",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "hexproof"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "8",
+         "rule": "701.66"
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Earthbend is a keyword action whose target and steps come from rule 701.66.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "keyword_action",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Kept A: earthbend left unexpanded (conventions 1 and 2); B spelled out the target from the reminder text. Same meaning."
+  },
+  "060e0378-e335-4b3d-82aa-ae36639339f6": {
+   "name": "Axebane Guardian",
+   "typeLine": "Creature — Human Druid",
+   "faces": [
+    {
+     "name": "Axebane Guardian",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "choice": "any_combination",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasKeyword": "defender"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The tap ability is a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true,
+     "ruling": "2012-10-01"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "a79d2fc8-467f-464d-9e73-2dae4b059628": {
+   "name": "Ayula, Queen Among Bears",
+   "typeLine": "Legendary Creature — Bear",
+   "faces": [
+    {
+     "name": "Ayula, Queen Among Bears",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "subtypes": [
+          "Bear"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "target",
+             "subtypes": [
+              "Bear"
+             ]
+            },
+            "counter": "+1/+1",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "fight",
+            "a": {
+             "quantifier": "target",
+             "subtypes": [
+              "Bear"
+             ],
+             "controller": "you"
+            },
+            "b": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ],
+             "controller": "opponent"
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Counters mode may target any Bear, not only the one that entered.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[0][0].what",
+     "equals": {
+      "quantifier": "target",
+      "subtypes": [
+       "Bear"
+      ]
+     },
+     "ruling": "2019-06-14"
+    },
+    {
+     "says": "Another creature entering can set the ability off (Bear check happens in game).",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. \"You don't control\" written as controller opponent."
+  },
+  "de1ae205-ca5b-4d26-8194-ca85f1406e53": {
+   "name": "Ba Sing Se",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Ba Sing Se",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "2",
+         "rule": "701.66"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Earthbend is a keyword action defined by rule 701.66.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "keyword_action",
+     "ruling": "2025-10-02"
+    },
+    {
+     "says": "Earthbend ability is not a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].isManaAbility",
+     "equals": false
+    }
+   ],
+   "notes": "Kept A: earthbend left unexpanded, as on the other earthbend cards in this batch."
+  },
+  "2084a7f6-226b-4fb4-a30e-703f674d33b4": {
+   "name": "Badgermole",
+   "typeLine": "Creature — Badger Mole",
+   "faces": [
+    {
+     "name": "Badgermole",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "2",
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "+1/+1"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Earthbend is a keyword action defined by rule 701.66.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "keyword_action",
+     "ruling": "2025-10-02"
+    }
+   ],
+   "notes": "Kept A: earthbend left unexpanded."
+  },
+  "90194ff1-db61-463f-b5a3-15cd85311d0e": {
+   "name": "Beledros Witherbloom",
+   "typeLine": "Legendary Creature — Elder Dragon",
+   "faces": [
+    {
+     "name": "Beledros Witherbloom",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Pest",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black",
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Pest"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "gain_life",
+              "who": "you",
+              "amount": 1
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "pay_life",
+         "amount": 10
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "oncePerTurn": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "01dbf1bc-ca62-4fb6-959c-ef7c0dc03bb0": {
+   "name": "Benevolent Hydra",
+   "typeLine": "Creature — Hydra",
+   "faces": [
+    {
+     "name": "Benevolent Hydra",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": "X"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "counters",
+        "plus": 1,
+        "counter": "+1/+1",
+        "filter": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "remove_counters",
+         "counter": "+1/+1",
+         "amount": 1,
+         "from": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Each Hydra adds one more counter; several stack.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.plus",
+     "equals": 1,
+     "ruling": "2022-12-02"
+    },
+    {
+     "says": "Applies to creatures other than the Hydra, including ones entering with counters.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.filter.quantifier",
+     "equals": "another",
+     "ruling": "2022-12-02"
+    }
+   ],
+   "notes": "Kept B: text says \"another creature\", so quantifier another; A used another_each. Same meaning."
+  },
+  "30ca8e92-5955-46a1-86c1-094a873f518f": {
+   "name": "Beorn the Fierce",
+   "typeLine": "Legendary Creature — Bear Shapeshifter Warrior",
+   "faces": [
+    {
+     "name": "Beorn the Fierce",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "subtypes": [
+          "Bear"
+         ],
+         "controller": "you"
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "trample",
+         "amount": 1
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "addTypes": [
+          "Bear"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "subtypes": [
+            "Bear"
+           ]
+          },
+          "atLeast": 3
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Becoming a Bear lasts indefinitely.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].duration",
+     "equals": "permanent",
+     "ruling": "2026-06-29"
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}
