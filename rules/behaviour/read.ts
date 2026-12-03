@@ -168,8 +168,7 @@ export function readObject(phrase: string): ObjectSpec | null {
     if (non && non[1] === 'token') {
       (spec.is ??= []).push('nontoken');
     } else if (non && (non[1] === 'basic' || non[1] === 'legendary')) {
-      // "nonbasic land": no field says "not this supertype" yet, so it stays in words.
-      spec.other = spec.other ? `${spec.other}, ${w}` : w;
+      (spec.notSupertypes ??= []).push(non[1]);
     } else if (non && CARD_TYPES.includes(non[1])) {
       not.push(non[1]);
     } else if (CARD_TYPES.includes(w)) {
@@ -390,7 +389,7 @@ const EFFECT_READERS: Reader[] = [
     const searcher: Who = m[1] ? (m[1].toLowerCase() === 'that player' ? 'that_player' : m[1].toLowerCase() === 'its controller' ? 'controller_of_target' : 'its_controller') : 'you';
     const IT = '(?:it|them|that card|those cards)';
     const dest = (m[4] ?? '').toLowerCase();
-    const base = { kind: 'search_library' as const, who: searcher, what, shuffle: true, ...(m[1] || m[2] ? { optional: true } : {}) };
+    const base = { kind: 'search_library' as const, who: searcher, what, shuffle: true, ...(/^up to /i.test(m[3]) ? { upTo: true } : {}), ...(m[1] || m[2] ? { optional: true } : {}) };
     if (m[5]) return dest === '' || new RegExp(`^reveal ${IT}$`).test(dest) ? { ...base, to: 'library_top', ...(dest ? { reveal: true } : {}) } : null;
     let d: RegExpMatchArray | null;
     if ((d = dest.match(new RegExp(`^put ${IT} onto the battlefield( tapped)?$`)))) return { ...base, to: 'battlefield', ...(d[1] ? { tapped: true } : {}) };
@@ -653,7 +652,7 @@ export function readCondition(text: string): Condition {
 /** Statics and replacements written as whole sentences. Tried before triggers and costs. */
 function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const l = line.replace(/\.$/, '');
-  const st = (effect: StaticEffect): Ability[] => [{ kind: 'static', effect }];
+  const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
@@ -777,7 +776,11 @@ function readKeywordLine(line: string, keywords: string[], rules: Map<string, st
 
 /** "This spell can't be countered" works while the card is a spell, not on the battlefield. */
 function staticAbility(effect: StaticEffect): Ability {
-  const onStack = effect.kind === 'cant' && effect.action === 'be_countered' && effect.what?.quantifier === 'this';
+  // Abilities about casting or countering the card itself work while it is being cast or is a spell.
+  const onStack =
+    (effect.kind === 'cant' && effect.action === 'be_countered' && effect.what?.quantifier === 'this') ||
+    (effect.kind === 'cost_change' && effect.what.quantifier === 'this') ||
+    effect.kind === 'alt_cost';
   return { kind: 'static', effect, ...(onStack ? { zone: 'stack' as const } : {}) };
 }
 

@@ -187,7 +187,7 @@ function accept(db: DatabaseSync, batch: string) {
     const problems = recordProblems(rec);
     if (problems.length) {
       console.log(`✗ ${c.name}: ${problems.slice(0, 4).join('; ')}`);
-      waiting.blocked.push({ oracleId: id, name: c.name, batch, missing: `record failed its checks: ${problems[0]}` });
+      waiting.blocked.push({ oracleId: id, name: c.name, batch, missing: problems[0].startsWith('left in words') ? problems[0] : `record failed its checks: ${problems[0]}` });
     } else records[id] = rec;
   }
   for (const d of final.disputed ?? []) waiting.disputed.push({ oracleId: d.oracleId, name: info(d.oracleId)?.name ?? '?', batch, question: d.question, readingA: d.readingA, readingB: d.readingB });

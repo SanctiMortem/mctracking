@@ -32,7 +32,7 @@ const OBJECT_SPEC: Fields = {
   count: `number / 'X'?`,
   types: 'string[]?', anyTypes: 'string[]?', notTypes: 'string[]?', subtypes: 'string[]?', notSubtypes: 'string[]?',
   noun: `'permanent'|'card'|'spell'|'object'|'ability'|'spell_or_ability'|'token'|'graveyard'|'hand'|'library'?`,
-  supertypes: `'legendary'|'basic'|'snow'[]?`,
+  supertypes: `'legendary'|'basic'|'snow'[]?`, notSupertypes: `'legendary'|'basic'|'snow'[]?`,
   colors: 'string[]?', notColors: 'string[]?',
   controller: `'you'|'opponent'|'any'|'that_player'|'target_player'?`,
   owner: `'you'|'opponent'|'any'|'that_player'|'target_player'?`,
@@ -41,7 +41,7 @@ const OBJECT_SPEC: Fields = {
   is: `'tapped'|'untapped'|'attacking'|'blocking'|'token'|'nontoken'|'commander'|'face_down'|'enchanted'|'equipped'|'modified'|'historic'[]?`,
   hasCounter: 'string?', hasKeyword: 'string?',
   ofChosen: `'creature_type'|'color'|'card_type'|'name'?`,
-  targets: 'ObjectSpec?', enteredThisTurn: 'boolean?',
+  targets: 'ObjectSpec?', enteredThisTurn: 'boolean?', shareCreatureType: 'boolean?',
   other: 'string?',
 };
 
@@ -67,6 +67,7 @@ const AMOUNT_BY_KEY: Record<string, Fields> = {
   aggregate: { aggregate: `'greatest'|'total'`, stat: STAT, among: 'ObjectSpec' },
   counters: { counters: 'string', on: 'ObjectSpec' },
   devotion: { devotion: 'string[]' },
+  countPlayers: { countPlayers: `'opponents'|'players'` },
   ref: {
     ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'`,
     of: 'ObjectSpec / Who?',
@@ -96,7 +97,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       draw: { who: 'Who', amount: 'Amount' },
       discard: { who: 'Who', amount: `Amount / 'hand'`, random: 'boolean?' },
       mill: { who: 'Who', amount: 'Amount' },
-      damage: { to: `ObjectSpec / Who / 'any_target'`, amount: 'Amount', source: 'ObjectSpec?' },
+      damage: { to: `ObjectSpec / Who / 'any_target'|'target_player_or_planeswalker'`, targets: 'number?', upTo: 'boolean?', amount: 'Amount', source: 'ObjectSpec?' },
       gain_life: { who: 'Who', amount: 'Amount' },
       lose_life: { who: 'Who', amount: 'Amount' },
       destroy: { what: 'ObjectSpec', noRegenerate: 'boolean?' },
@@ -116,7 +117,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
         choice: `'one_of'|'any_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'?`,
         among: 'ObjectSpec?', spendOnly: 'string?', rider: 'string?',
       },
-      search_library: { who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', shuffle: 'boolean?', alsoFrom: 'Zone[]?', restTo: 'Zone?' },
+      search_library: { who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', upTo: 'boolean?', shuffle: 'boolean?', alsoFrom: 'Zone[]?', restTo: 'Zone?' },
       shuffle: { who: 'Who', what: 'ObjectSpec?' },
       scry: { who: 'Who', amount: 'Amount' }, surveil: { who: 'Who', amount: 'Amount' },
       return_from_graveyard: { what: 'ObjectSpec', to: 'Zone', tapped: 'boolean?', underControlOf: 'Who?' },

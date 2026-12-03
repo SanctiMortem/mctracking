@@ -68,6 +68,8 @@ export interface ObjectSpec {
   subtypes?: string[];
   notSubtypes?: string[];
   supertypes?: ('legendary' | 'basic' | 'snow')[];
+  /** "nonbasic", "nonlegendary". */
+  notSupertypes?: ('legendary' | 'basic' | 'snow')[];
   /** Any of these colours ('white', …, 'colorless', 'multicolored'). */
   colors?: string[];
   notColors?: string[];
@@ -85,6 +87,8 @@ export interface ObjectSpec {
   ofChosen?: 'creature_type' | 'color' | 'card_type' | 'name';
   /** "spells that target this": the spell or ability has this among its targets. */
   targets?: ObjectSpec;
+  /** The objects chosen must share a creature type with each other. */
+  shareCreatureType?: boolean;
   /** "that entered this turn". */
   enteredThisTurn?: boolean;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
@@ -102,6 +106,8 @@ export type Amount =
   /** "for each burden counter on this". */
   | { counters: string; on: ObjectSpec }
   | { devotion: string[] }
+  /** "the number of opponents you have" / players in the game. */
+  | { countPlayers: 'opponents' | 'players' }
   /** A number produced earlier in the same ability: "that much", "the life lost this way". */
   | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'die_result' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' ; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number }
@@ -130,6 +136,10 @@ export type Condition =
   | { kind: 'not'; of: Condition }
   | { kind: 'text'; text: string };
 
+/**
+ * Predefined tokens (Treasure, Food, Clue, Blood, Map, …: rule 111.10) are given by name and types only;
+ * the engine supplies their abilities from the rules, so records don't repeat them.
+ */
 export interface TokenSpec {
   name: string;
   power?: string;
@@ -151,7 +161,7 @@ export type Effect =
   | { kind: 'draw'; who: Who; amount: Amount }
   | { kind: 'discard'; who: Who; amount: Amount | 'hand'; random?: boolean }
   | { kind: 'mill'; who: Who; amount: Amount }
-  | { kind: 'damage'; to: ObjectSpec | Who | 'any_target'; amount: Amount; /** Default: this card. */ source?: ObjectSpec }
+  | { kind: 'damage'; to: ObjectSpec | Who | 'any_target' | 'target_player_or_planeswalker'; /** Number of targets when `to` is a string target ("up to two targets"). */ targets?: number; upTo?: boolean; amount: Amount; /** Default: this card. */ source?: ObjectSpec }
   | { kind: 'gain_life'; who: Who; amount: Amount }
   | { kind: 'lose_life'; who: Who; amount: Amount }
   | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean }
@@ -182,7 +192,7 @@ export type Effect =
       /** What using the mana does to the spell ("that spell can't be countered"). */
       rider?: string;
     }
-  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
+  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec }
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
   | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who }

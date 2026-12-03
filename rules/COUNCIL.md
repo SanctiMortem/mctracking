@@ -42,7 +42,8 @@ Card text and rulings are Wizards'. They must not be copied into `a.json`, `b.js
 15. "Your hand / graveyard / library" is `zone` plus `controller: "you"` (as the reader writes it). Use `owner` only when the text says "you own".
 16. A library search that ends in a shuffle is one `search_library` with `shuffle: true`, not a separate `shuffle` effect.
 17. "Costs {X} less, where X is the number of …" is `delta: "-{1}"` with `per`. Use `"-{X}"` only when X is not a count the schema can express as an Amount.
-18. Words are a last resort. A record with any free-text field still asks the table to confirm that part, so use `enteredThisTurn`, `targets`, `stat`, `is`, structured conditions and amounts first.
+18. No words. `accept` refuses a record with any free-text field (`other`, a string condition, a `{ text }` amount, `detail`, `except`, `spendOnly`, …): use `enteredThisTurn`, `targets`, `notSupertypes`, `shareCreatureType`, `stat`, `is`, structured conditions and amounts. If no field fits, that part is `unparsed` and the card is blocked on vocabulary.
+18a. A static ability about casting the card itself (cost reduction, alternative cost, can't be countered) has `zone: "stack"`. One that works from the graveyard, hand or command zone names that zone.
 19. When one part of an ability can't be expressed, keep the parts that can and put a single `unparsed` piece exactly where the missing part belongs.
 20. Start from `readerDraft`: the parts that aren't `unparsed` are usually right, but verify each against the text.
 

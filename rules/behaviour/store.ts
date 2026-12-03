@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { canSetOff, eventsCausedByAbility, type GameEventKind } from '../match/compile';
-import type { Ability, CardBehaviour } from './types';
+import { looseEnds, type Ability, type CardBehaviour } from './types';
 import { validateFaces } from './validate';
 
 export type RulingCheck = { ruling?: string; says: string } & (
@@ -91,6 +91,9 @@ export function recordProblems(rec: CouncilRecord): string[] {
   const out = validateFaces(rec.faces);
   if (typeof rec.name !== 'string' || typeof rec.typeLine !== 'string') out.push('name and typeLine are required');
   if (JSON.stringify(rec.faces).includes('"unparsed"')) out.push('has unparsed parts: a council record must describe every ability');
+  // Same bar as the reader: nothing left in words. A card that needs words is blocked on vocabulary instead.
+  const loose = looseEnds(rec.faces);
+  if (loose.length && !out.length) out.push(`left in words: ${loose.slice(0, 3).map((t) => `"${t}"`).join(', ')}`);
   for (const [i, c] of (rec.checks ?? []).entries()) {
     const p = runCheck(rec, c);
     if (p) out.push(`check ${i} (${c.says}): ${p}`);
