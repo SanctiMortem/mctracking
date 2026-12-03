@@ -1,4 +1,221 @@
 {
  "disputed": [],
- "blocked": []
+ "blocked": [
+  {
+   "oracleId": "4f9e07ae-6341-4b46-9f77-f17ab659d266",
+   "name": "Guardian Project",
+   "batch": "app-012",
+   "missing": "condition: object shares no name with another object"
+  },
+  {
+   "oracleId": "73d8c33d-916a-4220-96ae-9622aad36210",
+   "name": "Call the Coppercoats",
+   "batch": "app-012",
+   "missing": "strive (cost per target beyond the first) and any number of target players"
+  },
+  {
+   "oracleId": "334c284e-7bc3-4c18-9f8d-4d846f80008e",
+   "name": "Haunting Voyage",
+   "batch": "app-012",
+   "missing": "up to N untargeted chosen objects"
+  },
+  {
+   "oracleId": "321b5cc6-8df6-4292-97a0-a6a3a22f3b55",
+   "name": "Twinflame Tyrant",
+   "batch": "app-012",
+   "missing": "one filter covering a player or a permanent that player controls"
+  },
+  {
+   "oracleId": "477374dc-042c-48f7-9ebe-99c15d8ae04f",
+   "name": "All Will Be One",
+   "batch": "app-012",
+   "missing": "one filter covering a player or a permanent that player controls"
+  },
+  {
+   "oracleId": "2c49d24a-98a4-43c2-bb59-1ef13d4214c2",
+   "name": "Untimely Malfunction",
+   "batch": "app-012",
+   "missing": "minimum and maximum number of targets (one or two)"
+  },
+  {
+   "oracleId": "2588f348-d7a3-46c8-9ace-dca53ed5ef99",
+   "name": "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
+   "batch": "app-012",
+   "missing": "each player keeps one permanent of each listed type and sacrifices the rest"
+  },
+  {
+   "oracleId": "e75b2a97-b28d-43fe-8b1e-ba87a09f339c",
+   "name": "Ambush Commander",
+   "batch": "app-012",
+   "missing": "static that turns permanents into creatures (types, colour and P/T together)"
+  },
+  {
+   "oracleId": "060deaff-44d6-4f03-9568-bcb7add80255",
+   "name": "Drakuseth, Maw of Flames",
+   "batch": "app-012",
+   "missing": "other targets: any-target damage that must differ from the earlier target"
+  },
+  {
+   "oracleId": "1a62ba93-153c-4bed-9f6a-ff914df360c1",
+   "name": "Araumi of the Dead Tide",
+   "batch": "app-013",
+   "missing": "granted keyword whose cost is the card's mana cost"
+  },
+  {
+   "oracleId": "77a9e7cf-76e9-4323-8504-a5b831de00be",
+   "name": "Ashling, the Limitless",
+   "batch": "app-013",
+   "missing": "spells cast from a given zone"
+  },
+  {
+   "oracleId": "d31fd12f-b4dd-4bc3-ace4-703dabd0f607",
+   "name": "Aven Interrupter",
+   "batch": "app-013",
+   "missing": "spells cast from a given zone"
+  },
+  {
+   "oracleId": "d9517c5d-66d0-4178-96fb-a8c04f311ad8",
+   "name": "Aven Mindcensor",
+   "batch": "app-013",
+   "missing": "search limited to the top cards of a library"
+  },
+  {
+   "oracleId": "23695bc2-86d3-4d78-b374-9e83c4cc9cc4",
+   "name": "Averna, the Chaos Bloom",
+   "batch": "app-013",
+   "missing": "modifying how a keyword (cascade) resolves"
+  },
+  {
+   "oracleId": "8f351961-69e3-4637-b010-d13f19daca39",
+   "name": "Bigger on the Inside",
+   "batch": "app-013",
+   "missing": "next spell a player casts gains a keyword"
+  },
+  {
+   "oracleId": "469956a2-7cd4-4695-b8f4-c841526f160d",
+   "name": "Bloodletter of Aclazotz",
+   "batch": "app-013",
+   "missing": "replacement that applies only during your turn"
+  },
+  {
+   "oracleId": "c52fc8a1-43c6-41f8-b010-03be7c89ef1d",
+   "name": "Bloodsoaked Insight // Sanguine Morass",
+   "batch": "app-013",
+   "missing": "mana of any type may be spent on spells cast this way"
+  },
+  {
+   "oracleId": "c7b044c3-3cfa-407e-bf20-2875e8e04b7b",
+   "name": "Brazen Borrower // Petty Theft",
+   "batch": "app-014",
+   "missing": "filter: creatures without a keyword (can block only creatures with flying)"
+  },
+  {
+   "oracleId": "0623c51a-e829-413f-a3a0-817c0902821e",
+   "name": "Call Forth the Tempest",
+   "batch": "app-014",
+   "missing": "amount: total mana value of other spells cast this turn"
+  },
+  {
+   "oracleId": "97773064-6534-4761-8c73-3ffd713f4569",
+   "name": "Call of the Death-Dweller",
+   "batch": "app-014",
+   "missing": "choose one of the objects an earlier effect returned"
+  },
+  {
+   "oracleId": "3ceb23f5-abb1-4569-a1e4-1eed9a9babcf",
+   "name": "Call the Spirit Dragons",
+   "batch": "app-014",
+   "missing": "for each colour, a chosen permanent of that colour; count of different objects affected"
+  },
+  {
+   "oracleId": "c97957a2-8310-4cff-8aad-871b7901d124",
+   "name": "Caretaker's Talent",
+   "batch": "app-014",
+   "missing": "trigger: when this Class becomes level N"
+  },
+  {
+   "oracleId": "fa53cc50-f06f-44b0-850f-cfa6e0caa4c5",
+   "name": "Cemetery Prowler",
+   "batch": "app-014",
+   "missing": "cost reduction per card type shared with cards exiled with this"
+  },
+  {
+   "oracleId": "07f9c121-8a12-4f28-ae89-ec71f073b9ba",
+   "name": "Chief Montgomery Scott",
+   "batch": "app-014",
+   "missing": "permanent put onto the battlefield enters with counters depending on its type"
+  },
+  {
+   "oracleId": "43ddc3e8-936b-4be0-9e64-484bbbd69016",
+   "name": "Collective Defiance",
+   "batch": "app-014",
+   "missing": "target opponent or planeswalker"
+  },
+  {
+   "oracleId": "5e15ff93-99a0-4000-918e-4bd2c257188d",
+   "name": "Combat Celebrant",
+   "batch": "app-014",
+   "missing": "condition: this has not been exerted this turn"
+  },
+  {
+   "oracleId": "1f076303-d160-4e02-aa1e-9ed6040c3735",
+   "name": "Cool but Rude",
+   "batch": "app-014",
+   "missing": "trigger: when this Class becomes level N"
+  },
+  {
+   "oracleId": "5c4cbf1c-95ee-4555-8351-ea962e17ae1f",
+   "name": "Corrupted Shapeshifter",
+   "batch": "app-014",
+   "missing": "as it enters, choose one of several fixed power/toughness and keyword sets"
+  },
+  {
+   "oracleId": "49a46cfa-f2e9-4718-a6cb-47dbb0792b56",
+   "name": "Crystalline Giant",
+   "batch": "app-015",
+   "missing": "random choice among counter kinds it lacks"
+  },
+  {
+   "oracleId": "ba0d3df2-3acf-46d7-8d64-8d67d1579adc",
+   "name": "Curse of Opulence",
+   "batch": "app-015",
+   "missing": "each opponent attacking that player does the same"
+  },
+  {
+   "oracleId": "d0259f7d-9bd7-4722-8fb9-439768308516",
+   "name": "Darksteel Angel",
+   "batch": "app-015",
+   "missing": "can't have counters put: which counter kind"
+  },
+  {
+   "oracleId": "52c3fe55-74ee-44cb-b62b-dc6c5dfdc33e",
+   "name": "Detective's Phoenix",
+   "batch": "app-015",
+   "missing": "cast from graveyard only with a keyword cost (bestow)"
+  },
+  {
+   "oracleId": "ae96fe7e-8d89-4f44-9cc4-3c9b124fdc4b",
+   "name": "Dig Up",
+   "batch": "app-015",
+   "missing": "cleave: text dropped when cleave cost paid"
+  },
+  {
+   "oracleId": "e633412b-e36b-4ec5-b0d0-7cb24c7503f4",
+   "name": "Dollmaker's Shop // Porcelain Gallery",
+   "batch": "app-015",
+   "missing": "one or more attack a player: triggers once per player attacked"
+  },
+  {
+   "oracleId": "1c9f2b6e-a0eb-493e-8c43-3a14f6d95a53",
+   "name": "Donal, Herald of Wings",
+   "batch": "app-015",
+   "missing": "effect may be done only once each turn (not a trigger limit)"
+  },
+  {
+   "oracleId": "39acc3d0-85fc-4814-93f2-e709c3b2c86b",
+   "name": "Everything Comes to Dust",
+   "batch": "app-015",
+   "missing": "creatures that convoked this spell"
+  }
+ ]
 }
