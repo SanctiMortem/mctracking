@@ -97,3 +97,41 @@ describe('committed council records (rules/data/behaviours)', () => {
     expect(long).toEqual([]);
   });
 });
+
+describe('vocabulary added for the first blocked list', () => {
+  const ok = (abilities: unknown[]) => validateFaces([{ name: 'T', abilities }]);
+
+  it('accepts the new amounts, filters and effects', () => {
+    expect(
+      ok([
+        // Power equal to the number of differently named lands you control.
+        { kind: 'static', effect: { kind: 'set_pt', what: { quantifier: 'this' }, power: { distinct: 'name', among: { quantifier: 'each', types: ['land'], controller: 'you' } }, layer: '7a' }, zone: 'battlefield' },
+        // Mana only for creature spells of the chosen type, which can't be countered.
+        {
+          kind: 'activated', costs: [{ kind: 'tap' }], isManaAbility: true,
+          effects: [{ kind: 'add_mana', produces: [], amount: 1, choice: 'any_color', spendOn: [{ quantifier: 'a', noun: 'spell', types: ['creature'], ofChosen: 'creature_type' }], grantsSpell: { cantBeCountered: true } }],
+        },
+        // A copy that isn't legendary and enters with an extra counter.
+        { kind: 'replacement', effect: { kind: 'enters_as_copy', of: { quantifier: 'a', types: ['creature'], controller: 'you' }, optional: true, exceptions: { notLegendary: true, counters: { counter: '+1/+1', amount: 1 } } } },
+        // Reveal until a creature card; it enters, the rest go to the bottom at random.
+        { kind: 'triggered', event: { on: 'player_attacked', who: 'enchanted_player' }, effects: [{ kind: 'reveal_until', who: 'you', until: { quantifier: 'a', types: ['creature'], noun: 'card' }, to: 'battlefield', rest: 'bottom_random' }] },
+        // Can't be blocked by creatures with power 2 or less.
+        { kind: 'static', effect: { kind: 'cant', what: { quantifier: 'this' }, action: 'be_blocked', by: { quantifier: 'each', types: ['creature'], stat: { stat: 'power', op: '<=', value: 2 } } } },
+        // One target, two kinds with their own restrictions.
+        { kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'target', controller: 'opponent', anyOf: [{ quantifier: 'a', anyTypes: ['artifact', 'enchantment'] }, { quantifier: 'a', types: ['land'], notSupertypes: ['basic'] }] } }] },
+        // A class ability that works from level 2, and the way to get there.
+        { kind: 'activated', costs: [{ kind: 'mana', mana: '{1}{R}' }], effects: [{ kind: 'level_up', to: 2 }], isManaAbility: false, timing: 'sorcery' },
+        { kind: 'triggered', level: 2, event: { on: 'leaves', what: { quantifier: 'another', types: ['creature'], controller: 'you' }, withoutDying: true }, effects: [{ kind: 'draw', who: 'you', amount: { thisTurn: { on: 'discards', who: 'you' } } }] },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('still rejects what is not in the schema', () => {
+    expect(ok([{ kind: 'spell', effects: [{ kind: 'reveal_until', who: 'you', until: { quantifier: 'a', types: ['creature'] }, to: 'battlefield', rest: 'wherever' }] }])).toEqual([
+      expect.stringMatching(/rest: "wherever" is not one of/),
+    ]);
+    expect(ok([{ kind: 'static', effect: { kind: 'set_pt', what: { quantifier: 'this' }, power: { distinct: 'flavour', among: { quantifier: 'each' } }, layer: '7a' } }])).toEqual([
+      expect.stringMatching(/distinct: "flavour" is not one of/),
+    ]);
+  });
+});
