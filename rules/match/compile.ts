@@ -28,9 +28,7 @@ export interface MatchCard {
   tags?: string[];
 }
 
-export type GameEventKind =
-  | 'enters' | 'dies' | 'leaves' | 'attacks' | 'deals_combat_damage_to_player' | 'cast'
-  | 'step' | 'draws' | 'gains_life' | 'landfall';
+export type GameEventKind = Exclude<TriggerEvent['on'], 'unparsed' | 'any_of'>;
 
 export interface AbilityRef {
   oracleId: string;
@@ -89,8 +87,34 @@ export function eventsCausedBy(e: Effect, self: string[] | null = null): Caused[
     case 'destroy':
     case 'sacrifice': {
       const t = objTypes(e.what, self);
-      return !t || t.includes('creature') ? [{ kind: 'dies', types: t }, { kind: 'leaves', types: t }] : [{ kind: 'leaves', types: t }];
+      const out: Caused[] = !t || t.includes('creature') ? [{ kind: 'dies', types: t }, { kind: 'leaves', types: t }] : [{ kind: 'leaves', types: t }];
+      return e.kind === 'sacrifice' ? [...out, { kind: 'sacrifices', types: t }] : out;
     }
+    case 'move':
+      if (e.to === 'battlefield') {
+        const t = objTypes(e.what, self);
+        return t?.includes('land') ? [{ kind: 'enters', types: t }, { kind: 'landfall', types: t }] : [{ kind: 'enters', types: t }];
+      }
+      return e.what.zone && e.what.zone !== 'battlefield' ? [] : [{ kind: 'leaves', types: objTypes(e.what, self) }];
+    case 'lose_life':
+      return [{ kind: 'loses_life', types: null }];
+    case 'discard':
+      return [{ kind: 'discards', types: null }];
+    case 'mill':
+      return [{ kind: 'mills', types: null }];
+    case 'add_counters':
+      return [{ kind: 'counter_placed', types: objTypes(e.what, self) }];
+    case 'tap':
+      return [{ kind: 'becomes_tapped', types: objTypes(e.what, self) }];
+    // Effects that wrap other effects cause whatever those can cause.
+    case 'unless_pays':
+    case 'for_each':
+    case 'delayed':
+      return e.effects.flatMap((x) => eventsCausedBy(x, self));
+    case 'may':
+      return [...e.effects, ...(e.ifDo ?? []), ...(e.ifNot ?? [])].flatMap((x) => eventsCausedBy(x, self));
+    case 'if':
+      return [...e.then, ...(e.else ?? [])].flatMap((x) => eventsCausedBy(x, self));
     case 'damage':
       // Damage to a player ("each opponent", "you") kills nothing.
       if (typeof e.to === 'string' && e.to !== 'any_target') return [];
@@ -98,8 +122,10 @@ export function eventsCausedBy(e: Effect, self: string[] | null = null): Caused[
     case 'exile':
     case 'bounce':
       return [{ kind: 'leaves', types: objTypes(e.what, self) }];
-    case 'create_token':
-      return [{ kind: 'enters', types: e.token.types.map((t) => t.toLowerCase()) }];
+    case 'create_token': {
+      const types = e.token.copyOf ? objTypes(e.token.copyOf, self) : e.token.types.map((t) => t.toLowerCase());
+      return [{ kind: 'enters', types }, { kind: 'token_created', types }];
+    }
     case 'return_from_graveyard':
       return e.to === 'battlefield' ? [{ kind: 'enters', types: objTypes(e.what, self) }] : [];
     case 'search_library':
@@ -123,7 +149,7 @@ function costCauses(what: ObjectSpec, self: string[] | null): Caused[] {
   return !t || t.includes('creature') ? [{ kind: 'dies', types: t }, { kind: 'leaves', types: t }] : [{ kind: 'leaves', types: t }];
 }
 
-function eventsCausedByAbility(a: Ability, self: string[] | null): Caused[] {
+export function eventsCausedByAbility(a: Ability, self: string[] | null): Caused[] {
   const effects: Effect[] =
     a.kind === 'triggered' || a.kind === 'activated' || a.kind === 'spell' ? a.effects : [];
   const costs = a.kind === 'activated' ? a.costs : a.kind === 'spell' ? a.additionalCosts ?? [] : [];
@@ -144,7 +170,8 @@ function eventsCausedByAbility(a: Ability, self: string[] | null): Caused[] {
  * needs the producer to be able to hit a card of this card's type.
  */
 export function canSetOff(listener: TriggerEvent, listenerTypeLine: string, caused: Caused): boolean {
-  if (caused.kind !== listener.on || !('what' in listener)) return caused.kind === listener.on;
+  if (listener.on === 'any_of') return listener.events.some((e) => canSetOff(e, listenerTypeLine, caused));
+  if (caused.kind !== listener.on || !('what' in listener) || !listener.what || typeof listener.what !== 'object') return caused.kind === listener.on;
   const spec = listener.what;
   if (spec.quantifier === 'this') {
     if (listener.on === 'enters' || listener.on === 'attacks' || listener.on === 'deals_combat_damage_to_player') return false;
@@ -157,8 +184,11 @@ export function canSetOff(listener: TriggerEvent, listenerTypeLine: string, caus
     : wanted.some((t) => caused.types!.includes(t));
 }
 
-function listensTo(a: Ability): TriggerEvent | null {
-  return a.kind === 'triggered' && a.event.on !== 'unparsed' ? a.event : null;
+/** The events a triggered ability waits for ("enters or attacks" is two). */
+function listensTo(a: Ability): TriggerEvent[] {
+  if (a.kind !== 'triggered') return [];
+  const flat = (e: TriggerEvent): TriggerEvent[] => (e.on === 'any_of' ? e.events.flatMap(flat) : e.on === 'unparsed' ? [] : [e]);
+  return flat(a.event);
 }
 
 /** Does a card with this type line fit the spec's types (ignoring controller, which needs a game)? */
@@ -173,7 +203,7 @@ export function typeMatches(spec: ObjectSpec, typeLine: string): boolean {
 
 function describeTrigger(e: TriggerEvent): string {
   if (e.on === 'step') return `${e.whose} ${e.step}`;
-  if ('what' in e) return `${e.on} (${typesOf(e.what).join('/') || 'any'})`;
+  if ('what' in e && e.what && typeof e.what === 'object') return `${e.on} (${typesOf(e.what).join('/') || 'any'})`;
   return e.on;
 }
 
@@ -212,8 +242,7 @@ export function compileMatch(cards: MatchCard[]): MatchIndex {
           const k = (keywords[a.name] ??= { rule: a.rule ?? null, cards: [] });
           if (!k.cards.includes(b.name)) k.cards.push(b.name);
         }
-        const ev = listensTo(a);
-        if (ev) {
+        for (const ev of listensTo(a)) {
           (listeners[ev.on as GameEventKind] ??= []).push(ref);
           listenerEntries.push({ ref, event: ev });
         }

@@ -21,74 +21,255 @@
 
 export type Zone = 'library' | 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'command' | 'stack';
 
-/** Who or what an effect points at. */
+/** Who an effect points at. */
 export type Who =
   | 'you'
   | 'each_opponent'
   | 'each_player'
+  | 'each_other_player'
   | 'target_player'
   | 'target_opponent'
   | 'controller_of_target'
+  | 'owner_of_target'
+  /** The player in the triggering event ("whenever an opponent casts a spell, … unless that player pays"). */
+  | 'that_player'
+  /** Controller / owner of the object the ability is talking about ("that creature's controller"). */
+  | 'its_controller'
+  | 'its_owner'
+  | 'defending_player'
+  | 'attacking_player'
+  | 'chosen_player'
+  | 'enchanted_player'
   | 'it'; // the card itself ("this creature")
+
+export type Comparison = '<' | '<=' | '==' | '>=' | '>' | '!=';
 
 /** A set of objects, described the way card text does ("target nonland permanent an opponent controls"). */
 export interface ObjectSpec {
-  /** 'target' needs a choice on cast/activation; 'each'/'all' don't; 'this' is the source. */
-  quantifier: 'target' | 'each' | 'this' | 'up_to_target' | 'another_target' | 'another_each' | 'a' | 'equipped' | 'enchanted';
+  /**
+   * 'target' needs a choice on cast/activation; 'each'/'all' don't; 'this' is the source.
+   * 'this_or_another' is "this or another creature"; 'that' is the object the event or the
+   * previous effect was about ("that creature", "it", "the exiled card"); 'chosen' is an
+   * untargeted choice made on resolution ("a creature of their choice", "choose a creature").
+   */
+  quantifier:
+    | 'target' | 'each' | 'this' | 'up_to_target' | 'another_target' | 'another_each' | 'a'
+    | 'equipped' | 'enchanted' | 'this_or_another' | 'another' | 'that' | 'chosen' | 'one_or_more';
   count?: number | 'X';
   /** Card types that must all match: ['artifact','creature'] for "artifact creature". */
   types?: string[];
   /** At least one must match: ['artifact','enchantment'] for "artifact or enchantment". */
   anyTypes?: string[];
   /** What the text calls it: 'permanent', 'card', 'spell' (or 'creature' etc. when that's the noun). */
-  noun?: 'permanent' | 'card' | 'spell' | 'object';
+  noun?: 'permanent' | 'card' | 'spell' | 'object' | 'ability' | 'spell_or_ability' | 'token' | 'graveyard' | 'hand' | 'library';
   /** Types that must not match: ['land'] for "nonland". */
   notTypes?: string[];
+  /** Subtypes, any of: ['Plains','Island'] for "Plains or Island". */
   subtypes?: string[];
-  controller?: 'you' | 'opponent' | 'any';
+  notSubtypes?: string[];
+  supertypes?: ('legendary' | 'basic' | 'snow')[];
+  /** Any of these colours ('white', …, 'colorless', 'multicolored'). */
+  colors?: string[];
+  notColors?: string[];
+  controller?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player';
+  owner?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player';
   zone?: Zone;
+  /** "with power 4 or greater", "with mana value 3 or less". */
+  stat?: { stat: 'power' | 'toughness' | 'mana_value'; op: Comparison; value: Amount };
+  /** States that must hold. */
+  is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic')[];
+  /** "with a +1/+1 counter on it". */
+  hasCounter?: string;
+  hasKeyword?: string;
+  /** "of the chosen type" / "of the chosen colour" (see the card's `as_enters_choose`). */
+  ofChosen?: 'creature_type' | 'color' | 'card_type' | 'name';
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }
 
-export type Amount = number | 'X' | { countOf: ObjectSpec } | { text: string };
+export type Amount =
+  | number
+  | 'X'
+  | { countOf: ObjectSpec }
+  /** "equal to its power", "equal to that card's mana value". */
+  | { stat: 'power' | 'toughness' | 'mana_value'; of: ObjectSpec }
+  /** "the greatest power among creatures you control" / "the total power of …". */
+  | { aggregate: 'greatest' | 'total'; stat: 'power' | 'toughness' | 'mana_value'; among: ObjectSpec }
+  /** "for each burden counter on this". */
+  | { counters: string; on: ObjectSpec }
+  | { devotion: string[] }
+  /** A number produced earlier in the same ability: "that much", "the life lost this way". */
+  | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' ; of?: ObjectSpec | Who }
+  | { multiply: Amount; by: number }
+  | { text: string };
+
+export type Duration =
+  | 'end_of_turn'
+  | 'permanent'
+  | 'until_your_next_turn'
+  | 'until_end_of_your_next_turn'
+  | 'this_combat'
+  /** "for as long as this remains on the battlefield / you control this". */
+  | 'while_source_on_battlefield';
+
+/** A condition checked on resolution or continuously. `text` is the human-readable fallback. */
+export type Condition =
+  | string
+  | { kind: 'controls'; who: Who; what: ObjectSpec; atLeast?: number; exactly?: number; fewerThan?: number }
+  | { kind: 'compare'; left: Amount; op: Comparison; right: Amount }
+  | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
+  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' }
+  /** The object the ability is about passes this filter ("if it's a creature card"). */
+  | { kind: 'that_is'; what: ObjectSpec }
+  | { kind: 'this_turn'; happened: string }
+  | { kind: 'and' | 'or'; of: Condition[] }
+  | { kind: 'not'; of: Condition }
+  | { kind: 'text'; text: string };
+
+export interface TokenSpec {
+  name: string;
+  power?: string;
+  toughness?: string;
+  colors?: string[];
+  types: string[];
+  keywords?: string[];
+  /** Abilities the token has, beyond keywords. */
+  abilities?: Ability[];
+  /** "a token that's a copy of …" (name is then 'copy'). */
+  copyOf?: ObjectSpec;
+  /** What differs from the original, in a few words ("isn't legendary", "has haste"). */
+  except?: string;
+  tapped?: boolean;
+  attacking?: boolean;
+}
 
 export type Effect =
   | { kind: 'draw'; who: Who; amount: Amount }
-  | { kind: 'discard'; who: Who; amount: Amount; random?: boolean }
+  | { kind: 'discard'; who: Who; amount: Amount | 'hand'; random?: boolean }
   | { kind: 'mill'; who: Who; amount: Amount }
-  | { kind: 'damage'; to: ObjectSpec | Who | 'any_target'; amount: Amount }
+  | { kind: 'damage'; to: ObjectSpec | Who | 'any_target'; amount: Amount; /** Default: this card. */ source?: ObjectSpec }
   | { kind: 'gain_life'; who: Who; amount: Amount }
   | { kind: 'lose_life'; who: Who; amount: Amount }
   | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean }
-  | { kind: 'exile'; what: ObjectSpec }
+  | { kind: 'exile'; what: ObjectSpec; /** "until this leaves the battlefield". */ until?: 'source_leaves' | 'end_of_turn' | 'next_end_step'; faceDown?: boolean }
   | { kind: 'sacrifice'; who: Who; what: ObjectSpec }
   | { kind: 'bounce'; what: ObjectSpec; to: 'hand' | 'library_top' | 'library_bottom' }
   | { kind: 'counter_spell'; what: ObjectSpec }
   | { kind: 'tap' | 'untap'; what: ObjectSpec }
-  | { kind: 'pump'; what: ObjectSpec; power: Amount; toughness: Amount; duration: 'end_of_turn' | 'permanent' }
-  | { kind: 'grant'; what: ObjectSpec; keywords: string[]; duration: 'end_of_turn' | 'permanent' }
+  | { kind: 'pump'; what: ObjectSpec; power: Amount; toughness: Amount; duration: Duration }
+  | { kind: 'grant'; what: ObjectSpec; keywords: string[]; /** Quoted abilities gained. */ abilities?: Ability[]; /** Keywords lost. */ remove?: string[]; duration: Duration }
   | { kind: 'add_counters'; what: ObjectSpec; counter: string; amount: Amount }
-  | { kind: 'create_token'; who: Who; amount: Amount; token: { name: string; power?: string; toughness?: string; colors?: string[]; types: string[]; keywords?: string[] } }
-  | { kind: 'add_mana'; produces: string[]; amount?: Amount; choice?: 'one_of' | 'any_color' | 'commander_identity' }
-  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone; tapped?: boolean; reveal?: boolean }
+  | { kind: 'remove_counters'; what: ObjectSpec; counter: string; amount: Amount | 'all' }
+  | { kind: 'move_counters'; from: ObjectSpec; to: ObjectSpec; counter: string; amount: Amount | 'all' | 'any_number' }
+  | { kind: 'create_token'; who: Who; amount: Amount; token: TokenSpec }
+  | {
+      kind: 'add_mana';
+      produces: string[];
+      amount?: Amount;
+      /** Who gets the mana, when not you ("its controller adds an additional {G}"). */
+      who?: Who;
+      choice?:
+        | 'one_of' | 'any_color' | 'commander_identity' | 'any_combination' | 'chosen_color' | 'any_type'
+        /** Colours/types that lands (or `among`) could produce or have. */
+        | 'opponent_lands_could_produce' | 'your_lands_could_produce' | 'colors_among';
+      among?: ObjectSpec;
+      /** "Spend this mana only to cast …". */
+      spendOnly?: string;
+      /** What using the mana does to the spell ("that spell can't be countered"). */
+      rider?: string;
+    }
+  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
+  | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec }
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
-  | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone }
-  | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][] }
+  | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who }
+  /** Any other zone change: "put a land card from your hand onto the battlefield", "exile target player's graveyard" uses `exile`. */
+  | { kind: 'move'; what: ObjectSpec; from?: Zone; to: Zone | 'library_top' | 'library_bottom'; tapped?: boolean; underControlOf?: Who; optional?: boolean }
+  /**
+   * Look at / reveal the top N cards, take some, put the rest somewhere.
+   * Ponder: amount 3, rest 'top_any_order'. Impulse-style: take { upTo: 1, to: 'hand' }, rest 'bottom_any_order'.
+   */
+  | {
+      kind: 'dig';
+      who: Who;
+      amount: Amount;
+      reveal?: boolean;
+      take?: { upTo: number | 'any'; what?: ObjectSpec; to: Zone | 'library_top'; optional?: boolean };
+      rest: 'top_any_order' | 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle' | 'stay';
+    }
+  /** Exile cards from the top of a library and let someone play/cast them. */
+  | { kind: 'impulse'; who: Who; from: Who; amount: Amount; mode: 'play' | 'cast'; until: Duration | 'end_of_next_turn'; free?: boolean; what?: ObjectSpec }
+  /** Permission to play/cast specific cards (from exile, graveyard, …). */
+  | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean }
+  | { kind: 'cast_free'; who: Who; what: ObjectSpec }
+  | { kind: 'copy_spell'; what: ObjectSpec; newTargets?: boolean; times?: Amount }
+  | { kind: 'change_targets'; what: ObjectSpec }
+  | { kind: 'gain_control'; what: ObjectSpec; duration: Duration }
+  | { kind: 'attach'; what: ObjectSpec; to: ObjectSpec }
+  | { kind: 'fight'; a: ObjectSpec; b: ObjectSpec }
+  | { kind: 'prevent_damage'; to?: ObjectSpec | Who; from?: ObjectSpec; amount: Amount | 'all'; combatOnly?: boolean; duration: Duration }
+  | { kind: 'phase_out'; what: ObjectSpec }
+  | { kind: 'regenerate'; what: ObjectSpec }
+  | { kind: 'transform'; what: ObjectSpec }
+  /** Give a player a keyword ("you gain protection from everything", "you gain hexproof"). */
+  | { kind: 'grant_player'; who: Who; keywords: string[]; duration: Duration }
+  | { kind: 'extra_land'; who: Who; amount: number; duration: Duration }
+  | { kind: 'extra_turn'; who: Who }
+  | { kind: 'extra_combat'; untap?: ObjectSpec }
+  | { kind: 'win_game' | 'lose_game'; who: Who }
+  | { kind: 'set_life'; who: Who; amount: Amount }
+  /** A keyword action with its own rule (701): proliferate, investigate, amass, goad, manifest, explore, connive… */
+  | { kind: 'keyword_action'; name: string; param?: string; who?: Who; what?: ObjectSpec; rule?: string }
+  /** A one-shot change to what's allowed: "target creature can't be blocked this turn". */
+  | { kind: 'rule'; rule: StaticEffect; duration: Duration }
+  /** "becomes a 3/3 Elemental creature until end of turn", "becomes a copy of …". */
+  | { kind: 'becomes'; what: ObjectSpec; power?: Amount; toughness?: Amount; addTypes?: string[]; setTypes?: string[]; colors?: string[]; keywords?: string[]; copyOf?: ObjectSpec; except?: string; duration: Duration }
+  | { kind: 'double'; what: 'power' | 'power_and_toughness' | 'counters' | 'life' | 'mana'; of: ObjectSpec | Who; counter?: string; duration?: Duration }
+  | { kind: 'choose'; who: Who; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'number' | 'basic_land_type' | 'object'; what?: ObjectSpec }
+  | { kind: 'reveal'; who: Who; what: ObjectSpec | 'hand' | 'top_of_library' }
+  | { kind: 'pay'; who: Who; costs: Cost[] }
+  /** Do `effects` unless `who` pays ("counter target spell unless its controller pays {1}"). */
+  | { kind: 'unless_pays'; who: Who; costs: Cost[]; effects: Effect[] }
+  /** "`who` may do X. If they do, Y. If they don't, Z." */
+  | { kind: 'may'; who: Who; effects: Effect[]; ifDo?: Effect[]; ifNot?: Effect[] }
+  | { kind: 'if'; condition: Condition; then: Effect[]; else?: Effect[] }
+  /** Repeat for each object or player ("for each opponent, …"). */
+  | { kind: 'for_each'; of: ObjectSpec | Who; effects: Effect[] }
+  /** Set up a trigger for later ("at the beginning of the next end step, sacrifice it"). */
+  | { kind: 'delayed'; event: TriggerEvent; effects: Effect[] }
+  | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][]; /** "you may choose both instead" when this holds. */ allIf?: Condition }
   | { kind: 'unparsed'; text: string };
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */
 export type TriggerEvent =
-  | { on: 'enters'; what: ObjectSpec }
+  | { on: 'enters'; what: ObjectSpec; /** "enters untapped". */ untapped?: boolean }
   | { on: 'dies'; what: ObjectSpec }
   | { on: 'leaves'; what: ObjectSpec }
-  | { on: 'attacks'; what: ObjectSpec }
+  | { on: 'attacks'; what: ObjectSpec; /** "attacks alone", "attacks a player". */ how?: string }
+  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec }
+  /** "Whenever you attack" (with at least `min` creatures). */
+  | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number }
   | { on: 'deals_combat_damage_to_player'; what: ObjectSpec }
-  | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any' }
-  | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat'; whose: 'your' | 'each' | 'opponent' }
-  | { on: 'draws'; who: 'you' | 'opponent' | 'any' }
-  | { on: 'gains_life'; who: 'you' | 'opponent' | 'any' }
+  | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean }
+  | { on: 'dealt_damage'; what: ObjectSpec | Who }
+  | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean }
+  | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat' | 'main1' | 'main2' | 'end_combat' | 'untap'; whose: 'your' | 'each' | 'opponent' | 'enchanted_player' | 'next' | 'your_next' }
+  | { on: 'draws'; who: 'you' | 'opponent' | 'any'; nth?: number; /** "except the first one they draw in each of their draw steps". */ exceptFirstInDrawStep?: boolean }
+  | { on: 'gains_life' | 'loses_life'; who: 'you' | 'opponent' | 'any' }
   | { on: 'landfall'; who: 'you' | 'opponent' | 'any' }
+  | { on: 'becomes_target'; what: ObjectSpec; by?: 'spell' | 'ability' | 'spell_or_ability'; of?: 'you' | 'opponent' | 'any' }
+  | { on: 'becomes_tapped' | 'untaps' | 'tapped_for_mana'; what: ObjectSpec }
+  | { on: 'discards' | 'mills'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec }
+  | { on: 'sacrifices'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec }
+  | { on: 'token_created'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec }
+  | { on: 'counter_placed'; counter?: string; what: ObjectSpec }
+  /** "is put into a graveyard from anywhere". */
+  | { on: 'put_into_graveyard'; what: ObjectSpec; from?: Zone | 'anywhere' | 'not_battlefield' }
+  | { on: 'leaves_graveyard'; what: ObjectSpec }
+  | { on: 'activates'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec; manaAbility?: boolean }
+  | { on: 'chapter'; chapters: number[] }
+  | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any' }
+  /** "Whenever this enters or attacks": any of several events. */
+  | { on: 'any_of'; events: TriggerEvent[] }
   | { on: 'unparsed'; text: string };
 
 export type Cost =
@@ -97,25 +278,102 @@ export type Cost =
   | { kind: 'untap' }
   | { kind: 'sacrifice'; what: ObjectSpec }
   | { kind: 'pay_life'; amount: Amount }
-  | { kind: 'discard'; amount: Amount }
-  | { kind: 'loyalty'; amount: number }
+  | { kind: 'discard'; amount: Amount; /** "Discard this" (channel) or a kind of card. */ what?: ObjectSpec }
+  | { kind: 'loyalty'; amount: number | 'X' | '-X' }
+  | { kind: 'exile'; what: ObjectSpec }
+  | { kind: 'remove_counters'; counter: string; amount: Amount; from: ObjectSpec }
+  | { kind: 'tap_other'; what: ObjectSpec }
+  | { kind: 'return_to_hand'; what: ObjectSpec }
+  | { kind: 'reveal'; what: ObjectSpec }
+  | { kind: 'mill'; amount: Amount }
+  | { kind: 'keyword'; name: string; param?: string } // exert, {E} energy…
   | { kind: 'unparsed'; text: string };
 
 /** Continuous effects, tagged with their rule 613 layer so the engine can order them. */
 export type StaticEffect =
-  | { kind: 'pump_all'; what: ObjectSpec; power: number; toughness: number; layer: '7c' }
-  | { kind: 'grant_all'; what: ObjectSpec; keywords: string[]; layer: '6' }
-  | { kind: 'cost_change'; what: ObjectSpec; delta: string }
-  | { kind: 'cant'; what: ObjectSpec; action: 'block' | 'attack' | 'be_blocked' | 'be_countered' | 'untap' }
+  | { kind: 'pump_all'; what: ObjectSpec; power: number | Amount; toughness: number | Amount; layer: '7c' }
+  /** "This creature's power and toughness are each equal to …" (7a when it's a characteristic-defining ability, else 7b). */
+  | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b' }
+  | { kind: 'grant_all'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6' }
+  | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
+  | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
+  | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}". */ delta: string; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition }
+  | {
+      kind: 'cant';
+      /** Objects restricted; or use `who` for players. */
+      what?: ObjectSpec;
+      who?: Who;
+      action:
+        | 'block' | 'attack' | 'be_blocked' | 'be_countered' | 'untap' | 'attack_you' | 'cast_spells' | 'activate_abilities'
+        | 'gain_life' | 'lose_life' | 'life_change' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose';
+      during?: 'your_turn' | 'opponents_turns' | 'combat';
+      /** "unless their controller pays {2} for each …". */
+      unless?: { who: Who; costs: Cost[]; per?: ObjectSpec };
+      detail?: string;
+    }
+  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked' }
+  | { kind: 'no_max_hand_size'; who: Who }
+  | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
+  | { kind: 'extra_land'; who: Who; amount: number }
+  /** "You may play lands / cast spells from the top of your library / your graveyard." */
+  | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string }
+  | { kind: 'look_at_top'; who: Who }
+  /** Another way to pay for this card ("if you control a commander, you may cast this without paying its mana cost"). */
+  | { kind: 'alt_cost'; costs: Cost[] | 'free'; condition?: Condition }
+  | { kind: 'grant_player'; who: Who; keywords: string[] }
+  /** "Untap all permanents you control during each other player's untap step." */
+  | { kind: 'untap_during'; what: ObjectSpec; when: 'each_other_untap_step' }
+  | { kind: 'unparsed'; text: string };
+
+export type ReplacementEffect =
+  | {
+      kind: 'enters_tapped';
+      /** Default: this card. "Creatures your opponents control enter tapped." */
+      what?: ObjectSpec;
+      unless?: Condition;
+      /** "you may pay 2 life / reveal a Plains card; if you don't, it enters tapped". */
+      unlessPays?: Cost[];
+    }
+  | { kind: 'enters_with_counters'; what?: ObjectSpec; counter: string; amount: Amount }
+  | { kind: 'as_enters_choose'; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'basic_land_type' | 'number' }
+  | { kind: 'enters_as_copy'; of: ObjectSpec; optional?: boolean; except?: string; duration?: Duration }
+  /** Doubling Season, Hardened Scales (plus 1), Panharmonicon (triggers, plus 1). */
+  | { kind: 'multiply'; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'triggers' | 'mana' | 'draws'; factor?: number; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string }
+  /** "If X would happen, Y instead." `event` says what is replaced. */
+  | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
+  | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean }
   | { kind: 'unparsed'; text: string };
 
 export type Ability =
   | { kind: 'keyword'; name: string; /** "{2}" for Ward {2}, "red" for Protection from red. */ param?: string; rule?: string }
-  | { kind: 'triggered'; event: TriggerEvent; condition?: string; optional?: boolean; effects: Effect[] }
-  | { kind: 'activated'; costs: Cost[]; effects: Effect[]; isManaAbility: boolean; timing?: 'sorcery' }
-  | { kind: 'static'; effect: StaticEffect }
-  | { kind: 'replacement'; effect: { kind: 'enters_tapped'; unless?: string } | { kind: 'unparsed'; text: string } }
-  | { kind: 'spell'; effects: Effect[]; additionalCosts?: Cost[] }
+  | {
+      kind: 'triggered';
+      event: TriggerEvent;
+      condition?: Condition;
+      optional?: boolean;
+      /** "This ability triggers only once each turn." */
+      oncePerTurn?: boolean;
+      /** Zone the card must be in for this to trigger, when not the battlefield. */
+      zone?: Zone;
+      effects: Effect[];
+    }
+  | {
+      kind: 'activated';
+      costs: Cost[];
+      effects: Effect[];
+      isManaAbility: boolean;
+      timing?: 'sorcery' | 'instant';
+      /** "Activate only if you control five or more lands." */
+      restriction?: Condition;
+      oncePerTurn?: boolean;
+      /** Zone it is activated from, when not the battlefield (channel: 'hand'). */
+      zone?: Zone;
+      /** "This ability costs {1} less to activate for each legendary creature you control." */
+      costChange?: { delta: string; per?: Amount; condition?: Condition };
+    }
+  | { kind: 'static'; effect: StaticEffect; /** "As long as …". */ condition?: Condition; /** Where it works from, when not the battlefield. */ zone?: Zone }
+  | { kind: 'replacement'; effect: ReplacementEffect }
+  | { kind: 'spell'; effects: Effect[]; additionalCosts?: Cost[]; condition?: Condition }
   | { kind: 'unparsed'; text: string };
 
 export type BehaviourSource = 'reader' | 'council' | 'confirmed';
@@ -129,7 +387,7 @@ export interface CardBehaviour {
   /** Bumped on every change; older versions stay in history. */
   version: number;
   /** Schema version, so old records can be re-read when the vocabulary grows. */
-  schema: 1;
+  schema: 1 | 2;
 }
 
 /** True when every ability is understood (nothing left as `unparsed` anywhere inside). */

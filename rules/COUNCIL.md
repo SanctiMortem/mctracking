@@ -1,0 +1,72 @@
+# The council: how card behaviour records are written and checked
+
+Plan: `docs/RULES_ENGINE_PLAN.md` §4 and §6. Schema: `rules/behaviour/types.ts` (read it fully before writing anything).
+
+Each batch (~25 cards) goes through three roles. Two **writers** each describe every card as data, without seeing the other's work. A **checker** compares the two, settles differences from the card text, Wizards' rulings and the Comprehensive Rules, and ties the result to rulings with checks. What the checker can't settle goes to Gabo.
+
+```bash
+npx tsx rules/scripts/app-decks.ts                 # refresh the cards people added in the app (needs DATABASE_URL; read-only)
+npx tsx rules/scripts/council.ts coverage
+npx tsx rules/scripts/council.ts export <batch> 25  # → rules/data/generated/council/<batch>/input.json
+#   writers write a.json and b.json there; the checker writes final.json
+npx tsx rules/scripts/council.ts validate <file>
+npx tsx rules/scripts/council.ts diff <batch>
+npx tsx rules/scripts/council.ts accept <batch>     # → rules/data/behaviours/<batch>.json, disputed.json, DISPUTED.md
+npx tsx rules/scripts/build-rules-db.ts             # loads accepted records as versions above the reader's draft
+```
+
+## Sources — and what is off limits
+
+Use only: the batch's `input.json` (card text, rulings, tags, keyword rules, the reader's draft), `rules/behaviour/types.ts`, and the Comprehensive Rules in `rules/data/generated/rules.db` (table `cr_rules`, read-only).
+
+Never look at Forge or Magarena (GPL), any other rules engine's code, or the web. Never write to any database.
+
+Card text and rulings are Wizards'. They must not be copied into `a.json`, `b.json` or `final.json` beyond a few words: every free-text field (`other`, `text`, `detail`, `except`, `spendOnly`, a string condition, `says`, `notes`, `question`) is a short description in your own words.
+
+## Conventions (so two writers land on the same record)
+
+1. One `faces[]` entry per face in `input.json`, same order, same `name`. One ability per printed ability, in printed order. Ignore reminder text (in parentheses) and flavour words.
+2. A line of keywords becomes one `keyword` ability per keyword: lower-case `name`, `param` as printed ("{2}", "from red", "creature"), `rule` from `input.keywords` when given. Equip, Enchant, Flashback, Cycling, Ward, Kicker and the like are keywords; do not expand them into their rules meaning.
+3. The card itself is `{ "quantifier": "this" }`. "It", "that creature", "the exiled card" — the object the event or the previous effect was about — is `{ "quantifier": "that" }`. A token created by the same ability is also `that`.
+4. "Target …" is `target`; "any target" is the string `"any_target"`; "each/all" is `each`; "another target" is `another_target`; "other creatures you control" is `another_each`; "a/an" in a trigger or cost is `a`; "this or another" is `this_or_another`.
+5. Types go in `types` (all must match) or `anyTypes` (one must match), lower-case. Subtypes are capitalised in `subtypes`. Use `supertypes`, `colors`, `stat`, `is`, `hasCounter`, `ofChosen` before reaching for `other`.
+6. "You may" covering the whole effect of a triggered ability is `optional: true`. "You may" covering one step, or "if you do", is a `may` effect with `ifDo`/`ifNot`.
+7. "When/whenever/at …, if X, …" puts X in `condition`. Use a structured `Condition` when one fits; otherwise a short string.
+8. Loyalty abilities are `activated` with a `loyalty` cost and `timing: "sorcery"`. Saga chapters are `triggered` with `{ "on": "chapter", "chapters": [n] }`.
+9. `isManaAbility` is true only when the ability produces mana, has no target and is not a loyalty ability (rule 605.1a).
+10. Mana is written as printed: `"{2}{G}"`. Numbers are numbers; X is `"X"`.
+11. Predefined tokens (Treasure, Food, Clue, Blood, Map) are `{ "name": "Treasure", "types": ["artifact", "Treasure"] }` with nothing else.
+12. Static abilities carry their rule 613 layer where the schema has a `layer` field.
+13. Spells (instants and sorceries): one `spell` ability holding the effects in order; a modal spell is one `choose_modes` effect.
+14. **Do not bend the schema.** If a part of the card can't be said with the vocabulary, write `{ "kind": "unparsed", "text": "<what is missing, in a few words>" }` in that place. The card is then listed as blocked on vocabulary, which is useful; a record that looks complete but is wrong is harmful.
+15. Start from `readerDraft`: the parts that aren't `unparsed` are usually right, but verify each against the text.
+
+## Writer
+
+Write `rules/data/generated/council/<batch>/<a or b>.json`:
+
+```json
+{ "<oracleId>": { "faces": [ { "name": "…", "abilities": [ … ] } ] } }
+```
+
+One entry for every card in `input.json`. Run `council.ts validate` on your file and fix every complaint. Do not open the other writer's file.
+
+## Checker
+
+Read `input.json`, `a.json`, `b.json`, and run `council.ts diff <batch>`. For every card:
+
+- **Agreed** — the two records mean the same, or one is plainly right from the text, a ruling or a rule (say which in `notes`). Differences that are only two ways of writing the same thing are not disputes: keep the one that follows the conventions. Check identical records against the rulings too; two writers can share a mistake.
+- **Disputed** — the records differ in what happens in a game and the text, rulings and rules do not decide it. Give Gabo a question he can answer without reading JSON, and each reading in a sentence.
+- **Blocked** — the vocabulary cannot express the card (either record has `unparsed`, or would need to misuse a field). Name the missing concept in a few words, the same words for cards that share it.
+
+For agreed cards, add `checks` wherever a ruling states something the record encodes (0–4 per card; skip rulings about things the record doesn't hold). See `RulingCheck` in `rules/behaviour/store.ts`. `ruling` is the ruling's date, `says` restates it in your own words.
+
+Write `final.json` and run `council.ts validate` on it until it is clean (checks must pass):
+
+```json
+{
+  "agreed": { "<oracleId>": { "typeLine": "<from input>", "faces": [ … ], "checks": [ … ], "notes": "…" } },
+  "disputed": [ { "oracleId": "…", "question": "…", "readingA": "…", "readingB": "…" } ],
+  "blocked": [ { "oracleId": "…", "missing": "…" } ]
+}
+```

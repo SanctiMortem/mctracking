@@ -26,7 +26,7 @@ describe('readObject', () => {
   });
 
   it('refuses phrases it does not fully understand', () => {
-    expect(readObject('target creature with power 4 or greater')).toBeNull();
+    expect(readObject('target creature that was dealt damage this turn')).toBeNull();
     expect(readObject('the chosen creature')).toBeNull();
   });
 });
@@ -87,8 +87,11 @@ describe('readCard', () => {
       'Blood Artist',
       'Whenever Blood Artist or another creature dies, target player loses 1 life and you gain 1 life.',
     );
-    // "this or another creature" isn't in the vocabulary yet: the reader says so rather than guessing.
-    expect(a.kind).toBe('unparsed');
+    expect(a).toEqual({
+      kind: 'triggered',
+      event: { on: 'dies', what: { quantifier: 'this_or_another', types: ['creature'] } },
+      effects: [{ kind: 'lose_life', who: 'target_player', amount: 1 }, { kind: 'gain_life', who: 'you', amount: 1 }],
+    });
     expect(b).toBeUndefined();
     const [z] = abilities('Zulaport', 'Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.');
     expect(z).toEqual({
