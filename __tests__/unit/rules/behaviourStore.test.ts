@@ -135,3 +135,43 @@ describe('vocabulary added for the first blocked list', () => {
     ]);
   });
 });
+
+describe('vocabulary added for the second blocked list', () => {
+  const ok = (abilities: unknown[]) => validateFaces([{ name: 'T', abilities }]);
+
+  it('accepts the new filters, amounts, conditions and effects', () => {
+    expect(
+      ok([
+        // Return up to two creature cards from your graveyard (no targets), then draw for life gained this turn.
+        { kind: 'spell', effects: [
+          { kind: 'return_from_graveyard', what: { quantifier: 'up_to', count: 2, types: ['creature'], noun: 'card', zone: 'graveyard', controller: 'you' }, to: 'hand' },
+          { kind: 'draw', who: 'you', amount: { ref: 'life_gained_this_turn' } },
+        ] },
+        // Creatures without flying can't attack you.
+        { kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'], lacksKeyword: 'flying' }, action: 'attack_you' } },
+        // Spells cast from anywhere other than a hand cost {2} more.
+        { kind: 'static', effect: { kind: 'cost_change', what: { quantifier: 'each', noun: 'spell', notCastFrom: ['hand'] }, delta: '+{2}', who: 'any' } },
+        // You may begin the game with this on the battlefield.
+        { kind: 'replacement', effect: { kind: 'opening_hand', optional: true } },
+        // One or two targets; the optional part only once each turn.
+        { kind: 'triggered', event: { on: 'attack_declared', who: 'you', perPlayerAttacked: true }, effects: [
+          { kind: 'may', who: 'you', oncePerTurn: true, effects: [{ kind: 'tap', what: { quantifier: 'target', count: 2, min: 1, types: ['creature'] } }] },
+        ] },
+        // Lands you control are also 1/1 green creatures.
+        { kind: 'static', effect: { kind: 'animate', what: { quantifier: 'each', types: ['land'], controller: 'you' }, addTypes: ['creature'], colors: ['green'], power: 1, toughness: 1, layer: '4' } },
+        // A poison counter on a player; goad that never ends.
+        { kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'a', types: ['creature'], controller: 'you', hasKeyword: 'deathtouch' } }, effects: [
+          { kind: 'add_counters', what: 'that_player', counter: 'poison', amount: 2 },
+          { kind: 'keyword_action', name: 'goad', what: { quantifier: 'that' }, duration: 'rest_of_game' },
+        ] },
+        // Pay one of two additional costs.
+        { kind: 'spell', additionalCosts: [{ kind: 'one_of', options: [[{ kind: 'discard', amount: 1 }], [{ kind: 'mana', mana: '{5}' }]] }], effects: [{ kind: 'damage', to: { quantifier: 'target', types: ['creature'] }, amount: 5 }] },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('still rejects what is not in the schema', () => {
+    expect(ok([{ kind: 'replacement', effect: { kind: 'opening_hand' } }])).toEqual([expect.stringMatching(/optional: missing/)]);
+    expect(ok([{ kind: 'spell', effects: [{ kind: 'draw', who: 'you', amount: { ref: 'vibes' } }] }])).toEqual([expect.stringMatching(/ref: "vibes" is not one of/)]);
+  });
+});

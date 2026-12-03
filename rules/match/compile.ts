@@ -103,7 +103,8 @@ export function eventsCausedBy(e: Effect, self: string[] | null = null): Caused[
     case 'mill':
       return [{ kind: 'mills', types: null }];
     case 'add_counters':
-      return [{ kind: 'counter_placed', types: objTypes(e.what, self) }];
+      // Counters on a player (poison, experience) have no card types.
+      return [{ kind: 'counter_placed', types: typeof e.what === 'string' ? null : objTypes(e.what, self) }];
     case 'tap':
       return [{ kind: 'becomes_tapped', types: objTypes(e.what, self) }];
     // Effects that wrap other effects cause whatever those can cause.
