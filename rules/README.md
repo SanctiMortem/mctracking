@@ -13,8 +13,12 @@ Pure TypeScript (no React, no network) except `scripts/`. Nothing here changes a
 | `sba/commander.ts` | Commander state-based actions as proposals over `game/` state |
 | `behaviour/types.ts` | Card behaviour schema: one versioned record per card |
 | `behaviour/read.ts` | Oracle text → behaviour draft (refuses rather than guesses) |
+| `behaviour/validate.ts` | Runtime schema check for records that arrive as JSON |
+| `behaviour/store.ts` | Council records on disk, and the checks that pin them to rulings |
+| `COUNCIL.md` | How a council batch is written, checked and filed |
 | `match/compile.ts` | Per-match index: listeners, producers, derived interactions, statics, to-confirm |
 | `data/keywords.json` | Committed: the keyword catalogue |
+| `data/behaviours/*.json` | Committed: council records keyed by oracle id (no card text), `disputed.json` and `DISPUTED.md` |
 | `data/oracle-coverage.json` | Committed: aggregate coverage numbers |
 | `data/generated/` | Gitignored: the downloaded rules, parsed rules JSON, Scryfall bulk file |
 
@@ -24,7 +28,19 @@ Pure TypeScript (no React, no network) except `scripts/`. Nothing here changes a
 npx tsx rules/scripts/fetch-comprehensive-rules.ts   # rules → data/generated/
 npx tsx rules/scripts/build-card-data.ts             # keywords.json + oracle-coverage.json
 npx tsx rules/scripts/build-rules-db.ts              # data/generated/rules.db (SQLite, ~120 MB)
-npx tsx rules/scripts/compile-match.ts --sample      # or: deck1.txt deck2.txt … (text exports)
+npx tsx rules/scripts/compile-match.ts --sample      # or: deck1.txt deck2.txt … (text exports), or --app
+```
+
+## Filling the behaviour database
+
+Records come in layers, each a new version on top of the last: the reader's draft (version 1, every card), then council records from `data/behaviours/`, later players' confirmations.
+
+The council works by demand: cards in decks people added in the app come first (most decks first), then the most-played Commander cards. Cards that are already fully understood are skipped, so the rare cards fill in as people bring them.
+
+```bash
+DATABASE_URL=… npx tsx rules/scripts/app-decks.ts    # read-only: which cards are in app decks → data/generated/
+npx tsx rules/scripts/council.ts coverage            # what is understood, what is queued
+npx tsx rules/scripts/council.ts export <batch> 25   # then follow rules/COUNCIL.md
 ```
 
 `build-rules-db.ts` also downloads Scryfall's rulings and oracle-tags bulk
