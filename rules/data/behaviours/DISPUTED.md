@@ -6,13 +6,15 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (283)
+## Blocked on vocabulary (288)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
 - **Unctus, Grand Metatect** — add a colour in addition to other colours
+- **Vorinclex, Voice of Hunger** — add mana of a type the land produced; doesn't untap during next untap step
 - **Curse of Opulence** — additional effect for each opponent attacking the same player
 - **Nicol Bolas, the Ravager // Nicol Bolas, the Arisen** — all but the bottom card of a library
+- **Seize the Spotlight** — all opponents choose first, then effects grouped by choice
 - **Baleful Mastery** — alternative cost was paid condition
 - **War Room** — amount: colours in commander's colour identity
 - **Priest of Forgotten Gods** — any number of target players
@@ -164,6 +166,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Muraganda Raceway** — max speed
 - **Silent Hallcreeper** — mode chosen only once ever
 - **Averna, the Chaos Bloom** — modify how cascade resolves
+- **Battle Angels of Tyr** — more than each other player
 - **Kardur, Doomscourge** — must attack a player other than you
 - **Bigger on the Inside** — next spell a player casts gains a keyword
 - **Panoptic Projektor** — next spell this turn costs less
@@ -193,9 +196,11 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Ad Nauseam** — optional repeat of a process
 - **Amphibian Downpour** — overwrite card types and subtypes
 - **Deadeye Navigator** — paired creature (soulbond)
+- **Season of Gathering** — pawprint mode budget
 - **Nashi, Moon Sage's Scion** — pay life equal to mana value instead of mana cost
 - **K'rrik, Son of Yawgmoth** — pay life in place of coloured mana symbols
 - **Well of Lost Dreams** — pay X capped by an amount
+- **The Aetherspark** — permanent can't be attacked
 - **Steel Hellkite** — permanents of players dealt combat damage by this this turn
 - **Oracle of Mul Daya** — play with top card of library revealed
 - **Courser of Kruphix** — play with top card of library revealed

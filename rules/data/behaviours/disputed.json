@@ -1698,6 +1698,36 @@
    "name": "Magda, the Hoardmaster",
    "batch": "top-043",
    "missing": "trigger: commit a crime"
+  },
+  {
+   "oracleId": "3d1b09a3-f151-4218-974b-02bb6159247a",
+   "name": "Seize the Spotlight",
+   "batch": "top-038",
+   "missing": "all opponents choose first, then effects grouped by choice"
+  },
+  {
+   "oracleId": "483c747a-b602-4747-95bc-72c2c17ed509",
+   "name": "The Aetherspark",
+   "batch": "top-038",
+   "missing": "permanent can't be attacked"
+  },
+  {
+   "oracleId": "dbf0ad03-ab31-49d2-89b1-05b45948a61f",
+   "name": "Vorinclex, Voice of Hunger",
+   "batch": "top-038",
+   "missing": "add mana of a type the land produced; doesn't untap during next untap step"
+  },
+  {
+   "oracleId": "3ea060d8-449c-4a5e-8883-b45bd7707b5b",
+   "name": "Season of Gathering",
+   "batch": "top-038",
+   "missing": "pawprint mode budget"
+  },
+  {
+   "oracleId": "c2bd0c24-3973-48bc-a591-3779e3640c5d",
+   "name": "Battle Angels of Tyr",
+   "batch": "top-038",
+   "missing": "more than each other player"
   }
  ]
 }
