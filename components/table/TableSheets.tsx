@@ -1,0 +1,631 @@
+/**
+ * Virtual table — the sheets the board opens: card menu, zone browser,
+ * library tools, tokens, counters, dice and the game log.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+
+import {
+  commanderTax,
+  customTokenDef,
+  locate,
+  type CardDef,
+  type TableEvent,
+  type TableState,
+  type ZoneId,
+} from '@/game';
+import type { LogLine } from '@/hooks/useGoldfish';
+
+import { BoardCard, faceOf } from './BoardCard';
+import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, T } from './Sheet';
+
+const SEAT = 0;
+
+export const ZONE_LABEL: Record<ZoneId, string> = {
+  library: 'Library',
+  hand: 'Hand',
+  battlefield: 'Battlefield',
+  graveyard: 'Graveyard',
+  exile: 'Exile',
+  command: 'Command zone',
+};
+
+type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
+type MoveTarget = { label: string; to: ZoneId; where?: 'top' | 'bottom' };
+
+function useCardWidth(max: number, share = 0.62) {
+  const { width } = useWindowDimensions();
+  return Math.min(max, width * share);
+}
+
+// ─── Card menu ────────────────────────────────────────────────────────────────
+
+interface CardMenuProps {
+  state: TableState;
+  iid: string | null;
+  commanderDefIds: Set<string>;
+  dispatch: Dispatch;
+  onClose: () => void;
+  onCounters: (iid: string) => void;
+  onAttachPick: (iid: string) => void;
+}
+
+export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick }: CardMenuProps) {
+  const width = useCardWidth(300);
+  const card = iid ? state.cards[iid] : undefined;
+  const loc = iid ? locate(state, iid) : null;
+  if (!iid || !card || !loc) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
+
+  const def = state.defs[card.defId];
+  const face = faceOf(def, card.faceIndex);
+  const zone = loc.zone;
+  const isCommander = commanderDefIds.has(card.defId);
+  const run = (e: TableEvent | TableEvent[]) => {
+    dispatch(e);
+    onClose();
+  };
+  const move = (to: ZoneId, where?: 'top' | 'bottom') => run({ type: 'move', seat: SEAT, iids: [iid], to, where });
+
+  const allTargets: MoveTarget[] = [
+    { label: 'Hand', to: 'hand' },
+    { label: 'Battlefield', to: 'battlefield' },
+    { label: 'Graveyard', to: 'graveyard' },
+    { label: 'Exile', to: 'exile' },
+    { label: 'Library top', to: 'library', where: 'top' },
+    { label: 'Library bottom', to: 'library', where: 'bottom' },
+    ...(isCommander ? [{ label: 'Command zone', to: 'command' as ZoneId }] : []),
+  ];
+  const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
+
+  const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
+
+  return (
+    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}`} onClose={onClose}>
+      <View style={styles.preview}>
+        <BoardCard def={def} card={card} width={width} large peek />
+      </View>
+      {face.oracleText && !face.imageNormal ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
+
+      {zone === 'battlefield' && (
+        <>
+          <SheetAction primary label={card.tapped ? 'Untap' : 'Tap'} onPress={() => run({ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped })} />
+          <SheetAction label="Counters…" onPress={() => { onClose(); onCounters(iid); }} />
+          <SheetAction label={card.faceDown ? 'Turn face up' : 'Turn face down'} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: !card.faceDown })} />
+          {def?.faces && def.faces.length > 1 ? (
+            <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
+          ) : null}
+          <SheetAction label="Make a copy" hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
+          {card.attachedTo ? (
+            <SheetAction label="Unattach" onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
+          ) : (
+            <SheetAction label="Attach to a card…" onPress={() => { onClose(); onAttachPick(iid); }} />
+          )}
+        </>
+      )}
+
+      {zone === 'hand' && (
+        <>
+          <SheetAction primary label="Play" onPress={() => move('battlefield')} />
+          <SheetAction
+            label="Play face down"
+            hint="morph, manifest"
+            onPress={() =>
+              run([
+                { type: 'move', seat: SEAT, iids: [iid], to: 'battlefield' },
+                { type: 'flip', seat: SEAT, iid, faceDown: true },
+              ])
+            }
+          />
+          <SheetAction
+            label="Exile face down"
+            hint="foretell"
+            onPress={() =>
+              run([
+                { type: 'move', seat: SEAT, iids: [iid], to: 'exile' },
+                { type: 'flip', seat: SEAT, iid, faceDown: true },
+              ])
+            }
+          />
+        </>
+      )}
+
+      {zone === 'command' && (
+        <SheetAction primary label="Cast" hint={tax > 0 ? `tax +${tax}` : 'no tax yet'} onPress={() => move('battlefield')} />
+      )}
+
+      {zone === 'exile' && card.faceDown ? (
+        <SheetAction label="Turn face up" onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />
+      ) : null}
+
+      <SectionLabel>Move to</SectionLabel>
+      <ChipRow>
+        {targets.map((t) => (
+          <Chip key={t.label} label={t.label} onPress={() => move(t.to, t.where)} />
+        ))}
+      </ChipRow>
+    </Sheet>
+  );
+}
+
+// ─── Zone browser (graveyard, exile, library search) ─────────────────────────
+
+interface ZoneBrowserProps {
+  state: TableState;
+  zone: ZoneId | null;
+  dispatch: Dispatch;
+  onClose: (movedFromLibrary: boolean) => void;
+  commanderDefIds: Set<string>;
+}
+
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }: ZoneBrowserProps) {
+  const { width } = useWindowDimensions();
+  const [filter, setFilter] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [moved, setMoved] = useState(false);
+
+  useEffect(() => {
+    setFilter('');
+    setSelected(null);
+    setMoved(false);
+  }, [zone]);
+
+  const ids = useMemo(() => {
+    if (!zone) return [];
+    const list = [...state.players[SEAT].zones[zone]];
+    // Graveyard and exile: newest first. Library: by name, so the order stays secret.
+    if (zone === 'library') {
+      list.sort((a, b) =>
+        (state.defs[state.cards[a].defId]?.name ?? '').localeCompare(state.defs[state.cards[b].defId]?.name ?? ''),
+      );
+    } else list.reverse();
+    const q = filter.trim().toLowerCase();
+    return q ? list.filter((id) => state.defs[state.cards[id].defId]?.name.toLowerCase().includes(q)) : list;
+  }, [state, zone, filter]);
+
+  if (!zone) return <Sheet visible={false} onClose={() => onClose(false)}>{null}</Sheet>;
+
+  const columns = width > 700 ? 6 : 4;
+  const cardWidth = Math.min(120, (Math.min(width, 640) - 32 - (columns - 1) * 8) / columns);
+  const close = () => onClose(moved && zone === 'library');
+
+  const move = (iid: string, to: ZoneId, where?: 'top' | 'bottom') => {
+    if (dispatch({ type: 'move', seat: SEAT, iids: [iid], to, where })) {
+      setSelected(null);
+      if (zone === 'library') setMoved(true);
+    }
+  };
+
+  const title = zone === 'library' ? 'Search library' : ZONE_LABEL[zone];
+  const allTargets: MoveTarget[] = [
+    { label: 'Hand', to: 'hand' },
+    { label: 'Battlefield', to: 'battlefield' },
+    { label: 'Graveyard', to: 'graveyard' },
+    { label: 'Exile', to: 'exile' },
+    { label: 'Library top', to: 'library', where: 'top' },
+    { label: 'Library bottom', to: 'library', where: 'bottom' },
+  ];
+  const targets = allTargets.filter((t) => t.to !== zone);
+
+  return (
+    <Sheet visible title={title} subtitle={`${state.players[SEAT].zones[zone].length} cards`} onClose={close} scroll={false}>
+      {zone === 'library' || ids.length > 12 ? (
+        <TextInput
+          value={filter}
+          onChangeText={setFilter}
+          placeholder="Filter by name"
+          placeholderTextColor={T.muted}
+          style={styles.input}
+          autoCorrect={false}
+        />
+      ) : null}
+      {ids.length === 0 ? <Text style={styles.empty}>Nothing here.</Text> : null}
+      <FlatList
+        data={ids}
+        key={columns}
+        numColumns={columns}
+        keyExtractor={(id) => id}
+        style={styles.grid}
+        columnWrapperStyle={columns > 1 ? { gap: 8 } : undefined}
+        contentContainerStyle={{ gap: 8, paddingBottom: 8 }}
+        renderItem={({ item }) => {
+          const c = state.cards[item];
+          const isSel = selected === item;
+          return (
+            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={state.defs[c.defId]?.name}>
+              <BoardCard def={state.defs[c.defId]} card={c} width={cardWidth} peek selected={isSel} />
+            </Pressable>
+          );
+        }}
+      />
+      {selected ? (
+        <View style={styles.moveBar}>
+          <Text style={styles.moveTitle} numberOfLines={1}>
+            {state.defs[state.cards[selected].defId]?.name} →
+          </Text>
+          <ChipRow>
+            {targets.map((t) => (
+              <Chip key={t.label} label={t.label} onPress={() => move(selected, t.to, t.where)} />
+            ))}
+            {commanderDefIds.has(state.cards[selected].defId) && zone !== 'command' ? (
+              <Chip label="Command zone" onPress={() => move(selected, 'command')} />
+            ) : null}
+          </ChipRow>
+        </View>
+      ) : null}
+    </Sheet>
+  );
+}
+
+// ─── Look at the top N ────────────────────────────────────────────────────────
+
+type LookDest = 'top' | 'bottom' | 'hand' | 'graveyard' | 'exile';
+const LOOK_DESTS: { id: LookDest; label: string }[] = [
+  { id: 'top', label: 'Top' },
+  { id: 'bottom', label: 'Bottom' },
+  { id: 'hand', label: 'Hand' },
+  { id: 'graveyard', label: 'Grave' },
+  { id: 'exile', label: 'Exile' },
+];
+
+interface LookTopProps {
+  state: TableState;
+  count: number | null;
+  dispatch: Dispatch;
+  onClose: () => void;
+}
+
+export function LookTop({ state, count, dispatch, onClose }: LookTopProps) {
+  const [rows, setRows] = useState<{ iid: string; dest: LookDest }[]>([]);
+
+  useEffect(() => {
+    if (count === null) return;
+    setRows(state.players[SEAT].zones.library.slice(0, count).map((iid) => ({ iid, dest: 'top' })));
+    // Only when the sheet opens: the library does not change while it is open.
+  }, [count]);
+
+  if (count === null) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
+
+  const setDest = (iid: string, dest: LookDest) =>
+    setRows((r) => r.map((row) => (row.iid === iid ? { ...row, dest } : row)));
+  const raise = (index: number) =>
+    setRows((r) => {
+      if (index === 0) return r;
+      const next = [...r];
+      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+      return next;
+    });
+
+  const done = () => {
+    const pick = (d: LookDest) => rows.filter((r) => r.dest === d).map((r) => r.iid);
+    const events: TableEvent[] = [];
+    const zoneMoves: [LookDest, ZoneId][] = [['hand', 'hand'], ['graveyard', 'graveyard'], ['exile', 'exile']];
+    for (const [d, to] of zoneMoves) if (pick(d).length) events.push({ type: 'move', seat: SEAT, iids: pick(d), to });
+    if (pick('bottom').length) events.push({ type: 'move', seat: SEAT, iids: pick('bottom'), to: 'library', where: 'bottom' });
+    if (pick('top').length) events.push({ type: 'move', seat: SEAT, iids: pick('top'), to: 'library', where: 'top' });
+    dispatch(events);
+    onClose();
+  };
+
+  return (
+    <Sheet visible title={`Top ${rows.length} of your library`} subtitle="First row ends on top. ↑ moves a card up." onClose={onClose}>
+      {rows.map((row, i) => {
+        const c = state.cards[row.iid];
+        return (
+          <View key={row.iid} style={styles.lookRow}>
+            <BoardCard def={state.defs[c.defId]} card={c} width={72} peek />
+            <View style={{ flex: 1, gap: 6 }}>
+              <View style={styles.lookHead}>
+                <Text style={styles.lookName} numberOfLines={1}>{state.defs[c.defId]?.name}</Text>
+                {i > 0 ? (
+                  <Pressable onPress={() => raise(i)} hitSlop={8} accessibilityLabel="Move up">
+                    <Text style={styles.up}>↑</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <ChipRow>
+                {LOOK_DESTS.map((d) => (
+                  <Chip key={d.id} label={d.label} active={row.dest === d.id} onPress={() => setDest(row.iid, d.id)} />
+                ))}
+              </ChipRow>
+            </View>
+          </View>
+        );
+      })}
+      <SheetAction primary label="Done" onPress={done} />
+    </Sheet>
+  );
+}
+
+// ─── Number prompt (draw N, mill N, look at N) ───────────────────────────────
+
+interface NumberPromptProps {
+  prompt: { title: string; initial: number; max: number; onConfirm: (n: number) => void } | null;
+  onClose: () => void;
+}
+
+export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
+  const [n, setN] = useState(1);
+  useEffect(() => {
+    if (prompt) setN(Math.min(prompt.initial, Math.max(prompt.max, 1)));
+  }, [prompt]);
+  if (!prompt) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
+  const max = Math.max(prompt.max, 1);
+  return (
+    <Sheet visible title={prompt.title} onClose={onClose}>
+      <View style={styles.stepper}>
+        <Pressable onPress={() => setN((v) => Math.max(1, v - 1))} style={styles.stepBtn} accessibilityLabel="One less">
+          <Text style={styles.stepText}>−</Text>
+        </Pressable>
+        <Text style={styles.stepValue}>{n}</Text>
+        <Pressable onPress={() => setN((v) => Math.min(max, v + 1))} style={styles.stepBtn} accessibilityLabel="One more">
+          <Text style={styles.stepText}>+</Text>
+        </Pressable>
+      </View>
+      <ChipRow>
+        {[1, 2, 3, 4, 5, 7, 10].filter((v) => v <= max).map((v) => (
+          <Chip key={v} label={String(v)} active={v === n} onPress={() => setN(v)} />
+        ))}
+      </ChipRow>
+      <SheetAction primary label="OK" onPress={() => { prompt.onConfirm(n); onClose(); }} />
+    </Sheet>
+  );
+}
+
+// ─── Counters ─────────────────────────────────────────────────────────────────
+
+const PRESET_COUNTERS = ['+1/+1', '-1/-1', 'loyalty', 'charge'];
+
+export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableState; iid: string | null; dispatch: Dispatch; onClose: () => void }) {
+  const [custom, setCustom] = useState('');
+  const card = iid ? state.cards[iid] : undefined;
+  if (!iid || !card) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
+  const kinds = [...new Set([...PRESET_COUNTERS, ...Object.keys(card.counters)])];
+  const bump = (kind: string, delta: number) => dispatch({ type: 'counter', seat: SEAT, iid, kind, delta });
+  return (
+    <Sheet visible title="Counters" subtitle={state.defs[card.defId]?.name} onClose={onClose}>
+      {kinds.map((kind) => (
+        <View key={kind} style={styles.counterRow}>
+          <Text style={styles.counterName}>{kind}</Text>
+          <Pressable onPress={() => bump(kind, -1)} style={styles.stepBtnSm} disabled={!card.counters[kind]} accessibilityLabel={`Remove a ${kind} counter`}>
+            <Text style={styles.stepText}>−</Text>
+          </Pressable>
+          <Text style={styles.counterValue}>{card.counters[kind] ?? 0}</Text>
+          <Pressable onPress={() => bump(kind, 1)} style={styles.stepBtnSm} accessibilityLabel={`Add a ${kind} counter`}>
+            <Text style={styles.stepText}>+</Text>
+          </Pressable>
+        </View>
+      ))}
+      <View style={styles.customRow}>
+        <TextInput
+          value={custom}
+          onChangeText={setCustom}
+          placeholder="Other counter (e.g. time, oil)"
+          placeholderTextColor={T.muted}
+          style={[styles.input, { flex: 1 }]}
+          autoCapitalize="none"
+        />
+        <Chip
+          label="Add"
+          onPress={() => {
+            const kind = custom.trim().toLowerCase();
+            if (kind) {
+              bump(kind, 1);
+              setCustom('');
+            }
+          }}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+// ─── Tokens ───────────────────────────────────────────────────────────────────
+
+export interface TokenResult {
+  scryfallId: string;
+  name: string;
+  typeLine: string | null;
+  oracleText: string | null;
+  power: string | null;
+  toughness: string | null;
+  colors: string[];
+  imageNormal: string | null;
+  imageSmall: string | null;
+}
+
+export function tokenDef(t: TokenResult): CardDef {
+  return {
+    id: `token:${t.scryfallId}`,
+    name: t.name,
+    typeLine: t.typeLine,
+    oracleText: t.oracleText,
+    imageNormal: t.imageNormal,
+    imageSmall: t.imageSmall,
+    faces: null,
+    power: t.power,
+    toughness: t.toughness,
+    colors: t.colors,
+  };
+}
+
+const COLOR_CHOICES = ['W', 'U', 'B', 'R', 'G'];
+
+interface TokenSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  dispatch: Dispatch;
+  searchTokens: (q: string) => Promise<TokenResult[]>;
+}
+
+export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSheetProps) {
+  const { width } = useWindowDimensions();
+  const [q, setQ] = useState('');
+  const [count, setCount] = useState(1);
+  const [results, setResults] = useState<TokenResult[]>([]);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [name, setName] = useState('');
+  const [power, setPower] = useState('');
+  const [toughness, setToughness] = useState('');
+  const [colors, setColors] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const term = q.trim();
+    if (term.length < 2) {
+      setResults([]);
+      setStatus('idle');
+      return;
+    }
+    let cancelled = false;
+    setStatus('loading');
+    const timer = setTimeout(() => {
+      searchTokens(term)
+        .then((r) => {
+          if (!cancelled) {
+            setResults(r);
+            setStatus('idle');
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setStatus('error');
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [q, visible, searchTokens]);
+
+  const create = (def: CardDef) => {
+    dispatch({ type: 'token_create', seat: SEAT, def, count });
+    onClose();
+  };
+
+  const tileWidth = Math.min(110, (Math.min(width, 640) - 32 - 3 * 8) / 4);
+
+  return (
+    <Sheet visible={visible} title="Create token" onClose={onClose}>
+      <SectionLabel>How many</SectionLabel>
+      <ChipRow>
+        {[1, 2, 3, 4, 5, 10].map((n) => (
+          <Chip key={n} label={`×${n}`} active={n === count} onPress={() => setCount(n)} />
+        ))}
+      </ChipRow>
+
+      <SectionLabel>Find a token</SectionLabel>
+      <TextInput
+        value={q}
+        onChangeText={setQ}
+        placeholder="Soldier, Treasure, Zombie…"
+        placeholderTextColor={T.muted}
+        style={styles.input}
+        autoCorrect={false}
+      />
+      {status === 'loading' ? <Text style={styles.empty}>Searching…</Text> : null}
+      {status === 'error' ? <Text style={styles.empty}>Scryfall isn’t answering. Make one by hand below.</Text> : null}
+      <View style={styles.tokenGrid}>
+        {results.map((t) => (
+          <Pressable key={t.scryfallId} onPress={() => create(tokenDef(t))} style={{ width: tileWidth }} accessibilityRole="button" accessibilityLabel={`${t.name} ${t.power ?? ''}/${t.toughness ?? ''}`}>
+            <BoardCard def={tokenDef(t)} width={tileWidth} />
+            <Text style={styles.tokenLabel} numberOfLines={2}>
+              {t.name}
+              {t.power ? ` ${t.power}/${t.toughness}` : ''}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <SectionLabel>Or make one</SectionLabel>
+      <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={T.muted} style={styles.input} />
+      <View style={styles.customRow}>
+        <TextInput value={power} onChangeText={setPower} placeholder="Power" placeholderTextColor={T.muted} style={[styles.input, { flex: 1 }]} keyboardType="numbers-and-punctuation" />
+        <TextInput value={toughness} onChangeText={setToughness} placeholder="Toughness" placeholderTextColor={T.muted} style={[styles.input, { flex: 1 }]} keyboardType="numbers-and-punctuation" />
+      </View>
+      <ChipRow>
+        {COLOR_CHOICES.map((c) => (
+          <Chip key={c} label={c} active={colors.includes(c)} onPress={() => setColors((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]))} />
+        ))}
+      </ChipRow>
+      <SheetAction
+        label="Create"
+        disabled={!name.trim()}
+        onPress={() => create(customTokenDef({ name, power: power || null, toughness: toughness || null, colors }))}
+      />
+    </Sheet>
+  );
+}
+
+// ─── Dice ─────────────────────────────────────────────────────────────────────
+
+export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean; last: string | null; onRoll: (sides: number) => void; onClose: () => void }) {
+  return (
+    <Sheet visible={visible} title="Dice and coins" onClose={onClose}>
+      {last ? <Text style={styles.diceResult}>{last}</Text> : null}
+      <ChipRow>
+        <Chip label="Coin" onPress={() => onRoll(2)} />
+        {[4, 6, 8, 10, 12, 20].map((s) => (
+          <Chip key={s} label={`d${s}`} onPress={() => onRoll(s)} />
+        ))}
+      </ChipRow>
+    </Sheet>
+  );
+}
+
+// ─── Log ──────────────────────────────────────────────────────────────────────
+
+export function LogSheet({ visible, log, onClose }: { visible: boolean; log: LogLine[]; onClose: () => void }) {
+  const lines = useMemo(() => [...log].reverse(), [log]);
+  return (
+    <Sheet visible={visible} title="Game log" subtitle={`${log.length} entries`} onClose={onClose} scroll={false}>
+      <FlatList
+        data={lines}
+        keyExtractor={(l, i) => `${l.seq}-${i}`}
+        style={styles.grid}
+        renderItem={({ item }) => (
+          <View style={styles.logRow}>
+            <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
+            <Text style={styles.logText}>{item.text}</Text>
+          </View>
+        )}
+      />
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  preview: { alignItems: 'center', marginBottom: 4 },
+  oracle: { color: T.text, fontSize: 14, lineHeight: 20 },
+  input: {
+    minHeight: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: T.line,
+    backgroundColor: T.bg,
+    color: T.text,
+    paddingHorizontal: 12,
+    fontSize: 15,
+  },
+  empty: { color: T.muted, fontSize: 14, paddingVertical: 6 },
+  grid: { maxHeight: 460 },
+  moveBar: { borderTopWidth: 1, borderTopColor: T.line, paddingTop: 10, gap: 8 },
+  moveTitle: { color: T.text, fontSize: 15, fontWeight: '700' },
+  lookRow: { flexDirection: 'row', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
+  lookHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  lookName: { color: T.text, fontSize: 15, fontWeight: '700', flex: 1 },
+  up: { color: T.accent, fontSize: 22, fontWeight: '700', paddingHorizontal: 8 },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24, paddingVertical: 8 },
+  stepBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: T.raised, alignItems: 'center', justifyContent: 'center' },
+  stepBtnSm: { width: 40, height: 40, borderRadius: 20, backgroundColor: T.raised, alignItems: 'center', justifyContent: 'center' },
+  stepText: { color: T.text, fontSize: 24, fontWeight: '700' },
+  stepValue: { color: T.text, fontSize: 40, fontWeight: '700', minWidth: 60, textAlign: 'center' },
+  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  counterName: { color: T.text, fontSize: 15, flex: 1 },
+  counterValue: { color: T.text, fontSize: 18, fontWeight: '700', minWidth: 28, textAlign: 'center' },
+  customRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  tokenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tokenLabel: { color: T.text, fontSize: 12, marginTop: 4 },
+  diceResult: { color: T.accent, fontSize: 28, fontWeight: '700', textAlign: 'center', paddingVertical: 8 },
+  logRow: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
+  logTurn: { color: T.muted, fontSize: 13, width: 30 },
+  logText: { color: T.text, fontSize: 14, flex: 1 },
+});

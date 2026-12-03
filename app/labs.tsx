@@ -30,6 +30,7 @@ import {
   isKilledByEnabled,
   isLabsEnabled,
   isNewStatsEnabled,
+  isVirtualTableEnabled,
   maskKey,
   removeAiKey,
   saveAiKey,
@@ -37,6 +38,7 @@ import {
   setKilledByEnabled,
   setLabsEnabled,
   setNewStatsEnabled,
+  setVirtualTableEnabled,
   testAiKey,
 } from '@/services/labs/aiKeys';
 import { spacing } from '@/styles/tokens';
@@ -213,6 +215,15 @@ export default function LabsScreen() {
   useEffect(() => {
     isKilledByEnabled().then(setKilledBy);
   }, []);
+  const [virtualTable, setVirtualTable] = useState(false);
+  useEffect(() => {
+    isVirtualTableEnabled().then(setVirtualTable);
+  }, []);
+  const onToggleVirtualTable = useCallback((value: boolean) => {
+    setVirtualTable(value);
+    setVirtualTableEnabled(value).catch(() => setVirtualTable(!value));
+  }, []);
+
   const onToggleKilledBy = useCallback((value: boolean) => {
     setKilledBy(value);
     setKilledByEnabled(value).catch(() => setKilledBy(!value));
@@ -299,6 +310,25 @@ export default function LabsScreen() {
               onValueChange={onToggleKilledBy}
               trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
               thumbColor={killedBy ? theme.colors.accent.primary : theme.colors.text.muted}
+            />
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.toggleRow}>
+            <View style={styles.toggleText}>
+              <Text style={styles.cardTitle}>Virtual table</Text>
+              <Text style={styles.muted}>
+                On this device only. Adds "Play this deck solo" to the screen of any deck with a list: a virtual
+                board where you shuffle, draw, play, tap and move your cards by hand, with no rules engine. Nothing is
+                saved or shared yet; it is the first step toward playing remotely with your pod.
+              </Text>
+            </View>
+            <Switch
+              value={virtualTable}
+              onValueChange={onToggleVirtualTable}
+              trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+              thumbColor={virtualTable ? theme.colors.accent.primary : theme.colors.text.muted}
             />
           </View>
         </View>

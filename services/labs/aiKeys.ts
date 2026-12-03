@@ -112,6 +112,25 @@ export async function setKilledByEnabled(enabled: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(KILLED_BY);
 }
 
+/**
+ * Labs: virtual table — play a deck solo on a virtual board (goldfish).
+ * Phase 1 of docs/VIRTUAL_TABLE_PLAN.md; adds a button on the deck screen.
+ */
+const VIRTUAL_TABLE = 'labs_virtual_table';
+
+export async function isVirtualTableEnabled(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(VIRTUAL_TABLE)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function setVirtualTableEnabled(enabled: boolean): Promise<void> {
+  if (enabled) await SecureStore.setItemAsync(VIRTUAL_TABLE, '1');
+  else await SecureStore.deleteItemAsync(VIRTUAL_TABLE);
+}
+
 export type KeyTestResult = { ok: true } | { ok: false; message: string };
 
 const TEST_TIMEOUT_MS = 15_000;

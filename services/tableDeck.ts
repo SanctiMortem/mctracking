@@ -1,0 +1,109 @@
+/**
+ * Virtual table — a deck ready to play (docs/VIRTUAL_TABLE_PLAN.md, Phase 1).
+ *
+ * Built from the deck's current list (`getDecklist`) and, when the list
+ * leaves the commander out, from the commander's card. Double-faced cards
+ * get both faces from Scryfall at load time; nothing new is stored, so
+ * Phase 1 needs no migration. If Scryfall is down those cards just can't be
+ * turned over.
+ */
+import { eq, inArray } from 'drizzle-orm';
+
+import { cards, decks } from '@/db/schema';
+import type { CardDef, TableDeck } from '@/game/types';
+import { db } from '@/services/db';
+import { getDeckCommanderCards, getDecklist, type DecklistCard } from '@/services/decklists';
+import { fetchCardFacesByIds, type ScryfallFaceData } from '@/services/scryfall';
+
+/** Scryfall's `small` image (146×204) sits next to `normal` with the same path. */
+export function smallImageUrl(normal: string | null): string | null {
+  if (!normal) return null;
+  return normal.includes('/normal/') ? normal.replace('/normal/', '/small/') : normal;
+}
+
+export type TableDeckResult =
+  | { data: TableDeck & { unresolved: string[] } }
+  | { notFound: true }
+  | { forbidden: true }
+  | { noList: true };
+
+function toDef(card: NonNullable<DecklistCard['card']>, faces: ScryfallFaceData[] | undefined): CardDef {
+  return {
+    id: card.id,
+    name: card.name,
+    typeLine: card.type_line,
+    oracleText: card.oracle_text,
+    imageNormal: card.image_url,
+    imageSmall: smallImageUrl(card.image_url),
+    faces: faces ?? null,
+    colors: card.colors,
+  };
+}
+
+async function loadFaces(cardIds: string[]): Promise<Map<string, ScryfallFaceData[]>> {
+  if (cardIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: cards.id, scryfallId: cards.scryfallId })
+    .from(cards)
+    .where(inArray(cards.id, cardIds));
+  try {
+    const byScryfall = await fetchCardFacesByIds(rows.map((r) => r.scryfallId));
+    const out = new Map<string, ScryfallFaceData[]>();
+    for (const r of rows) {
+      const faces = byScryfall.get(r.scryfallId);
+      if (faces) out.set(r.id, faces);
+    }
+    return out;
+  } catch (e) {
+    console.error('[tableDeck] face lookup failed', e);
+    return new Map();
+  }
+}
+
+export async function getTableDeck(userId: string, deckId: string): Promise<TableDeckResult> {
+  const listResult = await getDecklist(userId, deckId);
+  if ('notFound' in listResult) return { notFound: true };
+  if ('forbidden' in listResult) return { forbidden: true };
+  const list = listResult.data;
+  if (!list.version || list.cards.length === 0) return { noList: true };
+
+  // "Front // Back" names are the only cards that can have a second face.
+  const multiFaced = list.cards
+    .map((c) => c.card)
+    .filter((c): c is NonNullable<DecklistCard['card']> => !!c && c.name.includes(' // '));
+
+  const listed = list.cards.filter((c) => c.is_commander && c.card);
+  let commanderCards: NonNullable<DecklistCard['card']>[] = listed.map((c) => c.card!);
+  if (commanderCards.length === 0) {
+    const cmd = await getDeckCommanderCards(userId, deckId);
+    if ('data' in cmd) {
+      commanderCards = cmd.data.commanders.map((c) => c.card).filter((c): c is NonNullable<typeof c> => !!c);
+    }
+  }
+  for (const c of commanderCards) if (c.name.includes(' // ')) multiFaced.push(c);
+
+  const [faces, [deckRow]] = await Promise.all([
+    loadFaces([...new Set(multiFaced.map((c) => c.id))]),
+    db.select({ name: decks.name }).from(decks).where(eq(decks.id, deckId)).limit(1),
+  ]);
+
+  // A commander listed with quantity 1 goes to the command zone, not the library.
+  const commanderIds = new Set(commanderCards.map((c) => c.id));
+  const library = list.cards
+    .filter((c) => c.card)
+    .map((c) => ({
+      def: toDef(c.card!, faces.get(c.card!.id)),
+      quantity: c.is_commander && commanderIds.has(c.card!.id) ? c.quantity - 1 : c.quantity,
+    }))
+    .filter((c) => c.quantity > 0);
+
+  return {
+    data: {
+      deckId,
+      name: deckRow?.name ?? '',
+      library,
+      commanders: commanderCards.map((c) => toDef(c, faces.get(c.id))),
+      unresolved: list.cards.filter((c) => !c.card).map((c) => c.raw_name),
+    },
+  };
+}

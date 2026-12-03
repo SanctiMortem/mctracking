@@ -1,0 +1,534 @@
+/**
+ * Virtual table — the reducer. `apply(state, event)` is the only way the
+ * table changes, on the phone and (Phase 2) on the server. It never mutates
+ * its input: untouched cards and players keep their identity, so React can
+ * skip re-rendering them.
+ *
+ * `apply` throws a TableError when an event is impossible (unknown card,
+ * wrong zone, not a reordering of the library). It never checks Magic rules.
+ */
+import { autoPlace } from './layout';
+import type {
+  CardDef,
+  CardInstance,
+  PlayerState,
+  SeatId,
+  TableDeck,
+  TableEvent,
+  TableState,
+  ZoneId,
+} from './types';
+
+export const STARTING_LIFE = 40;
+export const OPENING_HAND = 7;
+
+export class TableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TableError';
+  }
+}
+
+function emptyZones(): Record<ZoneId, string[]> {
+  return { library: [], hand: [], battlefield: [], graveyard: [], exile: [], command: [] };
+}
+
+function mint(state: { nextIid: number }): string {
+  const id = `c${state.nextIid}`;
+  state.nextIid += 1;
+  return id;
+}
+
+function newInstance(iid: string, defId: string, seat: SeatId, isToken = false): CardInstance {
+  return {
+    iid,
+    defId,
+    owner: seat,
+    controller: seat,
+    tapped: false,
+    faceDown: false,
+    faceIndex: 0,
+    counters: {},
+    attachedTo: null,
+    pos: null,
+    isToken,
+  };
+}
+
+/**
+ * A fresh table: every library in deck order (not shuffled yet — shuffling
+ * is an event, so its result is recorded), commanders in the command zone.
+ */
+export function createTable(seats: { name: string; deck: TableDeck }[]): TableState {
+  const state: TableState = {
+    defs: {},
+    cards: {},
+    players: [],
+    phase: 'mulligan',
+    turn: 0,
+    activeSeat: 0,
+    nextIid: 1,
+    seq: 0,
+  };
+  seats.forEach(({ name, deck }, seat) => {
+    const zones = emptyZones();
+    for (const def of deck.commanders) {
+      state.defs[def.id] = def;
+      const iid = mint(state);
+      state.cards[iid] = newInstance(iid, def.id, seat);
+      zones.command.push(iid);
+    }
+    for (const { def, quantity } of deck.library) {
+      state.defs[def.id] = def;
+      for (let i = 0; i < quantity; i++) {
+        const iid = mint(state);
+        state.cards[iid] = newInstance(iid, def.id, seat);
+        zones.library.push(iid);
+      }
+    }
+    state.players.push({
+      seat,
+      name,
+      life: STARTING_LIFE,
+      poison: 0,
+      zones,
+      commanderCasts: {},
+      topRevealed: false,
+      mulligans: 0,
+      kept: false,
+      toBottom: 0,
+    });
+  });
+  return state;
+}
+
+// ─── Lookup ───────────────────────────────────────────────────────────────────
+
+export interface Location {
+  seat: SeatId;
+  zone: ZoneId;
+  index: number;
+}
+
+export function locate(state: TableState, iid: string): Location | null {
+  for (const p of state.players) {
+    for (const zone of Object.keys(p.zones) as ZoneId[]) {
+      const index = p.zones[zone].indexOf(iid);
+      if (index >= 0) return { seat: p.seat, zone, index };
+    }
+  }
+  return null;
+}
+
+export function player(state: TableState, seat: SeatId): PlayerState {
+  const p = state.players[seat];
+  if (!p) throw new TableError(`No seat ${seat}`);
+  return p;
+}
+
+/** Commander tax for a commander card: 2 for every earlier cast. */
+export function commanderTax(state: TableState, seat: SeatId, defId: string): number {
+  return 2 * (player(state, seat).commanderCasts[defId] ?? 0);
+}
+
+// ─── Copy-on-write helpers ────────────────────────────────────────────────────
+
+/** A draft that copies each player, zone and card the first time it is touched. */
+class Draft {
+  readonly next: TableState;
+  private players = new Set<SeatId>();
+  private zones = new Set<string>();
+  private cardsCopied = false;
+  private touchedCards = new Set<string>();
+
+  constructor(state: TableState) {
+    this.next = { ...state, players: [...state.players] };
+  }
+
+  player(seat: SeatId): PlayerState {
+    if (!this.next.players[seat]) throw new TableError(`No seat ${seat}`);
+    if (!this.players.has(seat)) {
+      const p = this.next.players[seat];
+      this.next.players[seat] = { ...p, zones: { ...p.zones }, commanderCasts: { ...p.commanderCasts } };
+      this.players.add(seat);
+    }
+    return this.next.players[seat];
+  }
+
+  zone(seat: SeatId, zone: ZoneId): string[] {
+    const p = this.player(seat);
+    const key = `${seat}:${zone}`;
+    if (!this.zones.has(key)) {
+      p.zones[zone] = [...p.zones[zone]];
+      this.zones.add(key);
+    }
+    return p.zones[zone];
+  }
+
+  card(iid: string): CardInstance {
+    const c = this.next.cards[iid];
+    if (!c) throw new TableError(`Unknown card ${iid}`);
+    if (!this.cardsCopied) {
+      this.next.cards = { ...this.next.cards };
+      this.cardsCopied = true;
+    }
+    if (!this.touchedCards.has(iid)) {
+      this.next.cards[iid] = { ...c, counters: { ...c.counters } };
+      this.touchedCards.add(iid);
+    }
+    return this.next.cards[iid];
+  }
+
+  addCard(card: CardInstance) {
+    if (!this.cardsCopied) {
+      this.next.cards = { ...this.next.cards };
+      this.cardsCopied = true;
+    }
+    this.next.cards[card.iid] = card;
+    this.touchedCards.add(card.iid);
+  }
+
+  deleteCard(iid: string) {
+    if (!this.cardsCopied) {
+      this.next.cards = { ...this.next.cards };
+      this.cardsCopied = true;
+    }
+    delete this.next.cards[iid];
+  }
+
+  addDef(def: CardDef) {
+    if (this.next.defs[def.id]) return;
+    this.next.defs = { ...this.next.defs, [def.id]: def };
+  }
+}
+
+function requireLocation(state: TableState, iid: string): Location {
+  const loc = locate(state, iid);
+  if (!loc) throw new TableError(`Card ${iid} is not at the table`);
+  return loc;
+}
+
+function requireOnBattlefield(state: TableState, iid: string): Location {
+  const loc = requireLocation(state, iid);
+  if (loc.zone !== 'battlefield') throw new TableError(`Card ${iid} is not on the battlefield`);
+  return loc;
+}
+
+function assertSameCards(current: string[], order: string[], what: string) {
+  if (current.length !== order.length) throw new TableError(`${what}: wrong number of cards`);
+  const set = new Set(current);
+  if (new Set(order).size !== order.length || order.some((id) => !set.has(id))) {
+    throw new TableError(`${what}: not a reordering of the same cards`);
+  }
+}
+
+/** A card leaving the battlefield forgets everything that happened to it there. */
+function resetForZoneChange(card: CardInstance) {
+  card.tapped = false;
+  card.faceDown = false;
+  card.faceIndex = 0;
+  card.counters = {};
+  card.attachedTo = null;
+  card.pos = null;
+  card.controller = card.owner;
+}
+
+/** Move one card. A token leaving the battlefield stops existing. Library moves are collected in `libraryBatch`. */
+function moveOne(
+  d: Draft,
+  iid: string,
+  actor: SeatId,
+  to: ZoneId,
+  pos: { x: number; y: number } | null,
+  libraryBatch: string[],
+): void {
+  const loc = requireLocation(d.next, iid);
+  const from = loc.zone;
+  const fromList = d.zone(loc.seat, from);
+  fromList.splice(fromList.indexOf(iid), 1);
+
+  const card = d.card(iid);
+  const leavingBattlefield = from === 'battlefield' && to !== 'battlefield';
+
+  if (from === 'battlefield') {
+    // Anything attached to this card falls off but stays in play.
+    for (const other of Object.values(d.next.cards)) {
+      if (other.attachedTo === iid) {
+        const o = d.card(other.iid);
+        o.attachedTo = null;
+        o.pos = card.pos ? { ...card.pos } : autoPlace(d.next.cards, d.next.defs, o.controller, o.defId);
+      }
+    }
+  }
+
+  if (card.isToken && leavingBattlefield) {
+    d.deleteCard(iid);
+    return;
+  }
+
+  if (from === 'command' && to === 'battlefield') {
+    const owner = d.player(card.owner);
+    owner.commanderCasts[card.defId] = (owner.commanderCasts[card.defId] ?? 0) + 1;
+  }
+
+  if (to === 'battlefield') {
+    if (from !== 'battlefield') {
+      resetForZoneChange(card);
+      card.controller = actor;
+    }
+    card.attachedTo = null;
+    card.pos = pos ?? card.pos ?? autoPlace(d.next.cards, d.next.defs, card.controller, card.defId);
+    d.zone(card.controller, 'battlefield').push(iid);
+    return;
+  }
+
+  resetForZoneChange(card);
+  if (to === 'library') {
+    libraryBatch.push(iid);
+    return;
+  }
+  // Graveyard and exile: the last card is the one on top.
+  d.zone(card.owner, to).push(iid);
+}
+
+function placeLibraryBatch(d: Draft, batch: string[], where: 'top' | 'bottom') {
+  // Group by owner; within one owner keep the order given (first ends highest).
+  const byOwner = new Map<SeatId, string[]>();
+  for (const iid of batch) {
+    const owner = d.next.cards[iid].owner;
+    byOwner.set(owner, [...(byOwner.get(owner) ?? []), iid]);
+  }
+  for (const [owner, ids] of byOwner) {
+    const lib = d.zone(owner, 'library');
+    if (where === 'top') lib.unshift(...ids);
+    else lib.push(...ids);
+  }
+}
+
+function drawCards(d: Draft, seat: SeatId, count: number) {
+  const lib = d.zone(seat, 'library');
+  const hand = d.zone(seat, 'hand');
+  const drawn = lib.splice(0, Math.max(0, count));
+  hand.push(...drawn);
+}
+
+function maybeStartPlaying(d: Draft) {
+  const s = d.next;
+  if (s.phase !== 'mulligan') return;
+  if (s.players.every((p) => p.kept && p.toBottom === 0)) {
+    s.phase = 'playing';
+    s.turn = 1;
+  }
+}
+
+// ─── Reducer ──────────────────────────────────────────────────────────────────
+
+export function apply(state: TableState, event: TableEvent): TableState {
+  const d = new Draft(state);
+  const s = d.next;
+  s.seq = state.seq + 1;
+
+  switch (event.type) {
+    case 'shuffle': {
+      const lib = d.zone(event.seat, 'library');
+      assertSameCards(lib, event.order, 'Shuffle');
+      lib.splice(0, lib.length, ...event.order);
+      break;
+    }
+
+    case 'draw':
+      drawCards(d, event.seat, event.count);
+      break;
+
+    case 'mill': {
+      const lib = d.zone(event.seat, 'library');
+      const milled = lib.splice(0, Math.max(0, event.count));
+      d.zone(event.seat, 'graveyard').push(...milled);
+      break;
+    }
+
+    case 'move': {
+      if (event.iids.length === 0) break;
+      if (event.positions && event.positions.length !== event.iids.length) {
+        throw new TableError('Move: one position per card');
+      }
+      const where = event.where ?? 'top';
+      const batch: string[] = [];
+      const bottomingFromHand =
+        s.phase === 'mulligan' && event.to === 'library' && where === 'bottom';
+      if (bottomingFromHand) {
+        const p = state.players[event.seat];
+        if (event.iids.length > p.toBottom) throw new TableError('Too many cards to the bottom');
+        if (event.iids.some((iid) => !p.zones.hand.includes(iid))) {
+          throw new TableError('Only cards from your hand go to the bottom now');
+        }
+      }
+      event.iids.forEach((iid, i) =>
+        moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch),
+      );
+      placeLibraryBatch(d, batch, where);
+      if (bottomingFromHand) {
+        d.player(event.seat).toBottom -= event.iids.length;
+        maybeStartPlaying(d);
+      }
+      break;
+    }
+
+    case 'tap':
+      for (const iid of event.iids) {
+        requireOnBattlefield(state, iid);
+        d.card(iid).tapped = event.tapped;
+      }
+      break;
+
+    case 'untap_all':
+      for (const iid of state.players[event.seat]?.zones.battlefield ?? []) {
+        if (state.cards[iid].tapped) d.card(iid).tapped = false;
+      }
+      break;
+
+    case 'flip':
+      requireLocation(state, event.iid);
+      d.card(event.iid).faceDown = event.faceDown;
+      break;
+
+    case 'transform': {
+      requireLocation(state, event.iid);
+      const card = d.card(event.iid);
+      const faces = s.defs[card.defId]?.faces;
+      if (!faces || faces.length < 2) throw new TableError('This card has no back face');
+      card.faceIndex = (card.faceIndex + 1) % faces.length;
+      break;
+    }
+
+    case 'counter': {
+      requireOnBattlefield(state, event.iid);
+      const card = d.card(event.iid);
+      const value = (card.counters[event.kind] ?? 0) + event.delta;
+      if (value <= 0) delete card.counters[event.kind];
+      else card.counters[event.kind] = value;
+      break;
+    }
+
+    case 'attach': {
+      requireOnBattlefield(state, event.iid);
+      const card = d.card(event.iid);
+      if (event.to === null) {
+        const host = card.attachedTo ? state.cards[card.attachedTo] : null;
+        card.attachedTo = null;
+        card.pos = host?.pos
+          ? { ...host.pos }
+          : autoPlace(s.cards, s.defs, card.controller, card.defId);
+        break;
+      }
+      if (event.to === event.iid) throw new TableError('A card cannot attach to itself');
+      requireOnBattlefield(state, event.to);
+      // No chains: attach to the host's host if the target is itself attached.
+      const target = state.cards[event.to];
+      const hostId = target.attachedTo ?? target.iid;
+      if (hostId === event.iid) throw new TableError('A card cannot attach to its own attachment');
+      card.attachedTo = hostId;
+      // Cards attached to the moving card move along with it.
+      for (const other of Object.values(state.cards)) {
+        if (other.attachedTo === event.iid) d.card(other.iid).attachedTo = hostId;
+      }
+      break;
+    }
+
+    case 'arrange': {
+      requireOnBattlefield(state, event.iid);
+      const card = d.card(event.iid);
+      card.pos = event.pos;
+      break;
+    }
+
+    case 'token_create': {
+      d.addDef(event.def);
+      for (let i = 0; i < Math.max(1, event.count); i++) {
+        const iid = mint(s);
+        const token = newInstance(iid, event.def.id, event.seat, true);
+        token.pos = event.positions?.[i] ?? autoPlace(s.cards, s.defs, event.seat, event.def.id);
+        d.addCard(token);
+        d.zone(event.seat, 'battlefield').push(iid);
+      }
+      break;
+    }
+
+    case 'copy': {
+      requireOnBattlefield(state, event.iid);
+      const source = state.cards[event.iid];
+      const iid = mint(s);
+      const token = newInstance(iid, source.defId, event.seat, true);
+      token.faceIndex = source.faceIndex;
+      token.pos = event.pos ?? autoPlace(s.cards, s.defs, event.seat, source.defId);
+      d.addCard(token);
+      d.zone(event.seat, 'battlefield').push(iid);
+      break;
+    }
+
+    case 'top_revealed':
+      d.player(event.seat).topRevealed = event.on;
+      break;
+
+    case 'life':
+      d.player(event.seat).life += event.delta;
+      break;
+
+    case 'poison': {
+      const p = d.player(event.seat);
+      p.poison = Math.max(0, p.poison + event.delta);
+      break;
+    }
+
+    case 'mulligan': {
+      if (s.phase !== 'mulligan') throw new TableError('Mulligans happen before turn 1');
+      const p = state.players[event.seat];
+      if (p.kept) throw new TableError('Hand already kept');
+      const lib = d.zone(event.seat, 'library');
+      const hand = d.zone(event.seat, 'hand');
+      assertSameCards([...lib, ...hand], event.order, 'Mulligan');
+      hand.length = 0;
+      lib.splice(0, lib.length, ...event.order);
+      drawCards(d, event.seat, OPENING_HAND);
+      d.player(event.seat).mulligans += 1;
+      break;
+    }
+
+    case 'keep': {
+      if (s.phase !== 'mulligan') throw new TableError('Mulligans happen before turn 1');
+      const p = d.player(event.seat);
+      if (p.kept) throw new TableError('Hand already kept');
+      p.kept = true;
+      // The first mulligan is free (Commander); London rule after that.
+      p.toBottom = Math.min(Math.max(0, p.mulligans - 1), p.zones.hand.length);
+      maybeStartPlaying(d);
+      break;
+    }
+
+    case 'dice':
+      if (event.result < 1 || event.result > event.sides) throw new TableError('Impossible roll');
+      break;
+
+    case 'next_turn': {
+      if (s.phase !== 'playing') throw new TableError('The game has not started');
+      s.turn += 1;
+      s.activeSeat = event.seat;
+      for (const iid of state.players[event.seat]?.zones.battlefield ?? []) {
+        if (state.cards[iid].tapped) d.card(iid).tapped = false;
+      }
+      drawCards(d, event.seat, 1);
+      break;
+    }
+
+    default: {
+      const never: never = event;
+      throw new TableError(`Unknown event ${(never as { type: string }).type}`);
+    }
+  }
+  return s;
+}
+
+/** Rebuild a table from its starting state and events (undo, rewind, reconnect). */
+export function replay(initial: TableState, events: TableEvent[]): TableState {
+  return events.reduce(apply, initial);
+}

@@ -1,0 +1,180 @@
+/**
+ * Virtual table — one card as drawn on the board. Visual only; gestures live
+ * in DraggableCard. Flat on purpose: no shadows, blurs or running
+ * animations (docs/VIRTUAL_TABLE_PLAN.md §3.7).
+ */
+import { memo } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+
+import type { CardDef, CardInstance } from '@/game';
+
+export const CARD_RATIO = 680 / 488;
+
+export function faceOf(def: CardDef | undefined, faceIndex: number) {
+  const face = def?.faces?.[faceIndex];
+  return {
+    name: face?.name ?? def?.name ?? '?',
+    typeLine: face?.typeLine ?? def?.typeLine ?? null,
+    oracleText: face?.oracleText ?? def?.oracleText ?? null,
+    imageNormal: face?.imageNormal ?? def?.imageNormal ?? null,
+    imageSmall: face?.imageSmall ?? def?.imageSmall ?? null,
+  };
+}
+
+const COUNTER_SHORT: Record<string, string> = {
+  '+1/+1': '+1',
+  '-1/-1': '−1',
+  loyalty: 'L',
+  charge: 'C',
+};
+
+function counterLabel(kind: string, n: number) {
+  const short = COUNTER_SHORT[kind] ?? kind.slice(0, 3);
+  return `${short}×${n}`;
+}
+
+export const CardBack = memo(function CardBack({ width }: { width: number }) {
+  const height = width * CARD_RATIO;
+  return (
+    <View style={[styles.back, { width, height, borderRadius: width * 0.06 }]}>
+      <View style={[styles.backInner, { borderRadius: width * 0.04 }]}>
+        <Text style={[styles.backGlyph, { fontSize: Math.max(8, width * 0.28) }]}>◆</Text>
+      </View>
+    </View>
+  );
+});
+
+interface Props {
+  def: CardDef | undefined;
+  card?: CardInstance;
+  width: number;
+  /** Use the large image (inspecting a card). */
+  large?: boolean;
+  /** Show the card's face even when it is face down (its owner looking). */
+  peek?: boolean;
+  dimmed?: boolean;
+  selected?: boolean;
+}
+
+export const BoardCard = memo(function BoardCard({ def, card, width, large, peek, dimmed, selected }: Props) {
+  const height = width * CARD_RATIO;
+  const faceDown = !!card?.faceDown && !peek;
+  if (faceDown) {
+    return (
+      <View style={dimmed ? styles.dimmed : undefined}>
+        <CardBack width={width} />
+        {selected && <View style={[styles.selected, { borderRadius: width * 0.06 }]} />}
+      </View>
+    );
+  }
+
+  const face = faceOf(def, card?.faceIndex ?? 0);
+  const uri = large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
+  const counters = card ? Object.entries(card.counters) : [];
+  const radius = width * 0.05;
+
+  return (
+    <View style={[{ width, height }, dimmed && styles.dimmed]}>
+      {uri ? (
+        <Image source={{ uri }} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
+      ) : (
+        <View style={[styles.textCard, { width, height, borderRadius: radius, padding: width * 0.06 }]}>
+          <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>
+            {face.name}
+          </Text>
+          {width > 90 && face.typeLine ? (
+            <Text style={[styles.textType, { fontSize: width * 0.07 }]} numberOfLines={2}>
+              {face.typeLine}
+            </Text>
+          ) : null}
+          {width > 120 && face.oracleText ? (
+            <Text style={[styles.textType, { fontSize: width * 0.065 }]} numberOfLines={8}>
+              {face.oracleText}
+            </Text>
+          ) : null}
+          {def?.power || def?.toughness ? (
+            <Text style={[styles.textPT, { fontSize: Math.max(8, width * 0.14) }]}>
+              {def.power ?? '0'}/{def.toughness ?? '0'}
+            </Text>
+          ) : null}
+        </View>
+      )}
+      {card?.isToken && uri ? (
+        <View style={styles.tokenBadge}>
+          <Text style={styles.badgeText}>T</Text>
+        </View>
+      ) : null}
+      {counters.length > 0 ? (
+        <View style={styles.counters}>
+          {counters.map(([kind, n]) => (
+            <View key={kind} style={styles.counterPill}>
+              <Text style={[styles.badgeText, { fontSize: Math.max(8, Math.min(12, width * 0.16)) }]}>
+                {counterLabel(kind, n)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  back: {
+    backgroundColor: '#3a2a14',
+    borderWidth: 1,
+    borderColor: '#7a5a20',
+    padding: 3,
+  },
+  backInner: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#c99e55',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#2a1d0c',
+  },
+  backGlyph: { color: '#c99e55' },
+  textCard: {
+    backgroundColor: '#e9e1cf',
+    borderWidth: 1,
+    borderColor: '#7a5a20',
+    justifyContent: 'flex-start',
+  },
+  textName: { color: '#1c1102', fontWeight: '700' },
+  textType: { color: '#3a2a14', marginTop: 2 },
+  textPT: { color: '#1c1102', fontWeight: '700', position: 'absolute', right: 4, bottom: 2 },
+  dimmed: { opacity: 0.35 },
+  selected: {
+    ...StyleSheet.absoluteFillObject,
+    borderWidth: 3,
+    borderColor: '#eebf73',
+  },
+  tokenBadge: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    backgroundColor: 'rgba(28,17,2,0.85)',
+    borderRadius: 6,
+    paddingHorizontal: 4,
+  },
+  counters: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 2,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  counterPill: {
+    backgroundColor: 'rgba(28,17,2,0.9)',
+    borderColor: '#eebf73',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+  },
+  badgeText: { color: '#f5ecd0', fontSize: 10, fontWeight: '700' },
+});

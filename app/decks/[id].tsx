@@ -29,6 +29,7 @@ import { useCommanderCardViewer } from '@/components/decks/CommanderCardModal';
 import { DecklistSection } from '@/components/decks/DecklistSection';
 import { AnalyzeButton } from '@/components/labs/AnalyzeButton';
 import { NewStatsBoundary } from '@/components/labs/NewStatsBoundary';
+import { PlaySoloButton } from '@/components/labs/PlaySoloButton';
 import { CareerBreakdown } from '@/components/stats/CareerBreakdown';
 import { ColorRecord } from '@/components/stats/ColorRecord';
 import { ColorStatsSection } from '@/components/stats/ColorStatsSection';
@@ -230,6 +231,9 @@ export default function DeckDetailScreen() {
         ) : null}
 
         <DecklistSection deckId={deck.id} moxfieldUrl={deck.moxfieldUrl} />
+
+        {/* Labs: virtual table, solo play (docs/VIRTUAL_TABLE_PLAN.md Phase 1). */}
+        <PlaySoloButton deckId={deck.id} />
 
         {/* Labs: only the deck's owner can analyse it. */}
         {deck.createdBy === userId && <AnalyzeButton kind="deck" id={deck.id} />}

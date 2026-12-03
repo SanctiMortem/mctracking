@@ -1,0 +1,98 @@
+/**
+ * Virtual table — one plain line per event for the game log. Uses the
+ * state from before the event, so it can name the cards that moved.
+ *
+ * Phase 1 shows everything to the one player at the table; in multiplayer
+ * this takes the viewer into account and never names hidden cards.
+ */
+import { locate } from './core';
+import type { TableEvent, TableState, ZoneId } from './types';
+
+const ZONE_NAMES: Record<ZoneId, string> = {
+  library: 'library',
+  hand: 'hand',
+  battlefield: 'battlefield',
+  graveyard: 'graveyard',
+  exile: 'exile',
+  command: 'command zone',
+};
+
+function cardName(state: TableState, iid: string): string {
+  const card = state.cards[iid];
+  if (!card) return 'a card';
+  return state.defs[card.defId]?.name ?? 'a card';
+}
+
+function names(state: TableState, iids: string[]): string {
+  const list = iids.map((id) => cardName(state, id));
+  if (list.length <= 3) return list.join(', ');
+  return `${list.slice(0, 3).join(', ')} and ${list.length - 3} more`;
+}
+
+function plural(n: number, word: string) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+export function describe(before: TableState, event: TableEvent): string {
+  switch (event.type) {
+    case 'shuffle':
+      return 'Shuffled the library';
+    case 'draw':
+      return event.count === 1 ? 'Drew a card' : `Drew ${plural(event.count, 'card')}`;
+    case 'mill':
+      return `Milled ${plural(event.count, 'card')}`;
+    case 'move': {
+      const from = event.iids.length > 0 ? locate(before, event.iids[0])?.zone : undefined;
+      const what = names(before, event.iids);
+      if (event.to === 'battlefield' && from === 'battlefield') return `Moved ${what}`;
+      if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
+      if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;
+      if (event.to === 'library') {
+        const where = event.where === 'bottom' ? 'bottom' : 'top';
+        return `Put ${what} on the ${where} of the library`;
+      }
+      if (from) return `${what}: ${ZONE_NAMES[from]} → ${ZONE_NAMES[event.to]}`;
+      return `${what} → ${ZONE_NAMES[event.to]}`;
+    }
+    case 'tap':
+      return `${event.tapped ? 'Tapped' : 'Untapped'} ${names(before, event.iids)}`;
+    case 'untap_all':
+      return 'Untapped everything';
+    case 'flip':
+      return `Turned ${cardName(before, event.iid)} face ${event.faceDown ? 'down' : 'up'}`;
+    case 'transform':
+      return `Transformed ${cardName(before, event.iid)}`;
+    case 'counter': {
+      const sign = event.delta > 0 ? '+' : '−';
+      return `${sign}${Math.abs(event.delta)} ${event.kind} on ${cardName(before, event.iid)}`;
+    }
+    case 'attach':
+      return event.to
+        ? `Attached ${cardName(before, event.iid)} to ${cardName(before, event.to)}`
+        : `Unattached ${cardName(before, event.iid)}`;
+    case 'arrange':
+      return `Moved ${cardName(before, event.iid)}`;
+    case 'token_create':
+      return event.count === 1
+        ? `Created a ${event.def.name} token`
+        : `Created ${event.count} ${event.def.name} tokens`;
+    case 'copy':
+      return `Copied ${cardName(before, event.iid)}`;
+    case 'top_revealed':
+      return event.on ? 'Playing with the top card revealed' : 'Stopped revealing the top card';
+    case 'life':
+      return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+    case 'poison':
+      return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+    case 'mulligan':
+      return 'Took a mulligan';
+    case 'keep':
+      return 'Kept the hand';
+    case 'dice':
+      return event.sides === 2
+        ? `Flipped a coin: ${event.result === 1 ? 'heads' : 'tails'}`
+        : `Rolled a d${event.sides}: ${event.result}`;
+    case 'next_turn':
+      return `Turn ${before.turn + 1}: untapped and drew`;
+  }
+}

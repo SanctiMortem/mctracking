@@ -259,12 +259,15 @@ export async function fetchCardFuzzy(name: string): Promise<ScryfallCardData | n
 interface ScryfallImageUris {
   art_crop?: string;
   normal?: string;
+  small?: string;
 }
 interface ScryfallCardFace {
   name?: string;
   type_line?: string;
   oracle_text?: string;
   colors?: string[];
+  power?: string;
+  toughness?: string;
   image_uris?: ScryfallImageUris;
 }
 interface ScryfallCard {
@@ -276,6 +279,111 @@ interface ScryfallCard {
   cmc?: number;
   oracle_text?: string;
   color_identity?: string[];
+  power?: string;
+  toughness?: string;
   image_uris?: ScryfallImageUris;
   card_faces?: ScryfallCardFace[];
+}
+
+// ─────────────────────────────────────────────
+// Virtual table (docs/VIRTUAL_TABLE_PLAN.md, Phase 1)
+// ─────────────────────────────────────────────
+
+/** One face of a card that has its own image (transform, modal double-faced…). */
+export interface ScryfallFaceData {
+  name: string;
+  typeLine: string | null;
+  oracleText: string | null;
+  imageNormal: string | null;
+  imageSmall: string | null;
+}
+
+/**
+ * Faces of the given cards, by Scryfall id, for cards whose faces each have
+ * an image (they can be turned over). Split cards and adventures share one
+ * image and are left out. Throws if Scryfall is unreachable.
+ */
+export async function fetchCardFacesByIds(
+  scryfallIds: string[],
+): Promise<Map<string, ScryfallFaceData[]>> {
+  const out = new Map<string, ScryfallFaceData[]>();
+  for (let i = 0; i < scryfallIds.length; i += COLLECTION_BATCH) {
+    if (i > 0) await sleep(REQUEST_GAP_MS);
+    const batch = scryfallIds.slice(i, i + COLLECTION_BATCH);
+    const res = await scryfallFetch('/cards/collection', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifiers: batch.map((id) => ({ id })) }),
+    });
+    if (!res.ok) throw new Error(`Scryfall /cards/collection failed: HTTP ${res.status}`);
+    const data = (await res.json()) as { data?: ScryfallCard[] };
+    for (const card of data.data ?? []) {
+      const faces = card.card_faces ?? [];
+      if (faces.length < 2 || !faces.every((f) => f.image_uris?.normal)) continue;
+      out.set(
+        card.id,
+        faces.map((f) => ({
+          name: f.name ?? card.name,
+          typeLine: f.type_line ?? null,
+          oracleText: f.oracle_text ?? null,
+          imageNormal: f.image_uris?.normal ?? null,
+          imageSmall: f.image_uris?.small ?? null,
+        })),
+      );
+    }
+  }
+  return out;
+}
+
+/** A token found on Scryfall, ready to put on the table. */
+export interface ScryfallTokenData {
+  scryfallId: string;
+  name: string;
+  typeLine: string | null;
+  oracleText: string | null;
+  power: string | null;
+  toughness: string | null;
+  colors: string[];
+  imageNormal: string | null;
+  imageSmall: string | null;
+}
+
+const MAX_TOKEN_RESULTS = 30;
+
+/** Tokens whose name matches `q` (one result per distinct token). Empty on no match. */
+export async function searchTokens(q: string): Promise<ScryfallTokenData[]> {
+  const term = q.trim().replace(/["\\]/g, '');
+  if (term.length < 2) return [];
+  const query = encodeURIComponent(`t:token name:"${term}"`);
+  const res = await scryfallFetch(
+    `/cards/search?q=${query}&unique=art&include_extras=true&order=name`,
+  );
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Scryfall /cards/search failed: HTTP ${res.status}`);
+  const data = (await res.json()) as { data?: ScryfallCard[] };
+  const seen = new Set<string>();
+  const out: ScryfallTokenData[] = [];
+  for (const card of data.data ?? []) {
+    const front = card.card_faces?.[0];
+    const power = card.power ?? front?.power ?? null;
+    const toughness = card.toughness ?? front?.toughness ?? null;
+    const oracleText = card.oracle_text ?? front?.oracle_text ?? null;
+    // Many printings of the same token: keep one per name + stats + rules.
+    const key = `${card.name}|${power}/${toughness}|${(card.colors ?? []).join('')}|${oracleText ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      scryfallId: card.id,
+      name: card.name,
+      typeLine: card.type_line ?? front?.type_line ?? null,
+      oracleText,
+      power,
+      toughness,
+      colors: card.colors ?? front?.colors ?? [],
+      imageNormal: card.image_uris?.normal ?? front?.image_uris?.normal ?? null,
+      imageSmall: card.image_uris?.small ?? front?.image_uris?.small ?? null,
+    });
+    if (out.length >= MAX_TOKEN_RESULTS) break;
+  }
+  return out;
 }
