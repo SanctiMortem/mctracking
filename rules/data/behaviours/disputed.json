@@ -1326,6 +1326,378 @@
    "name": "Case of the Locked Hothouse",
    "batch": "top-032",
    "missing": "Case solved state"
+  },
+  {
+   "oracleId": "94fac5fe-97d5-4c12-a80c-8efff9d853ae",
+   "name": "Blood Moon",
+   "batch": "top-033",
+   "missing": "set land subtype, replacing others"
+  },
+  {
+   "oracleId": "6fe9fd59-9cac-4572-8f94-bc19bea44f94",
+   "name": "Ashling, Flame Dancer",
+   "batch": "top-033",
+   "missing": "unspent mana of a colour persists"
+  },
+  {
+   "oracleId": "1ce239f2-79ad-4a30-8e8f-f985045f78dc",
+   "name": "Chameleon, Master of Disguise",
+   "batch": "top-033",
+   "missing": "copy exception: keeps its own name"
+  },
+  {
+   "oracleId": "ee302659-59ed-4eef-babe-451b9ccf7f14",
+   "name": "Uro, Titan of Nature's Wrath",
+   "batch": "top-033",
+   "missing": "escaped condition"
+  },
+  {
+   "oracleId": "605f719d-01f8-406c-9d4c-3f4992c6a69f",
+   "name": "Smuggler's Surprise",
+   "batch": "top-033",
+   "missing": "take cards from among the milled cards"
+  },
+  {
+   "oracleId": "3c22e031-4804-4c31-bd3c-c3f29d456b34",
+   "name": "Fiery Confluence",
+   "batch": "top-033",
+   "missing": "same mode may be chosen more than once"
+  },
+  {
+   "oracleId": "4d8505d3-c8a1-4850-95d4-5ddb8ad49770",
+   "name": "Cultivator Colossus",
+   "batch": "top-033",
+   "missing": "repeat process until declined"
+  },
+  {
+   "oracleId": "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29",
+   "name": "Goblin Welder",
+   "batch": "top-033",
+   "missing": "both targets must still be legal; simultaneous swap"
+  },
+  {
+   "oracleId": "f63c2438-27d4-449a-828f-f0a2ea86ff16",
+   "name": "Court of Grace",
+   "batch": "top-034",
+   "missing": "condition: you are the monarch"
+  },
+  {
+   "oracleId": "973c49a1-8425-40b9-8bdc-2c2434222314",
+   "name": "Sting, the Glinting Dagger",
+   "batch": "top-034",
+   "missing": "condition: blocking or blocked by a creature of a given subtype"
+  },
+  {
+   "oracleId": "17b29350-4f37-4552-8192-4856b15345f9",
+   "name": "Smuggler's Share",
+   "batch": "top-034",
+   "missing": "count of opponents meeting a this-turn threshold"
+  },
+  {
+   "oracleId": "70ac902e-1eb5-4f83-a5a6-00ac89cfe50f",
+   "name": "Void Winnower",
+   "batch": "top-034",
+   "missing": "filter: even or odd mana value"
+  },
+  {
+   "oracleId": "cce643fb-cd88-457c-8f13-c203554df675",
+   "name": "Twenty-Toed Toad",
+   "batch": "top-035",
+   "missing": "number of counters of any kind on a permanent"
+  },
+  {
+   "oracleId": "3adbd963-e85d-4569-963a-4472594f06f9",
+   "name": "Woe Strider",
+   "batch": "top-035",
+   "missing": "enters with counters only if it escaped"
+  },
+  {
+   "oracleId": "290faa28-450e-4797-9a8f-642d8af3f82a",
+   "name": "Run Away Together",
+   "batch": "top-035",
+   "missing": "targets controlled by different players"
+  },
+  {
+   "oracleId": "3ca8113b-f5b8-41a7-aae6-ebb32554dfe3",
+   "name": "Twinning Staff",
+   "batch": "top-035",
+   "missing": "extra copy when a spell is copied"
+  },
+  {
+   "oracleId": "0a1dc797-7531-4494-afe6-add6ac3f74c0",
+   "name": "Defiler of Vigor",
+   "batch": "top-035",
+   "missing": "optional life payment replacing coloured mana of spells"
+  },
+  {
+   "oracleId": "3952c288-5633-4e40-abe6-18940d079644",
+   "name": "Thran Power Suit",
+   "batch": "top-035",
+   "missing": "count of Auras and Equipment attached to a creature"
+  },
+  {
+   "oracleId": "e48f9fc7-72cf-4c3a-b3b3-d237edc01310",
+   "name": "Extraplanar Lens",
+   "batch": "top-035",
+   "missing": "land sharing a name with the exiled card tapped for mana"
+  },
+  {
+   "oracleId": "92019547-f6db-4ea6-8356-d0a90ace5662",
+   "name": "Soulherder",
+   "batch": "top-036",
+   "missing": "exiled-from-battlefield trigger"
+  },
+  {
+   "oracleId": "3bed1944-58dc-4679-9aee-7be4d94fb55c",
+   "name": "Mirror Box",
+   "batch": "top-036",
+   "missing": "same name as another object"
+  },
+  {
+   "oracleId": "a6fd90dc-0ec3-4dce-a77a-4d04f5e254bf",
+   "name": "Winds of Rath",
+   "batch": "top-036",
+   "missing": "not-enchanted filter"
+  },
+  {
+   "oracleId": "373395b2-f04b-46c9-b9f4-4f6815b71009",
+   "name": "Moonsilver Key",
+   "batch": "top-036",
+   "missing": "has a mana ability filter"
+  },
+  {
+   "oracleId": "c75e55f2-fd6c-4816-9d96-21eeb8369aff",
+   "name": "The Scarab God",
+   "batch": "top-036",
+   "missing": "copy exception sets colour and creature types"
+  },
+  {
+   "oracleId": "ecd49d85-9c8c-4cc9-9a83-072ecd433677",
+   "name": "Flame of Anor",
+   "batch": "top-036",
+   "missing": "choose more modes on a condition (not all)"
+  },
+  {
+   "oracleId": "6b2e6a51-b9e6-4848-b7d7-98f02f2b897f",
+   "name": "Leyline of the Guildpact",
+   "batch": "top-037",
+   "missing": "colour-setting static (is all colors, layer 5)"
+  },
+  {
+   "oracleId": "6d56aeb1-0a50-46b6-abdb-cd6575a98dc3",
+   "name": "Praetor's Grasp",
+   "batch": "top-037",
+   "missing": "search exiling the card face down; searching an opponent's library"
+  },
+  {
+   "oracleId": "e07297c7-83bc-4162-bbb1-362bc737efe0",
+   "name": "Open the Way",
+   "batch": "top-037",
+   "missing": "limit on the value of X"
+  },
+  {
+   "oracleId": "18e856b5-aab7-4802-8cec-1d44dd95d9f7",
+   "name": "Hoarding Broodlord",
+   "batch": "top-037",
+   "missing": "search exiling the card face down"
+  },
+  {
+   "oracleId": "58a2d15f-1b4b-4303-b524-8cc0d1b3e7d2",
+   "name": "Painful Truths",
+   "batch": "top-037",
+   "missing": "number of colours of mana spent to cast (converge)"
+  },
+  {
+   "oracleId": "8d57dadb-c689-4691-b331-aba15daf46ff",
+   "name": "Delina, Wild Mage",
+   "batch": "top-037",
+   "missing": "roll the die again"
+  },
+  {
+   "oracleId": "ac675899-25bb-4f06-9c8c-bf188024495f",
+   "name": "Firemane Commando",
+   "batch": "top-037",
+   "missing": "none of the attackers attacked you"
+  },
+  {
+   "oracleId": "a019e34d-00c4-4687-9d41-fe550bf1dbdc",
+   "name": "Talion, the Kindly Lord",
+   "batch": "top-039",
+   "missing": "number choice within a range"
+  },
+  {
+   "oracleId": "20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e",
+   "name": "The Eternal Wanderer",
+   "batch": "top-039",
+   "missing": "limit on creatures attacking this permanent; delayed trigger at a specific player's next end step"
+  },
+  {
+   "oracleId": "0c34e962-99d9-4163-b852-4f61886546aa",
+   "name": "Wedding Ring",
+   "batch": "top-039",
+   "missing": "during that player's own turn"
+  },
+  {
+   "oracleId": "06d219ff-0083-4c2a-b5b3-2b84bb58f57e",
+   "name": "Skrelv's Hive",
+   "batch": "top-039",
+   "missing": "player's poison counter count"
+  },
+  {
+   "oracleId": "6dfb50d7-359b-4644-90e3-7ecdacee7c12",
+   "name": "Scheming Symmetry",
+   "batch": "top-039",
+   "missing": "two target players"
+  },
+  {
+   "oracleId": "4e7a8817-1a66-45c3-ade9-eac79b40b89f",
+   "name": "Emrakul, the Promised End",
+   "batch": "top-039",
+   "missing": "control a player during their turn"
+  },
+  {
+   "oracleId": "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169",
+   "name": "Lazotep Quarry",
+   "batch": "top-040",
+   "missing": "copy exception: sets colour and creature type"
+  },
+  {
+   "oracleId": "0cdece2a-0bdf-4e6d-9ddc-4a8d58b2ec29",
+   "name": "Tree of Perdition",
+   "batch": "top-040",
+   "missing": "exchange life total with a stat"
+  },
+  {
+   "oracleId": "2c11c72f-5b04-47d8-bdf8-8d9d197ebc1b",
+   "name": "Gift of Immortality",
+   "batch": "top-040",
+   "missing": "returned attached to a permanent"
+  },
+  {
+   "oracleId": "6cb8b8c4-0674-4f14-9d89-010969fbb80e",
+   "name": "Grave Researcher // Reanimate",
+   "batch": "top-040",
+   "missing": "prepared"
+  },
+  {
+   "oracleId": "bd92cacd-c7d8-43a2-a261-ea4754fefdc5",
+   "name": "Sage's Reverie",
+   "batch": "top-040",
+   "missing": "filter: Aura attached to a creature"
+  },
+  {
+   "oracleId": "3509171e-8d7d-4e9e-97a1-58e6c7d225ed",
+   "name": "Summon: Fenrir",
+   "batch": "top-041",
+   "missing": "delayed 'next spell you cast this turn' trigger; that permanent enters with an extra counter"
+  },
+  {
+   "oracleId": "fd1998c0-c18e-4310-82de-b6320be5fe10",
+   "name": "The Last Agni Kai",
+   "batch": "top-041",
+   "missing": "excess damage as an amount; mana of one colour kept until end of turn"
+  },
+  {
+   "oracleId": "891d2690-7144-4f87-b6ef-96f2469780a9",
+   "name": "Righteous Valkyrie",
+   "batch": "top-041",
+   "missing": "starting life total as an amount"
+  },
+  {
+   "oracleId": "41820f91-27cf-41c0-bb5e-9adf6845a6a4",
+   "name": "Phyrexian Obliterator",
+   "batch": "top-041",
+   "missing": "controller of the damage source as a player"
+  },
+  {
+   "oracleId": "66ca8a60-e028-4a5f-8177-860b888cb9d1",
+   "name": "Angel's Grace",
+   "batch": "top-041",
+   "missing": "damage cannot reduce life total below 1"
+  },
+  {
+   "oracleId": "5b677e88-bcc9-4a55-9c89-8bbd0e2344dc",
+   "name": "Junk Winder",
+   "batch": "top-041",
+   "missing": "doesn't untap during its controller's next untap step"
+  },
+  {
+   "oracleId": "f8bf3d91-cb50-48ce-88c6-cdcb37b64b57",
+   "name": "Kazuul, Tyrant of the Cliffs",
+   "batch": "top-041",
+   "missing": "attacks on you or your planeswalkers (being the defending player)"
+  },
+  {
+   "oracleId": "9a1fbe72-4a17-42be-8e23-d7d30a5e59c1",
+   "name": "Norn's Annex",
+   "batch": "top-041",
+   "missing": "attacks on you or your planeswalkers (being the defending player)"
+  },
+  {
+   "oracleId": "a5458de0-0f61-49a3-a013-d90f92559809",
+   "name": "Archetype of Imagination",
+   "batch": "top-041",
+   "missing": "which keyword a can't-have-keyword restriction names"
+  },
+  {
+   "oracleId": "b6c8ac69-daa7-4e2e-a1d9-439731a81870",
+   "name": "Jace's Archivist",
+   "batch": "top-041",
+   "missing": "greatest number of cards one player discarded this way"
+  },
+  {
+   "oracleId": "e4b3e0af-5caa-47c1-b5be-c56a875cbb15",
+   "name": "As Foretold",
+   "batch": "top-041",
+   "missing": "once-per-turn alternative cost for spells you cast"
+  },
+  {
+   "oracleId": "22ba474e-f6e6-450d-a4cf-0739f0b51079",
+   "name": "Defense Grid",
+   "batch": "top-041",
+   "missing": "condition: not the spell controller's turn"
+  },
+  {
+   "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",
+   "name": "Walk-In Closet // Forgotten Cellar",
+   "batch": "top-042",
+   "missing": "door unlock trigger; replacement effect lasting a turn (exile instead of graveyard)"
+  },
+  {
+   "oracleId": "6284ef01-d17d-4584-aecb-1b841ae638e5",
+   "name": "Deafening Silence",
+   "batch": "top-042",
+   "missing": "limit on spells cast per turn"
+  },
+  {
+   "oracleId": "4b1da9aa-a30c-44b8-a10e-f9dc3fe70b6f",
+   "name": "Urabrask // The Great Work",
+   "batch": "top-042",
+   "missing": "replacement effect lasting a turn (exile instead of graveyard)"
+  },
+  {
+   "oracleId": "7abc2a1b-b758-480b-9415-f8f5369ab52f",
+   "name": "Drana and Linvala",
+   "batch": "top-042",
+   "missing": "has other permanents' activated abilities"
+  },
+  {
+   "oracleId": "a5f5e71e-83a7-468d-829a-6392b764c76e",
+   "name": "Witness Protection",
+   "batch": "top-042",
+   "missing": "sets name and removes other types"
+  },
+  {
+   "oracleId": "2bfc7467-1316-43d3-9ca6-ff36cc2de607",
+   "name": "Kor Spiritdancer",
+   "batch": "top-043",
+   "missing": "filter: attached to this (count of Auras/Equipment on it)"
+  },
+  {
+   "oracleId": "7fd2beb8-f823-4723-beec-e59b62127490",
+   "name": "Magda, the Hoardmaster",
+   "batch": "top-043",
+   "missing": "trigger: commit a crime"
   }
  ]
 }

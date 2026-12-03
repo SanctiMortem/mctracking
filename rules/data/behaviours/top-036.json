@@ -1,0 +1,1394 @@
+{
+ "batch": "top-036",
+ "createdAt": "2026-12-03T06:02:15.554Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "0d49cf51-af1f-4c17-9cf4-b82bc7c2c72e": {
+   "name": "Traverse the Outlands",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Traverse the Outlands",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "countAmount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "controller": "you",
+           "types": [
+            "creature"
+           ]
+          }
+         },
+         "what": {
+          "quantifier": "up_to",
+          "count": "X",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ],
+          "noun": "card"
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "upTo": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; kept the up_to quantifier with upTo and the computed count."
+  },
+  "eb414a8f-566f-4635-80a1-77b2e18ac8dc": {
+   "name": "Runaway Steam-Kin",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Runaway Steam-Kin",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "colors": [
+          "red"
+         ],
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "+1/+1",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": "<",
+        "right": 3
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "remove_counters",
+         "counter": "+1/+1",
+         "amount": 3,
+         "from": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{R}",
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition.op",
+     "equals": "<",
+     "says": "No trigger and no counter once it already has three or more counters.",
+     "ruling": "2018-10-05"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.who",
+     "equals": "you",
+     "says": "Only works from the battlefield, on red spells you cast.",
+     "ruling": "2018-10-05"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "7d95e72a-461e-4993-a190-847466a4b17c": {
+   "name": "Gwenna, Eyes of Gaea",
+   "typeLine": "Legendary Creature — Elf Druid Scout",
+   "faces": [
+    {
+     "name": "Gwenna, Eyes of Gaea",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "amount": 2,
+         "choice": "any_combination",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "noun": "ability",
+           "types": [
+            "creature"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 5
+         }
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "ece854f8-8c60-4f30-894f-2286d3dd61b9": {
+   "name": "Reforge the Soul",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Reforge the Soul",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_player",
+         "amount": "hand"
+        },
+        {
+         "kind": "draw",
+         "who": "each_player",
+         "amount": 7
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "miracle",
+       "param": "{1}{R}",
+       "rule": "702.94"
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "dcbcbf42-4654-487a-acad-21f2606d229b": {
+   "name": "Druid Class",
+   "typeLine": "Enchantment — Class",
+   "faces": [
+    {
+     "name": "Druid Class",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 2
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       },
+       "level": 2
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 3
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "level_reached",
+        "level": 3
+       },
+       "level": 3,
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "addTypes": [
+          "creature"
+         ],
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "set_pt",
+            "what": {
+             "quantifier": "this"
+            },
+            "power": {
+             "countOf": {
+              "quantifier": "each",
+              "controller": "you",
+              "types": [
+               "land"
+              ]
+             }
+            },
+            "toughness": {
+             "countOf": {
+              "quantifier": "each",
+              "controller": "you",
+              "types": [
+               "land"
+              ]
+             }
+            },
+            "layer": "7b"
+           }
+          }
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true,
+     "ruling": "2024-11-08",
+     "says": "A land entering under your control for any reason sets off landfall."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.amount",
+     "equals": 1,
+     "says": "Each Class at level 2 adds one more land drop.",
+     "ruling": "2021-07-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].timing",
+     "equals": "sorcery",
+     "says": "Levelling is an ordinary activated ability at sorcery speed.",
+     "ruling": "2021-07-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[4].effects[1].abilities[0].effect.kind",
+     "equals": "set_pt",
+     "says": "The land creature size keeps tracking your land count.",
+     "ruling": "2021-07-23"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "592c91fc-6430-4c76-9460-65f047350f67": {
+   "name": "Lyra Dawnbringer",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Lyra Dawnbringer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Angel"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Angel"
+         ]
+        },
+        "keywords": [
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "197582b9-4c86-41a3-ad0c-789a0db8e087": {
+   "name": "Quantum Misalignment",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Quantum Misalignment",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          },
+          "exceptions": {
+           "notLegendary": true
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "rebound",
+       "rule": "702.88"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.exceptions.notLegendary",
+     "equals": true,
+     "says": "The token copies the creature as printed, only without legendary.",
+     "ruling": "2023-10-13"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "81a51328-b995-4f3b-90bc-a20ae21dd254": {
+   "name": "Spirit Mantle",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Spirit Mantle",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "protection from creatures"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "eb23aed0-c450-4e57-96f2-2866dceca004": {
+   "name": "Jin-Gitaxias, Core Augur",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Jin-Gitaxias, Core Augur",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 7
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "hand_size",
+        "who": "each_opponent",
+        "delta": -7
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.who",
+     "equals": "each_opponent",
+     "says": "Only opponents have their hand size cut; the controller is unaffected.",
+     "ruling": "2017-11-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.delta",
+     "equals": -7,
+     "says": "Opponents normally end up with a maximum hand size of zero.",
+     "ruling": "2017-11-17"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "75f5d372-4ff9-430c-8302-72472439e0d2": {
+   "name": "Blood Money",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Blood Money",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "ref": "destroyed_this_way",
+          "of": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "is": [
+            "nontoken"
+           ]
+          }
+         },
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount.ref",
+     "equals": "destroyed_this_way",
+     "says": "A creature that survives gives no Treasure.",
+     "ruling": "2022-06-10"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "ccb39f4a-2684-4eb7-9066-aad81ae08962": {
+   "name": "Massacre Girl, Known Killer",
+   "typeLine": "Legendary Creature — Human Assassin",
+   "faces": [
+    {
+     "name": "Massacre Girl, Known Killer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "wither"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "controller": "opponent",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "that",
+         "stat": {
+          "stat": "toughness",
+          "op": "<",
+          "value": 1
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].condition.what.stat.stat",
+     "equals": "toughness",
+     "says": "Uses the toughness the creature last had on the battlefield.",
+     "ruling": "2024-02-02"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.keywords",
+     "equals": [
+      "wither"
+     ],
+     "says": "Wither covers all damage your creatures deal to creatures.",
+     "ruling": "2024-02-02"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "7a8baaf9-e21f-41a0-9f15-80764f6e5e68": {
+   "name": "Sword of Truth and Justice",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Sword of Truth and Justice",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "protection from white",
+         "protection from blue"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "chosen",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{2}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "counter_placed",
+     "expect": true,
+     "ruling": "2019-06-14",
+     "says": "The creature gets a counter first and can then be chosen for proliferate."
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "93d0e129-e3b5-4aff-9e50-f34771ed00ff": {
+   "name": "Fathom Mage",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Fathom Mage",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "evolve",
+       "rule": "702.100"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "counter_placed",
+        "counter": "+1/+1",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "counter_placed",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "ruling": "2013-01-24",
+     "says": "Any +1/+1 counter placed on it sets off the draw, not only evolve."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].optional",
+     "equals": true,
+     "says": "The draw is optional each time."
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f": {
+   "name": "Nissa, Who Shakes the World",
+   "typeLine": "Legendary Planeswalker — Nissa",
+   "faces": [
+    {
+     "name": "Nissa, Who Shakes the World",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Forest"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "timing": "sorcery",
+       "isManaAbility": false,
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "controller": "you",
+          "types": [
+           "land"
+          ],
+          "notTypes": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 3
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": 0,
+         "toughness": 0,
+         "addTypes": [
+          "creature",
+          "Elemental"
+         ],
+         "keywords": [
+          "vigilance",
+          "haste"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -8
+        }
+       ],
+       "timing": "sorcery",
+       "isManaAbility": false,
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "grant_all",
+            "what": {
+             "quantifier": "each",
+             "controller": "you",
+             "types": [
+              "land"
+             ]
+            },
+            "keywords": [
+             "indestructible"
+            ],
+            "layer": "6"
+           }
+          }
+         ]
+        },
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "any_number",
+          "subtypes": [
+           "Forest"
+          ],
+          "noun": "card"
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[2].duration",
+     "equals": "permanent",
+     "says": "The land stays a creature indefinitely.",
+     "ruling": "2019-05-03"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "752c7723-90f8-4e3a-8266-f251ee0dadd8": {
+   "name": "Ingenious Artillerist",
+   "typeLine": "Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Ingenious Artillerist",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "artifact"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "7c521612-21c6-4c4b-b10e-66e70928609b": {
+   "name": "Ardenn, Intrepid Archaeologist",
+   "typeLine": "Legendary Creature — Kor Scout",
+   "faces": [
+    {
+     "name": "Ardenn, Intrepid Archaeologist",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "any_number",
+          "subtypes": [
+           "Aura",
+           "Equipment"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "orPlayer": "any"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "partner",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].to.orPlayer",
+     "equals": "any",
+     "says": "Any player or any permanent, including opponents, can be the target.",
+     "ruling": "2020-11-10"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "any_number",
+     "says": "Which Auras and Equipment move is chosen on resolution.",
+     "ruling": "2020-11-10"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "4add809e-9caa-45ae-bb0d-4760a360b8e2": {
+   "name": "Starfield Vocalist",
+   "typeLine": "Creature — Human Bard",
+   "faces": [
+    {
+     "name": "Starfield Vocalist",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "cause": {
+         "on": "enters",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent"
+         }
+        },
+        "filter": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "warp",
+       "param": "{1}{U}",
+       "rule": "702.185"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1,
+     "says": "Two of these make abilities trigger three times, not four.",
+     "ruling": "2025-07-25"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what",
+     "equals": "triggers",
+     "says": "Only triggered abilities are affected, not replacement effects.",
+     "ruling": "2025-07-25"
+    }
+   ],
+   "notes": "Writers differed only in a redundant who; the filter already limits it to triggers of your permanents."
+  },
+  "e91240bc-4a13-4131-9379-5ddac6555f4a": {
+   "name": "Adaptive Omnitool",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Adaptive Omnitool",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "artifact"
+          ]
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "artifact"
+          ]
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 6,
+         "take": {
+          "upTo": 1,
+          "reveal": true,
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "artifact"
+           ],
+           "noun": "card"
+          },
+          "to": "hand"
+         },
+         "rest": "bottom_random"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; upTo 1 already makes taking a card optional."
+  },
+  "7359e82b-db79-488d-a1d4-75a00f12a4cf": {
+   "name": "Kaldra Compleat",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Kaldra Compleat",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "living weapon",
+       "rule": "702.92"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 5,
+        "toughness": 5,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "first strike",
+         "trample",
+         "indestructible",
+         "haste"
+        ],
+        "layer": "6",
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "deals_damage",
+           "what": {
+            "quantifier": "this"
+           },
+           "to": "creature",
+           "combat": true
+          },
+          "effects": [
+           {
+            "kind": "exile",
+            "what": {
+             "quantifier": "that"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{7}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  }
+ }
+}

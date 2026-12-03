@@ -1,0 +1,885 @@
+{
+ "batch": "top-043",
+ "createdAt": "2026-12-03T06:02:20.682Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "dd9a6f6b-f9b7-4292-bc80-b7da326de032": {
+   "name": "Aerith Gainsborough",
+   "typeLine": "Legendary Creature — Human Cleric",
+   "faces": [
+    {
+     "name": "Aerith Gainsborough",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "counters": "+1/+1",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "gains_life",
+      "types": null
+     },
+     "expect": true,
+     "ruling": "2025-06-06",
+     "says": "Triggers once per life-gaining event, whatever its size."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": 1,
+     "ruling": "2025-06-06",
+     "says": "One counter per life-gain event, not per life gained."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount.on.quantifier",
+     "equals": "this",
+     "ruling": "2025-06-06",
+     "says": "X is the counters on this card as it last was on the battlefield."
+    }
+   ]
+  },
+  "b09206a4-8b73-4125-8b79-53f6fd511b16": {
+   "name": "Wound Reflection",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Wound Reflection",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "lose_life",
+           "who": "that_player",
+           "amount": {
+            "ref": "life_lost_this_turn",
+            "of": "that_player"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].effects[0].amount.ref",
+     "equals": "life_lost_this_turn",
+     "ruling": "2020-08-07",
+     "says": "Counts all life that opponent lost during the turn, from any cause."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].of",
+     "equals": "each_opponent",
+     "ruling": "2020-08-07",
+     "says": "Each opponent is checked and loses their own amount."
+    }
+   ]
+  },
+  "05878e49-93ad-4144-9c50-a0bb86126c2e": {
+   "name": "Chart a Course",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Chart a Course",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "not",
+          "of": {
+           "kind": "this_turn",
+           "event": {
+            "on": "attack_declared",
+            "who": "you"
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a15547d0-bbcb-41ee-a9ae-8325a9e7fe1f": {
+   "name": "Sire of Seven Deaths",
+   "typeLine": "Creature — Eldrazi",
+   "faces": [
+    {
+     "name": "Sire of Seven Deaths",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "cost": [
+        {
+         "kind": "pay_life",
+         "amount": 7
+        }
+       ],
+       "rule": "702.21"
+      }
+     ]
+    }
+   ]
+  },
+  "454a8902-8120-4373-96ee-bbf352b04e8d": {
+   "name": "Hero of Bladehold",
+   "typeLine": "Creature — Human Knight",
+   "faces": [
+    {
+     "name": "Hero of Bladehold",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "battle cry",
+       "rule": "702.91"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Soldier",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Soldier"
+          ],
+          "tapped": true,
+          "attacking": true,
+          "attackTarget": "chosen"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].token.attackTarget",
+     "equals": "chosen",
+     "ruling": "2011-06-01",
+     "says": "You pick what each token attacks as it is created."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].name",
+     "equals": "battle cry",
+     "ruling": "2011-06-01",
+     "says": "Battle cry and the token ability are separate triggers on attack."
+    }
+   ]
+  },
+  "f73da5d8-fd15-4315-ad3c-c86c28087285": {
+   "name": "Nasty End",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Nasty End",
+     "abilities": [
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "supertypes": [
+            "legendary"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 3
+          }
+         ],
+         "else": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "'that' is the creature sacrificed as the additional cost."
+  },
+  "129476ae-9dab-4e04-8e8e-f249afd56ff9": {
+   "name": "Maha, Its Feathers Night",
+   "typeLine": "Legendary Creature — Elemental Bird",
+   "faces": [
+    {
+     "name": "Maha, Its Feathers Night",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "cost": [
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "rule": "702.21"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "opponent"
+        },
+        "toughness": 1,
+        "layer": "7b"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.layer",
+     "equals": "7b",
+     "ruling": "2024-07-26",
+     "says": "Sets base toughness; later modifiers and counters still apply on top."
+    }
+   ]
+  },
+  "c30f9be4-c274-4ad0-b5d7-7d3421aa4277": {
+   "name": "Drownyard Temple",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Drownyard Temple",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ]
+  },
+  "68b41a04-8cb0-4edf-b488-a219494453ae": {
+   "name": "Varragoth, Bloodsky Sire",
+   "typeLine": "Legendary Creature — Demon Rogue",
+   "faces": [
+    {
+     "name": "Varragoth, Bloodsky Sire",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "target_player",
+         "what": {
+          "quantifier": "a",
+          "noun": "card"
+         },
+         "to": "library_top",
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "this_turn",
+        "event": {
+         "on": "attacks",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       },
+       "oncePerTurn": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].oncePerTurn",
+     "equals": true,
+     "ruling": "2021-02-05",
+     "says": "Only one activation per turn even with extra combats."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].restriction.event.on",
+     "equals": "attacks",
+     "ruling": "2021-02-05",
+     "says": "Needs to have been declared as an attacker this turn."
+    }
+   ],
+   "notes": "Boast written out as its rule 702.142 meaning: restriction (attacked this turn) plus once per turn."
+  },
+  "6874be51-623d-4eaf-a67a-2fcbb9a8ceca": {
+   "name": "Tempt with Bunnies",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Tempt with Bunnies",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Rabbit",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Rabbit"
+          ]
+         }
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "may",
+           "who": "that_player",
+           "effects": [
+            {
+             "kind": "draw",
+             "who": "that_player",
+             "amount": 1
+            },
+            {
+             "kind": "create_token",
+             "who": "that_player",
+             "amount": 1,
+             "token": {
+              "name": "Rabbit",
+              "power": "1",
+              "toughness": "1",
+              "colors": [
+               "white"
+              ],
+              "types": [
+               "creature",
+               "Rabbit"
+              ]
+             }
+            }
+           ],
+           "ifDo": [
+            {
+             "kind": "draw",
+             "who": "you",
+             "amount": 1
+            },
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "Rabbit",
+              "power": "1",
+              "toughness": "1",
+              "colors": [
+               "white"
+              ],
+              "types": [
+               "creature",
+               "Rabbit"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records. Per the ruling, opponents who accept resolve together and your repeats come afterwards; the record pairs each repeat with its opponent, same totals."
+  },
+  "00876e98-d062-4a12-85e6-86a2b20cf867": {
+   "name": "Brawn",
+   "typeLine": "Creature — Incarnation",
+   "faces": [
+    {
+     "name": "Brawn",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "static",
+       "zone": "graveyard",
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Forest"
+         ]
+        }
+       },
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "'While in your graveyard' is the static's zone; the Forest part is the condition."
+  },
+  "34143cfa-aa48-481c-af42-1240af174b80": {
+   "name": "Wake the Past",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Wake the Past",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "artifact"
+          ]
+         },
+         "to": "battlefield"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "64687880-03f9-4f38-985b-1027c797e33f": {
+   "name": "Power Depot",
+   "typeLine": "Artifact Land",
+   "faces": [
+    {
+     "name": "Power Depot",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "artifact"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "noun": "ability",
+           "types": [
+            "artifact"
+           ],
+           "zone": "battlefield"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "keyword",
+       "name": "modular",
+       "rule": "702.43",
+       "param": "1"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].spendOn[1].zone",
+     "equals": "battlefield",
+     "ruling": "2021-06-18",
+     "says": "Restricted mana cannot pay for abilities of artifact cards in other zones."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].name",
+     "equals": "modular",
+     "ruling": "2021-06-18",
+     "says": "Enters with a +1/+1 counter that can move on when it goes to the graveyard."
+    }
+   ],
+   "notes": "Took B: the 2021-06-18 ruling limits the restricted mana to abilities of artifacts on the battlefield, so the ability filter carries zone battlefield."
+  },
+  "dbd6a94b-62ff-4a10-9d52-bdd90b26e425": {
+   "name": "Time Warp",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Time Warp",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "extra_turn",
+         "who": "target_player"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "b1f8eb7b-7e01-4bf8-a557-64e16a6052af": {
+   "name": "Crystal Skull, Isu Spyglass",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Crystal Skull, Isu Spyglass",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "card",
+         "is": [
+          "historic"
+         ]
+        },
+        "zone": "library_top",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.is",
+     "equals": [
+      "historic"
+     ],
+     "ruling": "2024-07-05",
+     "says": "Only historic cards may be played from the top."
+    }
+   ],
+   "notes": "Mode play covers both historic lands and historic spells; no cost waiver."
+  }
+ }
+}

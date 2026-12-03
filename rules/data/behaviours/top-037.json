@@ -1,0 +1,1509 @@
+{
+ "batch": "top-037",
+ "createdAt": "2026-12-03T06:02:16.393Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "b749e9e4-0f2a-4157-8cca-facd6b48157f": {
+   "name": "Proft's Eidetic Memory",
+   "typeLine": "Legendary Enchantment",
+   "faces": [
+    {
+     "name": "Proft's Eidetic Memory",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "no_max_hand_size",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "thisTurn": {
+          "on": "draws",
+          "who": "you"
+         }
+        },
+        "op": ">",
+        "right": 1
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "sum": [
+           {
+            "thisTurn": {
+             "on": "draws",
+             "who": "you"
+            }
+           },
+           -1
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "No trigger unless more than one card was drawn this turn",
+     "kind": "field",
+     "path": "faces[0].abilities[2].condition.op",
+     "equals": ">"
+    },
+    {
+     "ruling": "2024-02-02",
+     "says": "Counts draws this turn, less one",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount.sum[1]",
+     "equals": -1
+    }
+   ],
+   "notes": "Identical records; X is draws this turn minus one."
+  },
+  "d2ae893f-52af-4645-8712-d62fb78f901e": {
+   "name": "Ondu Spiritdancer",
+   "typeLine": "Creature — Kor Cleric",
+   "faces": [
+    {
+     "name": "Ondu Spiritdancer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "enchantment"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "oncePerTurn": true,
+         "effects": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "that"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-07-28",
+     "says": "Only one copy per turn, however many enchantments enter",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].oncePerTurn",
+     "equals": true
+    },
+    {
+     "ruling": "2023-07-28",
+     "says": "Copy token entering can set off enters abilities",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "204f9afe-c20b-4933-b5cd-aa572784762a": {
+   "name": "Overrun",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Overrun",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 3,
+         "toughness": 3,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "71ae0fab-eb3e-4226-9fcc-29186f98a569": {
+   "name": "Knuckles the Echidna",
+   "typeLine": "Legendary Creature — Echidna Warrior",
+   "faces": [
+    {
+     "name": "Knuckles the Echidna",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "double strike",
+       "rule": "702.4"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "artifact"
+         ]
+        },
+        "atLeast": 30
+       },
+       "effects": [
+        {
+         "kind": "win_game",
+         "who": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "92b91910-9b65-4421-8eef-a33793161089": {
+   "name": "Molten Duplication",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Molten Duplication",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "target",
+           "anyTypes": [
+            "artifact",
+            "creature"
+           ],
+           "controller": "you"
+          },
+          "exceptions": {
+           "addTypes": [
+            "artifact"
+           ]
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "Token copies with the added artifact type",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.exceptions.addTypes",
+     "equals": [
+      "artifact"
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "85cbb035-25df-43bb-ae06-ab098f448b02": {
+   "name": "Archmage's Charm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Archmage's Charm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "spell"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "target_player",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "gain_control",
+            "what": {
+             "quantifier": "target",
+             "noun": "permanent",
+             "notTypes": [
+              "land"
+             ],
+             "stat": {
+              "stat": "mana_value",
+              "op": "<=",
+              "value": 1
+             }
+            },
+            "duration": "permanent"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "5f2be3c2-060a-43e1-b63b-9cd3c78ffcb0": {
+   "name": "Ilysian Caryatid",
+   "typeLine": "Creature — Plant",
+   "faces": [
+    {
+     "name": "Ilysian Caryatid",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": true,
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "stat": {
+            "stat": "power",
+            "op": ">=",
+            "value": 4
+           }
+          },
+          "atLeast": 1
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [],
+           "amount": 2,
+           "choice": "any_color"
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [],
+           "amount": 1,
+           "choice": "any_color"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-01-24",
+     "says": "It is a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Two mana of any one colour written as any_color amount 2 (any_combination would be mixed colours)."
+  },
+  "764121bf-535d-40d0-ab9d-65486da31734": {
+   "name": "Jaxis, the Troublemaker",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Jaxis, the Troublemaker",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "another_target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "dies",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "draw",
+             "who": "you",
+             "amount": 1
+            }
+           ]
+          }
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "blitz",
+       "param": "{1}{R}",
+       "rule": "702.152"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-04-29",
+     "says": "Draw happens whenever the token dies, for any reason",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].abilities[0].event.on",
+     "equals": "dies"
+    },
+    {
+     "ruling": "2022-04-29",
+     "says": "Tokens made are sacrificed at the next end step",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "1e943e04-e213-4781-b1a7-935aad8790e1": {
+   "name": "Intruder Alarm",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Intruder Alarm",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ]
+        },
+        "action": "untap"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-09-01",
+     "says": "Triggers for each creature that enters",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "'Don't untap during untap steps' written with the cant-untap action, as both writers did."
+  },
+  "9d3c7c96-056f-408e-a834-fa45a430d3d4": {
+   "name": "Daxos, Blessed by the Sun",
+   "typeLine": "Legendary Enchantment Creature — Demigod",
+   "faces": [
+    {
+     "name": "Daxos, Blessed by the Sun",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "toughness": {
+         "devotion": [
+          "white"
+         ]
+        },
+        "layer": "7a"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "another",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "another",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-01-24",
+     "says": "Another creature of yours entering gains you life",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2020-01-24",
+     "says": "Another creature of yours dying gains you life",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Toughness-defining ability is 7a; the schema has no way to say it works in every zone."
+  },
+  "b3a81bb1-cbd5-41a0-8dd4-faea06593f84": {
+   "name": "Relic of Sauron",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Relic of Sauron",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": true,
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}",
+          "{B}",
+          "{R}"
+         ],
+         "amount": 2,
+         "choice": "any_combination"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": false,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "f5daadc1-98ff-480a-82bb-fe7bfaa7b60e": {
+   "name": "Jin-Gitaxias, Progress Tyrant",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Jin-Gitaxias, Progress Tyrant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "anyTypes": [
+          "artifact",
+          "instant",
+          "sorcery"
+         ],
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "that"
+         },
+         "newTargets": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "anyTypes": [
+          "artifact",
+          "instant",
+          "sorcery"
+         ],
+         "noun": "spell"
+        },
+        "who": "opponent"
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "Counter ability triggers once a turn in total, not per opponent",
+     "kind": "field",
+     "path": "faces[0].abilities[1].oncePerTurn",
+     "equals": true
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "e8d0accc-b320-4c07-8a71-a09db860351e": {
+   "name": "Vaultborn Tyrant",
+   "typeLine": "Creature — Dinosaur",
+   "faces": [
+    {
+     "name": "Vaultborn Tyrant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "another",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "stat": {
+            "stat": "power",
+            "op": ">=",
+            "value": 4
+           }
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "nontoken"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "this"
+          },
+          "exceptions": {
+           "addTypes": [
+            "artifact"
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "A creature entering (the token copy included) sets off the second ability",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2024-04-12",
+     "says": "Token copy is also an artifact",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].token.exceptions.addTypes",
+     "equals": [
+      "artifact"
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "c0957e5e-c71b-439c-931c-9f55d2f76ace": {
+   "name": "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
+   "typeLine": "Enchantment — Saga // Enchantment Creature — Goblin Shaman",
+   "faces": [
+    {
+     "name": "Fable of the Mirror-Breaker",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Goblin Shaman",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Goblin",
+           "Shaman"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "attacks",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "create_token",
+              "who": "you",
+              "amount": 1,
+              "token": {
+               "name": "Treasure",
+               "types": [
+                "artifact",
+                "Treasure"
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "choose_one",
+           "who": "you",
+           "options": [
+            [
+             {
+              "kind": "discard",
+              "who": "you",
+              "amount": 1
+             }
+            ],
+            [
+             {
+              "kind": "discard",
+              "who": "you",
+              "amount": 2
+             }
+            ]
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": {
+            "ref": "cards_discarded_this_way"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Reflection of Kiki-Jiki",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "another_target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "notSupertypes": [
+            "legendary"
+           ]
+          },
+          "exceptions": {
+           "keywords": [
+            "haste"
+           ]
+          }
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "Chapter III returns it with its back face up",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].transformed",
+     "equals": true
+    },
+    {
+     "ruling": "2022-02-18",
+     "says": "The copy also has haste",
+     "kind": "field",
+     "path": "faces[1].abilities[0].effects[0].token.exceptions.keywords",
+     "equals": [
+      "haste"
+     ]
+    }
+   ],
+   "notes": "Chapter II taken from A: declining, or discarding one or two, then drawing that many, is what 'may discard up to two' allows; B left it unparsed."
+  },
+  "65756e6d-9825-4ed6-91c4-79f1e3bd4ae5": {
+   "name": "Supernatural Stamina",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Supernatural Stamina",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 2,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "dies",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "that"
+             },
+             "to": "battlefield",
+             "tapped": true,
+             "underControlOf": "its_owner"
+            }
+           ]
+          }
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "B kept: 'it' in the granted ability is 'that' (convention 3); A's 'this' means the same."
+  },
+  "75d667ec-86f4-4850-a3b6-e7a9fc7053b0": {
+   "name": "Army of the Damned",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Army of the Damned",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 13,
+         "token": {
+          "name": "Zombie",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Zombie"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "param": "{7}{B}{B}{B}",
+       "rule": "702.34"
+      }
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "c48d844c-3976-4fa5-8e0d-3f0e535e7619": {
+   "name": "Charming Prince",
+   "typeLine": "Creature — Human Noble",
+   "faces": [
+    {
+     "name": "Charming Prince",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "scry",
+            "who": "you",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 3
+           }
+          ],
+          [
+           {
+            "kind": "exile",
+            "what": {
+             "quantifier": "another_target",
+             "types": [
+              "creature"
+             ],
+             "owner": "you"
+            }
+           },
+           {
+            "kind": "delayed",
+            "event": {
+             "on": "step",
+             "step": "end",
+             "whose": "next"
+            },
+            "effects": [
+             {
+              "kind": "move",
+              "what": {
+               "quantifier": "that"
+              },
+              "from": "exile",
+              "to": "battlefield",
+              "underControlOf": "you"
+             }
+            ]
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-10-04",
+     "says": "Third mode targets a creature you own, whoever controls it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[2][0].what.owner",
+     "equals": "you"
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  },
+  "88159872-d37d-4847-b048-e4a9af6437bd": {
+   "name": "Barad-dûr",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Barad-dûr",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}{X}{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "this_turn",
+        "event": {
+         "on": "dies",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "amass",
+         "param": "Orcs",
+         "amount": "X",
+         "rule": "701.47"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "Untapped only if a legendary creature is already under your control",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.supertypes",
+     "equals": [
+      "legendary"
+     ]
+    }
+   ],
+   "notes": "Records identical or the same in meaning; verified against text and rulings."
+  }
+ }
+}

@@ -1,0 +1,1440 @@
+{
+ "batch": "top-035",
+ "createdAt": "2026-12-03T06:02:14.647Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "71fc2393-f55c-4b06-897c-fb7d4199b5f5": {
+   "name": "Teval's Judgment",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Teval's Judgment",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves_graveyard",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card",
+         "zone": "graveyard",
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "notChosenThisTurn": true,
+         "modes": [
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Treasure",
+             "types": [
+              "artifact",
+              "Treasure"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Zombie Druid",
+             "power": "2",
+             "toughness": "2",
+             "colors": [
+              "black"
+             ],
+             "types": [
+              "creature",
+              "Zombie",
+              "Druid"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; each mode usable once per turn via notChosenThisTurn."
+  },
+  "1d1d78af-7982-419d-b9be-2bf4c149d97d": {
+   "name": "Illusionist's Bracers",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Illusionist's Bracers",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "activates",
+        "who": "any",
+        "what": {
+         "quantifier": "equipped"
+        },
+        "manaAbility": false
+       },
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "that",
+          "noun": "ability"
+         },
+         "newTargets": true
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Mana abilities are not copied.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.manaAbility",
+     "equals": false,
+     "ruling": "2013-04-15"
+    },
+    {
+     "says": "Triggers even when an opponent controls the equipped creature; the Equipment controller gets the copy.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.who",
+     "equals": "any",
+     "ruling": "2013-01-24"
+    },
+    {
+     "says": "The copy keeps its targets unless new ones are chosen.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].newTargets",
+     "equals": true,
+     "ruling": "2013-01-24"
+    }
+   ],
+   "notes": "Identical records. The not-a-mana-ability clause is held by manaAbility: false on the event."
+  },
+  "1ff00f5b-4bf9-4724-8bb5-6b9a9eb0ec7f": {
+   "name": "Replicating Ring",
+   "typeLine": "Snow Artifact",
+   "faces": [
+    {
+     "name": "Replicating Ring",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "night",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "night",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 8
+         },
+         "then": [
+          {
+           "kind": "remove_counters",
+           "what": {
+            "quantifier": "this"
+           },
+           "counter": "night",
+           "amount": "all"
+          },
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 8,
+           "token": {
+            "name": "Replicated Ring",
+            "colors": [
+             "colorless"
+            ],
+            "types": [
+             "snow",
+             "artifact"
+            ],
+            "abilities": [
+             {
+              "kind": "activated",
+              "costs": [
+               {
+                "kind": "tap"
+               }
+              ],
+              "effects": [
+               {
+                "kind": "add_mana",
+                "produces": [],
+                "amount": 1,
+                "choice": "any_color"
+               }
+              ],
+              "isManaAbility": true
+             }
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The eight-counter test happens only while the upkeep trigger resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].kind",
+     "equals": "if",
+     "ruling": "2021-02-05"
+    },
+    {
+     "says": "Eight or more night counters are needed.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].condition.right",
+     "equals": 8,
+     "ruling": "2021-02-05"
+    }
+   ],
+   "notes": "Identical records. Token's snow supertype is carried in its types list."
+  },
+  "4eaa100c-f1ef-4a2b-9370-5dad7f3a95f2": {
+   "name": "Unleash Fury",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Unleash Fury",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "double",
+         "what": "power",
+         "of": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Doubling affects power only, for the turn.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what",
+     "equals": "power",
+     "ruling": "2020-06-23"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "64ffe529-ba53-48ec-8af1-b046fbd1f0cc": {
+   "name": "Metalwork Colossus",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Metalwork Colossus",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "aggregate": "total",
+         "stat": "mana_value",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "artifact"
+          ],
+          "notTypes": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "types": [
+           "artifact"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The return ability works only from the graveyard.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].zone",
+     "equals": "graveyard",
+     "ruling": "2016-09-20"
+    },
+    {
+     "says": "Reduction equals the summed mana value of noncreature artifacts you control.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.per.aggregate",
+     "equals": "total",
+     "ruling": "2016-09-20"
+    },
+    {
+     "says": "Activating it sacrifices artifacts.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "f2ef8bda-373d-4387-900d-0f1b6ccf72e9": {
+   "name": "Trumpeting Carnosaur",
+   "typeLine": "Creature — Dinosaur",
+   "faces": [
+    {
+     "name": "Trumpeting Carnosaur",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "discover",
+         "param": "5",
+         "rule": "701.57"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ]
+         },
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Entering makes you discover; exiling is not optional.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].name",
+     "equals": "discover",
+     "ruling": "2023-11-10"
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "80788290-1569-4c7f-b263-b4da7b31a9d1": {
+   "name": "Grenzo, Havoc Raiser",
+   "typeLine": "Legendary Creature — Goblin Rogue",
+   "faces": [
+    {
+     "name": "Grenzo, Havoc Raiser",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "keyword_action",
+            "name": "goad",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ],
+             "controller": "that_player"
+            },
+            "rule": "701.15"
+           }
+          ],
+          [
+           {
+            "kind": "impulse",
+            "who": "you",
+            "from": "that_player",
+            "amount": 1,
+            "mode": "cast",
+            "until": "end_of_turn",
+            "anyManaType": true
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The exiled card can be cast but a land cannot be played.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[1][0].mode",
+     "equals": "cast",
+     "ruling": "2016-08-23"
+    },
+    {
+     "says": "Permission ends with the turn; an uncast card stays exiled.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[1][0].until",
+     "equals": "end_of_turn",
+     "ruling": "2016-08-23"
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "56148ae7-a9df-4771-8d53-d9ffb815c884": {
+   "name": "Sublime Epiphany",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Sublime Epiphany",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 5,
+         "modes": [
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "spell"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "ability"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "target",
+             "noun": "permanent",
+             "notTypes": [
+              "land"
+             ]
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "copy",
+             "types": [],
+             "copyOf": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             }
+            }
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "target_player",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Each mode can be chosen at most once.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].max",
+     "equals": 5,
+     "ruling": "2020-06-23"
+    },
+    {
+     "says": "Second mode counters an ability on the stack, not a spell.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[1][0].what.noun",
+     "equals": "ability",
+     "ruling": "2020-06-23"
+    },
+    {
+     "says": "Fourth mode makes a token copy.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true,
+     "ruling": "2020-06-23"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "3029df1d-d02a-4fed-8ab4-000a2096f823": {
+   "name": "Return to Dust",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Return to Dust",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "and",
+          "of": [
+           {
+            "kind": "was_cast"
+           },
+           {
+            "kind": "your_main_phase"
+           }
+          ]
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "exile",
+             "what": {
+              "quantifier": "up_to_another_target",
+              "count": 1,
+              "anyTypes": [
+               "artifact",
+               "enchantment"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "A copy was never cast, so it exiles only the first target.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].condition.of[0].kind",
+     "equals": "was_cast",
+     "ruling": "2021-03-19"
+    },
+    {
+     "says": "The second target can always be chosen; it is exiled only when the condition held.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then[0].effects[0].what.quantifier",
+     "equals": "up_to_another_target",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "Took A: the ruling says a copy never gets the second exile because it was not cast, so the condition needs was_cast as well as your main phase. B had only the main-phase test."
+  },
+  "cc6a83c7-e645-4a53-9550-be79b42cd851": {
+   "name": "Loyal Warhound",
+   "typeLine": "Creature — Dog",
+   "faces": [
+    {
+     "name": "Loyal Warhound",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "any_opponent"
+         }
+        },
+        "op": ">",
+        "right": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "subtypes": [
+           "Plains"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same record apart from key order; any_opponent per convention 18f."
+  },
+  "ed4cd3a1-688b-4c05-948d-39d3336e00c0": {
+   "name": "Oversold Cemetery",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Oversold Cemetery",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Needs four or more creature cards in your graveyard, tested on triggering and again on resolving.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition.right",
+     "equals": 4,
+     "ruling": "2022-12-08"
+    },
+    {
+     "says": "Fewer than four means no trigger.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition.op",
+     "equals": ">=",
+     "ruling": "2022-12-08"
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "0b23d9aa-d4ed-4ccf-8810-4a4d11d6fb9c": {
+   "name": "Lively Dirge",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Lively Dirge",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 2,
+         "modeCosts": [
+          "{1}",
+          "{2}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "search_library",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "count": 1,
+             "noun": "card",
+             "zone": "library",
+             "controller": "you"
+            },
+            "to": "graveyard",
+            "shuffle": true
+           }
+          ],
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "up_to",
+             "count": 2,
+             "noun": "card",
+             "types": [
+              "creature"
+             ],
+             "zone": "graveyard",
+             "controller": "you",
+             "totalManaValue": {
+              "op": "<=",
+              "value": 4
+             }
+            },
+            "to": "battlefield"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The second mode does not target; cards are picked on resolution.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].modes[1][0].what.quantifier",
+     "equals": "up_to",
+     "ruling": "2024-04-12"
+    },
+    {
+     "says": "At least one mode must be chosen.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].min",
+     "equals": 1,
+     "ruling": "2024-04-12"
+    },
+    {
+     "says": "A mode cannot be chosen twice.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].max",
+     "equals": 2,
+     "ruling": "2024-04-12"
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "c9d8c983-2845-42e6-b6b8-bf7cf2729b23": {
+   "name": "Shore Up",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Shore Up",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "hexproof"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "393a254f-be31-431a-9341-a51286f8cbce": {
+   "name": "Blast Zone",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Blast Zone",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "charge",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}{X}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "charge",
+         "amount": "X"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": {
+            "counters": "charge",
+            "on": {
+             "quantifier": "this"
+            }
+           }
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "The cost is twice X.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].costs[0].mana",
+     "equals": "{X}{X}",
+     "ruling": "2025-07-25"
+    },
+    {
+     "says": "The last ability sacrifices the land as a cost.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 3,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "ba26ff0a-e714-44f2-95cf-1a5a6088edf9": {
+   "name": "The Skullspore Nexus",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Skullspore Nexus",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "aggregate": "greatest",
+         "stat": "power",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "nontoken"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Fungus Dinosaur",
+          "power": "X",
+          "toughness": "X",
+          "sizeAmount": {
+           "aggregate": "total",
+           "stat": "power",
+           "among": {
+            "quantifier": "that"
+           }
+          },
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Fungus",
+           "Dinosaur"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "double",
+         "what": "power",
+         "of": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Token size is the summed power of the creatures that died.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].token.sizeAmount.aggregate",
+     "equals": "total",
+     "ruling": "2023-11-10"
+    },
+    {
+     "says": "Reduction uses the greatest power among your creatures.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.per.aggregate",
+     "equals": "greatest",
+     "ruling": "2023-11-10"
+    },
+    {
+     "says": "The activated ability doubles power only.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what",
+     "equals": "power",
+     "ruling": "2023-11-10"
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "50d6cadc-07e4-479e-90f4-e3a20f769bab": {
+   "name": "Susur Secundi, Void Altar",
+   "typeLine": "Land — Planet",
+   "faces": [
+    {
+     "name": "Susur Secundi, Void Altar",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 2
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 12
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records. The 12+ station threshold is held as an activation restriction on charge counters."
+  },
+  "5d0f4665-aa10-4251-b590-129b59274fb3": {
+   "name": "Clock of Omens",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Clock of Omens",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "types": [
+           "artifact"
+          ],
+          "is": [
+           "untapped"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Same record apart from key order. The Clock itself may be one of the two tapped artifacts (no notThis)."
+  },
+  "7fab8d65-af51-47d3-8f10-2676bf6e8ba3": {
+   "name": "Eldrazi Temple",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Eldrazi Temple",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}"
+         ],
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "colors": [
+            "colorless"
+           ],
+           "subtypes": [
+            "Eldrazi"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "noun": "ability",
+           "colors": [
+            "colorless"
+           ],
+           "subtypes": [
+            "Eldrazi"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records. The ruling about Eldrazi sources off the battlefield is not held by the record."
+  }
+ }
+}

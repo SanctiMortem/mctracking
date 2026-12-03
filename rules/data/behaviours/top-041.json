@@ -1,0 +1,984 @@
+{
+ "batch": "top-041",
+ "createdAt": "2026-12-03T06:02:19.004Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "66ce0c60-f406-4ece-915f-675da4e8b16d": {
+   "name": "Summon: Titan",
+   "typeLine": "Enchantment Creature — Saga Giant",
+   "faces": [
+    {
+     "name": "Summon: Titan",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 5
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "mills",
+     "expect": true,
+     "says": "Chapter I mills from your own library."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "enters",
+     "expect": true,
+     "says": "Chapter II brings lands onto the battlefield."
+    },
+    {
+     "ruling": "2025-06-06",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].duration",
+     "equals": "end_of_turn",
+     "says": "The chapter III bonus is worked out once on resolution and lasts the turn."
+    }
+   ],
+   "notes": "Writers identical. Reach and trample listed after the chapters, as printed."
+  },
+  "2ac93092-1a57-4cf7-8f03-1dca86d5c476": {
+   "name": "Resplendent Angel",
+   "typeLine": "Creature — Angel",
+   "faces": [
+    {
+     "name": "Resplendent Angel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_gained_this_turn",
+         "of": "you"
+        },
+        "op": ">=",
+        "right": 5
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Angel",
+          "power": "4",
+          "toughness": "4",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Angel"
+          ],
+          "keywords": [
+           "flying",
+           "vigilance"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{W}{W}{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 2,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [
+          "lifelink"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-07-13",
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.left.ref",
+     "equals": "life_gained_this_turn",
+     "says": "Counts all life you gained over the turn, not one single gain and not net change."
+    },
+    {
+     "ruling": "2018-07-13",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": 1,
+     "says": "Only one token however much life was gained."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.whose",
+     "equals": "each",
+     "says": "Checks at every end step, not only yours."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "fa8ddc13-5108-4fe9-b3aa-dc28df476f7b": {
+   "name": "Sticky Fingers",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Sticky Fingers",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "menace"
+        ],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "deals_combat_damage_to_player",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Treasure",
+             "types": [
+              "artifact",
+              "Treasure"
+             ]
+            }
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "draws",
+     "expect": true,
+     "says": "Enchanted creature dying draws a card for the Aura controller."
+    }
+   ],
+   "notes": "Writers identical. Granted trigger makes the Treasure for the creature's controller."
+  },
+  "b3c69bf4-880f-4198-a67c-87d23d9c3d41": {
+   "name": "Homunculus Horde",
+   "typeLine": "Creature — Homunculus",
+   "faces": [
+    {
+     "name": "Homunculus Horde",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "you",
+        "nth": 2
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.copyOf.quantifier",
+     "equals": "this",
+     "says": "The token copies this creature, ability included."
+    },
+    {
+     "ruling": "2024-11-08",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.nth",
+     "equals": 2,
+     "says": "Fires on your second draw of the turn if you control it then."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true,
+     "says": "Makes a token."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "c5abd58f-3e00-447b-a978-64cb88ad501b": {
+   "name": "Hellkite Courser",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Hellkite Courser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "chosen",
+          "is": [
+           "commander"
+          ],
+          "owner": "you",
+          "zone": "command"
+         },
+         "from": "command",
+         "to": "battlefield"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "battlefield",
+           "to": "command"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[2].effects[0].from",
+     "equals": "battlefield",
+     "says": "The commander goes back only if it is still on the battlefield."
+    },
+    {
+     "ruling": "2020-11-10",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "move",
+     "says": "The commander is put onto the battlefield, not cast, so no tax."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "enters",
+     "expect": true,
+     "says": "A commander enters the battlefield."
+    }
+   ],
+   "notes": "Writers differ only in the quantifier for the commander: an untargeted choice on resolution is \"chosen\" (A). Haste has no stated end, so duration permanent."
+  },
+  "aa44171d-1c76-40a7-82fc-5ef2abbca647": {
+   "name": "Patrolling Peacemaker",
+   "typeLine": "Artifact Creature — Robot Soldier",
+   "faces": [
+    {
+     "name": "Patrolling Peacemaker",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": 2
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "keyword_action",
+        "name": "commit a crime",
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "rule": "701.34"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-07-25",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.who",
+     "equals": "opponent",
+     "says": "Triggers when an opponent commits a crime, on putting the spell or ability on the stack."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount",
+     "equals": 2,
+     "says": "Enters with two +1/+1 counters."
+    }
+   ],
+   "notes": "A is taken: committing a crime is a named player action (rule 700.13), written as a keyword_action event by name; B left the event unparsed. Reviewer may prefer a dedicated crime event."
+  },
+  "7dce1e8c-5cfd-4626-9f23-7bb3f1b10c1e": {
+   "name": "Eldritch Immunity",
+   "typeLine": "Kindred Instant — Eldrazi",
+   "faces": [
+    {
+     "name": "Eldritch Immunity",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "protection from each color"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "overload",
+       "param": "{4}{C}",
+       "rule": "702.96"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "target",
+     "says": "One target unless overloaded; overload is kept as the keyword."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "d61fb9e8-d05a-481a-a90f-5def300c9abb": {
+   "name": "Cordial Vampire",
+   "typeLine": "Creature — Vampire",
+   "faces": [
+    {
+     "name": "Cordial Vampire",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this_or_another",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Vampire"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-06-14",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "Any creature dying, itself included, sets it off."
+    },
+    {
+     "ruling": "2019-06-14",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.quantifier",
+     "equals": "this_or_another",
+     "says": "Triggers for itself and for each other creature dying alongside it."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "499a4715-6776-461b-bee4-22ed172d455e": {
+   "name": "Winds of Abandon",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Winds of Abandon",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "controller": "opponent",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "for_each",
+         "of": {
+          "quantifier": "that",
+          "types": [
+           "creature"
+          ]
+         },
+         "effects": [
+          {
+           "kind": "search_library",
+           "who": "its_controller",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "land"
+            ],
+            "supertypes": [
+             "basic"
+            ],
+            "noun": "card"
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "overload",
+       "param": "{4}{W}{W}",
+       "rule": "702.96"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "landfall",
+     "expect": true,
+     "says": "Exiled creatures' controllers put basic lands onto the battlefield."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": true,
+     "says": "Exiles a creature."
+    },
+    {
+     "ruling": "2024-01-12",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "target",
+     "says": "Single target unless overloaded."
+    }
+   ],
+   "notes": "Writers identical. \"You don't control\" written as opponent-controlled."
+  },
+  "3f372107-6c52-4f1f-8bf0-7b3fa21b2cae": {
+   "name": "Lord of the Accursed",
+   "typeLine": "Creature — Zombie",
+   "faces": [
+    {
+     "name": "Lord of the Accursed",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "subtypes": [
+          "Zombie"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Zombie"
+          ]
+         },
+         "keywords": [
+          "menace"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.quantifier",
+     "equals": "another_each",
+     "says": "Bonus is for other Zombies you control only."
+    }
+   ],
+   "notes": "Writers identical. The menace ability covers every player's Zombies."
+  },
+  "51780f71-bf60-4208-94ea-76fa84790fb6": {
+   "name": "Drivnod, Carnage Dominus",
+   "typeLine": "Legendary Creature — Phyrexian Horror",
+   "faces": [
+    {
+     "name": "Drivnod, Carnage Dominus",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "cause": {
+         "on": "dies",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        "filter": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B/P}{B/P}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "count": 3,
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "indestructible",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-02-04",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.cause.on",
+     "equals": "dies",
+     "says": "Only triggers caused by a creature dying are added to; sacrifice triggers are not."
+    },
+    {
+     "ruling": "2023-02-04",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1,
+     "says": "One extra trigger each: two copies give three triggers, not four."
+    },
+    {
+     "ruling": "2023-02-04",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.filter.controller",
+     "equals": "you",
+     "says": "Applies to abilities of permanents you control."
+    }
+   ],
+   "notes": "Same meaning in both; kept without the redundant \"who\", filter as each permanent you control."
+  },
+  "fdd94383-b573-439a-8e1c-925af887c5a6": {
+   "name": "Evacuation",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Evacuation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": true,
+     "says": "Every creature leaves the battlefield."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "9138a768-d01d-4603-9bae-d3bff6cd2f61": {
+   "name": "Taunt from the Rampart",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Taunt from the Rampart",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "each",
+          "controller": "opponent",
+          "types": [
+           "creature"
+          ]
+         },
+         "rule": "701.15"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "that"
+          },
+          "action": "block"
+         },
+         "duration": "until_your_next_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].name",
+     "equals": "goad",
+     "says": "Goad is kept as the keyword action; its attack rules come from 701.15."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].duration",
+     "equals": "until_your_next_turn",
+     "says": "The no-blocking part lasts until your next turn."
+    }
+   ],
+   "notes": "Writers differ only in key order."
+  }
+ }
+}
