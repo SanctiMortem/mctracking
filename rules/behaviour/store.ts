@@ -90,7 +90,7 @@ export function runCheck(rec: CouncilRecord, c: RulingCheck): string | null {
 export function recordProblems(rec: CouncilRecord): string[] {
   const out = validateFaces(rec.faces);
   if (typeof rec.name !== 'string' || typeof rec.typeLine !== 'string') out.push('name and typeLine are required');
-  if (JSON.stringify(rec.faces).includes('"unparsed"')) out.push('has unparsed parts: a council record must be complete');
+  if (JSON.stringify(rec.faces).includes('"unparsed"')) out.push('has unparsed parts: a council record must describe every ability');
   for (const [i, c] of (rec.checks ?? []).entries()) {
     const p = runCheck(rec, c);
     if (p) out.push(`check ${i} (${c.says}): ${p}`);

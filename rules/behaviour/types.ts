@@ -178,7 +178,7 @@ export type Effect =
       /** What using the mana does to the spell ("that spell can't be countered"). */
       rider?: string;
     }
-  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
+  | { kind: 'search_library'; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec }
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
   | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who }
@@ -390,7 +390,46 @@ export interface CardBehaviour {
   schema: 1 | 2;
 }
 
-/** True when every ability is understood (nothing left as `unparsed` anywhere inside). */
+/** Fields that hold words for a person, not data for the engine. */
+const FREE_TEXT = new Set(['other', 'spendOnly', 'rider', 'detail', 'except', 'altCost', 'happened', 'would', 'how']);
+/** Fields that hold a Condition, which may be a plain string. */
+const CONDITION_FIELDS = new Set(['condition', 'restriction', 'unless', 'allIf', 'filter']);
+
+/**
+ * Everything in a record (or part of one) that the engine can't act on by
+ * itself: `unparsed` pieces and every free-text escape hatch (a condition in
+ * words, `other`, a `{ text }` amount, a keyword cost written in words).
+ * Each is something a player has to judge at the table.
+ */
+export function looseEnds(value: unknown): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, key: string, parent: Record<string, unknown> | null): void => {
+    if (typeof v === 'string') {
+      if (FREE_TEXT.has(key) || CONDITION_FIELDS.has(key)) out.push(v);
+      // A condition in words inside and/or/not.
+      else if (key === 'of' && parent && (parent.kind === 'and' || parent.kind === 'or' || parent.kind === 'not')) out.push(v);
+      return;
+    }
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, key, parent));
+    if (!v || typeof v !== 'object') return;
+    const o = v as Record<string, unknown>;
+    if (o.kind === 'unparsed' || o.on === 'unparsed' || o.kind === 'text') out.push(String(o.text ?? ''));
+    // An amount given in words.
+    else if (typeof o.text === 'string' && Object.keys(o).length === 1) out.push(o.text);
+    // A keyword whose cost is written in words ("Flashback—Sacrifice three creatures").
+    else if (o.kind === 'keyword' && typeof o.param === 'string' && /^(sacrifice|discard|pay|exile|return|tap|remove|reveal|put)\b/i.test(o.param)) out.push(o.param);
+    else for (const [k, x] of Object.entries(o)) walk(x, k, o);
+  };
+  walk(value, '', null);
+  return out;
+}
+
+/** True when every part is data the engine can act on: nothing unparsed, nothing left in words. */
 export function isComplete(b: CardBehaviour): boolean {
+  return looseEnds(b.faces).length === 0;
+}
+
+/** True when nothing is `unparsed`: every ability is described, though some details may be in words. */
+export function isDescribed(b: Pick<CardBehaviour, 'faces'>): boolean {
   return !JSON.stringify(b.faces).includes('"unparsed"');
 }

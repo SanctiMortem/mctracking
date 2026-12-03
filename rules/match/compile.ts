@@ -17,7 +17,7 @@
  * Pure: takes already-loaded records, returns plain data. Loading from SQLite
  * (local) or Neon / the table server (later) is the caller's job.
  */
-import type { Ability, CardBehaviour, Effect, ObjectSpec, StaticEffect, TriggerEvent } from '../behaviour/types';
+import { looseEnds, type Ability, type CardBehaviour, type Effect, type ObjectSpec, type StaticEffect, type TriggerEvent } from '../behaviour/types';
 
 export interface MatchCard {
   behaviour: CardBehaviour;
@@ -234,9 +234,10 @@ export function compileMatch(cards: MatchCard[]): MatchIndex {
     b.faces.forEach((face, fi) =>
       face.abilities.forEach((a, ai) => {
         const ref: AbilityRef = { oracleId: b.oracleId, name: b.name, seat: card.seat, face: fi, index: ai };
-        if (JSON.stringify(a).includes('"unparsed"')) {
+        const loose = looseEnds(a);
+        if (loose.length) {
           unknown = true;
-          toConfirm.push({ ...ref, text: unparsedText(a) });
+          toConfirm.push({ ...ref, text: loose[0] });
         }
         if (a.kind === 'keyword') {
           const k = (keywords[a.name] ??= { rule: a.rule ?? null, cards: [] });
@@ -314,9 +315,4 @@ export function compileMatch(cards: MatchCard[]): MatchIndex {
 
 function typeTokens(typeLine: string): string[] {
   return typeLine.split(' — ')[0].toLowerCase().split(/\s+/).filter(Boolean);
-}
-
-function unparsedText(a: unknown): string {
-  const m = JSON.stringify(a).match(/"unparsed","text":"((?:[^"\\]|\\.)*)"/);
-  return m ? JSON.parse(`"${m[1]}"`) : '';
 }

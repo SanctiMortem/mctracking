@@ -59,10 +59,14 @@ function appCards(db: DatabaseSync): { oracleId: string; name: string; decks: nu
 }
 
 function queue(db: DatabaseSync): QueueItem[] {
-  const complete = db.prepare('SELECT complete FROM behaviours_latest WHERE oracle_id = ?');
+  const complete = db.prepare('SELECT complete, source FROM behaviours_latest WHERE oracle_id = ?');
   const waiting = readJson<Disputed>(DISPUTED, { disputed: [], blocked: [] });
   const skip = new Set([...waiting.disputed, ...waiting.blocked].map((d) => d.oracleId));
-  const todo = (id: string) => !skip.has(id) && (complete.get(id) as { complete: number } | undefined)?.complete === 0;
+  // To do: only the reader has looked at it, and something is still open.
+  const todo = (id: string) => {
+    const r = complete.get(id) as { complete: number; source: string } | undefined;
+    return !skip.has(id) && r?.complete === 0 && r.source === 'reader';
+  };
   const out: QueueItem[] = [];
   const seen = new Set<string>();
   for (const c of appCards(db).sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name))) {

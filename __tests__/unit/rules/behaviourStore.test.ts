@@ -71,7 +71,7 @@ describe('ruling checks', () => {
   it('a council record must be complete and pass its checks', () => {
     expect(recordProblems(drain)).toEqual([]);
     const half: CouncilRecord = { ...drain, faces: [{ name: 'x', abilities: [{ kind: 'unparsed', text: 'something new' }] }] };
-    expect(recordProblems(half)).toEqual([expect.stringContaining('must be complete')]);
+    expect(recordProblems(half)).toEqual([expect.stringContaining('must describe every ability')]);
   });
 });
 

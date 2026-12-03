@@ -193,3 +193,55 @@ describe('triggers and activated abilities', () => {
     expect(isComplete(card('B', 'Whenever this creature dies, exchange control of two target creatures.'))).toBe(false);
   });
 });
+
+describe('after the first reader audit', () => {
+  it('"another" and "nontoken" are data, so the card itself and tokens are left out', () => {
+    expect(readObject('another nontoken creature you control')).toEqual({ quantifier: 'another', types: ['creature'], is: ['nontoken'], controller: 'you' });
+    expect(readObject('target legendary creature')).toEqual({ quantifier: 'target', types: ['creature'], supertypes: ['legendary'] });
+    expect(readObject('each tapped land')).toEqual({ quantifier: 'each', types: ['land'], is: ['tapped'] });
+  });
+
+  it('a tutor says that the library is shuffled', () => {
+    expect(readEffect('Search your library for a basic land card, put it onto the battlefield tapped, then shuffle')).toEqual({
+      kind: 'search_library', who: 'you', shuffle: true, to: 'battlefield', tapped: true,
+      what: { quantifier: 'a', count: 1, noun: 'card', zone: 'library', controller: 'you', supertypes: ['basic'], types: ['land'] },
+    });
+  });
+
+  it('an instant or sorcery is one spell, with its additional cost attached', () => {
+    const a = abilities('As an additional cost to cast this spell, discard a card.\nDraw two cards.\nCreate a Treasure token.', 'Sorcery');
+    expect(a).toEqual([
+      {
+        kind: 'spell', additionalCosts: [{ kind: 'discard', amount: 1 }],
+        effects: [{ kind: 'draw', who: 'you', amount: 2 }, { kind: 'create_token', who: 'you', amount: 1, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }],
+      },
+    ]);
+  });
+
+  it('a mana ability with a rider is still a mana ability; one with a target is not (605.1a)', () => {
+    const [pain] = abilities('{T}: Add {W} or {B}. This land deals 1 damage to you.', 'Land');
+    expect(pain).toEqual(expect.objectContaining({ isManaAbility: true }));
+    const [aimed] = abilities('{T}: Add {R}. This land deals 1 damage to target creature.', 'Land');
+    expect(aimed).toEqual(expect.objectContaining({ isManaAbility: false }));
+  });
+
+  it('"can\'t be countered" on the card itself works from the stack', () => {
+    expect(abilities("This spell can't be countered.")).toEqual([
+      { kind: 'static', effect: { kind: 'cant', what: { quantifier: 'this' }, action: 'be_countered' }, zone: 'stack' },
+    ]);
+  });
+
+  it('anything left in words keeps the card from counting as understood', () => {
+    // A condition the reader can structure.
+    expect(isComplete(card('L1', 'This land enters tapped unless you control two or more other lands.', 'Land'))).toBe(true);
+    expect(abilities('This land enters tapped unless you control two or fewer other lands.', 'Land')).toEqual([
+      { kind: 'replacement', effect: { kind: 'enters_tapped', unless: { kind: 'controls', who: 'you', what: { quantifier: 'another', types: ['land'] }, fewerThan: 3 } } },
+    ]);
+    // One it can only repeat.
+    expect(isComplete(card('L2', 'This land enters tapped unless a player has 13 or less life.', 'Land'))).toBe(false);
+    // A keyword whose cost is an action, not mana.
+    const kw = { keywords: keywordMatcher(['Flashback']) };
+    expect(isComplete(readCard({ oracle_id: 'f', name: 'F', oracle_text: 'Draw a card.\nFlashback—Sacrifice three creatures.', type_line: 'Sorcery' }, kw))).toBe(false);
+    expect(isComplete(readCard({ oracle_id: 'g', name: 'G', oracle_text: 'Draw a card.\nFlashback {2}{U}', type_line: 'Sorcery' }, kw))).toBe(true);
+  });
+});

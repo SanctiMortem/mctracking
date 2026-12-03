@@ -114,7 +114,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
         choice: `'one_of'|'any_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'?`,
         among: 'ObjectSpec?', spendOnly: 'string?', rider: 'string?',
       },
-      search_library: { who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', restTo: 'Zone?' },
+      search_library: { who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', shuffle: 'boolean?', restTo: 'Zone?' },
       shuffle: { who: 'Who', what: 'ObjectSpec?' },
       scry: { who: 'Who', amount: 'Amount' }, surveil: { who: 'Who', amount: 'Amount' },
       return_from_graveyard: { what: 'ObjectSpec', to: 'Zone', tapped: 'boolean?', underControlOf: 'Who?' },

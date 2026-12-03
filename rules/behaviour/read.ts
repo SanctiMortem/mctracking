@@ -96,8 +96,7 @@ export function readObject(phrase: string): ObjectSpec | null {
     spec.quantifier = 'another_each';
     p = p.slice('other '.length);
   } else if (p.startsWith('another ')) {
-    spec.quantifier = 'a';
-    spec.other = 'another';
+    spec.quantifier = 'another';
     p = p.slice('another '.length);
   } else if ((m = p.match(/^an? /))) {
     spec.quantifier = 'a';
@@ -166,16 +165,23 @@ export function readObject(phrase: string): ObjectSpec | null {
     }
     if (w === 'and') continue;
     const non = w.match(/^non-?(\w+)$/);
-    if (non && (CARD_TYPES.includes(non[1]) || non[1] === 'token' || non[1] === 'basic' || non[1] === 'legendary')) {
+    if (non && non[1] === 'token') {
+      (spec.is ??= []).push('nontoken');
+    } else if (non && (non[1] === 'basic' || non[1] === 'legendary')) {
+      // "nonbasic land": no field says "not this supertype" yet, so it stays in words.
+      spec.other = spec.other ? `${spec.other}, ${w}` : w;
+    } else if (non && CARD_TYPES.includes(non[1])) {
       not.push(non[1]);
     } else if (CARD_TYPES.includes(w)) {
       (sawOr ? any : all).push(w);
     } else if (NOUNS.includes(w)) {
       spec.noun = w as ObjectSpec['noun'];
     } else if (w === 'token') {
-      spec.other = spec.other ? `${spec.other}, token` : 'token';
-    } else if (/^[a-z]+$/.test(w) && raw === raw.toLowerCase() && words.length > 1 && ['legendary', 'basic', 'tapped', 'untapped', 'attacking', 'blocking'].includes(w)) {
-      spec.other = spec.other ? `${spec.other}, ${w}` : w;
+      (spec.is ??= []).push('token');
+    } else if (words.length > 1 && (w === 'legendary' || w === 'basic')) {
+      (spec.supertypes ??= []).push(w);
+    } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking')) {
+      (spec.is ??= []).push(w);
     } else {
       return null;
     }
@@ -187,7 +193,7 @@ export function readObject(phrase: string): ObjectSpec | null {
     spec.types = all;
   }
   if (not.length) spec.notTypes = not;
-  if (!spec.types && !spec.anyTypes && !spec.noun && !spec.subtypes) return null;
+  if (!spec.types && !spec.anyTypes && !spec.noun && !spec.subtypes && !spec.is?.includes('token')) return null;
   return spec;
 }
 
@@ -384,7 +390,7 @@ const EFFECT_READERS: Reader[] = [
     const searcher: Who = m[1] ? (m[1].toLowerCase() === 'that player' ? 'that_player' : m[1].toLowerCase() === 'its controller' ? 'controller_of_target' : 'its_controller') : 'you';
     const IT = '(?:it|them|that card|those cards)';
     const dest = (m[4] ?? '').toLowerCase();
-    const base = { kind: 'search_library' as const, who: searcher, what, ...(m[1] || m[2] ? { optional: true } : {}) };
+    const base = { kind: 'search_library' as const, who: searcher, what, shuffle: true, ...(m[1] || m[2] ? { optional: true } : {}) };
     if (m[5]) return dest === '' || new RegExp(`^reveal ${IT}$`).test(dest) ? { ...base, to: 'library_top', ...(dest ? { reveal: true } : {}) } : null;
     let d: RegExpMatchArray | null;
     if ((d = dest.match(new RegExp(`^put ${IT} onto the battlefield( tapped)?$`)))) return { ...base, to: 'battlefield', ...(d[1] ? { tapped: true } : {}) };
@@ -451,7 +457,6 @@ function searchWhat(phrase: string): ObjectSpec | null {
   let kind = m[3].trim();
   if (/^basic /i.test(kind)) {
     spec.supertypes = ['basic'];
-    spec.other = kind.toLowerCase(); // kept for readers of schema-1 records
     kind = kind.slice(6);
   }
   if (kind) {
@@ -631,10 +636,11 @@ function readCosts(text: string): Cost[] {
 
 /** "you control five or more lands", "you control a Swamp or a Mountain" → structured; anything else stays as text. */
 export function readCondition(text: string): Condition {
-  let m = text.match(/^you control (\w+) or more (.+)$/i);
+  let m = text.match(/^you control (\w+) or (more|fewer) (other )?(.+)$/i);
   if (m && typeof readNumber(m[1]) === 'number') {
-    const o = readObject(`a ${m[2]}`);
-    if (o) return { kind: 'controls', who: 'you', what: o, atLeast: readNumber(m[1]) as number };
+    const o = readObject(`${m[3] ? 'another' : 'a'} ${m[4]}`);
+    const n = readNumber(m[1]) as number;
+    if (o) return { kind: 'controls', who: 'you', what: o, ...(m[2] === 'more' ? { atLeast: n } : { fewerThan: n + 1 }) };
   }
   m = text.match(/^you control (an? .+)$/i);
   if (m) {
@@ -769,6 +775,25 @@ function readKeywordLine(line: string, keywords: string[], rules: Map<string, st
   return out;
 }
 
+/** "This spell can't be countered" works while the card is a spell, not on the battlefield. */
+function staticAbility(effect: StaticEffect): Ability {
+  const onStack = effect.kind === 'cant' && effect.action === 'be_countered' && effect.what?.quantifier === 'this';
+  return { kind: 'static', effect, ...(onStack ? { zone: 'stack' as const } : {}) };
+}
+
+/** An instant or sorcery is one spell: its paragraphs resolve in order as a single `spell` ability (rule 608.2c). */
+function mergeSpell(abilities: Ability[]): Ability[] {
+  const spells = abilities.filter((a): a is Extract<Ability, { kind: 'spell' }> => a.kind === 'spell');
+  if (spells.length < 2) return abilities;
+  const merged: Ability = {
+    kind: 'spell',
+    effects: spells.flatMap((s) => s.effects),
+    ...(spells.some((s) => s.additionalCosts) ? { additionalCosts: spells.flatMap((s) => s.additionalCosts ?? []) } : {}),
+  };
+  let placed = false;
+  return abilities.flatMap((a): Ability[] => (a.kind !== 'spell' ? [a] : placed ? [] : ((placed = true), [merged])));
+}
+
 export interface ReaderContext {
   /** Lower-cased keyword abilities, longest first (keywordMatcher). */
   keywords: string[];
@@ -816,7 +841,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     if (!event) return [{ kind: 'unparsed', text: rawLine }];
     const { effects, optional } = readEffects(trig[3]);
     return [{
-      kind: 'triggered', event, ...(trig[2] ? { condition: trig[2] } : {}), ...(optional ? { optional } : {}),
+      kind: 'triggered', event, ...(trig[2] ? { condition: readCondition(trig[2]) } : {}), ...(optional ? { optional } : {}),
       ...(ONCE.test(line) ? { oncePerTurn: true } : {}), effects,
     }];
   }
@@ -857,17 +882,21 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     if (costs.some((c) => c.kind === 'discard' && c.what?.quantifier === 'this') || /Exile this from your hand/i.test(line.slice(0, colon))) extra.zone = 'hand';
     if (/Exile this from your graveyard/i.test(line.slice(0, colon))) extra.zone = 'graveyard';
     const { effects } = readEffects(rest);
-    const isManaAbility = effects.length > 0 && effects.every((e) => e.kind === 'add_mana');
+    // Rule 605.1a: could add mana, has no target, isn't a loyalty ability. A rider ("… deals 1 damage to you") doesn't change that.
+    const isManaAbility =
+      effects.some((e) => e.kind === 'add_mana') &&
+      !costs.some((c) => c.kind === 'loyalty') &&
+      !/"(?:target|up_to_target|another_target|any_target|target_player|target_opponent)"/.test(JSON.stringify(effects));
     return [{ kind: 'activated', costs, effects, isManaAbility, ...(timing ? { timing } : {}), ...extra }];
   }
 
   // Replacement: enters tapped.
   const tapped = line.match(/^this enters tapped(?: unless (.+))?\.$/i);
-  if (tapped) return [{ kind: 'replacement', effect: { kind: 'enters_tapped', ...(tapped[1] ? { unless: tapped[1] } : {}) } }];
+  if (tapped) return [{ kind: 'replacement', effect: { kind: 'enters_tapped', ...(tapped[1] ? { unless: readCondition(tapped[1]) } : {}) } }];
 
   if (isSpell) {
     const st = readStatic(line.replace(/\.$/, ''));
-    if (st) return [{ kind: 'static', effect: st }];
+    if (st) return [staticAbility(st)];
     const extra = line.match(/^As an additional cost to cast this, (.+)\.$/i);
     if (extra) {
       const cost = readCosts(capitalFirst(extra[1]));
@@ -878,7 +907,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
   }
 
   const st = readStatic(line.replace(/\.$/, ''));
-  if (st) return [{ kind: 'static', effect: st }];
+  if (st) return [staticAbility(st)];
   return [{ kind: 'unparsed', text: rawLine }];
 }
 
@@ -900,7 +929,8 @@ export function readCard(card: ReaderCard, ctx: ReaderContext): CardBehaviour {
     faces: faces.map((f) => {
       const isSpell = /\b(Instant|Sorcery)\b/.test(f.type ?? '');
       const lines = groupModes(abilityLines(normaliseSelf(f.text ?? '', f.name)));
-      return { name: f.name, abilities: lines.flatMap((l) => readLine(l, isSpell, ctx)) };
+      const abilities = lines.flatMap((l) => readLine(l, isSpell, ctx));
+      return { name: f.name, abilities: isSpell ? mergeSpell(abilities) : abilities };
     }),
     source: 'reader',
     version: 1,

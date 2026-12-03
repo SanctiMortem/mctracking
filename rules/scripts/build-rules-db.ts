@@ -32,7 +32,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { ComprehensiveRules } from '../cr/parse';
 import { readCard } from '../behaviour/read';
 import { loadCouncilFiles, recordProblems } from '../behaviour/store';
-import { isComplete } from '../behaviour/types';
+import { isComplete, looseEnds } from '../behaviour/types';
 import { keywordMatcher } from '../oracle/analyze';
 import { fetchJson, politeFetch } from './http';
 
@@ -215,7 +215,8 @@ async function main() {
       if (problems.length) throw new Error(`${file.batch}: ${rec.name}: ${problems.join('; ')}`);
       const version = nextVersion.get(oracleId) ?? 2;
       nextVersion.set(oracleId, version + 1);
-      insB.run(oracleId, version, 'council', 2, 1, JSON.stringify(rec.faces), file.createdAt, `${file.by} (${file.batch})`);
+      // `complete` stays strict: a council record with a detail left in words still asks the table to confirm it.
+      insB.run(oracleId, version, 'council', 2, looseEnds(rec.faces).length ? 0 : 1, JSON.stringify(rec.faces), file.createdAt, `${file.by} (${file.batch})`);
       council++;
     }
   }
