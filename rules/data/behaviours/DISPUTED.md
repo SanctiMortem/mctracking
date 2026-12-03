@@ -2,16 +2,9 @@
 
 Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do not edit by hand.
 
-## Disputed (1)
+## Disputed (0)
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
-
-### Ian Malcolm, Chaotician
-
-On their turn, may a player cast only one spell per turn from the cards exiled with Ian Malcolm, or as many as they can pay for?
-
-- **A:** No limit: each player may cast any number of those cards during their own turn, one at a time.
-- **B:** One per turn: each player may cast a single spell this way during each of their turns.
 
 ## Blocked on vocabulary (38)
 
