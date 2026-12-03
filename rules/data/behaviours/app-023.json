@@ -1,0 +1,1333 @@
+{
+ "batch": "app-023",
+ "createdAt": "2026-12-03T04:48:49.207Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "5e15ff93-99a0-4000-918e-4bd2c257188d": {
+   "name": "Combat Celebrant",
+   "typeLine": "Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Combat Celebrant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "not_exerted_this_turn"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "keyword_action",
+           "name": "exert",
+           "what": {
+            "quantifier": "this"
+           },
+           "rule": "701.43"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "untap",
+             "what": {
+              "quantifier": "another_each",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             }
+            },
+            {
+             "kind": "extra_combat"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-04-18",
+     "says": "Untap covers every other creature you control, attacking or not",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].ifDo[0].effects[0].what",
+     "equals": {
+      "quantifier": "another_each",
+      "types": [
+       "creature"
+      ],
+      "controller": "you"
+     }
+    },
+    {
+     "ruling": "2017-04-18",
+     "says": "Extra combat comes with no main phase before it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].ifDo[0].effects[1]",
+     "equals": {
+      "kind": "extra_combat"
+     }
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. Judgement call: the exert choice made while declaring the attack is written as an optional step on the attack event, gated by not_exerted_this_turn, with the 'when you do' part as a reflexive trigger."
+  },
+  "1f076303-d160-4e02-aa1e-9ed6040c3735": {
+   "name": "Cool but Rude",
+   "typeLine": "Enchantment — Class",
+   "faces": [
+    {
+     "name": "Cool but Rude",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 2
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "card"
+        }
+       },
+       "level": 2,
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 3
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "level_reached",
+        "level": 3
+       },
+       "level": 3,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card"
+         },
+         "to": "hand",
+         "shuffle": true
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1,
+         "random": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-01-27",
+     "says": "Gaining a level is an ordinary activated ability",
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "activated"
+    },
+    {
+     "ruling": "2026-01-27",
+     "says": "The level 2 section's ability exists only from level 2 on",
+     "kind": "field",
+     "path": "faces[0].abilities[2].level",
+     "equals": 2
+    },
+    {
+     "says": "Level 1 loot can cause a discard",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "discards",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "d0259f7d-9bd7-4722-8fb9-439768308516": {
+   "name": "Darksteel Angel",
+   "typeLine": "Artifact Creature — Angel",
+   "faces": [
+    {
+     "name": "Darksteel Angel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "you",
+        "action": "lose"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "action": "win"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "action": "have_counters_put",
+        "counter": "-1/-1"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-08-21",
+     "says": "Its controller cannot lose the game",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.action",
+     "equals": "lose"
+    },
+    {
+     "ruling": "2026-08-21",
+     "says": "Opponents cannot win the game",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.action",
+     "equals": "win"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "ae96fe7e-8d89-4f44-9cc4-3c9b124fdc4b": {
+   "name": "Dig Up",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Dig Up",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "cleave",
+       "param": "{1}{B}{B}{G}",
+       "rule": "702.148"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "cleave_paid"
+         },
+         "then": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card"
+           },
+           "to": "hand",
+           "shuffle": true
+          }
+         ],
+         "else": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "land"
+            ],
+            "supertypes": [
+             "basic"
+            ]
+           },
+           "to": "hand",
+           "reveal": true,
+           "shuffle": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-11-19",
+     "says": "With cleave paid, any card is found and one must be taken",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].then[0].what",
+     "equals": {
+      "quantifier": "a",
+      "noun": "card"
+     }
+    },
+    {
+     "ruling": "2021-11-19",
+     "says": "Cleave is an alternative cost keyword",
+     "kind": "field",
+     "path": "faces[0].abilities[0].name",
+     "equals": "cleave"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. Cleaved version drops the basic-land filter and the reveal."
+  },
+  "1c9f2b6e-a0eb-493e-8c43-3a14f6d95a53": {
+   "name": "Donal, Herald of Wings",
+   "typeLine": "Legendary Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Donal, Herald of Wings",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "notSupertypes": [
+          "legendary"
+         ],
+         "hasKeyword": "flying"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "oncePerTurn": true,
+         "effects": [
+          {
+           "kind": "copy_spell",
+           "what": {
+            "quantifier": "that"
+           },
+           "exceptions": {
+            "power": 1,
+            "toughness": 1,
+            "addSubtypes": [
+             "Spirit"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. Once-per-turn limit sits on the optional copy, as printed."
+  },
+  "d8e6294d-51cc-44ff-8bc6-b0a168e4f423": {
+   "name": "Faldorn, Dread Wolf Herald",
+   "typeLine": "Legendary Creature — Human Druid",
+   "faces": [
+    {
+     "name": "Faldorn, Dread Wolf Herald",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "cast",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell",
+           "castFrom": [
+            "exile"
+           ]
+          }
+         },
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ],
+           "controller": "you"
+          },
+          "from": "exile"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Wolf",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Wolf"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-06-10",
+     "says": "The exiled card is played normally (lands included), not for free",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].mode",
+     "equals": "play"
+    },
+    {
+     "says": "First ability makes a token",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "c92f78c4-c8ec-4bdb-85f4-3a206b709f0f": {
+   "name": "Fast Forward",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Fast Forward",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "ref": "opponents_attacked_this_turn"
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "rule": "701.15"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-01-27",
+     "says": "First ability is a cost reduction of one generic per opponent attacked",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}"
+    },
+    {
+     "ruling": "2026-01-27",
+     "says": "Reduction applies while casting it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    }
+   ],
+   "notes": "Writers differ only in key order."
+  },
+  "8d0adc5c-3fdd-4e22-b783-5651f8e57b65": {
+   "name": "Final Fortune",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Final Fortune",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "extra_turn",
+         "who": "you"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "that_turn"
+         },
+         "effects": [
+          {
+           "kind": "lose_game",
+           "who": "you"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "Losing is tied to the extra turn's end step; no such turn, no loss",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].event.whose",
+     "equals": "that_turn"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "6fd5e591-fae8-4128-a4d3-a848c8a8ffda": {
+   "name": "Fist of Suns",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Fist of Suns",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "mana",
+          "mana": "{W}{U}{B}{R}{G}"
+         }
+        ],
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-12-01",
+     "says": "It gives an alternative cost for spells",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "alt_cost"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "16e015b2-f8a3-4b1a-80be-58a8f5fb5e8c": {
+   "name": "Frantic Search",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Frantic Search",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "up_to",
+          "count": 3,
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-12-08",
+     "says": "Lands are chosen on resolution, not targeted, any controller",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[2].what",
+     "equals": {
+      "quantifier": "up_to",
+      "count": 3,
+      "types": [
+       "land"
+      ]
+     }
+    },
+    {
+     "ruling": "2018-12-07",
+     "says": "Draw and discard both happen in the one resolution",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    },
+    {
+     "ruling": "2018-12-07",
+     "says": "Draw and discard both happen in the one resolution",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "discards",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "659dfdbf-5e9d-4828-a967-348cb3bcf05a": {
+   "name": "Freyalise, Llanowar's Fury",
+   "typeLine": "Legendary Planeswalker — Freyalise",
+   "faces": [
+    {
+     "name": "Freyalise, Llanowar's Fury",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elf Druid",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Druid"
+          ],
+          "abilities": [
+           {
+            "kind": "activated",
+            "costs": [
+             {
+              "kind": "tap"
+             }
+            ],
+            "effects": [
+             {
+              "kind": "add_mana",
+              "produces": [
+               "{G}"
+              ]
+             }
+            ],
+            "isManaAbility": true
+           }
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -6
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "colors": [
+            "green"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "can_be_commander"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "Plus ability makes a creature token",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings. No rulings."
+  },
+  "3c2f87eb-b0f4-4578-b143-6fba313a82ec": {
+   "name": "Full Throttle",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Full Throttle",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "extra_combat"
+        },
+        {
+         "kind": "extra_combat"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "combat",
+          "whose": "each"
+         },
+         "repeatsUntil": "end_of_turn",
+         "effects": [
+          {
+           "kind": "untap",
+           "what": {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "attackedThisTurn": true
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-02-07",
+     "says": "Two extra combats with no main phase between",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1]",
+     "equals": {
+      "kind": "extra_combat"
+     }
+    },
+    {
+     "ruling": "2025-02-07",
+     "says": "Untap part works at every combat for the rest of the turn",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[2].repeatsUntil",
+     "equals": "end_of_turn"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "c0b1fba1-4338-4671-934b-098689ad2085": {
+   "name": "Fynn, the Fangbearer",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Fynn, the Fangbearer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "deathtouch"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": "that_player",
+         "counter": "poison",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Gives the damaged player poison counters",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].counter",
+     "equals": "poison"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "faf44683-339d-4fc0-8029-1e867c69de0e": {
+   "name": "Galadriel, Light of Valinor",
+   "typeLine": "Legendary Creature — Elf Noble",
+   "faces": [
+    {
+     "name": "Galadriel, Light of Valinor",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "notChosenThisTurn": true,
+         "modes": [
+          [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{G}",
+             "{G}",
+             "{G}"
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "counter": "+1/+1",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "scry",
+            "who": "you",
+            "amount": 2
+           },
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-03",
+     "says": "A mode already chosen this turn is unavailable",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].notChosenThisTurn",
+     "equals": true
+    },
+    {
+     "ruling": "2023-11-03",
+     "says": "Exactly one mode per trigger",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].max",
+     "equals": 1
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "06f42f49-32f0-413b-8437-b8efa4d647c2": {
+   "name": "Genesis Ultimatum",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Genesis Ultimatum",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 5,
+         "take": {
+          "upTo": "any",
+          "what": {
+           "quantifier": "a",
+           "noun": "permanent"
+          },
+          "to": "battlefield"
+         },
+         "rest": "hand"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "Putting permanent cards onto the battlefield is optional, any number",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].take.upTo",
+     "equals": "any"
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "Cards not put onto the battlefield go to hand",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rest",
+     "equals": "hand"
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "The spell exiles itself at the end",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "exile"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "fe168bf1-f626-460c-890b-1ce758af01fc": {
+   "name": "Ghostly Pilferer",
+   "typeLine": "Creature — Spirit Rogue",
+   "faces": [
+    {
+     "name": "Ghostly Pilferer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "untaps",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{2}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "who": "opponent",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notCastFrom": [
+          "hand"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "this"
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-06-23",
+     "says": "One payment of {2}, one card",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].ifDo[0].amount",
+     "equals": 1
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "Second trigger draws a card",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "draws",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  },
+  "10b8d4c7-7553-4d76-b643-d98b80701e13": {
+   "name": "Gingerbrute",
+   "typeLine": "Artifact Creature — Food Golem",
+   "faces": [
+    {
+     "name": "Gingerbrute",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "this"
+          },
+          "action": "be_blocked",
+          "by": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "lacksKeyword": "haste"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-10-04",
+     "says": "Middle ability is a blocking restriction only (no unblocking)",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.action",
+     "equals": "be_blocked"
+    },
+    {
+     "ruling": "2019-10-04",
+     "says": "Creatures without haste are the ones barred from blocking",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.by.lacksKeyword",
+     "equals": "haste"
+    }
+   ],
+   "notes": "Writers identical; verified against text and rulings."
+  }
+ }
+}
