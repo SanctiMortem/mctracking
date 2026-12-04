@@ -118,3 +118,24 @@ describe('tokens and spells through the real board (engine on)', () => {
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(1); // only the Treasure group, no sorcery on the battlefield
   });
 });
+
+it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the life before it goes on the stack', () => {
+  const ALTAR = card('Blood Pact Altar', 'Artifact', 'Pay 2 life: Draw a card.');
+  const adeck: TableDeck = { deckId: 'a', name: 'A', commanders: [], library: [{ def: ALTAR, quantity: 40 }] };
+  render(<GoldfishTable deck={adeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [ALTAR] }], {})} />);
+  fireEvent.press(screen.getByText('Keep'));
+  fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
+  fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+  const handCards = screen.getAllByTestId(/^hand-/);
+  fireEvent.press(handCards[handCards.length - 1]);
+  fireEvent.press(screen.getByText('Cast'));
+  fireEvent.press(screen.getByText('Resolve'));
+  fireEvent(screen.getAllByTestId(/^card-/)[0], 'longPress');
+  fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
+  fireEvent.press(screen.getByText('Put a trigger on the stack'));
+  expect(screen.getByText('Activated abilities')).toBeTruthy();
+  const rows = screen.getAllByText('Pay 2 life: Draw a card.');
+  fireEvent.press(rows[rows.length - 1]);
+  expect(screen.getByLabelText(/^Life 38/)).toBeTruthy();
+  expect(screen.getByText('Stack · 1')).toBeTruthy();
+});

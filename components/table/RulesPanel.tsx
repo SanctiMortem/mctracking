@@ -187,8 +187,11 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
   const put = (a: { index?: number; face?: number; text?: string }) => { rules.act({ kind: 'put_ability', seat: SEAT, iid, ...a }); close(); };
   const list = rules.abilitiesOf(iid);
   return (
-    <Panel visible title={`${nameOf(state, iid)}: put on the stack`} subtitle="For a trigger or ability the engine missed. No costs are paid." onClose={close}>
-      {list.map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint={a.kind === 'triggered' ? 'trigger · the engine resolves it' : 'ability · the engine resolves it'} onPress={() => put({ index: a.index, face: a.face })} />)}
+    <Panel visible title={`${nameOf(state, iid)}: put on the stack`} subtitle="For a trigger or ability the engine missed." onClose={close}>
+      {list.some((a) => a.kind === 'triggered') ? <Text style={styles.section}>Triggered abilities</Text> : null}
+      {list.filter((a) => a.kind === 'triggered').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint="no cost · the engine resolves it" onPress={() => put({ index: a.index, face: a.face })} />)}
+      {list.some((a) => a.kind === 'activated') ? <Text style={styles.section}>Activated abilities</Text> : null}
+      {list.filter((a) => a.kind === 'activated').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint="pays its cost first · the engine resolves it" onPress={() => put({ index: a.index, face: a.face })} />)}
       <Text style={styles.section}>{list.length ? 'Something else' : 'Say what it does'}</Text>
       <TextInput style={styles.input} value={text} onChangeText={setText} placeholder="e.g. draw a card" placeholderTextColor={styles.hint.color} accessibilityLabel="What the trigger does" />
       <Row primary label="Put it on the stack" hint="you resolve it by hand" disabled={!text.trim()} onPress={() => put({ text })} />

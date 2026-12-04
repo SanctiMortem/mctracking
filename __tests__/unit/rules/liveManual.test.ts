@@ -24,12 +24,12 @@ describe('putting abilities on the stack by hand', () => {
     expect(g.t.players[0].life).toBe(41);
   });
 
-  it('an activated ability goes on the stack without paying its cost, and asks for its target', () => {
+  it('an activated ability put on the stack by hand pays its cost first (602.2)', () => {
     const g = new LiveTable(CARDS, [['Prodigal Pyro']]).put(0, 'Prodigal Pyro').act({ kind: 'start' });
     const pyro = g.field('Prodigal Pyro')[0];
     g.act({ kind: 'put_ability', seat: 0, iid: pyro, index: 0 });
-    expect(g.t.cards[pyro].tapped).toBe(false);
-    expect(g.snap.stack.items[0].kind).toBe('activated');
+    expect(g.t.cards[pyro].tapped).toBe(true);
+    expect(g.snap.stack.items[0]).toMatchObject({ kind: 'activated', origin: 'player' });
   });
 
   it('free text: a manual item the players resolve, with a note', () => {

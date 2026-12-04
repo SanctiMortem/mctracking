@@ -15,7 +15,7 @@
  * while its item is on the stack, then moves when it resolves, is countered or fizzles.
  */
 import { apply, commanderTax } from '@/game/core';
-import type { CastInfo, SeatId, Step, TableEvent, TableState } from '@/game/types';
+import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay';
 import {
   resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
@@ -30,6 +30,8 @@ import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import { timingProblem, type TimedAction } from './timing';
+import { fitsObject, objInfo } from './objects';
+import type { Cost, ObjectSpec } from '../behaviour/types';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
 import { declareAttackers, declareBlockers, type AttackDecl, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
@@ -321,20 +323,119 @@ class Live {
     }
   }
 
-  activate(seat: SeatId, iid: string, index: number, face = 0, targets: Record<string, Target[]> = {}) {
+  /**
+   * Pay an activated ability's costs (602.2b, 601.2g-h), all of them before the ability exists:
+   * {T} / {Q}, mana from the floating pool, life, sacrifices, discards, exiling, counters,
+   * loyalty, milling, tapping other permanents. Choices (which creature to sacrifice, which card to
+   * discard) are asked. Returns the table events that pay them; what the engine can't pay is noted.
+   */
+  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string): TableEvent[] {
+    const out: TableEvent[] = [];
+    const who = this.table.players[seat]?.name;
+    const card = this.table.cards[iid];
+    const chars = charsFor(this.view, this.behaviourOf);
+    const num = (a: unknown, what: string): number => {
+      if (typeof a === 'number') return a;
+      return Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: ${name}, how much ${what}?` })) || 0);
+    };
+    /** Cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */
+    const fitting = (spec: ObjectSpec, zone: ZoneId) => (this.table.players[seat].zones[zone] ?? []).filter((x) => {
+      if (spec.quantifier === 'another' && x === iid) return false;
+      const o = zone === 'battlefield' ? chars(x) : objInfo(this.table, x);
+      if (!o || (zone === 'battlefield' && this.table.cards[x].controller !== seat)) return false;
+      return fitsObject({ ...spec, quantifier: 'a', count: undefined, zone: undefined, controller: undefined, noun: spec.noun === 'card' ? undefined : spec.noun }, o, { controller: seat, sourceIid: iid }) !== false;
+    });
+    const pick = (spec: ObjectSpec, zone: ZoneId, n: number, verb: string): string[] => {
+      const among = fitting(spec, zone);
+      if (among.length <= n) return among;
+      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, text: `${who}: ${verb} for ${name}` }) as string[];
+      return a.filter((x) => among.includes(x)).slice(0, n);
+    };
+    const manual: string[] = [];
+    for (const c of costs) {
+      switch (c.kind) {
+        case 'tap':
+          if (card.tapped) throw new Error(`${name}: it is already tapped`);
+          out.push({ type: 'tap', seat, iids: [iid], tapped: true });
+          break;
+        case 'untap':
+          if (!card.tapped) throw new Error(`${name}: it is already untapped`);
+          out.push({ type: 'tap', seat, iids: [iid], tapped: false });
+          break;
+        case 'mana': this.spendMana(seat, manaCostValue(c.mana), name); break;
+        case 'mana_amount': this.spendMana(seat, num(c.amount, 'mana'), name); break;
+        case 'pay_life': {
+          const n = num(c.amount, 'life');
+          if (n > 0) out.push({ type: 'life', seat, delta: -n });
+          break;
+        }
+        case 'sacrifice': {
+          if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'graveyard', sacrifice: true }); break; }
+          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const ids = pick(c.what, 'battlefield', n, `sacrifice ${n}`);
+          if (ids.length < n) throw new Error(`${name}: nothing to sacrifice for it`);
+          out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
+          break;
+        }
+        case 'discard': {
+          if (c.what?.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'graveyard' }); break; }
+          const n = num(c.amount, 'cards to discard');
+          const ids = pick(c.what ?? { quantifier: 'a', noun: 'card' }, 'hand', n, `discard ${n}`);
+          if (ids.length < n) throw new Error(`${name}: not enough cards to discard`);
+          if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'graveyard' });
+          break;
+        }
+        case 'exile': {
+          if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'exile' }); break; }
+          const zone = (c.what.zone ?? 'graveyard') as ZoneId;
+          const n = c.amount !== undefined ? num(c.amount, 'cards to exile') : typeof c.what.count === 'number' ? c.what.count : 1;
+          const ids = pick(c.what, zone, n, `exile ${n}`);
+          if (ids.length < n) throw new Error(`${name}: not enough cards to exile`);
+          if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
+          break;
+        }
+        case 'remove_counters': {
+          if (c.from.quantifier !== 'this') { manual.push('remove the counters'); break; }
+          const n = num(c.amount, `${c.counter} counters to remove`);
+          if ((card.counters[c.counter] ?? 0) < n) throw new Error(`${name}: it hasn't ${n} ${c.counter} counters`);
+          out.push({ type: 'counter', seat, iid, kind: c.counter, delta: -n });
+          break;
+        }
+        case 'loyalty': {
+          const n = typeof c.amount === 'number' ? c.amount : (c.amount === '-X' ? -1 : 1) * num('X', 'X');
+          if (n < 0 && (card.counters.loyalty ?? 0) < -n) throw new Error(`${name}: not enough loyalty`);
+          if (n) out.push({ type: 'counter', seat, iid, kind: 'loyalty', delta: n });
+          break;
+        }
+        case 'tap_other': {
+          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const ids = pick({ ...c.what, quantifier: 'another' }, 'battlefield', n, `tap ${n}`).filter((x) => !this.table.cards[x].tapped);
+          if (ids.length < n) throw new Error(`${name}: not enough untapped permanents to tap`);
+          out.push({ type: 'tap', seat, iids: ids, tapped: true });
+          break;
+        }
+        case 'mill': out.push({ type: 'mill', seat, count: num(c.amount, 'cards to mill') }); break;
+        case 'return_to_hand':
+          if (c.what.quantifier === 'this') out.push({ type: 'move', seat, iids: [iid], to: 'hand' });
+          else manual.push('return a permanent to your hand');
+          break;
+        default: manual.push(c.kind === 'unparsed' ? c.text : c.kind.replace(/_/g, ' '));
+      }
+    }
+    if (manual.length) this.note(`${name}: pay the rest of the cost by hand (${manual.join(', ')})`);
+    return out;
+  }
+
+  activate(seat: SeatId, iid: string, index: number, face = 0, targets: Record<string, Target[]> = {}, byHand = false) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const a = b?.faces[face]?.abilities[index];
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
-    this.checkTiming(seat, iid, { kind: 'activate', index, face });
-    if (a.costs.some((c) => c.kind === 'tap') && card.tapped) throw new Error('It is already tapped');
-    const item = stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets });
-    const costs: TableEvent[] = [];
-    if (a.costs.some((c) => c.kind === 'tap')) costs.push({ type: 'tap', seat, iids: [iid], tapped: true });
-    if (a.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this')) costs.push({ type: 'move', seat, iids: [iid], to: 'graveyard', sacrifice: true });
-    const other = a.costs.filter((c) => !['tap', 'mana'].includes(c.kind) && !(c.kind === 'sacrifice' && c.what.quantifier === 'this'));
-    if (other.length) this.note(`${b.name}: pay the rest of the cost by hand (${other.map((c) => c.kind.replace(/_/g, ' ')).join(', ')})`);
+    if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
+    const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets }), ...(byHand ? { origin: 'player' as const } : {}) };
+    // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
+    const costs = this.payCosts(seat, iid, a.costs, b.name);
     // A mana ability doesn't use the stack (605.3): it just happens.
     if (a.isManaAbility) {
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
@@ -343,8 +444,7 @@ class Live {
       else this.note(`${b.name}: add the mana by hand`);
       return;
     }
-    this.spendMana(seat, a.costs.reduce((n, c) => n + (c.kind === 'mana' ? manaCostValue(c.mana) : 0), 0), b.name);
-    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
     if (costs.length) this.settleWith(costs, []);
     const top = topItem(this.stack);
     if (top && !this.snap.pending) {
@@ -369,7 +469,9 @@ class Live {
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const f = face ?? card.faceIndex;
     const a = index === undefined ? undefined : b?.faces[f]?.abilities[index];
-    const item: NewItem = b && a && (a.kind === 'triggered' || a.kind === 'activated')
+    // An activated ability put on the stack by hand still pays its costs first (602.2).
+    if (a?.kind === 'activated') { this.activate(seat, iid, index!, f, {}, true); return; }
+    const item: NewItem = b && a && a.kind === 'triggered'
       ? { ...stackItemFrom({ behaviour: b, face: f, index: index!, sourceIid: iid, controller: seat, targets: {} }), origin: 'player' }
       : { kind: 'manual', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: `${def.name}: ${text?.trim() || 'a trigger'}`, origin: 'player' };
     this.stack = applyStack(this.stack, { type: 'fix_add', seat, item, reason: 'put on the stack by hand' });
