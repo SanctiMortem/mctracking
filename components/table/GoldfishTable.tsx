@@ -311,7 +311,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           />
         ) : null}
 
-        <View style={styles.tableWrap} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
+        <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
           <Table state={state} table={table} camera={camera} focused={focus} onTap={onBattlefieldTap} onLongPress={focusCard} stackTokens={!!rules} />
           {focus && tableH > 0 ? (
             <FocusPanel

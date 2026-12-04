@@ -16,6 +16,7 @@ import type { Step, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
+import { poolText } from '@/rules/engine/mana';
 import type { AppTheme } from '@/styles/themes/types';
 
 const SEAT = 0;
@@ -39,13 +40,16 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const myPriority = snap.stack.priority === SEAT;
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
   const fish = snap.overlay.goldfish;
+  // Floating mana (106.4): a helper; it empties every step.
+  const mana = poolText(snap.pool?.[String(SEAT)]);
   const fishCmdr = Math.max(0, ...Object.values(snap.overlay.commanderDamage?.[-1] ?? {}));
   return (
     <View style={styles.bar}>
       <View style={styles.barText}>
         <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
-        <Text style={styles.sub} numberOfLines={1}>
+        <Text style={styles.sub} numberOfLines={2}>
           {asking ? 'The engine is asking you' : items ? `${items} on the stack${myPriority ? ' · your priority' : ''}` : 'Stack empty'}
+          {mana ? ` · Mana ${mana}` : ''}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
       </View>

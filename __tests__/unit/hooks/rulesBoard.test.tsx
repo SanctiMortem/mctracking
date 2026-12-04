@@ -24,7 +24,11 @@ jest.mock('@/components/table/TableCamera', () => ({
   useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 } }),
   TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
 }));
-jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+jest.mock('@/components/table/FocusPanel', () => ({
+  // The focus panel stands in as one button: its "More" (the card's full menu).
+  FocusPanel: ({ iid, onMore }: { iid: string; onMore: (iid: string) => void }) =>
+    require('react').createElement(require('react-native').Pressable, { testID: `focus-more-${iid}`, onPress: () => onMore(iid) }),
+}));
 jest.mock('@/components/table/HandFan', () => ({
   HandFan: ({ state, seat, onMore }: { state: { players: { zones: { hand: string[] } }[] }; seat: number; onMore: (iid: string) => void }) => {
     const { Pressable, View } = require('react-native');
@@ -89,6 +93,21 @@ describe('tokens and spells through the real board (engine on)', () => {
     expect(screen.getByText('×3')).toBeTruthy();
     // One card is drawn for the three tokens.
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(1);
+  });
+
+  it('Activate ×N on the Treasure group: how many, then the mana floats on the rules bar', () => {
+    render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
+    castFromHand();
+    const group = screen.getAllByTestId(/^card-/)[0];
+    fireEvent(group, 'longPress');
+    fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
+    fireEvent.press(screen.getByText('Activate ×N'));
+    expect(screen.getByText('3')).toBeTruthy();
+    fireEvent.press(screen.getByText('Activate 3'));
+    expect(screen.getByText(/Mana any 3/)).toBeTruthy();
+    expect(screen.queryAllByTestId(/^card-/)).toHaveLength(0);
   });
 
   it('a sorcery goes to the graveyard, not the battlefield', () => {

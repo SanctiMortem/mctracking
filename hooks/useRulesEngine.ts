@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
+import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
@@ -62,6 +63,25 @@ export interface CountAsk {
 /** Triggered abilities' lines in the card's text, in order ("When … / Whenever … / At …"). */
 function triggeredLines(text: string | null | undefined): string[] {
   return (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim()).filter((l) => /^(When|Whenever|At)\b/.test(l) || /—\s*(When|Whenever|At)\b/.test(l));
+}
+
+/**
+ * The words for each activated ability of a record, in order: its line of the card's text, or for
+ * a mana ability without one (a basic land type's, 305.6) "Add {G}".
+ */
+function abilityWords(abilities: CardBehaviour['faces'][number]['abilities'], text: string | null | undefined): Map<number, string> {
+  const lines = activatedLines(text);
+  const out = new Map<number, string>();
+  let k = 0;
+  abilities.forEach((a, index) => {
+    if (a.kind !== 'activated') return;
+    const intrinsic = a.isManaAbility && !(lines[k] ?? '').includes('Add');
+    if (intrinsic) {
+      const mana = a.effects.flatMap((e) => (e.kind === 'add_mana' ? e.produces : []));
+      out.set(index, `{T}: Add ${mana.join(' or ')}`);
+    } else out.set(index, lines[k++] ?? `Ability ${k}`);
+  });
+  return out;
 }
 
 /** Activated abilities' lines in the card's text, in order ("{T}: Add {G}."). */
@@ -124,13 +144,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
     const text = def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText;
-    const tl = triggeredLines(text), al = activatedLines(text);
-    let t = 0, a = 0;
+    const tl = triggeredLines(text);
+    const words = abilityWords(b?.faces[face]?.abilities ?? [], text);
+    let t = 0;
     const out: { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[] = [];
     (b?.faces[face]?.abilities ?? []).forEach((ab, index) => {
       if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? `Triggered ability ${t}`, index, face, kind: 'triggered' });
-      else if (ab.kind === 'activated' && !ab.isManaAbility) { a++; out.push({ label: al[a - 1] ?? `Activated ability ${a}`, index, face, kind: 'activated' }); }
-      else if (ab.kind === 'activated') a++;
+      else if (ab.kind === 'activated' && !ab.isManaAbility) out.push({ label: words.get(index) ?? 'Activated ability', index, face, kind: 'activated' });
     });
     return out;
   }, [catalog]);
@@ -155,11 +175,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     if (zone === 'battlefield' && b) {
       const face = b.faces[card.faceIndex] ?? b.faces[0];
-      const lines = activatedLines(def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
-      let n = 0;
+      const words = abilityWords(face.abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
       face.abilities.forEach((a, index) => {
         if (a.kind !== 'activated') return;
-        const text = lines[n++] ?? `Ability ${n}`;
+        const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
         out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
       });
@@ -172,6 +191,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (untapped.length) out.push({ label: `Tap all ${untapped.length}`, hint: `${group.length} identical tokens`, onPress: () => { dispatch({ type: 'tap', seat: SEAT, iids: untapped, tapped: true }); } });
       if (tapped.length) out.push({ label: `Untap all ${tapped.length}`, onPress: () => { dispatch({ type: 'tap', seat: SEAT, iids: tapped, tapped: false }); } });
       out.push({ label: 'Sacrifice some…', hint: 'how many', onPress: () => setCountAsk({ iid, max: group.length, what: 'sacrifice' }) });
+      // "Activate ×N": the same ability of several of them (Treasures: tap, sacrifice, add mana each).
+      const face = b?.faces[card.faceIndex] ?? b?.faces[0];
+      const words = abilityWords(face?.abilities ?? [], def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
+      face?.abilities.forEach((a, index) => {
+        if (a.kind !== 'activated') return;
+        const text = words.get(index) ?? 'Ability';
+        const ready = a.costs.some((c) => c.kind === 'tap') ? untapped.length : group.length;
+        if (ready > 0) out.push({ label: `Activate ×N`, hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, onPress: () => setCountAsk({ iid, max: ready, what: 'activate', index, label: text }) });
+      });
     }
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
@@ -185,7 +213,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const some = group.slice(0, Math.max(0, Math.min(n, group.length)));
       if (some.length) dispatch({ type: 'move', seat: SEAT, iids: some, to: 'graveyard', sacrifice: true });
     } else if (ask.index !== undefined) {
-      // ACTIVATE_MANY
+      act({ kind: 'activate_many', seat: SEAT, iids: group.filter((x) => !g.state.cards[x].tapped).slice(0, n), index: ask.index });
     }
     setCountAsk(null);
   }, [act, dispatch]);

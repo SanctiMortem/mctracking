@@ -30,6 +30,7 @@ import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import { timingProblem, type TimedAction } from './timing';
+import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
 import { declareAttackers, declareBlockers, type AttackDecl, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
@@ -67,6 +68,8 @@ export interface RulesSnapshot {
   private: Record<string, { question: Question }>;
   /** Spells cast this turn per seat (type lines), for "first spell each turn". */
   casts: Record<string, string[]>;
+  /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
+  pool?: Record<string, ManaPool>;
 }
 
 export type RulesAction =
@@ -86,6 +89,8 @@ export type RulesAction =
   | { kind: 'fix'; seat: SeatId; event: StackEvent }
   /** Play a land from hand (305.1): the engine asks what the card lets you choose (shock lands). */
   | { kind: 'play_land'; seat: SeatId; iid: string }
+  /** The same ability of several identical permanents at once (Treasures: tap, sacrifice, add mana ×N). */
+  | { kind: 'activate_many'; seat: SeatId; iids: string[]; index: number; face?: number }
   /**
    * Put an ability on the stack by hand, for anything the engine missed: the `index`th ability of
    * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
@@ -234,6 +239,20 @@ class Live {
     this.snap.private[String(q.seat)] = { question: q };
   }
 
+  /** Add mana to a seat's floating pool. */
+  addMana(seat: SeatId, add: ManaPool) {
+    this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: addPool(this.snap.pool?.[String(seat)], add) } };
+  }
+
+  /** Pay `amount` generic-counted mana from the pool when it covers it; otherwise the player paid by hand. */
+  spendMana(seat: SeatId, amount: number, what: string) {
+    if (amount <= 0) return;
+    const now = this.snap.pool?.[String(seat)];
+    const left = spendPool(now, amount);
+    if (left) this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: left } };
+    else if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolTotal(now)}) doesn't cover ${amount}; pay it by hand`);
+  }
+
   /** Refuse an action the timing rules don't allow now (the card menu greys it out with the same words). */
   private checkTiming(seat: SeatId, iid: string, what: TimedAction) {
     const p = timingProblem(this.view, { stack: this.stack, pending: this.snap.pending, cleanupAgain: this.snap.cleanupAgain }, this.behaviourOf, seat, iid, what);
@@ -279,6 +298,8 @@ class Live {
     const item: NewItem = b && idx >= 0
       ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) })
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: def.name, origin: 'engine', cast };
+    // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
+    if (!cast.free && !duringResolution) this.spendMana(seat, (def.manaValue ?? 0) + (cast.x ?? 0) + (cast.commanderTax ?? 0), def.name);
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
@@ -317,8 +338,12 @@ class Live {
     // A mana ability doesn't use the stack (605.3): it just happens.
     if (a.isManaAbility) {
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
+      const made = manaFromEffects(a.effects);
+      if (made) this.addMana(seat, made);
+      else this.note(`${b.name}: add the mana by hand`);
       return;
     }
+    this.spendMana(seat, a.costs.reduce((n, c) => n + (c.kind === 'mana' ? manaCostValue(c.mana) : 0), 0), b.name);
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     if (costs.length) this.settleWith(costs, []);
     const top = topItem(this.stack);
@@ -435,6 +460,8 @@ class Live {
     if ('problems' in r) throw new Error(r.problems.join('; '));
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.table = r.table;
+    // 106.4: mana pools empty at the end of each step and phase.
+    if (this.snap.pool) this.snap = { ...this.snap, pool: {} };
     this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
     this.stack = r.stack;
     for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
@@ -605,6 +632,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'fix': live.fix(action.event); break;
         case 'play_land': live.playLand(action.seat, action.iid); break;
         case 'cancel': break;
+        case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
     });
@@ -670,6 +698,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.pending ? { pending: { ...snap.pending, seat: sw(snap.pending.seat) } } : {}),
     private: Object.fromEntries(Object.entries(snap.private).map(([k, v]) => [String(sw(Number(k))), q(v)])),
     casts: Object.fromEntries(Object.entries(snap.casts).map(([k, v]) => [String(sw(Number(k))), v])),
+    ...(snap.pool ? { pool: Object.fromEntries(Object.entries(snap.pool).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
   };
 }
 
@@ -690,6 +719,6 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': case 'put_ability': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': return { ...action, seat: sw(action.seat) };
   }
 }

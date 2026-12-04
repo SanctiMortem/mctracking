@@ -4,13 +4,14 @@
  */
 import { apply, createTable, type CardDef, type TableEvent, type TableState } from '@/game';
 import { readCard } from '@/rules/behaviour/read';
+import { behaviourFor } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import { withTokens } from '@/rules/engine/tokens';
 import { keywordMatcher } from '@/rules/oracle/analyze';
 
 const ctx = { keywords: keywordMatcher(['Flying', 'Flash', 'Vigilance', 'Haste', 'Lifelink', 'Kicker', 'Trample']) };
-export type CardSpec = [typeLine: string, text: string, pt?: [string, string]];
+export type CardSpec = [typeLine: string, text: string, pt?: [string, string], manaValue?: number];
 
 export class LiveTable {
   t: TableState;
@@ -22,10 +23,12 @@ export class LiveTable {
   /** `seats`: per seat, the cards in hand (by name); every seat also gets Forests in the library. */
   constructor(readonly cards: Record<string, CardSpec>, seats: string[][], overrides: Record<string, CardBehaviour> = {}) {
     const def = (name: string): CardDef => {
-      const [typeLine, oracleText, pt] = cards[name];
-      return { id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null };
+      const [typeLine, oracleText, pt, manaValue] = cards[name];
+      return { id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, ...(manaValue !== undefined ? { manaValue } : {}) };
     };
-    this.behaviours = Object.fromEntries(Object.keys(cards).map((n) => [n, overrides[n] ?? readCard({ oracle_id: n, name: n, oracle_text: cards[n][1], type_line: cards[n][0] }, ctx)]));
+    // The reader's draft plus a basic land type's mana ability (305.6), as the table's catalog builds it.
+    this.behaviours = Object.fromEntries(Object.keys(cards).map((n) => [n, overrides[n] ?? behaviourFor(def(n), {})]));
+    void readCard; void ctx;
     this.behaviourOf = withTokens((id: string) => this.behaviours[id] ?? null);
     let t = createTable(seats.map((hand, i) => ({ name: ['Gabo', 'Ana', 'Cara', 'Dani'][i], deck: { deckId: `d${i}`, name: 'd', commanders: [], library: [...hand.map((n) => ({ def: def(n), quantity: 1 })), { def: def('Forest'), quantity: 8 }] } })));
     t = { ...t, phase: 'playing', turn: 1 };
