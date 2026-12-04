@@ -11,7 +11,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { TableState } from '@/game';
 
-import { T } from './Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { tableStyles } from './Sheet';
 
 interface Props {
   state: TableState;
@@ -25,6 +27,7 @@ interface Props {
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
 export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected }: Props) {
+  const styles = useThemedStyles(createStyles);
   const others = state.players.filter((p) => p.seat !== 0);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.content}>
@@ -55,6 +58,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
 });
 
 function Stat({ value, label, big }: { value: number; label: string; big?: boolean }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stat}>
       <Text style={[styles.value, big && styles.big]}>{value}</Text>
@@ -63,20 +67,20 @@ function Stat({ value, label, big }: { value: number; label: string; big?: boole
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   strip: { flexGrow: 0, backgroundColor: T.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: T.line },
   content: { gap: 8, paddingHorizontal: 10, paddingVertical: 6 },
   chip: { backgroundColor: T.panel, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: T.line, minWidth: 180 },
   active: { borderColor: T.accent },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  online: { backgroundColor: '#7fc77a' },
+  online: { backgroundColor: T.online },
   offline: { backgroundColor: T.muted },
-  name: { color: T.text, fontSize: 13, fontWeight: '700', flexShrink: 1 },
-  turn: { color: T.accent, fontSize: 11, fontWeight: '700' },
+  name: { fontFamily: T.fontTitle, color: T.text, fontSize: 13, flexShrink: 1 },
+  turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 11 },
   stats: { flexDirection: 'row', gap: 10, alignItems: 'flex-end' },
   stat: { alignItems: 'center' },
-  value: { color: T.text, fontSize: 14, fontWeight: '700' },
+  value: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
   big: { fontSize: 18 },
-  label: { color: T.muted, fontSize: 10 },
-});
+  label: { fontFamily: T.font, color: T.muted, fontSize: 10 },
+}));

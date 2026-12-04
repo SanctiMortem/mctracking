@@ -1,6 +1,9 @@
 /**
  * Battlefield layout in fractions of the battlefield (0–1), so a board looks
- * the same on a phone and a tablet. Rows are fixed; the last row is for lands.
+ * the same on a phone and a tablet. Rows are fixed. Cards put onto the
+ * battlefield without a spot go to their lane: creatures in the top two
+ * rows, other permanents (artifacts, enchantments, planeswalkers, battles)
+ * in the middle two, lands in the bottom row.
  */
 import type { CardDef, CardInstance, SeatId } from './types';
 
@@ -18,6 +21,22 @@ export const STACK_OFFSET = 0.014;
 export function isLand(def: CardDef | undefined): boolean {
   return !!def?.typeLine && /\bLand\b/.test(def.typeLine.split('//')[0]);
 }
+
+export type Lane = 'creature' | 'other' | 'land';
+
+/** Which lane a card goes to, by the front face's type line. A land creature (Dryad Arbor) counts as a land. */
+export function laneOf(def: CardDef | undefined): Lane {
+  if (isLand(def)) return 'land';
+  const front = def?.typeLine?.split('//')[0] ?? '';
+  return /\bCreature\b/.test(front) ? 'creature' : 'other';
+}
+
+/** Rows for each lane, best first; a full lane spills into the other non-land rows. */
+const LANE_ROWS: Record<Lane, number[]> = {
+  creature: [0, 1, 2, 3],
+  other: [2, 3, 1, 0],
+  land: [LAND_ROW],
+};
 
 /** Nearest neat spot: rows snap, columns snap to half a step. */
 export function snapPosition(pos: { x: number; y: number }): { x: number; y: number } {
@@ -48,7 +67,8 @@ export function autoPlace(
   const mine = Object.values(cards).filter(
     (c) => c.controller === seat && c.pos && c.attachedTo === null,
   );
-  const land = isLand(defs[defId]);
+  const lane = laneOf(defs[defId]);
+  const land = lane === 'land';
 
   if (land) {
     // Pile the same land (basics stack instead of filling the board).
@@ -59,7 +79,7 @@ export function autoPlace(
     }
   }
 
-  const rows = land ? [LAND_ROW] : [0, 1, 2, 3];
+  const rows = LANE_ROWS[lane];
   for (const r of rows) {
     for (let col = 0; col < COLUMNS; col++) {
       const x = col * COL_STEP;

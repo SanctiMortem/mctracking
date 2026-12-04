@@ -2,21 +2,75 @@
  * Virtual table — a plain bottom sheet for card menus, zone browsers and
  * prompts. No blur; a dark scrim and a panel.
  */
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export const T = {
-  bg: '#1c1102',
-  panel: '#2a2010',
-  raised: '#342814',
-  line: '#4a3a22',
-  text: '#ede0d4',
-  muted: '#a08c7c',
-  accent: '#eebf73',
-  onAccent: '#1c0f00',
-  danger: '#e0775c',
-};
+import { useTheme } from '@/contexts/ThemeContext';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import type { AppTheme } from '@/styles/themes/types';
+
+/** The table's colours, taken from the app theme the player picked. */
+export interface TableColors {
+  bg: string;
+  panel: string;
+  raised: string;
+  line: string;
+  text: string;
+  muted: string;
+  accent: string;
+  accentDim: string;
+  accentDeep: string;
+  onAccent: string;
+  danger: string;
+  /** The open table between mats. */
+  felt: string;
+  /** One player's battlefield. */
+  mat: string;
+  overlay: string;
+  /** A player who is connected. */
+  online: string;
+  /** Theme fonts: body text, buttons and labels, titles, big numbers. */
+  font: string;
+  fontMedium: string;
+  fontTitle: string;
+  fontNumber: string;
+}
+
+export function tableColors(t: AppTheme): TableColors {
+  const c = t.colors;
+  return {
+    bg: c.background.primary,
+    panel: c.background.surface,
+    raised: c.background.elevated,
+    line: c.border.strong,
+    text: c.text.primary,
+    muted: c.text.secondary,
+    accent: c.accent.primary,
+    accentDim: c.accent.primaryAlt,
+    accentDeep: c.accent.primaryContainer,
+    onAccent: c.accent.onPrimary,
+    danger: c.status.error,
+    felt: c.background.primary,
+    mat: c.background.secondary,
+    overlay: c.background.overlay,
+    online: c.status.success,
+    font: t.typography.fontFamily.body,
+    fontMedium: t.typography.fontFamily.bodyMedium,
+    fontTitle: t.typography.fontFamily.headline,
+    fontNumber: t.typography.fontFamily.lifeTotal,
+  };
+}
+
+export function useTableColors(): TableColors {
+  const { theme } = useTheme();
+  return useMemo(() => tableColors(theme), [theme]);
+}
+
+/** Like useThemedStyles, but the factory gets the table colours. */
+export function tableStyles<S extends Record<string, unknown>>(factory: (T: TableColors) => S) {
+  return (t: AppTheme) => factory(tableColors(t));
+}
 
 interface SheetProps {
   visible: boolean;
@@ -31,6 +85,7 @@ interface SheetProps {
 }
 
 export function Sheet({ visible, title, subtitle, onClose, children, scroll = true, maxWidth = 640 }: SheetProps) {
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
@@ -71,6 +126,7 @@ interface ActionProps {
 }
 
 export function SheetAction({ label, onPress, hint, primary, danger, disabled }: ActionProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -93,10 +149,12 @@ export function SheetAction({ label, onPress, hint, primary, danger, disabled }:
 
 /** A row of small buttons (e.g. "Move to"). */
 export function ChipRow({ children }: { children: ReactNode }) {
+  const styles = useThemedStyles(createStyles);
   return <View style={styles.chipRow}>{children}</View>;
 }
 
 export function Chip({ label, onPress, active }: { label: string; onPress: () => void; active?: boolean }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -109,12 +167,13 @@ export function Chip({ label, onPress, active }: { label: string; onPress: () =>
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
+  const styles = useThemedStyles(createStyles);
   return <Text style={styles.section}>{children}</Text>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,6,0,0.7)' },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
   panel: {
     width: '100%',
     maxHeight: '88%',
@@ -133,10 +192,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: T.line,
   },
-  title: { color: T.text, fontSize: 17, fontWeight: '700' },
-  subtitle: { color: T.muted, fontSize: 13, marginTop: 2 },
+  title: { fontFamily: T.fontTitle, color: T.text, fontSize: 17 },
+  subtitle: { fontFamily: T.font, color: T.muted, fontSize: 13, marginTop: 2 },
   close: { padding: 4, marginLeft: 8 },
-  closeText: { color: T.muted, fontSize: 18 },
+  closeText: { fontFamily: T.font, color: T.muted, fontSize: 18 },
   body: { flexGrow: 0 },
   bodyContent: { padding: 16, gap: 8 },
   action: {
@@ -151,10 +210,10 @@ const styles = StyleSheet.create({
   actionPrimary: { backgroundColor: T.accent },
   actionPressed: { opacity: 0.7 },
   actionDisabled: { opacity: 0.4 },
-  actionText: { color: T.text, fontSize: 15, fontWeight: '600' },
+  actionText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   actionTextPrimary: { color: T.onAccent },
   actionTextDanger: { color: T.danger },
-  actionHint: { color: T.muted, fontSize: 13 },
+  actionHint: { fontFamily: T.font, color: T.muted, fontSize: 13 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     paddingHorizontal: 12,
@@ -166,6 +225,6 @@ const styles = StyleSheet.create({
     borderColor: T.line,
   },
   chipActive: { backgroundColor: T.accent, borderColor: T.accent },
-  chipText: { color: T.text, fontSize: 14, fontWeight: '600' },
-  section: { color: T.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: 6, textTransform: 'uppercase' },
-});
+  chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
+  section: { fontFamily: T.fontMedium, color: T.muted, fontSize: 12, letterSpacing: 1, marginTop: 6, textTransform: 'uppercase' },
+}));

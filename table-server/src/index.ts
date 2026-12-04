@@ -1,12 +1,12 @@
 /**
- * Worker entry: routes `/t/<matchId>` (WebSocket) and `/t/<matchId>/setup`
- * (Vercel only) to that table's Durable Object.
+ * Worker entry: routes `/t/<matchId>` (WebSocket) `/t/<matchId>/setup` and
+ * `/t/<matchId>/end` (Vercel only) to that table's Durable Object.
  */
 import type { Env } from './env';
 
 export { Table } from './table';
 
-const ROUTE = /^\/t\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/setup)?$/i;
+const ROUTE = /^\/t\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/setup|\/end)?$/i;
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {

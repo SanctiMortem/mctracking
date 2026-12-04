@@ -18,6 +18,21 @@ jest.mock('@/components/table/DragLayer', () => {
   };
 });
 
+// The camera, the hand fan and the focus panel run on Reanimated; plain stand-ins here.
+jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+jest.mock('@/components/table/TableCamera', () => ({
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 } }),
+  TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
+}));
+jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+jest.mock('@/components/table/HandFan', () => ({
+  HandFan: ({ state, seat, onMore }: { state: { players: { zones: { hand: string[] } }[] }; seat: number; onMore: (iid: string) => void }) => {
+    const { Pressable, View } = require('react-native');
+    const React = require('react');
+    return React.createElement(View, null, state.players[seat].zones.hand.map((iid) => React.createElement(Pressable, { key: iid, testID: `hand-${iid}`, onPress: () => onMore(iid) })));
+  },
+}));
+
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { GoldfishTable } from '@/components/table/GoldfishTable';
@@ -36,7 +51,8 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   fireEvent.press(screen.getByText('Stack · 0'));
   expect(screen.getByText('Nothing on the stack')).toBeTruthy();
   // Open a card in hand, cast it, resolve it, answer the scry.
-  const handCards = screen.getAllByTestId(/^card-/);
+  fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+  const handCards = screen.getAllByTestId(/^hand-/);
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Cast'));
   expect(screen.getByText('Stack · 1')).toBeTruthy();
@@ -44,7 +60,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   expect(screen.getByText(/scry 1/)).toBeTruthy();
   act(() => { fireEvent.press(screen.getByText('Done')); });
   expect(screen.getByText('Stack · 0')).toBeTruthy();
-  expect(screen.getAllByTestId(/^card-/).length).toBe(handCards.length); // −Opt +1 card
+  expect(screen.getAllByTestId(/^hand-/).length).toBe(handCards.length); // −Opt +1 card
 });
 
 it('with the switch off (no catalog) the board has no rules bar', () => {

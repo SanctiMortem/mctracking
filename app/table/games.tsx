@@ -10,7 +10,8 @@ import { useAuth } from '@clerk/clerk-expo';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { T } from '@/components/table/Sheet';
+import { tableStyles, useTableColors } from '@/components/table/Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { useGroups } from '@/hooks/useGroups';
 import { usePodDecks } from '@/hooks/usePodDecks';
 import { usePodMembers } from '@/hooks/usePodMembers';
@@ -18,6 +19,8 @@ import { apiFetch } from '@/services/api';
 import type { OpenTable } from '@/services/tables';
 
 export default function TableGamesScreen() {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { getToken, userId } = useAuth();
@@ -177,6 +180,7 @@ export default function TableGamesScreen() {
 }
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
       <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>{label}</Text>
@@ -184,25 +188,25 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   screen: { flex: 1, backgroundColor: T.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingBottom: 8 },
-  back: { color: T.accent, fontSize: 16 },
-  title: { color: T.text, fontSize: 20, fontWeight: '700' },
+  back: { fontFamily: T.font, color: T.accent, fontSize: 16 },
+  title: { fontFamily: T.fontTitle, color: T.text, fontSize: 20 },
   body: { paddingHorizontal: 16, gap: 10 },
-  section: { color: T.accent, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginTop: 12 },
-  muted: { color: T.muted, fontSize: 13 },
-  error: { color: T.danger, fontSize: 14 },
+  section: { fontFamily: T.fontMedium, color: T.accent, fontSize: 13, textTransform: 'uppercase', marginTop: 12 },
+  muted: { fontFamily: T.font, color: T.muted, fontSize: 13 },
+  error: { fontFamily: T.font, color: T.danger, fontSize: 14 },
   card: { backgroundColor: T.panel, borderRadius: 8, padding: 12, gap: 8, borderWidth: 1, borderColor: T.line },
   cardOn: { borderColor: T.accent },
-  cardTitle: { color: T.text, fontSize: 15, fontWeight: '700' },
+  cardTitle: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: T.raised, maxWidth: 260 },
   chipOn: { backgroundColor: T.accent },
-  chipText: { color: T.text, fontSize: 13 },
-  chipTextOn: { color: T.onAccent, fontWeight: '700' },
+  chipText: { fontFamily: T.font, color: T.text, fontSize: 13 },
+  chipTextOn: { fontFamily: T.fontMedium, color: T.onAccent },
   primary: { minHeight: 48, borderRadius: 8, backgroundColor: T.accent, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  primaryText: { color: T.onAccent, fontSize: 16, fontWeight: '700' },
+  primaryText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 16 },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.7 },
-});
+}));

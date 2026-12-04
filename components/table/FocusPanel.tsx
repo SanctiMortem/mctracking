@@ -1,0 +1,247 @@
+/**
+ * Virtual table — the focus panel: one card shown large across the top of
+ * the table, while the table underneath stays live (pan, zoom, drag).
+ *
+ * Swipe the card left or right, or use the arrows, to step through the
+ * cards next to it: your hand in order, a battlefield, a graveyard.
+ * The buttons are the few things you do most with a card in that zone;
+ * "More" opens the full card menu.
+ */
+import { Feather } from '@expo/vector-icons';
+import { useCallback, useMemo, useRef } from 'react';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-reanimated';
+
+import { commanderTax, locate, type TableEvent, type TableState, type ZoneId } from '@/game';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
+import { tableStyles, useTableColors } from './Sheet';
+import { ZONE_LABEL } from './TableSheets';
+
+type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
+
+interface Props {
+  state: TableState;
+  iid: string;
+  mySeat: number;
+  /** Mulligan: nothing can be played yet. */
+  locked: boolean;
+  /** Height the panel may take; the card is sized to fit it. */
+  maxHeight: number;
+  dispatch: Dispatch;
+  onFocus: (iid: string | null) => void;
+  onMore: (iid: string) => void;
+  onCounters: (iid: string) => void;
+}
+
+/** The cards you step through from this one, in the order you see them. */
+function siblings(state: TableState, seat: number, zone: ZoneId): string[] {
+  const ids = state.players[seat]?.zones[zone] ?? [];
+  if (zone === 'graveyard' || zone === 'exile') return [...ids].reverse();
+  return ids;
+}
+
+interface Action {
+  label: string;
+  icon: keyof typeof Feather.glyphMap;
+  primary?: boolean;
+  hint?: string;
+  run: () => void;
+}
+
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters }: Props) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  const { width: screenW } = useWindowDimensions();
+
+  const card = state.cards[iid];
+  const loc = locate(state, iid);
+  const list = useMemo(() => (loc ? siblings(state, loc.seat, loc.zone) : []), [state, loc?.seat, loc?.zone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const index = list.indexOf(iid);
+
+  const stepRef = useRef((_d: number) => {});
+  stepRef.current = (d: number) => {
+    if (list.length < 2) return;
+    onFocus(list[(index + d + list.length) % list.length]);
+  };
+  const step = useCallback((d: number) => stepRef.current(d), []);
+
+  // Swipe the big card left or right to step. Horizontal only.
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-14, 14])
+        .failOffsetY([-20, 20])
+        .onEnd((e) => {
+          if (e.translationX < -40) runOnJS(step)(1);
+          else if (e.translationX > 40) runOnJS(step)(-1);
+        }),
+    [step],
+  );
+
+  if (!card || !loc) return null;
+  const def = state.defs[card.defId];
+  const mine = loc.seat === mySeat;
+  // Never show another player's hidden card.
+  const hidden = !mine && (card.faceDown || loc.zone === 'hand' || loc.zone === 'library');
+  const face = faceOf(def, card.faceIndex);
+  const owner = state.players[loc.seat]?.name ?? '';
+
+  // Sized to the space: tall on a tablet, half the table on a phone.
+  const cardH = Math.min(maxHeight - 24, 420);
+  const cardW = Math.min(cardH / CARD_RATIO, screenW * 0.46);
+
+  const move = (to: ZoneId) => {
+    if (dispatch({ type: 'move', seat: mySeat, iids: [iid], to })) onFocus(null);
+  };
+
+  const actions: Action[] = [];
+  if (mine && !locked) {
+    switch (loc.zone) {
+      case 'hand':
+        actions.push({ label: 'Play', icon: 'play', primary: true, run: () => move('battlefield') });
+        actions.push({ label: 'Discard', icon: 'trash-2', run: () => move('graveyard') });
+        break;
+      case 'battlefield':
+        actions.push({
+          label: card.tapped ? 'Untap' : 'Tap',
+          icon: 'rotate-cw',
+          primary: true,
+          run: () => dispatch({ type: 'tap', seat: mySeat, iids: [iid], tapped: !card.tapped }),
+        });
+        actions.push({ label: 'Counters', icon: 'plus-circle', run: () => onCounters(iid) });
+        break;
+      case 'command': {
+        const tax = commanderTax(state, mySeat, card.defId);
+        actions.push({ label: 'Cast', icon: 'play', primary: true, hint: tax > 0 ? `tax +${tax}` : undefined, run: () => move('battlefield') });
+        break;
+      }
+      case 'graveyard':
+      case 'exile':
+        actions.push({ label: 'To hand', icon: 'corner-down-left', primary: true, run: () => move('hand') });
+        actions.push({ label: 'To battlefield', icon: 'play', run: () => move('battlefield') });
+        break;
+      default:
+        break;
+    }
+  }
+
+  return (
+    <View style={styles.panel}>
+      <View style={styles.cardColumn}>
+        <GestureDetector gesture={swipe}>
+          <View style={{ width: cardW, height: cardW * CARD_RATIO }}>
+            {hidden ? (
+              <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={cardW} />
+            ) : (
+              <BoardCard def={def} card={card} width={cardW} large peek />
+            )}
+          </View>
+        </GestureDetector>
+      </View>
+
+      <View style={styles.side}>
+        <View style={styles.header}>
+          <View style={styles.titleBlock}>
+            <Text style={styles.name} numberOfLines={2}>{hidden ? 'Hidden card' : face.name}</Text>
+            <Text style={styles.where} numberOfLines={1}>
+              {mine ? '' : `${owner} · `}
+              {ZONE_LABEL[loc.zone]}
+              {list.length > 1 && index >= 0 ? ` · ${index + 1} of ${list.length}` : ''}
+              {card.tapped ? ' · tapped' : ''}
+            </Text>
+          </View>
+          <Pressable onPress={() => onFocus(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close" style={styles.close}>
+            <Feather name="x" size={20} color={T.text} />
+          </Pressable>
+        </View>
+
+        {!hidden && face.typeLine ? <Text style={styles.type} numberOfLines={2}>{face.typeLine}</Text> : null}
+
+        <View style={styles.actions}>
+          {actions.map((a) => (
+            <Pressable
+              key={a.label}
+              onPress={a.run}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.action, a.primary && styles.actionPrimary, pressed && styles.pressed]}
+            >
+              <Feather name={a.icon} size={15} color={a.primary ? T.onAccent : T.text} />
+              <Text style={[styles.actionText, a.primary && styles.actionTextPrimary]} numberOfLines={1}>
+                {a.label}
+                {a.hint ? ` · ${a.hint}` : ''}
+              </Text>
+            </Pressable>
+          ))}
+          {mine && !hidden ? (
+            <Pressable onPress={() => onMore(iid)} accessibilityRole="button" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+              <Feather name="more-horizontal" size={15} color={T.text} />
+              <Text style={styles.actionText}>More</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {list.length > 1 ? (
+          <View style={styles.stepper}>
+            <Pressable onPress={() => step(-1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Previous card" style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}>
+              <Feather name="chevron-left" size={22} color={T.text} />
+            </Pressable>
+            <Pressable onPress={() => step(1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Next card" style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}>
+              <Feather name="chevron-right" size={22} color={T.text} />
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const createStyles = tableStyles((T) => ({
+  panel: {
+    position: 'absolute' as const,
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row' as const,
+    gap: 12,
+    padding: 10,
+    backgroundColor: T.panel,
+    borderBottomWidth: 1,
+    borderBottomColor: T.line,
+    zIndex: 20,
+  },
+  cardColumn: { alignItems: 'center' as const, justifyContent: 'center' as const },
+  side: { flex: 1, minWidth: 0, gap: 8 },
+  header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 6 },
+  titleBlock: { flex: 1, minWidth: 0 },
+  name: { fontFamily: T.fontTitle, color: T.text, fontSize: 16 },
+  where: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
+  type: { fontFamily: T.font, color: T.muted, fontSize: 12 },
+  close: { width: 32, height: 32, alignItems: 'center' as const, justifyContent: 'center' as const },
+  actions: { gap: 6 },
+  action: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+    minHeight: 38,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: T.raised,
+  },
+  actionPrimary: { backgroundColor: T.accent },
+  actionText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13, flexShrink: 1 },
+  actionTextPrimary: { color: T.onAccent },
+  pressed: { opacity: 0.6 },
+  stepper: { flexDirection: 'row' as const, gap: 6, marginTop: 'auto' as const },
+  stepBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: 8,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    borderWidth: 1,
+    borderColor: T.line,
+  },
+}));

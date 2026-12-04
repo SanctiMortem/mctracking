@@ -166,7 +166,13 @@ export function useSharedTable(url: string | null): SharedTable {
         case 'ended':
           stopped.current = true;
           setStatus('ended');
-          setMessage('This table has ended.');
+          setMessage(
+            msg.reason === 'completed'
+              ? 'The game is over.'
+              : msg.reason === 'idle'
+                ? 'This table closed after two weeks without play.'
+                : 'This table has ended.',
+          );
           break;
         case 'error':
           setMessage(msg.message);

@@ -244,21 +244,23 @@ export function applyPatch(view: TableState, patch: ViewPatch): TableState {
   const players = patch.players
     ? view.players.map((p, seat) => patch.players![seat] ?? p)
     : view.players;
-  return {
+  const out: TableState = {
     ...view,
     phase: patch.phase,
     turn: patch.turn,
     activeSeat: patch.activeSeat,
     nextIid: patch.nextIid,
     seq: patch.seq,
-    step: patch.step,
-    monarch: patch.monarch,
-    initiative: patch.initiative,
-    rules: patch.rules,
     defs: patch.defs ? { ...view.defs, ...patch.defs } : view.defs,
     cards,
     players,
   };
+  // Rules engine fields: present in the patch or gone (never left as `undefined`, so a patched view equals a fresh one).
+  for (const k of ['step', 'monarch', 'initiative', 'rules'] as const) {
+    if (patch[k] === undefined) delete out[k];
+    else (out as unknown as Record<string, unknown>)[k] = patch[k];
+  }
+  return out;
 }
 
 // ─── Seat swap (phone side) ───────────────────────────────────────────────────

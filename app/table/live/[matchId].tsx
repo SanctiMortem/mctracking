@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
-import { T } from '@/components/table/Sheet';
+import { tableStyles, useTableColors } from '@/components/table/Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { useSharedTable } from '@/hooks/useSharedTable';
@@ -25,6 +26,8 @@ import { isRulesEngineEnabled } from '@/services/labs/aiKeys';
 import type { OpenTable } from '@/services/tables';
 
 export default function LiveTableScreen() {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   useKeepAwake();
   const params = useLocalSearchParams<{ matchId: string; url?: string }>();
   const router = useRouter();
@@ -120,6 +123,7 @@ export default function LiveTableScreen() {
           deck={deck}
           onExit={exit}
           searchTokens={searchTokens}
+          onEnd={() => router.push(`/match/${params.matchId}/close` as never)}
           header={
             <>
               <OpponentStrip state={table.state} mySeat={table.mySeat} connected={table.connected} />
@@ -139,9 +143,21 @@ export default function LiveTableScreen() {
     <View style={[styles.center, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       {!lookupError && !stopped ? <ActivityIndicator color={T.accent} /> : null}
       <Text style={styles.muted}>{text}</Text>
+      {table.status === 'ended' ? (
+        <Pressable
+          onPress={() => {
+            if (router.canDismiss()) router.dismissAll();
+            router.replace(`/match/${params.matchId}/results` as never);
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={styles.buttonText}>See the result</Text>
+        </Pressable>
+      ) : null}
       {lookupError || stopped ? (
-        <Pressable onPress={exit} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}>
-          <Text style={styles.buttonText}>Back</Text>
+        <Pressable onPress={exit} accessibilityRole="button" style={({ pressed }) => [table.status === 'ended' ? styles.buttonQuiet : styles.button, pressed && { opacity: 0.7 }]}>
+          <Text style={table.status === 'ended' ? styles.buttonQuietText : styles.buttonText}>Back</Text>
         </Pressable>
       ) : null}
     </View>
@@ -149,6 +165,7 @@ export default function LiveTableScreen() {
 }
 
 function Notice({ text }: { text: string }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.notice}>
       <Text style={styles.noticeText} numberOfLines={2}>{text}</Text>
@@ -156,12 +173,14 @@ function Notice({ text }: { text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   fill: { flex: 1, backgroundColor: T.bg },
   center: { flex: 1, backgroundColor: T.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 },
-  muted: { color: T.muted, fontSize: 15, textAlign: 'center', maxWidth: 420 },
+  muted: { fontFamily: T.font, color: T.muted, fontSize: 15, textAlign: 'center', maxWidth: 420 },
   button: { minHeight: 46, paddingHorizontal: 20, borderRadius: 8, justifyContent: 'center', backgroundColor: T.accent, minWidth: 220, alignItems: 'center' },
-  buttonText: { color: T.onAccent, fontSize: 15, fontWeight: '700' },
+  buttonText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 15 },
+  buttonQuiet: { minHeight: 46, paddingHorizontal: 20, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: T.line, minWidth: 220, alignItems: 'center' },
+  buttonQuietText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   notice: { backgroundColor: T.raised, paddingHorizontal: 12, paddingVertical: 6 },
-  noticeText: { color: T.text, fontSize: 13 },
-});
+  noticeText: { fontFamily: T.font, color: T.text, fontSize: 13 },
+}));

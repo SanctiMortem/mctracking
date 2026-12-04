@@ -17,7 +17,9 @@ import {
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
-import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, T } from './Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 
 const SEAT = 0;
 
@@ -53,6 +55,7 @@ interface CardMenuProps {
 }
 
 export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions }: CardMenuProps) {
+  const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
   const card = iid ? state.cards[iid] : undefined;
   const loc = iid ? locate(state, iid) : null;
@@ -164,6 +167,8 @@ interface ZoneBrowserProps {
 }
 
 export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }: ZoneBrowserProps) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -281,6 +286,7 @@ interface LookTopProps {
 }
 
 export function LookTop({ state, count, dispatch, onClose }: LookTopProps) {
+  const styles = useThemedStyles(createStyles);
   const [rows, setRows] = useState<{ iid: string; dest: LookDest }[]>([]);
 
   useEffect(() => {
@@ -350,6 +356,7 @@ interface NumberPromptProps {
 }
 
 export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
+  const styles = useThemedStyles(createStyles);
   const [n, setN] = useState(1);
   useEffect(() => {
     if (prompt) setN(Math.min(prompt.initial, Math.max(prompt.max, 1)));
@@ -382,6 +389,8 @@ export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
 const PRESET_COUNTERS = ['+1/+1', '-1/-1', 'loyalty', 'charge'];
 
 export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableState; iid: string | null; dispatch: Dispatch; onClose: () => void }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const [custom, setCustom] = useState('');
   const card = iid ? state.cards[iid] : undefined;
   if (!iid || !card) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
@@ -464,6 +473,8 @@ interface TokenSheetProps {
 }
 
 export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSheetProps) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [q, setQ] = useState('');
   const [count, setCount] = useState(1);
@@ -564,6 +575,7 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
 // ─── Dice ─────────────────────────────────────────────────────────────────────
 
 export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean; last: string | null; onRoll: (sides: number) => void; onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Sheet visible={visible} title="Dice and coins" onClose={onClose}>
       {last ? <Text style={styles.diceResult}>{last}</Text> : null}
@@ -580,6 +592,7 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
 export function LogSheet({ visible, log, onClose }: { visible: boolean; log: LogLine[]; onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
   const lines = useMemo(() => [...log].reverse(), [log]);
   return (
     <Sheet visible={visible} title="Game log" subtitle={`${log.length} entries`} onClose={onClose} scroll={false}>
@@ -598,10 +611,11 @@ export function LogSheet({ visible, log, onClose }: { visible: boolean; log: Log
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   preview: { alignItems: 'center', marginBottom: 4 },
-  oracle: { color: T.text, fontSize: 14, lineHeight: 20 },
+  oracle: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
   input: {
+    fontFamily: T.font,
     minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
@@ -611,27 +625,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 15,
   },
-  empty: { color: T.muted, fontSize: 14, paddingVertical: 6 },
+  empty: { fontFamily: T.font, color: T.muted, fontSize: 14, paddingVertical: 6 },
   grid: { maxHeight: 460 },
   moveBar: { borderTopWidth: 1, borderTopColor: T.line, paddingTop: 10, gap: 8 },
-  moveTitle: { color: T.text, fontSize: 15, fontWeight: '700' },
+  moveTitle: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   lookRow: { flexDirection: 'row', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
   lookHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  lookName: { color: T.text, fontSize: 15, fontWeight: '700', flex: 1 },
-  up: { color: T.accent, fontSize: 22, fontWeight: '700', paddingHorizontal: 8 },
+  lookName: { fontFamily: T.fontMedium, color: T.text, fontSize: 15, flex: 1 },
+  up: { fontFamily: T.fontMedium, color: T.accent, fontSize: 22, paddingHorizontal: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24, paddingVertical: 8 },
   stepBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: T.raised, alignItems: 'center', justifyContent: 'center' },
   stepBtnSm: { width: 40, height: 40, borderRadius: 20, backgroundColor: T.raised, alignItems: 'center', justifyContent: 'center' },
-  stepText: { color: T.text, fontSize: 24, fontWeight: '700' },
-  stepValue: { color: T.text, fontSize: 40, fontWeight: '700', minWidth: 60, textAlign: 'center' },
+  stepText: { fontFamily: T.fontMedium, color: T.text, fontSize: 24 },
+  stepValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 40, minWidth: 60, textAlign: 'center' },
   counterRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  counterName: { color: T.text, fontSize: 15, flex: 1 },
-  counterValue: { color: T.text, fontSize: 18, fontWeight: '700', minWidth: 28, textAlign: 'center' },
+  counterName: { fontFamily: T.font, color: T.text, fontSize: 15, flex: 1 },
+  counterValue: { fontFamily: T.fontMedium, color: T.text, fontSize: 18, minWidth: 28, textAlign: 'center' },
   customRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   tokenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tokenLabel: { color: T.text, fontSize: 12, marginTop: 4 },
-  diceResult: { color: T.accent, fontSize: 28, fontWeight: '700', textAlign: 'center', paddingVertical: 8 },
+  tokenLabel: { fontFamily: T.font, color: T.text, fontSize: 12, marginTop: 4 },
+  diceResult: { fontFamily: T.fontNumber, color: T.accent, fontSize: 28, textAlign: 'center', paddingVertical: 8 },
   logRow: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
-  logTurn: { color: T.muted, fontSize: 13, width: 30 },
-  logText: { color: T.text, fontSize: 14, flex: 1 },
-});
+  logTurn: { fontFamily: T.font, color: T.muted, fontSize: 13, width: 30 },
+  logText: { fontFamily: T.font, color: T.text, fontSize: 14, flex: 1 },
+}));
