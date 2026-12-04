@@ -140,6 +140,26 @@ These are the starting numbers. The council's progress is measured against them.
 
 ---
 
+
+**Through the engine (2026-12-03).** `rules/engine/rulings.ts` runs council checks through the engine itself. `npx tsx rules/scripts/rulings-coverage.ts` writes `rules/data/rulings-coverage.json`, and `__tests__/unit/rules/rulingsCoverage.test.ts` fails if any ruling disagrees or coverage shrinks.
+
+| Check kind | Pass | Disagree | Can't run yet |
+|---|---|---|---|
+| field (record shape) | 1,550 | 0 | 0 |
+| triggers (the real detector, both players' sides) | 137 | 0 | 23 |
+| causes (the ability resolves in a two-player sandbox) | 132 | 0 | 86 |
+
+Of 1,928 checks, 1,819 pass and none disagree.
+
+The trigger checks are the weaker test: the test object is built from the ability's own filter, so they mainly confirm the event kind and the controller side.
+
+What still can't run:
+- 82 "causes" checks need effects that are still done by hand: searches, copies, moving cards from hand, choices the sandbox can't make.
+- 23 trigger checks need events the engine doesn't report yet: sacrifices, tapping for mana, land played, turned face up, keyword actions.
+- 3 "causes" checks have conditions the test board doesn't meet.
+
+The first pass found 30 disagreements. All were gaps in the test harness, which was missing costs, modes, subtypes, counter kinds and "no" answers. None were engine or record bugs.
+
 ## 5. Per-match compile (`rules/match/compile.ts`)
 
 When a table starts, the decks' card names are looked up in the database, and their latest behaviours, rulings and tags are loaded. The index is then built:

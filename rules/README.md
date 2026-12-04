@@ -21,6 +21,8 @@ Pure TypeScript (no React, no network) except `scripts/`. Nothing here changes a
 | `stack/triggers.ts` | Trigger detection from what happened (603.2, look-back 603.10a, "triggers an additional time") |
 | `state/overlay.ts` | Damage marked and P/T changes, beside the table (no game/ changes) |
 | `engine/run.ts` | Apply events → state-based actions until none (704.3) → triggers |
+| `engine/rulings.ts`, `scripts/rulings-coverage.ts` | Council ruling checks run through the engine; `data/rulings-coverage.json` |
+| `engine/combat.ts`, `engine/characteristics.ts`, `engine/replace.ts`, `engine/conditions.ts`, `engine/objects.ts`, `engine/statics.ts` | Combat, layers, replacement effects, conditions, object filters, active statics |
 | `engine/turn.ts` | Steps in order, turn-based actions (untap, draw, cleanup), step triggers, next turn |
 | `engine/sandbox.ts`, `engine/scenarios.ts` | Scenario table and judge-checked trigger scenarios (also `scripts/trigger-bench.ts`) |
 | `match/compile.ts` | Per-match index: listeners, producers, derived interactions, statics, to-confirm |

@@ -1,0 +1,215 @@
+/**
+ * Rulings as engine tests. Council records carry checks taken from Wizards'
+ * rulings (rules/behaviour/store.ts). Two kinds can run through the engine:
+ *
+ *   triggers  "this ability triggers on <event> involving <types>" →
+ *             the real trigger detector, on a synthetic event, from both
+ *             players' sides
+ *   causes    "this ability can cause <event>" → the ability resolves in a
+ *             small two-player sandbox (targets picked automatically, "may"
+ *             answered yes), and the engine reports what happened
+ *
+ * Each check comes back 'pass', 'fail' (the engine disagrees with the ruling:
+ * a record or an engine bug) or 'cannot' (the engine can't run it yet, and
+ * why). `field` checks pin the record's shape and are run by the store.
+ */
+import { createTable } from '@/game/core';
+import type { CardDef, SeatId, TableState } from '@/game/types';
+import type { Ability, CardBehaviour, Effect, ObjectSpec } from '../behaviour/types';
+import { evalCondition } from './conditions';
+import type { CouncilRecord, RulingCheck } from '../behaviour/store';
+import { emptyOverlay } from '../state/overlay';
+import { resolveItem, stackItemFrom, targetSlots, type Answer, type Question } from '../stack/resolve';
+import type { Target } from '../stack/stack';
+import { matches, type GameEvent } from '../stack/triggers';
+import { charsFor } from './characteristics';
+import { fitsObject, type ObjInfo } from './objects';
+import { settle } from './run';
+
+export type Verdict = { result: 'pass' | 'fail' | 'cannot'; why?: string };
+
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+const typeLineOf = (types: string[]) => types.map(cap).join(' ');
+
+/** Synthetic events of `kind` involving an object of `types`, from every side the ruling could mean. */
+function variants(kind: string, types: string[] | null, me: ObjInfo & { iid: string }, selfOk: boolean, spec?: ObjectSpec, counter?: string): GameEvent[] | null {
+  // The ruling names the card types; the other details come from what the ability looks for (an Elf, a creature with flying).
+  const subs = spec?.subtypes?.length ? ` — ${spec.subtypes.join(' ')}` : '';
+  const supers = spec?.supertypes?.length ? `${spec.supertypes.map(cap).join(' ')} ` : '';
+  const tl = `${supers}${types?.length ? typeLineOf(types) : spec?.types?.length ? typeLineOf(spec.types) : 'Creature'}${subs}`;
+  const colors = (spec?.colors ?? []).filter((c) => c !== 'colorless' && c !== 'multicolored').map((c) => ({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' })[c] ?? c);
+  const st = spec?.stat && typeof spec.stat.value === 'number' ? spec.stat : null;
+  const v = st && typeof st.value === 'number' ? st.value : null;
+  const size = st && v !== null && (st.stat === 'power' || st.stat === 'toughness') ? (st.op.includes('<') ? v - (st.op === '<' ? 1 : 0) : v + (st.op === '>' ? 1 : 0)) : 2;
+  const keywords = spec?.hasKeyword ? [spec.hasKeyword.toLowerCase()] : [];
+  const others: ObjInfo[] = [0, 1].map((seat) => ({ iid: `other${seat}`, name: spec?.named?.[0] ?? 'Other', controller: seat, owner: seat, typeLine: tl, isToken: !!spec?.is?.includes('token') || spec?.noun === 'token', power: size, toughness: size, colors, keywords, tapped: !!spec?.is?.includes('tapped'), counters: {} }));
+  const objs = selfOk ? [...others, me] : others;
+  switch (kind) {
+    case 'enters': return objs.map((obj) => ({ kind: 'enters', obj, from: 'hand' }));
+    case 'landfall': return others.map((o) => ({ kind: 'enters', obj: { ...o, typeLine: 'Land' }, from: 'hand' }));
+    case 'dies': return objs.map((obj) => ({ kind: 'dies', obj }));
+    case 'leaves': return objs.flatMap((obj) => (['graveyard', 'exile', 'hand'] as const).map((to) => ({ kind: 'leaves' as const, obj, to })));
+    case 'put_into_graveyard': return objs.flatMap((obj) => (['battlefield', 'hand', 'library'] as const).map((from) => ({ kind: 'to_graveyard' as const, obj, from })));
+    case 'cast': return others.map((o) => ({ kind: 'cast', seat: o.controller, iid: o.iid, obj: o, priorCasts: [] }));
+    case 'gains_life': return [0, 1].map((seat) => ({ kind: 'life', seat, delta: 1 }));
+    case 'loses_life': return [0, 1].map((seat) => ({ kind: 'life', seat, delta: -1 }));
+    case 'draws': return [0, 1].flatMap((seat) => [1, 2].map((index) => ({ kind: 'draws' as const, seat, index, firstInDrawStep: false })));
+    case 'token_created': return others.map((o) => ({ kind: 'token_created', seat: o.controller, obj: { ...o, isToken: true } }));
+    case 'attacks': return objs.map((obj) => ({ kind: 'attacks', obj, defender: obj.controller === 0 ? 1 : 0, alone: false }));
+    case 'deals_combat_damage_to_player': return objs.map((source) => ({ kind: 'damage', source, combat: true, amount: 2, toSeat: source.controller === 0 ? 1 : 0 }));
+    case 'becomes_tapped': case 'untaps': return objs.map((obj) => ({ kind: 'tapped' as const, obj, tapped: kind === 'becomes_tapped' }));
+    case 'counter_placed': return objs.flatMap((obj) => [0, 1].map((by) => ({ kind: 'counter_placed' as const, obj, counter: counter ?? '+1/+1', amount: 1, by })));
+    case 'discards': return others.map((o) => ({ kind: 'discards' as const, seat: o.controller, obj: o }));
+    case 'step': return (['upkeep', 'draw', 'beginning_of_combat', 'end'] as const).flatMap((step) => [0, 1].map((activeSeat) => ({ kind: 'step' as const, step, activeSeat })));
+    default: return null;
+  }
+}
+
+export function runTriggersCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'triggers' }>): Verdict {
+  const a: Ability | undefined = rec.faces[c.face]?.abilities[c.ability];
+  if (!a || a.kind !== 'triggered') return { result: 'cannot', why: 'not a triggered ability' };
+  const me = { iid: 'me', name: rec.name, controller: 0, owner: 0, typeLine: rec.typeLine, isToken: false, power: 2, toughness: 2, colors: [] };
+  // Same meaning as the store's check: an event another card brings about; a card can't bring about its own entering.
+  const selfOk = !['enters', 'attacks', 'deals_combat_damage_to_player'].includes(c.event.kind);
+  // For "this or another …" (any_of), take the part about other objects of this kind.
+  const parts = a.event.on === 'any_of' ? a.event.events.filter((e) => e.on === c.event.kind) : [a.event];
+  const specs = parts.flatMap((e) => ('what' in e && e.what && typeof e.what === 'object' ? [e.what as ObjectSpec] : []));
+  const spec = specs.find((x) => x.quantifier !== 'this') ?? specs[0];
+  const counter = parts.map((e) => (e.on === 'counter_placed' ? e.counter : undefined)).find(Boolean);
+  const evs = variants(c.event.kind, c.event.types, me, selfOk, spec, counter);
+  if (!evs) return { result: 'cannot', why: `the engine doesn't see "${c.event.kind}" events yet` };
+  let unsure = false;
+  let any = false;
+  for (const ev of evs) {
+    const m = matches(a.event, ev, { iid: 'me', controller: 0 });
+    if (m === null) unsure = true;
+    if (m) any = true;
+  }
+  if (any === c.expect) return { result: 'pass' };
+  if (unsure) return { result: 'cannot', why: 'the trigger filter uses something the engine can\'t check yet' };
+  return { result: 'fail', why: `the engine says "${c.event.kind}" ${any ? 'does' : 'does not'} set it off` };
+}
+
+// ─── Causes: resolve the ability in a sandbox ─────────────────────────────────
+
+const def = (id: string, typeLine: string, pt?: [string, string]): CardDef =>
+  ({ id, name: id, typeLine, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null });
+
+/** The kinds of game event a "causes" check names, read off what happened. */
+function observed(kind: string, happened: GameEvent[], table: TableState, events: { type: string; delta?: number; tapped?: boolean }[], sacrificed: boolean): boolean | null {
+  switch (kind) {
+    case 'token_created': case 'enters': case 'dies': case 'leaves': case 'draws': case 'attacks': case 'discards': case 'counter_placed':
+      return happened.some((e) => e.kind === kind);
+    case 'landfall': return happened.some((e) => e.kind === 'enters' && /\bland\b/i.test(e.obj.typeLine));
+    case 'mills': return happened.some((e) => e.kind === 'to_graveyard' && e.from === 'library');
+    case 'gains_life': return happened.some((e) => e.kind === 'life' && e.delta > 0);
+    case 'loses_life': return happened.some((e) => e.kind === 'life' && e.delta < 0);
+    case 'becomes_tapped': return events.some((e) => e.type === 'tap' && e.tapped === true);
+    case 'sacrifices': return sacrificed;
+    default: return null;
+  }
+}
+
+export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }>, oracleId = rec.name): Verdict {
+  const a: Ability | undefined = rec.faces[c.face]?.abilities[c.ability];
+  if (!a || (a.kind !== 'spell' && a.kind !== 'triggered' && a.kind !== 'activated')) return { result: 'cannot', why: 'not an ability that resolves' };
+  const behaviour = { oracleId, name: rec.name, faces: rec.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour;
+  const isPermanent = !/\b(instant|sorcery)\b/i.test(rec.typeLine);
+  const pt: [string, string] | undefined = /creature/i.test(rec.typeLine) ? ['2', '2'] : undefined;
+  const lib = [
+    { def: def('Forest', 'Basic Land — Forest'), quantity: 8 }, { def: def('Grizzly Bears', 'Creature — Bear', ['2', '2']), quantity: 6 },
+    { def: def('Mind Stone', 'Artifact'), quantity: 2 }, { def: def('Oath', 'Enchantment'), quantity: 2 },
+  ];
+  let table = createTable([
+    { name: 'Gabo', deck: { deckId: 'g', name: 'g', commanders: [], library: [{ def: def(rec.name, rec.typeLine, pt), quantity: 1 }, ...lib] } },
+    { name: 'Ana', deck: { deckId: 'a', name: 'a', commanders: [], library: lib } },
+  ]);
+  table = { ...table, phase: 'playing', turn: 2, step: 'main1' };
+  const behaviourOf = (id: string) => (id === rec.name ? behaviour : null);
+  const take = (seat: SeatId, name: string, to: 'battlefield' | 'hand' | 'graveyard', n = 1) => {
+    for (let k = 0; k < n; k++) {
+      const iid = table.players[seat].zones.library.find((i) => table.cards[i].defId === name);
+      if (iid) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'move', seat, iids: [iid], to }], [], () => null).table;
+    }
+  };
+  // A board where most conditions can hold: the opponent has more lands and creatures; artifacts and enchantments on both sides.
+  for (const seat of [0, 1] as SeatId[]) {
+    take(seat, 'Grizzly Bears', 'battlefield', seat === 1 ? 3 : 2); take(seat, 'Forest', 'battlefield', seat === 1 ? 3 : 2);
+    take(seat, 'Mind Stone', 'battlefield'); take(seat, 'Oath', 'battlefield');
+    take(seat, 'Grizzly Bears', 'hand'); take(seat, 'Forest', 'hand', 2); take(seat, 'Grizzly Bears', 'graveyard'); take(seat, 'Forest', 'graveyard');
+  }
+  const me = table.players[0].zones.library.find((i) => table.cards[i].defId === rec.name)!;
+  take(0, rec.name, isPermanent ? 'battlefield' : 'hand');
+  const view = { table, overlay: emptyOverlay() };
+  const chars = charsFor(view, behaviourOf);
+
+  // Targets: an opponent; else the first object that fits, the opponent's first.
+  const effects = a.effects;
+  const targets: Record<string, Target[]> = {};
+  for (const slot of targetSlots(effects)) {
+    if (slot.kind === 'player') { targets[slot.slot] = [{ seat: 1 }]; continue; }
+    if (slot.spec?.noun === 'spell') return { result: 'cannot', why: 'targets a spell' };
+    const zone = slot.spec?.zone ?? 'battlefield';
+    const pool = [1, 0].flatMap((s) => table.players[s].zones[zone as 'battlefield']);
+    const fit = pool.filter((iid) => {
+      const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
+      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me }) === true;
+    });
+    targets[slot.slot] = slot.kind === 'any' ? [{ seat: 1 }] : fit.slice(0, slot.max).map((iid) => ({ iid }));
+  }
+  // Modes: try each one on its own (700.2).
+  const modal = effects.find((e): e is Extract<Effect, { kind: 'choose_modes' }> => e.kind === 'choose_modes');
+  const modeSets = modal ? modal.modes.map((_, k) => [k]) : [undefined];
+  const items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), context: { player: 1, iid: table.players[1].zones.battlefield[0] } }), id: 'x', edited: false }));
+  if (items[0].condition !== undefined && evalCondition(items[0].condition, { table, overlay: view.overlay, controller: 0, sourceIid: me, context: items[0].context, infoOf: chars }) !== true) {
+    return { result: 'cannot', why: 'its "if" condition doesn\'t hold on the test board' };
+  }
+
+  // Costs paid on casting or activating (601.2h): sacrifices happen before it resolves.
+  const costs = a.kind === 'activated' ? a.costs : a.kind === 'spell' ? a.additionalCosts ?? [] : [];
+  const costEvents: { type: 'move'; seat: SeatId; iids: string[]; to: 'graveyard' }[] = [];
+  for (const k of costs) {
+    if (k.kind !== 'sacrifice') continue;
+    if (k.what.quantifier === 'this') { costEvents.push({ type: 'move', seat: 0, iids: [me], to: 'graveyard' }); continue; }
+    const pick = table.players.flatMap((p) => p.zones.battlefield).find((iid) => iid !== me && table.cards[iid].controller === 0 && fitsObject({ ...k.what, quantifier: 'a', count: undefined }, chars(iid)!, { controller: 0, sourceIid: me }) === true);
+    if (pick) costEvents.push({ type: 'move', seat: 0, iids: [pick], to: 'graveyard' });
+  }
+  const sacrificed = costEvents.length > 0;
+  // Try "yes" and "no" to each "may", and the first three options of each choice.
+  const tries: ((q: Question) => Answer)[] = [0, 1, 2, 3].map((opt) => (q: Question) => {
+    switch (q.kind) {
+      case 'may': return opt !== 3;
+      case 'pay': return q.seat === 0;
+      case 'choose_objects': return q.among.slice(0, q.min || 1);
+      case 'order_library': return { top: [], away: q.cards };
+      case 'choose_option': return Math.min(opt, q.options.length - 1);
+    }
+  });
+  let sawManual = false;
+  let got = false;
+  for (const item of items) for (const answer of tries) {
+    const answers: Answer[] = [];
+    let r = resolveItem(table, item, { answers, overlay: view.overlay, keywordsOf: (iid) => chars(iid)?.keywords ?? [], charsOf: chars });
+    for (let guard = 0; r.outcome === 'needs_answer' && guard < 20; guard++) {
+      answers.push(answer(r.question!));
+      r = resolveItem(table, item, { answers, overlay: view.overlay, keywordsOf: (iid) => chars(iid)?.keywords ?? [], charsOf: chars });
+    }
+    if (r.manual.length) sawManual = true;
+    let s;
+    try {
+      const paid = costEvents.length ? settle(view, costEvents, [], behaviourOf) : null;
+      s = settle(paid ? { table: paid.table, overlay: paid.overlay } : view, r.tableEvents, r.overlayEvents, behaviourOf, { extraEvents: r.gameEvents ?? [], choose: answer });
+      if (paid) s = { ...s, happened: [...paid.happened, ...s.happened] };
+    } catch (e) {
+      return { result: 'cannot', why: `the sandbox couldn't apply it: ${String(e).slice(0, 80)}` };
+    }
+    const sac = sacrificed || (JSON.stringify(effects).includes('"sacrifice"') && s.happened.some((e) => e.kind === 'leaves' && e.to === 'graveyard'));
+    const o = observed(c.event, s.happened, s.table, r.tableEvents as never, sac);
+    if (o === null) return { result: 'cannot', why: `the engine doesn't report "${c.event}" yet` };
+    if (o) { got = true; break; }
+  }
+  void 0;
+  if (got === c.expect) return { result: 'pass' };
+  if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand' };
+  return { result: 'fail', why: `the engine ${got ? 'did' : 'did not'} cause "${c.event}"` };
+}

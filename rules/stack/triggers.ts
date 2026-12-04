@@ -36,6 +36,10 @@ export type GameEvent =
   | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
   | { kind: 'life'; seat: SeatId; delta: number }
   | { kind: 'token_created'; seat: SeatId; obj: ObjInfo }
+  | { kind: 'tapped'; obj: ObjInfo; tapped: boolean }
+  | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId }
+  /** A card went from a hand to a graveyard (discarding). */
+  | { kind: 'discards'; seat: SeatId; obj: ObjInfo }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
   | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[] }
@@ -189,6 +193,23 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (ev.kind !== 'token_created') return false;
       if (whoMatches(te.who, ev.seat, listener) !== true) return whoMatches(te.who, ev.seat, listener);
       return te.what ? fits(te.what, ev.obj) : true;
+    case 'becomes_tapped':
+    case 'untaps':
+      if (ev.kind !== 'tapped' || ev.tapped !== (te.on === 'becomes_tapped')) return false;
+      return fits(te.what, ev.obj);
+    case 'counter_placed': {
+      if (ev.kind !== 'counter_placed' || ev.amount <= 0) return false;
+      if (te.counter && te.counter !== ev.counter) return false;
+      if (te.by && whoMatches(te.by, ev.by, listener) !== true) return whoMatches(te.by, ev.by, listener);
+      if (typeof te.what === 'string') return null;
+      return fits(te.what, ev.obj);
+    }
+    case 'discards': {
+      if (ev.kind !== 'discards') return false;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      return te.what ? fits({ ...te.what, noun: undefined }, ev.obj) : true;
+    }
     case 'attacks':
       if (ev.kind !== 'attacks') return false;
       if (te.how === 'alone') return ev.alone ? fits(te.what, ev.obj) : false;
@@ -249,6 +270,8 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'becomes_blocked': return { player: ev.obj.controller, iid: ev.obj.iid };
     case 'damage': return { player: ev.toSeat ?? ev.toObj?.controller, iid: ev.toObj?.iid, amount: ev.amount };
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
+    case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
+    case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     default: return { player: ev.obj.controller, iid: ev.obj.iid };
   }
 }

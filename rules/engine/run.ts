@@ -48,6 +48,8 @@ export interface Settled extends EngineView {
   lost: SeatId[];
   /** Replacement effects the engine assumed or left to the players. */
   notes: string[];
+  /** Everything that happened, as game events, in order. */
+  happened: GameEvent[];
 }
 
 function zones(t: TableState): Map<string, ZoneId> {
@@ -99,6 +101,7 @@ export function applyTableEvents(
         happened.push({ kind: 'leaves', obj: o, to: toZone });
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
       }
+      if (toZone === 'graveyard' && from === 'hand') happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
         happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
       }
@@ -111,6 +114,10 @@ export function applyTableEvents(
       }
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
+    if (e.type === 'tap') {
+      for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped });
+    }
+    if (e.type === 'counter' && e.delta > 0 && t.cards[e.iid]) happened.push({ kind: 'counter_placed', obj: info(t, e.iid)!, counter: e.kind, amount: e.delta, by: e.seat });
   }
   return { table: t, happened };
 }
@@ -147,7 +154,7 @@ export function settle(
   view: EngineView, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], behaviourOf: BehaviourOf,
   options: { eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer } = {},
 ): Settled {
-  const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [] };
+  const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
     const before = out.table;
     let overlay = out.overlay;
@@ -181,6 +188,7 @@ export function settle(
     out.overlay = d.overlay;
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
+    out.happened.push(...extra, ...happened);
   };
 
   batch(tableEvents, overlayEvents, options.extraEvents);

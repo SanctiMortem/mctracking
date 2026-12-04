@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-04",
+  "records": 1344,
+  "cardsWithChecks": 1019,
+  "tally": {
+    "field": {
+      "pass": 1550,
+      "fail": 0,
+      "cannot": 0
+    },
+    "triggers": {
+      "pass": 137,
+      "fail": 0,
+      "cannot": 23
+    },
+    "causes": {
+      "pass": 132,
+      "fail": 0,
+      "cannot": 86
+    }
+  },
+  "cannot": {
+    "causes: part of it is still done by hand": 82,
+    "triggers: the trigger filter uses something the engine can't check yet": 8,
+    "triggers: the engine doesn't see \"sacrifices\" events yet": 8,
+    "triggers: the engine doesn't see \"tapped_for_mana\" events yet": 3,
+    "causes: its \"if\" condition doesn't hold on the test board": 3,
+    "triggers: the engine doesn't see \"land_played\" events yet": 2,
+    "causes: targets a spell": 1,
+    "triggers: the engine doesn't see \"turned_face_up\" events yet": 1,
+    "triggers: the engine doesn't see \"keyword_action\" events yet": 1
+  },
+  "fails": []
+}
