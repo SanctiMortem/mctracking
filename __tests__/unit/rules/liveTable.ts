@@ -53,7 +53,11 @@ export class LiveTable {
   field(name: string, seat = 0) { return this.t.players[seat].zones.battlefield.filter((i) => this.t.defs[this.t.cards[i].defId].name === name); }
   /** Put cards from hand onto the battlefield as setup, outside the engine (no triggers), not summoning sick. */
   put(seat: number, ...names: string[]) {
-    for (const n of names) this.t = apply(this.t, { type: 'move', seat, iids: [this.hand(n, seat)], to: 'battlefield' });
+    for (const n of names) {
+      const e = { type: 'move' as const, seat, iids: [this.hand(n, seat)], to: 'battlefield' as const };
+      this.t = apply(this.t, e);
+      this.log.push(e);
+    }
     return this;
   }
   get snap() { return snapshotOf(this.t)!; }

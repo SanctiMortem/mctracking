@@ -764,6 +764,13 @@ function readTrigger(head: string): TriggerEvent | null {
     const w = m[1] === 'you' ? 'you' : m[1] === 'an opponent' ? 'opponent' : 'any';
     return o ? { on: 'cast', what: o, who: w } : null;
   }
+  // 507.1 / 505.1: "combat on your turn", "your precombat (postcombat) main phase".
+  if ((m = h.match(/^At the beginning of combat on (your|each opponent's|each player's) turn$/))) {
+    return { on: 'step', step: 'combat', whose: m[1] === 'your' ? 'your' : m[1] === 'each player\'s' ? 'each' : 'opponent' };
+  }
+  if ((m = h.match(/^At the beginning of (your|each) (precombat|postcombat|first|second) main phase$/))) {
+    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each' };
+  }
   if ((m = h.match(/^At the beginning of (your|each|each opponent's) (upkeep|end step|draw step|combat on your turn)$/))) {
     const step = m[2] === 'end step' ? 'end' : m[2] === 'draw step' ? 'draw' : m[2].startsWith('combat') ? 'combat' : 'upkeep';
     const whose = m[1] === 'your' ? 'your' : m[1] === 'each' ? 'each' : 'opponent';

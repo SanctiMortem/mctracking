@@ -164,10 +164,17 @@ class Live {
     if (!triggered.length) return;
     this.note(...triggered.flatMap((t) => t.caveats.map((c) => `${t.behaviour.name}: ${c}`)));
     const before = new Set(this.stack.items.map((i) => i.id));
-    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.defaultPlayer(t.controller) : [])) });
-    // Several of one player's triggers at once: the engine keeps the order they happened in (603.3b); fix by hand to change.
+    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: which opponent?`) : [])) });
+    // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
     for (const seat of [...this.stack.mustOrder]) {
-      this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids: this.stack.pendingTriggers.filter((x) => x.controller === seat).map((x) => x.id) });
+      const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
+      let ids = mine.map((x) => x.id);
+      // Identical triggers (same ability, same targets): any order is the same, so don't ask.
+      if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
+        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: x.text })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
+        if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
+      }
+      this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
     }
     // A new trigger with an object target nobody picked yet: ask its controller.
     for (const item of this.stack.items) {
@@ -177,9 +184,13 @@ class Live {
     }
   }
 
-  private defaultPlayer(controller: SeatId): Target[] {
-    const opp = liveSeats(this.table).find((s) => s !== controller);
-    return opp === undefined ? [] : [{ seat: opp }];
+  /** "Target opponent / player" on a trigger: the only opponent without asking, else the controller picks. */
+  private choosePlayer(controller: SeatId, text: string): Target[] {
+    const opps = liveSeats(this.table).filter((s) => s !== controller);
+    if (opps.length <= 1) return opps.map((seat) => ({ seat }));
+    const a = this.choose({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[controller]?.name} — ${text}` }) as string[];
+    const seat = Number((a[0] ?? `p${opps[0]}`).slice(1));
+    return [{ seat: opps.includes(seat) ? seat : opps[0] }];
   }
 
   /** Candidates for a target slot: everything on the battlefield (or in the zone it names) that's legal. */
@@ -470,10 +481,18 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             lead.push(e);
           }
           break;
-        case 'manual':
+        case 'manual': {
           if (prior.pending) live.snap.pending = prior.pending;
-          live.settleManual(action.events);
+          // A step chosen by hand: the engine walks there, so every step on the way fires its triggers.
+          const steps = action.events.filter((e) => e.type === 'step');
+          const turns = action.events.filter((e) => e.type === 'next_turn');
+          if (steps.length && steps.length === action.events.length && live.table.step !== undefined) {
+            live.advance(action.seat, (steps[steps.length - 1] as Extract<TableEvent, { type: 'step' }>).step);
+          } else if (turns.length && turns.length === action.events.length && live.table.step !== undefined) {
+            live.advance(action.seat, 'next_turn');
+          } else live.settleManual(action.events);
           break;
+        }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes); break;
         case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets); break;
         case 'pass': live.pass(action.seat); break;
