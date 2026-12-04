@@ -169,7 +169,9 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
       return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
     });
-    targets[slot.slot] = slot.kind === 'any' ? [{ seat: 1 }] : fit.slice(0, slot.max).map((iid) => ({ iid }));
+    // "Any target": a creature when the ruling is about something dying or leaving, else a player.
+    const creature = table.players[1].zones.battlefield.find((iid) => /creature/i.test(table.defs[table.cards[iid].defId].typeLine ?? ''));
+    targets[slot.slot] = slot.kind === 'any' ? (['dies', 'leaves'].includes(c.event) && creature ? [{ iid: creature }] : [{ seat: 1 }]) : fit.slice(0, slot.max).map((iid) => ({ iid }));
   }
   // Modes: try each one on its own (700.2).
   const modal = effects.find((e): e is Extract<Effect, { kind: 'choose_modes' }> => e.kind === 'choose_modes');

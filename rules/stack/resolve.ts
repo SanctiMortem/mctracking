@@ -236,6 +236,8 @@ export interface Resolution {
    * the random order). `thenTop`: cards put on top after shuffling (Worldly Tutor).
    */
   shuffles?: { seat: SeatId; thenTop?: string[] }[];
+  /** Spells this resolution lets a player cast now (cast_free): the caller casts them with this info. */
+  casts?: { seat: SeatId; iid: string; info: CastInfo }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
   copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
 }
@@ -1019,6 +1021,56 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         out.tableEvents.push({ type: 'dice', seat: who[0], sides: e.sides, result: r });
         tally.die_result = r;
         for (const row of e.results ?? []) if (r >= row.min && r <= row.max) run(row.effects, false);
+        return;
+      }
+      case 'cast_free': {
+        // "You may cast a spell with mana value X or less from your hand without paying its mana cost."
+        const who = players(e.who, i);
+        if (!who || who.length !== 1) return manual('cast a spell for free (who?)');
+        const seat = who[0];
+        const zone = (e.what.zone ?? 'hand') as ZoneId;
+        // Spells only (not lands), within the mana value limit ("X or less") once X is known.
+        const st = e.what.stat;
+        const limit = st?.stat === 'mana_value' ? amount(st.value) : null;
+        if (st && st.stat === 'mana_value' && limit === null) return manual(`cast ${describeSpec(e.what)} without paying its mana cost (mana value limit unknown)`);
+        const pool = (table.players[seat]?.zones[zone] ?? []).filter((iid) => zoneNow(iid) === zone).filter((iid) => {
+          const o = objInfo(table, iid);
+          if (!o || /\bland\b/i.test(o.typeLine.split(' — ')[0])) return false;
+          if (!fitsSpec(table, iid, { ...e.what, zone, stat: undefined, quantifier: 'a', noun: undefined }, seat, zoneNow)) return false;
+          return st && limit !== null && o.manaValue !== undefined ? compareNums(o.manaValue, st.op, limit) : true;
+        });
+        if (!pool.length) return;
+        const a = ask({ kind: 'choose_objects', seat, among: pool, min: 0, max: 1, text: `${table.players[seat].name}: cast one of these without paying its mana cost?` });
+        if (a === undefined) return manual(`cast ${describeSpec(e.what)} without paying its mana cost`);
+        for (const iid of (a as string[]).filter((x) => pool.includes(x)).slice(0, 1)) (out.casts ??= []).push({ seat, iid, info: { free: true, from: zone } });
+        return;
+      }
+      case 'impulse': {
+        // Exile the top cards; the player may play / cast them until a time (the table shows the permission).
+        const from = players(e.from, i);
+        const n = amount(e.amount);
+        const who = players(e.who, i);
+        if (!from || from.length !== 1 || n === null || !who || who.length !== 1 || e.faceDown) return manual('exile the top cards; they may be played');
+        const cards = library[from[0]].slice(0, n);
+        moveEach(cards, 'exile');
+        library[from[0]] = library[from[0]].slice(n);
+        if (e.until === 'resolution') {
+          const pick = ask({ kind: 'choose_objects', seat: who[0], among: cards, min: 0, max: cards.length, text: `${table.players[who[0]].name}: cast any of them now${e.free ? ' for free' : ''}?` });
+          if (pick === undefined) return manual(`you may cast the exiled cards now${e.free ? ' without paying their mana costs' : ''}`);
+          for (const iid of (pick as string[]).filter((x) => cards.includes(x))) (out.casts ??= []).push({ seat: who[0], iid, info: { from: 'exile', ...(e.free ? { free: true } : {}) } });
+          return;
+        }
+        const until = e.until === 'end_of_next_turn' ? 'until_end_of_your_next_turn' : e.until;
+        if (cards.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: cards, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}) } });
+        if (e.what || e.anyManaType || e.rest) manual('limits on playing them (which cards, mana, where the rest go): check by hand');
+        return;
+      }
+      case 'may_play': {
+        const who = players(e.who, i);
+        const iids = objects({ ...e.what, zone: e.what.zone ?? 'graveyard' }, i);
+        if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
+        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}) } });
+        if (e.costChange || e.anyManaType) manual('a different cost or mana rule applies to playing it');
         return;
       }
       case 'copy_spell': {

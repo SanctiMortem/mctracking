@@ -7,7 +7,7 @@
 import { apply, commanderTax, createTable } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
-import { emptyOverlay, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay';
 import { resolveItem, stackItemFrom, stormTrigger, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
@@ -151,10 +151,18 @@ export class Sandbox {
 
   /** Cast a spell from the library (the sandbox skips the hand). */
   cast(seat: SeatId, name: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}) {
-    this.givePriority(seat);
     const inCommand = this.table.players[seat].zones.command.find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
     const inYard = this.table.players[seat].zones.graveyard.find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
     const iid = info.from === 'graveyard' && inYard ? inYard : inCommand ?? this.find(seat, name);
+    this.castCard(seat, iid, targets, info);
+  }
+
+  /** Cast a specific card (from wherever it is: hand, exile, graveyard, the command zone). */
+  castCard(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}) {
+    this.givePriority(seat);
+    const name = this.table.defs[this.table.cards[iid].defId].name;
+    const inCommand = this.table.players[seat].zones.command.includes(iid) ? iid : undefined;
+    if ((this.overlay.mayPlay ?? []).some((m) => m.iids.includes(iid))) this.overlay = applyOverlay(this.overlay, { type: 'may_play_used', iid });
     // How it was cast: from where (the sandbox's library stands in for the hand), and commander tax (903.8).
     const from = inCommand === iid ? 'command' : info.from ?? 'hand';
     const cast: CastInfo = { ...info, from, ...(from === 'command' ? { commanderTax: commanderTax(this.table, seat, this.table.cards[iid].defId) } : {}) };
@@ -168,6 +176,8 @@ export class Sandbox {
       item = { kind: 'spell', controller: seat, source: { iid, oracleId: b?.oracleId ?? null, name }, ability: null, effects: [], targets: {}, text: `${name} (permanent spell)`, origin: 'engine', cast };
       this.permanentSpells[name] = iid;
     }
+    // A spell cast from a hand, graveyard or exile leaves it (it's on the stack, then in the graveyard).
+    if (b && idx >= 0 && ['hand', 'graveyard', 'exile'].some((z) => this.table.players[seat].zones[z as 'hand'].includes(iid))) this.table = apply(this.table, { type: 'move', seat, iids: [iid], to: 'graveyard' });
     // The sandbox casts from the library; tuck the spell under it so "look at the top N" doesn't see it.
     if (b && idx >= 0 && this.table.players[seat].zones.library.includes(iid)) this.table = apply(this.table, { type: 'move', seat, iids: [iid], to: 'library', where: 'bottom' });
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
@@ -236,10 +246,13 @@ export class Sandbox {
     this.manual.push(...r.manual);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
+    // Spells the effect lets a player cast now ("without paying its mana cost"): cast them (targets are the player's to add).
+    const toCast = r.casts ?? [];
     // A permanent spell resolves into a permanent that remembers how it was cast.
     const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const, ...(top.cast ? { cast: top.cast } : {}) }] : r.tableEvents;
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
     if (r.shuffles?.length) this.act(shuffleEvents(this.table, r.shuffles));
+    for (const c of toCast) if (this.table.cards[c.iid]) this.castCard(c.seat, c.iid, {}, c.info);
   }
 
   /** Start the next step (or turn), with its turn-based actions and "at the beginning of" triggers. */

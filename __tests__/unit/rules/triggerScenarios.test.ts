@@ -104,10 +104,12 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Monologue Tax": { type: "Enchantment", text: "Whenever an opponent casts their second spell each turn, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")" },
   "Grapeshot": { type: "Sorcery", text: "Grapeshot deals 1 damage to any target.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)" },
   "Twincast": { type: "Instant", text: "Copy target instant or sorcery spell. You may choose new targets for the copy." },
+  "Electrodominance": { type: "Instant", council: true, mv: 2 },
+  "Light Up the Stage": { type: "Sorcery", council: true, mv: 3 },
 };
 
 /** Mana values of cards used in search filters. */
-const MV: Record<string, number> = { 'Colossal Dreadmaw': 6, 'Grizzly Bears': 2, Forest: 0, 'Watery Grave': 0, Mountain: 0, Plains: 0, 'Serra Angel': 5, 'Giant Growth': 1 };
+const MV: Record<string, number> = { 'Colossal Dreadmaw': 6, 'Grizzly Bears': 2, Forest: 0, 'Watery Grave': 0, Mountain: 0, Plains: 0, 'Serra Angel': 5, 'Giant Growth': 1, Divination: 3 };
 
 const council = new Map<string, CardBehaviour>();
 for (const f of loadCouncilFiles()) {

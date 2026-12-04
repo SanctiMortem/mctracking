@@ -894,6 +894,31 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S45', title: 'Casting for free and impulse: Electrodominance X=3, Light Up the Stage',
+    play(card) {
+      // Electrodominance with X recorded as 3: 3 damage, then a free spell of mana value 3 or less from hand.
+      const ed = table(card, [['Gabo', ['Electrodominance', 'Divination', 'Colossal Dreadmaw']], ['Ana', []]]);
+      for (const n of ['Divination', 'Colossal Dreadmaw']) ed.table = apply(ed.table, { type: 'move', seat: 0, iids: [ed.find(0, n)], to: 'hand' });
+      let offered: string[] = [];
+      ed.answer = (q) => (q.kind === 'choose_objects' ? ((offered = q.among.map((i) => ed.table.defs[ed.table.cards[i].defId].name)), q.among.slice(0, 1)) : false);
+      ed.cast(0, 'Electrodominance', { t0: [{ seat: 1 }] }, { x: 3 }); ed.run();
+      const div = [...ed.stack.history].find((h) => h.item.source.name === 'Divination')?.item.cast;
+      // Light Up the Stage: the top two are exiled, playable until the end of Gabo's next turn.
+      const lu = table(card, [['Gabo', ['Light Up the Stage', 'Grizzly Bears', 'Mountain']], ['Ana', []]]);
+      lu.goTo('main1', 1);
+      lu.cast(0, 'Light Up the Stage'); lu.run();
+      const may = (lu.overlay.mayPlay ?? []).flatMap((m) => m.iids).map((i) => lu.table.defs[lu.table.cards[i].defId].name).sort();
+      lu.goTo('upkeep', 3);
+      const stillTurn3 = (lu.overlay.mayPlay ?? []).length;
+      lu.goTo('upkeep', 5);
+      return { sandbox: ed, checks: [
+        c('Electrodominance: 3 damage; offers Divination (3) not Dreadmaw (6); cast free; hand: Dreadmaw + 2 drawn', [37, ['Divination'], { free: true, from: 'hand' }, 3], [ed.life()[1], offered, div, ed.table.players[0].zones.hand.length]),
+        c('Light Up the Stage: Bears and Mountain exiled and playable', [['Grizzly Bears', 'Mountain'], 2], [may, lu.table.players[0].zones.exile.length]),
+        c('the permission lasts through Gabo\'s next turn, then ends', [1, 0], [stillTurn3, (lu.overlay.mayPlay ?? []).length]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

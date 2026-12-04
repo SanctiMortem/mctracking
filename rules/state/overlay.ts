@@ -52,6 +52,8 @@ export interface RulesOverlay {
   delayed?: Delayed[];
   /** How each permanent on the battlefield was cast, if it was ("if it was kicked", "if you cast it"). */
   castOf?: Record<string, CastInfo>;
+  /** Cards a player may play from where they are (impulse draw, "you may cast it this turn"), until a time. */
+  mayPlay?: MayPlay[];
   seq: number;
 }
 
@@ -77,7 +79,20 @@ export type OverlayEvent =
   /** The tokens a delayed trigger is about, once they exist ("sacrifice it at the next end step"). */
   | { type: 'delayed_bind'; id: string; iids: string[] }
   | { type: 'delayed_remove'; id: string }
-  | { type: 'cast_info'; iid: string; info: CastInfo };
+  | { type: 'cast_info'; iid: string; info: CastInfo }
+  | { type: 'may_play'; grant: MayPlay }
+  | { type: 'may_play_used'; iid: string };
+
+/** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
+export interface MayPlay {
+  iids: string[];
+  seat: SeatId;
+  mode: 'play' | 'cast';
+  until: Duration;
+  by?: SeatId;
+  turn?: number;
+  free?: boolean;
+}
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
 export interface Delayed {
@@ -165,6 +180,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...o, seq, damage: {}, deathtouch: {},
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
+        ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
       };
     case 'turn_started':
       return { ...o, seq, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
@@ -177,6 +193,10 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'memory':
       return { ...o, seq, memory: e.memory };
+    case 'may_play':
+      return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), e.grant] };
+    case 'may_play_used':
+      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid) })).filter((m) => m.iids.length) };
     case 'cast_info':
       return { ...o, seq, castOf: { ...(o.castOf ?? {}), [e.iid]: e.info } };
     case 'delayed_add':
