@@ -33,7 +33,8 @@ describe('waiting indicators at a table', () => {
   });
 
   it('the other phones see "Waiting for Ana…" with moving dots', () => {
-    const g = new LiveTable(CARDS, [[], []]).act({ kind: 'start' }).act({ kind: 'pass', seat: 0 });
+    // Ana holds an instant, so passing to her is a real stop (no auto-pass).
+    const g = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' }).act({ kind: 'pass', seat: 0 });
     render(<WaitingBar state={g.t} rules={controls(g)} />);
     expect(screen.getByText('Waiting for Ana')).toBeTruthy();
     const before = screen.getByText(/^•+\s*$/).props.children;

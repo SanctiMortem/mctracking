@@ -35,9 +35,9 @@ describe('combat at the live table', () => {
     g.put(0, 'Kaalia of the Vast').act({ kind: 'start' });
     expect(fish(g)).toBe(40);
     const kaalia = g.field('Kaalia of the Vast')[0];
-    g.act({ kind: 'pass', seat: 0 }); // main 1 → beginning of combat
+    // Next step in main 1: nobody can act at the beginning of combat, so it's straight to "who attacks?".
+    g.act({ kind: 'pass', seat: 0 });
     expect(g.t.step).toBe('beginning_of_combat');
-    g.act({ kind: 'pass', seat: 0 }); // → declare attackers: the engine asks who attacks
     expect(g.question).toMatchObject({ kind: 'choose_objects', among: [kaalia], min: 0 });
     expect(g.question?.text).toMatch(/goldfish/);
     g.act({ kind: 'answer', seat: 0, answer: [kaalia] });
@@ -55,17 +55,18 @@ describe('combat at the live table', () => {
     const dragon = g.field('Shivan Dragon')[0];
     expect(dragon).toBeDefined();
     expect(g.t.cards[dragon].tapped).toBe(true);
-    expect(g.snap.overlay.combat?.attackers.map((a) => a.iid)).toEqual([kaalia, dragon]);
-    // 508.4: it never "attacked": nothing else triggered.
+    // Nothing else to do in combat: it ran on by itself. Both hit the goldfish (the Dragon attacked
+    // without "attacking", 508.4, so nothing else triggered).
+    expect(g.t.step).toBe('main2');
     expect(g.snap.stack.items).toHaveLength(0);
-    passUntil(g, 'main2');
     expect(fish(g)).toBe(33);
+    void kaalia;
     expect(g.replayed()).toEqual(g.t);
   });
 
   it('vigilance stays untapped; lifelink gains; "whenever you attack" and combat damage triggers', () => {
     const g = new LiveTable(CARDS, [['Serra Angel', 'Lifelink Cat', 'War Drummer', 'Hitter']]).put(0, 'Serra Angel', 'Lifelink Cat', 'War Drummer', 'Hitter').act({ kind: 'start' });
-    g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 0 });
+    g.act({ kind: 'pass', seat: 0 });
     const [angel, cat, hitter] = [g.field('Serra Angel')[0], g.field('Lifelink Cat')[0], g.field('Hitter')[0]];
     g.act({ kind: 'answer', seat: 0, answer: [angel, cat, hitter] });
     expect(g.t.cards[angel].tapped).toBe(false);

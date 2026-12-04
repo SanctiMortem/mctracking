@@ -161,3 +161,13 @@ it('engine on: a tap opens the card; a long-press taps it, asking which {T} abil
   fireEvent.press(screen.getByText('{T}: Add {G}'));
   expect(screen.getByText(/Mana G/)).toBeTruthy();
 });
+
+it('auto-pass: with nothing anyone can do, Next step in main 1 skips combat to main 2', () => {
+  const SORC = card('Plain Sorcery', 'Sorcery', 'Draw a card.');
+  const sdeck: TableDeck = { deckId: 's', name: 'S', commanders: [], library: [{ def: SORC, quantity: 40 }] };
+  render(<GoldfishTable deck={sdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [SORC] }], {})} />);
+  fireEvent.press(screen.getByText('Keep'));
+  expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
+  fireEvent.press(screen.getByText('Next step'));
+  expect(screen.getByText('Turn 1 · Main 2')).toBeTruthy();
+});

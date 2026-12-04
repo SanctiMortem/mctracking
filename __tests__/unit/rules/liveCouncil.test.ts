@@ -80,7 +80,7 @@ describe('council timing findings', () => {
 
   it('a 0-power first striker: the regular damage step still happens (510.4)', () => {
     const g = table([['Zero Striker', 'Grizzly Bears']]).put(0, 'Zero Striker', 'Grizzly Bears').act({ kind: 'start' });
-    g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 0 });
+    g.act({ kind: 'pass', seat: 0 });
     g.act({ kind: 'answer', seat: 0, answer: [g.field('Zero Striker')[0], g.field('Grizzly Bears')[0]] });
     passUntil(g, 'main2');
     expect(g.snap.overlay.goldfish?.life).toBe(38);
@@ -88,7 +88,7 @@ describe('council timing findings', () => {
 
   it('"noncombat damage" triggers ignore combat damage', () => {
     const g = table([['Noncombat Watcher', 'Grizzly Bears']]).put(0, 'Noncombat Watcher', 'Grizzly Bears').act({ kind: 'start' });
-    g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 0 });
+    g.act({ kind: 'pass', seat: 0 });
     g.act({ kind: 'answer', seat: 0, answer: [g.field('Grizzly Bears')[0]] });
     passUntil(g, 'main2');
     expect(g.snap.overlay.goldfish?.life).toBe(38);

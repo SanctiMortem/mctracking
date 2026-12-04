@@ -30,6 +30,7 @@ import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import { timingProblem, type TimedAction } from './timing';
+import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
 import type { Cost, ObjectSpec } from '../behaviour/types';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
@@ -55,7 +56,12 @@ export type Pending =
    * yet; the answer replays it from the start with this answer added (the engine is pure, so the
    * replay reaches the same question and takes the answer instead of guessing).
    */
-  | { kind: 'replay'; seat: SeatId; text: string; action: RulesAction; answers: Answer[]; under?: Pending };
+  | { kind: 'replay'; seat: SeatId; text: string; action: RulesAction; answers: Answer[]; under?: Pending }
+  /**
+   * Declaring attackers or blockers (508.1, 509.1) as the next step starts: everything before it
+   * stays done; the answers so far plus the next one start the step.
+   */
+  | { kind: 'combat'; seat: SeatId; text: string; answers: Answer[] };
 
 export interface RulesSnapshot {
   v: 1;
@@ -135,6 +141,11 @@ function opponentsOf(table: TableState, seat: SeatId): SeatId[] {
 }
 
 // ─── The step ─────────────────────────────────────────────────────────────────
+
+/** Thrown when declaring attackers or blockers needs an answer (see Pending 'combat'). */
+class CombatAsk extends Error {
+  constructor(readonly question: Question) { super(question.text); }
+}
 
 /** Thrown when an action needs a player's choice the engine doesn't have yet (see Pending 'replay'). */
 class AskNeeded extends Error {
@@ -532,6 +543,7 @@ class Live {
       if (next) this.askTargets(item.id, next);
       return;
     }
+    if (p.kind === 'combat') { this.nextStep([], {}, [...p.answers, answer]); return; }
     if (p.kind === 'resolve') this.resolveTop([...p.answers, answer]);
     else this.nextStep([...p.answers, answer]);
   }
@@ -578,11 +590,19 @@ class Live {
     for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
   }
 
-  nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
+  nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}, combatAnswers: Answer[] = []) {
     if (!canAdvance(this.table, this.stack)) throw new Error('Finish the stack first');
     // 508.1: the active player declares attackers as the step starts; 509.1: each defender declares blockers.
-    if (this.table.step === 'beginning_of_combat' && !combat.attackers) combat = { ...combat, attackers: this.askAttackers() };
-    if (this.table.step === 'declare_attackers' && !combat.blockers) combat = { ...combat, blockers: this.askBlockers() };
+    this.combatQueue = [...combatAnswers];
+    this.combatUsed = [];
+    try {
+      if (this.table.step === 'beginning_of_combat' && !combat.attackers) combat = { ...combat, attackers: this.askAttackers() };
+      if (this.table.step === 'declare_attackers' && !combat.blockers) combat = { ...combat, blockers: this.askBlockers() };
+    } catch (e) {
+      if (!(e instanceof CombatAsk)) throw e;
+      this.ask({ kind: 'combat', seat: e.question.seat, text: e.question.text, answers: [...this.combatUsed] }, e.question);
+      return;
+    }
     const r = startNextStep(this.view, this.stack, this.behaviourOf, { answers, again: this.snap.cleanupAgain, combat: { ...combat, choose: this.choose } });
     if ('question' in r) { this.ask({ kind: 'step', seat: r.question.seat, answers, text: r.question.text }, r.question); return; }
     if ('problems' in r) throw new Error(r.problems.join('; '));
@@ -604,6 +624,36 @@ class Live {
     // Combat once attackers are declared: a step with nothing on the stack and nothing to answer
     // passes by itself for everyone, so nobody waits on taps that change nothing (first cut of auto-pass).
     else if (AUTO_PASS.has(r.advance.step)) this.autoPass();
+  }
+
+  /**
+   * Auto-pass, phase 1 (docs/AUTO_PASS_DESIGN.md, defaults only): with an empty stack and nothing
+   * asked, a player holding priority who can't usefully act (rules/engine/autopass.ts, sure no only)
+   * passes without a tap. The active player always stops in their main phases. Each pass is an
+   * ordinary pass in turn order, so the log and undo see them. Stack items never resolve this way.
+   */
+  skipIdle() {
+    for (let guard = 0; guard < 80; guard++) {
+      if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
+      const seat = this.stack.priority;
+      const step = this.table.step;
+      if (seat === null || step === undefined) return;
+      if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2')) return;
+      if (canAct(this.view, this.behaviourOf, seat)) return;
+      this.pass(seat);
+    }
+  }
+
+  /** The attack and block answers being replayed into the step that's starting (Pending 'combat'). */
+  private combatQueue: Answer[] = [];
+  private combatUsed: Answer[] = [];
+  private askCombat(q: Question): Answer {
+    if (this.combatQueue.length) {
+      const a = this.combatQueue.shift()!;
+      this.combatUsed.push(a);
+      return fits(q, a) ? a : defaultAnswer(q);
+    }
+    throw new CombatAsk(q);
   }
 
   /** Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. */
@@ -629,15 +679,15 @@ class Live {
     if (!can.length) return [];
     const who = this.table.players[seat]?.name;
     const vs = opps.length === 1 ? (opps[0] === GOLDFISH ? 'the goldfish' : this.table.players[opps[0]]?.name) : null;
-    const picked = (this.choose({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
+    const picked = (this.askCombat({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
     if (!picked.length) return [];
     if (opps.length === 1) return picked.map((iid) => ({ iid, defender: opps[0] }));
     // 2+ opponents (508.1b): all at one of them, or each creature its own.
     const names = opps.map((s) => this.table.players[s]?.name ?? `Seat ${s + 1}`);
-    const all = picked.length === 1 ? -1 : Number(this.choose({ kind: 'choose_option', seat, options: [...names.map((n) => `All attack ${n}`), 'Split them up'], text: `${who}: attack whom?` }));
+    const all = picked.length === 1 ? -1 : Number(this.askCombat({ kind: 'choose_option', seat, options: [...names.map((n) => `All attack ${n}`), 'Split them up'], text: `${who}: attack whom?` }));
     if (all >= 0 && all < opps.length) return picked.map((iid) => ({ iid, defender: opps[all] }));
     return picked.map((iid) => {
-      const k = Number(this.choose({ kind: 'choose_option', seat, options: names, text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
+      const k = Number(this.askCombat({ kind: 'choose_option', seat, options: names, text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
       return { iid, defender: opps[Math.min(Math.max(0, k), opps.length - 1)] };
     });
   }
@@ -657,11 +707,11 @@ class Live {
         .filter((b) => at.some((a) => !declareBlockers(this.view, this.behaviourOf, [{ blocker: b, attacker: a }], chars).problems.some((p) => !/menace|two or more/i.test(p))));
       if (!theirs.length || !at.length) continue;
       const who = this.table.players[d].name;
-      const blockers = (this.choose({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+      const blockers = (this.askCombat({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
       for (const b of blockers) {
         const legal = at.filter((a) => !declareBlockers(this.view, this.behaviourOf, [...out, { blocker: b, attacker: a }], chars).problems.length);
         if (!legal.length) { this.note(`${nameOfCard(this.table, b)} can't block any attacker`); continue; }
-        const k = legal.length === 1 ? 0 : Number(this.choose({ kind: 'choose_option', seat: d, options: legal.map((a) => nameOfCard(this.table, a)), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
+        const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: d, options: legal.map((a) => nameOfCard(this.table, a)), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
         out.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
       }
     }
@@ -738,7 +788,7 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current);
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
-  if (current?.pending?.kind === 'replay' && !['manual', 'fix', 'start'].includes(action.kind)) return { events: [], error: 'Answer the question first' };
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind)) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current);
 }
 
@@ -777,10 +827,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes); break;
         case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets); break;
-        case 'pass': live.pass(action.seat); break;
+        case 'pass': live.pass(action.seat); live.skipIdle(); break;
         case 'answer':
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
+          live.skipIdle();
           break;
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
