@@ -189,6 +189,11 @@ export type TableEvent =
    * when `reveal` is set or they go somewhere public.
    */
   | { type: 'search_library'; seat: SeatId; found: { iid: string; to: ZoneId; tapped?: boolean }[]; reveal?: boolean }
+  /**
+   * A seat shows cards from its hand or library to everyone (701.20). Nothing moves; it's
+   * the record that these cards were seen. Phase 2: every seat may see these ids now.
+   */
+  | { type: 'reveal'; seat: SeatId; iids: string[] }
   /** A permanent becomes a copy of a card definition (Clone, 707.2); `of: null` stops it being one. */
   | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */

@@ -209,6 +209,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'choose_option': return Math.min(opt, q.options.length - 1);
       case 'search': return q.among.slice(0, q.max);
       case 'number': return 3;
+      case 'dig': return { top: q.fit.slice(0, Math.max(q.min, Math.min(1, q.max))), away: q.cards };
       case 'roll': return Math.ceil(q.sides / 2);
     }
   });

@@ -94,6 +94,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Turn ${before.turn + 1} begins`;
     case 'step':
       return STEP_NAMES[event.step];
+    case 'reveal':
+      return `Revealed ${names(before, event.iids)}`;
     case 'become_copy':
       return event.of === null
         ? `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} is no longer a copy`

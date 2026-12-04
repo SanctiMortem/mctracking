@@ -158,6 +158,8 @@ export class Sandbox {
       item = { kind: 'spell', controller: seat, source: { iid, oracleId: b?.oracleId ?? null, name }, ability: null, effects: [], targets: {}, text: `${name} (permanent spell)`, origin: 'engine' };
       this.permanentSpells[name] = iid;
     }
+    // The sandbox casts from the library; tuck the spell under it so "look at the top N" doesn't see it.
+    if (b && idx >= 0 && this.table.players[seat].zones.library.includes(iid)) this.table = apply(this.table, { type: 'move', seat, iids: [iid], to: 'library', where: 'bottom' });
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     const prior = this.casts[seat] ?? [];
     this.casts[seat] = [...prior, def.typeLine ?? ''];
@@ -305,6 +307,7 @@ export function defaultAnswer(q: Question): Answer {
     case 'choose_option': return 0;
     case 'search': return q.among.slice(0, q.max);
     case 'number': return 0;
+    case 'dig': return { top: q.fit.slice(0, q.min), away: q.cards };
     case 'roll': return 1 + Math.floor(Math.random() * q.sides);
   }
 }

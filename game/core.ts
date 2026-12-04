@@ -465,6 +465,15 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'reveal': {
+      const p = state.players[event.seat];
+      if (!p) throw new TableError('No such seat');
+      for (const iid of event.iids) {
+        if (!p.zones.hand.includes(iid) && !p.zones.library.includes(iid)) throw new TableError('Reveal: that card is not in your hand or library');
+      }
+      break;
+    }
+
     case 'become_copy': {
       requireOnBattlefield(state, event.iid);
       if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');

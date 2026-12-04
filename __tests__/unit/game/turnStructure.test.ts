@@ -99,3 +99,14 @@ describe('copies (707)', () => {
     expect(() => apply(t, { type: 'become_copy', seat: 0, iid: b, of: 'Nope' })).toThrow(/unknown card/);
   });
 });
+
+describe('reveal (701.20)', () => {
+  it('records cards shown from hand or library; nothing moves; only your own', () => {
+    const t = playing(3);
+    const [a] = t.players[0].zones.library;
+    const after = apply(t, { type: 'reveal', seat: 0, iids: [a] });
+    expect(after.players[0].zones.library).toEqual(t.players[0].zones.library);
+    expect(() => apply(t, { type: 'reveal', seat: 0, iids: [t.players[1].zones.library[0]] })).toThrow(/not in your hand or library/);
+    expect(describeEvent(t, { type: 'reveal', seat: 0, iids: [a] })).toBe('Revealed Forest');
+  });
+});

@@ -168,6 +168,12 @@ export type Question =
   | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; to: string; restTo?: string; text: string }
   /** "X": the value chosen when it was cast or activated (the table doesn't record casting). */
   | { kind: 'number'; seat: SeatId; text: string }
+  /**
+   * Look at the top cards (dig): take up to `max` of `fit` to `to`; put the rest as `rest` says.
+   * Answer `{ top: taken, away: the rest in the order they go }` — for "any order" the first of
+   * `away` ends highest. Only the looking player sees `cards` unless `reveal` is set.
+   */
+  | { kind: 'dig'; seat: SeatId; cards: string[]; fit: string[]; min: number; max: number; to: string; rest: string; reveal: boolean; text: string }
   /** Roll a die (706): the caller rolls (the engine has no randomness) and answers with the result. */
   | { kind: 'roll'; seat: SeatId; sides: number; text: string };
 
@@ -886,6 +892,84 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'delayed':
         registerDelayed(e.event, e.effects, i, !!e.repeatsUntil);
         return;
+      case 'dig': {
+        const who = players(e.who, i);
+        const n = amount(e.amount);
+        if (!who || who.length !== 1 || n === null || e.take?.faceDown || e.take?.as) return manual(`look at the top ${JSON.stringify(e.amount)} cards`);
+        const seat = who[0];
+        const cards = library[seat].slice(0, n);
+        if (!cards.length) return;
+        const fit = e.take?.what ? searchCandidates({ ...table, players: table.players.map((p) => (p.seat === seat ? { ...p, zones: { ...p.zones, library: cards } } : p)) }, seat, e.take.what) : { fit: cards, unsure: [] };
+        const pool = [...fit.fit, ...fit.unsure];
+        const max = !e.take ? 0 : e.take.upTo === 'any' ? pool.length : Math.min(e.take.upTo, pool.length);
+        const min = !e.take ? 0 : e.take.all ? pool.length : e.take.optional || e.take.upTo === 'any' ? 0 : Math.min(1, max);
+        const a = ask({ kind: 'dig', seat, cards, fit: pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, text: `${table.players[seat].name}: look at the top ${cards.length}${e.take ? ', take up to ' + max : ''}` });
+        if (a === undefined) return manual(`look at the top ${n}: ${e.take ? `take up to ${e.take.upTo} to ${e.take.to}, ` : ''}the rest ${e.rest.replace(/_/g, ' ')}`);
+        const ans = a as { top: string[]; away: string[] };
+        const taken = ans.top.filter((x) => pool.includes(x)).slice(0, max);
+        const others = cards.filter((x) => !taken.includes(x));
+        const restOrder = [...ans.away.filter((x) => others.includes(x)), ...others.filter((x) => !ans.away.includes(x))];
+        const shown = e.reveal ? cards : e.take?.reveal ? taken : [];
+        if (shown.length) out.tableEvents.push({ type: 'reveal', seat, iids: shown });
+        if (taken.length && e.take) {
+          const to = e.take.to === 'library_top' ? 'library' : e.take.to;
+          if (to === 'battlefield') toBattlefield(taken, { tapped: e.take.tapped }, i);
+          else moveEach(taken, to as ZoneId, to === 'library' ? 'top' : undefined);
+        }
+        library[seat] = library[seat].filter((x) => !cards.includes(x));
+        switch (e.rest) {
+          case 'top_any_order': if (restOrder.length) out.tableEvents.push({ type: 'move', seat, iids: restOrder, to: 'library', where: 'top' }); library[seat] = [...restOrder, ...library[seat]]; break;
+          case 'bottom_any_order': case 'bottom_random':
+            if (e.rest === 'bottom_random') manual('the rest go on the bottom in a random order');
+            if (restOrder.length) out.tableEvents.push({ type: 'move', seat, iids: restOrder, to: 'library', where: 'bottom' });
+            library[seat] = [...library[seat], ...restOrder];
+            break;
+          case 'graveyard': case 'exile': case 'hand': moveEach(restOrder, e.rest); break;
+          case 'shuffle': (out.shuffles ??= []).push({ seat }); break;
+          case 'stay': library[seat] = [...restOrder, ...library[seat]]; break;
+        }
+        return;
+      }
+      case 'reveal_until': {
+        const who = players(e.who, i);
+        const want = e.count === undefined ? 1 : amount(e.count);
+        if (!who || who.length !== 1 || want === null) return manual('reveal cards until …');
+        const seat = who[0];
+        // The library order is known, so the revealed run is too (701.20).
+        const lib = library[seat];
+        const hits: string[] = [];
+        let k = 0;
+        for (; k < lib.length && hits.length < want; k++) {
+          const one = searchCandidates({ ...table, players: table.players.map((p) => (p.seat === seat ? { ...p, zones: { ...p.zones, library: [lib[k]] } } : p)) }, seat, e.until);
+          if (one.unsure.length) return manual(`reveal until ${describeSpec(e.until)} (the engine can't judge one of the cards)`);
+          if (one.fit.length) hits.push(lib[k]);
+        }
+        const revealed = lib.slice(0, k);
+        if (!revealed.length) return;
+        out.tableEvents.push({ type: 'reveal', seat, iids: revealed });
+        let put = hits;
+        if (e.optional && hits.length) {
+          const a = ask({ kind: 'may', seat, text: `${table.players[seat].name}: put ${hits.length > 1 ? 'them' : 'it'} ${e.to === 'battlefield' ? 'onto the battlefield' : `into your ${e.to}`}?` });
+          if (a === undefined) return manual(`reveal until ${describeSpec(e.until)}; you may put it ${e.to}`);
+          if (!a) put = [];
+        }
+        const to = e.to === 'library_top' ? 'library' : e.to;
+        if (to === 'battlefield') toBattlefield(put, { tapped: e.tapped }, i);
+        else moveEach(put, to as ZoneId);
+        const rest = revealed.filter((x) => !put.includes(x));
+        library[seat] = lib.slice(k);
+        if (e.rest === 'graveyard' || e.rest === 'exile') moveEach(rest, e.rest);
+        else if (e.rest === 'shuffle') { (out.shuffles ??= []).push({ seat }); }
+        else if (rest.length) {
+          if (e.rest === 'bottom_random') manual('the rest go on the bottom in a random order');
+          if (e.rest === 'bottom_any_order' && rest.length > 1) {
+            const a = ask({ kind: 'dig', seat, cards: rest, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${table.players[seat].name}: order the rest for the bottom` });
+            const order = a && typeof a === 'object' && 'away' in a ? [...a.away.filter((x) => rest.includes(x)), ...rest.filter((x) => !a.away.includes(x))] : rest;
+            out.tableEvents.push({ type: 'move', seat, iids: order, to: 'library', where: 'bottom' });
+          } else out.tableEvents.push({ type: 'move', seat, iids: rest, to: 'library', where: 'bottom' });
+        }
+        return;
+      }
       case 'roll_die': {
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual(`roll a d${e.sides}`);

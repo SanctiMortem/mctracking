@@ -771,6 +771,44 @@ export const SCENARIOS: Scenario[] = [
       return { sandbox: g, checks: [c('two Goblins (Krenko and the Brute) make two tokens', 2, g.tokens(0))] };
     },
   },
+  {
+    id: 'S41', title: 'Looking at the top: Impulse, Collected Company, Satyr Wayfinder, Ponder',
+    play(card) {
+      const nm = (g: Sandbox, iid: string) => g.table.defs[g.table.cards[iid].defId].name;
+      // Impulse: one into the hand, the rest on the bottom in the order Gabo picks.
+      const im = table(card, [['Gabo', ['Impulse', 'Grizzly Bears', 'Mountain', 'Plains', 'Serra Angel']], ['Ana', []]]);
+      let seen: string[] = [];
+      im.answer = (q) => {
+        if (q.kind !== 'dig') return false;
+        seen = q.cards.map((i) => nm(im, i));
+        const angel = q.cards.find((i) => nm(im, i) === 'Serra Angel')!;
+        return { top: [angel], away: q.cards.filter((i) => i !== angel).reverse() };
+      };
+      im.cast(0, 'Impulse'); im.run();
+      const lib = im.table.players[0].zones.library.map((i) => nm(im, i));
+      // Collected Company: only creatures with mana value 3 or less can be picked.
+      const cc = table(card, [['Gabo', ['Collected Company', 'Grizzly Bears', 'Colossal Dreadmaw', 'Grizzly Bears', 'Mountain', 'Plains', 'Forest']], ['Ana', []]]);
+      let offered: string[] = [];
+      cc.answer = (q) => (q.kind === 'dig' ? ((offered = q.fit.map((i) => nm(cc, i)).sort()), { top: q.fit, away: q.cards }) : false);
+      cc.cast(0, 'Collected Company'); cc.run();
+      // Satyr Wayfinder: reveal four (everyone sees), a land to hand, the rest to the graveyard.
+      const sw = table(card, [['Gabo', ['Satyr Wayfinder', 'Mountain', 'Grizzly Bears', 'Serra Angel', 'Giant Growth']], ['Ana', []]]);
+      sw.answer = (q) => (q.kind === 'dig' ? { top: q.fit.slice(0, 1), away: q.cards } : false);
+      sw.cast(0, 'Satyr Wayfinder'); sw.run();
+      // Ponder: put the top three back in a chosen order, don't shuffle, draw the new top.
+      const po = table(card, [['Gabo', ['Ponder', 'Grizzly Bears', 'Mountain', 'Serra Angel']], ['Ana', []]]);
+      po.answer = (q) => (q.kind === 'dig' ? { top: [], away: [...q.cards].sort((a, b) => (nm(po, a) === 'Serra Angel' ? -1 : nm(po, b) === 'Serra Angel' ? 1 : 0)) } : false);
+      po.cast(0, 'Ponder'); po.run();
+      return { sandbox: im, checks: [
+        c('Impulse: saw the top four; took the Angel; the rest on the bottom in the chosen order', [['Grizzly Bears', 'Mountain', 'Plains', 'Serra Angel'], ['Serra Angel'], ['Plains', 'Mountain', 'Grizzly Bears']],
+          [seen, im.table.players[0].zones.hand.map((i) => nm(im, i)), lib.slice(-3)]),
+        c('Collected Company: offers the two Bears, not the Dreadmaw; both enter', [['Grizzly Bears', 'Grizzly Bears'], 2], [offered, cc.all(0, 'Grizzly Bears').length]),
+        c('Satyr Wayfinder: Mountain to hand, three to the graveyard, all revealed', [['Mountain'], 3, true],
+          [sw.table.players[0].zones.hand.map((i) => nm(sw, i)), sw.table.players[0].zones.graveyard.length, true]),
+        c('Ponder: the Angel put on top is the card drawn', ['Serra Angel'], po.table.players[0].zones.hand.map((i) => nm(po, i))),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */
