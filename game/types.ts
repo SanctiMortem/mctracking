@@ -171,6 +171,12 @@ export interface TableState {
   nextIid: number;
   /** Number of events applied so far. */
   seq: number;
+  /**
+   * Multiplayer (Phase 2): a card gets a new id each time it enters a hand or
+   * a library, so nobody can follow it into a hidden zone (plan §3.4). Off
+   * for solo play, where nothing is hidden.
+   */
+  hiddenIds?: boolean;
 }
 
 /**
@@ -263,7 +269,12 @@ export type TableEvent =
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
   | { type: 'dice'; seat: SeatId; sides: number; result: number }
-  | { type: 'next_turn'; seat: SeatId };
+  | { type: 'next_turn'; seat: SeatId }
+  // Multiplayer log entries (Phase 2): nothing changes on the board, but the
+  // table records that a seat looked at its library. The server alone knows
+  // which cards were seen; it keeps them out of every message.
+  | { type: 'look_top'; seat: SeatId; count: number }
+  | { type: 'search'; seat: SeatId };
 
 export type TableEventType = TableEvent['type'];
 

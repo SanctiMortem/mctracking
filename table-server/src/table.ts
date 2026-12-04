@@ -1,0 +1,413 @@
+/**
+ * The `Table` Durable Object: one per match (plan §3.1–§3.9, Phase 2).
+ *
+ * - The game itself is `TableEngine` from game/engine.ts. Every message to
+ *   a phone comes out of the engine, which builds it from `viewFor` /
+ *   `redact`; this file only routes them to sockets.
+ * - Storage: SQLite in the object. `kv` holds the setup (initial table,
+ *   seats), peeks and recent request ids; `events` holds the log, with a
+ *   `synced` flag for the copy to Neon.
+ * - Sockets use the hibernation API: the object sleeps between messages and
+ *   each socket remembers its seat in its attachment.
+ * - One alarm does two jobs: flush to Neon ~10 s after activity, and abandon
+ *   the match after 14 idle days.
+ */
+import { DurableObject } from 'cloudflare:workers';
+
+import { TableEngine, type ClientAction, type LogEntry, type ServerMessage } from '../../game/engine';
+import type { TableDeck } from '../../game/types';
+
+import { devAuthAllowed, sameSecret, userIdFromToken } from './auth';
+import type { Env } from './env';
+import { abandonMatch, writeInitialState, writeSeatConnections, writeTableEvents, type SeatConnection } from './neon';
+
+const FLUSH_MS = 10_000;
+const RETRY_MS = 60_000;
+const IDLE_MS = 14 * 24 * 60 * 60 * 1000;
+const HELLO_TIMEOUT_MS = 10_000;
+const MAX_MESSAGE_BYTES = 64 * 1024;
+const ACKS_KEPT = 100;
+
+interface Attachment {
+  authed: boolean;
+  seat: number | null;
+  device: string | null;
+  devAuth: boolean;
+  openedAt: number;
+}
+
+interface Meta {
+  matchId: string;
+  createdAt: string;
+  lastActivity: number;
+  status: 'live' | 'abandoned';
+  initialSynced: boolean;
+}
+
+export interface SetupSeat {
+  name: string;
+  userId: string;
+  participationId: string;
+  playerId: string;
+  deck: TableDeck;
+}
+
+/** What a phone sends. */
+type ClientMessage =
+  | { t: 'hello'; token: string; lastSeq?: number; device?: string; seat?: number }
+  | { t: 'act'; id: string; action: ClientAction }
+  | { t: 'ping' };
+
+/** Messages that are not table updates. */
+type ControlMessage =
+  | { t: 'presence'; connected: number[] }
+  | { t: 'replaced' }
+  | { t: 'dup'; ack: string }
+  | { t: 'pong' }
+  | { t: 'ended'; reason: string }
+  | { t: 'error'; code: string; message: string };
+
+const secureRng = () => {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return buf[0] / 2 ** 32;
+};
+
+export class Table extends DurableObject<Env> {
+  private sql: SqlStorage;
+  private engine: TableEngine | null = null;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    this.sql.exec(
+      'CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, entry TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0)',
+    );
+    // Answer pings without waking the object.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+  }
+
+  // ─── storage ────────────────────────────────────────────────────────────────
+
+  private get<T>(key: string): T | null {
+    const row = this.sql.exec<{ value: string }>('SELECT value FROM kv WHERE key = ?', key).toArray()[0];
+    return row ? (JSON.parse(row.value) as T) : null;
+  }
+
+  private put(key: string, value: unknown) {
+    this.sql.exec(
+      'INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      key,
+      JSON.stringify(value),
+    );
+  }
+
+  private meta(): Meta | null {
+    return this.get<Meta>('meta');
+  }
+
+  private load(): TableEngine | null {
+    if (this.engine) return this.engine;
+    if (!this.meta()) return null;
+    const log = this.sql
+      .exec<{ entry: string }>('SELECT entry FROM events ORDER BY seq')
+      .toArray()
+      .map((r) => JSON.parse(r.entry) as LogEntry);
+    this.engine = new TableEngine(
+      {
+        initial: this.get('initial')!,
+        seats: this.get('seats')!,
+        peeks: this.get('peeks') ?? {},
+        log,
+      },
+      secureRng,
+    );
+    return this.engine;
+  }
+
+  private saveEntries(entries: LogEntry[], replace: boolean) {
+    for (const e of entries) {
+      if (replace) {
+        this.sql.exec('UPDATE events SET entry = ?, synced = 0 WHERE seq = ?', JSON.stringify(e), e.seq);
+      } else {
+        this.sql.exec('INSERT INTO events (seq, entry, synced) VALUES (?, ?, 0)', e.seq, JSON.stringify(e));
+      }
+    }
+  }
+
+  // ─── HTTP: setup and WebSocket upgrade ─────────────────────────────────────
+
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    const matchId = url.pathname.split('/')[2]?.toLowerCase();
+
+    if (url.pathname.endsWith('/setup')) {
+      if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+      if (!sameSecret(req.headers.get('x-table-secret'), this.env.TABLE_SETUP_SECRET)) {
+        return Response.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      return this.setup(matchId, (await req.json()) as { seats: SetupSeat[] });
+    }
+
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+    const meta = this.meta();
+    if (!meta) return new Response('No such table', { status: 404 });
+    if (meta.status !== 'live') return new Response('This table has ended', { status: 410 });
+
+    const pair = new WebSocketPair();
+    const [client, server] = [pair[0], pair[1]];
+    this.ctx.acceptWebSocket(server);
+    const att: Attachment = { authed: false, seat: null, device: null, devAuth: devAuthAllowed(this.env, url), openedAt: Date.now() };
+    server.serializeAttachment(att);
+    // A socket that never says hello is closed (best effort: lost if the object sleeps).
+    setTimeout(() => {
+      const a = server.deserializeAttachment() as Attachment | null;
+      if (a && !a.authed) server.close(4401, 'No hello');
+    }, HELLO_TIMEOUT_MS);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  private async setup(matchId: string, body: { seats: SetupSeat[] }): Promise<Response> {
+    if (this.meta()) return Response.json({ ok: true, already: true });
+    const seats = body?.seats;
+    if (!Array.isArray(seats) || seats.length < 2 || seats.length > 6) {
+      return Response.json({ error: 'BAD_REQUEST', message: '2 to 6 seats' }, { status: 400 });
+    }
+    for (const s of seats) {
+      if (!s?.userId || !s.deck || !Array.isArray(s.deck.library) || !Array.isArray(s.deck.commanders)) {
+        return Response.json({ error: 'BAD_REQUEST', message: 'Each seat needs a user and a deck' }, { status: 400 });
+      }
+    }
+    const engine = TableEngine.create(
+      seats.map((s) => ({
+        name: s.name,
+        userId: s.userId,
+        participationId: s.participationId,
+        playerId: s.playerId,
+        deck: s.deck,
+      })),
+      secureRng,
+    );
+    engine.start();
+    const now = Date.now();
+    this.put('initial', engine.initial);
+    this.put('seats', engine.seats);
+    this.put('peeks', {});
+    this.saveEntries(engine.log, false);
+    this.put('meta', {
+      matchId,
+      createdAt: new Date(now).toISOString(),
+      lastActivity: now,
+      status: 'live',
+      initialSynced: false,
+    } satisfies Meta);
+    this.engine = engine;
+    await this.ctx.storage.setAlarm(now + FLUSH_MS);
+    return Response.json({ ok: true, seats: engine.seats.length });
+  }
+
+  // ─── WebSocket messages ─────────────────────────────────────────────────────
+
+  async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    const text = typeof raw === 'string' ? raw : new TextDecoder().decode(raw);
+    if (text.length > MAX_MESSAGE_BYTES) return ws.close(1009, 'Too big');
+    let msg: ClientMessage;
+    try {
+      msg = JSON.parse(text);
+    } catch {
+      return ws.close(1003, 'Not JSON');
+    }
+    const att = ws.deserializeAttachment() as Attachment;
+
+    if (!att.authed) {
+      if (msg.t !== 'hello') return ws.close(4401, 'Say hello first');
+      return this.hello(ws, att, msg);
+    }
+    if (msg.t === 'act') return this.act(ws, att.seat!, msg);
+    if (msg.t === 'ping') return this.send(ws, { t: 'pong' });
+  }
+
+  private async hello(ws: WebSocket, att: Attachment, msg: Extract<ClientMessage, { t: 'hello' }>) {
+    const engine = this.load();
+    if (!engine) return ws.close(4404, 'No such table');
+    const userId = await userIdFromToken(msg.token, this.env, att.devAuth);
+    if (!userId) {
+      this.send(ws, { t: 'error', code: 'unauthorized', message: 'Sign in again' });
+      return ws.close(4401, 'Unauthorized');
+    }
+    const mine = engine.seats.filter((s) => s.userId === userId);
+    const seat = mine.find((s) => s.seat === msg.seat) ?? mine[0];
+    if (!seat) {
+      this.send(ws, { t: 'error', code: 'not_seated', message: 'You do not have a seat at this table' });
+      return ws.close(4403, 'Not seated');
+    }
+
+    // Taking over a seat: the newest connection wins (plan §3.6).
+    for (const other of this.ctx.getWebSockets()) {
+      if (other === ws) continue;
+      const o = other.deserializeAttachment() as Attachment | null;
+      if (o?.authed && o.seat === seat.seat) {
+        this.send(other, { t: 'replaced' });
+        other.serializeAttachment({ ...o, authed: false, seat: null });
+        other.close(4001, 'Moved to another device');
+      }
+    }
+
+    const device = typeof msg.device === 'string' ? msg.device.slice(0, 100) : null;
+    ws.serializeAttachment({ ...att, authed: true, seat: seat.seat, device } satisfies Attachment);
+    // Reconnect = a fresh view of the table (always right, whatever was missed).
+    this.send(ws, engine.welcome(seat.seat));
+
+    const dirty = this.get<Record<string, SeatConnection>>('seatsDirty') ?? {};
+    dirty[seat.seat] = { seat: seat.seat, connectedAt: new Date().toISOString(), device };
+    this.put('seatsDirty', dirty);
+    await this.scheduleFlush();
+    this.broadcastPresence();
+  }
+
+  private async act(ws: WebSocket, seat: number, msg: Extract<ClientMessage, { t: 'act' }>) {
+    const engine = this.load()!;
+    const id = typeof msg.id === 'string' ? msg.id.slice(0, 80) : '';
+    // A phone resends what it had in flight after a reconnect: do it once.
+    const acks = this.get<Record<string, string[]>>('acks') ?? {};
+    const seen = acks[seat] ?? [];
+    if (id && seen.includes(id)) return this.send(ws, { t: 'dup', ack: id });
+
+    const { messages, entries } = engine.handle(seat, msg.action, id);
+    const rejected = messages.get(seat)?.t === 'reject';
+    if (!rejected) {
+      this.saveEntries(entries, msg.action?.kind === 'undo');
+      this.put('peeks', engine.peeksData);
+      const meta = this.meta()!;
+      this.put('meta', { ...meta, lastActivity: Date.now() });
+      if (id) {
+        acks[seat] = [...seen, id].slice(-ACKS_KEPT);
+        this.put('acks', acks);
+      }
+      if (entries.length) await this.scheduleFlush();
+    }
+    // Stored before anything is sent: an ack means it is saved.
+    for (const sock of this.ctx.getWebSockets()) {
+      const a = sock.deserializeAttachment() as Attachment | null;
+      if (!a?.authed || a.seat === null) continue;
+      const out = messages.get(a.seat);
+      if (out) this.send(sock, out);
+    }
+  }
+
+  async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    try {
+      ws.close(code === 1005 ? 1000 : code, 'Bye');
+    } catch {
+      // Already closed.
+    }
+    this.broadcastPresence(ws);
+    // The last phone left: copy to Neon now rather than in 10 s.
+    if (this.connectedSeats(ws).length === 0) await this.flush();
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    this.broadcastPresence(ws);
+  }
+
+  private connectedSeats(except?: WebSocket): number[] {
+    const seats = new Set<number>();
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === except) continue;
+      const a = sock.deserializeAttachment() as Attachment | null;
+      if (a?.authed && a.seat !== null) seats.add(a.seat);
+    }
+    return [...seats].sort();
+  }
+
+  private broadcastPresence(except?: WebSocket) {
+    const connected = this.connectedSeats(except);
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === except) continue;
+      const a = sock.deserializeAttachment() as Attachment | null;
+      if (a?.authed) this.send(sock, { t: 'presence', connected });
+    }
+  }
+
+  private send(ws: WebSocket, msg: ServerMessage | ControlMessage) {
+    try {
+      ws.send(JSON.stringify(msg));
+    } catch {
+      // The socket closed under us; the phone will reconnect and resync.
+    }
+  }
+
+  // ─── Neon copy and idle timeout ─────────────────────────────────────────────
+
+  private async scheduleFlush() {
+    const due = Date.now() + FLUSH_MS;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
+  }
+
+  /** Returns true when nothing is left to copy. */
+  private async flush(): Promise<boolean> {
+    const meta = this.meta();
+    const url = this.env.DATABASE_URL;
+    if (!meta) return true;
+    const pending = this.sql
+      .exec<{ entry: string }>('SELECT entry FROM events WHERE synced = 0 ORDER BY seq LIMIT 500')
+      .toArray()
+      .map((r) => r.entry);
+    const dirty = this.get<Record<string, SeatConnection>>('seatsDirty') ?? {};
+    if (!url) {
+      if (pending.length) console.log(`[table ${meta.matchId}] no DATABASE_URL: ${pending.length} events kept here only`);
+      return true;
+    }
+    try {
+      if (!meta.initialSynced) {
+        await writeInitialState(url, meta.matchId, this.get('initial')!, meta.createdAt);
+        this.put('meta', { ...this.meta()!, initialSynced: true });
+      }
+      await writeTableEvents(url, meta.matchId, pending.map((e) => JSON.parse(e) as LogEntry));
+      // Only rows unchanged since we read them: an undo during the write stays pending.
+      for (const entry of pending) {
+        const seq = (JSON.parse(entry) as LogEntry).seq;
+        this.sql.exec('UPDATE events SET synced = 1 WHERE seq = ? AND entry = ?', seq, entry);
+      }
+      const seats = Object.values(dirty);
+      if (seats.length) {
+        await writeSeatConnections(url, meta.matchId, seats);
+        const now = this.get<Record<string, SeatConnection>>('seatsDirty') ?? {};
+        for (const s of seats) if (JSON.stringify(now[s.seat]) === JSON.stringify(s)) delete now[s.seat];
+        this.put('seatsDirty', now);
+      }
+      const left = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM events WHERE synced = 0').one().n;
+      return left === 0;
+    } catch (e) {
+      console.error(`[table ${meta.matchId}] Neon copy failed`, e);
+      return false;
+    }
+  }
+
+  async alarm(): Promise<void> {
+    const meta = this.meta();
+    if (!meta) return;
+    const done = await this.flush();
+    const now = Date.now();
+    if (meta.status === 'live' && now - meta.lastActivity >= IDLE_MS) {
+      if (this.env.DATABASE_URL) {
+        try {
+          await abandonMatch(this.env.DATABASE_URL, meta.matchId);
+        } catch (e) {
+          console.error(`[table ${meta.matchId}] could not abandon the match`, e);
+          await this.ctx.storage.setAlarm(now + RETRY_MS);
+          return;
+        }
+      }
+      this.put('meta', { ...meta, status: 'abandoned' });
+      for (const sock of this.ctx.getWebSockets()) {
+        this.send(sock, { t: 'ended', reason: 'idle' });
+        sock.close(4410, 'Table ended');
+      }
+      return;
+    }
+    await this.ctx.storage.setAlarm(done ? meta.lastActivity + IDLE_MS : now + RETRY_MS);
+  }
+}

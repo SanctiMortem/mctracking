@@ -148,5 +148,9 @@ export function describe(before: TableState, event: TableEvent): string {
         : `Rolled a d${event.sides}: ${event.result}`;
     case 'next_turn':
       return `Turn ${before.turn + 1}: untapped and drew`;
+    case 'look_top':
+      return `Looked at the top ${plural(event.count, 'card')} of the library`;
+    case 'search':
+      return 'Searched the library';
   }
 }

@@ -1,0 +1,21 @@
+# Virtual table server — one Durable Object per table (docs/VIRTUAL_TABLE_PLAN.md §3.1, Phase 2).
+# Local: `pnpm dev` (wrangler dev) with secrets in .dev.vars (see .dev.vars.example).
+# Deploy needs a Cloudflare account and these secrets (wrangler secret put …):
+#   TABLE_SETUP_SECRET  shared with Vercel (POST /api/tables calls /t/:id/setup)
+#   CLERK_SECRET_KEY    Clerk Production — verifies session tokens
+#   DATABASE_URL        Neon PROD (mtg-tracker-prod / wandering-sky) — NOT .env.local
+name = "sliver-table"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[durable_objects.bindings]]
+name = "TABLE"
+class_name = "Table"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Table"]
+
+[observability]
+enabled = true

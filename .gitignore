@@ -45,3 +45,8 @@ drizzle/
 # Agent memory (Claude Code local state)
 .claude/
 coverage/
+
+# Virtual table server (Cloudflare) local state and secrets
+table-server/.wrangler/
+table-server/.dev.vars
+table-server/scratch/

@@ -20,6 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 
+import { TableGamesLink } from '@/components/labs/TableGamesLink';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import {
@@ -331,6 +332,7 @@ export default function LabsScreen() {
               thumbColor={virtualTable ? theme.colors.accent.primary : theme.colors.text.muted}
             />
           </View>
+          {virtualTable ? <TableGamesLink /> : null}
         </View>
 
         <Text style={styles.sectionTitle}>Your API keys</Text>

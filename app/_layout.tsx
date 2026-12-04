@@ -353,6 +353,8 @@ function AuthGate() {
       <Stack.Screen name="players/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="decks/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="table/[deckId]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="table/games" options={{ headerShown: false }} />
+      <Stack.Screen name="table/live/[matchId]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="commanders/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="commanders/index" options={{ title: t('commanders.title') }} />
       <Stack.Screen name="stats/matchup" options={{ title: t('stats.viewMatchup') }} />
