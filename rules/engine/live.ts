@@ -16,7 +16,7 @@
  */
 import { apply, commanderTax } from '@/game/core';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
-import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, emptyOverlay, type CombatState, type RulesOverlay } from '../state/overlay';
 import {
   resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
@@ -979,7 +979,10 @@ const swapTargets = (t: Record<string, Target[]>, a: SeatId, b: SeatId) =>
 const swapPlayerIds = (ids: unknown, a: SeatId, b: SeatId) =>
   Array.isArray(ids) ? ids.map((x) => (typeof x === 'string' && /^p\d+$/.test(x) ? `p${swapSeat(Number(x.slice(1)), a, b)}` : x)) : ids;
 
-/** The snapshot with two seats swapped, for showing it (the overlay is left as it is: the phone doesn't run the engine). */
+/**
+ * The snapshot with two seats swapped, for showing it. The phone doesn't run the engine, but it
+ * draws from the overlay: combat (who attacks whom) is swapped; the rest of the overlay is left as it is.
+ */
 export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): RulesSnapshot {
   if (a === b) return snap;
   const sw = (s: SeatId) => swapSeat(s, a, b);
@@ -1002,6 +1005,15 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     private: Object.fromEntries(Object.entries(snap.private).map(([k, v]) => [String(sw(Number(k))), q(v)])),
     casts: Object.fromEntries(Object.entries(snap.casts).map(([k, v]) => [String(sw(Number(k))), v])),
     ...(snap.pool ? { pool: Object.fromEntries(Object.entries(snap.pool).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
+    overlay: swapOverlaySeats(snap.overlay, sw),
+  };
+}
+
+function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOverlay {
+  const combat = (c: CombatState) => ({ ...c, attackingSeat: sw(c.attackingSeat), attackers: c.attackers.map((a) => ({ ...a, defender: sw(a.defender) })) });
+  return {
+    ...o,
+    ...(o.combat ? { combat: combat(o.combat) } : {}),
   };
 }
 

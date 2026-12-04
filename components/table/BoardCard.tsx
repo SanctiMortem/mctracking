@@ -65,9 +65,11 @@ interface Props {
   selected?: boolean;
   /** The creature's current power/toughness (one total): coloured up / down against the printed values. */
   pt?: { power: number; toughness: number; tone: 'up' | 'down' | 'mixed' | 'same'; damage: number } | null;
+  /** In combat (rules engine): attackers framed in red with whom they attack; blockers with what they block. */
+  combat?: { role: 'attacker' | 'blocker'; label: string } | null;
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt, combat }: Props) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
@@ -142,10 +144,27 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           </View>
         </View>
       ) : null}
+      {combat ? <CombatBadge combat={combat} width={width} radius={radius} name={face.name} /> : null}
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
   );
 });
+
+/** An attacker's red frame and badge ("→ Ana", "Blocked by Bear"), or a blocker's badge ("Blocking Cobra"). */
+function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Props['combat']>; width: number; radius: number; name: string }) {
+  const styles = useThemedStyles(createStyles);
+  const attacker = combat.role === 'attacker';
+  return (
+    <>
+      {attacker ? <View style={[styles.attackFrame, { borderRadius: radius }]} pointerEvents="none" /> : <View style={[styles.blockFrame, { borderRadius: radius }]} pointerEvents="none" />}
+      <View style={[styles.combatBadge, attacker ? styles.attackBadge : styles.blockBadge]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? 'attacking, ' : ''}${combat.label}`}>
+        <Text style={[styles.combatText, attacker && styles.attackText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]} numberOfLines={2}>
+          {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
+        </Text>
+      </View>
+    </>
+  );
+}
 
 const createStyles = tableStyles((T) => ({
   ptWrap: { position: 'absolute', right: 2, bottom: 2, alignItems: 'flex-end', gap: 1 },
@@ -181,6 +200,13 @@ const createStyles = tableStyles((T) => ({
   textType: { color: T.raised, marginTop: 2 },
   textPT: { fontFamily: T.fontMedium, color: T.bg, position: 'absolute', right: 4, bottom: 2 },
   dimmed: { opacity: 0.35 },
+  attackFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 3, borderColor: T.danger },
+  blockFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 2, borderColor: T.text, borderStyle: 'dashed' },
+  combatBadge: { position: 'absolute', left: 2, right: 2, top: '38%', alignItems: 'center', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 5 },
+  attackBadge: { backgroundColor: T.danger },
+  blockBadge: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.danger },
+  combatText: { fontFamily: T.fontMedium, color: T.text, textAlign: 'center' },
+  attackText: { color: T.text },
   selected: {
     ...StyleSheet.absoluteFillObject,
     borderWidth: 3,

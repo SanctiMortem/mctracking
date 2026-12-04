@@ -35,6 +35,7 @@ import { tokenGroups } from './tokenGroups';
 import { ptOf, type PtView } from './pt';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { turnMarks } from './turnMarks';
+import { combatMarks, type CombatMark } from './combatMarks';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
@@ -651,6 +652,8 @@ interface TableProps {
 function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens, ptFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
+  // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
+  const fight = useMemo(() => combatMarks(state), [state]);
   const zone = useZoneRef('battlefield');
   const home = table.mats.find((m) => m.seat === SEAT)!;
   const others = table.mats.filter((m) => m.seat !== SEAT);
@@ -698,7 +701,7 @@ function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens,
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} />
         ))}
       </TableViewport>
     </View>
@@ -727,6 +730,7 @@ function Mat({
   stackTokens,
   ptFor,
   marks,
+  fight,
 }: {
   mat: MatRect;
   state: TableState;
@@ -738,6 +742,7 @@ function Mat({
   stackTokens?: boolean;
   ptFor?: (iid: string) => PtView | null;
   marks?: { turn: number | null; acting: number | null };
+  fight?: Map<string, CombatMark>;
 }) {
   const styles = useThemedStyles(createStyles);
   const player = state.players[mat.seat];
@@ -775,10 +780,10 @@ function Mat({
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }]}>
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
-                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} />
+                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} />
               </View>
             ))}
-            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={ptFor?.(id)} />
+            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={ptFor?.(id)} combat={fight?.get(id)} />
           </View>
         );
       })}
@@ -802,6 +807,7 @@ const FieldCard = memo(function FieldCard({
   onLongPress,
   count,
   pt,
+  combat,
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
@@ -813,12 +819,13 @@ const FieldCard = memo(function FieldCard({
   /** Identical tokens shown as this one card. */
   count?: number;
   pt?: PtView | null;
+  combat?: CombatMark;
 }) {
   const styles = useThemedStyles(createStyles);
   return (
     <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable}>
       <View style={card.tapped ? styles.tapped : undefined}>
-        <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} pt={pt} />
+        <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} pt={pt} combat={combat} />
         {count && count > 1 ? (
           <View style={styles.countBadge} accessibilityLabel={`${count} of them`}>
             <Text style={styles.countBadgeText}>{`×${count}`}</Text>

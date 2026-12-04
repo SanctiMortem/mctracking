@@ -1,0 +1,63 @@
+/**
+ * Combat as every phone draws it (rules engine on): attacking creatures in red with whom they
+ * attack, blockers with the attacker they block, attackers with what blocks them. Read from the
+ * engine's snapshot, which every seat has, so all phones show the same thing. The board's seat 0
+ * is this phone ("you").
+ */
+import type { SeatId, TableState } from '@/game';
+import { snapshotOf } from '@/rules/engine/live';
+import { GOLDFISH, type CombatState } from '@/rules/state/overlay';
+
+export interface CombatMark {
+  role: 'attacker' | 'blocker';
+  /** Short words for the badge: "→ Ana", "Blocked by Bear", "Blocking Cobra". */
+  label: string;
+}
+
+export function combatOf(state: TableState): CombatState | null {
+  return snapshotOf(state)?.overlay.combat ?? null;
+}
+
+export const cardName = (state: TableState, iid: string) => state.defs[state.cards[iid]?.defId]?.name ?? 'a creature';
+
+/** "you" for this phone's seat, the goldfish, else the player's name. */
+export function whomName(state: TableState, seat: SeatId, viewer: SeatId = 0): string {
+  if (seat === GOLDFISH) return 'the goldfish';
+  if (seat === viewer) return 'you';
+  return state.players[seat]?.name ?? `Seat ${seat + 1}`;
+}
+
+/** Whom an attacker attacks, in words: a player, or their planeswalker. */
+export function attackTarget(state: TableState, a: CombatState['attackers'][number], viewer: SeatId = 0): string {
+  return a.planeswalker && state.cards[a.planeswalker] ? cardName(state, a.planeswalker) : whomName(state, a.defender, viewer);
+}
+
+const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+export function combatMarks(state: TableState, viewer: SeatId = 0): Map<string, CombatMark> {
+  const m = new Map<string, CombatMark>();
+  const combat = combatOf(state);
+  if (!combat) return m;
+  for (const a of combat.attackers) {
+    const blockers = a.blockedBy.filter((b) => state.cards[b]);
+    const label = blockers.length ? `Blocked by ${list(blockers.map((b) => cardName(state, b)))}` : a.blocked ? 'Blocked' : `→ ${attackTarget(state, a, viewer)}`;
+    m.set(a.iid, { role: 'attacker', label });
+  }
+  for (const [b, attackers] of Object.entries(combat.blockers)) {
+    if (!state.cards[b]) continue;
+    m.set(b, { role: 'blocker', label: `Blocking ${list(attackers.map((x) => cardName(state, x)))}` });
+  }
+  return m;
+}
+
+/** One line per player in combat for the opponents' strip: who attacks with what, who blocks. */
+export function combatLines(state: TableState, seat: SeatId, viewer: SeatId = 0): { attacking: string | null; blocking: string | null } {
+  const combat = combatOf(state);
+  if (!combat) return { attacking: null, blocking: null };
+  const attacking = combat.attackingSeat === seat && combat.attackers.length
+    ? `Attacking: ${combat.attackers.map((a) => `${cardName(state, a.iid)} → ${attackTarget(state, a, viewer)}`).join(', ')}`
+    : null;
+  const theirs = Object.entries(combat.blockers).filter(([b]) => state.cards[b]?.controller === seat);
+  const blocking = theirs.length ? `Blocking: ${theirs.map(([b, at]) => `${cardName(state, b)} → ${list(at.map((x) => cardName(state, x)))}`).join(', ')}` : null;
+  return { attacking, blocking };
+}

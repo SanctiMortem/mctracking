@@ -17,6 +17,7 @@ import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage
 import { Sheet, tableStyles } from './Sheet';
 import { snapshotOf } from '@/rules/engine/live';
 import { turnMarks } from './turnMarks';
+import { combatLines } from './combatMarks';
 import { poolTotal } from '@/rules/engine/mana';
 
 interface Props {
@@ -51,6 +52,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         const cmdr = commanderDamageLines(state, p.seat);
         // Floating mana is public (106.4): what they have left this step.
         const floating = poolTotal(snapshotOf(state)?.pool?.[String(p.seat)]);
+        // Combat (engine on): what they attack with, or block with, in red.
+        const fight = combatLines(state, p.seat);
         return (
           <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={[styles.chip, active && styles.active, marks.acting === p.seat && styles.acting]} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
             <View style={styles.nameRow}>
@@ -75,6 +78,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               <Stat value={p.zones.exile.length} label="exile" onPress={onZone ? () => onZone(p.seat, 'exile') : undefined} a11y={`${p.name}'s exile`} />
             </View>
             {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
+            {fight.attacking ? <Text style={styles.fight} numberOfLines={2}>{`⚔ ${fight.attacking}`}</Text> : null}
+            {fight.blocking ? <Text style={styles.fight} numberOfLines={2}>{`🛡 ${fight.blocking}`}</Text> : null}
             {cmdr.map((line) => <Text key={line} style={styles.cmdr} numberOfLines={1}>{line}</Text>)}
           </Pressable>
         );
@@ -124,5 +129,6 @@ const createStyles = tableStyles((T) => ({
   label: { fontFamily: T.font, color: T.muted, fontSize: 10 },
   link: { textDecorationLine: 'underline' },
   cmdr: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2 },
+  fight: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2, maxWidth: 260 },
   floating: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
 }));
