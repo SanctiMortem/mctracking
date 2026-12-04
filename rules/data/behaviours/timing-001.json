@@ -1,0 +1,774 @@
+{
+ "batch": "timing-001",
+ "createdAt": "2026-12-04T14:46:47.089Z",
+ "by": "timing council corrections, checked against card text and rules",
+ "records": {
+  "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e": {
+   "name": "Aerial Extortionist",
+   "typeLine": "Creature \u2014 Bird Soldier",
+   "faces": [
+    {
+     "name": "Aerial Extortionist",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "deals_combat_damage_to_player",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "its_owner",
+         "what": {
+          "quantifier": "that"
+         },
+         "mode": "cast",
+         "until": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notCastFrom": [
+          "hand"
+         ]
+        },
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. 'Another player' written as opponent; cast permission lasts while the card stays exiled. Corrected after the timing council (side session, 2026-12-04): the spell that was not cast from hand is the opponent's spell, so it is a filter on the cast event, not a condition on this card (601.2i)."
+  },
+  "7185e345-d8a1-4dd3-a071-f90f265634b4": {
+   "name": "Void Beckoner",
+   "typeLine": "Creature \u2014 Nightmare Horror",
+   "faces": [
+    {
+     "name": "Void Beckoner",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{2}{B}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "deathtouch",
+         "amount": 1
+        }
+       ],
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "The cycle trigger is its own ability, separate from cycling",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "The cycle trigger needs a target",
+     "path": "faces[0].abilities[2].effects[0].what.quantifier",
+     "equals": "target"
+    }
+   ],
+   "notes": "Writers differed only on zone: kept A (no zone). Rule 702.29c: the trigger works from whatever zone the card lands in after cycling, so \"hand\" is not right; the cycles event on this card carries the meaning. Corrected after the timing council (side session, 2026-12-04): a \"when you cycle this\" ability triggers from the zone the card ends up in, the graveyard (702.29c)."
+  },
+  "8656a32b-eb95-402b-9daf-0b6d876b4b13": {
+   "name": "Titanoth Rex",
+   "typeLine": "Creature \u2014 Dinosaur Beast",
+   "faces": [
+    {
+     "name": "Titanoth Rex",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{1}{G}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "graveyard",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "trample",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "keyword",
+     "says": "Cycling and the cycle trigger are separate abilities",
+     "ruling": "2020-04-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered",
+     "says": "Cycling and the cycle trigger are separate abilities",
+     "ruling": "2020-04-17"
+    }
+   ],
+   "notes": "Identical records. Corrected after the timing council (side session, 2026-12-04): a \"when you cycle this\" ability triggers from the zone the card ends up in, the graveyard (702.29c)."
+  },
+  "900b9409-9c16-414d-8674-2ea42c2415a1": {
+   "name": "Magmakin Artillerist",
+   "typeLine": "Creature \u2014 Elemental Pirate",
+   "faces": [
+    {
+     "name": "Magmakin Artillerist",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{1}{R}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "graveyard",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-02-07",
+     "says": "Discarding, including by cycling, sets off the first ability",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "discards",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2025-02-07",
+     "says": "The cycle trigger is separate from the cycling ability",
+     "kind": "field",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered"
+    }
+   ],
+   "notes": "Identical records; verified. Corrected after the timing council (side session, 2026-12-04): a \"when you cycle this\" ability triggers from the zone the card ends up in, the graveyard (702.29c)."
+  },
+  "d73191d8-6f94-4fba-acd2-2d0490e3ac00": {
+   "name": "The Balrog of Moria",
+   "typeLine": "Legendary Creature \u2014 Avatar Demon",
+   "faces": [
+    {
+     "name": "The Balrog of Moria",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "for_each",
+             "of": "each_opponent",
+             "effects": [
+              {
+               "kind": "exile",
+               "what": {
+                "quantifier": "up_to_target",
+                "count": 1,
+                "types": [
+                 "creature"
+                ],
+                "controller": "that_player"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{3}{R}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "graveyard",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Corrected after the timing council (side session, 2026-12-04): a \"when you cycle this\" ability triggers from the zone the card ends up in, the graveyard (702.29c)."
+  },
+  "6f16c3ac-a9b8-47e6-b18b-ae37c74d44a0": {
+   "name": "Nether Traitor",
+   "typeLine": "Creature \u2014 Spirit",
+   "faces": [
+    {
+     "name": "Nether Traitor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "keyword",
+       "name": "shadow",
+       "rule": "702.28"
+      },
+      {
+       "kind": "triggered",
+       "zone": "graveyard",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "owner": "you"
+        },
+        "from": "battlefield"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{B}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "this",
+            "zone": "graveyard",
+            "controller": "you"
+           },
+           "to": "battlefield"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].zone",
+     "equals": "graveyard",
+     "says": "It must already be in the graveyard to trigger",
+     "ruling": "2021-03-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.what.quantifier",
+     "equals": "another",
+     "says": "Its own death does not trigger it; triggers per other creature",
+     "ruling": "2021-03-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "may",
+     "says": "Payment is chosen on resolution",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "Kept A: 'your graveyard' as zone + controller you (convention 15); B used owner. Same meaning. Corrected after the timing council (side session, 2026-12-04): \"your graveyard\" is the owner's graveyard, so the dying creature is one you own (404.2)."
+  },
+  "bda83ef4-e345-495d-878c-4da171f997ba": {
+   "name": "Elvish Warmaster",
+   "typeLine": "Creature \u2014 Elf Warrior",
+   "faces": [
+    {
+     "name": "Elvish Warmaster",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "subtypes": [
+          "Elf"
+         ],
+         "notThis": true
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "power": 2,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "keywords": [
+          "deathtouch"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "However many Elves enter, one token is made",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": 1
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "Triggers at most once a turn",
+     "kind": "field",
+     "path": "faces[0].abilities[0].oncePerTurn",
+     "equals": true
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "An Elf creature entering sets it off",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "The boost covers the Elves you control on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "each"
+    }
+   ],
+   "notes": "Identical records; verified against text. Corrected after the timing council (side session, 2026-12-04): \"one or more other Elves enter\" is one trigger for a group entering together (603.2c)."
+  },
+  "236ce592-1321-4a7c-b695-fd84496f8924": {
+   "name": "Fear of Missing Out",
+   "typeLine": "Enchantment Creature \u2014 Nightmare",
+   "faces": [
+    {
+     "name": "Fear of Missing Out",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "distinct": "card_type",
+         "among": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ],
+       "firstTimeEachTurn": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-09-20",
+     "says": "Only an extra combat phase is added, no extra main phase.",
+     "path": "faces[0].abilities[1].effects[1]",
+     "equals": {
+      "kind": "extra_combat"
+     }
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-09-20",
+     "says": "The untap is targeted, so an illegal target stops the whole ability.",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "target"
+    }
+   ],
+   "notes": "B left \"first time each turn\" unparsed; A says it with the this-turn count of its own attacks being 1, which the schema provides. Kept A. Corrected after the timing council (side session, 2026-12-04): \"attacks for the first time each turn\" is the first-time flag, not a count compared with 1; the delirium check stays as the condition."
+  },
+  "6f981e70-5828-49ac-8a72-cf1cc09be991": {
+   "name": "Rielle, the Everwise",
+   "typeLine": "Legendary Creature \u2014 Human Wizard",
+   "faces": [
+    {
+     "name": "Rielle, the Everwise",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card"
+        }
+       },
+       "firstTimeEachTurn": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Only the first discard event each turn triggers it; a later discard that turn does not",
+     "path": "faces[0].abilities[1].firstTimeEachTurn",
+     "equals": true
+    },
+    {
+     "kind": "field",
+     "says": "Discarding several cards at once is one trigger that draws that many",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "one_or_more"
+    },
+    {
+     "kind": "triggers",
+     "says": "Discarding a card sets it off",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "discards",
+      "types": null
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Was blocked on 'first time each turn'; filed once the field existed. Trigger from the timing council (side session, 2026-12-04), static from the council writers; both checked against the card text."
+  }
+ }
+}

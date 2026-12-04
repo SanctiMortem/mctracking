@@ -272,12 +272,6 @@
    "missing": "remove any number of counters of any kinds"
   },
   {
-   "oracleId": "6f981e70-5828-49ac-8a72-cf1cc09be991",
-   "name": "Rielle, the Everwise",
-   "batch": "top-019",
-   "missing": "first time each turn trigger"
-  },
-  {
    "oracleId": "06496a05-7f1a-402c-9594-304cd82bfefd",
    "name": "Scourge of the Throne",
    "batch": "top-019",
@@ -333,7 +327,7 @@
   },
   {
    "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
-   "name": "Sméagol, Helpful Guide",
+   "name": "Sm\u00e9agol, Helpful Guide",
    "batch": "top-019",
    "missing": "reveal_until under your control"
   },

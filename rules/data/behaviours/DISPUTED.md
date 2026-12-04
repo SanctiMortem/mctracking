@@ -6,7 +6,7 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (288)
+## Blocked on vocabulary (287)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
@@ -134,7 +134,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Void Winnower** — filter: even or odd mana value
 - **Wave Goodbye** — filter: without a given counter kind
 - **Wild-Magic Sorcerer** — first spell each turn (from a zone) has a keyword
-- **Rielle, the Everwise** — first time each turn trigger
 - **Scourge of the Throne** — first time each turn trigger; attacked player has most life
 - **Call the Spirit Dragons** — for each colour, act on a permanent of that colour
 - **Underworld Breach** — grant a keyword with a computed cost to cards in a zone
