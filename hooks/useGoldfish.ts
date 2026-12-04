@@ -70,7 +70,7 @@ export function useGoldfish(deck: TableDeck, playerName: string): UseGoldfishRet
         for (const e of events) {
           const text = describeEvent(state, e);
           state = apply(state, e);
-          lines.push({ seq: state.seq, turn: state.turn, text });
+          if (text) lines.push({ seq: state.seq, turn: state.turn, text }); // engine bookkeeping has no text
         }
       } catch (err) {
         // An impossible action (a card that already moved…): nothing happens.

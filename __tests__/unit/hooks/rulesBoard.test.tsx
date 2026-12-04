@@ -1,0 +1,55 @@
+/**
+ * Smoke test — the goldfish board renders with the rules engine on: the rules bar, the stack
+ * sheet and a question prompt, and the Cast action in a card's menu works through the real UI.
+ */
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaView: ({ children }: { children: unknown }) => children,
+}));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+// The drag layer needs native Reanimated; plain pass-throughs here.
+jest.mock('@/components/table/DragLayer', () => {
+  const { Pressable } = require('react-native');
+  return {
+    DragProvider: ({ children }: { children: unknown }) => children,
+    DraggableCard: ({ children, iid, onTap, onLongPress }: { children: unknown; iid: string; onTap: (i: string) => void; onLongPress: (i: string) => void }) =>
+      require('react').createElement(Pressable, { testID: `card-${iid}`, onPress: () => onTap(iid), onLongPress: () => onLongPress(iid) }, children),
+    useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
+  };
+});
+
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { GoldfishTable } from '@/components/table/GoldfishTable';
+import type { CardDef, TableDeck } from '@/game';
+import { buildCatalog } from '@/rules/engine/catalog';
+
+const card = (name: string, typeLine: string, oracleText: string): CardDef =>
+  ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [] });
+const CARDS = [card('Opt', 'Instant', 'Scry 1.\nDraw a card.')];
+const deck: TableDeck = { deckId: 'd', name: 'Test', commanders: [], library: [{ def: CARDS[0], quantity: 40 }] };
+
+it('renders the rules bar, opens the stack, casts from the card menu and asks the scry question', () => {
+  render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: CARDS }], {})} />);
+  fireEvent.press(screen.getByText('Keep'));
+  expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
+  fireEvent.press(screen.getByText('Stack · 0'));
+  expect(screen.getByText('Nothing on the stack')).toBeTruthy();
+  // Open a card in hand, cast it, resolve it, answer the scry.
+  const handCards = screen.getAllByTestId(/^card-/);
+  fireEvent.press(handCards[handCards.length - 1]);
+  fireEvent.press(screen.getByText('Cast'));
+  expect(screen.getByText('Stack · 1')).toBeTruthy();
+  fireEvent.press(screen.getByText('Resolve'));
+  expect(screen.getByText(/scry 1/)).toBeTruthy();
+  act(() => { fireEvent.press(screen.getByText('Done')); });
+  expect(screen.getByText('Stack · 0')).toBeTruthy();
+  expect(screen.getAllByTestId(/^card-/).length).toBe(handCards.length); // −Opt +1 card
+});
+
+it('with the switch off (no catalog) the board has no rules bar', () => {
+  render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
+  fireEvent.press(screen.getByText('Keep'));
+  expect(screen.queryByText(/^Stack ·/)).toBeNull();
+  expect(screen.queryByText('Cast')).toBeNull();
+});

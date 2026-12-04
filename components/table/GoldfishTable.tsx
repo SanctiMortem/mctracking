@@ -26,8 +26,11 @@ import {
   type ZoneId,
 } from '@/game';
 import { useGoldfish, type LogLine } from '@/hooks/useGoldfish';
+import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
+import type { TableCatalog } from '@/rules/engine/catalog';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
+import { QuestionPrompt, RulesBar, StackSheet } from './RulesPanel';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { SheetAction, Sheet, T } from './Sheet';
 import {
@@ -58,6 +61,7 @@ type SheetState =
   | { kind: 'dice' }
   | { kind: 'log' }
   | { kind: 'shuffle-prompt' }
+  | { kind: 'stack' }
   | { kind: 'menu' };
 
 interface Props {
@@ -65,6 +69,8 @@ interface Props {
   playerName: string;
   onExit: () => void;
   searchTokens: (q: string) => Promise<TokenResult[]>;
+  /** Labs "Rules engine": the cards' records for this game; null/absent = no engine (the table as before). */
+  catalog?: TableCatalog | null;
 }
 
 /** Where the board's game comes from: this phone (solo) or the table server (Phase 2). */
@@ -82,9 +88,10 @@ export interface BoardGame {
   lastRoll?: string | null;
 }
 
-export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props) {
-  const game = useGoldfish(deck, playerName);
-  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} />;
+export function GoldfishTable({ deck, playerName, onExit, searchTokens, catalog }: Props) {
+  const solo = useGoldfish(deck, playerName);
+  const { game, rules } = useRulesEngine(solo, catalog ?? null);
+  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} rules={rules} />;
 }
 
 interface BoardProps {
@@ -94,10 +101,12 @@ interface BoardProps {
   searchTokens: (q: string) => Promise<TokenResult[]>;
   /** Shown under the top bar (opponents at a table game). */
   header?: ReactNode;
+  /** The rules engine, when it's on for this game. */
+  rules?: RulesControls | null;
 }
 
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
-export function TableBoard({ game, deck, onExit, searchTokens, header }: BoardProps) {
+export function TableBoard({ game, deck, onExit, searchTokens, header, rules }: BoardProps) {
   const { state, dispatch } = game;
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
@@ -252,6 +261,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header }: BoardPr
           onMenu={() => setSheet({ kind: 'menu' })}
         />
         {header}
+        {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
+        {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
         <ToolRow
           disabled={mulligan}
           onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })}
@@ -313,7 +324,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header }: BoardPr
         onClose={close}
         onCounters={(iid) => setSheet({ kind: 'counters', iid })}
         onAttachPick={setAttachFrom}
+        engineActions={rules?.cardActions}
       />
+      {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
+      {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
       <ZoneBrowser
         state={state}
         zone={sheet.kind === 'zone' ? sheet.zone : null}
