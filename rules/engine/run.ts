@@ -115,7 +115,8 @@ export function applyTableEvents(
       const gone = to === null; // a token that stopped existing
       const toZone: ZoneId | null = gone && e.type === 'move' ? e.to : to;
       // A spell cast at the table (601): reported before it lands, with how it was cast.
-      if (e.type === 'move' && e.cast && from !== null && from !== 'battlefield') {
+      // (A spell leaving the stack as it resolves was reported when it was cast: not again, 601.2i.)
+      if (e.type === 'move' && e.cast && !e.resolved && from !== null && from !== 'battlefield') {
         const o = info(before, iid) ?? { iid, controller: e.seat, typeLine: '' };
         const seat = e.seat;
         happened.push({ kind: 'cast', seat, iid, obj: { ...o, controller: seat }, priorCasts: [...castsThisTurn(memory, table.turn, seat), ...happened.flatMap((h) => (h.kind === 'cast' && h.seat === seat ? [h.obj.typeLine] : []))], info: e.cast });
@@ -132,7 +133,8 @@ export function applyTableEvents(
         if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
       }
-      if (toZone === 'graveyard' && from === 'hand') happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
+      // A spell finishing (its card waited in hand while on the stack) isn't a discard (701.9a, 608.2n).
+      if (toZone === 'graveyard' && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
         happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
       }
@@ -145,6 +147,10 @@ export function applyTableEvents(
       }
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
+    // 502.3: the untap step untaps the active player's permanents: "whenever … becomes untapped" sees it.
+    if (e.type === 'untap_all') {
+      for (const iid of t.players.flatMap((p) => p.zones.battlefield)) if (before.cards[iid]?.tapped && !t.cards[iid].tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: false });
+    }
     if (e.type === 'tap') {
       for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
     }

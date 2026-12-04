@@ -36,6 +36,8 @@ export interface Perspective {
   sourceIid?: string | null;
   thatIid?: string;
   thatPlayer?: SeatId;
+  /** What the source (an Aura or Equipment) is attached to, for "equipped / enchanted creature". undefined = unknown. */
+  attachedTo?: string | null;
 }
 
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
@@ -79,6 +81,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     case 'another': case 'another_each': case 'another_target': case 'up_to_another_target':
       if (obj.iid && obj.iid === p.sourceIid) return false; break;
     case 'that': if (p.thatIid !== undefined && obj.iid !== p.thatIid) return false; break;
+    case 'equipped': case 'enchanted':
+      if (p.attachedTo === undefined) return null;
+      if (!obj.iid || obj.iid !== p.attachedTo) return false; break;
     default: break;
   }
   if (spec.notThis && obj.iid && obj.iid === p.sourceIid) return false;

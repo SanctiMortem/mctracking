@@ -331,13 +331,16 @@ export function combatDamage(
   }
   if (out.problems.length) return out;
 
+  const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
   // 510.2: all of it at once.
   const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, ...(opts.choose ? { choose: opts.choose } : {}) };
   for (const h of hits) dealDamage(view, h.source, h.to, h.amount, true, out, { chars: ctx.chars, replace });
   const dealt = [...new Set(hits.map((h) => h.source.iid))];
   out.overlayEvents.push({
     type: 'combat',
-    combat: { ...combat, damageSteps: combat.damageSteps + 1, struckFirst: firstStep ? dealt : combat.struckFirst },
+    // 510.4: every creature with first or double strike had its step, whether or not it dealt damage
+    // (0 power, its blocker gone), so the second step happens and they don't deal damage again (702.7c).
+    combat: { ...combat, damageSteps: combat.damageSteps + 1, struckFirst: firstStep ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst },
   });
   return out;
 }

@@ -96,6 +96,8 @@ export interface Listener {
   controller: SeatId;
   zone: ZoneId | 'stack';
   behaviour: CardBehaviour | null;
+  /** What it is attached to (Auras, Equipment), for "equipped / enchanted creature" triggers. */
+  attachedTo?: string | null;
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -110,7 +112,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         const b = behaviourOf(defIdOf(c));
         if (!b) continue;
         if (zone !== 'battlefield' && !b.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.zone === zone))) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}) });
       }
     }
   }
@@ -129,8 +131,8 @@ const whoMatches = (who: string | undefined, seat: SeatId, listener: { controlle
   who === undefined || who === 'any' ? true : who === 'you' ? seat === listener.controller : who === 'opponent' ? seat !== listener.controller : null;
 
 /** Does trigger event `te` match game event `ev` for this listener? null = can't tell. */
-export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId }, memory?: TurnMemory): boolean | null {
-  const view = { controller: listener.controller, sourceIid: listener.iid };
+export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null }, memory?: TurnMemory): boolean | null {
+  const view = { controller: listener.controller, sourceIid: listener.iid, ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}) };
   const fits = (spec: ObjectSpec, obj: ObjInfo) => fitsObject({ ...spec, quantifier: spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier }, obj, view);
   switch (te.on) {
     case 'any_of': {
@@ -265,6 +267,7 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
     case 'deals_damage': {
       if (ev.kind !== 'damage' || ev.amount <= 0) return false;
       if (te.combat === true && !ev.combat) return false;
+      if (te.combat === false && ev.combat) return false; // "noncombat damage" (Niv-Mizzet, Visionary)
       const to = te.to ?? 'any';
       if (to === 'player' && ev.toSeat === undefined) return false;
       if (to === 'opponent' && (ev.toSeat === undefined || ev.toSeat === listener.controller)) return false;
@@ -309,7 +312,8 @@ function contextOf(ev: GameEvent): TriggerContext {
   }
 }
 
-const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || (ev.kind === 'to_graveyard' && ev.from === 'battlefield');
+// 603.10a: leaves-the-battlefield abilities look back, and so does sacrificing a permanent (Korvold sacrificing itself).
+const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || (ev.kind === 'to_graveyard' && ev.from === 'battlefield');
 
 /** Extra copies from "triggers an additional time" effects the listener's controller has. */
 function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[]): number {
@@ -384,8 +388,10 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (a.optional) caveats.push('optional ("may")');
 
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
+        // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).
+        const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? `${key}:${ev.toSeat ?? ev.toObj?.iid}` : key;
         if (what?.quantifier === 'one_or_more') {
-          const prev = batchFired.get(key);
+          const prev = batchFired.get(batchKey);
           if (prev) { prev.context.amount = (prev.context.amount ?? 1) + 1; delete prev.context.iid; return; }
         }
         const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward);
@@ -393,7 +399,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
           const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1 } : {}) }, caveats };
-          if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(key, t);
+          if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(batchKey, t);
           out.triggered.push(t);
         }
       }));
