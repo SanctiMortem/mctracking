@@ -1021,6 +1021,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const row of e.results ?? []) if (r >= row.min && r <= row.max) run(row.effects, false);
         return;
       }
+      case 'copy_spell': {
+        // 707.10: copies go on the stack with the same targets; new targets are the players' to pick (a fix).
+        const times = e.times === undefined ? 1 : amount(e.times);
+        if (times === null) return manual('copy the spell (how many times?)');
+        const q = e.what.quantifier;
+        if (q === 'this') out.stackEvents.push({ type: 'copy', item, times, by: me });
+        else if (q === 'that' && context.stackId) out.stackEvents.push({ type: 'copy', id: context.stackId, times, by: me });
+        else {
+          const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
+          if (!ids.length) return manual(`copy ${describeSpec(e.what)}`);
+          for (const id of ids) out.stackEvents.push({ type: 'copy', id, times, by: me });
+        }
+        if (e.newTargets) manual('the copies may have new targets: change them on the stack if you want');
+        if (e.exceptions) manual('the copies have an exception: apply it by hand');
+        return;
+      }
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
@@ -1046,4 +1062,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     throw err;
   }
   return out;
+}
+
+/**
+ * Storm (702.40): "When you cast this spell, copy it for each other spell cast before it this turn."
+ * A trigger on the stack above the spell; it copies the spell when it resolves.
+ */
+export function stormTrigger(spell: StackItem, spellsBefore: number): NewItem {
+  return {
+    kind: 'triggered', controller: spell.controller,
+    source: { ...spell.source }, ability: null,
+    effects: [{ kind: 'copy_spell', what: { quantifier: 'that' }, times: spellsBefore }],
+    targets: {}, text: `${spell.source.name} — storm ×${spellsBefore}`, origin: 'engine',
+    context: { player: spell.controller, stackId: spell.id },
+  };
 }

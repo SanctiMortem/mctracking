@@ -8,9 +8,9 @@ import { apply, commanderTax, createTable } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { emptyOverlay, type RulesOverlay } from '../state/overlay';
-import { resolveItem, stackItemFrom, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
+import { resolveItem, stackItemFrom, stormTrigger, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
-import { listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
+import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
 import { charsFor } from './characteristics';
 import { modifyDamage } from './replace';
@@ -171,6 +171,11 @@ export class Sandbox {
     // The sandbox casts from the library; tuck the spell under it so "look at the top N" doesn't see it.
     if (b && idx >= 0 && this.table.players[seat].zones.library.includes(iid)) this.table = apply(this.table, { type: 'move', seat, iids: [iid], to: 'library', where: 'bottom' });
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    // Storm (702.40): copies for each spell cast before it this turn, by anyone.
+    if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
+      const before = castsThisTurn(this.overlay.memory, this.table.turn).length;
+      if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
+    }
     const prior = this.casts[seat] ?? [];
     this.casts[seat] = [...prior, def.typeLine ?? ''];
     const view = { table: this.table, overlay: this.overlay };

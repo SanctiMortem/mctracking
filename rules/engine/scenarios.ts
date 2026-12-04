@@ -874,6 +874,26 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S44', title: 'Copying spells: Grapeshot with storm 2, Twincast copying a Bolt on the stack',
+    play(card) {
+      const gs = table(card, [['Gabo', ['Lightning Bolt', 'Divination', 'Grapeshot']], ['Ana', []]]);
+      gs.goTo('main1', 1);
+      gs.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] }); gs.run();
+      gs.cast(0, 'Divination'); gs.run();
+      gs.cast(0, 'Grapeshot', { t0: [{ seat: 1 }] });
+      const storm = gs.stack.items.map((i) => i.text);
+      gs.run();
+      const tw = table(card, [['Gabo', ['Lightning Bolt', 'Twincast']], ['Ana', []]]);
+      tw.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] });
+      tw.cast(0, 'Twincast', { t0: [{ stackId: tw.stack.items[0].id }] }); tw.run();
+      return { sandbox: gs, checks: [
+        c('storm trigger above Grapeshot', ['Grapeshot', 'Grapeshot — storm ×2'], storm),
+        c('Bolt 3 + Grapeshot and two copies 3: Ana 34', 34, gs.life()[1]),
+        c('Twincast: the Bolt and its copy both hit: Ana 34', [34, 'Lightning Bolt (copy)'], [tw.life()[1], tw.stack.history.map((h) => h.item.text).find((x) => x.includes('copy'))]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

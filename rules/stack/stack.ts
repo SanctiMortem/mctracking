@@ -60,6 +60,8 @@ export interface StackItem {
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
 export interface TriggerContext {
   player?: SeatId;
+  /** A spell on the stack the trigger is about (storm: "copy it"). */
+  stackId?: string;
   /** Several objects ("sacrifice them"): a delayed trigger about the tokens it made. */
   iids?: string[];
   /** The object involved; for a death, the card now in the graveyard. */
@@ -118,7 +120,12 @@ export type StackEvent =
   /** The step changed: clear passes, active player gets priority (117.3a). */
   | { type: 'new_step'; activeSeat: SeatId; seats?: SeatId[] }
   /** A player lost or conceded (800.4a): their spells and abilities leave the stack, they stop getting priority. */
-  | { type: 'player_left'; seat: SeatId };
+  | { type: 'player_left'; seat: SeatId }
+  /**
+   * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
+   * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
+   */
+  | { type: 'copy'; id?: string; item?: StackItem; times: number; by: SeatId };
 
 export type NewItem = Omit<StackItem, 'id' | 'edited'> & { edited?: boolean };
 
@@ -314,6 +321,19 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (event.seats) s.seats = [...event.seats];
       s.priority = event.activeSeat; // 117.3a
       s.passed = [];
+      break;
+    }
+    case 'copy': {
+      const original = event.item ?? (event.id ? s.items.find((x) => x.id === event.id) : undefined);
+      if (!original) throw new StackError('Nothing to copy');
+      for (let k = 0; k < event.times; k++) {
+        s.items.push(mint(s, {
+          ...original, controller: event.by, origin: 'engine', edited: false,
+          text: `${original.text} (copy)`, cast: undefined, source: { ...original.source },
+        }));
+      }
+      s.passed = [];
+      if (s.priority !== null) s.priority = s.activeSeat;
       break;
     }
     case 'player_left': {
