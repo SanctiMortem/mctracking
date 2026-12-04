@@ -9,6 +9,7 @@ const CARDS: Record<string, CardSpec> = {
   Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
   Divination: ['Sorcery', 'Draw two cards.'],
   Opt: ['Instant', 'You gain 2 life.'],
+  Heal: ['Instant', 'You gain 5 life.'],
   'Grizzly Bears': ['Creature — Bear', '', ['2', '2']],
   'Ambush Viper': ['Creature — Snake', 'Flash\nDeathtouch', ['2', '1']],
   'Vedalken Orrery': ['Artifact', 'You may cast spells as though they had flash.'],
@@ -18,7 +19,7 @@ const CARDS: Record<string, CardSpec> = {
 
 describe('timing with the rules engine on', () => {
   it('a sorcery is refused outside your main phase and while the stack is not empty; an instant is not', () => {
-    const g = new LiveTable(CARDS, [['Divination', 'Opt', 'Grizzly Bears', 'Forest']]).act({ kind: 'start' });
+    const g = new LiveTable(CARDS, [['Divination', 'Opt', 'Grizzly Bears', 'Forest', 'Heal']]).act({ kind: 'start' });
     expect(g.t.step).toBe('main1');
     // Stack not empty: Opt on the stack, Divination waits.
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Opt') });
@@ -40,8 +41,9 @@ describe('timing with the rules engine on', () => {
     for (let i = 0; i < 12 && h.t.turn === 1; i++) { h.act({ kind: 'pass', seat: 0 }); steps.push(h.t.step); }
     expect(steps).not.toContain('untap');
     expect(steps).not.toContain('cleanup');
-    expect(h.t.step).toBe('upkeep');
-    expect(h.refusal({ kind: 'cast', seat: 0, iid: h.hand('Opt') })).toBeNull(); // instant in upkeep: fine
+    // Your own upkeep and draw don't stop you without a trigger (AUTO_PASS_DESIGN §2.1): main 1.
+    expect(h.t.turn).toBe(2);
+    expect(h.t.step).toBe('main1');
   });
 
   it('flash, and flash given by Vedalken Orrery (702.8a)', () => {

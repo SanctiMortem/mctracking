@@ -118,6 +118,9 @@ export function readObject(phrase: string): ObjectSpec | null {
     [/ in your graveyard$/, (s) => ((s.zone = 'graveyard'), (s.controller = 'you'))],
     [/ from a graveyard$| in a graveyard$/, (s) => (s.zone = 'graveyard')],
     [/ from your hand$| in your hand$/, (s) => ((s.zone = 'hand'), (s.controller = 'you'))],
+    // "each green creature that entered this turn" (Oran-Rief), "… that came under your control this turn".
+    [/ that entered(?: the battlefield)? this turn$/, (s) => (s.enteredThisTurn = true)],
+    [/ that came under your control this turn$/, (s) => ((s.controlledThisTurn = true), (s.controller = 'you'))],
   ];
   // Restrictions that trail the phrase, in any order: "… you control with power 4 or greater".
   for (let again = true; again; ) {
@@ -834,6 +837,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
+  if (/^Counters remain on (this|.+?) as it moves to any zone other than a player's hand or library$/.test(l)) return st({ kind: 'counters_remain' });
   // 702.8a: Vedalken Orrery, Leyline of Anticipation; "creature spells" and the like narrow it.
   if ((m = l.match(/^You may cast (.*?)spells as though they had flash$/))) {
     const o = m[1].trim() ? readObject(`each ${m[1].trim()} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };
@@ -843,7 +847,9 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }
   if ((m = l.match(/^(.+?) spells you cast cost \{(\d+)\} less to cast$/))) {
-    const o = readObject(`each ${m[1]} spell`);
+    const r = readObject(`each ${m[1]} spell`);
+    // "Instant and sorcery spells": each spell that's either (a card can't be both).
+    const o = r && r.types && r.types.length > 1 ? { ...r, types: undefined, anyTypes: r.types } : r;
     if (o) return st({ kind: 'cost_change', what: o, delta: `-{${m[2]}}`, who: 'you' });
   }
   if ((m = l.match(/^this costs \{(\d+)\} less to cast for each (.+)$/))) {

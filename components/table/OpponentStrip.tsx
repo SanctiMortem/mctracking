@@ -6,14 +6,19 @@
  * Reads the board's state, where this phone's own seat is seat 0 and the
  * server's seat `mySeat` sits at index 0's old place (see `swapSeats`).
  */
-import { memo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { TableState } from '@/game';
+import type { TableEvent, TableState } from '@/game';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { tableStyles } from './Sheet';
+import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
+import { Sheet, tableStyles } from './Sheet';
+import { snapshotOf } from '@/rules/engine/live';
+import { turnMarks } from './turnMarks';
+import { combatLines } from './combatMarks';
+import { poolTotal } from '@/rules/engine/mana';
 
 interface Props {
   state: TableState;
@@ -21,25 +26,46 @@ interface Props {
   mySeat: number;
   /** Seats with a phone connected, in server numbering. */
   connected: number[];
+  /** The board's dispatch: the ⚔ button opens that player's commander damage steppers. */
+  dispatch?: (e: TableEvent) => unknown;
+  /** Look at that player's board (a tap on their card). */
+  onWatch?: (seat: number) => void;
+  /** Open that player's graveyard or exile (public, read-only). */
+  onZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected }: Props) {
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone }: Props) {
   const styles = useThemedStyles(createStyles);
+  const marks = turnMarks(state);
   const others = state.players.filter((p) => p.seat !== 0);
+  const [open, setOpen] = useState<number | null>(null);
+  const who = open === null ? null : state.players[open];
   return (
+    <>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.content}>
       {others.map((p) => {
         const online = connected.includes(toServer(p.seat, mySeat));
         const active = state.phase === 'playing' && state.activeSeat === p.seat;
+        const cmdr = commanderDamageLines(state, p.seat);
+        // Floating mana is public (106.4): what they have left this step.
+        const floating = poolTotal(snapshotOf(state)?.pool?.[String(p.seat)]);
+        // Combat (engine on): what they attack with, or block with, in red.
+        const fight = combatLines(state, p.seat);
         return (
-          <View key={p.seat} style={[styles.chip, active && styles.active]} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand`}>
+          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={[styles.chip, active && styles.active, marks.acting === p.seat && styles.acting]} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
               {active ? <Text style={styles.turn}>turn</Text> : null}
+              {marks.acting === p.seat ? <Text style={styles.toAct}>to act</Text> : null}
+              {dispatch ? (
+                <Pressable onPress={() => setOpen(p.seat)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${p.name}: commander damage`} style={styles.cmdrBtn}>
+                  <Text style={styles.cmdrBtnText}>⚔</Text>
+                </Pressable>
+              ) : null}
               {state.phase === 'mulligan' && p.kept ? <Text style={styles.turn}>kept</Text> : null}
             </View>
             <View style={styles.stats}>
@@ -48,30 +74,48 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               <Stat value={p.zones.hand.length} label="hand" />
               <Stat value={p.zones.library.length} label="library" />
               <Stat value={p.zones.battlefield.length} label="in play" />
-              <Stat value={p.zones.graveyard.length} label="grave" />
+              <Stat value={p.zones.graveyard.length} label="grave" onPress={onZone ? () => onZone(p.seat, 'graveyard') : undefined} a11y={`${p.name}'s graveyard`} />
+              <Stat value={p.zones.exile.length} label="exile" onPress={onZone ? () => onZone(p.seat, 'exile') : undefined} a11y={`${p.name}'s exile`} />
             </View>
-          </View>
+            {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
+            {fight.attacking ? <Text style={styles.fight} numberOfLines={2}>{`⚔ ${fight.attacking}`}</Text> : null}
+            {fight.blocking ? <Text style={styles.fight} numberOfLines={2}>{`🛡 ${fight.blocking}`}</Text> : null}
+            {cmdr.map((line) => <Text key={line} style={styles.cmdr} numberOfLines={1}>{line}</Text>)}
+          </Pressable>
         );
       })}
     </ScrollView>
+    {dispatch && who ? (
+      <Sheet visible title={`${who.name}: commander damage`} subtitle={`${who.life} life`} onClose={() => setOpen(null)}>
+        <CommanderDamageSteppers state={state} seat={who.seat} actor={0} dispatch={dispatch} />
+      </Sheet>
+    ) : null}
+    </>
   );
 });
 
-function Stat({ value, label, big }: { value: number; label: string; big?: boolean }) {
+function Stat({ value, label, big, onPress, a11y }: { value: number; label: string; big?: boolean; onPress?: () => void; a11y?: string }) {
   const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.stat}>
-      <Text style={[styles.value, big && styles.big]}>{value}</Text>
+  const body = (
+    <>
+      <Text style={[styles.value, big && styles.big, onPress && styles.link]}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
-    </View>
+    </>
   );
+  return onPress ? (
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={a11y} style={styles.stat}>{body}</Pressable>
+  ) : <View style={styles.stat}>{body}</View>;
 }
 
 const createStyles = tableStyles((T) => ({
   strip: { flexGrow: 0, backgroundColor: T.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: T.line },
   content: { gap: 8, paddingHorizontal: 10, paddingVertical: 6 },
   chip: { backgroundColor: T.panel, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: T.line, minWidth: 180 },
-  active: { borderColor: T.accent },
+  active: { borderColor: T.turn, borderWidth: 2 },
+  acting: { shadowColor: T.priority, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 4, borderLeftWidth: 4, borderLeftColor: T.priority },
+  toAct: { fontFamily: T.fontMedium, color: T.onPriority, backgroundColor: T.priority, fontSize: 11, paddingHorizontal: 5, borderRadius: 6, overflow: 'hidden' },
+  cmdrBtn: { marginLeft: 'auto', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: T.raised },
+  cmdrBtnText: { color: T.text, fontSize: 13 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   online: { backgroundColor: T.online },
@@ -83,4 +127,8 @@ const createStyles = tableStyles((T) => ({
   value: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
   big: { fontSize: 18 },
   label: { fontFamily: T.font, color: T.muted, fontSize: 10 },
+  link: { textDecorationLine: 'underline' },
+  cmdr: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2 },
+  fight: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2, maxWidth: 260 },
+  floating: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
 }));

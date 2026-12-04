@@ -12,6 +12,7 @@ const CARDS: Record<string, CardSpec> = {
   'Weird Sorcery': ['Sorcery', 'Do something nobody can read, twice.'],
   'Blank Sorcery': ['Sorcery', ''],
   'Grizzly Bears': ['Creature — Bear', '', ['2', '2']],
+  Heal: ['Instant', 'You gain 5 life.'],
 };
 const grave = (g: LiveTable) => g.t.players[0].zones.graveyard.map((i) => g.t.defs[g.t.cards[i].defId].name);
 
@@ -47,7 +48,8 @@ describe('instants and sorceries', () => {
     expect(g.field("Night's Whisper")).toHaveLength(0);
     expect(g.stackNames()).toEqual(["Night's Whisper"]);
     // Out of its timing, the drag is refused (and the board doesn't take it).
-    const h = new LiveTable(CARDS, [["Night's Whisper"]]).act({ kind: 'start' }).act({ kind: 'pass', seat: 0 });
+    // (Heal in hand: the beginning of combat is a real stop, so the table rests there.)
+    const h = new LiveTable(CARDS, [["Night's Whisper", 'Heal']]).act({ kind: 'start' }).act({ kind: 'pass', seat: 0 });
     expect(h.refusal({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [h.hand("Night's Whisper")], to: 'battlefield' }] })).toMatch(/main phase/);
     // A creature dragged by hand still just goes there.
     const k = new LiveTable(CARDS, [['Grizzly Bears']]).act({ kind: 'start' });

@@ -72,10 +72,10 @@ async function loadRulesFields(cardIds: string[]): Promise<Map<string, Partial<C
   if (cardIds.length === 0) return out;
   try {
     const rows = await db
-      .select({ id: cards.id, oracleId: cards.oracleId, power: cards.power, toughness: cards.toughness, loyalty: cards.loyalty })
+      .select({ id: cards.id, oracleId: cards.oracleId, power: cards.power, toughness: cards.toughness, loyalty: cards.loyalty, manaCost: cards.manaCost })
       .from(cards)
       .where(inArray(cards.id, cardIds));
-    for (const r of rows) out.set(r.id, { oracleId: r.oracleId, power: r.power, toughness: r.toughness, loyalty: r.loyalty });
+    for (const r of rows) out.set(r.id, { oracleId: r.oracleId, power: r.power, toughness: r.toughness, loyalty: r.loyalty, manaCost: r.manaCost });
   } catch {
     try {
       const rows = await db.select({ id: cards.id, oracleId: cards.oracleId }).from(cards).where(inArray(cards.id, cardIds));

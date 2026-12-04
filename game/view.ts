@@ -119,6 +119,17 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
     }
     return { ...p, zones };
   });
+  // A spell on the stack is public (601.2a): its card waits in its owner's hand while it's there,
+  // so it's sent to everyone by id (the hand still shows a placeholder in its place). Not face down.
+  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null } }[] } } | undefined)?.stack?.items ?? [];
+  for (const it of stack) {
+    const iid = it.kind === 'spell' ? it.source.iid : null;
+    const card = iid ? state.cards[iid] : undefined;
+    if (!iid || !card || cards[iid] || card.faceDown) continue;
+    cards[iid] = card;
+    const def = state.defs[card.defId];
+    if (def) defs[def.id] = def;
+  }
   // Commander tax is keyed by card: keep only cards the viewer can see, or a
   // commander cast face down would be named here.
   for (const p of players) {
@@ -282,16 +293,33 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
   }
   const players = [...state.players];
   [players[a], players[b]] = [players[b], players[a]];
+  // Commander damage is keyed by the commander's owner seat: renumber those too.
+  const keys = (cd: Record<string, number> | undefined) => (cd ? Object.fromEntries(Object.entries(cd).map(([k, n]) => [swapKey(k, a, b), n])) : cd);
   return {
     ...state,
     cards,
-    players: players.map((p, i) => (p && p.seat !== i ? { ...p, seat: i } : p)),
+    players: players.map((p, i) => {
+      if (!p) return p;
+      const q = p.seat !== i ? { ...p, seat: i } : p;
+      return q.commanderDamage ? { ...q, commanderDamage: keys(q.commanderDamage) } : q;
+    }),
     activeSeat: map(state.activeSeat),
   };
 }
 
+/** `${ownerSeat}:${defId}` with two seats swapped. */
+function swapKey(key: string, a: SeatId, b: SeatId): string {
+  const i = key.indexOf(':');
+  const s = Number(key.slice(0, i));
+  return s === a ? `${b}${key.slice(i)}` : s === b ? `${a}${key.slice(i)}` : key;
+}
+
 export function swapEventSeats(event: TableEvent, a: SeatId, b: SeatId): TableEvent {
   if (a === b) return event;
+  if (event.type === 'commander_damage') {
+    const m = (x: SeatId) => (x === a ? b : x === b ? a : x);
+    return { ...event, seat: m(event.seat), to: m(event.to), commander: swapKey(event.commander, a, b) };
+  }
   const s = event.seat === a ? b : event.seat === b ? a : event.seat;
   return s === event.seat ? event : { ...event, seat: s };
 }

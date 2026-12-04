@@ -41,6 +41,8 @@ export interface CardDef {
   imageSmall: string | null;
   /** Set only for cards with a separate back image (transform, modal DFC). */
   faces: CardFace[] | null;
+  /** Mana cost as printed ("{2}{G}{G}"), when known: the rules engine's pay sheet. */
+  manaCost?: string | null;
   /** Mana value (202.3), when known; the rules engine needs it for "mana value 3 or less". */
   manaValue?: number | null;
   /** Shown on tokens without an image ("2/2"). */
@@ -102,6 +104,11 @@ export interface PlayerState {
   dungeonsDone?: string[];
   /** Card ids per zone. Library: index 0 is the top card. */
   zones: Record<ZoneId, string[]>;
+  /**
+   * Combat damage this player took from each commander over the game (903.10a), keyed
+   * `${ownerSeat}:${defId}` (rules/sba/commander.ts `commanderKey`). 21 from one → they lose (704.6c).
+   */
+  commanderDamage?: Record<string, number>;
   /** How many times each commander left the command zone to be cast (tax = 2 × this). */
   commanderCasts: Record<string, number>;
   /** "Play with the top card of your library revealed". */
@@ -217,6 +224,8 @@ export type TableEvent =
       cast?: CastInfo;
       /** Rules engine: a spell leaving the stack (it resolved, fizzled or was countered); its cast was already reported. */
       resolved?: boolean;
+      /** Rules engine: the cards keep their counters (Skullbriar: "counters remain on it as it moves…"); never to hand or library. */
+      keepCounters?: boolean;
       /**
        * Battlefield only: the cards enter face down as 2/2 creatures (manifest 701.40, cloak 701.58).
        * Phase 2: only their controller may see what they are (708.5).
@@ -282,6 +291,11 @@ export type TableEvent =
   /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
   | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
   | { type: 'poison'; seat: SeatId; delta: number }
+  /**
+   * Commander damage `to` took from one commander (`commander` = `${ownerSeat}:${defId}`), entered by
+   * hand or dealt in combat by the rules engine. Reaching 21 makes `to` lose (704.6c).
+   */
+  | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
   | { type: 'dice'; seat: SeatId; sides: number; result: number }

@@ -34,6 +34,8 @@ interface Props {
   onFocus: (iid: string | null) => void;
   onMore: (iid: string) => void;
   onCounters: (iid: string) => void;
+  /** Power / toughness breakdown of a permanent ("printed 1/1", "+2/+2 from 2 +1/+1 counters", "= 3/3"). */
+  ptLines?: (iid: string) => string[] | null;
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -51,7 +53,7 @@ interface Action {
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -160,6 +162,13 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
 
         {!hidden && face.typeLine ? <Text style={styles.type} numberOfLines={2}>{face.typeLine}</Text> : null}
 
+        {!hidden && loc.zone === 'battlefield' && ptLines?.(iid)?.length ? (
+          <View style={styles.pt} accessibilityLabel="Power and toughness">
+            <Text style={styles.ptTitle}>Power / toughness</Text>
+            {ptLines(iid)!.map((l, i) => <Text key={i} style={l.startsWith('=') ? styles.ptTotal : styles.ptLine}>{l}</Text>)}
+          </View>
+        ) : null}
+
         <View style={styles.actions}>
           {actions.map((a) => (
             <Pressable
@@ -221,6 +230,10 @@ const createStyles = tableStyles((T) => ({
   type: { fontFamily: T.font, color: T.muted, fontSize: 12 },
   close: { width: 32, height: 32, alignItems: 'center' as const, justifyContent: 'center' as const },
   actions: { gap: 6 },
+  pt: { gap: 1, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, backgroundColor: T.raised },
+  ptTitle: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11 },
+  ptLine: { fontFamily: T.font, color: T.text, fontSize: 12 },
+  ptTotal: { fontFamily: T.fontTitle, color: T.accent, fontSize: 14 },
   action: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

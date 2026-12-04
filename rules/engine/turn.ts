@@ -94,7 +94,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     newTurn = true;
     step = 'untap';
     tableEvents.push({ type: 'begin_turn', seat });
-    overlayEvents.push({ type: 'turn_started', seat }); // 611.2b
+    overlayEvents.push({ type: 'turn_started', seat, turn: table.turn + 1 }); // 611.2b; 302.6 needs when it began
   } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';

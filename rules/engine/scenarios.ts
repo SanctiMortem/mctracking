@@ -6,9 +6,9 @@
  * database (rules/scripts/trigger-bench.ts).
  */
 import { apply } from '@/game/core';
-import { currentPT } from '../state/overlay';
-import { charsFor } from './characteristics';
-import { declareAttackers, declareBlockers, killedBy } from './combat';
+import { applyOverlay, currentPT, turnMeta } from '../state/overlay';
+import { charsFor, summoningSick } from './characteristics';
+import { damagePlan, declareAttackers, declareBlockers, killedBy, type Assignment } from './combat';
 import { Sandbox, type SandboxCard } from './sandbox';
 
 export type CardSource = (name: string) => SandboxCard;
@@ -399,7 +399,7 @@ export const SCENARIOS: Scenario[] = [
       const ghalta = g.find(0, 'Ghalta, Primal Hunger', 'battlefield');
       g.plan.attackers = [{ iid: ghalta, defender: 1 }];
       g.goTo('end_of_combat', 1);
-      const first = [g.life()[1], g.overlay.commanderDamage?.[1]];
+      const first = [g.life()[1], g.table.players[1].commanderDamage];
       g.goTo('main1', 3);
       g.plan.attackers = [{ iid: ghalta, defender: 1 }];
       g.goTo('end_of_combat', 3);
@@ -916,6 +916,126 @@ export const SCENARIOS: Scenario[] = [
         c('Electrodominance: 3 damage; offers Divination (3) not Dreadmaw (6); cast free; hand: Dreadmaw + 2 drawn', [37, ['Divination'], { free: true, from: 'hand' }, 3], [ed.life()[1], offered, div, ed.table.players[0].zones.hand.length]),
         c('Light Up the Stage: Bears and Mountain exiled and playable', [['Grizzly Bears', 'Mountain'], 2], [may, lu.table.players[0].zones.exile.length]),
         c('the permission lasts through Gabo\'s next turn, then ends', [1, 0], [stillTurn3, (lu.overlay.mayPlay ?? []).length]),
+      ] };
+    },
+  },
+  {
+    id: 'S46', title: 'Combat damage division with two blockers (510.1c, no damage assignment order) and trample (702.19b)',
+    play(card) {
+      // Craw Wurm (6/4, no trample) blocked by two Bears: any division among them, none to Ana.
+      const g = table(card, [['Gabo', ['Craw Wurm', 'Colossal Dreadmaw']], ['Ana', ['Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears']]]);
+      g.put(0, 'Craw Wurm', 'Colossal Dreadmaw');
+      putAll(g, 1, 'Grizzly Bears');
+      const [wurm, maw] = [g.find(0, 'Craw Wurm', 'battlefield'), g.find(0, 'Colossal Dreadmaw', 'battlefield')];
+      const [b1, b2, b3, b4] = g.all(1, 'Grizzly Bears');
+      g.plan.attackers = [{ iid: wurm, defender: 1 }, { iid: maw, defender: 1 }];
+      g.plan.blockers = [{ blocker: b1, attacker: wurm }, { blocker: b2, attacker: wurm }, { blocker: b3, attacker: maw }, { blocker: b4, attacker: maw }];
+      g.goTo('declare_blockers', 1);
+      const plan = damagePlan(g.view, g.behaviourOf);
+      const choice = (iid: string) => plan.choices.find((x) => x.iid === iid);
+      const problems = (iid: string, amounts: number[]) => {
+        const asg: Assignment = choice(iid)!.options.map((to, i) => ({ to, amount: amounts[i] }));
+        return damagePlan(g.view, g.behaviourOf, { assign: { [iid]: asg } }).problems.length;
+      };
+      const verdicts = [problems(wurm, [0, 6]), problems(wurm, [3, 3]), problems(maw, [3, 3, 0]), problems(maw, [2, 1, 3]), problems(maw, [2, 2, 2])];
+      g.plan.assign = {
+        [wurm]: [{ to: { iid: b1 }, amount: 0 }, { to: { iid: b2 }, amount: 6 }],
+        [maw]: [{ to: { iid: b3 }, amount: 2 }, { to: { iid: b4 }, amount: 2 }, { to: { seat: 1 }, amount: 2 }],
+      };
+      g.goTo('end_of_combat', 1);
+      return { sandbox: g, checks: [
+        c('presets: Wurm 2 then the rest to the last Bear; Dreadmaw lethal to each, 2 past', [[2, 4], [2, 2, 2]], [choice(wurm)!.preset, choice(maw)!.preset]),
+        c('legal: Wurm 6 on one Bear, 3+3; Dreadmaw 3+3 (over lethal), not 2/1/3 (short), 2/2/2', [0, 0, 0, 1, 0], verdicts),
+        c('the first Bear blocking the Wurm lives (no damage), the rest die', [1, true], [g.all(1, 'Grizzly Bears').length, g.all(1, 'Grizzly Bears')[0] === b1]),
+        c('Ana took 2 trample damage; the Wurm died (4 damage), the Dreadmaw lives', [38, 0, 1], [g.life()[1], g.all(0, 'Craw Wurm').length, g.all(0, 'Colossal Dreadmaw').length]),
+      ] };
+    },
+  },
+  {
+    id: 'S47', title: 'Trample with deathtouch: 1 damage is lethal for assignment (702.2c, 702.19b)',
+    play(card) {
+      const g = table(card, [['Gabo', ['Colossal Dreadmaw']], ['Ana', ['Giant Spider', 'Grizzly Bears']]]);
+      g.put(0, 'Colossal Dreadmaw');
+      g.put(1, 'Giant Spider', 'Grizzly Bears');
+      const maw = g.find(0, 'Colossal Dreadmaw', 'battlefield');
+      const [spider, bear] = [g.find(1, 'Giant Spider', 'battlefield'), g.find(1, 'Grizzly Bears', 'battlefield')];
+      g.goTo('main1', 1);
+      // An effect gives the Dreadmaw deathtouch this turn.
+      g.overlay = applyOverlay(g.overlay, { type: 'effect', effect: { kind: 'grant', iid: maw, keywords: ['deathtouch'], until: 'end_of_turn', by: 0, turn: 1, source: null } });
+      g.plan.attackers = [{ iid: maw, defender: 1 }];
+      g.plan.blockers = [{ blocker: spider, attacker: maw }, { blocker: bear, attacker: maw }];
+      g.goTo('declare_blockers', 1);
+      const preset = damagePlan(g.view, g.behaviourOf).choices[0]?.preset;
+      g.goTo('end_of_combat', 1);
+      return { sandbox: g, checks: [
+        c('preset: 1 to the Spider, 1 to the Bears, 4 to Ana', [1, 1, 4], preset),
+        c('both blockers die (deathtouch, 704.5h); Ana at 36; the Dreadmaw lives (4 damage)', [0, 0, 36, 1], [g.all(1, 'Giant Spider').length, g.all(1, 'Grizzly Bears').length, g.life()[1], g.all(0, 'Colossal Dreadmaw').length]),
+      ] };
+    },
+  },
+  {
+    id: 'S48', title: 'First strike against two blockers: its own damage step, the blockers die before they deal damage (510.4)',
+    play(card) {
+      const g = table(card, [['Gabo', ['Youthful Knight']], ['Ana', ['Typhoid Rats', 'Typhoid Rats']]]);
+      g.put(0, 'Youthful Knight');
+      putAll(g, 1, 'Typhoid Rats');
+      const knight = g.find(0, 'Youthful Knight', 'battlefield');
+      const [r1, r2] = g.all(1, 'Typhoid Rats');
+      g.plan.attackers = [{ iid: knight, defender: 1 }];
+      g.plan.blockers = [{ blocker: r1, attacker: knight }, { blocker: r2, attacker: knight }];
+      g.goTo('declare_blockers', 1);
+      const plan = damagePlan(g.view, g.behaviourOf);
+      g.plan.assign = { [knight]: [{ to: { iid: r1 }, amount: 1 }, { to: { iid: r2 }, amount: 1 }] };
+      g.goTo('end_of_combat', 1);
+      const dealt = (g.overlay.lastCombat?.dealt ?? []).map((d) => `${d.step}${d.firstStrike ? 'fs' : ''}:${d.sourceName}→${d.toName}:${d.amount}`);
+      return { sandbox: g, checks: [
+        c('the plan is the first-strike step, only the Knight deals damage', [true, ['Youthful Knight']], [plan.firstStrike, [...new Set(plan.lines.map((l) => g.table.defs[g.table.cards[l.source].defId].name))]]),
+        c('two combat damage steps (510.4)', 2, g.stepLog.filter((x) => x === '1:combat_damage').length),
+        c('what was dealt: 1 to each Rat in the first-strike step, nothing after', ['1fs:Youthful Knight→Typhoid Rats:1', '1fs:Youthful Knight→Typhoid Rats:1'], dealt),
+        c('the Rats die, the Knight lives', [0, 1], [g.all(1, 'Typhoid Rats').length, g.all(0, 'Youthful Knight').length]),
+      ] };
+    },
+  },
+  {
+    id: 'S49', title: 'Oran-Rief, the Vastwood: only green creatures that entered this turn, whoever controls them',
+    play(card) {
+      const g = table(card, [['Gabo', ['Oran-Rief, the Vastwood', 'Grizzly Bears', 'Llanowar Elves', 'Serra Angel']], ['Ana', ['Llanowar Elves']]]);
+      g.put(0, 'Oran-Rief, the Vastwood', 'Grizzly Bears');
+      g.goTo('main1', 1);
+      // This turn: Gabo's Elves and Angel enter, Ana's Elves enter (flash, say); the Bears were already there.
+      g.act([{ type: 'move', seat: 0, iids: [g.find(0, 'Llanowar Elves'), g.find(0, 'Serra Angel')], to: 'battlefield' }, { type: 'move', seat: 1, iids: [g.find(1, 'Llanowar Elves')], to: 'battlefield' }]);
+      g.activate(0, 'Oran-Rief, the Vastwood'); g.run();
+      const plus = (seat: number, n: string) => g.table.cards[g.find(seat, n, 'battlefield')].counters['+1/+1'] ?? 0;
+      return { sandbox: g, checks: [
+        c("+1/+1 counters: Gabo's Elves yes; Ana's Elves yes (no controller in the text); Bears no (entered earlier); Angel no (white)", [1, 1, 0, 0], [plus(0, 'Llanowar Elves'), plus(1, 'Llanowar Elves'), plus(0, 'Grizzly Bears'), plus(0, 'Serra Angel')]),
+      ] };
+    },
+  },
+  {
+    id: 'S50', title: 'Summoning sickness (302.6) after a flicker: a new object (400.7) can\'t attack or tap, haste aside',
+    play(card) {
+      const g = table(card, [['Gabo', ['Llanowar Elves', 'Grizzly Bears']], ['Ana', []]]);
+      g.put(0, 'Llanowar Elves', 'Grizzly Bears');
+      g.goTo('main1', 3);
+      const [elves, bear] = [g.find(0, 'Llanowar Elves', 'battlefield'), g.find(0, 'Grizzly Bears', 'battlefield')];
+      const chars = () => charsFor(g.view, g.behaviourOf);
+      const before = [summoningSick(g.view, chars(), elves), declareAttackers(g.view, g.behaviourOf, [{ iid: bear, defender: 1 }]).problems.length];
+      // A flicker: exiled and returned in one go (it keeps its id at a solo table), with damage marked before.
+      g.overlay = applyOverlay(g.overlay, { type: 'damage', iid: bear, amount: 1 });
+      g.act([{ type: 'move', seat: 0, iids: [bear], to: 'exile' }, { type: 'move', seat: 0, iids: [bear], to: 'battlefield' }]);
+      const back = g.find(0, 'Grizzly Bears', 'battlefield');
+      const fresh = g.overlay.damage[back] ?? 0;
+      const after = [turnMeta(g.table, g.overlay, back).enteredThisTurn, summoningSick(g.view, chars(), back), declareAttackers(g.view, g.behaviourOf, [{ iid: back, defender: 1 }]).problems.length > 0];
+      // Ana's turn (4): still sick, its controller's turn hasn't come round; Gabo's next turn (5): fine.
+      g.goTo('main1', 4);
+      const onAnasTurn = summoningSick(g.view, chars(), back);
+      g.goTo('main1', 5);
+      const nextTurn = [summoningSick(g.view, chars(), back), declareAttackers(g.view, g.behaviourOf, [{ iid: back, defender: 1 }]).problems];
+      return { sandbox: g, checks: [
+        c('on turn 3 the long-standing Elves can tap and the Bears can attack', [false, 0], before),
+        c('flickered Bears: entered this turn, summoning sick, can\'t attack; its old damage is gone (400.7)', [true, true, true, 0], [...after, fresh]),
+        c("still sick on Ana's turn (Gabo's most recent turn began before it came back)", true, onAnasTurn),
+        c("Gabo's next turn: not sick, attacks", [false, []], nextTurn),
       ] };
     },
   },

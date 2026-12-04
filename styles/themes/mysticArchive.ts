@@ -57,6 +57,8 @@ export const mysticArchive: AppTheme = {
       focus: '#eebf73',
     },
     surfaceVariant: '#3a3020',
+    priority: '#c59bff',
+    onPriority: '#1c1102',
     onSurfaceVariant: '#a08c7c',
   },
 

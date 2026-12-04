@@ -342,5 +342,6 @@ export function defaultAnswer(q: Question): Answer {
     case 'roll': return 1 + Math.floor(Math.random() * q.sides);
     case 'choose_modes': return q.options.slice(0, q.min).map((_, i) => String(i));
     case 'order_items': return q.items.map((i) => i.id);
+    case 'divide': return q.preset;
   }
 }

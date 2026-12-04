@@ -144,8 +144,10 @@ export interface ObjectSpec {
   targets?: ObjectSpec;
   /** The objects chosen must share a creature type with each other. */
   shareCreatureType?: boolean;
-  /** "that entered this turn". */
+  /** "that entered this turn" / "that entered the battlefield this turn". */
   enteredThisTurn?: boolean;
+  /** "that came under your control this turn" (it entered, or its controller changed, this turn). */
+  controlledThisTurn?: boolean;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }
@@ -463,6 +465,8 @@ export type StaticEffect =
   /** "can attack as though it didn't have defender". */
   | { kind: 'attack_despite_defender'; what: ObjectSpec }
   | { kind: 'no_max_hand_size'; who: Who }
+  /** "Counters remain on this as it moves to any zone other than a player's hand or library" (Skullbriar). Works in every zone. */
+  | { kind: 'counters_remain' }
   | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
   | { kind: 'extra_land'; who: Who; amount: number }
   /** "You may play lands / cast spells from the top of your library / your graveyard." */

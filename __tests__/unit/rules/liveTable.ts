@@ -11,7 +11,7 @@ import { withTokens } from '@/rules/engine/tokens';
 import { keywordMatcher } from '@/rules/oracle/analyze';
 
 const ctx = { keywords: keywordMatcher(['Flying', 'Flash', 'Vigilance', 'Haste', 'Lifelink', 'Kicker', 'Trample']) };
-export type CardSpec = [typeLine: string, text: string, pt?: [string, string], manaValue?: number];
+export type CardSpec = [typeLine: string, text: string, pt?: [string, string], manaValue?: number, manaCost?: string];
 
 export class LiveTable {
   t: TableState;
@@ -23,8 +23,8 @@ export class LiveTable {
   /** `seats`: per seat, the cards in hand (by name); every seat also gets Forests in the library. */
   constructor(readonly cards: Record<string, CardSpec>, seats: string[][], overrides: Record<string, CardBehaviour> = {}) {
     const def = (name: string): CardDef => {
-      const [typeLine, oracleText, pt, manaValue] = cards[name];
-      return { id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, ...(manaValue !== undefined ? { manaValue } : {}) };
+      const [typeLine, oracleText, pt, manaValue, manaCost] = cards[name];
+      return { id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, ...(manaValue !== undefined ? { manaValue } : {}), ...(manaCost ? { manaCost } : {}) };
     };
     // The reader's draft plus a basic land type's mana ability (305.6), as the table's catalog builds it.
     this.behaviours = Object.fromEntries(Object.keys(cards).map((n) => [n, overrides[n] ?? behaviourFor(def(n), {})]));

@@ -32,15 +32,21 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
+import { ptOf, type PtView } from './pt';
+import { PlayFeed, usePlayFeed } from './PlayFeed';
+import { turnMarks } from './turnMarks';
+import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
+import { CombatPanel } from './CombatPanel';
+import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CountPrompt, QuestionPrompt, RulesBar, StackSheet, TapPicker } from './RulesPanel';
+import { AbilityPicker, CardPeek, CountPrompt, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
+import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import {
   CardMenu,
   CountersSheet,
@@ -60,7 +66,7 @@ const ATTACHABLE = /\b(Aura|Equipment|Fortification)\b/;
 type SheetState =
   | { kind: 'none' }
   | { kind: 'card'; iid: string }
-  | { kind: 'zone'; zone: ZoneId }
+  | { kind: 'zone'; zone: ZoneId; seat?: number }
   | { kind: 'library' }
   | { kind: 'look'; count: number }
   | { kind: 'number'; title: string; initial: number; max: number; onConfirm: (n: number) => void }
@@ -113,7 +119,8 @@ interface BoardProps {
   onExit: () => void;
   searchTokens: (q: string) => Promise<TokenResult[]>;
   /** Shown under the top bar (opponents at a table game). */
-  header?: ReactNode;
+  /** Above the board (table games: the opponents' strip); as a function it gets `watch(seat)` to look at a player's board. */
+  header?: ReactNode | ((api: { watch: (seat: number) => void; home: () => void; openZone: (seat: number, zone: 'graveyard' | 'exile') => void }) => ReactNode);
   /** A table game: pick the winner (or a draw) and close the match for everyone. */
   onEnd?: () => void;
   /** The rules engine, when it's on for this game. */
@@ -167,6 +174,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   );
   const myMat = table.mats.find((m) => m.seat === SEAT)!;
   const camera = useCamera(table);
+  /** Look at a seat's board (read-only for others); the crosshair button brings you back to yours. */
+  const watch = useCallback((seat: number) => {
+    const m = table.mats.find((x) => x.seat === seat);
+    if (m) camera.fit(m);
+  }, [table, camera]);
 
   // ── Drops ────────────────────────────────────────────────────────────────
   const onDrop = useCallback(
@@ -250,6 +262,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   // The card shown large at the top of the table (FocusPanel).
   const [focus, setFocus] = useState<string | null>(null);
   const focusCard = useCallback((iid: string) => setFocus(iid), []);
+  // Power/toughness on the board: the engine's layer-7 result when it's on, else printed + counters.
+  const ptEngine = rules ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined;
+  const ptFor = useCallback((iid: string) => ptOf(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Summoning-sick creatures (engine on): a small "zZ" so players see why one can't attack or tap.
+  const sick = useMemo(() => (rules ? sickCreatures(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Table games: what the other players just did slides in from the side.
+  const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   const toggleTap = useCallback((iid: string) => {
     const c = stateRef.current.cards[iid];
     if (c) dispatch({ type: 'tap', seat: SEAT, iids: [iid], tapped: !c.tapped });
@@ -318,7 +337,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           onExit={onExit}
           onLife={() => setSheet({ kind: 'life' })}
         />
-        {header}
+        {typeof header === 'function' ? header({ watch, home: () => watch(SEAT), openZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }) }) : header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
         {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
         {rules && !rules.error && rules.recent.length ? <Banner text={`Do by hand: ${rules.recent.join(' · ')}`} action="OK" onAction={rules.dismissRecent} /> : null}
@@ -332,7 +351,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} />
+          <Table state={state} table={table} camera={camera} focused={focus} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -344,9 +363,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               onFocus={setFocus}
               onMore={openCard}
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
+              ptLines={(iid) => ptFor(iid)?.lines ?? null}
             />
           ) : null}
+          {rules ? <StackTop state={state} rules={rules} /> : null}
+          {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} /> : null}
+          {rules ? <PriorityAlert state={state} rules={rules} /> : null}
+          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
         </View>
+        {rules ? <WaitingBar state={state} rules={rules} /> : null}
 
         <Dock
           state={state}
@@ -416,10 +441,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
+      {rules ? <PaySheet state={state} rules={rules} /> : null}
+      {rules ? <CardPeek state={state} rules={rules} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
         state={state}
         zone={sheet.kind === 'zone' ? sheet.zone : null}
+        seat={sheet.kind === 'zone' ? sheet.seat ?? SEAT : SEAT}
         commanderDefIds={commanderDefIds}
         dispatch={dispatch}
         onClose={(movedFromLibrary) => setSheet(movedFromLibrary ? { kind: 'shuffle-prompt' } : { kind: 'none' })}
@@ -452,7 +480,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         onLife={(d) => dispatch({ type: 'life', seat: SEAT, delta: d })}
         onPoison={(d) => dispatch({ type: 'poison', seat: SEAT, delta: d })}
         onClose={close}
-      />
+      >
+        {enemyCommanders(state, SEAT).length || commanderDamageLines(state, SEAT).length ? (
+          <>
+            <SectionLabel>Commander damage you took</SectionLabel>
+            <CommanderDamageSteppers state={state} seat={SEAT} actor={SEAT} dispatch={(e) => dispatch(e)} />
+          </>
+        ) : null}
+      </LifeSheet>
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -491,6 +526,7 @@ function TopBar({ state, deckName, canUndo, onUndo, onExit, onLife }: TopBarProp
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const me = state.players[SEAT];
+  const cmdr = commanderDamageLines(state, SEAT);
   return (
     <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
       <IconButton icon="x" label="Leave the table" onPress={onExit} />
@@ -512,6 +548,7 @@ function TopBar({ state, deckName, canUndo, onUndo, onExit, onLife }: TopBarProp
             <Text style={[styles.poisonValue]}>{me.poison}</Text>
           </>
         ) : null}
+        {cmdr.length ? <Text style={styles.cmdrDamage} numberOfLines={1}>{cmdr[0]}</Text> : null}
       </Pressable>
       <IconButton icon="rotate-ccw" label="Undo" onPress={onUndo} disabled={!canUndo} />
     </View>
@@ -525,6 +562,7 @@ function LifeSheet({
   onLife,
   onPoison,
   onClose,
+  children,
 }: {
   visible: boolean;
   life: number;
@@ -532,11 +570,13 @@ function LifeSheet({
   onLife: (d: number) => void;
   onPoison: (d: number) => void;
   onClose: () => void;
+  children?: React.ReactNode;
 }) {
   return (
     <Sheet visible={visible} title="Life and poison" onClose={onClose}>
       <Stepper label="Life" value={life} steps={[-5, -1, 1, 5]} onChange={onLife} big />
       <Stepper label="Poison" value={poison} steps={[-1, 1]} onChange={onPoison} />
+      {children}
     </Sheet>
   );
 }
@@ -608,11 +648,18 @@ interface TableProps {
   onLongPress: (iid: string) => void;
   /** Rules engine on: identical tokens show as one card with a count. */
   stackTokens?: boolean;
+  /** A creature's power/toughness total for its badge. */
+  ptFor?: (iid: string) => PtView | null;
+  /** Summoning-sick creatures (engine on). */
+  sick?: Set<string>;
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
-function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens }: TableProps) {
+function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens, ptFor, sick }: TableProps) {
   const styles = useThemedStyles(createStyles);
+  const marks = turnMarks(state);
+  // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
+  const fight = useMemo(() => combatMarks(state), [state]);
   const zone = useZoneRef('battlefield');
   const home = table.mats.find((m) => m.seat === SEAT)!;
   const others = table.mats.filter((m) => m.seat !== SEAT);
@@ -660,7 +707,7 @@ function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens 
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} sick={sick} />
         ))}
       </TableViewport>
     </View>
@@ -687,6 +734,10 @@ function Mat({
   onTap,
   onLongPress,
   stackTokens,
+  ptFor,
+  marks,
+  fight,
+  sick,
 }: {
   mat: MatRect;
   state: TableState;
@@ -696,9 +747,15 @@ function Mat({
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
   stackTokens?: boolean;
+  ptFor?: (iid: string) => PtView | null;
+  marks?: { turn: number | null; acting: number | null };
+  fight?: Map<string, CombatMark>;
+  sick?: Set<string>;
 }) {
   const styles = useThemedStyles(createStyles);
   const player = state.players[mat.seat];
+  const turn = marks?.turn === mat.seat;
+  const acting = marks?.acting === mat.seat;
   const ids = player.zones.battlefield;
   // Identical tokens: the first stands for the group, with a count; the rest aren't drawn.
   const groups = useMemo(() => (stackTokens ? tokenGroups(state, mat.seat) : new Map<string, string[]>()), [stackTokens, state, mat.seat]);
@@ -717,7 +774,8 @@ function Mat({
 
   return (
     <>
-      <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]}>
+      <View style={[styles.mat, turn && styles.matTurn, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
+        {acting ? <View style={styles.matActing} pointerEvents="none" /> : null}
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
       </View>
@@ -730,10 +788,10 @@ function Mat({
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }]}>
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
-                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
+                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} />
               </View>
             ))}
-            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} />
+            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} />
           </View>
         );
       })}
@@ -756,6 +814,9 @@ const FieldCard = memo(function FieldCard({
   onTap,
   onLongPress,
   count,
+  pt,
+  combat,
+  sick,
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
@@ -766,12 +827,15 @@ const FieldCard = memo(function FieldCard({
   onLongPress: (iid: string) => void;
   /** Identical tokens shown as this one card. */
   count?: number;
+  pt?: PtView | null;
+  combat?: CombatMark;
+  sick?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   return (
     <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable}>
       <View style={card.tapped ? styles.tapped : undefined}>
-        <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} />
+        <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} pt={pt} combat={combat} sick={sick} />
         {count && count > 1 ? (
           <View style={styles.countBadge} accessibilityLabel={`${count} of them`}>
             <Text style={styles.countBadgeText}>{`×${count}`}</Text>
@@ -831,7 +895,7 @@ function Dock({ state, locked, onLibrary, onZone, onCommander, onNextTurn, onDra
         <CommandPile state={state} width={pileW} onOpen={onCommander} />
       </View>
       <View style={styles.dockActions}>
-        <DockButton icon="skip-forward" label="Next turn" hint="untap, draw" primary disabled={locked} onPress={onNextTurn} />
+        <DockButton icon="skip-forward" label="Next turn" hint="untap, draw" primary disabled={locked || (state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT)} onPress={onNextTurn} />
         <DockButton icon="download" label="Draw" disabled={locked || me.zones.library.length === 0} onPress={onDraw} />
         <DockButton icon="more-horizontal" label="More" onPress={onMore} />
       </View>
@@ -1065,6 +1129,9 @@ const createStyles = tableStyles((T) => ({
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.felt },
   mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
+  // Whose turn: the mat's frame in the turn colour; who acts: a violet inner frame (both can show).
+  matTurn: { borderColor: T.turn, borderWidth: 14 },
+  matActing: { position: 'absolute', top: 10, left: 10, right: 10, bottom: 10, borderRadius: 28, borderWidth: 10, borderColor: T.priority },
   matName: { fontFamily: T.fontMedium, position: 'absolute', left: 28, color: T.muted, fontSize: 44 },
   emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
   seatChips: { position: 'absolute', top: 8, left: 8, right: 56, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -1159,6 +1226,7 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.line,
   },
   lifeValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 20 },
+  cmdrDamage: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, maxWidth: 120 },
   poisonValue: { fontFamily: T.fontNumber, color: T.danger, fontSize: 15 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   stepBtn: {

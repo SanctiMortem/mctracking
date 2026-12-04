@@ -7,17 +7,19 @@
  *
  * Plain lists in the app theme, no animation.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import type { Step, TableState } from '@/game';
+import type { SeatId, Step, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { poolText } from '@/rules/engine/mana';
+import { poolText, poolTotal } from '@/rules/engine/mana';
+import { canAct } from '@/rules/engine/autopass';
 import type { AppTheme } from '@/styles/themes/types';
+import { BoardCard } from './BoardCard';
 
 const SEAT = 0;
 
@@ -33,11 +35,16 @@ const nameOf = (state: TableState, iid: string) => state.defs[state.cards[iid]?.
 
 export function RulesBar({ state, rules, onStack }: { state: TableState; rules: RulesControls; onStack: () => void }) {
   const styles = useThemedStyles(createStyles);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  // At a table, only the active player moves the turn on; the others pass priority.
+  const notMyTurn = state.players.length > 1 && state.activeSeat !== SEAT;
   const { snap } = rules;
   const items = snap.stack.items.length;
   const asking = snap.pending?.seat === SEAT;
   const step = state.step ? STEP_LABEL[state.step] : '—';
   const myPriority = snap.stack.priority === SEAT;
+  // At a table: whose tap the game is waiting for (passing priority, 117.3d).
+  const waitingFor = snap.stack.priority === null ? 'Stack empty' : `Waiting for ${state.players[snap.stack.priority]?.name ?? 'a player'} to pass`;
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
   const fish = snap.overlay.goldfish;
   // Floating mana (106.4): a helper; it empties every step.
@@ -48,7 +55,10 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
       <View style={styles.barText}>
         <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
         <Text style={styles.sub} numberOfLines={2}>
-          {asking ? 'The engine is asking you' : items ? `${items} on the stack${myPriority ? ' · your priority' : ''}` : 'Stack empty'}
+          {asking ? 'The engine is asking you'
+            : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
+            : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
+            : myPriority ? 'Your priority' : waitingFor}
           {mana ? ` · Mana ${mana}` : ''}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
@@ -59,9 +69,18 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
       ) : items ? (
         <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
       ) : (
-        <BarButton primary label="Next step" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+        <BarButton primary label={notMyTurn ? 'Pass' : 'Next step'} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
       )}
-      <BarButton label="Next turn" onPress={() => rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' })} disabled={!!items || !!snap.pending} />
+      <BarButton label="End turn" onPress={() => {
+        // In the end step or cleanup, or with nothing left you could do, it just goes; else it asks once.
+        const late = state.step === 'end' || state.step === 'cleanup';
+        if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
+        else setConfirmEnd(true);
+      }} disabled={notMyTurn || !!items || !!snap.pending} />
+      <Panel visible={confirmEnd} title="End your turn?" subtitle={`You're in ${state.step ? STEP_LABEL[state.step] : 'this step'}; the remaining steps will pass.`} onClose={() => setConfirmEnd(false)}>
+        <Row primary label="End turn" onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
+        <Row label="Not yet" onPress={() => setConfirmEnd(false)} />
+      </Panel>
     </View>
   );
 }
@@ -113,6 +132,28 @@ function Row({ label, hint, onPress, selected, danger, primary, disabled }: { la
 
 // ─── Stack ────────────────────────────────────────────────────────────────────
 
+/** "→ Grizzly Bears, Ana": what an item targets, in words. */
+export function targetWords(state: TableState, targets: Record<string, { iid?: string; seat?: SeatId; stackId?: string }[]>): string {
+  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'a spell'));
+  return names.length ? `→ ${names.join(', ')}` : '';
+}
+
+/** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
+export function CardPeek({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const p = rules.peek;
+  if (!p) return null;
+  const card = state.cards[p.iid];
+  const def = card ? state.defs[card.defId] : undefined;
+  return (
+    <Panel visible title={def?.name ?? 'Card'} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
+      <View style={styles.peekCard}>{card && def ? <BoardCard def={def} card={card} width={220} large peek /> : null}</View>
+      {p.ability ? <Text style={styles.peekAbility}>{p.ability}</Text> : null}
+      {def?.oracleText ? <Text style={styles.note}>{def.oracleText}</Text> : null}
+    </Panel>
+  );
+}
+
 export function StackSheet({ visible, state, rules, onClose }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
@@ -121,8 +162,15 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   return (
     <Panel visible={visible} title="The stack" subtitle={items.length ? 'Top first: it resolves first' : 'Nothing on the stack'} onClose={onClose}>
       {items.map((it, k) => (
-        <View key={it.id} style={styles.item}>
-          <Text style={styles.rowText}>{it.text}</Text>
+        <View key={it.id} style={[styles.item, k === 0 && styles.itemTop]}>
+          <Pressable style={styles.itemHead} disabled={!it.source.iid || !state.cards[it.source.iid]} onPress={() => it.source.iid && rules.showPeek({ iid: it.source.iid, caption: `${it.kind === 'spell' ? 'Spell' : it.kind === 'triggered' ? 'Trigger' : 'Ability'} · ${state.players[it.controller]?.name ?? ''}`, ...(it.ability && it.kind !== 'spell' ? { ability: rules.abilitiesOf(it.source.iid).find((a) => a.index === it.ability!.index)?.label } : {}) })}
+            accessibilityRole="button" accessibilityLabel={`${it.text}: show the card`}>
+            {it.source.iid && state.cards[it.source.iid] ? <BoardCard def={state.defs[state.cards[it.source.iid].defId]} card={state.cards[it.source.iid]} width={44} /> : null}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowText}>{it.text}</Text>
+              {targetWords(state, it.targets) ? <Text style={styles.hint}>{targetWords(state, it.targets)}</Text> : null}
+            </View>
+          </Pressable>
           <Text style={styles.hint}>
             {[it.kind === 'triggered' ? 'trigger' : it.kind, state.players[it.controller]?.name, it.edited ? 'edited' : null, ...(it.caveats ?? [])].filter(Boolean).join(' · ')}
           </Text>
@@ -165,8 +213,50 @@ export function TapPicker({ state, rules, onJustTap }: { state: TableState; rule
       <Row label="Just tap" hint="no ability" onPress={() => { onJustTap(iid); close(); }} />
       {list.map((a) => (
         <Row key={`${a.face}-${a.index}`} primary={!a.disabled} disabled={!!a.disabled} label={a.label} hint={a.disabled ?? (a.mana ? 'mana · into your floating mana' : 'pays its cost, then onto the stack')}
-          onPress={() => { rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); close(); }} />
+          onPress={() => { close(); if (a.mana) rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); else rules.castOrActivate({ kind: 'activate', iid, index: a.index, face: a.face }); }} />
       ))}
+    </Panel>
+  );
+}
+
+// ─── Paying mana (601.2g-h) ───────────────────────────────────────────────────
+
+/** "{2}{G}{G}" → "2 G G" for reading. */
+const costWords = (cost: string) => cost.replace(/\{([^}]+)\}/g, ' $1').trim();
+
+export function PaySheet({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const ask = rules.payAsk;
+  const [picked, setPicked] = useState<string[]>([]);
+  const [confirmShort, setConfirmShort] = useState(false);
+  useEffect(() => { setPicked(ask?.suggested ?? []); setConfirmShort(false); }, [ask]);
+  if (!ask) return null;
+  const floating = poolText(rules.snap.pool?.[String(SEAT)]);
+  // What the player is about to pay: the floating mana plus the sources picked (paying more just floats).
+  const paid = poolTotal(rules.snap.pool?.[String(SEAT)]) + picked.reduce((n, iid) => n + poolTotal(ask.sources.find((s) => s.iid === iid)?.makes), 0);
+  const short = paid < ask.total;
+  const name = nameOf(state, ask.iid);
+  const verb = ask.kind === 'cast' ? 'cast' : 'activate';
+  const toggle = (iid: string) => setPicked((p) => (p.includes(iid) ? p.filter((x) => x !== iid) : [...p, iid]));
+  const makes = (s: { makes: Record<string, number | undefined> }) => Object.entries(s.makes).filter(([, n]) => n).map(([k, n]) => (k === 'any' ? `${n} of any colour` : `${n} ${k}`)).join(', ');
+  return (
+    <Panel visible title={`Pay ${costWords(ask.cost)} to ${verb} ${name}`} subtitle={floating ? `Floating: ${floating} (used first)` : 'Tap your mana sources'} onClose={rules.closePay}>
+      {ask.lines.length > 1 ? <Text style={styles.costMath} accessibilityLabel="How the cost adds up">{ask.lines.join(' ')}</Text> : null}
+      {ask.suggested === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
+      {ask.sources.map((s) => (
+        <Row key={s.iid} label={nameOf(state, s.iid)} hint={`tap: ${makes(s)}`} selected={picked.includes(s.iid)} onPress={() => toggle(s.iid)} />
+      ))}
+      {confirmShort ? (
+        <>
+          <Text style={styles.warn}>{`Paid ${paid} of ${ask.total}. Continue anyway?`}</Text>
+          <Row primary label="Continue" hint="in case the engine missed a discount" onPress={() => rules.pay(ask, { sources: picked, short: { paid, expected: ask.total } })} />
+        </>
+      ) : (
+        <Row primary label={picked.length ? `Tap ${picked.length} and ${verb}` : floating ? `Use the floating mana and ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)} anyway`}
+          hint={short ? `${paid} of ${ask.total}` : undefined}
+          onPress={() => (short ? setConfirmShort(true) : rules.pay(ask, { sources: picked }))} />
+      )}
+      <Row label="I paid it myself" hint="the engine takes nothing" onPress={() => rules.pay(ask, { self: true })} />
     </Panel>
   );
 }
@@ -289,7 +379,7 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
         <>
           <Text style={styles.hint}>{min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
           {among.map((id) => <Row key={id} label={label(id)} hint={q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined} selected={picked.includes(id)} onPress={() => toggle(id, max)} />)}
-          <Row primary label={picked.length ? `Confirm (${picked.length})` : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
+          <Row primary label={picked.length ? `Confirm (${picked.length})` : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
         </>
       );
     }
@@ -304,6 +394,8 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
         </>
       );
     }
+    case 'divide':
+      return <DivideBody q={q} answer={answer} />;
     case 'dig': {
       const rest = q.cards.filter((c) => !picked.includes(c));
       return (
@@ -315,6 +407,184 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
       );
     }
   }
+}
+
+/**
+ * Divide combat damage (510.1c, 702.19b): a − n + stepper per blocker (and the player, for a
+ * trampler), starting from the engine's division; Confirm once it adds up. A trampler's player row
+ * says what each blocker needs first; the engine checks it again and asks again if it's short.
+ */
+export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide' }>; answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [amounts, setAmounts] = useState<number[]>(q.preset);
+  const total = amounts.reduce((t, n) => t + n, 0);
+  const left = q.total - total;
+  const short = q.parts.some((p, i) => p.need !== undefined && amounts[i] < p.need);
+  const past = q.parts.some((p, i) => p.past && amounts[i] > 0);
+  const bump = (i: number, d: number) => setAmounts((a) => a.map((n, k) => (k === i ? Math.max(0, n + d) : n)));
+  return (
+    <>
+      <Text style={styles.hint}>{left === 0 ? `All ${q.total} assigned` : left > 0 ? `${left} left to assign` : `${-left} too many`}</Text>
+      {q.parts.map((p, i) => (
+        <View key={p.id} style={styles.divideRow} accessibilityLabel={`${p.label}: ${amounts[i]}`}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.divideLabel}>{p.label}</Text>
+            {p.need !== undefined ? <Text style={styles.hint}>{`lethal: ${p.need}`}</Text> : p.past ? <Text style={styles.hint}>past the blockers (trample)</Text> : null}
+          </View>
+          <Pressable onPress={() => bump(i, -1)} disabled={amounts[i] <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} minus 1`} style={[styles.stepBtn, amounts[i] <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+          <Text style={styles.divideNum}>{amounts[i]}</Text>
+          <Pressable onPress={() => bump(i, 1)} disabled={left <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} plus 1`} style={[styles.stepBtn, left <= 0 && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
+        </View>
+      ))}
+      {past && short ? <Text style={[styles.hint, styles.danger]}>Trample: give each blocker lethal damage before any goes past them.</Text> : null}
+      {q.plan?.length ? <Text style={styles.hint}>{`Also: ${q.plan.join(' · ')}`}</Text> : null}
+      <Row primary label="Deal combat damage" disabled={left !== 0 || (past && short)} onPress={() => answer(amounts)} />
+    </>
+  );
+}
+
+// ─── Who the table is waiting for ─────────────────────────────────────────────
+
+export interface Turn {
+  /** The seat the game waits on, or null (nothing to wait for). */
+  seat: SeatId | null;
+  kind: 'answer' | 'priority' | null;
+  /** This phone (seat 0) must act. */
+  mine: boolean;
+}
+
+/** Whose tap the table waits for: an answer to the engine's question first, else whoever holds priority. */
+export function whoActs(state: TableState, snap: RulesControls['snap']): Turn {
+  if (snap.pending) return { seat: snap.pending.seat, kind: 'answer', mine: snap.pending.seat === SEAT };
+  const p = snap.stack.priority;
+  if (p === null || p === undefined || !state.players[p]) return { seat: null, kind: null, mine: false };
+  return { seat: p, kind: 'priority', mine: p === SEAT };
+}
+
+/** "Waiting for Ana…" at the bottom of a table game's board, dots moving, on every phone that isn't the one to act. */
+export function WaitingBar({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const t = whoActs(state, rules.snap);
+  const [dots, setDots] = useState(1);
+  const live = state.players.filter((p) => !p.lost).length > 1;
+  const show = live && t.seat !== null && !t.mine;
+  useEffect(() => {
+    if (!show) return;
+    const id = setInterval(() => setDots((d) => (d % 3) + 1), 450);
+    return () => clearInterval(id);
+  }, [show]);
+  if (!show) return null;
+  const name = state.players[t.seat!]?.name ?? 'a player';
+  return (
+    <View style={styles.waiting} accessibilityRole="text" accessibilityLabel={`Waiting for ${name}`}>
+      <Text style={styles.waitingText}>{`Waiting for ${name}${t.kind === 'answer' ? ' to answer' : ''}`}</Text>
+      <Text style={styles.waitingDots}>{'•'.repeat(dots).padEnd(3, ' ')}</Text>
+    </View>
+  );
+}
+
+/**
+ * The phone that must act, at a table game: a centred alert "Your priority: respond or pass" with
+ * big Pass / Respond buttons, when someone else's spell or turn is waiting on you. Respond (or ✕)
+ * folds it into a pill that brings it back. Questions have their own prompt (QuestionPrompt).
+ */
+export function PriorityAlert({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const { snap } = rules;
+  const t = whoActs(state, snap);
+  const live = state.players.filter((p) => !p.lost).length > 1;
+  const items = snap.stack.items.length;
+  // On your own turn with an empty stack the rules bar is enough; the alert is for being asked to respond.
+  const show = live && t.mine && t.kind === 'priority' && (items > 0 || state.activeSeat !== SEAT);
+  const key = `${state.turn}|${state.step}|${snap.stack.seq}`;
+  const [folded, setFolded] = useState<string | null>(null);
+  useEffect(() => {
+    if (show && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
+  }, [show, key]);
+  if (!show) return null;
+  const top = items ? snap.stack.items[items - 1] : null;
+  const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}` : `${state.players[state.activeSeat]?.name}'s turn`;
+  if (folded === key) {
+    return (
+      <Pressable style={styles.pill} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel="Your priority: show">
+        <Text style={styles.pillText}>Your priority · tap</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.alertWrap} pointerEvents="box-none">
+      <View style={styles.alert} accessibilityRole="alert">
+        <Text style={styles.alertTitle}>Your priority: respond or pass</Text>
+        <Text style={styles.alertSub} numberOfLines={2}>{what}</Text>
+        <View style={styles.alertButtons}>
+          <Pressable style={[styles.alertBtn, styles.btnPrimary]} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} accessibilityRole="button" accessibilityLabel="Pass">
+            <Text style={[styles.alertBtnText, styles.btnTextPrimary]}>Pass</Text>
+          </Pressable>
+          <Pressable style={styles.alertBtn} onPress={() => setFolded(key)} accessibilityRole="button" accessibilityLabel="Respond">
+            <Text style={styles.alertBtnText}>Respond</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// ─── The top of the stack, on display while priority goes round ───────────────
+
+/**
+ * While something is on the stack, every phone shows its top item: the card, "Lightning Bolt (Ana)
+ * → you", with the violet priority accent. It stays until the item leaves, folds into a chip, and
+ * says "Resolving…" while its resolution waits on a question, then "Resolved" / "Fizzled" /
+ * "Countered" for a moment as it goes.
+ */
+export function StackTop({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const { snap } = rules;
+  const top = snap.stack.items[snap.stack.items.length - 1];
+  const [folded, setFolded] = useState<string | null>(null);
+  const [gone, setGone] = useState<{ text: string; outcome: string } | null>(null);
+  const prevTop = useRef<{ id: string; text: string } | null>(null);
+  useEffect(() => {
+    const prev = prevTop.current;
+    prevTop.current = top ? { id: top.id, text: top.text } : null;
+    if (!prev || prev.id === top?.id || snap.stack.items.some((i) => i.id === prev.id)) return;
+    const h = [...snap.stack.history].reverse().find((x) => x.item.id === prev.id);
+    setGone({ text: prev.text, outcome: h?.outcome === 'fizzled' ? 'Fizzled' : h?.outcome === 'countered' ? 'Countered' : h?.outcome === 'removed' ? 'Removed' : 'Resolved' });
+    const t = setTimeout(() => setGone(null), 1300);
+    return () => clearTimeout(t);
+  }, [top, snap.stack.items, snap.stack.history]);
+  if (!top) {
+    return gone ? (
+      <View style={styles.topWrap} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
+    ) : null;
+  }
+  const card = top.source.iid ? state.cards[top.source.iid] : undefined;
+  const who = top.controller === SEAT ? 'you' : state.players[top.controller]?.name ?? '';
+  const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
+  const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
+  if (folded === top.id) {
+    return (
+      <Pressable style={styles.topChip} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
+        <Text style={styles.topChipText} numberOfLines={1}>{`Stack: ${top.source.name}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.topWrap} pointerEvents="box-none">
+      <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
+        <Pressable onPress={() => top.source.iid && card && rules.showPeek({ iid: top.source.iid, caption })} accessibilityRole="button" accessibilityLabel="Show the card" style={styles.topRow}>
+          {card ? <BoardCard def={state.defs[card.defId]} card={card} width={70} /> : null}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.topCaption} numberOfLines={4}>{caption}</Text>
+            <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => setFolded(top.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fold the stack display" style={styles.topFold}>
+          <Text style={styles.close}>–</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 }
 
 // ─── Rolling a die / flipping a coin ─────────────────────────────────────────
@@ -384,12 +654,42 @@ const createStyles = (t: AppTheme) => ({
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   hint: { color: t.colors.text.muted, fontSize: 12 },
   danger: { color: t.colors.status.error },
+  waiting: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, paddingVertical: 6, backgroundColor: t.colors.background.secondary, borderTopWidth: 1, borderTopColor: t.colors.border.subtle },
+  waitingText: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '600' as const },
+  waitingDots: { color: t.colors.priority, fontSize: 16, fontWeight: '800' as const, width: 30 },
+  alertWrap: { position: 'absolute' as const, left: 0, right: 0, top: '30%' as const, alignItems: 'center' as const },
+  alert: { width: '86%' as const, maxWidth: 420, padding: 18, gap: 8, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  alertTitle: { color: t.colors.priority, fontSize: 19, fontWeight: '800' as const, textAlign: 'center' as const },
+  alertSub: { color: t.colors.text.secondary, fontSize: 14, textAlign: 'center' as const },
+  alertButtons: { flexDirection: 'row' as const, gap: 10, marginTop: 6 },
+  alertBtn: { flex: 1, minHeight: 52, borderRadius: 12, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
+  alertBtnText: { color: t.colors.text.primary, fontSize: 17, fontWeight: '700' as const },
+  pill: { position: 'absolute' as const, right: 12, top: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: t.colors.priority },
+  pillText: { color: t.colors.onPriority, fontSize: 13, fontWeight: '800' as const },
   die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },
   dieFace: { color: t.colors.text.primary, fontSize: 34, fontWeight: '800' as const },
   dieRolling: { color: t.colors.text.muted },
   rollResult: { color: t.colors.accent.primary, fontSize: 18, fontWeight: '700' as const, textAlign: 'center' as const },
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
+  costMath: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
+  warn: { color: t.colors.status.warning, fontSize: 14, fontWeight: '700' as const },
+  itemHead: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const },
+  itemTop: { borderLeftWidth: 3, borderLeftColor: t.colors.priority, paddingLeft: 8 },
+  peekCard: { alignItems: 'center' as const },
+  peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
+  topWrap: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 260, zIndex: 24 },
+  topCard: { flexDirection: 'row' as const, gap: 6, padding: 6, borderRadius: 10, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
+  topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, flex: 1 },
+  topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
+  topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
+  topFold: { paddingHorizontal: 4 },
+  divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },
+  divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
+  divideNum: { color: t.colors.text.primary, fontSize: 18, fontWeight: '800' as const, minWidth: 28, textAlign: 'center' as const },
+  stepBtn: { width: 36, height: 36, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
+  topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: 24 },
+  topChipText: { color: t.colors.onPriority, fontSize: 12, fontWeight: '800' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },

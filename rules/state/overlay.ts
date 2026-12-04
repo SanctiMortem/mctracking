@@ -36,7 +36,9 @@ export interface RulesOverlay {
   entered?: Record<string, { turn: number; seq: number }>;
   /** The current combat (rules/engine/combat.ts). */
   combat?: CombatState | null;
-  /** Combat damage each player took from each commander, over the game (903.10a, 704.6c). */
+  /** The combat that ended this turn, kept until cleanup so every phone can still see what it dealt. */
+  lastCombat?: CombatState | null;
+  /** Combat damage the goldfish took from each commander (seat -1). Real players keep theirs on the table (PlayerState.commanderDamage). */
   commanderDamage?: Record<SeatId, Record<string, number>>;
   /** The player who last dealt damage to or took life from each player ("Killed by"). */
   hurtBy?: Record<SeatId, SeatId>;
@@ -44,6 +46,8 @@ export interface RulesOverlay {
   effects?: Continuous[];
   /** Turn a permanent last changed controller (summoning sickness, 302.6). */
   controlSince?: Record<string, number>;
+  /** The turn number on which each player's most recent turn began (302.6), from when the engine saw it. */
+  turnStarts?: Record<string, number>;
   /** Who controlled a permanent before any control effect (the table's controller is the layered result). */
   baseController?: Record<string, SeatId>;
   /** "Except …" parts of copy effects (707.9), part of the copy's copiable values (layer 1). */
@@ -73,7 +77,7 @@ export type OverlayEvent =
   /** End of combat step (511.3): "this combat" effects end. */
   | { type: 'end_combat' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
-  | { type: 'turn_started'; seat?: SeatId }
+  | { type: 'turn_started'; seat?: SeatId; turn?: number }
   /** Replace the turn's memory. */
   | { type: 'memory'; memory: TurnMemory }
   | { type: 'entered'; iids: string[]; turn: number }
@@ -153,6 +157,20 @@ export interface CombatState {
   struckFirst: string[];
   /** Combat damage steps done this combat (0, 1 or 2). */
   damageSteps: number;
+  /** Combat damage dealt so far this combat, as assigned (rules/engine/combat.ts DamageLine), with names. */
+  dealt?: DealtLine[];
+}
+
+export interface DealtLine {
+  source: string;
+  to: { seat: SeatId } | { iid: string };
+  amount: number;
+  kind: 'unblocked' | 'blocked' | 'trample' | 'blocker';
+  /** Which damage step (1 or 2), and whether it was the first-strike one. */
+  step: number;
+  firstStrike: boolean;
+  sourceName: string;
+  toName?: string;
 }
 
 /** Does an effect with this duration end at this moment? */
@@ -187,13 +205,13 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq }] };
     case 'cleanup':
       return {
-        ...o, seq, damage: {}, deathtouch: {},
+        ...o, seq, damage: {}, deathtouch: {}, ...(o.lastCombat ? { lastCombat: null } : {}),
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
       };
     case 'turn_started':
-      return { ...o, seq, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
     case 'control_changed': {
@@ -239,8 +257,58 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'hurt':
       return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
     case 'end_combat':
-      return { ...o, seq, combat: null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      return { ...o, seq, combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
   }
+}
+
+/**
+ * A permanent's turn facts, kept by the engine and never shown as counters:
+ * - `enteredThisTurn`: it entered the battlefield this turn ("that entered this turn").
+ * - `controlledThisTurn`: it came under its controller's control this turn (entering or a control change).
+ * - `sick`: it hasn't been under its controller's control continuously since their most recent turn
+ *   began (302.6, "summoning sickness"): a creature can't attack or use {T}/{Q} abilities (haste aside).
+ * All reset when it leaves the battlefield and comes back (400.7). Permanents the engine never saw
+ * enter (there before it was switched on, or put out by hand as setup) count as long-standing.
+ */
+export function turnMeta(table: TableState, o: RulesOverlay | undefined, iid: string): { enteredThisTurn: boolean; controlledThisTurn: boolean; sick: boolean } {
+  const entered = o?.entered?.[iid]?.turn;
+  const control = o?.controlSince?.[iid];
+  const since = entered === undefined ? control : control === undefined ? entered : Math.max(entered, control);
+  const card = table.cards[iid];
+  const seat = card?.controller;
+  // When its controller's most recent turn began: now, if it's their turn; else as the engine saw it.
+  const began = seat === undefined ? undefined : seat === table.activeSeat ? table.turn : o?.turnStarts?.[String(seat)];
+  return {
+    enteredThisTurn: entered === table.turn,
+    controlledThisTurn: since === table.turn,
+    // A turn the engine never saw begin is earlier than anything it saw enter.
+    sick: since !== undefined && (began === undefined || since >= began),
+  };
+}
+
+/**
+ * 400.7: these permanents left the battlefield and came back in one batch (a flicker keeps its id
+ * at a solo table): they are new objects. Drop what was about the old ones — damage, P/T changes and
+ * effects made before `since` (an overlay seq; ones made in this batch are for the new object), when
+ * they entered or changed controller, their place in combat (506.4).
+ */
+export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infinity): RulesOverlay {
+  if (!iids.size) return o;
+  const keep = <T,>(r: Record<string, T> | undefined) => (r ? Object.fromEntries(Object.entries(r).filter(([k]) => !iids.has(k))) : r);
+  const combat = o.combat && {
+    ...o.combat,
+    attackers: o.combat.attackers.filter((a) => !iids.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !iids.has(b)) })),
+    blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !iids.has(b)).map(([b, at]) => [b, at.filter((x) => !iids.has(x))])),
+  };
+  return {
+    ...o,
+    damage: keep(o.damage)!, deathtouch: keep(o.deathtouch)!, pumps: o.pumps.filter((p) => !iids.has(p.iid) || p.seq > since),
+    ...(o.effects ? { effects: o.effects.filter((x) => x.seq > since || (x.kind === 'prevent' ? !(x.toIid && iids.has(x.toIid)) : !iids.has(x.iid))) } : {}),
+    ...(o.entered ? { entered: keep(o.entered) } : {}),
+    ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
+    ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
+    ...(o.combat ? { combat } : {}),
+  };
 }
 
 /** Drop entries for objects no longer on the battlefield (they became new objects, 400.7). */

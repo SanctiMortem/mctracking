@@ -73,3 +73,105 @@ export function spendPool(p: ManaPool | undefined, amount: number): ManaPool | n
 export function poolText(p: ManaPool | undefined): string {
   return MANA_KEYS.filter((k) => p?.[k]).map((k) => (k === 'any' ? `any ${p![k]}` : `${k}${p![k]! > 1 ? p![k] : ''}`)).join(' · ');
 }
+
+// ─── Colour-aware costs (pay sheet) ───────────────────────────────────────────
+
+const COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
+
+/** A mana cost split up: generic, coloured symbols, colourless {C}, and hybrid choices ({G/W}, {2/G}, {G/P}). */
+export interface CostParts {
+  generic: number;
+  colored: Partial<Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number>>;
+  /** Each hybrid symbol: the colours that can pay it (and/or 'generic2' for {2/G}, 'life' for Phyrexian). */
+  hybrid: string[][];
+}
+
+/** "{2}{G}{G}" (X counted as `x`, extra generic such as commander tax added) → its parts. */
+export function parseCost(cost: string, x = 0, extraGeneric = 0): CostParts {
+  const out: CostParts = { generic: extraGeneric, colored: {}, hybrid: [] };
+  for (const m of cost.matchAll(/\{([^}]+)\}/g)) {
+    const s = m[1].toUpperCase();
+    if (/^\d+$/.test(s)) out.generic += Number(s);
+    else if (s === 'X') out.generic += x;
+    else if ((COLORS as readonly string[]).includes(s) || s === 'C') out.colored[s as 'W'] = (out.colored[s as 'W'] ?? 0) + 1;
+    else if (s.includes('/')) out.hybrid.push(s.split('/').map((p) => (p === 'P' ? 'life' : p === '2' ? 'generic2' : p)));
+    else out.generic += 1;
+  }
+  return out;
+}
+
+export const costTotal = (c: CostParts) => c.generic + Object.values(c.colored).reduce((n, v) => n + (v ?? 0), 0) + c.hybrid.length;
+
+/**
+ * Pay a cost from a pool, colour by colour: coloured symbols from that colour (else "any"),
+ * hybrid from either colour, generic from whatever is left (colourless first, "any" last).
+ * Returns the pool left, or null when it doesn't cover the cost.
+ */
+export function payFromPool(p: ManaPool | undefined, c: CostParts): ManaPool | null {
+  const pool: ManaPool = { ...(p ?? {}) };
+  const take = (k: ManaKey, n = 1) => {
+    if ((pool[k] ?? 0) < n) return false;
+    pool[k] = (pool[k] ?? 0) - n;
+    return true;
+  };
+  for (const [k, n] of Object.entries(c.colored) as [ManaKey, number][]) {
+    for (let i = 0; i < n; i++) if (!take(k) && !take('any')) return null;
+  }
+  for (const h of c.hybrid) {
+    const colours = h.filter((x) => (MANA_KEYS as readonly string[]).includes(x)) as ManaKey[];
+    if (colours.some((k) => take(k))) continue;
+    if (take('any')) continue;
+    if (h.includes('generic2') && poolTotal(pool) >= 2) { const left = spendPool(pool, 2); if (left) { Object.assign(pool, { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0, any: 0 }, left); continue; } }
+    if (h.includes('life')) continue; // Phyrexian: the player pays 2 life by hand
+    return null;
+  }
+  const left = spendPool(pool, c.generic);
+  if (!left) return null;
+  for (const k of MANA_KEYS) if (!left[k]) delete left[k];
+  return left;
+}
+
+/** A permanent that can make mana now: its {T} mana ability and what it makes. */
+export interface ManaSource {
+  iid: string;
+  index: number;
+  makes: ManaPool;
+  /** Lands first, then creatures and artifacts that stay, then ones that go away (Treasures). */
+  rank: number;
+}
+
+/** Pick the simplest set of sources that, with the pool, covers the cost (null when they can't). */
+export function suggestSources(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
+  const ordered = [...sources].sort((a, b) => a.rank - b.rank || poolTotal(a.makes) - poolTotal(b.makes) || (a.makes.any ? 1 : 0) - (b.makes.any ? 1 : 0));
+  const chosen: ManaSource[] = [];
+  let have: ManaPool = { ...(pool ?? {}) };
+  if (payFromPool(have, cost)) return [];
+  // Coloured needs first, from sources that make exactly that colour; then anything.
+  const need = (k: string) => (cost.colored[k as 'W'] ?? 0) - (have[k as ManaKey] ?? 0);
+  for (const k of [...COLORS, 'C'] as const) {
+    for (const s of ordered) {
+      if (need(k) <= 0) break;
+      if (chosen.includes(s) || !s.makes[k]) continue;
+      chosen.push(s);
+      have = addPool(have, s.makes);
+    }
+  }
+  // Colours still missing: sources of any colour (a Treasure).
+  const missing = () => [...COLORS, 'C'].reduce((n, k) => n + Math.max(0, need(k)), 0);
+  for (const s of ordered) {
+    if (missing() <= 0) break;
+    if (chosen.includes(s) || !s.makes.any) continue;
+    chosen.push(s);
+    have = addPool(have, s.makes);
+    // "any" covers one missing colour each: count it against the need.
+    for (const k of [...COLORS, 'C'] as const) if (need(k) > 0) { have = addPool(have, { [k]: s.makes.any ?? 0 } as ManaPool); have = { ...have, any: Math.max(0, (have.any ?? 0) - (s.makes.any ?? 0)) }; break; }
+  }
+  // Then generic, from whatever is cheapest to give up.
+  for (const s of ordered) {
+    if (payFromPool(have, cost)) break;
+    if (chosen.includes(s)) continue;
+    chosen.push(s);
+    have = addPool(have, s.makes);
+  }
+  return payFromPool(have, cost) ? chosen : null;
+}
