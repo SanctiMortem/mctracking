@@ -105,6 +105,42 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
     check(g.view.step === 'main2' && n.view.step === 'main2', `${label}combat finished by itself: main 2 (${g.view.step})`);
     g.ws.close(); n.ws.close();
   }
+  // ── Auto-pass, waiting info and commander damage: creature decks, no instants anywhere ──
+  {
+    const CMD = card('Cobra Commander', 'Legendary Creature — Snake', 'Haste', ['3', '3']);
+    const BEAR = card('Bear', 'Creature — Bear', '', ['2', '2']);
+    const tid = crypto.randomUUID();
+    const decks = [
+      { deckId: 'k0', name: 'K0', commanders: [CMD], library: [{ def: BEAR, quantity: 40 }] },
+      { deckId: 'k1', name: 'K1', commanders: [], library: [{ def: BEAR, quantity: 40 }] },
+    ];
+    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `k${i}`, deck: decks[i] })) }) });
+    const [g, n] = [new Phone('k0'), new Phone('k1')];
+    await g.connect(tid); await n.connect(tid);
+    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const cmd = g.view.players[0].zones.command[0];
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [cmd], to: 'battlefield' }] } });
+    // One tap in main 1: Ana can't act (passed for her), nobody can act at the beginning of combat → "who attacks?".
+    await g.act({ kind: 'rules', action: { kind: 'pass', seat: 0 } });
+    await new Promise((r) => setTimeout(r, 200));
+    const q = g.view.rules?.private?.['0']?.question;
+    check(q?.kind === 'choose_objects' && q.among.includes(cmd), '[auto-pass] one tap in main 1 reaches "who attacks?" (Ana passed for)');
+    check(n.view.rules?.pending?.seat === 0, "[waiting] Ana's phone knows the table waits for Gabo's answer");
+    await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: [cmd] } });
+    await new Promise((r) => setTimeout(r, 200));
+    // Ana's untapped Bear could block: she's asked; "No blocks" → damage, then combat runs on to main 2.
+    if (n.view.rules?.pending?.seat === 1) await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: [] } });
+    await new Promise((r) => setTimeout(r, 200));
+    const key = `0:${g.view.cards[cmd].defId}`;
+    check(g.view.players[1].commanderDamage?.[key] === 3 && n.view.players[1].commanderDamage?.[key] === 3, `[commander damage] 3 from the commander on both phones (${n.view.players[1].commanderDamage?.[key]})`);
+    check(g.view.step === 'main2' && n.view.step === 'main2', `[auto-pass] combat ran on to main 2 by itself (${g.view.step})`);
+    // By hand: Ana adds 18 more from Gabo's commander → 21 → she loses (704.6c), on both phones.
+    await n.act({ kind: 'events', events: [{ type: 'commander_damage', seat: 1, to: 1, commander: key, delta: 18 }] });
+    await new Promise((r) => setTimeout(r, 200));
+    check(g.view.players[1].lost === 'commander_damage' && n.view.players[1].lost === 'commander_damage', `[commander damage] 21 by hand: Ana lost on both phones (${g.view.players[1].lost})`);
+    g.ws.close(); n.ws.close();
+  }
   console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
   process.exit(fails ? 1 : 0);
 })();
