@@ -394,6 +394,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   // Where each card is as this item's own effects move it ("exile it, then return it").
   const moved: Record<string, ZoneId | 'gone'> = {};
+  /** What the last effect acted on: "it" for a delayed trigger made after it. '@created': tokens it made. */
+  let lastAffected: string[] | '@created' = [];
+  const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false) => {
+    const objs = lastAffected;
+    out.overlayEvents.push({ type: 'delayed_add', delayed: {
+      id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
+      event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
+      turn: table.turn, ...(table.step ? { step: table.step } : {}), ...(repeats ? { repeats: true } : {}),
+    } });
+  };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
   const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow);
 
@@ -406,9 +416,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const zone = spec.zone ?? 'battlefield';
     const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone;
     if (TARGETED_OBJECT.has(spec.quantifier)) {
+      // A target inside "for each …" / "you may …": chosen per part, which the stack doesn't hold yet.
+      if (i < 0) return null;
       return (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' ? [t.iid] : []));
     }
     if (spec.quantifier === 'this') return inZone(item.source.iid) ? [item.source.iid!] : [];
+    if (spec.quantifier === 'that' && context.iids?.length) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       const that = context.iid ?? firstTargetIid();
@@ -440,6 +453,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
     }
+    if (iids.length) lastAffected = iids;
   };
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   const toBattlefield = (iids: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: { counter: string; amount: Amount; if?: ObjectSpec }; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
@@ -585,10 +599,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'exile':
       case 'bounce': {
-        if (e.kind === 'exile' && e.until) return manual(`exile until ${e.until.replace(/_/g, ' ')}`);
+
         const iids = objects(e.what, i);
         if (iids === null) return manual(`${e.kind} (choose which)`);
         if (e.kind === 'exile' && e.faceDown) manual('exiled face down: turn them over by hand');
+        if (e.kind === 'exile' && e.until) {
+          // "Exile … until this leaves the battlefield" (610.3) / "until the next end step": comes back then.
+          moveEach(iids, 'exile');
+          const back: Effect[] = [{ kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' }];
+          if (e.until === 'source_leaves') registerDelayed({ on: 'leaves', what: { quantifier: 'this' } }, back, i);
+          else registerDelayed({ on: 'step', step: 'end', whose: 'next' }, back, i);
+          if (e.until === 'end_of_turn') manual('returns at end of turn: the engine returns it at the next end step');
+          return;
+        }
         if (e.kind === 'exile') return moveEach(iids, 'exile');
         if (e.to === 'hand') return moveEach(iids, 'hand');
         return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
@@ -632,6 +655,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             for (const seat of who) {
               out.tableEvents.push({ type: 'token_create', seat, def, count: n });
               if (Object.keys(exceptions).length) (out.copies ??= []).push({ defId: def.id, seat, exceptions });
+              lastAffected = '@created';
             }
           }
           if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
@@ -647,6 +671,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           typeLine: `Token ${types.map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${e.token.name}`,
         });
         for (const seat of who) out.tableEvents.push({ type: 'token_create', seat, def, count: n });
+        lastAffected = '@created';
         const extras = [
           e.token.tapped && 'enter tapped',
           e.token.attacking && 'enter attacking',
@@ -826,6 +851,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         run(e.options[a as number] ?? [], false);
         return;
       }
+      case 'delayed':
+        registerDelayed(e.event, e.effects, i, !!e.repeatsUntil);
+        return;
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');

@@ -58,6 +58,8 @@ export interface StackItem {
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
 export interface TriggerContext {
   player?: SeatId;
+  /** Several objects ("sacrifice them"): a delayed trigger about the tokens it made. */
+  iids?: string[];
   /** The object involved; for a death, the card now in the graveyard. */
   iid?: string;
   amount?: number;

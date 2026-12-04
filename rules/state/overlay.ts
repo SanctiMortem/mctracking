@@ -8,7 +8,7 @@
  * entries are dropped by `pruneOverlay` after each table change.
  */
 import type { CardDef, CardInstance, SeatId, TableState } from '@/game/types';
-import type { CopyExceptions, Duration } from '../behaviour/types';
+import type { CopyExceptions, Duration, Effect, TriggerEvent } from '../behaviour/types';
 import type { TurnMemory } from '../stack/triggers';
 
 export interface Pump {
@@ -48,6 +48,8 @@ export interface RulesOverlay {
   baseController?: Record<string, SeatId>;
   /** "Except …" parts of copy effects (707.9), part of the copy's copiable values (layer 1). */
   copyExceptions?: Record<string, CopyExceptions>;
+  /** Delayed triggered abilities waiting for their moment (603.7). */
+  delayed?: Delayed[];
   seq: number;
 }
 
@@ -68,7 +70,31 @@ export type OverlayEvent =
   | { type: 'hurt'; seat: SeatId; by: SeatId }
   | { type: 'effect'; effect: DistributiveOmit<Continuous, 'seq'> }
   | { type: 'control_changed'; iids: string[]; turn: number; base?: Record<string, SeatId> }
-  | { type: 'copy_exceptions'; iid: string; exceptions: CopyExceptions | null };
+  | { type: 'copy_exceptions'; iid: string; exceptions: CopyExceptions | null }
+  | { type: 'delayed_add'; delayed: Delayed }
+  /** The tokens a delayed trigger is about, once they exist ("sacrifice it at the next end step"). */
+  | { type: 'delayed_bind'; id: string; iids: string[] }
+  | { type: 'delayed_remove'; id: string };
+
+/** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
+export interface Delayed {
+  id: string;
+  controller: SeatId;
+  /** The card whose effect made it (for its name; "until this leaves" watches it). */
+  source: string | null;
+  sourceName: string;
+  event: TriggerEvent;
+  effects: Effect[];
+  /** What "it" / "them" means: the objects the creating effect was about. */
+  objects: string[];
+  /** Waiting for the tokens the same resolution created. */
+  bindCreated?: boolean;
+  /** When it was made, so "the next end step" isn't the current one. */
+  turn: number;
+  step?: string;
+  /** Triggers every time until then instead of once. */
+  repeats?: boolean;
+}
 
 /** A one-shot effect that lasts (611.2): what it changes on one permanent. */
 export type Continuous = {
@@ -148,6 +174,12 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'memory':
       return { ...o, seq, memory: e.memory };
+    case 'delayed_add':
+      return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };
+    case 'delayed_bind':
+      return { ...o, seq, delayed: (o.delayed ?? []).map((d) => (d.id === e.id ? { ...d, objects: [...d.objects, ...e.iids], bindCreated: false } : d)) };
+    case 'delayed_remove':
+      return { ...o, seq, delayed: (o.delayed ?? []).filter((d) => d.id !== e.id) };
     case 'copy_exceptions': {
       const ce = { ...(o.copyExceptions ?? {}) };
       if (e.exceptions) ce[e.iid] = e.exceptions; else delete ce[e.iid];

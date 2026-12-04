@@ -726,6 +726,22 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S38', title: 'Delayed returns: Banisher Priest exiles until it leaves; the creature comes back',
+    play(card) {
+      const g = table(card, [['Gabo', ['Banisher Priest']], ['Ana', ['Serra Angel', 'Murder']]]);
+      g.put(1, 'Serra Angel');
+      const angel = g.find(1, 'Serra Angel', 'battlefield');
+      g.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [{ iid: angel }] : []);
+      g.cast(0, 'Banisher Priest'); g.run();
+      const exiled = g.table.players[1].zones.exile.includes(angel);
+      g.cast(1, 'Murder', { t0: [{ iid: g.find(0, 'Banisher Priest', 'battlefield') }] }); g.run();
+      return { sandbox: g, checks: [
+        c('the Angel is exiled while the Priest is around', true, exiled),
+        c('the Priest dies: the Angel returns under Ana\'s control', [true, 1], [g.table.players[1].zones.battlefield.includes(angel), g.table.cards[angel].controller]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

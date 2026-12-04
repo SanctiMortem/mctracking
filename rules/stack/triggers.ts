@@ -114,7 +114,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
 export const permanentsOf = (table: TableState, behaviourOf: (defId: string) => CardBehaviour | null) =>
   listenersOf(table, behaviourOf).filter((l) => l.zone === 'battlefield');
 
-const STEP_OF: Record<string, Step> = {
+export const STEP_OF: Record<string, Step> = {
   untap: 'untap', upkeep: 'upkeep', draw: 'draw', main1: 'main1', main2: 'main2',
   combat: 'beginning_of_combat', end_combat: 'end_of_combat', end: 'end',
 };

@@ -90,6 +90,7 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Ephemerate": { type: "Instant", council: true },
   "Growth Spiral": { type: "Instant", council: true, mv: 2 },
   "Reanimate": { type: "Sorcery", council: true, mv: 1 },
+  "Banisher Priest": { type: "Creature \u2014 Human Cleric", text: "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", pt: ["2", "2"] },
 };
 
 /** Mana values of cards used in search filters. */

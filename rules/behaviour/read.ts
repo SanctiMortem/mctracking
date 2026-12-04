@@ -296,6 +296,9 @@ const EFFECT_READERS: Reader[] = [
     return o ? { kind: 'destroy', what: o, ...(/regenerated/i.test(s) ? { noRegenerate: true } : {}) } : null;
   },
   (s) => {
+    // "exile target creature an opponent controls until this leaves the battlefield" (Banisher Priest, Oblivion Ring-style).
+    const u = s.match(/^exile (.+?) until (?:this|it) leaves the battlefield$/i);
+    if (u) { const o = readObject(u[1]); return o ? { kind: 'exile', what: o, until: 'source_leaves' } : null; }
     const m = s.match(/^exile (.+)$/i);
     const o = m && readObject(m[1]);
     return o ? { kind: 'exile', what: o } : null;

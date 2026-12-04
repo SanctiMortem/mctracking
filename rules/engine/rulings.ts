@@ -127,7 +127,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     { def: mv(def('Big Beast', 'Creature — Beast', ['6', '6']), 6), quantity: 2 }, { def: mv(def('Myr', 'Artifact Creature — Myr', ['1', '1']), 2), quantity: 2 },
   ];
   let table = createTable([
-    { name: 'Gabo', deck: { deckId: 'g', name: 'g', commanders: [], library: [{ def: def(rec.name, rec.typeLine, pt), quantity: 1 }, ...lib] } },
+    { name: 'Gabo', deck: { deckId: 'g', name: 'g', commanders: [def('Commander', 'Legendary Creature — Elf', ['2', '2'])], library: [{ def: def(rec.name, rec.typeLine, pt), quantity: 1 }, ...lib] } },
     { name: 'Ana', deck: { deckId: 'a', name: 'a', commanders: [], library: lib } },
   ]);
   table = { ...table, phase: 'playing', turn: 2, step: 'main1' };
@@ -159,7 +159,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     const pool = [1, 0].flatMap((s) => table.players[s].zones[zone as 'battlefield']);
     const fit = pool.filter((iid) => {
       const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
-      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me }) === true;
+      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
     });
     targets[slot.slot] = slot.kind === 'any' ? [{ seat: 1 }] : fit.slice(0, slot.max).map((iid) => ({ iid }));
   }
@@ -227,6 +227,16 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       if (r.shuffles?.length) s = { ...s, table: settle({ table: s.table, overlay: s.overlay }, shuffleEvents(s.table, r.shuffles, () => 0.5), [], behaviourOf).table };
     } catch (e) {
       return { result: 'cannot', why: `the sandbox couldn't apply it: ${String(e).slice(0, 80)}` };
+    }
+    // Delayed triggers it made ("at end of combat, return it", "until this leaves"): let their moment come now.
+    for (const dl of s.overlay.delayed ?? []) {
+      const b = { oracleId: 'delayed', name: dl.sourceName, source: 'reader', version: 1, schema: 1, faces: [{ name: dl.sourceName, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
+      const di = { ...stackItemFrom({ behaviour: b, index: 0, sourceIid: dl.source, controller: dl.controller, context: { player: dl.controller, ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) } }), id: 'd', edited: false };
+      const dr = resolveItem(s.table, di, { answers: [], overlay: s.overlay });
+      if (dr.outcome === 'resolved') {
+        const after = settle({ table: s.table, overlay: s.overlay }, dr.tableEvents, dr.overlayEvents, behaviourOf, { choose: answer });
+        s = { ...after, happened: [...s.happened, ...after.happened] };
+      }
     }
     const sac = sacrificed || (JSON.stringify(effects).includes('"sacrifice"') && s.happened.some((e) => e.kind === 'leaves' && e.to === 'graveyard'));
     const o = observed(c.event, s.happened, s.table, r.tableEvents as never, sac);
