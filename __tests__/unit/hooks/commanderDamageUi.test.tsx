@@ -21,7 +21,7 @@ it("shows what each opponent took, and its steppers add commander damage", () =>
   const dispatch = jest.fn();
   render(<OpponentStrip state={table()} mySeat={0} connected={[0, 1]} dispatch={dispatch} />);
   expect(screen.getByText('⚔ 12 from Kaalia of the Vast')).toBeTruthy();
-  fireEvent.press(screen.getByLabelText(/^Ana, 40 life/));
+  fireEvent.press(screen.getByLabelText('Ana: commander damage'));
   expect(screen.getByText('Ana: commander damage')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Kaalia of the Vast commander damage plus 1'));
   expect(dispatch).toHaveBeenCalledWith({ type: 'commander_damage', seat: 0, to: 1, commander: '0:Kaalia of the Vast', delta: 1 });

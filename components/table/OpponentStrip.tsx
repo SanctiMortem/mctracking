@@ -16,6 +16,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
 import { Sheet, tableStyles } from './Sheet';
 import { snapshotOf } from '@/rules/engine/live';
+import { turnMarks } from './turnMarks';
 import { poolTotal } from '@/rules/engine/mana';
 
 interface Props {
@@ -24,15 +25,18 @@ interface Props {
   mySeat: number;
   /** Seats with a phone connected, in server numbering. */
   connected: number[];
-  /** The board's dispatch: tapping a player opens their commander damage steppers. */
+  /** The board's dispatch: the ⚔ button opens that player's commander damage steppers. */
   dispatch?: (e: TableEvent) => unknown;
+  /** Look at that player's board (a tap on their card). */
+  onWatch?: (seat: number) => void;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch }: Props) {
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch }: Props) {
   const styles = useThemedStyles(createStyles);
+  const marks = turnMarks(state);
   const others = state.players.filter((p) => p.seat !== 0);
   const [open, setOpen] = useState<number | null>(null);
   const who = open === null ? null : state.players[open];
@@ -46,11 +50,17 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         // Floating mana is public (106.4): what they have left this step.
         const floating = poolTotal(snapshotOf(state)?.pool?.[String(p.seat)]);
         return (
-          <Pressable key={p.seat} onPress={dispatch ? () => setOpen(p.seat) : undefined} disabled={!dispatch} style={[styles.chip, active && styles.active]} accessibilityRole={dispatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}`}>
+          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={[styles.chip, active && styles.active, marks.acting === p.seat && styles.acting]} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
               {active ? <Text style={styles.turn}>turn</Text> : null}
+              {marks.acting === p.seat ? <Text style={styles.toAct}>to act</Text> : null}
+              {dispatch ? (
+                <Pressable onPress={() => setOpen(p.seat)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${p.name}: commander damage`} style={styles.cmdrBtn}>
+                  <Text style={styles.cmdrBtnText}>⚔</Text>
+                </Pressable>
+              ) : null}
               {state.phase === 'mulligan' && p.kept ? <Text style={styles.turn}>kept</Text> : null}
             </View>
             <View style={styles.stats}>
@@ -90,7 +100,11 @@ const createStyles = tableStyles((T) => ({
   strip: { flexGrow: 0, backgroundColor: T.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: T.line },
   content: { gap: 8, paddingHorizontal: 10, paddingVertical: 6 },
   chip: { backgroundColor: T.panel, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: T.line, minWidth: 180 },
-  active: { borderColor: T.accent },
+  active: { borderColor: T.turn, borderWidth: 2 },
+  acting: { shadowColor: T.priority, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 4, borderLeftWidth: 4, borderLeftColor: T.priority },
+  toAct: { fontFamily: T.fontMedium, color: T.onPriority, backgroundColor: T.priority, fontSize: 11, paddingHorizontal: 5, borderRadius: 6, overflow: 'hidden' },
+  cmdrBtn: { marginLeft: 'auto', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: T.raised },
+  cmdrBtnText: { color: T.text, fontSize: 13 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   online: { backgroundColor: T.online },

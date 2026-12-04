@@ -58,6 +58,12 @@ export interface ThemeColors {
   };
   surfaceVariant: string;
   onSurfaceVariant: string;
+  /**
+   * Virtual table: who holds priority or owes an action (a pass, an answer, blockers). Violet, so it
+   * isn't read as one of Magic's five colours nor as the turn highlight (accent.primary).
+   */
+  priority: string;
+  onPriority: string;
 }
 
 // ─── Shadow Token ────────────────────────────────────────────────────────────

@@ -23,6 +23,11 @@ export interface TableColors {
   accentDeep: string;
   onAccent: string;
   danger: string;
+  /** Whose turn it is (the gold accent). */
+  turn: string;
+  /** Who holds priority or owes an action (violet). */
+  priority: string;
+  onPriority: string;
   /** The open table between mats. */
   felt: string;
   /** One player's battlefield. */
@@ -51,6 +56,9 @@ export function tableColors(t: AppTheme): TableColors {
     accentDeep: c.accent.primaryContainer,
     onAccent: c.accent.onPrimary,
     danger: c.status.error,
+    turn: c.accent.primary,
+    priority: c.priority,
+    onPriority: c.onPriority,
     felt: c.background.primary,
     mat: c.background.secondary,
     overlay: c.background.overlay,

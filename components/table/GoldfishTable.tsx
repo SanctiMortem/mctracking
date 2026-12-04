@@ -34,6 +34,7 @@ import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { ptOf, type PtView } from './pt';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
+import { turnMarks } from './turnMarks';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
@@ -116,7 +117,8 @@ interface BoardProps {
   onExit: () => void;
   searchTokens: (q: string) => Promise<TokenResult[]>;
   /** Shown under the top bar (opponents at a table game). */
-  header?: ReactNode;
+  /** Above the board (table games: the opponents' strip); as a function it gets `watch(seat)` to look at a player's board. */
+  header?: ReactNode | ((api: { watch: (seat: number) => void; home: () => void }) => ReactNode);
   /** A table game: pick the winner (or a draw) and close the match for everyone. */
   onEnd?: () => void;
   /** The rules engine, when it's on for this game. */
@@ -170,6 +172,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   );
   const myMat = table.mats.find((m) => m.seat === SEAT)!;
   const camera = useCamera(table);
+  /** Look at a seat's board (read-only for others); the crosshair button brings you back to yours. */
+  const watch = useCallback((seat: number) => {
+    const m = table.mats.find((x) => x.seat === seat);
+    if (m) camera.fit(m);
+  }, [table, camera]);
 
   // ── Drops ────────────────────────────────────────────────────────────────
   const onDrop = useCallback(
@@ -326,7 +333,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           onExit={onExit}
           onLife={() => setSheet({ kind: 'life' })}
         />
-        {header}
+        {typeof header === 'function' ? header({ watch, home: () => watch(SEAT) }) : header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
         {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
         {rules && !rules.error && rules.recent.length ? <Banner text={`Do by hand: ${rules.recent.join(' · ')}`} action="OK" onAction={rules.dismissRecent} /> : null}
@@ -640,6 +647,7 @@ interface TableProps {
 /** The big table: every player's mat, under a camera you pan and zoom. */
 function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens, ptFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
+  const marks = turnMarks(state);
   const zone = useZoneRef('battlefield');
   const home = table.mats.find((m) => m.seat === SEAT)!;
   const others = table.mats.filter((m) => m.seat !== SEAT);
@@ -687,7 +695,7 @@ function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens,
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} />
         ))}
       </TableViewport>
     </View>
@@ -715,6 +723,7 @@ function Mat({
   onLongPress,
   stackTokens,
   ptFor,
+  marks,
 }: {
   mat: MatRect;
   state: TableState;
@@ -725,9 +734,12 @@ function Mat({
   onLongPress: (iid: string) => void;
   stackTokens?: boolean;
   ptFor?: (iid: string) => PtView | null;
+  marks?: { turn: number | null; acting: number | null };
 }) {
   const styles = useThemedStyles(createStyles);
   const player = state.players[mat.seat];
+  const turn = marks?.turn === mat.seat;
+  const acting = marks?.acting === mat.seat;
   const ids = player.zones.battlefield;
   // Identical tokens: the first stands for the group, with a count; the rest aren't drawn.
   const groups = useMemo(() => (stackTokens ? tokenGroups(state, mat.seat) : new Map<string, string[]>()), [stackTokens, state, mat.seat]);
@@ -746,7 +758,8 @@ function Mat({
 
   return (
     <>
-      <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]}>
+      <View style={[styles.mat, turn && styles.matTurn, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
+        {acting ? <View style={styles.matActing} pointerEvents="none" /> : null}
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
       </View>
@@ -1096,6 +1109,9 @@ const createStyles = tableStyles((T) => ({
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.felt },
   mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
+  // Whose turn: the mat's frame in the turn colour; who acts: a violet inner frame (both can show).
+  matTurn: { borderColor: T.turn, borderWidth: 14 },
+  matActing: { position: 'absolute', top: 10, left: 10, right: 10, bottom: 10, borderRadius: 28, borderWidth: 10, borderColor: T.priority },
   matName: { fontFamily: T.fontMedium, position: 'absolute', left: 28, color: T.muted, fontSize: 44 },
   emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
   seatChips: { position: 'absolute', top: 8, left: 8, right: 56, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
