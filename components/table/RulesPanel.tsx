@@ -322,7 +322,7 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
   );
 }
 
-function QuestionBody({ q, state, answer }: { q: Question; state: TableState; answer: (a: Answer) => void }) {
+export function QuestionBody({ q, state, answer }: { q: Question; state: TableState; answer: (a: Answer) => void }) {
   const styles = useThemedStyles(createStyles);
   const [picked, setPicked] = useState<string[]>([]);
   const [away, setAway] = useState<string[]>([]);
@@ -377,9 +377,9 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
       const min = q.kind === 'search' ? 0 : q.min;
       return (
         <>
-          <Text style={styles.hint}>{min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
+          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
           {among.map((id) => <Row key={id} label={label(id)} hint={q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined} selected={picked.includes(id)} onPress={() => toggle(id, max)} />)}
-          <Row primary label={picked.length ? `Confirm (${picked.length})` : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
+          <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
         </>
       );
     }

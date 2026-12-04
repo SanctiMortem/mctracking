@@ -1039,6 +1039,30 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S51', title: 'A reveal land (614.12): reveal a fitting card from hand as it enters, or it enters tapped; not on the stack',
+    play(card) {
+      const game = (hand: string[], pick: boolean) => {
+        const g = table(card, [['Gabo', ['Gilt-Leaf Palace', ...hand]], ['Ana', []]]);
+        for (const n of hand) g.table = apply(g.table, { type: 'move', seat: 0, iids: [g.find(0, n)], to: 'hand' });
+        g.answer = (q) => (q.kind === 'choose_objects' ? (pick ? q.among.slice(0, 1) : []) : false);
+        g.playLand(0, 'Gilt-Leaf Palace');
+        const land = g.find(0, 'Gilt-Leaf Palace', 'battlefield');
+        const reveal = g.asked.find((x) => x.q.kind === 'choose_objects');
+        const among = reveal && reveal.q.kind === 'choose_objects' ? reveal.q.among.map((i) => g.table.defs[g.table.cards[i].defId].name) : null;
+        return { tapped: g.table.cards[land].tapped, among, stack: g.stack.items.length, g };
+      };
+      const shown = game(['Llanowar Elves', 'Grizzly Bears'], true);
+      const declined = game(['Llanowar Elves'], false);
+      const none = game(['Grizzly Bears'], true);
+      return { sandbox: shown.g, checks: [
+        c('asked to reveal, offered only the Elf (the Bears are not an Elf)', ['Llanowar Elves'], shown.among),
+        c('revealed: enters untapped, nothing went on the stack, the Elf stays in hand', [false, 0, true], [shown.tapped, shown.stack, shown.g.table.players[0].zones.hand.includes(shown.g.find(0, 'Llanowar Elves', 'hand'))]),
+        c('declined: enters tapped', true, declined.tapped),
+        c('no Elf in hand: not asked, enters tapped', [null, true], [none.among, none.tapped]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

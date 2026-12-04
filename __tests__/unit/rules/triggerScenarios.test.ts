@@ -62,6 +62,7 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Craw Wurm": { type: "Creature — Wurm", text: "", pt: ["6", "4"] },
   "Oran-Rief, the Vastwood": { type: "Land", council: true },
   "Llanowar Elves": { type: "Creature — Elf Druid", text: "{T}: Add {G}.", pt: ["1", "1"], colors: ["G"] },
+  "Gilt-Leaf Palace": { type: "Land", text: "As this land enters, you may reveal an Elf card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {G}." },
   "Ghalta, Primal Hunger": { type: "Legendary Creature — Elder Dinosaur", pt: ["12", "12"], council: true },
   "Hellrider": { type: "Creature — Devil", text: "Haste\nWhenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.", pt: ["3", "3"] },
   "Thieving Magpie": { type: "Creature — Bird", text: "Flying\nWhenever this creature deals damage to an opponent, draw a card.", pt: ["1", "3"] },

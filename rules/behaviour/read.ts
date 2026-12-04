@@ -791,6 +791,17 @@ function readTrigger(head: string): TriggerEvent | null {
   return null;
 }
 
+/**
+ * "a Forest or Swamp card from your hand", "an Elf card", "a green card": what a reveal asks for
+ * (a cost, or "as this enters, you may reveal"). Creature types aren't in the reader's word list,
+ * so a capitalised "Elf"/"Dragon" is read as a subtype.
+ */
+function readRevealed(phrase: string): ObjectSpec | null {
+  const p = phrase.replace(/ from your hand$/, '');
+  const typed = p.match(/^an? ([A-Z][a-z]+(?: or [A-Z][a-z]+)*) card$/);
+  return readObject(`${p} from your hand`) ?? (typed ? { quantifier: 'a', noun: 'card', subtypes: typed[1].split(' or '), zone: 'hand', controller: 'you' } : null);
+}
+
 function readCosts(text: string): Cost[] {
   return text.split(/, /).map((part): Cost => {
     const p = part.trim();
@@ -807,6 +818,11 @@ function readCosts(text: string): Cost[] {
     if (m && readNumber(m[1]) !== null) return { kind: 'pay_life', amount: readNumber(m[1])! };
     m = p.match(/^Discard (\w+) cards?$/i);
     if (m && readNumber(m[1]) !== null) return { kind: 'discard', amount: readNumber(m[1])! };
+    m = p.match(/^Reveal (an? .+? card) from your hand$/);
+    if (m) {
+      const o = readRevealed(m[1]);
+      if (o) return { kind: 'reveal', what: o };
+    }
     if (/^Discard this$/i.test(p)) return { kind: 'discard', amount: 1, what: { quantifier: 'this' } };
     if (/^Exile this(?: from your (?:hand|graveyard))?$/i.test(p)) return { kind: 'exile', what: { quantifier: 'this' } };
     m = p.match(/^Remove (\w+) ([+-]1\/[+-]1|\w+) counters? from this$/i);
@@ -894,7 +910,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     return rp({ kind: 'enters_tapped', unlessPays: [{ kind: 'pay_life', amount: readNumber(m[1])! }] });
   }
   if ((m = l.match(/^As this enters, you may reveal (an? .+? card) from your hand\. If you don't, (?:it|this) enters tapped$/))) {
-    const o = readObject(`${m[1]} from your hand`);
+    const o = readRevealed(m[1]);
     if (o) return rp({ kind: 'enters_tapped', unlessPays: [{ kind: 'reveal', what: o }] });
   }
   if ((m = l.match(/^As this enters, choose a (creature type|color)$/))) {

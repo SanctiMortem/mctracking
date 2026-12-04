@@ -22,7 +22,7 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
-import { defIdOf, fitsObject, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, covers, type ActiveReplacement } from './statics';
 
@@ -257,7 +257,17 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           if (ok === null) { ctx.notes.push(`${nameOf(table, iid)}: enters tapped unless ${typeof e.unless === 'string' ? e.unless : 'a condition'} — check it`); }
         }
         if (e.unlessPays?.length) {
+          // "As this enters, you may reveal a Forest or Swamp card from your hand" (614.12, 701.20):
+          // decided as it enters, not on the stack. Only fitting cards can be picked; none is fine.
+          const shown = e.unlessPays.find((x) => x.kind === 'reveal');
+          if (shown && shown.kind === 'reveal') {
+            const r = revealFromHand(table, c.controller, iid, shown.what, `so ${nameOf(table, iid)} enters untapped`, "Don't reveal (it enters tapped)", ctx);
+            if (r === 'none') ctx.notes.push(`${nameOf(table, iid)}: no ${revealWords(shown.what)} in hand, so it entered tapped`);
+            else if (r === 'unasked') ctx.notes.push(`${nameOf(table, iid)}: entered tapped; its controller could have revealed ${revealWords(shown.what, true)}`);
+            else if (r.length) { out.push({ type: 'reveal', seat: c.controller, iids: r }); continue; }
+          }
           const life = e.unlessPays.find((x) => x.kind === 'pay_life');
+          if (!life && shown) { tapped = true; continue; }
           const a = ctx.choose?.({ kind: 'pay', seat: c.controller, costs: life && life.kind === 'pay_life' ? `${life.amount} life` : 'the cost', text: `${table.players[c.controller]?.name}: pay to have ${nameOf(table, iid)} enter untapped?` });
           if (a === true && life && life.kind === 'pay_life' && typeof life.amount === 'number') { out.push({ type: 'life', seat: c.controller, delta: -life.amount }); continue; }
           if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: entered tapped; its controller could have paid instead`);
@@ -294,6 +304,30 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     if (tapped && !c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });
   }
   return out;
+}
+
+/** "Forest or Swamp card", "Elf card", "green card": what a "reveal a … card from your hand" asks for. */
+export function revealWords(spec: ObjectSpec, article = false): string {
+  const words = [...(spec.colors ?? []), (spec.subtypes ?? []).join(' or '), (spec.supertypes ?? []).join(' '), (spec.types ?? spec.anyTypes ?? []).join(' or ')].filter(Boolean).join(' ');
+  const w = `${words ? `${words} ` : ''}card`;
+  return article ? `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}` : w;
+}
+
+/**
+ * A choice to reveal a card from hand (701.20): the cards of `seat`'s hand that fit `spec` (only
+ * those can be picked), and none is allowed. The picked card stays in hand; the caller makes the
+ * 'reveal' event, which every phone sees for that moment. 'none': nothing fits; 'unasked': no one to ask.
+ */
+export function revealFromHand(table: TableState, seat: SeatId, self: string, spec: ObjectSpec, why: string, none: string, ctx: Pick<ReplaceCtx, 'choose'>): string[] | 'none' | 'unasked' {
+  const among = (table.players[seat]?.zones.hand ?? []).filter((x) => {
+    if (x === self) return false;
+    const o = objInfo(table, x);
+    return !!o && fitsObject({ ...spec, quantifier: 'a', count: undefined, zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun }, o, { controller: seat, sourceIid: self }) === true;
+  });
+  if (!among.length) return 'none';
+  const a = ctx.choose?.({ kind: 'choose_objects', seat, among, min: 0, max: 1, none, reveal: true, text: `${table.players[seat]?.name}: reveal ${revealWords(spec, true)} from your hand ${why}?` });
+  if (a === undefined) return 'unasked';
+  return (a as string[]).filter((x) => among.includes(x)).slice(0, 1);
 }
 
 export type DamageTarget = { seat: SeatId } | { iid: string };
