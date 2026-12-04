@@ -39,6 +39,11 @@ export interface RulesControls {
   pickAbility: (iid: string | null) => void;
   /** A card's triggered and activated abilities, as its text says them, for the picker. */
   abilitiesOf: (iid: string) => { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[];
+  /** Long-press on a card with {T} abilities: "Just tap" or one of them. The card, or null. */
+  tapPicker: string | null;
+  pickTap: (iid: string | null) => void;
+  /** The card's untapped-able abilities with {T} in their cost (mana ones too), with their words. */
+  tapAbilities: (iid: string) => { label: string; index: number; face: number; mana: boolean; disabled?: string }[];
   /** "How many?" for a group of identical tokens (sacrifice some, activate ×N), or null. */
   countAsk: CountAsk | null;
   askCount: (ask: CountAsk | null) => void;
@@ -94,6 +99,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const [promptHidden, setPromptHidden] = useState(false);
   const [abilityPicker, setAbilityPicker] = useState<string | null>(null);
   const [countAsk, setCountAsk] = useState<CountAsk | null>(null);
+  const [tapPicker, setTapPicker] = useState<string | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
   // A table game has no state until it connects.
@@ -153,6 +159,22 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       else if (ab.kind === 'activated' && !ab.isManaAbility) out.push({ label: words.get(index) ?? 'Activated ability', index, face, kind: 'activated' });
     });
     return out;
+  }, [catalog]);
+
+  const tapAbilities = useCallback((iid: string) => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    const card = g.state.cards[iid];
+    if (!catalog || !s || !card || card.controller !== SEAT) return [];
+    const def = g.state.defs[card.defId];
+    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
+    const abilities = b?.faces[face]?.abilities ?? [];
+    const words = abilityWords(abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
+    return abilities.flatMap((a, index) => (a.kind === 'activated' && a.costs.some((c) => c.kind === 'tap')
+      ? [{ label: words.get(index) ?? 'Ability', index, face, mana: a.isManaAbility,
+          disabled: timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, { kind: 'activate', index, face }) ?? undefined }]
+      : []));
   }, [catalog]);
 
   const cardActions = useCallback((iid: string): CardAction[] => {
@@ -220,8 +242,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
-    [catalog, snap, error, act, cardActions, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, act, cardActions, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }

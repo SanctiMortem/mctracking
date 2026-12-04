@@ -101,7 +101,7 @@ describe('tokens and spells through the real board (engine on)', () => {
     fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
     castFromHand();
     const group = screen.getAllByTestId(/^card-/)[0];
-    fireEvent(group, 'longPress');
+    fireEvent.press(group);
     fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
     fireEvent.press(screen.getByText('Activate ×N'));
     expect(screen.getByText('3')).toBeTruthy();
@@ -130,7 +130,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Cast'));
   fireEvent.press(screen.getByText('Resolve'));
-  fireEvent(screen.getAllByTestId(/^card-/)[0], 'longPress');
+  fireEvent.press(screen.getAllByTestId(/^card-/)[0]);
   fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
   fireEvent.press(screen.getByText('Put a trigger on the stack'));
   expect(screen.getByText('Activated abilities')).toBeTruthy();
@@ -138,4 +138,26 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   fireEvent.press(rows[rows.length - 1]);
   expect(screen.getByLabelText(/^Life 38/)).toBeTruthy();
   expect(screen.getByText('Stack · 1')).toBeTruthy();
+});
+
+it('engine on: a tap opens the card; a long-press taps it, asking which {T} ability first', () => {
+  const FOREST = card('Forest', 'Basic Land — Forest', '({T}: Add {G}.)');
+  const fdeck: TableDeck = { deckId: 'f', name: 'F', commanders: [], library: [{ def: FOREST, quantity: 40 }] };
+  render(<GoldfishTable deck={fdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [FOREST] }], {})} />);
+  fireEvent.press(screen.getByText('Keep'));
+  fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
+  fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+  const handCards = screen.getAllByTestId(/^hand-/);
+  fireEvent.press(handCards[handCards.length - 1]);
+  fireEvent.press(screen.getByText('Play land'));
+  const land = screen.getAllByTestId(/^card-/)[0];
+  // A plain tap opens it (the focus panel), without tapping it.
+  fireEvent.press(land);
+  expect(screen.getAllByTestId(/^focus-more-/)).toHaveLength(1);
+  expect(screen.queryByText('Just tap')).toBeNull();
+  // A long-press asks: just tap, or its mana ability.
+  fireEvent(land, 'longPress');
+  expect(screen.getByText('Just tap')).toBeTruthy();
+  fireEvent.press(screen.getByText('{T}: Add {G}'));
+  expect(screen.getByText(/Mana G/)).toBeTruthy();
 });

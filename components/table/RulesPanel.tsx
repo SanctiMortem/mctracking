@@ -153,6 +153,24 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   );
 }
 
+// ─── Long-press: just tap, or use a {T} ability ───────────────────────────────
+
+export function TapPicker({ state, rules, onJustTap }: { state: TableState; rules: RulesControls; onJustTap: (iid: string) => void }) {
+  const iid = rules.tapPicker;
+  if (!iid || !state.cards[iid]) return null;
+  const close = () => rules.pickTap(null);
+  const list = rules.tapAbilities(iid);
+  return (
+    <Panel visible title={`Tap ${nameOf(state, iid)}`} subtitle="Just tap it, or use an ability that taps it" onClose={close}>
+      <Row label="Just tap" hint="no ability" onPress={() => { onJustTap(iid); close(); }} />
+      {list.map((a) => (
+        <Row key={`${a.face}-${a.index}`} primary={!a.disabled} disabled={!!a.disabled} label={a.label} hint={a.disabled ?? (a.mana ? 'mana · into your floating mana' : 'pays its cost, then onto the stack')}
+          onPress={() => { rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); close(); }} />
+      ))}
+    </Panel>
+  );
+}
+
 // ─── How many of a group of identical tokens ─────────────────────────────────
 
 export function CountPrompt({ rules }: { rules: RulesControls }) {

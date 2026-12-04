@@ -34,7 +34,7 @@ import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CountPrompt, QuestionPrompt, RulesBar, StackSheet } from './RulesPanel';
+import { AbilityPicker, CountPrompt, QuestionPrompt, RulesBar, StackSheet, TapPicker } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -250,6 +250,25 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   // The card shown large at the top of the table (FocusPanel).
   const [focus, setFocus] = useState<string | null>(null);
   const focusCard = useCallback((iid: string) => setFocus(iid), []);
+  const toggleTap = useCallback((iid: string) => {
+    const c = stateRef.current.cards[iid];
+    if (c) dispatch({ type: 'tap', seat: SEAT, iids: [iid], tapped: !c.tapped });
+  }, [dispatch]);
+  // Rules engine on: a tap opens the card (you usually want to read it); a long-press taps it,
+  // asking which {T} ability when it has one.
+  const rulesRef = useRef(rules);
+  rulesRef.current = rules;
+  const onFieldTap = useCallback((iid: string) => {
+    if (attachFromRef.current) { onBattlefieldTap(iid); return; }
+    setFocus(iid);
+  }, [onBattlefieldTap]);
+  const onFieldLongPress = useCallback((iid: string) => {
+    const c = stateRef.current.cards[iid];
+    const r = rulesRef.current;
+    if (!c || !r || c.controller !== SEAT) { setFocus(iid); return; }
+    if (!c.tapped && r.tapAbilities(iid).length) r.pickTap(iid);
+    else toggleTap(iid);
+  }, [toggleTap]);
   const [tableH, setTableH] = useState(0);
   // The zoomed-in hand (HandFan) and the card lifted in it.
   const [handOpen, setHandOpen] = useState(false);
@@ -312,7 +331,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onTap={onBattlefieldTap} onLongPress={focusCard} stackTokens={!!rules} />
+          <Table state={state} table={table} camera={camera} focused={focus} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -395,6 +414,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
+      {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
         state={state}
         zone={sheet.kind === 'zone' ? sheet.zone : null}
