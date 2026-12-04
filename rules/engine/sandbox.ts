@@ -340,5 +340,7 @@ export function defaultAnswer(q: Question): Answer {
     case 'number': return 0;
     case 'dig': return { top: q.fit.slice(0, q.min), away: q.cards };
     case 'roll': return 1 + Math.floor(Math.random() * q.sides);
+    case 'choose_modes': return q.options.slice(0, q.min).map((_, i) => String(i));
+    case 'order_items': return q.items.map((i) => i.id);
   }
 }

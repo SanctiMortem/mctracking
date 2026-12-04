@@ -14,7 +14,7 @@
  */
 import type { SeatId, TableEvent } from '@/game/types';
 import { commanderKey } from '../sba/commander';
-import type { CombatState, OverlayEvent } from '../state/overlay';
+import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay';
 import type { GameEvent } from '../stack/triggers';
 import { basicChars, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
@@ -95,7 +95,9 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
       if (s.effect.action === 'attack_you' && a.defender === s.controller) out.problems.push(`${n} can't attack ${table.players[s.controller].name} (${ctx.name(s.sourceIid)})`);
       if (s.effect.unless || s.effect.during) out.warnings.push(`${ctx.name(s.sourceIid)}: attacking with ${n} has a condition or cost`);
     }
-    const def = table.players[a.defender];
+    // A solo table attacks the goldfish (a dummy opponent beside the table).
+    const fish = a.defender === GOLDFISH && table.players.length === 1;
+    const def = fish ? { name: 'the goldfish', lost: undefined } : table.players[a.defender];
     if (!def || def.lost || a.defender === seat) out.problems.push(`${n} must attack an opponent still in the game`);
     if (a.planeswalker) {
       const pw = ctx.chars(a.planeswalker);
@@ -329,13 +331,16 @@ export function combatDamage(
   }
   if (out.problems.length) return out;
 
+  const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
   // 510.2: all of it at once.
   const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, ...(opts.choose ? { choose: opts.choose } : {}) };
   for (const h of hits) dealDamage(view, h.source, h.to, h.amount, true, out, { chars: ctx.chars, replace });
   const dealt = [...new Set(hits.map((h) => h.source.iid))];
   out.overlayEvents.push({
     type: 'combat',
-    combat: { ...combat, damageSteps: combat.damageSteps + 1, struckFirst: firstStep ? dealt : combat.struckFirst },
+    // 510.4: every creature with first or double strike had its step, whether or not it dealt damage
+    // (0 power, its blocker gone), so the second step happens and they don't deal damage again (702.7c).
+    combat: { ...combat, damageSteps: combat.damageSteps + 1, struckFirst: firstStep ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst },
   });
   return out;
 }

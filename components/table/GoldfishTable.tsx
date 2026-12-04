@@ -33,7 +33,7 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { QuestionPrompt, RulesBar, StackSheet } from './RulesPanel';
+import { AbilityPicker, QuestionPrompt, RulesBar, StackSheet } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -392,6 +392,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       />
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
+      {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       <ZoneBrowser
         state={state}
         zone={sheet.kind === 'zone' ? sheet.zone : null}

@@ -51,7 +51,7 @@ interface CardMenuProps {
   onCounters: (iid: string) => void;
   onAttachPick: (iid: string) => void;
   /** Rules engine: what the engine can do with this card (Cast, Activate…), shown first. */
-  engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void }[];
+  engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void; disabled?: string }[];
 }
 
 export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions }: CardMenuProps) {
@@ -92,7 +92,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {face.oracleText && !face.imageNormal ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
 
       {(engineActions?.(iid) ?? []).map((a, i) => (
-        <SheetAction key={`engine-${i}`} primary={i === 0} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(); }} />
+        <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(); }} />
       ))}
 
       {zone === 'battlefield' && (

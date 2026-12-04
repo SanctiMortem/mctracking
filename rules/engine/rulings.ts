@@ -227,6 +227,8 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'number': return [3, 7, 1, 10][opt];
       case 'dig': return { top: q.fit.slice(0, Math.max(q.min, Math.min(1, q.max))), away: q.cards };
       case 'roll': return Math.ceil(q.sides / 2);
+      case 'choose_modes': return [String(Math.min(opt, q.options.length - 1))];
+      case 'order_items': return q.items.map((i) => i.id);
     }
   });
   let sawManual = false;

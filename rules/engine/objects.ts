@@ -36,6 +36,8 @@ export interface Perspective {
   sourceIid?: string | null;
   thatIid?: string;
   thatPlayer?: SeatId;
+  /** What the source (an Aura or Equipment) is attached to, for "equipped / enchanted creature". undefined = unknown. */
+  attachedTo?: string | null;
 }
 
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
@@ -79,6 +81,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     case 'another': case 'another_each': case 'another_target': case 'up_to_another_target':
       if (obj.iid && obj.iid === p.sourceIid) return false; break;
     case 'that': if (p.thatIid !== undefined && obj.iid !== p.thatIid) return false; break;
+    case 'equipped': case 'enchanted':
+      if (p.attachedTo === undefined) return null;
+      if (!obj.iid || obj.iid !== p.attachedTo) return false; break;
     default: break;
   }
   if (spec.notThis && obj.iid && obj.iid === p.sourceIid) return false;
@@ -89,7 +94,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
-  if (spec.subtypes && !spec.subtypes.every((t) => subtypes.includes(t.toLowerCase()))) return false;
+  if (spec.subtypes && !spec.subtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
   if (spec.notSubtypes && spec.notSubtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
   if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
   if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;

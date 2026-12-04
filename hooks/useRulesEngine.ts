@@ -13,11 +13,14 @@ import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 
 export interface CardAction {
   label: string;
   hint?: string;
   onPress: () => void;
+  /** Not allowed now: why, in one line (the timing rules); the row shows greyed out. */
+  disabled?: string;
 }
 
 export interface RulesControls {
@@ -29,9 +32,22 @@ export interface RulesControls {
   act: (action: RulesAction) => boolean;
   /** What the engine can do with this card from where it is (Cast, Activate …). */
   cardActions: (iid: string) => CardAction[];
+  /** "Put a trigger on the stack": the card whose abilities are being picked, or null. */
+  abilityPicker: string | null;
+  pickAbility: (iid: string | null) => void;
+  /** A card's triggered and activated abilities, as its text says them, for the picker. */
+  abilitiesOf: (iid: string) => { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[];
+  /** The question sheet was closed without answering; the bar reopens it. */
+  promptHidden: boolean;
+  showPrompt: (show: boolean) => void;
 }
 
 const SEAT = 0;
+
+/** Triggered abilities' lines in the card's text, in order ("When … / Whenever … / At …"). */
+function triggeredLines(text: string | null | undefined): string[] {
+  return (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim()).filter((l) => /^(When|Whenever|At)\b/.test(l) || /—\s*(When|Whenever|At)\b/.test(l));
+}
 
 /** Activated abilities' lines in the card's text, in order ("{T}: Add {G}."). */
 function activatedLines(text: string | null | undefined): string[] {
@@ -40,11 +56,15 @@ function activatedLines(text: string | null | undefined): string[] {
 
 export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): { game: BoardGame; rules: RulesControls | null } {
   const [error, setError] = useState<string | null>(null);
+  const [promptHidden, setPromptHidden] = useState(false);
+  const [abilityPicker, setAbilityPicker] = useState<string | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
   // A table game has no state until it connects.
   const state = game.state as typeof game.state | null;
   const snap = catalog && state ? snapshotOf(state) : null;
+  const pendingKey = snap?.pending ? JSON.stringify([snap.pending.kind, snap.pending.seat, snap.pending.text]) : null;
+  useEffect(() => setPromptHidden(false), [pendingKey]);
 
   const act = useCallback((action: RulesAction) => {
     if (!catalog) return false;
@@ -80,6 +100,25 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     return g.dispatch(r.events);
   }, [catalog, act]);
 
+  const abilitiesOf = useCallback((iid: string) => {
+    const g = gameRef.current;
+    const card = g.state.cards[iid];
+    if (!catalog || !card) return [];
+    const def = g.state.defs[card.defId];
+    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
+    const text = def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText;
+    const tl = triggeredLines(text), al = activatedLines(text);
+    let t = 0, a = 0;
+    const out: { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[] = [];
+    (b?.faces[face]?.abilities ?? []).forEach((ab, index) => {
+      if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? `Triggered ability ${t}`, index, face, kind: 'triggered' });
+      else if (ab.kind === 'activated' && !ab.isManaAbility) { a++; out.push({ label: al[a - 1] ?? `Activated ability ${a}`, index, face, kind: 'activated' }); }
+      else if (ab.kind === 'activated') a++;
+    });
+    return out;
+  }, [catalog]);
+
   const cardActions = useCallback((iid: string): CardAction[] => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
@@ -93,9 +132,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const out: CardAction[] = [];
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
     const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
+    const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
     if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
-      if (isLand && zone === 'hand') out.push({ label: 'Play land', hint: 'your land for the turn', onPress: () => { dispatch({ type: 'move', seat: SEAT, iids: [iid], to: 'battlefield', played: true }); } });
-      else if (!isLand) out.push({ label: 'Cast', hint: 'onto the stack', onPress: () => { act({ kind: 'cast', seat: SEAT, iid }); } });
+      if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      else if (!isLand) { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { act({ kind: 'cast', seat: SEAT, iid }); } }); }
     }
     if (zone === 'battlefield' && b) {
       const face = b.faces[card.faceIndex] ?? b.faces[0];
@@ -104,16 +144,19 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       face.abilities.forEach((a, index) => {
         if (a.kind !== 'activated') return;
         const text = lines[n++] ?? `Ability ${n}`;
-        out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
+        const d = why({ kind: 'activate', index, face: card.faceIndex });
+        out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
       });
     }
+    // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
+    if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
   }, [catalog, act, dispatch]);
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions } : null),
-    [catalog, snap, error, act, cardActions],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, act, cardActions, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }

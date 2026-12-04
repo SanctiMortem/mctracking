@@ -37,16 +37,22 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const asking = snap.pending?.seat === SEAT;
   const step = state.step ? STEP_LABEL[state.step] : '—';
   const myPriority = snap.stack.priority === SEAT;
+  // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
+  const fish = snap.overlay.goldfish;
+  const fishCmdr = Math.max(0, ...Object.values(snap.overlay.commanderDamage?.[-1] ?? {}));
   return (
     <View style={styles.bar}>
       <View style={styles.barText}>
         <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
         <Text style={styles.sub} numberOfLines={1}>
           {asking ? 'The engine is asking you' : items ? `${items} on the stack${myPriority ? ' · your priority' : ''}` : 'Stack empty'}
+          {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
       </View>
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
-      {items ? (
+      {asking ? (
+        <BarButton primary label="Answer" onPress={() => rules.showPrompt(true)} />
+      ) : items ? (
         <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
       ) : (
         <BarButton primary label="Next step" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
@@ -110,13 +116,21 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   const history = snap.stack.history.slice(-6).reverse();
   return (
     <Panel visible={visible} title="The stack" subtitle={items.length ? 'Top first: it resolves first' : 'Nothing on the stack'} onClose={onClose}>
-      {items.map((it) => (
+      {items.map((it, k) => (
         <View key={it.id} style={styles.item}>
           <Text style={styles.rowText}>{it.text}</Text>
           <Text style={styles.hint}>
             {[it.kind === 'triggered' ? 'trigger' : it.kind, state.players[it.controller]?.name, it.edited ? 'edited' : null, ...(it.caveats ?? [])].filter(Boolean).join(' · ')}
           </Text>
-          <Row label="Remove" hint="it shouldn't be there" danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
+          <View style={styles.rowPair}>
+            {items.length > 1 ? (
+              <>
+                <Row label="Move up" disabled={k === 0} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k, reason: 'moved up by hand' } })} />
+                <Row label="Move down" disabled={k === items.length - 1} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k - 2, reason: 'moved down by hand' } })} />
+              </>
+            ) : null}
+            <Row label="Remove" hint="it shouldn't be there" danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
+          </View>
         </View>
       ))}
       {snap.notes.length ? (
@@ -135,18 +149,38 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   );
 }
 
+// ─── Put a trigger on the stack by hand ───────────────────────────────────────
+
+export function AbilityPicker({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const iid = rules.abilityPicker;
+  const [text, setText] = useState('');
+  useEffect(() => setText(''), [iid]);
+  if (!iid || !state.cards[iid]) return null;
+  const close = () => rules.pickAbility(null);
+  const put = (a: { index?: number; face?: number; text?: string }) => { rules.act({ kind: 'put_ability', seat: SEAT, iid, ...a }); close(); };
+  const list = rules.abilitiesOf(iid);
+  return (
+    <Panel visible title={`${nameOf(state, iid)}: put on the stack`} subtitle="For a trigger or ability the engine missed. No costs are paid." onClose={close}>
+      {list.map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint={a.kind === 'triggered' ? 'trigger · the engine resolves it' : 'ability · the engine resolves it'} onPress={() => put({ index: a.index, face: a.face })} />)}
+      <Text style={styles.section}>{list.length ? 'Something else' : 'Say what it does'}</Text>
+      <TextInput style={styles.input} value={text} onChangeText={setText} placeholder="e.g. draw a card" placeholderTextColor={styles.hint.color} accessibilityLabel="What the trigger does" />
+      <Row primary label="Put it on the stack" hint="you resolve it by hand" disabled={!text.trim()} onPress={() => put({ text })} />
+    </Panel>
+  );
+}
+
 // ─── Questions ────────────────────────────────────────────────────────────────
 
 export function QuestionPrompt({ state, rules }: { state: TableState; rules: RulesControls }) {
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => setHidden(false), [pending]);
   if (!q) return null;
   const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   return (
-    <Panel visible={!hidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : 'A card gives you a choice'} onClose={() => setHidden(true)}>
-      <QuestionBody q={q} state={state} answer={answer} />
+    <Panel visible={!rules.promptHidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+      <QuestionBody key={pending?.text} q={q} state={state} answer={answer} />
+      {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : null}
     </Panel>
   );
 }
@@ -168,6 +202,30 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
       return <>{q.options.map((o, i) => <Row key={o} label={o} onPress={() => answer(i)} />)}</>;
     case 'roll':
       return <Row primary label={`Roll a d${q.sides}`} onPress={() => answer(1 + Math.floor(Math.random() * q.sides))} />;
+    case 'choose_modes': {
+      const ids = q.options.map((_, i) => String(i));
+      return (
+        <>
+          <Text style={styles.hint}>{q.min === q.max ? `Choose ${q.max}` : `Choose ${q.min} to ${q.max}`}</Text>
+          {ids.map((id, i) => <Row key={id} label={q.options[i]} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
+          <Row primary label="Confirm" disabled={picked.length < q.min} onPress={() => answer(ids.filter((id) => picked.includes(id)))} />
+        </>
+      );
+    }
+    case 'order_items': {
+      // Tap them in the order they go on the stack: the last one tapped resolves first.
+      const left = q.items.filter((i) => !picked.includes(i.id));
+      return (
+        <>
+          <Text style={styles.hint}>Tap them in the order they go on the stack. The last one on the stack resolves first.</Text>
+          {q.items.map((i) => {
+            const n = picked.indexOf(i.id);
+            return <Row key={i.id} label={i.label} hint={n >= 0 ? `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}` : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
+          })}
+          <Row primary label={left.length ? `Keep this order${picked.length ? ' (rest after)' : ''}` : 'Confirm'} onPress={() => answer([...picked, ...left.map((i) => i.id)])} />
+        </>
+      );
+    }
     case 'number':
       return (
         <>
@@ -237,6 +295,7 @@ const createStyles = (t: AppTheme) => ({
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   hint: { color: t.colors.text.muted, fontSize: 12 },
   danger: { color: t.colors.status.error },
+  rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },
   note: { color: t.colors.text.secondary, fontSize: 13 },
