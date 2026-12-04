@@ -17,8 +17,11 @@ import { TableBoard } from '@/components/table/GoldfishTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
 import { T } from '@/components/table/Sheet';
 import type { TokenResult } from '@/components/table/TableSheets';
+import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { useSharedTable } from '@/hooks/useSharedTable';
+import { buildCatalog, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
 import { apiFetch } from '@/services/api';
+import { isRulesEngineEnabled } from '@/services/labs/aiKeys';
 import type { OpenTable } from '@/services/tables';
 
 export default function LiveTableScreen() {
@@ -68,6 +71,39 @@ export default function LiveTableScreen() {
     return res.data;
   }, []);
 
+  // Labs "Rules engine": the server runs it; this phone needs the records of the cards it can see
+  // (for the Cast / Activate menus). Off: no catalog, the board as before.
+  const [rulesOn, setRulesOn] = useState(false);
+  useEffect(() => { isRulesEngineEnabled().then(setRulesOn); }, []);
+  const records = useRef<CouncilRecords>({});
+  const asked = useRef(new Set<string>());
+  const [recordsVersion, setRecordsVersion] = useState(0);
+  const defs = table.ready ? table.state.defs : null;
+  const defCount = defs ? Object.keys(defs).length : 0;
+  useEffect(() => {
+    if (!rulesOn || !defs) return;
+    const missing = oracleIdsOf(Object.values(defs)).filter((id) => !asked.current.has(id));
+    if (!missing.length) return;
+    for (const id of missing) asked.current.add(id);
+    (async () => {
+      try {
+        const token = await getTokenRef.current();
+        const r = await apiFetch<{ data: CouncilRecords }>('/api/table/records', 'POST', { oracle_ids: missing }, token ?? undefined);
+        records.current = { ...records.current, ...r.data };
+        setRecordsVersion((v) => v + 1);
+      } catch (e) {
+        console.warn('[table] rules records', e);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rulesOn, defCount]);
+  const catalog = useMemo<TableCatalog | null>(
+    () => (rulesOn && defs ? buildCatalog([{ seat: 0, defs: Object.values(defs) }], records.current) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rulesOn, defCount, recordsVersion],
+  );
+  const { game, rules } = useRulesEngine(table, table.ready ? catalog : null);
+
   const me = table.seats.find((s) => s.seat === table.mySeat);
   const deck = useMemo(
     () => ({ name: me?.deckName ?? 'Table', commanders: (me?.commanderDefIds ?? []).map((id) => ({ id })) }),
@@ -79,7 +115,8 @@ export default function LiveTableScreen() {
     return (
       <View style={styles.fill}>
         <TableBoard
-          game={table}
+          game={game}
+          rules={rules}
           deck={deck}
           onExit={exit}
           searchTokens={searchTokens}

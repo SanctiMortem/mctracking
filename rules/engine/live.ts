@@ -408,3 +408,56 @@ export function onStack(table: TableState): Set<string> {
 }
 
 export { applyOverlay };
+
+// ─── Seats on a phone (Phase 2 shows the phone's own seat as seat 0) ──────────
+
+const swapSeat = (s: SeatId, a: SeatId, b: SeatId) => (s === a ? b : s === b ? a : s);
+const swapTargets = (t: Record<string, Target[]>, a: SeatId, b: SeatId) =>
+  Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.map((x) => ('seat' in x ? { seat: swapSeat(x.seat, a, b) } : x))]));
+const swapPlayerIds = (ids: unknown, a: SeatId, b: SeatId) =>
+  Array.isArray(ids) ? ids.map((x) => (typeof x === 'string' && /^p\d+$/.test(x) ? `p${swapSeat(Number(x.slice(1)), a, b)}` : x)) : ids;
+
+/** The snapshot with two seats swapped, for showing it (the overlay is left as it is: the phone doesn't run the engine). */
+export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): RulesSnapshot {
+  if (a === b) return snap;
+  const sw = (s: SeatId) => swapSeat(s, a, b);
+  const item = <T extends { controller: SeatId; targets: Record<string, Target[]> }>(i: T): T => ({ ...i, controller: sw(i.controller), targets: swapTargets(i.targets, a, b) });
+  const stack = snap.stack;
+  const q = (x: { question: Question }) => {
+    const qq = { ...x.question, seat: sw(x.question.seat) } as Question;
+    return { question: qq.kind === 'choose_objects' ? { ...qq, among: swapPlayerIds(qq.among, a, b) as string[] } : qq };
+  };
+  return {
+    ...snap,
+    stack: {
+      ...stack,
+      items: stack.items.map(item), pendingTriggers: stack.pendingTriggers.map(item),
+      history: stack.history.map((h) => ({ ...h, item: item(h.item), by: h.by === 'engine' ? h.by : sw(h.by) })),
+      mustOrder: stack.mustOrder.map(sw), priority: stack.priority === null ? null : sw(stack.priority),
+      passed: stack.passed.map(sw), activeSeat: sw(stack.activeSeat), seats: stack.seats.map(sw),
+    },
+    ...(snap.pending ? { pending: { ...snap.pending, seat: sw(snap.pending.seat) } } : {}),
+    private: Object.fromEntries(Object.entries(snap.private).map(([k, v]) => [String(sw(Number(k))), q(v)])),
+    casts: Object.fromEntries(Object.entries(snap.casts).map(([k, v]) => [String(sw(Number(k))), v])),
+  };
+}
+
+/** A rules action with two seats swapped (a phone sends its seat-0 actions in the server's numbering). */
+export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): RulesAction {
+  if (a === b) return action;
+  const sw = (s: SeatId) => swapSeat(s, a, b);
+  const ev = (e: TableEvent): TableEvent => {
+    const s = e.seat === a ? b : e.seat === b ? a : e.seat;
+    return s === e.seat ? e : { ...e, seat: s };
+  };
+  switch (action.kind) {
+    case 'start': case 'stop': return action;
+    case 'manual': return { ...action, seat: sw(action.seat), events: action.events.map(ev) };
+    case 'cast': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
+    case 'activate': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
+    case 'pass': return { ...action, seat: sw(action.seat) };
+    case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
+    case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
+    case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
+  }
+}

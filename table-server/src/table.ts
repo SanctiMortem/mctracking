@@ -15,7 +15,10 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { TableEngine, type ClientAction, type LogEntry, type ServerMessage } from '../../game/engine';
-import type { TableDeck } from '../../game/types';
+import type { TableDeck, TableState } from '../../game/types';
+import RECORDS from '../../rules/data/records.json';
+import { buildCatalog, type CouncilRecords } from '../../rules/engine/catalog';
+import { rulesPlug } from '../../rules/engine/server';
 
 import { devAuthAllowed, sameSecret, userIdFromToken } from './auth';
 import type { Env } from './env';
@@ -107,6 +110,19 @@ export class Table extends DurableObject<Env> {
     return this.get<Meta>('meta');
   }
 
+  /**
+   * The rules engine for this table's cards (it stays idle until the host switches it on). Built
+   * from the table's own card definitions and the council's records bundled with the server.
+   */
+  private rules(initial: TableState) {
+    const bySeat = new Map<number, TableState['defs'][string][]>();
+    for (const c of Object.values(initial.cards)) {
+      const def = initial.defs[c.defId];
+      if (def) bySeat.set(c.owner, [...(bySeat.get(c.owner) ?? []), def]);
+    }
+    return rulesPlug(buildCatalog([...bySeat].map(([seat, defs]) => ({ seat, defs })), RECORDS as unknown as CouncilRecords));
+  }
+
   private load(): TableEngine | null {
     if (this.engine) return this.engine;
     if (!this.meta()) return null;
@@ -122,6 +138,7 @@ export class Table extends DurableObject<Env> {
         log,
       },
       secureRng,
+      this.rules(this.get('initial')!),
     );
     return this.engine;
   }
@@ -202,7 +219,8 @@ export class Table extends DurableObject<Env> {
       status: 'live',
       initialSynced: false,
     } satisfies Meta);
-    this.engine = engine;
+    // Reloaded from storage on first use, with the rules engine plugged in.
+    this.engine = null;
     await this.ctx.storage.setAlarm(now + FLUSH_MS);
     return Response.json({ ok: true, seats: engine.seats.length });
   }

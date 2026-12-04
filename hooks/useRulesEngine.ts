@@ -1,7 +1,7 @@
 /**
  * useRulesEngine — the rules engine on a board game (Labs "Rules engine").
  *
- * Wraps a `BoardGame` (solo for now): moves made by hand still go through, but the engine
+ * Wraps a `BoardGame` (solo on this phone, or a table game whose server runs the engine): moves made by hand still go through, but the engine
  * settles what follows (state-based actions, triggers); casting, activating, passing and
  * answering questions become engine steps. Every step is ordinary table events applied with the
  * game's own `dispatch`, so undo and the log work as before. Without a catalog (engine off or
@@ -42,10 +42,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const [error, setError] = useState<string | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
-  const snap = catalog ? snapshotOf(game.state) : null;
+  // A table game has no state until it connects.
+  const state = game.state as typeof game.state | null;
+  const snap = catalog && state ? snapshotOf(state) : null;
 
   const act = useCallback((action: RulesAction) => {
     if (!catalog) return false;
+    // A table game: the server runs the engine; refusals come back as the table's message.
+    const remote = gameRef.current.rules;
+    if (remote) return remote(action);
     const r = rulesStep(gameRef.current.state, action, catalog.behaviourOf);
     if (r.error) { setError(r.error); return false; }
     setError(null);
@@ -55,10 +60,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   // Switch the engine on once the game is under way (after the mulligans).
   const started = useRef(false);
   useEffect(() => {
-    if (!catalog || started.current || game.state.phase !== 'playing' || game.state.rules) return;
+    if (!catalog || started.current || state?.phase !== 'playing' || state.rules) return;
+    // At a table game only the host's phone switches it on, for everyone.
+    if (game.rules && !game.rulesHost) return;
     started.current = true;
     act({ kind: 'start' });
-  }, [catalog, game.state.phase, game.state.rules, act]);
+  }, [catalog, state?.phase, state?.rules, game.rules, game.rulesHost, act]);
 
   // Moves made by hand: applied as they are; the engine settles what follows.
   const dispatch = useCallback((input: TableEvent | TableEvent[] | null) => {
@@ -67,6 +74,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const events = Array.isArray(input) ? input : [input];
     // "Next turn" by hand: the engine walks through the turn's steps instead.
     if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
+    if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
     const r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
     if (r.error) return g.dispatch(input); // the engine can't follow: the move still happens
     return g.dispatch(r.events);

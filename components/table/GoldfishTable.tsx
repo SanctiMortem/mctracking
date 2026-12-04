@@ -86,6 +86,10 @@ export interface BoardGame {
   peek?: (what: { top: number } | 'all' | null) => Promise<void>;
   /** Table games: the server's last roll for this seat. */
   lastRoll?: string | null;
+  /** Table games with the rules engine: send a rules action (seat 0 = this phone); the server runs the engine. */
+  rules?: (action: import('@/rules/engine/live').RulesAction) => boolean;
+  /** Table games: this phone holds the server's seat 0, which switches the rules engine on. */
+  rulesHost?: boolean;
 }
 
 export function GoldfishTable({ deck, playerName, onExit, searchTokens, catalog }: Props) {
