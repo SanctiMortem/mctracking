@@ -7,11 +7,11 @@
  * null = the engine can't tell (a condition still in words, a fact it doesn't
  * track): callers ask the players instead of guessing.
  */
-import type { SeatId, TableState } from '@/game/types';
+import type { CastInfo, SeatId, TableState } from '@/game/types';
 import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
-import { matches, type TurnMemory } from '../stack/triggers';
+import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
 import { compare, fitsObject, objInfo, type ObjInfo } from './objects';
 
 export interface CondEnv {
@@ -24,6 +24,13 @@ export interface CondEnv {
   memory?: TurnMemory;
   /** Characteristics of a permanent now (layers); default: printed values, counters and pumps. */
   infoOf?: (iid: string) => ObjInfo | null;
+  /** How the spell being resolved was cast (for a permanent, the overlay's record is used). */
+  cast?: CastInfo;
+}
+
+/** How the object a condition is about was cast: the spell itself, or the permanent it became. undefined = not known. */
+function castInfo(env: CondEnv): CastInfo | undefined {
+  return env.cast ?? (env.sourceIid ? env.overlay?.castOf?.[env.sourceIid] : undefined);
 }
 
 function info(env: CondEnv, iid: string): ObjInfo | null {
@@ -85,6 +92,13 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
       case 'that_much': return env.context?.amount ?? null;
       case 'commander_casts': return one === null ? null : Object.values(env.table.players[one].commanderCasts).reduce((x, y) => x + y, 0);
+      case 'times_kicked': { const ci = castInfo(env); return ci ? ci.kicked ?? 0 : null; }
+      case 'mana_spent_to_cast': {
+        const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
+        const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
+        return ci?.manaSpent ?? (ci?.free ? 0 : null);
+      }
+      case 'spells_cast_this_turn': return one === null || !env.memory ? null : castsThisTurn(env.memory, env.table.turn, one).length;
       default: return null;
     }
   }
@@ -204,8 +218,13 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       }
       return unsure ? null : false;
     }
+    // How it was cast (601.2), when the table recorded it; otherwise the players say.
+    case 'kicked': { const ci = castInfo(env); return ci ? (ci.kicked ?? 0) > 0 : null; }
+    case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : null; }
+    case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : null; }
+    case 'was_cast': return castInfo(env) ? true : null;
     default:
-      // Facts the table doesn't record yet (kicked, cast from hand, exerted, the city's blessing…).
+      // Facts the table doesn't record yet (exerted, the city's blessing…).
       return null;
   }
 }

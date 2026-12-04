@@ -19,7 +19,7 @@
  * Mana abilities never use the stack (605.3); callers apply them directly.
  */
 import type { Condition } from '../behaviour/types';
-import type { SeatId } from '@/game/types';
+import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 
 export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
@@ -53,6 +53,8 @@ export interface StackItem {
   caveats?: string[];
   /** "You may …" trigger: its controller chooses on resolution (603.5). */
   optional?: boolean;
+  /** For a spell: how it was cast (X, kicker, from where, for free, mana spent). */
+  cast?: CastInfo;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */

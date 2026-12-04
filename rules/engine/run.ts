@@ -16,7 +16,7 @@ import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
 import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
-import { detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { castsThisTurn, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
 import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
@@ -91,6 +91,12 @@ export function applyTableEvents(
       if (from === to) continue;
       const gone = to === null; // a token that stopped existing
       const toZone: ZoneId | null = gone && e.type === 'move' ? e.to : to;
+      // A spell cast at the table (601): reported before it lands, with how it was cast.
+      if (e.type === 'move' && e.cast && from !== null && from !== 'battlefield') {
+        const o = info(before, iid) ?? { iid, controller: e.seat, typeLine: '' };
+        const seat = e.seat;
+        happened.push({ kind: 'cast', seat, iid, obj: { ...o, controller: seat }, priorCasts: [...castsThisTurn(memory, table.turn, seat), ...happened.flatMap((h) => (h.kind === 'cast' && h.seat === seat ? [h.obj.typeLine] : []))], info: e.cast });
+      }
       if (to === 'battlefield') {
         const o = info(t, iid)!;
         happened.push({ kind: 'enters', obj: o, from });
@@ -228,6 +234,7 @@ export function settle(
       if (want !== undefined && want !== table.cards[iid].controller) { synced = apply(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
     }
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
+    for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(synced, behaviourOf), behaviourOf);

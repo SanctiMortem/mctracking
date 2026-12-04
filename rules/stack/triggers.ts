@@ -18,7 +18,7 @@
  *   for the controller's own permanents.
  * - A filter the engine can't check is reported in `unsure`, never guessed.
  */
-import type { SeatId, Step, TableState, ZoneId } from '@/game/types';
+import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
@@ -31,7 +31,7 @@ export type GameEvent =
   | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId }
   /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 507.1, 513.1). */
   | { kind: 'step'; step: Step; activeSeat: SeatId }
-  | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[] }
+  | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
   /** One card drawn (each card is its own event, 121.2). `index`: how many this seat drew this turn, this one included. */
   | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
   | { kind: 'life'; seat: SeatId; delta: number }
@@ -402,3 +402,9 @@ export function remember(memory: TurnMemory, events: GameEvent[], d: Pick<Detect
 
 /** A snapshot for an event, from the table it happened on. */
 export const snapshot = objInfo;
+
+/** Type lines of the spells `seat` cast this turn, from the turn's memory (for "your second spell each turn", storm). */
+export function castsThisTurn(memory: TurnMemory | undefined, turn: number, seat?: SeatId): string[] {
+  if (!memory || memory.turn !== turn) return [];
+  return memory.events.flatMap((e) => (e.kind === 'cast' && (seat === undefined || e.seat === seat) ? [e.obj.typeLine] : []));
+}

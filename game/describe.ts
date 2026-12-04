@@ -54,6 +54,18 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'move': {
       const from = event.iids.length > 0 ? locate(before, event.iids[0])?.zone : undefined;
       const what = names(before, event.iids);
+      if (event.cast) {
+        const c = event.cast;
+        const bits = [
+          c.x !== undefined && `X=${c.x}`,
+          c.kicked && (c.kicked > 1 ? `kicked ×${c.kicked}` : 'kicked'),
+          c.alt && c.alt,
+          c.free && 'without paying its mana cost',
+          (c.from ?? from) && (c.from ?? from) !== 'hand' && `from the ${ZONE_NAMES[(c.from ?? from) as ZoneId]}`,
+          c.commanderTax ? `tax ${c.commanderTax}` : false,
+        ].filter(Boolean);
+        return `Cast ${what}${bits.length ? ` (${bits.join(', ')})` : ''}`;
+      }
       if (event.to === 'battlefield' && from === 'battlefield') return `Moved ${what}`;
       if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
       if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;

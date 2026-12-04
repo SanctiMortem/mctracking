@@ -99,6 +99,9 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Ponder": { type: "Sorcery", council: true, mv: 1 },
   "Mayhem Devil": { type: "Creature \u2014 Devil", council: true, pt: ["3", "3"] },
   "Burgeoning": { type: "Enchantment", council: true },
+  "Rite of Replication": { type: "Sorcery", council: true },
+  "Martial Coup": { type: "Sorcery", council: true },
+  "Monologue Tax": { type: "Enchantment", text: "Whenever an opponent casts their second spell each turn, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")" },
 };
 
 /** Mana values of cards used in search filters. */

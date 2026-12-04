@@ -4,8 +4,8 @@
  * Used by the trigger tests and `rules/scripts/trigger-bench.ts`; the real
  * table will drive the same pieces (stack, resolve, settle) from player input.
  */
-import { apply, createTable } from '@/game/core';
-import type { CardDef, SeatId, TableState } from '@/game/types';
+import { apply, commanderTax, createTable } from '@/game/core';
+import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { emptyOverlay, type RulesOverlay } from '../state/overlay';
 import { resolveItem, stackItemFrom, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
@@ -150,17 +150,22 @@ export class Sandbox {
   }
 
   /** Cast a spell from the library (the sandbox skips the hand). */
-  cast(seat: SeatId, name: string, targets: Record<string, Target[]> = {}) {
+  cast(seat: SeatId, name: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}) {
     this.givePriority(seat);
-    const iid = this.find(seat, name);
+    const inCommand = this.table.players[seat].zones.command.find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+    const inYard = this.table.players[seat].zones.graveyard.find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+    const iid = info.from === 'graveyard' && inYard ? inYard : inCommand ?? this.find(seat, name);
+    // How it was cast: from where (the sandbox's library stands in for the hand), and commander tax (903.8).
+    const from = inCommand === iid ? 'command' : info.from ?? 'hand';
+    const cast: CastInfo = { ...info, from, ...(from === 'command' ? { commanderTax: commanderTax(this.table, seat, this.table.cards[iid].defId) } : {}) };
     const def = this.table.defs[this.table.cards[iid].defId];
     const b = this.behaviourOf(def.id);
     const idx = b?.faces[0].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
     let item: NewItem;
     // The spell's own card is its source (its colour matters: "a red source you control").
-    if (b && idx >= 0) item = stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets });
+    if (b && idx >= 0) item = stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast });
     else {
-      item = { kind: 'spell', controller: seat, source: { iid, oracleId: b?.oracleId ?? null, name }, ability: null, effects: [], targets: {}, text: `${name} (permanent spell)`, origin: 'engine' };
+      item = { kind: 'spell', controller: seat, source: { iid, oracleId: b?.oracleId ?? null, name }, ability: null, effects: [], targets: {}, text: `${name} (permanent spell)`, origin: 'engine', cast };
       this.permanentSpells[name] = iid;
     }
     // The sandbox casts from the library; tuck the spell under it so "look at the top N" doesn't see it.
@@ -171,7 +176,7 @@ export class Sandbox {
     const view = { table: this.table, overlay: this.overlay };
     const ls = listenersOf(this.table, this.behaviourOf);
     const d = detectAndRemember(view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name, controller: seat, owner: seat, typeLine: def.typeLine ?? '' }, priorCasts: prior }],
+      [{ kind: 'cast', seat, iid, obj: { iid, name, controller: seat, owner: seat, typeLine: def.typeLine ?? '' }, priorCasts: prior, info: cast }],
       ls, ls, b ? { iid, controller: seat, zone: 'stack', behaviour: b } : undefined);
     this.overlay = d.overlay;
     this.unsure.push(...d.unsure);
@@ -226,7 +231,8 @@ export class Sandbox {
     this.manual.push(...r.manual);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
-    const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const }] : r.tableEvents;
+    // A permanent spell resolves into a permanent that remembers how it was cast.
+    const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const, ...(top.cast ? { cast: top.cast } : {}) }] : r.tableEvents;
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
     if (r.shuffles?.length) this.act(shuffleEvents(this.table, r.shuffles));
   }

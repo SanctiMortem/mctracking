@@ -835,6 +835,45 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S43', title: 'Recorded casting: kicker, X, the second spell each turn, commander tax',
+    play(card) {
+      // Rite of Replication: one copy, or five when kicked.
+      const rite = (kicked: boolean) => {
+        const g = table(card, [['Gabo', ['Rite of Replication']], ['Ana', ['Grizzly Bears']]]);
+        g.put(1, 'Grizzly Bears');
+        g.cast(0, 'Rite of Replication', { t0: [{ iid: g.find(1, 'Grizzly Bears', 'battlefield') }] }, kicked ? { kicked: 1 } : {});
+        g.run();
+        return g.tokens(0);
+      };
+      // Martial Coup with X recorded as 5: five Soldiers, the other creatures destroyed; nobody asked for X.
+      const mc = table(card, [['Gabo', ['Martial Coup', 'Grizzly Bears']], ['Ana', ['Grizzly Bears']]]);
+      mc.put(0, 'Grizzly Bears');
+      mc.put(1, 'Grizzly Bears');
+      mc.cast(0, 'Martial Coup', {}, { x: 5 }); mc.run();
+      // Monologue Tax: Ana's second spell this turn makes Gabo a Treasure; her first and third don't.
+      const mt = table(card, [['Gabo', ['Monologue Tax']], ['Ana', ['Lightning Bolt', 'Divination', 'Giant Growth', 'Grizzly Bears']]]);
+      mt.put(0, 'Monologue Tax');
+      mt.put(1, 'Grizzly Bears');
+      mt.goTo('main1', 1);
+      mt.cast(1, 'Lightning Bolt', { t0: [{ seat: 0 }] }); mt.run();
+      mt.cast(1, 'Divination'); mt.run();
+      mt.cast(1, 'Giant Growth', { t0: [{ iid: mt.find(1, 'Grizzly Bears', 'battlefield') }] }); mt.run();
+      // Commander tax: the second cast from the command zone records tax 2 (903.8).
+      const ct = table(card, [['Gabo', [], ['Ghalta, Primal Hunger']], ['Ana', ['Unsummon']]]);
+      ct.answer = (q) => q.kind === 'may';
+      ct.cast(0, 'Ghalta, Primal Hunger'); ct.run();
+      ct.cast(1, 'Unsummon', { t0: [{ iid: ct.find(0, 'Ghalta, Primal Hunger', 'battlefield') }] }); ct.run();
+      ct.cast(0, 'Ghalta, Primal Hunger');
+      const taxes = [...ct.stack.history.map((h) => h.item), ...ct.stack.items].filter((i) => i.source.name === 'Ghalta, Primal Hunger').map((i) => i.cast?.commanderTax);
+      return { sandbox: mc, checks: [
+        c('Rite of Replication: 1 token, kicked 5', [1, 5], [rite(false), rite(true)]),
+        c('Martial Coup X=5: five Soldiers, both Bears destroyed, X not asked', [5, 0, 0, false], [mc.all(0, 'Soldier').length, mc.all(0, 'Grizzly Bears').length, mc.all(1, 'Grizzly Bears').length, mc.asked.some((a) => a.q.kind === 'number')]),
+        c('Monologue Tax: one Treasure, for the second spell', [1, 1], [mt.triggers('Monologue Tax', 0), mt.tokens(0)]),
+        c('commander tax recorded: 0, then 2', [0, 2], taxes),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

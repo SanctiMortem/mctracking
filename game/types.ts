@@ -119,6 +119,29 @@ export const STEPS: readonly Step[] = [
   'main2', 'end', 'cleanup',
 ];
 
+/**
+ * How a spell was cast (601.2), as the player tells the table. Every field is optional:
+ * casting stays one tap, and the rules engine asks for what it needs and wasn't given.
+ * Public once the spell is cast.
+ */
+export interface CastInfo {
+  /** Zone it was cast from (default: hand). 'library' = from the top of the library. */
+  from?: ZoneId;
+  /** The value chosen for X (107.3). */
+  x?: number;
+  /** Times kicked: 1 for kicker, more for multikicker (702.33). */
+  kicked?: number;
+  /** An alternative or additional cost it was cast with. */
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'other';
+  /** Without paying its mana cost (118.9). */
+  free?: boolean;
+  /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
+  manaSpent?: number;
+  manaColors?: string[];
+  /** Commander tax paid (903.8). */
+  commanderTax?: number;
+}
+
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
 
 export interface TableState {
@@ -161,6 +184,8 @@ export type TableEvent =
       sacrifice?: boolean;
       /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
       played?: boolean;
+      /** This move is a spell being cast (601), with how it was cast. All of it optional. */
+      cast?: CastInfo;
     }
   | { type: 'mill'; seat: SeatId; count: number }
   | {
