@@ -75,6 +75,8 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return first(event.iids.map((iid) => mine(iid)));
     case 'control':
       return 'Control changes come from the rules engine';
+    case 'rules':
+      return 'Only the table server runs the rules engine';
     default:
       return null;
   }

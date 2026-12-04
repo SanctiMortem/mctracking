@@ -142,6 +142,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return 'Took a mulligan';
     case 'keep':
       return 'Kept the hand';
+    case 'rules':
+      return '';
     case 'dice':
       return event.sides === 2
         ? `Flipped a coin: ${event.result === 1 ? 'heads' : 'tails'}`

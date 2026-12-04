@@ -46,6 +46,10 @@ export interface CardDef {
   /** Shown on tokens without an image ("2/2"). */
   power?: string | null;
   toughness?: string | null;
+  /** Starting loyalty of a planeswalker, when known (rules engine). */
+  loyalty?: string | null;
+  /** Scryfall oracle id: the key of the card's rules record (rules engine). */
+  oracleId?: string | null;
   colors: string[];
 }
 
@@ -152,6 +156,9 @@ export interface CastInfo {
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
 
+/** The rules engine's own state, as plain JSON (rules/engine/live.ts). */
+export type EngineSnapshot = { readonly [key: string]: unknown };
+
 export interface TableState {
   defs: Record<string, CardDef>;
   cards: Record<string, CardInstance>;
@@ -167,6 +174,11 @@ export interface TableState {
   /** The monarch (724) and who has the initiative (725), when someone does. */
   monarch?: SeatId;
   initiative?: SeatId;
+  /**
+   * Rules engine state (the stack, effects beside the table, the question being asked), set
+   * whole by `rules` events so it syncs and undoes like the table. Opaque here: rules/ owns it.
+   */
+  rules?: EngineSnapshot;
   /** Next number used to mint a card id. */
   nextIid: number;
   /** Number of events applied so far. */
@@ -265,6 +277,8 @@ export type TableEvent =
    */
   | { type: 'venture'; seat: SeatId; dungeon: string; room: string }
   | { type: 'dungeon_completed'; seat: SeatId }
+  /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
+  | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
   | { type: 'poison'; seat: SeatId; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }

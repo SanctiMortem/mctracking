@@ -66,6 +66,28 @@ const isCreature = (o: ObjInfo) => /\bcreature\b/i.test(o.typeLine.split(' — '
  * enters, leaves, dies, put into a graveyard, cards drawn, life changes,
  * tokens created. Objects leaving are described as they last were.
  */
+/**
+ * Every table event the engine applies, while `recording` runs (the live table turns an engine
+ * step into the same events, so it syncs and undoes like a player's step).
+ */
+let recorder: TableEvent[] | null = null;
+function applyRecorded(t: TableState, e: TableEvent): TableState {
+  const next = apply(t, e);
+  recorder?.push(e);
+  return next;
+}
+export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
+  const outer = recorder;
+  const mine: TableEvent[] = [];
+  recorder = mine;
+  try {
+    return { result: fn(), events: mine };
+  } finally {
+    recorder = outer;
+    outer?.push(...mine);
+  }
+}
+
 export function applyTableEvents(
   table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf,
 ): { table: TableState; happened: GameEvent[] } {
@@ -85,7 +107,7 @@ export function applyTableEvents(
   let t = table;
   for (const e of events) {
     const before = t;
-    t = apply(t, e);
+    t = applyRecorded(t, e);
     const zb = zones(before), za = zones(t);
     for (const iid of new Set([...zb.keys(), ...za.keys()])) {
       const from = zb.get(iid) ?? null, to = za.get(iid) ?? null;
@@ -234,7 +256,7 @@ export function settle(
     const moved: string[] = [];
     for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
       const want = chars(iid)?.controller;
-      if (want !== undefined && want !== table.cards[iid].controller) { synced = apply(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
+      if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
     }
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
@@ -273,6 +295,7 @@ export function settle(
   // 800.4a: a player who left takes no more part; their triggers don't go on the stack.
   out.triggered = out.triggered.filter((t) => !out.table.players[t.controller]?.lost);
   // 104.2a: one player left means the game is over; nothing more goes on the stack.
-  if (out.table.players.filter((p) => !p.lost).length <= 1) out.triggered = [];
+  // (A solo goldfish table has one player from the start and goes on.)
+  if (out.table.players.length > 1 && out.table.players.filter((p) => !p.lost).length <= 1) out.triggered = [];
   return out;
 }

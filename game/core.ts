@@ -646,6 +646,11 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'rules':
+      if (event.state === null) delete s.rules;
+      else s.rules = event.state;
+      break;
+
     case 'dice':
       if (event.result < 1 || event.result > event.sides) throw new TableError('Impossible roll');
       break;

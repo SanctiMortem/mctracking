@@ -127,7 +127,18 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
       p.commanderCasts = Object.fromEntries(Object.entries(p.commanderCasts).filter(([k]) => defs[k]));
     }
   }
-  return { ...state, defs, cards, players };
+  return { ...state, defs, cards, players, ...(state.rules ? { rules: rulesFor(state.rules, viewer) } : {}) };
+}
+
+/**
+ * The rules engine's state keeps anything only one seat may see (the cards of a search or a
+ * "look at the top N" question) under `private`, by seat; everyone else gets none of it.
+ */
+function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer): NonNullable<TableState['rules']> {
+  const priv = rules.private as Record<string, unknown> | undefined;
+  if (!priv) return rules;
+  const mine = viewer !== null ? priv[String(viewer)] : undefined;
+  return { ...rules, private: mine === undefined ? {} : { [String(viewer)]: mine } };
 }
 
 // ─── Events ───────────────────────────────────────────────────────────────────
@@ -185,6 +196,8 @@ export interface ViewPatch {
   step?: TableState['step'];
   monarch?: SeatId;
   initiative?: SeatId;
+  /** The rules engine's state as this viewer may see it (rules/engine/live.ts `rulesViewFor`). */
+  rules?: TableState['rules'];
   /** Defs the viewer did not have in the previous view. Defs are never taken away. */
   defs?: Record<string, CardDef>;
   /** Changed or new cards; `null` = gone from view. */
@@ -205,6 +218,7 @@ export function diffView(prev: TableState, next: TableState): ViewPatch {
     ...(next.step !== undefined ? { step: next.step } : {}),
     ...(next.monarch !== undefined ? { monarch: next.monarch } : {}),
     ...(next.initiative !== undefined ? { initiative: next.initiative } : {}),
+    ...(next.rules !== undefined ? { rules: next.rules } : {}),
   };
   for (const [id, def] of Object.entries(next.defs)) {
     if (!prev.defs[id]) (patch.defs ??= {})[id] = def;
@@ -240,6 +254,7 @@ export function applyPatch(view: TableState, patch: ViewPatch): TableState {
     step: patch.step,
     monarch: patch.monarch,
     initiative: patch.initiative,
+    rules: patch.rules,
     defs: patch.defs ? { ...view.defs, ...patch.defs } : view.defs,
     cards,
     players,
