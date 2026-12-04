@@ -20,7 +20,7 @@
  * plain-language instruction, never a guess.
  */
 import { customTokenDef } from '@/game/actions';
-import type { CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
+import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
@@ -28,6 +28,8 @@ import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, defIdOf, objInfo, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
+import { predefinedTokenDef } from '../engine/tokens';
+import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
@@ -49,6 +51,7 @@ function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
+  if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
   return null;
 }
 
@@ -79,6 +82,10 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
     if (o && TARGETED_OBJECT.has(o.quantifier)) {
       const n = typeof o.count === 'number' ? o.count : 1;
       out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' ? 0 : n, max: n });
+    }
+    // "Target creature you control fights target creature you don't control": a second slot.
+    if (e.kind === 'fight' && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
+      out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.b, min: e.b.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
     }
     const w = whoOf(e);
     if (w === 'target_player' || w === 'target_opponent') out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', min: 1, max: 1 });
@@ -191,6 +198,30 @@ export type Question =
   | { kind: 'roll'; seat: SeatId; sides: number; text: string };
 
 export type Answer = boolean | number | string[] | { top: string[]; away: string[] };
+
+/** What a keyword action needs from the resolution it's part of. */
+export interface KeywordHelpers {
+  table: TableState;
+  me: SeatId;
+  item: StackItem;
+  ctx: ResolveContext;
+  out: Resolution;
+  /** Libraries as this item changes them (index 0 = top). */
+  library: Record<number, string[]>;
+  moved: Record<string, ZoneId | 'gone'>;
+  legal: Record<string, Target[]>;
+  ask: (q: Question) => Answer | undefined;
+  manual: (why: string) => void;
+  amount: (a: Amount) => number | null;
+  players: (w: Who, i: number) => SeatId[] | null;
+  objects: (spec: ObjectSpec, i: number, chooser?: SeatId, verb?: string, optional?: boolean) => string[] | null;
+  moveEach: (iids: string[], to: ZoneId, where?: 'top' | 'bottom') => void;
+  zoneNow: (iid: string) => string | undefined;
+  mintTokens: (seat: SeatId, def: CardDef, count: number) => string[];
+  countersNow: (iid: string, kind: string) => number;
+  keywordEvent: (seat: SeatId, name: string, iid?: string) => void;
+  fits: (iid: string, spec: ObjectSpec, controller: SeatId) => boolean;
+}
 
 class NeedsAnswer {
   constructor(readonly question: Question) {}
@@ -521,11 +552,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (delta < 0 && seat !== me && !out.overlayEvents.some((e) => e.type === 'hurt' && e.seat === seat)) out.overlayEvents.push({ type: 'hurt', seat, by: me });
     if (delta < 0) tally.life_lost_this_way += -delta; else tally.life_gained_this_way += delta;
   };
-  const damageTo = (t: Target, dealt: number) => {
+  /** Damage to a player or object; from this item's source unless `from` names another object (fight). */
+  const damageTo = (t: Target, dealt: number, from?: string) => {
     let n = dealt;
-    const src = item.source.iid;
+    const src = from ?? item.source.iid;
     if ('stackId' in t) return;
-    const srcInfo = (src && objInfo(table, src, { keywords: kw(src) })) || { controller: me, typeLine: '', name: item.source.name };
+    const srcInfo = (src && objInfo(table, src, { keywords: kw(src) })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
     if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n);
     if (n <= 0) return;
     const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }) };
@@ -542,6 +574,23 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     tally.damage_dealt_this_way += n;
     if (kw(src).includes('lifelink')) { out.tableEvents.push({ type: 'life', seat: me, delta: n }); tally.life_gained_this_way += n; } // 702.15b
+  };
+
+  /**
+   * Make `count` tokens of `def` for `seat`; returns the ids they'll get (game/core mints ids in
+   * order, so the next ones are known — unless a replacement effect makes more tokens first).
+   */
+  const mintTokens = (seat: SeatId, def: CardDef, count: number): string[] => {
+    const before = out.tableEvents.reduce((k, ev) => k + (ev.type === 'token_create' ? Math.max(1, ev.count) : ev.type === 'copy' ? 1 : 0), 0);
+    out.tableEvents.push({ type: 'token_create', seat, def, count });
+    lastAffected = '@created';
+    return Array.from({ length: count }, (_, k) => `c${table.nextIid + before + k}`);
+  };
+  /** Counters on an object, counting the ones this item already put there. */
+  const countersNow = (iid: string, kind: string) => (table.cards[iid]?.counters[kind] ?? 0)
+    + out.tableEvents.reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && ev.kind === kind ? ev.delta : 0), 0);
+  const keywordEvent = (seat: SeatId, name: string, iid?: string) => {
+    (out.gameEvents ??= []).push({ kind: 'keyword_action', seat, name, ...(iid && table.cards[iid] ? { obj: objInfo(table, iid) ?? undefined } : {}) });
   };
 
   const condition = (c: Condition): boolean | null => {
@@ -580,6 +629,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     one(e, top ? i : parent);
     parent = saved;
   });
+
+  // Helpers the keyword actions use (rules/engine/keywordActions.ts).
+  const kh: KeywordHelpers = {
+    table, me, item, ctx, out, library, moved, legal,
+    ask, manual, amount, players, objects, moveEach, zoneNow, mintTokens, countersNow, keywordEvent,
+    fits: (iid, spec, controller) => fits(iid, spec, controller),
+  };
 
   function one(e: Effect, i: number): void {
     switch (e.kind) {
@@ -726,6 +782,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         if (!who || n === null || e.token.copyOf || e.token.sizeAmount) return manual(`create ${JSON.stringify(e.amount)} ${e.token.name} token(s)`);
+        // Treasure, Food, Clue… (111.10): the engine knows their abilities.
+        const pre = !e.token.power && predefinedTokenDef(e.token.name);
+        if (pre) {
+          for (const seat of who) mintTokens(seat, pre, n);
+          if (e.token.tapped) manual(`the ${e.token.name} token${n > 1 ? 's' : ''} enter tapped`);
+          return;
+        }
         const types = e.token.types.filter((t) => t !== e.token.name);
         const def = customTokenDef({
           name: e.token.name,
@@ -734,8 +797,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           colors: (e.token.colors ?? []).map((c) => ({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' })[c] ?? '').filter(Boolean),
           typeLine: `Token ${types.map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${e.token.name}`,
         });
-        for (const seat of who) out.tableEvents.push({ type: 'token_create', seat, def, count: n });
-        lastAffected = '@created';
+        for (const seat of who) mintTokens(seat, def, n);
         const extras = [
           e.token.tapped && 'enter tapped',
           e.token.attacking && 'enter attacking',
@@ -1089,6 +1151,37 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.exceptions) manual('the copies have an exception: apply it by hand');
         return;
       }
+      case 'fight': {
+        // 701.14: each deals damage equal to its power to the other, at the same time.
+        const pick = (spec: ObjectSpec, slot: string): string | null | undefined => {
+          if (TARGETED_OBJECT.has(spec.quantifier)) {
+            const t = (legal[slot] ?? []).find((x) => 'iid' in x);
+            return t && 'iid' in t ? t.iid : null;
+          }
+          const got = objects(spec, i);
+          return got === null ? undefined : got[0] ?? null;
+        };
+        const a = pick(e.a, `t${i}`);
+        const b = pick(e.b, TARGETED_OBJECT.has(e.a.quantifier) ? `u${i}` : `t${i}`);
+        if (a === undefined || b === undefined) return manual('fight (choose which creatures)');
+        const creature = (iid: string | null): iid is string => !!iid && zoneNow(iid) === 'battlefield' && /\bcreature\b/i.test(ctx.charsOf?.(iid)?.typeLine ?? typeLineOf(table, iid));
+        // 701.14b: if either isn't a creature on the battlefield any more, no damage is dealt to or by it.
+        if (!creature(a) || !creature(b)) return;
+        const power = (iid: string) => {
+          const c = ctx.charsOf?.(iid)?.power;
+          if (c !== undefined) return c;
+          const card = table.cards[iid];
+          return currentPT(card, table.defs[defIdOf(card)], ctx.overlay)?.power ?? 0;
+        };
+        const pa = Math.max(0, power(a)), pb = Math.max(0, power(b));
+        // 701.14c: a creature fighting itself deals damage to itself twice.
+        if (a === b) { damageTo({ iid: a }, pa * 2, a); return; }
+        damageTo({ iid: b }, pa, a);
+        damageTo({ iid: a }, pb, b);
+        return;
+      }
+      case 'keyword_action':
+        return keywordAction(e, i, kh);
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');

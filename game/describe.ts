@@ -122,6 +122,16 @@ export function describe(before: TableState, event: TableEvent): string {
     }
     case 'control':
       return `${before.players[event.controller]?.name ?? 'A player'} now controls ${before.defs[before.cards[event.iid]?.defId]?.name ?? 'a permanent'}`;
+    case 'goad':
+      return `Goaded ${event.iids.map((i) => before.defs[before.cards[i]?.defId]?.name ?? 'a creature').join(', ')}`;
+    case 'monstrous':
+      return `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became monstrous`;
+    case 'designation':
+      return event.which === 'monarch' ? 'Became the monarch' : 'Took the initiative';
+    case 'venture':
+      return `Ventured into ${event.dungeon}: ${event.room}`;
+    case 'dungeon_completed':
+      return `Completed ${before.players[event.seat]?.dungeon?.name ?? 'a dungeon'}`;
     case 'player_lost':
       return event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
     case 'life':

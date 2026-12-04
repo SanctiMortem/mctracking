@@ -103,6 +103,7 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     }
   }
   for (const s of ctx.statics) if (s.effect.kind === 'must' && s.effect.action === 'attack') out.warnings.push(`${ctx.name(s.sourceIid)}: some creatures must attack if able (not checked)`);
+  goadRequirements(view, ctx, decl, out);
   if (out.problems.length) return out;
 
   // 508.1f: attacking creatures without vigilance become tapped.
@@ -120,6 +121,39 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     for (const a of decl) out.gameEvents.push({ kind: 'attacks', obj: ctx.chars(a.iid)!, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), alone: decl.length === 1 });
   }
   return out;
+}
+
+/**
+ * Goad (701.15b, 508.1d): a goaded creature attacks each combat if able, and attacks a player
+ * other than the goading players if able. Only clear cases are problems: a creature that could
+ * attack (untapped, not summoning sick, no defender, no "can't attack") but isn't, or one
+ * attacking a goader while another opponent was open. Costs to attack lift the requirement (508.1d).
+ */
+function goadRequirements(view: EngineView, ctx: Ctx, decl: AttackDecl[], out: CombatResult) {
+  const { table, overlay } = view;
+  const seat = table.activeSeat;
+  const opponents = table.players.filter((p) => p.seat !== seat && !p.lost).map((p) => p.seat);
+  for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
+    const goaders = table.cards[iid].goadedBy ?? [];
+    if (!goaders.length) continue;
+    const c = ctx.chars(iid);
+    if (!c || c.controller !== seat || !isCreature(c)) continue;
+    const n = ctx.name(iid);
+    const warn: string[] = [];
+    const cant = staticsOn(ctx, iid, (s) => s.effect.kind === 'cant' && (s.effect.action === 'attack' || s.effect.action === 'attack_you'), warn);
+    if (cant.some((s) => s.effect.kind === 'cant' && (s.effect.unless || s.effect.during))) { out.warnings.push(`${n} is goaded: check what attacking costs it`); continue; }
+    const barred = new Set(cant.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'attack_you' ? [s.controller] : [])));
+    const open = opponents.filter((o) => !barred.has(o));
+    const sick = (overlay.entered?.[iid]?.turn === table.turn || overlay.controlSince?.[iid] === table.turn) && !has(c, 'haste');
+    const able = !c.tapped && !sick && !(has(c, 'defender') && !staticsOn(ctx, iid, (s) => s.effect.kind === 'attack_despite_defender', warn).length)
+      && !cant.some((s) => s.effect.kind === 'cant' && s.effect.action === 'attack') && open.length > 0;
+    const a = decl.find((x) => x.iid === iid);
+    if (!a) { if (able) out.problems.push(`${n} is goaded: it must attack if able (701.15b)`); continue; }
+    const others = open.filter((o) => !goaders.includes(o));
+    if (others.length && (goaders.includes(a.defender) || a.planeswalker)) {
+      out.problems.push(`${n} is goaded: it must attack a player other than ${goaders.map((g) => table.players[g].name).join(' or ')} if able (701.15b)`);
+    }
+  }
 }
 
 // ─── Blockers (509) ───────────────────────────────────────────────────────────

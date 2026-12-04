@@ -214,7 +214,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       chapter: { chapters: 'number[]' },
       turned_face_up: { what: 'ObjectSpec' },
       mana_spent: { what: 'ObjectSpec?' },
-      keyword_action: { name: 'string', who: PLAYER3 },
+      keyword_action: { name: 'string', who: PLAYER3, what: 'ObjectSpec?' },
       any_of: { events: 'TriggerEvent[]' },
       unparsed: { text: 'string' },
     },

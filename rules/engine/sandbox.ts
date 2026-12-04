@@ -15,6 +15,7 @@ import { detectAndRemember, keywordsOf, settle } from './run';
 import { charsFor } from './characteristics';
 import { modifyDamage } from './replace';
 import { shuffleEvents } from './search';
+import { tokenBehaviour } from './tokens';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import type { AttackDecl, Assignment, BlockDecl } from './combat';
 import type { Step } from '@/game/types';
@@ -73,7 +74,7 @@ export class Sandbox {
     this.stack = emptyStack(0, this.seats);
   }
 
-  readonly behaviourOf = (defId: string) => this.behaviours[defId] ?? null;
+  readonly behaviourOf = (defId: string) => this.behaviours[defId] ?? tokenBehaviour(defId);
 
   find(seat: SeatId, name: string, zone: 'library' | 'battlefield' | 'graveyard' | 'hand' | 'command' = 'library'): string {
     const pick = (z: typeof zone) => this.table.players[seat].zones[z].find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);

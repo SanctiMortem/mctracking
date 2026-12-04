@@ -1,0 +1,235 @@
+[
+ {
+  "name": "Lost Mine of Phandelver",
+  "rooms": [
+   {
+    "name": "Cave Entrance",
+    "text": "Scry 1.",
+    "leadsTo": [
+     "Goblin Lair",
+     "Mine Tunnels"
+    ]
+   },
+   {
+    "name": "Goblin Lair",
+    "text": "Create a 1/1 red Goblin creature token.",
+    "leadsTo": [
+     "Storeroom",
+     "Dark Pool"
+    ]
+   },
+   {
+    "name": "Mine Tunnels",
+    "text": "Create a Treasure token.",
+    "leadsTo": [
+     "Dark Pool",
+     "Fungi Cavern"
+    ]
+   },
+   {
+    "name": "Storeroom",
+    "text": "Put a +1/+1 counter on target creature.",
+    "leadsTo": [
+     "Temple of Dumathoin"
+    ]
+   },
+   {
+    "name": "Dark Pool",
+    "text": "Each opponent loses 1 life and you gain 1 life.",
+    "leadsTo": [
+     "Temple of Dumathoin"
+    ]
+   },
+   {
+    "name": "Fungi Cavern",
+    "text": "Target creature gets -4/-0 until your next turn.",
+    "leadsTo": [
+     "Temple of Dumathoin"
+    ]
+   },
+   {
+    "name": "Temple of Dumathoin",
+    "text": "Draw a card.",
+    "leadsTo": []
+   }
+  ]
+ },
+ {
+  "name": "Dungeon of the Mad Mage",
+  "rooms": [
+   {
+    "name": "Yawning Portal",
+    "text": "You gain 1 life.",
+    "leadsTo": [
+     "Dungeon Level"
+    ]
+   },
+   {
+    "name": "Dungeon Level",
+    "text": "Scry 1.",
+    "leadsTo": [
+     "Goblin Bazaar",
+     "Twisted Caverns"
+    ]
+   },
+   {
+    "name": "Goblin Bazaar",
+    "text": "Create a Treasure token.",
+    "leadsTo": [
+     "Lost Level"
+    ]
+   },
+   {
+    "name": "Twisted Caverns",
+    "text": "Target creature can't attack until your next turn.",
+    "leadsTo": [
+     "Lost Level"
+    ]
+   },
+   {
+    "name": "Lost Level",
+    "text": "Scry 2.",
+    "leadsTo": [
+     "Runestone Caverns",
+     "Muiral's Graveyard"
+    ]
+   },
+   {
+    "name": "Runestone Caverns",
+    "text": "Exile the top two cards of your library. You may play them.",
+    "leadsTo": [
+     "Deep Mines"
+    ]
+   },
+   {
+    "name": "Muiral's Graveyard",
+    "text": "Create two 1/1 black Skeleton creature tokens.",
+    "leadsTo": [
+     "Deep Mines"
+    ]
+   },
+   {
+    "name": "Deep Mines",
+    "text": "Scry 3.",
+    "leadsTo": [
+     "Mad Wizard's Lair"
+    ]
+   },
+   {
+    "name": "Mad Wizard's Lair",
+    "text": "Draw three cards and reveal them. You may cast one of them without paying its mana cost.",
+    "leadsTo": []
+   }
+  ]
+ },
+ {
+  "name": "Tomb of Annihilation",
+  "rooms": [
+   {
+    "name": "Trapped Entry",
+    "text": "Each player loses 1 life.",
+    "leadsTo": [
+     "Veils of Fear",
+     "Oubliette"
+    ]
+   },
+   {
+    "name": "Veils of Fear",
+    "text": "Each player loses 2 life unless they discard a card.",
+    "leadsTo": [
+     "Sandfall Cell"
+    ]
+   },
+   {
+    "name": "Sandfall Cell",
+    "text": "Each player loses 2 life unless they sacrifice a creature, artifact, or land of their choice.",
+    "leadsTo": [
+     "Cradle of the Death God"
+    ]
+   },
+   {
+    "name": "Oubliette",
+    "text": "Discard a card and sacrifice a creature, an artifact, and a land.",
+    "leadsTo": [
+     "Cradle of the Death God"
+    ]
+   },
+   {
+    "name": "Cradle of the Death God",
+    "text": "Create The Atropal, a legendary 4/4 black God Horror creature token with deathtouch.",
+    "leadsTo": []
+   }
+  ]
+ },
+ {
+  "name": "Undercity",
+  "rooms": [
+   {
+    "name": "Secret Entrance",
+    "text": "Search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
+    "leadsTo": [
+     "Forge",
+     "Lost Well"
+    ]
+   },
+   {
+    "name": "Forge",
+    "text": "Put two +1/+1 counters on target creature.",
+    "leadsTo": [
+     "Trap!",
+     "Arena"
+    ]
+   },
+   {
+    "name": "Lost Well",
+    "text": "Scry 2.",
+    "leadsTo": [
+     "Arena",
+     "Stash"
+    ]
+   },
+   {
+    "name": "Trap!",
+    "text": "Target player loses 5 life.",
+    "leadsTo": [
+     "Archives"
+    ]
+   },
+   {
+    "name": "Arena",
+    "text": "Goad target creature.",
+    "leadsTo": [
+     "Archives",
+     "Catacombs"
+    ]
+   },
+   {
+    "name": "Stash",
+    "text": "Create a Treasure token.",
+    "leadsTo": [
+     "Catacombs"
+    ]
+   },
+   {
+    "name": "Archives",
+    "text": "Draw a card.",
+    "leadsTo": [
+     "Throne of the Dead Three"
+    ]
+   },
+   {
+    "name": "Catacombs",
+    "text": "Create a 4/1 black Skeleton creature token with menace.",
+    "leadsTo": [
+     "Throne of the Dead Three"
+    ]
+   },
+   {
+    "name": "Throne of the Dead Three",
+    "text": "Reveal the top ten cards of your library. Put a creature card from among them onto the battlefield with three +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle.",
+    "leadsTo": []
+   }
+  ],
+  "undercityOnly": true
+ }
+]

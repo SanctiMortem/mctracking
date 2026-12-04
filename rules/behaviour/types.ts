@@ -397,7 +397,7 @@ export type TriggerEvent =
   | { on: 'turned_face_up'; what: ObjectSpec }
   /** "When that mana is spent to cast …": mana from this card's own ability pays for `what`. */
   | { on: 'mana_spent'; what?: ObjectSpec }
-  | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any' }
+  | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any'; /** The object that did it ("a creature you control explores"). */ what?: ObjectSpec }
   /** "Whenever this enters or attacks": any of several events. */
   | { on: 'any_of'; events: TriggerEvent[] }
   | { on: 'unparsed'; text: string };

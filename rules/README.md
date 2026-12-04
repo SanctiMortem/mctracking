@@ -23,6 +23,7 @@ Pure TypeScript (no React, no network) except `scripts/`. Nothing here changes a
 | `engine/run.ts` | Apply events → state-based actions until none (704.3) → triggers |
 | `engine/rulings.ts`, `scripts/rulings-coverage.ts` | Council ruling checks run through the engine; `data/rulings-coverage.json` |
 | `engine/combat.ts`, `engine/characteristics.ts`, `engine/replace.ts`, `engine/conditions.ts`, `engine/objects.ts`, `engine/statics.ts` | Combat, layers, replacement effects, conditions, object filters, active statics |
+| `engine/keywordActions.ts`, `engine/tokens.ts`, `engine/designations.ts`, `data/dungeons.json` | Keyword actions (701), predefined tokens (111.10), the monarch / initiative / dungeons (724, 725, 309); `scripts/build-dungeons.ts` rebuilds the dungeon file |
 | `engine/turn.ts` | Steps in order, turn-based actions (untap, draw, cleanup), step triggers, next turn |
 | `engine/sandbox.ts`, `engine/scenarios.ts` | Scenario table and judge-checked trigger scenarios (also `scripts/trigger-bench.ts`) |
 | `match/compile.ts` | Per-match index: listeners, producers, derived interactions, statics, to-confirm |
