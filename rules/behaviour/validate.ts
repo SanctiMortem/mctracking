@@ -167,7 +167,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       rule: { rule: 'StaticEffect', duration: 'Duration' },
       becomes: {
         exceptions: 'CopyExceptions?', what: 'ObjectSpec', power: 'Amount?', toughness: 'Amount?', addTypes: 'string[]?', setTypes: 'string[]?', colors: 'string[]?',
-        keywords: 'string[]?', copyOf: 'ObjectSpec?', except: 'string?', duration: 'Duration',
+        keywords: 'string[]?', copyOf: 'ObjectSpec?', except: 'string?', duration: 'Duration', loseAbilities: 'boolean?', addSubtypes: 'string[]?',
       },
       double: { what: `'power'|'power_and_toughness'|'counters'|'life'|'mana'`, of: 'ObjectSpec / Who', counter: 'string?', duration: 'Duration?' },
       choose: { who: 'Who', choice: 'Choice', what: 'ObjectSpec?' },

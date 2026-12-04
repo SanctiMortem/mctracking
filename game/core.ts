@@ -446,6 +446,13 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'control': {
+      requireOnBattlefield(state, event.iid);
+      if (!state.players[event.controller]) throw new TableError('No such seat');
+      d.card(event.iid).controller = event.controller;
+      break;
+    }
+
     case 'attach': {
       requireOnBattlefield(state, event.iid);
       const card = d.card(event.iid);

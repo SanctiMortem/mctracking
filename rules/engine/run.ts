@@ -14,7 +14,8 @@ import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
-import { applyOverlay, currentPT, pruneOverlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { charsFor } from './characteristics';
 import { detectTriggers, emptyMemory, listenersOf, remember, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
 import { objInfo, type ObjInfo } from './objects';
@@ -26,13 +27,10 @@ export interface EngineView {
 
 export type BehaviourOf = (defId: string) => CardBehaviour | null;
 
-/** Keywords printed on a permanent, from its behaviour record. */
-export function keywordsOf(table: TableState, behaviourOf: BehaviourOf) {
-  return (iid: string): string[] => {
-    const c = table.cards[iid];
-    const b = c && behaviourOf(c.defId);
-    return b ? b.faces[c.faceIndex]?.abilities.flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : [])) ?? [] : [];
-  };
+/** Keywords a permanent has now (printed, granted, lost: layer 6). Pass the overlay for granted ones. */
+export function keywordsOf(table: TableState, behaviourOf: BehaviourOf, overlay: RulesOverlay = emptyOverlay()) {
+  const chars = charsFor({ table, overlay }, behaviourOf);
+  return (iid: string): string[] => chars(iid)?.keywords ?? [];
 }
 
 export interface Settled extends EngineView {
@@ -62,12 +60,14 @@ const isCreature = (o: ObjInfo) => /\bcreature\b/i.test(o.typeLine.split(' — '
  * tokens created. Objects leaving are described as they last were.
  */
 export function applyTableEvents(
-  table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory,
+  table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf,
 ): { table: TableState; happened: GameEvent[] } {
   const happened: GameEvent[] = [];
-  const info = (t: TableState, iid: string) => {
+  const info = (t: TableState, iid: string): ObjInfo | null => {
     const c = t.cards[iid];
-    return c ? objInfo(t, iid, { pt: currentPT(c, t.defs[c.defId], overlay) }) : null;
+    if (!c) return null;
+    if (behaviourOf && overlay && t.players.some((p) => p.zones.battlefield.includes(iid))) return charsFor({ table: t, overlay }, behaviourOf)(iid);
+    return objInfo(t, iid, { pt: currentPT(c, t.defs[c.defId], overlay) });
   };
   const priorDraws = (seat: SeatId) => [...(memory?.turn === table.turn ? memory.events : []), ...happened].filter((e) => e.kind === 'draws' && e.seat === seat).length;
   const drewThisDrawStep = (seat: SeatId) => {
@@ -119,14 +119,17 @@ export interface Detected {
 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
 export function detectAndRemember(
-  view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spell?: Listener,
+  view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
 ): Detected {
   const { table, overlay } = view;
+  const spell = typeof spellOrBehaviour === 'function' ? undefined : spellOrBehaviour;
+  const bOf = typeof spellOrBehaviour === 'function' ? spellOrBehaviour : behaviourOf;
+  const infoOf = bOf ? charsFor(view, bOf) : undefined;
   const memory = overlay.memory?.turn === table.turn ? overlay.memory : emptyMemory(table.turn);
   const d = detectTriggers(events, lookBack, lookForward, {
     memory,
     spell,
-    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory }),
+    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf }),
   });
   const next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
   return { overlay: next, triggered: d.triggered, unsure: d.unsure };
@@ -145,12 +148,21 @@ export function settle(
     const before = out.table;
     let overlay = out.overlay;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
-    const { table, happened } = applyTableEvents(out.table, events, overlay, overlay.memory);
+    const { table, happened } = applyTableEvents(out.table, events, overlay, overlay.memory, behaviourOf);
     overlay = pruneOverlay(overlay, table);
+    // Layer 2: put the table's controllers in line with control effects (613.1b).
+    let synced = table;
+    const chars = charsFor({ table, overlay }, behaviourOf);
+    const moved: string[] = [];
+    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
+      const want = chars(iid)?.controller;
+      if (want !== undefined && want !== table.cards[iid].controller) { synced = apply(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
+    }
+    if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
-    const d = detectAndRemember({ table, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(table, behaviourOf));
-    out.table = table;
+    const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(synced, behaviourOf), behaviourOf);
+    out.table = synced;
     out.overlay = d.overlay;
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
@@ -159,8 +171,10 @@ export function settle(
   batch(tableEvents, overlayEvents, options.extraEvents);
   // 704.3: check, perform all at once, repeat until none apply.
   for (let guard = 0; guard < 50; guard++) {
+    const chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
     const proposals = checkCommanderStateBasedActions(out.table, {
-      overlay: out.overlay, keywordsOf: options.keywordsOf ?? keywordsOf(out.table, behaviourOf), eliminated: options.eliminated,
+      overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
+      toughnessOf: (iid) => chars(iid)?.toughness ?? null,
       commanderDamage: out.overlay.commanderDamage as never,
     });
     // Losing is a state-based action too (704.5a-c, 704.6c): carried out at once; the table can undo it.

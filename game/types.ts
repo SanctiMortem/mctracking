@@ -174,6 +174,8 @@ export type TableEvent =
   | { type: 'begin_turn'; seat: SeatId }
   | { type: 'step'; seat: SeatId; step: Step }
   | { type: 'player_lost'; seat: SeatId; reason: LossReason }
+  /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
+  | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
   | { type: 'poison'; seat: SeatId; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }

@@ -94,6 +94,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Turn ${before.turn + 1} begins`;
     case 'step':
       return STEP_NAMES[event.step];
+    case 'control':
+      return `${before.players[event.controller]?.name ?? 'A player'} now controls ${before.defs[before.cards[event.iid]?.defId]?.name ?? 'a permanent'}`;
     case 'player_lost':
       return event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
     case 'life':

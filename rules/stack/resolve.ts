@@ -25,7 +25,7 @@ import type { Ability, Amount, CardBehaviour, Condition, Cost, Effect, ObjectSpe
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
-import { objInfo } from '../engine/objects';
+import { objInfo, type ObjInfo } from '../engine/objects';
 import { evalCondition } from '../engine/conditions';
 import type { TurnMemory } from './triggers';
 
@@ -176,6 +176,8 @@ export interface ResolveContext {
   answers?: Answer[];
   /** What happened this turn, for conditions like "if you gained life this turn". */
   memory?: TurnMemory;
+  /** Characteristics after layers, for "its power" (rules/engine/characteristics.ts). */
+  charsOf?: (iid: string) => ObjInfo | null;
 }
 
 export interface Resolution {
@@ -291,7 +293,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const me = item.controller;
   // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing.
   if (item.condition !== undefined) {
-    const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory });
+    const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
     if (ok === false) return out;
     if (ok === null) out.manual.push(`${item.source.name}: only if ${typeof item.condition === 'string' ? item.condition : JSON.stringify(item.condition)} — check it`);
   }
@@ -313,6 +315,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
 
   const sourceOnBattlefield = () => (item.source.iid && zoneOf(table, item.source.iid)?.zone === 'battlefield' ? item.source.iid : null);
+  const legalTargets = (): string[] => Object.values(legal).flat().flatMap((t) => ('iid' in t ? [t.iid] : []));
   const firstTargetIid = (): string | null => {
     for (const s of slots) for (const t of item.targets[s.slot] ?? []) if ('iid' in t) return t.iid;
     return null;
@@ -329,6 +332,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid : null;
       const c = iid ? table.cards[iid] : null;
+      const layered = iid && ctx.charsOf ? ctx.charsOf(iid) : null;
+      if (layered && layered[a.stat] !== undefined) return layered[a.stat]!;
       const pt = c ? currentPT(c, table.defs[c.defId], ctx.overlay) : null;
       return pt ? pt[a.stat] : null;
     }
@@ -369,7 +374,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if (spec.quantifier === 'this') { const s = sourceOnBattlefield(); return s ? [s] : []; }
     if (spec.quantifier === 'that') {
-      return context.iid && zoneOf(table, context.iid)?.zone === (spec.zone ?? 'battlefield') ? [context.iid] : [];
+      // "that creature" / "it": the object the trigger is about, else the one this item targeted.
+      const that = context.iid ?? firstTargetIid();
+      return that && zoneOf(table, that)?.zone === (spec.zone ?? 'battlefield') && (!legalTargets().length || legalTargets().includes(that) || that === context.iid) ? [that] : [];
     }
     if (spec.quantifier === 'each' || spec.quantifier === 'another_each') {
       return table.players.flatMap((p) => p.zones.battlefield).filter(
@@ -573,8 +580,32 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn });
         return;
       }
-      case 'grant':
-        return manual(`gains ${e.keywords.join(', ')} ${e.duration.replace(/_/g, ' ')}`);
+      case 'grant': {
+        const iids = objects(e.what, i);
+        if (iids === null || e.abilities?.length || e.keywordCost) return manual(`gains ${e.keywords.join(', ')} ${e.duration.replace(/_/g, ' ')}`);
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: e.keywords, ...(e.remove ? { remove: e.remove } : {}), ...(e.removeAll ? { removeAll: true } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        return;
+      }
+      case 'becomes': {
+        const iids = objects(e.what, i);
+        const p = e.power === undefined ? undefined : amount(e.power), t = e.toughness === undefined ? undefined : amount(e.toughness);
+        if (iids === null || e.copyOf || e.exceptions || e.except || p === null || t === null) return manual(`becomes … ${e.duration.replace(/_/g, ' ')}`);
+        for (const iid of iids) {
+          out.overlayEvents.push({ type: 'effect', effect: {
+            kind: 'becomes', iid, until: e.duration, by: me, turn: table.turn, source: item.source.iid,
+            ...(p !== undefined ? { power: p } : {}), ...(t !== undefined ? { toughness: t } : {}),
+            ...(e.addTypes ? { addTypes: e.addTypes } : {}), ...(e.setTypes ? { setTypes: e.setTypes } : {}), ...(e.addSubtypes ? { addSubtypes: e.addSubtypes } : {}),
+            ...(e.colors ? { colors: e.colors } : {}), ...(e.keywords ? { keywords: e.keywords } : {}), ...(e.loseAbilities ? { loseAbilities: true } : {}),
+          } });
+        }
+        return;
+      }
+      case 'gain_control': {
+        const iids = objects(e.what, i);
+        if (iids === null) return manual(`gain control ${e.duration.replace(/_/g, ' ')}`);
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller: me, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        return;
+      }
       case 'return_from_graveyard': {
         const zone = e.to === 'battlefield' || e.to === 'hand' ? e.to : null;
         if (!zone || e.underControlOf || e.faceDown || e.transformed) return manual(`return ${describeSpec(e.what)} to ${e.to}`);

@@ -79,10 +79,12 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     const n = ctx.name(a.iid);
     if (seen.has(a.iid)) { out.problems.push(`${n} is declared twice`); continue; }
     seen.add(a.iid);
-    if (!c || !table.players[seat].zones.battlefield.includes(a.iid) || c.controller !== seat) { out.problems.push(`${n} isn't a creature you control on the battlefield`); continue; }
+    // The table files permanents under their owner; control is what matters (a stolen creature attacks).
+    if (!c || !table.players.some((p) => p.zones.battlefield.includes(a.iid)) || c.controller !== seat) { out.problems.push(`${n} isn't a creature you control on the battlefield`); continue; }
     if (!isCreature(c)) { out.problems.push(`${n} isn't a creature`); continue; }
     if (c.tapped) out.problems.push(`${n} is tapped`); // 508.1a
-    const sick = overlay.entered?.[a.iid]?.turn === table.turn;
+    // 302.6: under its controller's control continuously since their most recent turn began.
+    const sick = overlay.entered?.[a.iid]?.turn === table.turn || overlay.controlSince?.[a.iid] === table.turn;
     if (sick && !has(c, 'haste')) out.problems.push(`${n} came under your control this turn (summoning sickness, 302.6)`);
     const despite = staticsOn(ctx, a.iid, (s) => s.effect.kind === 'attack_despite_defender', out.warnings).length > 0;
     if (has(c, 'defender') && !despite) out.problems.push(`${n} has defender`);

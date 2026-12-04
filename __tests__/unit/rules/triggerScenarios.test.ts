@@ -12,7 +12,7 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { SCENARIOS } from '@/rules/engine/scenarios';
 import { keywordMatcher } from '@/rules/oracle/analyze';
 
-const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]; council?: true }> = {
+const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]; council?: true; colors?: string[] }> = {
   "Blood Artist": { type: "Creature \u2014 Vampire", text: "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", pt: ["0", "1"] },
   "Zulaport Cutthroat": { type: "Creature \u2014 Human Rogue Ally", text: "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.", pt: ["1", "1"] },
   "Grizzly Bears": { type: "Creature \u2014 Bear", text: "", pt: ["2", "2"] },
@@ -51,7 +51,7 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Bloodghast": { type: "Creature — Vampire Spirit", pt: ["2", "1"], council: true },
   "Sanguine Bond": { type: "Enchantment", council: true },
   "Exquisite Blood": { type: "Enchantment", council: true },
-  "Serra Angel": { type: "Creature — Angel", text: "Flying\nVigilance", pt: ["4", "4"] },
+  "Serra Angel": { type: "Creature — Angel", text: "Flying\nVigilance", pt: ["4", "4"], colors: ["W"] },
   "Boggart Brute": { type: "Creature — Goblin Warrior", text: "Menace", pt: ["3", "2"] },
   "Giant Spider": { type: "Creature — Spider", text: "Reach", pt: ["2", "4"] },
   "Fencing Ace": { type: "Creature — Human Soldier", text: "Double strike", pt: ["1", "1"] },
@@ -63,6 +63,11 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Hellrider": { type: "Creature — Devil", text: "Haste\nWhenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.", pt: ["3", "3"] },
   "Thieving Magpie": { type: "Creature — Bird", text: "Flying\nWhenever this creature deals damage to an opponent, draw a card.", pt: ["1", "3"] },
   "Glistener Elf": { type: "Creature — Phyrexian Elf Warrior", text: "Infect", pt: ["1", "1"] },
+  "Glorious Anthem": { type: "Enchantment", text: "Creatures you control get +1/+1." },
+  "Turn to Frog": { type: "Instant", text: "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1." },
+  "Control Magic": { type: "Enchantment — Aura", text: "Enchant creature\nYou control enchanted creature." },
+  "Threaten": { type: "Sorcery", text: "Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn. (It can attack and {T} this turn.)" },
+  "Prismatic Omen": { type: "Enchantment", council: true },
 };
 
 const council = new Map<string, CardBehaviour>();
@@ -71,12 +76,12 @@ for (const f of loadCouncilFiles()) {
     council.set(r.name, { oracleId, name: r.name, faces: r.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour);
   }
 }
-const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch', 'Trample', 'Haste', 'Reach', 'Menace', 'Double strike', 'First strike', 'Infect']) };
+const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch', 'Trample', 'Haste', 'Reach', 'Menace', 'Double strike', 'First strike', 'Infect', 'Enchant']) };
 
 function card(name: string) {
   const c = CARDS[name];
   if (!c) throw new Error(`Add ${name} to CARDS`);
-  const def: CardDef = { id: name, name, typeLine: c.type, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: [], power: c.pt?.[0] ?? null, toughness: c.pt?.[1] ?? null };
+  const def: CardDef = { id: name, name, typeLine: c.type, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: c.colors ?? [], power: c.pt?.[0] ?? null, toughness: c.pt?.[1] ?? null };
   const behaviour = c.council ? council.get(name)! : readCard({ oracle_id: name, name, oracle_text: c.text ?? '', type_line: c.type }, ctx);
   if (!behaviour) throw new Error(`No council record for ${name}`);
   return { def, behaviour };

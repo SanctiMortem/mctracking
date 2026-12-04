@@ -12,6 +12,7 @@ import { resolveItem, stackItemFrom, triggerItems, type Answer, type Question, t
 import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
 import { listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
+import { charsFor } from './characteristics';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import type { AttackDecl, Assignment, BlockDecl } from './combat';
 import type { Step } from '@/game/types';
@@ -70,7 +71,9 @@ export class Sandbox {
   readonly behaviourOf = (defId: string) => this.behaviours[defId] ?? null;
 
   find(seat: SeatId, name: string, zone: 'library' | 'battlefield' | 'graveyard' | 'hand' | 'command' = 'library'): string {
-    const iid = this.table.players[seat].zones[zone].find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+    const pick = (z: typeof zone) => this.table.players[seat].zones[z].find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+    // The sandbox casts from the library; a card drawn meanwhile is cast from the hand.
+    const iid = pick(zone) ?? (zone === 'library' ? pick('hand') : undefined);
     if (!iid) throw new Error(`${name} is not in seat ${seat}'s ${zone}`);
     return iid;
   }
@@ -122,6 +125,11 @@ export class Sandbox {
   /** One player left standing: the game is over (104.2a). */
   get gameOver(): boolean {
     return this.table.players.filter((p) => !p.lost).length <= 1;
+  }
+
+  /** Apply table events by hand (setup or a player's action), then settle: SBAs, control, triggers. */
+  act(events: Parameters<typeof settle>[1]) {
+    this.settleWith(events, []);
   }
 
   /** Play a land from the library (the sandbox skips the hand). */
@@ -177,12 +185,12 @@ export class Sandbox {
     const top = topItem(this.stack)!;
     const permanent = top.kind === 'spell' && top.ability === null && top.source.iid;
     const answers: Answer[] = [];
-    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     while (r.outcome === 'needs_answer') {
       const a = this.answer(r.question!);
       this.asked.push({ q: r.question!, a });
       answers.push(a);
-      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     }
     this.manual.push(...r.manual);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });

@@ -65,6 +65,8 @@ export interface SbaOptions {
   overlay?: RulesOverlay;
   /** Keywords a permanent has now; indestructible stops 704.5g/h (not 704.5f). */
   keywordsOf?: (iid: string) => string[];
+  /** Toughness now, after layers (rules/engine/characteristics.ts). */
+  toughnessOf?: (iid: string) => number | null;
 }
 
 interface Base {
@@ -199,7 +201,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       if (!face) continue;
 
       if (isType(face.typeLine, 'Creature')) {
-        const t = options.overlay ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
+        const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
         const dmg = options.overlay?.damage[iid] ?? 0;
         const indestructible = (options.keywordsOf?.(iid) ?? []).includes('indestructible');
         const toGraveyard = (cause: 'zero_toughness' | 'lethal_damage' | 'deathtouch', rule: string, reason: string) => out.push({

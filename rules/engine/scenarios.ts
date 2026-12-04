@@ -7,7 +7,8 @@
  */
 import { apply } from '@/game/core';
 import { currentPT } from '../state/overlay';
-import { declareBlockers, killedBy } from './combat';
+import { charsFor } from './characteristics';
+import { declareAttackers, declareBlockers, killedBy } from './combat';
 import { Sandbox, type SandboxCard } from './sandbox';
 
 export type CardSource = (name: string) => SandboxCard;
@@ -421,6 +422,98 @@ export const SCENARIOS: Scenario[] = [
         c('Magpie triggers once', 1, g.triggers('Thieving Magpie', 0)),
         c('Ana: life and poison', [30, 1], [g.life()[1], g.table.players[1].poison]),
         c('Gabo drew 1', 1, g.table.players[0].zones.hand.length),
+      ] };
+    },
+  },
+  {
+    id: 'S25', title: 'Layers 7c: an anthem and Giant Growth; the pump ends at cleanup',
+    play(card) {
+      const g = table(card, [['Gabo', ['Glorious Anthem', 'Grizzly Bears', 'Giant Growth']], ['Ana', ['Grizzly Bears']]]);
+      g.put(0, 'Glorious Anthem', 'Grizzly Bears');
+      g.put(1, 'Grizzly Bears');
+      const [mine, hers] = [g.find(0, 'Grizzly Bears', 'battlefield'), g.find(1, 'Grizzly Bears', 'battlefield')];
+      const pt = (iid: string) => { const x = charsFor(g.view, g.behaviourOf)(iid); return `${x?.power}/${x?.toughness}`; };
+      const before = [pt(mine), pt(hers)];
+      g.goTo('main1', 1);
+      g.cast(0, 'Giant Growth', { t0: [{ iid: mine }] }); g.run();
+      const grown = pt(mine);
+      g.goTo('upkeep', 2);
+      return { sandbox: g, checks: [
+        c('Gabo\'s Bears 3/3, Ana\'s 2/2', ['3/3', '2/2'], before),
+        c('with Giant Growth: 6/6', '6/6', grown),
+        c('Ana\'s upkeep: 3/3 again', '3/3', pt(mine)),
+      ] };
+    },
+  },
+  {
+    id: 'S26', title: 'Layers 4-7: Turn to Frog over a +1/+1 counter and an anthem',
+    play(card) {
+      const g = table(card, [['Gabo', ['Glorious Anthem', 'Serra Angel']], ['Ana', ['Turn to Frog']]]);
+      g.put(0, 'Glorious Anthem', 'Serra Angel');
+      const angel = g.find(0, 'Serra Angel', 'battlefield');
+      g.table = apply(g.table, { type: 'counter', seat: 0, iid: angel, kind: '+1/+1', delta: 1 });
+      const look = () => { const x = charsFor(g.view, g.behaviourOf)(angel)!; return { pt: `${x.power}/${x.toughness}`, keywords: [...x.keywords].sort(), colors: x.colors, type: x.typeLine }; };
+      g.goTo('main1', 1);
+      g.cast(1, 'Turn to Frog', { t0: [{ iid: angel }] }); g.run();
+      const frog = look();
+      g.goTo('upkeep', 2);
+      return { sandbox: g, checks: [
+        c('a 3/3 blue Frog with no abilities (1/1 base, then counter and anthem)', { pt: '3/3', keywords: [], colors: ['U'], type: 'Creature — Frog' }, frog),
+        c('Ana\'s upkeep: a 6/6 white Angel with flying and vigilance', { pt: '6/6', keywords: ['flying', 'vigilance'], colors: ['W'], type: 'Creature — Angel' }, look()),
+      ] };
+    },
+  },
+  {
+    id: 'S27', title: 'Layer 2: Control Magic, summoning sickness after a control change, and losing the Aura',
+    play(card) {
+      const g = table(card, [['Gabo', ['Control Magic']], ['Ana', ['Serra Angel', 'Beast Within']]]);
+      g.put(1, 'Serra Angel');
+      g.put(0, 'Control Magic');
+      const angel = g.find(1, 'Serra Angel', 'battlefield');
+      g.goTo('main1', 1);
+      g.act([{ type: 'attach', seat: 0, iid: g.find(0, 'Control Magic', 'battlefield'), to: angel }]);
+      const after = g.table.cards[angel].controller;
+      const turnOne = declareAttackers(g.view, g.behaviourOf, [{ iid: angel, defender: 1 }]).problems.length > 0;
+      g.goTo('main1', 3);
+      const turnThree = declareAttackers(g.view, g.behaviourOf, [{ iid: angel, defender: 1 }]).problems;
+      g.cast(1, 'Beast Within', { t0: [{ iid: g.find(0, 'Control Magic', 'battlefield') }] }); g.run();
+      return { sandbox: g, checks: [
+        c('Gabo controls the Angel', 0, after),
+        c('it can\'t attack the turn control changed; it can on turn 3', [true, []], [turnOne, turnThree]),
+        c('Control Magic gone: Ana controls the Angel again; Gabo gets the Beast', [1, 1], [g.table.cards[angel].controller, g.tokens(0)]),
+      ] };
+    },
+  },
+  {
+    id: 'S28', title: 'Layer 2 until end of turn: Threaten, attack with haste, control goes back',
+    play(card) {
+      const g = table(card, [['Gabo', ['Threaten']], ['Ana', ['Serra Angel']]]);
+      g.put(1, 'Serra Angel');
+      const angel = g.find(1, 'Serra Angel', 'battlefield');
+      g.goTo('main1', 1);
+      g.cast(0, 'Threaten', { t0: [{ iid: angel }] }); g.run();
+      const stolen = g.table.cards[angel].controller;
+      g.plan.attackers = [{ iid: angel, defender: 1 }];
+      g.goTo('end_of_combat', 1);
+      g.goTo('upkeep', 2);
+      return { sandbox: g, checks: [
+        c('Gabo controls it after Threaten', 0, stolen),
+        c('life Gabo/Ana', [40, 36], g.life()),
+        c('Ana\'s turn: hers again, untapped', [1, false], [g.table.cards[angel].controller, g.table.cards[angel].tapped]),
+      ] };
+    },
+  },
+  {
+    id: 'S29', title: 'Layer 4: Prismatic Omen makes Forests (and Valakut) Mountains for Valakut',
+    play(card) {
+      const g = table(card, [['Gabo', ['Prismatic Omen', 'Valakut, the Molten Pinnacle', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest']], ['Ana', []]]);
+      g.put(0, 'Prismatic Omen', 'Valakut, the Molten Pinnacle', 'Forest', 'Forest', 'Forest', 'Forest');
+      g.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [] : [{ seat: 1 }]);
+      g.answer = (q) => q.kind === 'may';
+      g.playLand(0, 'Forest'); g.run();
+      return { sandbox: g, checks: [
+        c('Valakut triggers: four Forests and Valakut itself are the five other Mountains', 1, g.triggers('Valakut, the Molten Pinnacle', 0)),
+        c('life Gabo/Ana', [40, 37], g.life()),
       ] };
     },
   },

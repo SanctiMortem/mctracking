@@ -54,6 +54,8 @@ export function normaliseSelf(text: string, cardName: string): string {
 export function readObject(phrase: string): ObjectSpec | null {
   let p = phrase.trim().toLowerCase().replace(/\.$/, '');
   if (p === 'this' || p === 'it') return { quantifier: 'this' };
+  const that = p.match(/^that (creature|permanent|artifact|land|enchantment|planeswalker)$/);
+  if (that) return that[1] === 'permanent' ? { quantifier: 'that' } : { quantifier: 'that', types: [that[1]] };
   if (p === 'all graveyards') return { quantifier: 'each', noun: 'graveyard' };
   if (p === "target player's graveyard") return { quantifier: 'target', noun: 'graveyard', owner: 'target_player' };
   const enchanted = p.match(/^enchanted (land|artifact|forest|island|swamp|mountain|plains)$/);
@@ -327,6 +329,22 @@ const EFFECT_READERS: Reader[] = [
     const pw = signed(m[2]);
     const t = signed(m[3]);
     return o && pw !== null && t !== null ? { kind: 'pump', what: o, power: pw, toughness: t, duration: 'end_of_turn' } : null;
+  },
+  // "gain control of target creature until end of turn" (Threaten), "… for as long as you control this".
+  (s): Effect | null => {
+    const m = s.match(/^gain control of (.+?)(?: (until end of turn|for as long as you control this))?$/i);
+    if (!m) return null;
+    const o = /^(it|that creature)$/i.test(m[1]) ? { quantifier: 'that' as const } : readObject(m[1]);
+    const duration = !m[2] ? 'permanent' : /end of turn/i.test(m[2]) ? 'end_of_turn' : 'while_source_on_battlefield';
+    return o ? { kind: 'gain_control', what: o, duration } : null;
+  },
+  // "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."
+  (s): Effect | null => {
+    const m = s.match(/^until end of turn, (.+?) loses all abilities and becomes an? (white|blue|black|red|green|colorless)? ?(\w+) with base power and toughness (\d+)\/(\d+)$/i);
+    if (!m) return null;
+    const o = readObject(m[1]);
+    const colors = m[2] && m[2].toLowerCase() !== 'colorless' ? [m[2].toLowerCase()] : m[2] ? [] : undefined;
+    return o ? { kind: 'becomes', what: o, loseAbilities: true, addSubtypes: [m[3]], ...(colors ? { colors } : {}), power: Number(m[4]), toughness: Number(m[5]), duration: 'end_of_turn' } : null;
   },
   (s) => {
     const m = s.match(new RegExp(`^(.+?) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, | and | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
@@ -752,6 +770,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
 }
 
 function readStatic(line: string): StaticEffect | null {
+  const ctl = line.match(/^you control (enchanted (?:creature|permanent|artifact|land|planeswalker))$/i);
+  if (ctl) {
+    const o = readObject(ctl[1].toLowerCase());
+    if (o) return { kind: 'control', what: o, who: 'you', layer: '2' };
+  }
   let m = line.match(/^(.+?) gets? ([+-]\d+)\/([+-]\d+)$/);
   if (m) {
     const o = readObject(m[1]);
