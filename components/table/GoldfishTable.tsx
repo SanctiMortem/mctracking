@@ -36,7 +36,7 @@ import { ptOf, type PtView } from './pt';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CountPrompt, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, TapPicker, WaitingBar } from './RulesPanel';
+import { AbilityPicker, CountPrompt, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -424,6 +424,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
+      {rules ? <PaySheet state={state} rules={rules} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
         state={state}

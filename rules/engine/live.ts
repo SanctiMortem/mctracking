@@ -33,6 +33,7 @@ import { timingProblem, type TimedAction } from './timing';
 import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
 import type { Cost, ObjectSpec } from '../behaviour/types';
+import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
 import { declareAttackers, declareBlockers, type AttackDecl, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
@@ -90,9 +91,9 @@ export type RulesAction =
   | { kind: 'stop' }
   /** Moves made by hand on the board: always applied; the engine settles what follows. */
   | { kind: 'manual'; seat: SeatId; events: TableEvent[] }
-  | { kind: 'cast'; seat: SeatId; iid: string; targets?: Record<string, Target[]>; info?: CastInfo; modes?: number[] }
+  | { kind: 'cast'; seat: SeatId; iid: string; targets?: Record<string, Target[]>; info?: CastInfo; modes?: number[]; pay?: Payment }
   /** The `index`th ability of the card's record (face 0 unless given). */
-  | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]> }
+  | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment }
   | { kind: 'pass'; seat: SeatId }
   | { kind: 'answer'; seat: SeatId; answer: Answer }
   /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
@@ -110,6 +111,16 @@ export type RulesAction =
   | { kind: 'put_ability'; seat: SeatId; iid: string; index?: number; face?: number; text?: string }
   /** Drop the choice being asked mid-action: the action doesn't happen (a move made by hand happens as it was made). */
   | { kind: 'cancel'; seat: SeatId };
+
+/**
+ * How the mana of a cost is paid (601.2g-h): these mana sources are tapped first (their mana goes
+ * into the floating pool), then the cost is paid from the pool colour by colour. `self`: the player
+ * paid it their own way; the engine takes nothing from the pool.
+ */
+export interface Payment {
+  sources?: { iid: string; index: number }[];
+  self?: boolean;
+}
 
 export interface RulesStepResult {
   /** Apply these in order as one step. Empty with `error` when nothing can happen. */
@@ -294,6 +305,22 @@ class Live {
   }
 
   /** Pay `amount` generic-counted mana from the pool when it covers it; otherwise the player paid by hand. */
+  /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
+  tapSources(seat: SeatId, pay?: Payment) {
+    for (const s of pay?.sources ?? []) this.activate(seat, s.iid, s.index);
+  }
+
+  /** Pay a mana cost ("{2}{G}{G}", or a plain amount when the card's cost isn't known) from the pool, colour by colour. */
+  payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean } = {}) {
+    if (opts.self) return;
+    const parts: CostParts = cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] };
+    if (!costTotal(parts)) return;
+    const now = this.snap.pool?.[String(seat)];
+    const left = payFromPool(now, parts);
+    if (left) this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: left } };
+    else if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolText(now)}) doesn't cover ${cost ?? amount}; pay it by hand`);
+  }
+
   spendMana(seat: SeatId, amount: number, what: string) {
     if (amount <= 0) return;
     const now = this.snap.pool?.[String(seat)];
@@ -310,7 +337,7 @@ class Live {
 
   // ── Actions ──
 
-  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false) {
+  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     if (!duringResolution) this.checkTiming(seat, iid, { kind: 'cast' });
@@ -348,7 +375,10 @@ class Live {
       ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) })
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: def.name, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
-    if (!cast.free && !duringResolution) this.spendMana(seat, (def.manaValue ?? 0) + (cast.x ?? 0) + (cast.commanderTax ?? 0), def.name);
+    if (!cast.free && !duringResolution) {
+      this.tapSources(seat, pay);
+      this.payMana(seat, def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self });
+    }
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
@@ -373,7 +403,7 @@ class Live {
    * loyalty, milling, tapping other permanents. Choices (which creature to sacrifice, which card to
    * discard) are asked. Returns the table events that pay them; what the engine can't pay is noted.
    */
-  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string): TableEvent[] {
+  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment): TableEvent[] {
     const out: TableEvent[] = [];
     const who = this.table.players[seat]?.name;
     const card = this.table.cards[iid];
@@ -406,8 +436,8 @@ class Live {
           if (!card.tapped) throw new Error(`${name}: it is already untapped`);
           out.push({ type: 'tap', seat, iids: [iid], tapped: false });
           break;
-        case 'mana': this.spendMana(seat, manaCostValue(c.mana), name); break;
-        case 'mana_amount': this.spendMana(seat, num(c.amount, 'mana'), name); break;
+        case 'mana': this.payMana(seat, c.mana, manaCostValue(c.mana), name, { self: pay?.self }); break;
+        case 'mana_amount': if (!pay?.self) this.spendMana(seat, num(c.amount, 'mana'), name); break;
         case 'pay_life': {
           const n = num(c.amount, 'life');
           if (n > 0) out.push({ type: 'life', seat, delta: -n });
@@ -470,7 +500,7 @@ class Live {
     return out;
   }
 
-  activate(seat: SeatId, iid: string, index: number, face = 0, targets: Record<string, Target[]> = {}, byHand = false) {
+  activate(seat: SeatId, iid: string, index: number, face = 0, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     const b = this.behaviourOf(card.copyOf ?? card.defId);
@@ -479,7 +509,8 @@ class Live {
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
     const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
-    const costs = this.payCosts(seat, iid, a.costs, b.name);
+    if (!a.isManaAbility) this.tapSources(seat, pay);
+    const costs = this.payCosts(seat, iid, a.costs, b.name, pay);
     // A mana ability doesn't use the stack (605.3): it just happens.
     if (a.isManaAbility) {
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
@@ -825,8 +856,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           } else live.settleManual(action.events);
           break;
         }
-        case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes); break;
-        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets); break;
+        case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
+        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay); break;
         case 'pass': live.pass(action.seat); live.skipIdle(); break;
         case 'answer':
           live.snap.pending = prior.pending;

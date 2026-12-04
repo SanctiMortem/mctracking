@@ -41,6 +41,8 @@ export interface CardDef {
   imageSmall: string | null;
   /** Set only for cards with a separate back image (transform, modal DFC). */
   faces: CardFace[] | null;
+  /** Mana cost as printed ("{2}{G}{G}"), when known: the rules engine's pay sheet. */
+  manaCost?: string | null;
   /** Mana value (202.3), when known; the rules engine needs it for "mana value 3 or less". */
   manaValue?: number | null;
   /** Shown on tokens without an image ("2/2"). */

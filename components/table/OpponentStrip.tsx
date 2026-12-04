@@ -15,6 +15,8 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
 import { Sheet, tableStyles } from './Sheet';
+import { snapshotOf } from '@/rules/engine/live';
+import { poolTotal } from '@/rules/engine/mana';
 
 interface Props {
   state: TableState;
@@ -41,6 +43,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         const online = connected.includes(toServer(p.seat, mySeat));
         const active = state.phase === 'playing' && state.activeSeat === p.seat;
         const cmdr = commanderDamageLines(state, p.seat);
+        // Floating mana is public (106.4): what they have left this step.
+        const floating = poolTotal(snapshotOf(state)?.pool?.[String(p.seat)]);
         return (
           <Pressable key={p.seat} onPress={dispatch ? () => setOpen(p.seat) : undefined} disabled={!dispatch} style={[styles.chip, active && styles.active]} accessibilityRole={dispatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}`}>
             <View style={styles.nameRow}>
@@ -57,6 +61,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               <Stat value={p.zones.battlefield.length} label="in play" />
               <Stat value={p.zones.graveyard.length} label="grave" />
             </View>
+            {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
             {cmdr.map((line) => <Text key={line} style={styles.cmdr} numberOfLines={1}>{line}</Text>)}
           </Pressable>
         );
@@ -98,4 +103,5 @@ const createStyles = tableStyles((T) => ({
   big: { fontSize: 18 },
   label: { fontFamily: T.font, color: T.muted, fontSize: 10 },
   cmdr: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2 },
+  floating: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
 }));

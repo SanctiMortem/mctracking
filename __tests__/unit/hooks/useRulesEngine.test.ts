@@ -64,6 +64,10 @@ describe('useRulesEngine', () => {
     expect(actions.map((a) => a.label)).toEqual(['Mana', 'Activate', 'Put a trigger on the stack']);
     expect(actions[1].hint).toMatch(/Sacrifice/);
     act(() => actions[1].onPress());
+    // {1} to pay and nothing floating: the pay sheet asks (Mind Stone itself isn't a source for its own cost).
+    const ask = result.current.rules!.payAsk!;
+    expect(ask).toMatchObject({ kind: 'activate', cost: '{1}', suggested: null });
+    act(() => result.current.rules!.pay(ask, { self: true }));
     expect(result.current.rules!.snap.stack.items).toHaveLength(1);
     expect(result.current.game.state.players[0].zones.graveyard).toContain(stone);
     const hand = result.current.game.state.players[0].zones.hand.length;

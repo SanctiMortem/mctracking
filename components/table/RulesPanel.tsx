@@ -170,8 +170,36 @@ export function TapPicker({ state, rules, onJustTap }: { state: TableState; rule
       <Row label="Just tap" hint="no ability" onPress={() => { onJustTap(iid); close(); }} />
       {list.map((a) => (
         <Row key={`${a.face}-${a.index}`} primary={!a.disabled} disabled={!!a.disabled} label={a.label} hint={a.disabled ?? (a.mana ? 'mana · into your floating mana' : 'pays its cost, then onto the stack')}
-          onPress={() => { rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); close(); }} />
+          onPress={() => { close(); if (a.mana) rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); else rules.castOrActivate({ kind: 'activate', iid, index: a.index, face: a.face }); }} />
       ))}
+    </Panel>
+  );
+}
+
+// ─── Paying mana (601.2g-h) ───────────────────────────────────────────────────
+
+/** "{2}{G}{G}" → "2 G G" for reading. */
+const costWords = (cost: string) => cost.replace(/\{([^}]+)\}/g, ' $1').trim();
+
+export function PaySheet({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const ask = rules.payAsk;
+  const [picked, setPicked] = useState<string[]>([]);
+  useEffect(() => setPicked(ask?.suggested ?? []), [ask]);
+  if (!ask) return null;
+  const floating = poolText(rules.snap.pool?.[String(SEAT)]);
+  const name = nameOf(state, ask.iid);
+  const verb = ask.kind === 'cast' ? 'cast' : 'activate';
+  const toggle = (iid: string) => setPicked((p) => (p.includes(iid) ? p.filter((x) => x !== iid) : [...p, iid]));
+  const makes = (s: { makes: Record<string, number | undefined> }) => Object.entries(s.makes).filter(([, n]) => n).map(([k, n]) => (k === 'any' ? `${n} of any colour` : `${n} ${k}`)).join(', ');
+  return (
+    <Panel visible title={`Pay ${costWords(ask.cost)} to ${verb} ${name}`} subtitle={floating ? `Floating: ${floating} (used first)` : 'Tap your mana sources'} onClose={rules.closePay}>
+      {ask.suggested === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
+      {ask.sources.map((s) => (
+        <Row key={s.iid} label={nameOf(state, s.iid)} hint={`tap: ${makes(s)}`} selected={picked.includes(s.iid)} onPress={() => toggle(s.iid)} />
+      ))}
+      <Row primary label={picked.length ? `Tap ${picked.length} and ${verb}` : floating ? `Use the floating mana and ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)} anyway`} onPress={() => rules.pay(ask, { sources: picked })} />
+      <Row label="I paid it myself" hint="the engine takes nothing" onPress={() => rules.pay(ask, { self: true })} />
     </Panel>
   );
 }
