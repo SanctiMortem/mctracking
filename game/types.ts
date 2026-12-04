@@ -222,6 +222,8 @@ export type TableEvent =
       cast?: CastInfo;
       /** Rules engine: a spell leaving the stack (it resolved, fizzled or was countered); its cast was already reported. */
       resolved?: boolean;
+      /** Rules engine: the cards keep their counters (Skullbriar: "counters remain on it as it moves…"); never to hand or library. */
+      keepCounters?: boolean;
       /**
        * Battlefield only: the cards enter face down as 2/2 creatures (manifest 701.40, cloak 701.58).
        * Phase 2: only their controller may see what they are (708.5).

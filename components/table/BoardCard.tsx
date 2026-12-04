@@ -63,9 +63,11 @@ interface Props {
   peek?: boolean;
   dimmed?: boolean;
   selected?: boolean;
+  /** The creature's current power/toughness (one total): coloured up / down against the printed values. */
+  pt?: { power: number; toughness: number; tone: 'up' | 'down' | 'mixed' | 'same'; damage: number } | null;
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt }: Props) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
@@ -81,7 +83,8 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const face = faceOf(def, card?.faceIndex ?? 0);
   const uri = large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
   const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
-  const counters = card ? Object.entries(card.counters) : [];
+  // With a P/T total shown, +1/+1 and -1/-1 counters are in it; other counters stay chips.
+  const counters = card ? Object.entries(card.counters).filter(([k]) => !(pt && (k === '+1/+1' || k === '-1/-1'))) : [];
   const radius = width * 0.05;
 
   return (
@@ -131,12 +134,28 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           ))}
         </View>
       ) : null}
+      {pt ? (
+        <View style={styles.ptWrap} pointerEvents="none">
+          {pt.damage ? <Text style={[styles.ptDamage, { fontSize: Math.max(8, Math.min(12, width * 0.15)) }]}>{`${pt.damage} dmg`}</Text> : null}
+          <View style={[styles.ptBadge, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
+            <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
+          </View>
+        </View>
+      ) : null}
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
   );
 });
 
 const createStyles = tableStyles((T) => ({
+  ptWrap: { position: 'absolute', right: 2, bottom: 2, alignItems: 'flex-end', gap: 1 },
+  ptBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line },
+  ptUp: { backgroundColor: T.online, borderColor: T.online },
+  ptDown: { backgroundColor: T.danger, borderColor: T.danger },
+  ptMixed: { backgroundColor: T.accent, borderColor: T.accent },
+  ptText: { fontFamily: T.fontNumber, color: T.text },
+  ptTextOn: { color: T.onAccent },
+  ptDamage: { fontFamily: T.fontMedium, color: T.danger, backgroundColor: T.panel, paddingHorizontal: 3, borderRadius: 4, overflow: 'hidden' },
   back: {
     backgroundColor: T.raised,
     borderWidth: 1,

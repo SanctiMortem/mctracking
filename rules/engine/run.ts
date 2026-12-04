@@ -236,7 +236,16 @@ export function settle(
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const fish = replaceEvents(events, rctx);
     const toFish = (e: TableEvent) => e.seat === GOLDFISH || (e.type === 'commander_damage' && e.to === GOLDFISH);
-    const replaced = fish.filter((e) => !toFish(e));
+    // Skullbriar (counters_remain): its own move keeps its counters (not to a hand or library).
+    const keeps = (iid: string) => {
+      const c = out.table.cards[iid];
+      const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
+      return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
+    };
+    const replaced = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
+      if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
+      return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
+    });
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });

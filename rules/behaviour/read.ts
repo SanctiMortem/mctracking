@@ -834,6 +834,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
+  if (/^Counters remain on (this|.+?) as it moves to any zone other than a player's hand or library$/.test(l)) return st({ kind: 'counters_remain' });
   // 702.8a: Vedalken Orrery, Leyline of Anticipation; "creature spells" and the like narrow it.
   if ((m = l.match(/^You may cast (.*?)spells as though they had flash$/))) {
     const o = m[1].trim() ? readObject(`each ${m[1].trim()} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };

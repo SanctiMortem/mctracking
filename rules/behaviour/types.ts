@@ -463,6 +463,8 @@ export type StaticEffect =
   /** "can attack as though it didn't have defender". */
   | { kind: 'attack_despite_defender'; what: ObjectSpec }
   | { kind: 'no_max_hand_size'; who: Who }
+  /** "Counters remain on this as it moves to any zone other than a player's hand or library" (Skullbriar). Works in every zone. */
+  | { kind: 'counters_remain' }
   | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
   | { kind: 'extra_land'; who: Who; amount: number }
   /** "You may play lands / cast spells from the top of your library / your graveyard." */
