@@ -23,7 +23,7 @@ import {
 } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
-import { charsFor } from './characteristics';
+import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage } from './replace';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
@@ -478,10 +478,12 @@ class Live {
       switch (c.kind) {
         case 'tap':
           if (card.tapped) throw new Error(`${name}: it is already tapped`);
+          if (summoningSick(this.view, chars, iid)) throw new Error(`${name}: ${nameOfCard(this.table, iid)} has summoning sickness, so it can't use {T} abilities yet (302.6)`);
           out.push({ type: 'tap', seat, iids: [iid], tapped: true });
           break;
         case 'untap':
           if (!card.tapped) throw new Error(`${name}: it is already untapped`);
+          if (summoningSick(this.view, chars, iid)) throw new Error(`${name}: ${nameOfCard(this.table, iid)} has summoning sickness, so it can't use {Q} abilities yet (302.6)`);
           out.push({ type: 'tap', seat, iids: [iid], tapped: false });
           break;
         case 'mana': this.payMana(seat, c.mana, manaCostValue(c.mana), name, { self: pay?.self, short: pay?.short }); break;
@@ -1057,7 +1059,8 @@ const swapPlayerIds = (ids: unknown, a: SeatId, b: SeatId) =>
 
 /**
  * The snapshot with two seats swapped, for showing it. The phone doesn't run the engine, but it
- * draws from the overlay: combat (who attacks whom) is swapped; the rest of the overlay is left as it is.
+ * draws from the overlay: combat (who attacks whom, damage dealt) and when each turn began are swapped;
+ * the rest of the overlay is left as it is.
  */
 export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): RulesSnapshot {
   if (a === b) return snap;
@@ -1095,6 +1098,8 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     ...o,
     ...(o.combat ? { combat: combat(o.combat) } : {}),
     ...(o.lastCombat ? { lastCombat: combat(o.lastCombat) } : {}),
+    // When each player's turn began (summoning sickness, 302.6), by seat.
+    ...(o.turnStarts ? { turnStarts: Object.fromEntries(Object.entries(o.turnStarts).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
   };
 }
 

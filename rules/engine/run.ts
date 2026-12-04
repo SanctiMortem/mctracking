@@ -14,7 +14,7 @@ import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
-import { applyOverlay, currentPT, emptyOverlay, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
 import { castsThisTurn, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
@@ -229,6 +229,7 @@ export function settle(
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
     const before = out.table;
     let overlay = out.overlay;
+    const seqBefore = overlay.seq;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
@@ -286,6 +287,11 @@ export function settle(
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
+    // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object.
+    const wasHere = new Set(before.players.flatMap((p) => p.zones.battlefield));
+    const left = new Set(replaced.flatMap((e) => (e.type === 'move' && e.to !== 'battlefield' ? e.iids : [])));
+    const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
+    if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(synced, behaviourOf), behaviourOf);
     out.table = synced;

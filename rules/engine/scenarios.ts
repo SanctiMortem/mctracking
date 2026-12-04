@@ -6,8 +6,8 @@
  * database (rules/scripts/trigger-bench.ts).
  */
 import { apply } from '@/game/core';
-import { applyOverlay, currentPT } from '../state/overlay';
-import { charsFor } from './characteristics';
+import { applyOverlay, currentPT, turnMeta } from '../state/overlay';
+import { charsFor, summoningSick } from './characteristics';
 import { damagePlan, declareAttackers, declareBlockers, killedBy, type Assignment } from './combat';
 import { Sandbox, type SandboxCard } from './sandbox';
 
@@ -993,6 +993,49 @@ export const SCENARIOS: Scenario[] = [
         c('two combat damage steps (510.4)', 2, g.stepLog.filter((x) => x === '1:combat_damage').length),
         c('what was dealt: 1 to each Rat in the first-strike step, nothing after', ['1fs:Youthful Knight→Typhoid Rats:1', '1fs:Youthful Knight→Typhoid Rats:1'], dealt),
         c('the Rats die, the Knight lives', [0, 1], [g.all(1, 'Typhoid Rats').length, g.all(0, 'Youthful Knight').length]),
+      ] };
+    },
+  },
+  {
+    id: 'S49', title: 'Oran-Rief, the Vastwood: only green creatures that entered this turn, whoever controls them',
+    play(card) {
+      const g = table(card, [['Gabo', ['Oran-Rief, the Vastwood', 'Grizzly Bears', 'Llanowar Elves', 'Serra Angel']], ['Ana', ['Llanowar Elves']]]);
+      g.put(0, 'Oran-Rief, the Vastwood', 'Grizzly Bears');
+      g.goTo('main1', 1);
+      // This turn: Gabo's Elves and Angel enter, Ana's Elves enter (flash, say); the Bears were already there.
+      g.act([{ type: 'move', seat: 0, iids: [g.find(0, 'Llanowar Elves'), g.find(0, 'Serra Angel')], to: 'battlefield' }, { type: 'move', seat: 1, iids: [g.find(1, 'Llanowar Elves')], to: 'battlefield' }]);
+      g.activate(0, 'Oran-Rief, the Vastwood'); g.run();
+      const plus = (seat: number, n: string) => g.table.cards[g.find(seat, n, 'battlefield')].counters['+1/+1'] ?? 0;
+      return { sandbox: g, checks: [
+        c("+1/+1 counters: Gabo's Elves yes; Ana's Elves yes (no controller in the text); Bears no (entered earlier); Angel no (white)", [1, 1, 0, 0], [plus(0, 'Llanowar Elves'), plus(1, 'Llanowar Elves'), plus(0, 'Grizzly Bears'), plus(0, 'Serra Angel')]),
+      ] };
+    },
+  },
+  {
+    id: 'S50', title: 'Summoning sickness (302.6) after a flicker: a new object (400.7) can\'t attack or tap, haste aside',
+    play(card) {
+      const g = table(card, [['Gabo', ['Llanowar Elves', 'Grizzly Bears']], ['Ana', []]]);
+      g.put(0, 'Llanowar Elves', 'Grizzly Bears');
+      g.goTo('main1', 3);
+      const [elves, bear] = [g.find(0, 'Llanowar Elves', 'battlefield'), g.find(0, 'Grizzly Bears', 'battlefield')];
+      const chars = () => charsFor(g.view, g.behaviourOf);
+      const before = [summoningSick(g.view, chars(), elves), declareAttackers(g.view, g.behaviourOf, [{ iid: bear, defender: 1 }]).problems.length];
+      // A flicker: exiled and returned in one go (it keeps its id at a solo table), with damage marked before.
+      g.overlay = applyOverlay(g.overlay, { type: 'damage', iid: bear, amount: 1 });
+      g.act([{ type: 'move', seat: 0, iids: [bear], to: 'exile' }, { type: 'move', seat: 0, iids: [bear], to: 'battlefield' }]);
+      const back = g.find(0, 'Grizzly Bears', 'battlefield');
+      const fresh = g.overlay.damage[back] ?? 0;
+      const after = [turnMeta(g.table, g.overlay, back).enteredThisTurn, summoningSick(g.view, chars(), back), declareAttackers(g.view, g.behaviourOf, [{ iid: back, defender: 1 }]).problems.length > 0];
+      // Ana's turn (4): still sick, its controller's turn hasn't come round; Gabo's next turn (5): fine.
+      g.goTo('main1', 4);
+      const onAnasTurn = summoningSick(g.view, chars(), back);
+      g.goTo('main1', 5);
+      const nextTurn = [summoningSick(g.view, chars(), back), declareAttackers(g.view, g.behaviourOf, [{ iid: back, defender: 1 }]).problems];
+      return { sandbox: g, checks: [
+        c('on turn 3 the long-standing Elves can tap and the Bears can attack', [false, 0], before),
+        c('flickered Bears: entered this turn, summoning sick, can\'t attack; its old damage is gone (400.7)', [true, true, true, 0], [...after, fresh]),
+        c("still sick on Ana's turn (Gabo's most recent turn began before it came back)", true, onAnasTurn),
+        c("Gabo's next turn: not sick, attacks", [false, []], nextTurn),
       ] };
     },
   },

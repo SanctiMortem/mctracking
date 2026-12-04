@@ -18,6 +18,7 @@ import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { costTotal, manaFromEffects, parseCost, payFromPool, suggestSources, type CostParts, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
+import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 
 export interface CardAction {
   label: string;
@@ -227,9 +228,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const g = gameRef.current;
     if (!catalog) return [];
     const out: ManaSource[] = [];
+    const snap = snapshotOf(g.state);
+    const view = snap ? { table: g.state, overlay: snap.overlay } : null;
+    const chars = view ? charsFor(view, catalog.behaviourOf) : null;
     for (const iid of g.state.players.flatMap((p) => p.zones.battlefield)) {
       const c = g.state.cards[iid];
       if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
+      // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
+      if (view && chars && summoningSick(view, chars, iid)) continue;
       const b = catalog.behaviourOf(c.copyOf ?? c.defId);
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;

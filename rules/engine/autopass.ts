@@ -15,6 +15,7 @@
 import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import { hasFlash } from './timing';
+import { charsFor, summoningSick } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
@@ -36,6 +37,8 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId)
     return c ? behaviourOf(c.copyOf ?? c.defId) : null;
   };
   const front = (iid: string) => (table.defs[table.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0];
+  let charsMemo: ReturnType<typeof charsFor> | null = null;
+  const chars = () => (charsMemo ??= charsFor(view, behaviourOf));
 
   for (const iid of [...me.zones.hand, ...me.zones.command]) {
     if (/\bInstant\b/.test(front(iid)) || hasFlash(view, behaviourOf, seat, iid)) return true;
@@ -57,6 +60,8 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId)
         if ((a.zone ?? 'battlefield') !== 'battlefield') continue;
         if (a.costs.some((x) => x.kind === 'loyalty')) continue; // 606.3: sorcery speed
         if (a.costs.some((x) => x.kind === 'tap') && c.tapped) continue;
+        // 302.6: a summoning-sick creature can't pay {T} or {Q}.
+        if (a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap') && summoningSick(view, chars(), iid)) continue;
         return true;
       }
     }

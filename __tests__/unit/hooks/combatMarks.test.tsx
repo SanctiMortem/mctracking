@@ -29,6 +29,8 @@ import { render, screen } from '@testing-library/react-native';
 
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
+import { BoardCard } from '@/components/table/BoardCard';
+import { sickCreatures } from '@/components/table/combatMarks';
 import { swapSeats } from '@/game/view';
 import { snapshotOf, swapSnapshotSeats } from '@/rules/engine/live';
 import type { TableState } from '@/game';
@@ -104,5 +106,30 @@ describe('blocks seen by everyone', () => {
     const ana = anaView(g.t);
     render(<OpponentStrip state={ana} mySeat={1} connected={[0, 1]} />);
     expect(screen.getByText('⚔ Attacking: Cobra → you')).toBeTruthy();
+  });
+});
+
+describe('summoning sick, shown subtly', () => {
+  const SICK: Record<string, CardSpec> = { ...CARDS, Elves: ['Creature — Elf', '', ['1', '1']], Rusher: ['Creature — Goblin', 'Haste', ['1', '1']] };
+  it("a creature that entered this turn is marked 'zZ' on every phone; one with haste and old ones aren't", () => {
+    const g = new LiveTable(SICK, [['Cobra', 'Elves', 'Rusher'], []]).put(0, 'Cobra').act({ kind: 'start' });
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.hand('Elves'), g.hand('Rusher')], to: 'battlefield' }] });
+    const names = (t: TableState) => [...sickCreatures(t, g.behaviourOf)].map((i) => t.defs[t.cards[i].defId].name);
+    expect(names(g.t)).toEqual(['Elves']);
+    expect(names(anaView(g.t))).toEqual(['Elves']);
+    const elves = g.field('Elves')[0];
+    render(<BoardCard def={g.t.defs[g.t.cards[elves].defId]} card={g.t.cards[elves]} width={80} sick />);
+    expect(screen.getByLabelText("Elves: summoning sick, can't attack or tap yet")).toBeTruthy();
+    expect(screen.getByText('zZ')).toBeTruthy();
+  });
+
+  it("on Gabo's next turn the mark is gone", () => {
+    const g = new LiveTable(SICK, [['Elves'], []]).act({ kind: 'start' });
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.hand('Elves')], to: 'battlefield' }] });
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    expect(sickCreatures(g.t, g.behaviourOf).size).toBe(1); // Ana's turn: still Gabo's most recent turn
+    g.act({ kind: 'advance', seat: 1, until: 'next_turn' });
+    expect(g.t.activeSeat).toBe(0);
+    expect(sickCreatures(g.t, g.behaviourOf).size).toBe(0);
   });
 });

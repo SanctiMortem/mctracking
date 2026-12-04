@@ -16,7 +16,7 @@ import type { SeatId, TableEvent } from '@/game/types';
 import { commanderKey } from '../sba/commander';
 import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay';
 import type { GameEvent } from '../stack/triggers';
-import { basicChars, type Chars, type CharsOf } from './characteristics';
+import { basicChars, summoningSick, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
 import { modifyDamage, type ReplaceCtx } from './replace';
@@ -84,9 +84,8 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     if (!c || !table.players.some((p) => p.zones.battlefield.includes(a.iid)) || c.controller !== seat) { out.problems.push(`${n} isn't a creature you control on the battlefield`); continue; }
     if (!isCreature(c)) { out.problems.push(`${n} isn't a creature`); continue; }
     if (c.tapped) out.problems.push(`${n} is tapped`); // 508.1a
-    // 302.6: under its controller's control continuously since their most recent turn began.
-    const sick = overlay.entered?.[a.iid]?.turn === table.turn || overlay.controlSince?.[a.iid] === table.turn;
-    if (sick && !has(c, 'haste')) out.problems.push(`${n} came under your control this turn (summoning sickness, 302.6)`);
+    // 302.6: under its controller's control continuously since their most recent turn began (haste aside).
+    if (summoningSick(view, ctx.chars, a.iid)) out.problems.push(`${n} has summoning sickness: it hasn't been yours since your turn began (302.6)`);
     const despite = staticsOn(ctx, a.iid, (s) => s.effect.kind === 'attack_despite_defender', out.warnings).length > 0;
     if (has(c, 'defender') && !despite) out.problems.push(`${n} has defender`);
     for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'cant' && (s.effect.action === 'attack' || s.effect.action === 'attack_you'), out.warnings)) {
@@ -146,7 +145,7 @@ function goadRequirements(view: EngineView, ctx: Ctx, decl: AttackDecl[], out: C
     if (cant.some((s) => s.effect.kind === 'cant' && (s.effect.unless || s.effect.during))) { out.warnings.push(`${n} is goaded: check what attacking costs it`); continue; }
     const barred = new Set(cant.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'attack_you' ? [s.controller] : [])));
     const open = opponents.filter((o) => !barred.has(o));
-    const sick = (overlay.entered?.[iid]?.turn === table.turn || overlay.controlSince?.[iid] === table.turn) && !has(c, 'haste');
+    const sick = summoningSick(view, ctx.chars, iid);
     const able = !c.tapped && !sick && !(has(c, 'defender') && !staticsOn(ctx, iid, (s) => s.effect.kind === 'attack_despite_defender', warn).length)
       && !cant.some((s) => s.effect.kind === 'cant' && s.effect.action === 'attack') && open.length > 0;
     const a = decl.find((x) => x.iid === iid);

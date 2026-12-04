@@ -6,6 +6,8 @@
  */
 import type { SeatId, TableState } from '@/game';
 import { snapshotOf } from '@/rules/engine/live';
+import { charsFor, summoningSick } from '@/rules/engine/characteristics';
+import type { BehaviourOf } from '@/rules/engine/run';
 import { GOLDFISH, type CombatState } from '@/rules/state/overlay';
 
 export interface CombatMark {
@@ -60,4 +62,17 @@ export function combatLines(state: TableState, seat: SeatId, viewer: SeatId = 0)
   const theirs = Object.entries(combat.blockers).filter(([b]) => state.cards[b]?.controller === seat);
   const blocking = theirs.length ? `Blocking: ${theirs.map(([b, at]) => `${cardName(state, b)} → ${list(at.map((x) => cardName(state, x)))}`).join(', ')}` : null;
   return { attacking, blocking };
+}
+
+/**
+ * Creatures with summoning sickness right now (302.6: not under their controller's control since
+ * that player's most recent turn began, no haste): they can't attack or use {T} abilities. Hidden
+ * turn facts the engine keeps (never a counter), drawn as a small mark so players see why.
+ */
+export function sickCreatures(state: TableState, behaviourOf: BehaviourOf): Set<string> {
+  const snap = snapshotOf(state);
+  if (!snap || state.phase !== 'playing') return new Set();
+  const view = { table: state, overlay: snap.overlay };
+  const chars = charsFor(view, behaviourOf);
+  return new Set(state.players.flatMap((p) => p.zones.battlefield).filter((iid) => summoningSick(view, chars, iid)));
 }

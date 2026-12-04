@@ -67,9 +67,11 @@ interface Props {
   pt?: { power: number; toughness: number; tone: 'up' | 'down' | 'mixed' | 'same'; damage: number } | null;
   /** In combat (rules engine): attackers framed in red with whom they attack; blockers with what they block. */
   combat?: { role: 'attacker' | 'blocker'; label: string } | null;
+  /** Summoning sick (302.6): it can't attack or use {T} abilities yet. A small mark, not a counter. */
+  sick?: boolean;
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt, combat }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt, combat, sick }: Props) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
@@ -144,6 +146,11 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           </View>
         </View>
       ) : null}
+      {sick ? (
+        <View style={styles.sick} pointerEvents="none" accessibilityLabel={`${face.name}: summoning sick, can't attack or tap yet`}>
+          <Text style={[styles.sickText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]}>zZ</Text>
+        </View>
+      ) : null}
       {combat ? <CombatBadge combat={combat} width={width} radius={radius} name={face.name} /> : null}
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
@@ -200,6 +207,8 @@ const createStyles = tableStyles((T) => ({
   textType: { color: T.raised, marginTop: 2 },
   textPT: { fontFamily: T.fontMedium, color: T.bg, position: 'absolute', right: 4, bottom: 2 },
   dimmed: { opacity: 0.35 },
+  sick: { position: 'absolute', top: 2, right: 2, paddingHorizontal: 3, borderRadius: 5, backgroundColor: T.overlay },
+  sickText: { fontFamily: T.fontMedium, color: T.muted, fontStyle: 'italic' },
   attackFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 3, borderColor: T.danger },
   blockFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 2, borderColor: T.text, borderStyle: 'dashed' },
   combatBadge: { position: 'absolute', left: 2, right: 2, top: '38%', alignItems: 'center', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 5 },
