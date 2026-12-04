@@ -922,6 +922,8 @@ export async function listMatches(
 
   const matchConditions = [
     ne(matches.status, 'in_progress'),
+    // Virtual table games are a Labs test: kept out of history until the feature is done.
+    ne(matches.mode, 'table'),
     groupId
       ? eq(matches.groupId, groupId)
       : inArray(matches.id, personalMatchIds!),

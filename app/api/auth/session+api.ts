@@ -11,7 +11,7 @@
  * PLAT-002 (EPIC-05)
  */
 import { getAuth } from '@/services/auth';
-import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 
 import { db } from '@/services/db';
 import { groupMembers, matches, participations, players } from '@/db/schema';
@@ -79,7 +79,8 @@ export async function GET(req: Request) {
       createdAt: matches.createdAt,
     })
     .from(matches)
-    .where(and(eq(matches.status, 'in_progress'), or(...orConditions)))
+    // Table games resume from Labs → Table games, not the paper tracker.
+    .where(and(eq(matches.status, 'in_progress'), ne(matches.mode, 'table'), or(...orConditions)))
     .orderBy(desc(matches.createdAt));
 
   // Resolve host names in one query: account-player name keyed by Clerk user ID.
