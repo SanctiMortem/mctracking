@@ -70,6 +70,8 @@ export interface RulesSnapshot {
   private: Record<string, { question: Question }>;
   /** Spells cast this turn per seat (type lines), for "first spell each turn". */
   casts: Record<string, string[]>;
+  /** What this step left to the players (the newest of `notes`), shown on the board until dismissed. */
+  recent?: string[];
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
 }
@@ -770,7 +772,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
     });
-    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...live.snap.notes].slice(-MAX_NOTES) };
+    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...live.snap.notes].slice(-MAX_NOTES), recent: live.snap.notes.slice(-4) };
     // Keep the private question of a still-pending ask.
     if (!snap.pending) snap.private = {};
     return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' || action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };

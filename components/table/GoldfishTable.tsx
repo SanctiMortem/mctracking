@@ -321,6 +321,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         {header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
         {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
+        {rules && !rules.error && rules.recent.length ? <Banner text={`Do by hand: ${rules.recent.join(' · ')}`} action="OK" onAction={rules.dismissRecent} /> : null}
 
         {attachFrom ? (
           <Banner

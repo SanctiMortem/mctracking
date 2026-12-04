@@ -49,6 +49,9 @@ export interface RulesControls {
   askCount: (ask: CountAsk | null) => void;
   /** Do it to `n` of the group the card stands for. */
   doCount: (ask: CountAsk, n: number) => void;
+  /** What the last engine step left to you ("do it by hand"), until dismissed. */
+  recent: string[];
+  dismissRecent: () => void;
   /** The question sheet was closed without answering; the bar reopens it. */
   promptHidden: boolean;
   showPrompt: (show: boolean) => void;
@@ -100,6 +103,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const [abilityPicker, setAbilityPicker] = useState<string | null>(null);
   const [countAsk, setCountAsk] = useState<CountAsk | null>(null);
   const [tapPicker, setTapPicker] = useState<string | null>(null);
+  // The step whose notes were dismissed (the snapshot object identifies the step).
+  const [dismissed, setDismissed] = useState<unknown>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
   // A table game has no state until it connects.
@@ -251,8 +256,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
-    [catalog, snap, error, act, cardActions, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, dismissed, act, cardActions, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }
