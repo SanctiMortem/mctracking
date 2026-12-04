@@ -1,0 +1,362 @@
+/**
+ * useRulesEngine — the rules engine on a board game (Labs "Rules engine").
+ *
+ * Wraps a `BoardGame` (solo on this phone, or a table game whose server runs the engine): moves made by hand still go through, but the engine
+ * settles what follows (state-based actions, triggers); casting, activating, passing and
+ * answering questions become engine steps. Every step is ordinary table events applied with the
+ * game's own `dispatch`, so undo and the log work as before. Without a catalog (engine off or
+ * still loading) the game passes through untouched.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import type { BoardGame } from '@/components/table/GoldfishTable';
+import type { TableEvent } from '@/game';
+import type { TableCatalog } from '@/rules/engine/catalog';
+import type { CardBehaviour } from '@/rules/behaviour/types';
+import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { groupOf } from '@/components/table/tokenGroups';
+import { costTotal, manaFromEffects, parseCost, payFromPool, suggestSources, type CostParts, type ManaSource } from '@/rules/engine/mana';
+import { spellCost } from '@/rules/engine/costs';
+import { charsFor, summoningSick } from '@/rules/engine/characteristics';
+
+export interface CardAction {
+  label: string;
+  hint?: string;
+  onPress: () => void;
+  /** Not allowed now: why, in one line (the timing rules); the row shows greyed out. */
+  disabled?: string;
+}
+
+export interface RulesControls {
+  snap: RulesSnapshot;
+  catalog: TableCatalog;
+  /** The last thing the engine refused, in words (cleared by the next step). */
+  error: string | null;
+  clearError: () => void;
+  act: (action: RulesAction) => boolean;
+  /** What the engine can do with this card from where it is (Cast, Activate …). */
+  cardActions: (iid: string) => CardAction[];
+  /** "Put a trigger on the stack": the card whose abilities are being picked, or null. */
+  abilityPicker: string | null;
+  pickAbility: (iid: string | null) => void;
+  /** A card's triggered and activated abilities, as its text says them, for the picker. */
+  abilitiesOf: (iid: string) => { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[];
+  /** Long-press on a card with {T} abilities: "Just tap" or one of them. The card, or null. */
+  tapPicker: string | null;
+  pickTap: (iid: string | null) => void;
+  /** The card's untapped-able abilities with {T} in their cost (mana ones too), with their words. */
+  tapAbilities: (iid: string) => { label: string; index: number; face: number; mana: boolean; disabled?: string }[];
+  /** Cast / Activate with a mana cost the floating pool doesn't cover: the pay sheet. */
+  payAsk: PayAsk | null;
+  closePay: () => void;
+  /** Pay with these sources (tapped first, then the pool pays), or `self` (paid by hand), and go. */
+  pay: (ask: PayAsk, how: { sources?: string[]; self?: boolean; short?: { paid: number; expected: number } }) => void;
+  /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
+  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void;
+  /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
+  peek: { iid: string; caption?: string; ability?: string } | null;
+  showPeek: (p: { iid: string; caption?: string; ability?: string } | null) => void;
+  /** "How many?" for a group of identical tokens (sacrifice some, activate ×N), or null. */
+  countAsk: CountAsk | null;
+  askCount: (ask: CountAsk | null) => void;
+  /** Do it to `n` of the group the card stands for. */
+  doCount: (ask: CountAsk, n: number) => void;
+  /** What the last engine step left to you ("do it by hand"), until dismissed. */
+  recent: string[];
+  dismissRecent: () => void;
+  /** The question sheet was closed without answering; the bar reopens it. */
+  promptHidden: boolean;
+  showPrompt: (show: boolean) => void;
+}
+
+const SEAT = 0;
+
+/** Cast or activate waiting on its mana (the pay sheet). */
+export interface PayAsk {
+  kind: 'cast' | 'activate';
+  iid: string;
+  index?: number;
+  face?: number;
+  /** As printed ("{2}{G}{G}"), plus commander tax; or "{4}" when only the mana value is known. */
+  cost: string;
+  parts: CostParts;
+  sources: ManaSource[];
+  /** The suggested sources (null: they can't cover it). */
+  suggested: string[] | null;
+  /** The engine's total (after commander tax and the reductions it knows), and how it got there. */
+  total: number;
+  lines: string[];
+}
+
+export interface CountAsk {
+  iid: string;
+  max: number;
+  what: 'sacrifice' | 'activate';
+  /** For 'activate': the ability (index in the card's record) and its words. */
+  index?: number;
+  label?: string;
+}
+
+/** Triggered abilities' lines in the card's text, in order ("When … / Whenever … / At …"). */
+function triggeredLines(text: string | null | undefined): string[] {
+  return (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim()).filter((l) => /^(When|Whenever|At)\b/.test(l) || /—\s*(When|Whenever|At)\b/.test(l));
+}
+
+/**
+ * The words for each activated ability of a record, in order: its line of the card's text, or for
+ * a mana ability without one (a basic land type's, 305.6) "Add {G}".
+ */
+function abilityWords(abilities: CardBehaviour['faces'][number]['abilities'], text: string | null | undefined): Map<number, string> {
+  const lines = activatedLines(text);
+  const out = new Map<number, string>();
+  let k = 0;
+  abilities.forEach((a, index) => {
+    if (a.kind !== 'activated') return;
+    const intrinsic = a.isManaAbility && !(lines[k] ?? '').includes('Add');
+    if (intrinsic) {
+      const mana = a.effects.flatMap((e) => (e.kind === 'add_mana' ? e.produces : []));
+      out.set(index, `{T}: Add ${mana.join(' or ')}`);
+    } else out.set(index, lines[k++] ?? `Ability ${k}`);
+  });
+  return out;
+}
+
+/** Activated abilities' lines in the card's text, in order ("{T}: Add {G}."). */
+function activatedLines(text: string | null | undefined): string[] {
+  return (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim()).filter((l) => /^[^"“]*?:\s/.test(l) && !/^(Whenever|When|At)\b/.test(l));
+}
+
+export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): { game: BoardGame; rules: RulesControls | null } {
+  const [error, setError] = useState<string | null>(null);
+  const [promptHidden, setPromptHidden] = useState(false);
+  const [abilityPicker, setAbilityPicker] = useState<string | null>(null);
+  const [countAsk, setCountAsk] = useState<CountAsk | null>(null);
+  const [tapPicker, setTapPicker] = useState<string | null>(null);
+  const [payAsk, setPayAsk] = useState<PayAsk | null>(null);
+  const [peek, setPeek] = useState<{ iid: string; caption?: string; ability?: string } | null>(null);
+  // The step whose notes were dismissed (the snapshot object identifies the step).
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  // A table game has no state until it connects.
+  const state = game.state as typeof game.state | null;
+  const snap = catalog && state ? snapshotOf(state) : null;
+  const pendingKey = snap?.pending ? JSON.stringify([snap.pending.kind, snap.pending.seat, snap.pending.text]) : null;
+  useEffect(() => setPromptHidden(false), [pendingKey]);
+
+  const act = useCallback((action: RulesAction) => {
+    if (!catalog) return false;
+    // A table game: the server runs the engine; refusals come back as the table's message.
+    const remote = gameRef.current.rules;
+    if (remote) return remote(action);
+    const r = rulesStep(gameRef.current.state, action, catalog.behaviourOf);
+    if (r.error) { setError(r.error); return false; }
+    setError(null);
+    return gameRef.current.dispatch(r.events);
+  }, [catalog]);
+
+  // Switch the engine on once the game is under way (after the mulligans).
+  const started = useRef(false);
+  useEffect(() => {
+    if (!catalog || started.current || state?.phase !== 'playing' || state.rules) return;
+    // At a table game only the host's phone switches it on, for everyone.
+    if (game.rules && !game.rulesHost) return;
+    started.current = true;
+    act({ kind: 'start' });
+  }, [catalog, state?.phase, state?.rules, game.rules, game.rulesHost, act]);
+
+  // Moves made by hand: applied as they are; the engine settles what follows.
+  const dispatch = useCallback((input: TableEvent | TableEvent[] | null) => {
+    const g = gameRef.current;
+    if (!catalog || !snapshotOf(g.state) || !input) return g.dispatch(input);
+    const events = Array.isArray(input) ? input : [input];
+    // "Next turn" by hand: the engine walks through the turn's steps instead.
+    if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
+    if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
+    const r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
+    if (r.error) {
+      // An instant or sorcery dragged onto the battlefield is cast; when it can't be cast now, it doesn't land there.
+      const e = events[0];
+      const tl = e?.type === 'move' && e.to === 'battlefield' && e.iids.length === 1 ? (g.state.defs[g.state.cards[e.iids[0]]?.defId]?.typeLine ?? '') : '';
+      if (events.length === 1 && /\b(Instant|Sorcery)\b/.test(tl.split(' — ')[0]) && !/\b(Creature|Artifact|Enchantment|Planeswalker|Land|Battle)\b/.test(tl)) {
+        setError(`${r.error}. An instant or sorcery isn't a permanent: cast it, or move it to the graveyard by hand.`);
+        return false;
+      }
+      return g.dispatch(input); // the engine can't follow: the move still happens
+    }
+    return g.dispatch(r.events);
+  }, [catalog, act]);
+
+  const abilitiesOf = useCallback((iid: string) => {
+    const g = gameRef.current;
+    const card = g.state.cards[iid];
+    if (!catalog || !card) return [];
+    const def = g.state.defs[card.defId];
+    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
+    const text = def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText;
+    const tl = triggeredLines(text);
+    const words = abilityWords(b?.faces[face]?.abilities ?? [], text);
+    let t = 0;
+    const out: { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[] = [];
+    (b?.faces[face]?.abilities ?? []).forEach((ab, index) => {
+      if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? `Triggered ability ${t}`, index, face, kind: 'triggered' });
+      else if (ab.kind === 'activated' && !ab.isManaAbility) out.push({ label: words.get(index) ?? 'Activated ability', index, face, kind: 'activated' });
+    });
+    return out;
+  }, [catalog]);
+
+  const tapAbilities = useCallback((iid: string) => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    const card = g.state.cards[iid];
+    if (!catalog || !s || !card || card.controller !== SEAT) return [];
+    const def = g.state.defs[card.defId];
+    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
+    const abilities = b?.faces[face]?.abilities ?? [];
+    const words = abilityWords(abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
+    return abilities.flatMap((a, index) => (a.kind === 'activated' && a.costs.some((c) => c.kind === 'tap')
+      ? [{ label: words.get(index) ?? 'Ability', index, face, mana: a.isManaAbility,
+          disabled: timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, { kind: 'activate', index, face }) ?? undefined }]
+      : []));
+  }, [catalog]);
+
+  /** Untapped permanents of this phone's seat with a mana ability paid by {T} (and maybe sacrificing itself). */
+  const manaSources = useCallback((exclude?: string): ManaSource[] => {
+    const g = gameRef.current;
+    if (!catalog) return [];
+    const out: ManaSource[] = [];
+    const snap = snapshotOf(g.state);
+    const view = snap ? { table: g.state, overlay: snap.overlay } : null;
+    const chars = view ? charsFor(view, catalog.behaviourOf) : null;
+    for (const iid of g.state.players.flatMap((p) => p.zones.battlefield)) {
+      const c = g.state.cards[iid];
+      if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
+      // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
+      if (view && chars && summoningSick(view, chars, iid)) continue;
+      const b = catalog.behaviourOf(c.copyOf ?? c.defId);
+      (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
+        if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
+        if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
+        if (out.some((s) => s.iid === iid)) return;
+        const makes = manaFromEffects(a.effects);
+        if (!makes) return;
+        const tl = g.state.defs[c.defId]?.typeLine ?? '';
+        out.push({ iid, index, makes, rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+      });
+    }
+    return out;
+  }, [catalog]);
+
+  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    const card = g.state.cards[a.iid];
+    if (!catalog || !s || !card) return;
+    const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
+      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}) })
+      : act({ kind: 'activate', seat: SEAT, iid: a.iid, index: a.index!, face: a.face, ...(pay ? { pay } : {}) }));
+    const def = g.state.defs[card.defId];
+    let cost: string | null = null;
+    let lines: string[] = [];
+    let parts = parseCost('');
+    if (a.kind === 'cast') {
+      if (/\{X\}/.test(def?.manaCost ?? '')) { go(); return; } // X is chosen as it's cast: pay it by hand
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid);
+      if (!sc) { go(); return; }
+      cost = sc.printed;
+      parts = sc.parts;
+      lines = sc.lines;
+    } else {
+      const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+      const ab = b?.faces[a.face ?? card.faceIndex]?.abilities[a.index!];
+      if (ab?.kind === 'activated' && !ab.isManaAbility) cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+    }
+    if (a.kind === 'activate') parts = parseCost(cost ?? '');
+    // Nothing to pay, or the floating mana covers it: one tap, no sheet.
+    if (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
+    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined);
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
+    setPayAsk({ ...a, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines });
+  }, [catalog, act, manaSources]);
+
+  const pay = useCallback((ask: PayAsk, how: { sources?: string[]; self?: boolean; short?: { paid: number; expected: number } }) => {
+    setPayAsk(null);
+    const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index }] : []; });
+    const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
+    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p });
+    else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p });
+  }, [act]);
+
+  const cardActions = useCallback((iid: string): CardAction[] => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    if (!catalog || !s) return [];
+    const card = g.state.cards[iid];
+    if (!card || card.controller !== SEAT) return [];
+    const me = g.state.players[SEAT];
+    const zone = (Object.keys(me.zones) as (keyof typeof me.zones)[]).find((z) => me.zones[z].includes(iid));
+    const def = g.state.defs[card.defId];
+    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const out: CardAction[] = [];
+    const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
+    const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
+    const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
+    if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
+      if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      else if (!isLand) { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
+    }
+    if (zone === 'battlefield' && b) {
+      const face = b.faces[card.faceIndex] ?? b.faces[0];
+      const words = abilityWords(face.abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
+      face.abilities.forEach((a, index) => {
+        if (a.kind !== 'activated') return;
+        const text = words.get(index) ?? 'Ability';
+        const d = why({ kind: 'activate', index, face: card.faceIndex });
+        out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+      });
+    }
+    // A group of identical tokens (shown as one card): act on several at once.
+    const group = zone === 'battlefield' ? groupOf(g.state, iid) : [iid];
+    if (group.length > 1) {
+      const untapped = group.filter((x) => !g.state.cards[x].tapped);
+      const tapped = group.filter((x) => g.state.cards[x].tapped);
+      if (untapped.length) out.push({ label: `Tap all ${untapped.length}`, hint: `${group.length} identical tokens`, onPress: () => { dispatch({ type: 'tap', seat: SEAT, iids: untapped, tapped: true }); } });
+      if (tapped.length) out.push({ label: `Untap all ${tapped.length}`, onPress: () => { dispatch({ type: 'tap', seat: SEAT, iids: tapped, tapped: false }); } });
+      out.push({ label: 'Sacrifice some…', hint: 'how many', onPress: () => setCountAsk({ iid, max: group.length, what: 'sacrifice' }) });
+      // "Activate ×N": the same ability of several of them (Treasures: tap, sacrifice, add mana each).
+      const face = b?.faces[card.faceIndex] ?? b?.faces[0];
+      const words = abilityWords(face?.abilities ?? [], def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
+      face?.abilities.forEach((a, index) => {
+        if (a.kind !== 'activated') return;
+        const text = words.get(index) ?? 'Ability';
+        const ready = a.costs.some((c) => c.kind === 'tap') ? untapped.length : group.length;
+        if (ready > 0) out.push({ label: `Activate ×N`, hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, onPress: () => setCountAsk({ iid, max: ready, what: 'activate', index, label: text }) });
+      });
+    }
+    // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
+    if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
+    return out;
+  }, [catalog, act, dispatch, castOrActivate]);
+
+  const doCount = useCallback((ask: CountAsk, n: number) => {
+    const g = gameRef.current;
+    const group = groupOf(g.state, ask.iid);
+    if (ask.what === 'sacrifice') {
+      const some = group.slice(0, Math.max(0, Math.min(n, group.length)));
+      if (some.length) dispatch({ type: 'move', seat: SEAT, iids: some, to: 'graveyard', sacrifice: true });
+    } else if (ask.index !== undefined) {
+      act({ kind: 'activate_many', seat: SEAT, iids: group.filter((x) => !g.state.cards[x].tapped).slice(0, n), index: ask.index });
+    }
+    setCountAsk(null);
+  }, [act, dispatch]);
+
+  const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
+  const rules = useMemo<RulesControls | null>(
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
+  );
+  return { game: catalog ? wrapped : game, rules };
+}

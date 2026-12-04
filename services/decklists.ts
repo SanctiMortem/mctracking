@@ -14,6 +14,7 @@
  * DECK-003, DECK-004, DECK-007 (EPIC-07)
  */
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { countedMatch } from '@/services/statsScope';
 
 import {
   cards,
@@ -544,7 +545,7 @@ export async function getDeckVersionHistory(
       })
       .from(participations)
       .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(and(eq(participations.deckId, deckId), eq(matches.status, 'completed')))
+      .where(and(eq(participations.deckId, deckId), countedMatch))
       .groupBy(participations.deckVersionId),
     db.select({ name: commanders.name }).from(commanders).where(inArray(commanders.id, commanderIds)),
   ]);

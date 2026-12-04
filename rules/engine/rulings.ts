@@ -128,7 +128,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   const pt: [string, string] | undefined = /creature/i.test(rec.typeLine) ? ['2', '2'] : undefined;
   const mv = (d: CardDef, n: number): CardDef => ({ ...d, manaValue: n });
   const lib = [
-    { def: mv(def('Forest', 'Basic Land — Forest'), 0), quantity: 8 }, { def: mv(def('Grizzly Bears', 'Creature — Bear', ['2', '2']), 2), quantity: 6 },
+    { def: mv(def('Forest', 'Basic Land — Forest'), 0), quantity: 8 }, { def: { ...mv(def('Grizzly Bears', 'Creature — Bear', ['2', '2']), 2), colors: ['G'] }, quantity: 6 },
     { def: mv(def('Mind Stone', 'Artifact'), 2), quantity: 2 }, { def: mv(def('Oath', 'Enchantment'), 2), quantity: 2 },
     // A spread of searchable cards: every basic land type, instants and sorceries, cheap and big creatures, artifact creatures.
     ...['Plains', 'Island', 'Swamp', 'Mountain'].map((b) => ({ def: mv(def(b, `Basic Land — ${b}`), 0), quantity: 2 })),
@@ -154,10 +154,13 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     take(seat, 'Grizzly Bears', 'hand'); take(seat, 'Forest', 'hand', 2); take(seat, 'Grizzly Bears', 'graveyard'); take(seat, 'Forest', 'graveyard');
   }
   // A token on each side ("for each token you control").
-  for (const seat of [0, 1] as SeatId[]) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier' }, count: 1 }], [], () => null).table;
+  for (const seat of [0, 1] as SeatId[]) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier', colors: ['W'] }, count: 1 }], [], () => null).table;
   const me = table.players[0].zones.library.find((i) => table.cards[i].defId === rec.name)!;
   take(0, rec.name, isPermanent ? 'battlefield' : 'hand');
-  const view = { table, overlay: emptyOverlay() };
+  // One Bear on each side entered this turn ("each creature that entered this turn", Oran-Rief).
+  const fresh = [0, 1].map((seat) => table.players[seat].zones.battlefield.find((i) => table.cards[i].defId === 'Grizzly Bears')!).filter(Boolean);
+  const base = () => applyOverlay(emptyOverlay(), { type: 'entered', iids: fresh, turn: table.turn });
+  const view = { table, overlay: base() };
   const chars = charsFor(view, behaviourOf);
 
   // Targets: an opponent; else the first object that fits, the opponent's first.
@@ -227,6 +230,9 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'number': return [3, 7, 1, 10][opt];
       case 'dig': return { top: q.fit.slice(0, Math.max(q.min, Math.min(1, q.max))), away: q.cards };
       case 'roll': return Math.ceil(q.sides / 2);
+      case 'choose_modes': return [String(Math.min(opt, q.options.length - 1))];
+      case 'order_items': return q.items.map((i) => i.id);
+      case 'divide': return q.preset;
     }
   });
   let sawManual = false;
@@ -235,7 +241,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   // A permanent's own triggers ("when this enters, if it was kicked"): try it as cast normally and kicked.
   const permCasts: (CastInfo | undefined)[] = a.kind === 'triggered' && isPermanent ? [undefined, { from: 'hand' }, { from: 'hand', kicked: 1 }] : [undefined];
   for (const pc of permCasts) for (const item of items) for (const answer of tries) {
-    if (pc) view.overlay = applyOverlay(emptyOverlay(), { type: 'cast_info', iid: me, info: pc });
+    if (pc) view.overlay = applyOverlay(base(), { type: 'cast_info', iid: me, info: pc });
     const answers: Answer[] = [];
     let r = resolveItem(table, item, { answers, overlay: view.overlay, keywordsOf: (iid) => chars(iid)?.keywords ?? [], charsOf: chars });
     for (let guard = 0; r.outcome === 'needs_answer' && guard < 20; guard++) {

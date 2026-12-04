@@ -1,0 +1,1125 @@
+/**
+ * The rules engine at a real table (solo on the phone, or on the table server).
+ *
+ * `rulesStep(table, action, behaviourOf)` turns a player's action (cast, activate, pass, answer a
+ * question, a manual move on the board) into ordinary table events, ending with one `rules`
+ * event that holds the engine's own state (the stack, the effects beside the table, the question
+ * it is waiting on). The caller applies them as one step: they sync, log and undo like any
+ * player's step, and with the engine off nothing of this runs.
+ *
+ * The engine proposes; the players decide. A manual move is always accepted (the engine only
+ * settles what follows from it: state-based actions, triggers). Anything the engine can't do is
+ * left in `notes` as a plain instruction.
+ *
+ * Where a cast spell is: its card stays where it was cast from (hand, command zone, graveyard)
+ * while its item is on the stack, then moves when it resolves, is countered or fizzles.
+ */
+import { apply, commanderTax } from '@/game/core';
+import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
+import { applyOverlay, emptyOverlay, type CombatState, type RulesOverlay } from '../state/overlay';
+import {
+  resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
+  type Answer, type Question, type Resolution, type TargetSlot,
+} from '../stack/resolve';
+import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type StackState, type Target } from '../stack/stack';
+import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
+import { charsFor, summoningSick } from './characteristics';
+import { modifyDamage } from './replace';
+import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
+import { defaultAnswer } from './sandbox';
+import { shuffleEvents } from './search';
+import { canAdvance, hasPriority, startNextStep } from './turn';
+import { timingProblem, type TimedAction } from './timing';
+import { canAct } from './autopass';
+import { fitsObject, objInfo } from './objects';
+import type { Cost, ObjectSpec } from '../behaviour/types';
+import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
+import { spellCost } from './costs';
+import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
+import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
+import { GOLDFISH } from '../state/overlay';
+import { STEPS } from '@/game/types';
+
+/** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
+const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
+const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s, i])) as Record<Step, number>;
+const nameOfCard = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId]?.name ?? 'a card';
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
+/** What the engine is waiting for. The full question (it may show hidden cards) is in `private[seat]`. */
+export type Pending =
+  | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string }
+  | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
+  | { kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string }
+  /**
+   * A choice the rules give a player in the middle of an action (pay 2 life or it enters tapped,
+   * order replacement effects, the commander's zone, modes, X): nothing of the action happened
+   * yet; the answer replays it from the start with this answer added (the engine is pure, so the
+   * replay reaches the same question and takes the answer instead of guessing).
+   */
+  | { kind: 'replay'; seat: SeatId; text: string; action: RulesAction; answers: Answer[]; under?: Pending }
+  /**
+   * Declaring attackers or blockers (508.1, 509.1) as the next step starts: everything before it
+   * stays done; the answers so far plus the next one start the step.
+   */
+  | { kind: 'combat'; seat: SeatId; text: string; answers: Answer[] };
+
+export interface RulesSnapshot {
+  v: 1;
+  stack: StackState;
+  overlay: RulesOverlay;
+  pending?: Pending;
+  /** Triggers from the untap step wait for upkeep (503.1a). */
+  held?: Triggered[];
+  /** Something happened during cleanup: another cleanup step follows (514.3a). */
+  cleanupAgain?: boolean;
+  /** Plain-language steps the engine left to the players, newest last. */
+  notes: string[];
+  /** Per seat: the full question being asked of that seat. Only that seat sees it (game/view.ts). */
+  private: Record<string, { question: Question }>;
+  /** Spells cast this turn per seat (type lines), for "first spell each turn". */
+  casts: Record<string, string[]>;
+  /** What this step left to the players (the newest of `notes`), shown on the board until dismissed. */
+  recent?: string[];
+  /** The active player chose End turn in this turn: they pass for the rest of it (others still get their stops). */
+  endingTurn?: number;
+  /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
+  pool?: Record<string, ManaPool>;
+}
+
+export type RulesAction =
+  /** Switch the engine on at this table (from the current turn). */
+  | { kind: 'start' }
+  | { kind: 'stop' }
+  /** Moves made by hand on the board: always applied; the engine settles what follows. */
+  | { kind: 'manual'; seat: SeatId; events: TableEvent[] }
+  | { kind: 'cast'; seat: SeatId; iid: string; targets?: Record<string, Target[]>; info?: CastInfo; modes?: number[]; pay?: Payment }
+  /** The `index`th ability of the card's record (face 0 unless given). */
+  | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment }
+  | { kind: 'pass'; seat: SeatId }
+  | { kind: 'answer'; seat: SeatId; answer: Answer }
+  /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
+  | { kind: 'advance'; seat: SeatId; until?: Step | 'next_turn'; attackers?: AttackDecl[]; blockers?: BlockDecl[] }
+  /** Fix the stack by hand (STACK_DESIGN §4). */
+  | { kind: 'fix'; seat: SeatId; event: StackEvent }
+  /** Play a land from hand (305.1): the engine asks what the card lets you choose (shock lands). */
+  | { kind: 'play_land'; seat: SeatId; iid: string }
+  /** The same ability of several identical permanents at once (Treasures: tap, sacrifice, add mana ×N). */
+  | { kind: 'activate_many'; seat: SeatId; iids: string[]; index: number; face?: number }
+  /**
+   * Put an ability on the stack by hand, for anything the engine missed: the `index`th ability of
+   * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
+   */
+  | { kind: 'put_ability'; seat: SeatId; iid: string; index?: number; face?: number; text?: string }
+  /** Drop the choice being asked mid-action: the action doesn't happen (a move made by hand happens as it was made). */
+  | { kind: 'cancel'; seat: SeatId };
+
+/**
+ * How the mana of a cost is paid (601.2g-h): these mana sources are tapped first (their mana goes
+ * into the floating pool), then the cost is paid from the pool colour by colour. `self`: the player
+ * paid it their own way; the engine takes nothing from the pool.
+ */
+export interface Payment {
+  sources?: { iid: string; index: number }[];
+  self?: boolean;
+  /**
+   * The player paid less than the engine's total and confirmed it (an effect the engine missed):
+   * the pool gives what it has and the shortfall is noted for everyone ("cast for 2 (engine expected 3)").
+   */
+  short?: { paid: number; expected: number };
+}
+
+export interface RulesStepResult {
+  /** Apply these in order as one step. Empty with `error` when nothing can happen. */
+  events: TableEvent[];
+  error?: string;
+}
+
+const MAX_NOTES = 40;
+
+export function snapshotOf(table: TableState): RulesSnapshot | null {
+  const r = table.rules as unknown as RulesSnapshot | undefined;
+  return r && r.v === 1 ? r : null;
+}
+
+function liveSeats(table: TableState): SeatId[] {
+  return table.players.filter((p) => !p.lost).map((p) => p.seat);
+}
+
+export function startSnapshot(table: TableState): RulesSnapshot {
+  // A solo table gets a goldfish to attack (40 life, Commander).
+  const overlay = table.players.length === 1 ? { ...emptyOverlay(), goldfish: { life: 40, poison: 0 } } : emptyOverlay();
+  return { v: 1, stack: emptyStack(table.activeSeat, liveSeats(table)), overlay, notes: [], private: {}, casts: {} };
+}
+
+/** Opponents a seat can attack or aim at: the other live seats, or the goldfish at a solo table. */
+function opponentsOf(table: TableState, seat: SeatId): SeatId[] {
+  if (table.players.length === 1) return [GOLDFISH];
+  return liveSeats(table).filter((s) => s !== seat);
+}
+
+// ─── The step ─────────────────────────────────────────────────────────────────
+
+/** Thrown when declaring attackers or blockers needs an answer (see Pending 'combat'). */
+class CombatAsk extends Error {
+  constructor(readonly question: Question) { super(question.text); }
+}
+
+/** Thrown when an action needs a player's choice the engine doesn't have yet (see Pending 'replay'). */
+class AskNeeded extends Error {
+  constructor(readonly question: Question) { super(question.text); }
+}
+
+/** Does this answer fit that question? (A replay after the table changed could misalign them.) */
+function fits(q: Question, a: Answer): boolean {
+  switch (q.kind) {
+    case 'may': case 'pay': return typeof a === 'boolean';
+    case 'choose_option': case 'number': case 'roll': return typeof a === 'number';
+    case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
+    case 'divide': return Array.isArray(a) && a.length === q.parts.length && a.every((n) => typeof n === 'number');
+    case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
+  }
+}
+
+class Live {
+  table: TableState;
+  snap: RulesSnapshot;
+  constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private readonly replay: Answer[] = []) {
+    this.table = table;
+    this.snap = { ...snap, notes: [], private: {} };
+  }
+
+  get view() { return { table: this.table, overlay: this.snap.overlay }; }
+  get stack() { return this.snap.stack; }
+  set stack(s: StackState) { this.snap = { ...this.snap, stack: s }; }
+
+  note(...lines: string[]) { this.snap.notes.push(...lines.filter(Boolean)); }
+
+  /**
+   * A choice the rules give a player while the engine works (pay to enter untapped, the order of
+   * replacement effects, the commander's zone, modes, X): asked, never guessed. The first time
+   * through it stops the action and asks; the replay with the answer takes it from here.
+   */
+  readonly choose = (q: Question): Answer => {
+    if (this.replay.length) {
+      const a = this.replay.shift()!;
+      if (fits(q, a)) return a;
+      this.note(`${q.text}: the table changed since you were asked; the engine took the plain choice, fix it by hand if needed`);
+      return defaultAnswer(q);
+    }
+    throw new AskNeeded(q);
+  };
+
+  private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies']) {
+    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}) });
+    this.table = s.table;
+    this.snap = { ...this.snap, overlay: s.overlay };
+    this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
+    for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    this.pushTriggers(s.triggered);
+  }
+
+  private pushTriggers(triggered: Triggered[]) {
+    if (!triggered.length) return;
+    this.note(...triggered.flatMap((t) => t.caveats.map((c) => `${t.behaviour.name}: ${c}`)));
+    const before = new Set(this.stack.items.map((i) => i.id));
+    // 603.3c: a modal trigger's modes are chosen as it's put on the stack.
+    const modesOf = (t: Triggered): number[] | undefined => {
+      const ab = t.behaviour.faces[t.face]?.abilities[t.index];
+      const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
+      if (!modal || modal.kind !== 'choose_modes') return undefined;
+      const options = modal.modes.map((_, k) => `Mode ${k + 1}`);
+      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger` }) as string[];
+      return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
+    };
+    // Object targets are left unset here: they're asked once the trigger is on the stack (603.3d).
+    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: which opponent?`) : undefined), modesOf) });
+    // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
+    for (const seat of [...this.stack.mustOrder]) {
+      const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
+      let ids = mine.map((x) => x.id);
+      // Identical triggers (same ability, same targets): any order is the same, so don't ask.
+      if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
+        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: x.text })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
+        if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
+      }
+      this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
+    }
+    void before;
+    // A new trigger with an object target nobody picked yet ("up to one" included): ask its controller.
+    this.askNextTargets();
+  }
+
+  /**
+   * 601.2c / 603.3d: the next item on the stack with an object target slot nobody chose yet (unset,
+   * not "chose none") gets asked. A required target with no legal choice removes a trigger.
+   */
+  askNextTargets() {
+    for (const item of [...this.stack.items].reverse()) {
+      if (this.snap.pending) return;
+      const slot = targetSlots(item.effects).find((s) => s.kind !== 'player' && item.targets[s.slot] === undefined);
+      if (slot) { this.askTargets(item.id, slot); if (this.snap.pending) return; }
+    }
+  }
+
+  /**
+   * 601.2c: the targets of an item just put on the stack. Player targets first ("target player":
+   * you or an opponent, the goldfish at a solo table; "target opponent"), asked when there's a
+   * choice; then the first object target nobody picked yet (asked with the board).
+   */
+  chooseTargets(itemId: string) {
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item) return;
+    let targets = item.targets;
+    // "Target player draws two cards and loses 2 life": one target, named again by each effect.
+    const chosen: Partial<Record<'player' | 'opponent', SeatId>> = {};
+    for (const slot of targetSlots(item.effects)) {
+      if (slot.kind !== 'player' || targets[slot.slot]?.length) continue;
+      const opponentOnly = JSON.stringify(item.effects[slot.effectIndex] ?? {}).includes('target_opponent');
+      const again = chosen[opponentOnly ? 'opponent' : 'player'];
+      if (again !== undefined) { targets = { ...targets, [slot.slot]: [{ seat: again }] }; continue; }
+      const among = opponentOnly ? opponentsOf(this.table, item.controller) : [item.controller, ...opponentsOf(this.table, item.controller)];
+      let seat = among[0];
+      if (among.length > 1) {
+        const a = this.choose({ kind: 'choose_objects', seat: item.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[item.controller]?.name}: ${item.source.name}, target which player?` }) as string[];
+        const n = Number((a[0] ?? '').slice(1));
+        if (among.includes(n)) seat = n;
+      }
+      if (seat !== undefined) { targets = { ...targets, [slot.slot]: [{ seat }] }; chosen[opponentOnly ? 'opponent' : 'player'] = seat; }
+    }
+    if (targets !== item.targets) this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets, reason: 'targets chosen' });
+    if (this.snap.pending) return;
+    const now = this.stack.items.find((i) => i.id === itemId)!;
+    void now;
+    this.askNextTargets();
+  }
+
+  /** "Target opponent / player" on a trigger: the only opponent without asking, else the controller picks. */
+  private choosePlayer(controller: SeatId, text: string): Target[] {
+    const opps = opponentsOf(this.table, controller);
+    if (opps.length <= 1) return opps.map((seat) => ({ seat }));
+    const a = this.choose({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[controller]?.name} — ${text}` }) as string[];
+    const seat = Number((a[0] ?? `p${opps[0]}`).slice(1));
+    return [{ seat: opps.includes(seat) ? seat : opps[0] }];
+  }
+
+  /** Candidates for a target slot: everything on the battlefield (or in the zone it names) that's legal. */
+  candidates(itemId: string, slot: TargetSlot): string[] {
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item) return [];
+    const zone = slot.spec?.zone ?? 'battlefield';
+    const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
+    return pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, liveSeats(this.table)));
+  }
+
+  private askTargets(itemId: string, slot: TargetSlot) {
+    const item = this.stack.items.find((i) => i.id === itemId)!;
+    const among = this.candidates(itemId, slot);
+    if (!among.length) {
+      // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
+      if (slot.min > 0 && item.kind === 'triggered') {
+        this.stack = applyStack(this.stack, { type: 'fix_remove', seat: item.controller, id: item.id, reason: 'no legal target (603.3d)' });
+        this.note(`${item.source.name}: no legal target, so the trigger is removed (603.3d)`);
+      } else {
+        this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets: { ...item.targets, [slot.slot]: [] }, reason: 'no legal target' });
+        if (slot.min > 0) this.note(`${item.source.name}: no legal target`);
+      }
+      this.askNextTargets();
+      return;
+    }
+    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}`;
+    this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
+    this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
+  }
+
+  private ask(p: Pending, q: Question) {
+    this.snap.pending = p;
+    this.snap.private[String(q.seat)] = { question: q };
+  }
+
+  /** Add mana to a seat's floating pool. */
+  addMana(seat: SeatId, add: ManaPool) {
+    this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: addPool(this.snap.pool?.[String(seat)], add) } };
+  }
+
+  /** Pay `amount` generic-counted mana from the pool when it covers it; otherwise the player paid by hand. */
+  /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
+  tapSources(seat: SeatId, pay?: Payment) {
+    for (const s of pay?.sources ?? []) this.activate(seat, s.iid, s.index);
+  }
+
+  /** Pay a mana cost ("{2}{G}{G}", or a plain amount when the card's cost isn't known) from the pool, colour by colour. */
+  payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean; parts?: CostParts; short?: Payment['short'] } = {}) {
+    if (opts.self) return;
+    const parts: CostParts = opts.parts ?? (cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] });
+    if (!costTotal(parts)) return;
+    const now = this.snap.pool?.[String(seat)];
+    const left = payFromPool(now, parts);
+    if (left) { this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: left } }; return; }
+    if (opts.short) {
+      // Paid less on purpose: the pool gives what it can (up to the total) and everyone sees the difference.
+      const give = Math.min(poolTotal(now), costTotal(parts));
+      this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: spendPool(now, give) ?? {} } };
+      this.note(`${what}: cast for ${opts.short.paid} (engine expected ${opts.short.expected})`);
+      return;
+    }
+    if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolText(now)}) doesn't cover ${cost ?? amount}; pay it by hand`);
+  }
+
+  spendMana(seat: SeatId, amount: number, what: string) {
+    if (amount <= 0) return;
+    const now = this.snap.pool?.[String(seat)];
+    const left = spendPool(now, amount);
+    if (left) this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: left } };
+    else if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolTotal(now)}) doesn't cover ${amount}; pay it by hand`);
+  }
+
+  /** Refuse an action the timing rules don't allow now (the card menu greys it out with the same words). */
+  private checkTiming(seat: SeatId, iid: string, what: TimedAction) {
+    const p = timingProblem(this.view, { stack: this.stack, pending: this.snap.pending, cleanupAgain: this.snap.cleanupAgain }, this.behaviourOf, seat, iid, what);
+    if (p) throw new Error(p);
+  }
+
+  // ── Actions ──
+
+  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment) {
+    const card = this.table.cards[iid];
+    if (!card) throw new Error('That card is not at the table');
+    if (!duringResolution) this.checkTiming(seat, iid, { kind: 'cast' });
+    const zone = (Object.keys(this.table.players[seat].zones) as (keyof TableState['players'][number]['zones'])[])
+      .find((z) => this.table.players[seat].zones[z].includes(iid));
+    if (!zone || zone === 'battlefield' || zone === 'library') throw new Error('Cast it from your hand, command zone, graveyard or exile');
+    if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');
+    const def = this.table.defs[card.defId];
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
+    const idx = b?.faces[0].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
+    // 601.2b: modes, X and optional costs are chosen as the spell is cast, so ask them now.
+    const spell = b && idx >= 0 ? b.faces[0].abilities[idx] : null;
+    const who = this.table.players[seat]?.name;
+    if (spell?.kind === 'spell') {
+      const modal = spell.effects.find((e) => e.kind === 'choose_modes');
+      if (modal && modal.kind === 'choose_modes' && !modes) {
+        const lines = (def.oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, ''));
+        const options = modal.modes.map((_, k) => lines[k] ?? `Mode ${k + 1}`);
+        const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${who}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${def.name}` }) as string[];
+        modes = a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
+      }
+      if (cast.x === undefined && (JSON.stringify(spell.effects).includes('"X"'))) {
+        cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
+      }
+    }
+    const kicker = b?.faces[0].abilities.find((a) => a.kind === 'keyword' && /^(multi)?kicker$/.test(a.name.toLowerCase()));
+    if (kicker && cast.kicked === undefined) {
+      const multi = kicker.kind === 'keyword' && kicker.name.toLowerCase() === 'multikicker';
+      cast.kicked = multi
+        ? Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: how many times is ${def.name} kicked?` })) || 0)
+        : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
+    }
+    const item: NewItem = b && idx >= 0
+      ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) })
+      : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: def.name, origin: 'engine', cast };
+    // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
+    if (!cast.free && !duringResolution) {
+      this.tapSources(seat, pay);
+      // 601.2f: the total cost, with the reductions and taxes the engine knows.
+      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0);
+      this.payMana(seat, def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(total ? { parts: total.parts } : {}), short: pay?.short });
+    }
+    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
+      const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
+      if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
+    }
+    const prior = this.snap.casts[String(seat)] ?? [];
+    this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, def.typeLine ?? ''] } };
+    const ls = listenersOf(this.table, this.behaviourOf);
+    const d = detectAndRemember(this.view,
+      [{ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '' }, priorCasts: prior, info: cast }],
+      ls, ls, b ? { iid, controller: seat, zone: 'stack', behaviour: b } : undefined);
+    this.snap = { ...this.snap, overlay: d.overlay };
+    this.pushTriggers(d.triggered);
+    // A spell with a target slot left empty: ask now (601.2c).
+    const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');
+    if (top) this.chooseTargets(top.id);
+  }
+
+  /**
+   * Pay an activated ability's costs (602.2b, 601.2g-h), all of them before the ability exists:
+   * {T} / {Q}, mana from the floating pool, life, sacrifices, discards, exiling, counters,
+   * loyalty, milling, tapping other permanents. Choices (which creature to sacrifice, which card to
+   * discard) are asked. Returns the table events that pay them; what the engine can't pay is noted.
+   */
+  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment): TableEvent[] {
+    const out: TableEvent[] = [];
+    const who = this.table.players[seat]?.name;
+    const card = this.table.cards[iid];
+    const chars = charsFor(this.view, this.behaviourOf);
+    const num = (a: unknown, what: string): number => {
+      if (typeof a === 'number') return a;
+      return Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: ${name}, how much ${what}?` })) || 0);
+    };
+    /** Cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */
+    const fitting = (spec: ObjectSpec, zone: ZoneId) => (this.table.players[seat].zones[zone] ?? []).filter((x) => {
+      if (spec.quantifier === 'another' && x === iid) return false;
+      const o = zone === 'battlefield' ? chars(x) : objInfo(this.table, x);
+      if (!o || (zone === 'battlefield' && this.table.cards[x].controller !== seat)) return false;
+      return fitsObject({ ...spec, quantifier: 'a', count: undefined, zone: undefined, controller: undefined, noun: spec.noun === 'card' ? undefined : spec.noun }, o, { controller: seat, sourceIid: iid }) !== false;
+    });
+    const pick = (spec: ObjectSpec, zone: ZoneId, n: number, verb: string): string[] => {
+      const among = fitting(spec, zone);
+      if (among.length <= n) return among;
+      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, text: `${who}: ${verb} for ${name}` }) as string[];
+      return a.filter((x) => among.includes(x)).slice(0, n);
+    };
+    const manual: string[] = [];
+    for (const c of costs) {
+      switch (c.kind) {
+        case 'tap':
+          if (card.tapped) throw new Error(`${name}: it is already tapped`);
+          if (summoningSick(this.view, chars, iid)) throw new Error(`${name}: ${nameOfCard(this.table, iid)} has summoning sickness, so it can't use {T} abilities yet (302.6)`);
+          out.push({ type: 'tap', seat, iids: [iid], tapped: true });
+          break;
+        case 'untap':
+          if (!card.tapped) throw new Error(`${name}: it is already untapped`);
+          if (summoningSick(this.view, chars, iid)) throw new Error(`${name}: ${nameOfCard(this.table, iid)} has summoning sickness, so it can't use {Q} abilities yet (302.6)`);
+          out.push({ type: 'tap', seat, iids: [iid], tapped: false });
+          break;
+        case 'mana': this.payMana(seat, c.mana, manaCostValue(c.mana), name, { self: pay?.self, short: pay?.short }); break;
+        case 'mana_amount': if (!pay?.self) this.spendMana(seat, num(c.amount, 'mana'), name); break;
+        case 'pay_life': {
+          const n = num(c.amount, 'life');
+          if (n > 0) out.push({ type: 'life', seat, delta: -n });
+          break;
+        }
+        case 'sacrifice': {
+          if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'graveyard', sacrifice: true }); break; }
+          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const ids = pick(c.what, 'battlefield', n, `sacrifice ${n}`);
+          if (ids.length < n) throw new Error(`${name}: nothing to sacrifice for it`);
+          out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
+          break;
+        }
+        case 'discard': {
+          if (c.what?.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'graveyard' }); break; }
+          const n = num(c.amount, 'cards to discard');
+          const ids = pick(c.what ?? { quantifier: 'a', noun: 'card' }, 'hand', n, `discard ${n}`);
+          if (ids.length < n) throw new Error(`${name}: not enough cards to discard`);
+          if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'graveyard' });
+          break;
+        }
+        case 'exile': {
+          if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'exile' }); break; }
+          const zone = (c.what.zone ?? 'graveyard') as ZoneId;
+          const n = c.amount !== undefined ? num(c.amount, 'cards to exile') : typeof c.what.count === 'number' ? c.what.count : 1;
+          const ids = pick(c.what, zone, n, `exile ${n}`);
+          if (ids.length < n) throw new Error(`${name}: not enough cards to exile`);
+          if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
+          break;
+        }
+        case 'remove_counters': {
+          if (c.from.quantifier !== 'this') { manual.push('remove the counters'); break; }
+          const n = num(c.amount, `${c.counter} counters to remove`);
+          if ((card.counters[c.counter] ?? 0) < n) throw new Error(`${name}: it hasn't ${n} ${c.counter} counters`);
+          out.push({ type: 'counter', seat, iid, kind: c.counter, delta: -n });
+          break;
+        }
+        case 'loyalty': {
+          const n = typeof c.amount === 'number' ? c.amount : (c.amount === '-X' ? -1 : 1) * num('X', 'X');
+          if (n < 0 && (card.counters.loyalty ?? 0) < -n) throw new Error(`${name}: not enough loyalty`);
+          if (n) out.push({ type: 'counter', seat, iid, kind: 'loyalty', delta: n });
+          break;
+        }
+        case 'tap_other': {
+          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const ids = pick({ ...c.what, quantifier: 'another' }, 'battlefield', n, `tap ${n}`).filter((x) => !this.table.cards[x].tapped);
+          if (ids.length < n) throw new Error(`${name}: not enough untapped permanents to tap`);
+          out.push({ type: 'tap', seat, iids: ids, tapped: true });
+          break;
+        }
+        case 'mill': out.push({ type: 'mill', seat, count: num(c.amount, 'cards to mill') }); break;
+        case 'return_to_hand':
+          if (c.what.quantifier === 'this') out.push({ type: 'move', seat, iids: [iid], to: 'hand' });
+          else manual.push('return a permanent to your hand');
+          break;
+        default: manual.push(c.kind === 'unparsed' ? c.text : c.kind.replace(/_/g, ' '));
+      }
+    }
+    if (manual.length) this.note(`${name}: pay the rest of the cost by hand (${manual.join(', ')})`);
+    return out;
+  }
+
+  activate(seat: SeatId, iid: string, index: number, face = 0, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment) {
+    const card = this.table.cards[iid];
+    if (!card) throw new Error('That card is not at the table');
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    const a = b?.faces[face]?.abilities[index];
+    if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
+    if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
+    const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets }), ...(byHand ? { origin: 'player' as const } : {}) };
+    // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
+    if (!a.isManaAbility) this.tapSources(seat, pay);
+    const costs = this.payCosts(seat, iid, a.costs, b.name, pay);
+    // A mana ability doesn't use the stack (605.3): it just happens.
+    if (a.isManaAbility) {
+      this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
+      const made = manaFromEffects(a.effects);
+      if (made) this.addMana(seat, made);
+      else this.note(`${b.name}: add the mana by hand`);
+      return;
+    }
+    this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
+    if (costs.length) this.settleWith(costs, []);
+    const top = topItem(this.stack);
+    if (top) this.chooseTargets(top.id);
+  }
+
+  /** Play a land (305.1): a special action; it enters as its replacement effects say, asking the player when they choose. */
+  playLand(seat: SeatId, iid: string) {
+    const card = this.table.cards[iid];
+    if (!card || !this.table.players[seat].zones.hand.includes(iid)) throw new Error('Play a land from your hand');
+    this.checkTiming(seat, iid, { kind: 'land' });
+    this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }], []);
+  }
+
+  /** "Put a trigger on the stack" from a card's menu: the escape hatch for what the engine missed. */
+  putAbility(seat: SeatId, iid: string, index?: number, face?: number, text?: string) {
+    const card = this.table.cards[iid];
+    if (!card) throw new Error('That card is not at the table');
+    const def = this.table.defs[card.defId];
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    const f = face ?? card.faceIndex;
+    const a = index === undefined ? undefined : b?.faces[f]?.abilities[index];
+    // An activated ability put on the stack by hand still pays its costs first (602.2).
+    if (a?.kind === 'activated') { this.activate(seat, iid, index!, f, {}, true); return; }
+    const item: NewItem = b && a && a.kind === 'triggered'
+      ? { ...stackItemFrom({ behaviour: b, face: f, index: index!, sourceIid: iid, controller: seat, targets: {} }), origin: 'player' }
+      : { kind: 'manual', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: `${def.name}: ${text?.trim() || 'a trigger'}`, origin: 'player' };
+    this.stack = applyStack(this.stack, { type: 'fix_add', seat, item, reason: 'put on the stack by hand' });
+    const top = topItem(this.stack);
+    if (top) this.chooseTargets(top.id);
+  }
+
+  pass(seat: SeatId) {
+    if (this.stack.priority !== seat) throw new Error('You don\'t have priority');
+    this.stack = applyStack(this.stack, { type: 'pass', seat });
+    if (this.stack.priority !== null && this.stack.passed.length < this.stack.seats.length) return;
+    if (this.stack.items.length) this.resolveTop([]);
+    else if (this.stack.stepEnded) this.nextStep([]);
+  }
+
+  answer(seat: SeatId, answer: Answer) {
+    const p = this.snap.pending;
+    if (!p) throw new Error('Nothing is being asked');
+    if (p.seat !== seat) throw new Error('That question is for another player');
+    delete this.snap.pending;
+    if (p.kind === 'targets') {
+      const item = this.stack.items.find((i) => i.id === p.itemId);
+      if (!item) return;
+      const ids = (answer as string[]) ?? [];
+      this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: item.id, targets: { ...item.targets, [p.slot]: ids.map((iid) => ({ iid })) }, reason: 'targets chosen' });
+      // Any other slot (of this item or another new one) still to choose?
+      this.askNextTargets();
+      return;
+    }
+    if (p.kind === 'combat') { this.nextStep([], {}, [...p.answers, answer]); return; }
+    if (p.kind === 'resolve') this.resolveTop([...p.answers, answer]);
+    else this.nextStep([...p.answers, answer]);
+  }
+
+  resolveTop(answers: Answer[]) {
+    const top = topItem(this.stack);
+    if (!top) return;
+    const ctx = () => ({
+      keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
+      onStack: this.stack.items.map((i) => i.id), overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory,
+      ...(this.table.players.length === 1 ? { live: [...liveSeats(this.table), GOLDFISH] } : {}),
+    });
+    const r = resolveItem(this.table, top, ctx());
+    if (r.outcome === 'needs_answer') {
+      this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text }, r.question!);
+      return;
+    }
+    this.note(...r.manual);
+    if (top.kind === 'manual' && !top.effects.length) this.note(`${top.text} — do it by hand`);
+    if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
+    this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
+    for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
+    const src = top.source.iid;
+    const where = src ? this.zoneOf(src) : null;
+    let tableEvents = r.tableEvents;
+    if (top.kind === 'spell' && src && where && where !== 'battlefield') {
+      // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
+      const permanent = this.isPermanentCard(src);
+      if (permanent && r.outcome === 'resolved') tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}) }];
+      // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
+      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }];
+    }
+    this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    // Countered spells (by this resolution) go to the graveyard.
+    for (const e of r.stackEvents) {
+      if (e.type !== 'counter') continue;
+      const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
+      const iid = gone?.kind === 'spell' ? gone.source.iid : null;
+      if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to: 'graveyard', resolved: true }], []);
+    }
+    if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
+    // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
+    if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !(r.casts ?? []).length) this.autoPass();
+    for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
+  }
+
+  nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {}, combatAnswers: Answer[] = []) {
+    if (!canAdvance(this.table, this.stack)) throw new Error('Finish the stack first');
+    // 508.1: the active player declares attackers as the step starts; 509.1: each defender declares blockers.
+    this.combatQueue = [...combatAnswers];
+    this.combatUsed = [];
+    try {
+      // Ending the turn: nobody attacks.
+      if (this.table.step === 'beginning_of_combat' && !combat.attackers && this.snap.endingTurn === this.table.turn) combat = { ...combat, attackers: [] };
+      if (this.table.step === 'beginning_of_combat' && !combat.attackers) combat = { ...combat, attackers: this.askAttackers() };
+      if (this.table.step === 'declare_attackers' && !combat.blockers) combat = { ...combat, blockers: this.askBlockers() };
+      // 510.1: damage is assigned as the combat damage step starts (again for the regular step after first strike).
+      const damageNext = this.table.step === 'declare_blockers' || (this.table.step === 'combat_damage' && needsSecondDamageStep(this.view));
+      if (damageNext && !combat.assign) combat = { ...combat, assign: this.askDamage() };
+    } catch (e) {
+      if (!(e instanceof CombatAsk)) throw e;
+      this.ask({ kind: 'combat', seat: e.question.seat, text: e.question.text, answers: [...this.combatUsed] }, e.question);
+      return;
+    }
+    const r = startNextStep(this.view, this.stack, this.behaviourOf, { answers, again: this.snap.cleanupAgain, combat: { ...combat, choose: this.choose } });
+    if ('question' in r) { this.ask({ kind: 'step', seat: r.question.seat, answers, text: r.question.text }, r.question); return; }
+    if ('problems' in r) throw new Error(r.problems.join('; '));
+    this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
+    this.table = r.table;
+    // 106.4: mana pools empty at the end of each step and phase.
+    if (this.snap.pool) this.snap = { ...this.snap, pool: {} };
+    this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
+    this.stack = r.stack;
+    for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    // 502.4: nobody gets priority in the untap step; the turn goes straight on to upkeep.
+    if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
+    const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
+    if (r.advance.step === 'upkeep') this.snap = { ...this.snap, held: [] };
+    this.pushTriggers(triggered);
+    if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.snap = { ...this.snap, cleanupAgain: true };
+    // 514.3: a cleanup step where nothing happened ends the turn without anyone getting priority.
+    else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
+    // Combat once attackers are declared: a step with nothing on the stack and nothing to answer
+    // passes by itself for everyone, so nobody waits on taps that change nothing (first cut of auto-pass).
+    // 509.6 / 510: after blocks, players get priority before damage: whoever could respond gets a real stop.
+    else if (r.advance.step === 'declare_blockers' && Object.keys(this.snap.overlay.combat?.blockers ?? {}).length) this.skipIdle();
+    else if (AUTO_PASS.has(r.advance.step)) this.autoPass();
+  }
+
+  /**
+   * Auto-pass, phase 1 (docs/AUTO_PASS_DESIGN.md, defaults only): with an empty stack and nothing
+   * asked, a player holding priority who can't usefully act (rules/engine/autopass.ts, sure no only)
+   * passes without a tap. The active player always stops in their main phases. Each pass is an
+   * ordinary pass in turn order, so the log and undo see them. Stack items never resolve this way.
+   */
+  skipIdle() {
+    for (let guard = 0; guard < 80; guard++) {
+      if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
+      const seat = this.stack.priority;
+      const step = this.table.step;
+      if (seat === null || step === undefined) return;
+      if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2') && this.snap.endingTurn !== this.table.turn) return;
+      // AUTO_PASS_DESIGN §2.1: your own upkeep and draw step don't stop you (a trigger there uses the stack, which does).
+      const ownBeginning = seat === this.table.activeSeat && (step === 'upkeep' || step === 'draw');
+      if (!ownBeginning && this.snap.endingTurn !== this.table.turn && canAct(this.view, this.behaviourOf, seat)) return;
+      if (!ownBeginning && this.snap.endingTurn === this.table.turn && seat !== this.table.activeSeat && canAct(this.view, this.behaviourOf, seat)) return;
+      this.pass(seat);
+    }
+  }
+
+  /** The attack and block answers being replayed into the step that's starting (Pending 'combat'). */
+  private combatQueue: Answer[] = [];
+  private combatUsed: Answer[] = [];
+  private askCombat(q: Question): Answer {
+    if (this.combatQueue.length) {
+      const a = this.combatQueue.shift()!;
+      this.combatUsed.push(a);
+      return fits(q, a) ? a : defaultAnswer(q);
+    }
+    throw new CombatAsk(q);
+  }
+
+  /** Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. */
+  private autoPass() {
+    if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length || this.stack.priority === null) return;
+    for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+    if (this.stack.stepEnded) this.nextStep([]);
+  }
+
+  /** Creatures that could attack now, each checked on its own (untapped, no summoning sickness, no defender…). */
+  private possibleAttackers(seat: SeatId, defender: SeatId): string[] {
+    const mine = this.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => this.table.cards[iid]?.controller === seat);
+    const chars = charsFor(this.view, this.behaviourOf);
+    return mine.filter((iid) => /\bcreature\b/i.test(chars(iid)?.typeLine ?? '') && !declareAttackers(this.view, this.behaviourOf, [{ iid, defender }], chars).problems.length);
+  }
+
+  /** Ask the active player which creatures attack, and whom (only when there's a choice). */
+  private askAttackers(): AttackDecl[] {
+    const seat = this.table.activeSeat;
+    const opps = opponentsOf(this.table, seat);
+    if (!opps.length) return [];
+    const can = this.possibleAttackers(seat, opps[0]);
+    if (!can.length) return [];
+    const who = this.table.players[seat]?.name;
+    const vs = opps.length === 1 ? (opps[0] === GOLDFISH ? 'the goldfish' : this.table.players[opps[0]]?.name) : null;
+    const picked = (this.askCombat({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
+    if (!picked.length) return [];
+    if (opps.length === 1) return picked.map((iid) => ({ iid, defender: opps[0] }));
+    // 2+ opponents (508.1b): all at one of them, or each creature its own.
+    const names = opps.map((s) => this.table.players[s]?.name ?? `Seat ${s + 1}`);
+    const all = picked.length === 1 ? -1 : Number(this.askCombat({ kind: 'choose_option', seat, options: [...names.map((n) => `All attack ${n}`), 'Split them up'], text: `${who}: attack whom?` }));
+    if (all >= 0 && all < opps.length) return picked.map((iid) => ({ iid, defender: opps[all] }));
+    return picked.map((iid) => {
+      const k = Number(this.askCombat({ kind: 'choose_option', seat, options: names, text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
+      return { iid, defender: opps[Math.min(Math.max(0, k), opps.length - 1)] };
+    });
+  }
+
+  /** Ask each defending player (in turn order) which of their creatures block, and what. */
+  private askBlockers(): BlockDecl[] {
+    const combat = this.snap.overlay.combat;
+    if (!combat?.attackers.length) return [];
+    const chars = charsFor(this.view, this.behaviourOf);
+    const out: BlockDecl[] = [];
+    const defenders = [...new Set(combat.attackers.map((a) => a.defender))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost);
+    for (const d of defenders) {
+      const at = combat.attackers.filter((a) => a.defender === d).map((a) => a.iid);
+      // 509.1a: only untapped creatures that could block at least one attacker (flying, menace alone aside) are offered; none → no question.
+      const theirs = this.table.players.flatMap((p) => p.zones.battlefield)
+        .filter((iid) => this.table.cards[iid]?.controller === d && !this.table.cards[iid].tapped && /\bcreature\b/i.test(chars(iid)?.typeLine ?? ''))
+        .filter((b) => at.some((a) => !declareBlockers(this.view, this.behaviourOf, [{ blocker: b, attacker: a }], chars).problems.some((p) => !/menace|two or more/i.test(p))));
+      if (!theirs.length || !at.length) continue;
+      const who = this.table.players[d].name;
+      // Each blocker is checked against the blocks so far, menace aside (it needs the whole
+      // declaration, 702.111b); the whole declaration is checked at the end and asked again if illegal.
+      let problems: string[] = [];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const mine: BlockDecl[] = [];
+        const again = problems.length ? `Not allowed: ${problems.join('; ')}. ` : '';
+        const blockers = (this.askCombat({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+        for (const b of blockers) {
+          const legal = at.filter((a) => !declareBlockers(this.view, this.behaviourOf, [...out, ...mine, { blocker: b, attacker: a }], chars).problems.some((p) => !/menace/i.test(p)));
+          if (!legal.length) { this.note(`${nameOfCard(this.table, b)} can't block any attacker`); continue; }
+          const label = (a: string) => {
+            const c = chars(a);
+            const n = mine.filter((x) => x.attacker === a).length;
+            return `${nameOfCard(this.table, a)}${c?.power !== undefined ? ` ${c.power}/${c.toughness}` : ''}${c?.keywords.includes('menace') ? ' (menace)' : ''}${n ? ` · ${n} blocking` : ''}`;
+          };
+          const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: d, options: legal.map(label), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
+          mine.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
+        }
+        problems = declareBlockers(this.view, this.behaviourOf, [...out, ...mine], chars).problems;
+        if (!problems.length) { out.push(...mine); break; }
+        if (attempt === 2) {
+          // Still illegal after asking again: keep the blocks that are fine on their own (menace ones dropped).
+          const menaced = new Set(mine.filter((x) => problems.some((p) => p.startsWith(`${nameOfCard(this.table, x.attacker)} has menace`))).map((x) => x.attacker));
+          out.push(...mine.filter((x) => !menaced.has(x.attacker)));
+          this.note(...problems.map((p) => `${p}: that block was dropped`));
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Combat damage about to be dealt, when something blocked: each division the rules leave to a
+   * player is asked (510.1c: an attacker blocked by two or more divides its damage among them as
+   * its controller chooses, in any amounts — there is no damage assignment order any more;
+   * 702.19b: a trampler assigns lethal to each blocker before the rest goes past; 510.1d: a
+   * blocker blocking several divides too). With no division to make, the attacking player sees
+   * the plan and deals it, so every phone sees the blocks and the damage before it happens.
+   */
+  private askDamage(): Record<string, Assignment> {
+    const combat = this.snap.overlay.combat;
+    if (!combat?.attackers.length || !combat.attackers.some((a) => a.blocked)) return {};
+    const chars = charsFor(this.view, this.behaviourOf);
+    const name = (iid: string) => nameOfCard(this.table, iid);
+    const seatName = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
+    const words = (lines: ReturnType<typeof damagePlan>['lines']) => lines.map((l) => damageWords(l, name, seatName));
+    const assign: Record<string, Assignment> = {};
+    let asked = false;
+    const tries: Record<string, number> = {};
+    for (let guard = 0; guard < 24; guard++) {
+      const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
+      const next = plan.choices.find((c) => !(c.iid in assign));
+      if (!next) break;
+      const who = this.table.players[next.seat]?.name ?? '';
+      const problem = tries[next.iid] ? damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, [next.iid]: this.lastDivide! } }).problems[0] : null;
+      const parts = next.options.map((to, i) => ('seat' in to
+        ? { id: `p${to.seat}`, label: seatName(to.seat), past: true }
+        : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(next.trample && i < next.lethal.length ? { need: next.lethal[i] } : {}), ...(next.trample && i >= next.lethal.length ? { past: true } : {}) }));
+      const rule = next.trample ? 'trample: lethal to each blocker first, the rest as you like (702.19b)' : 'in any amounts you like (510.1c)';
+      const a = this.askCombat({
+        kind: 'divide', seat: next.seat, total: next.power, parts, preset: next.preset,
+        text: `${problem ? `Not allowed: ${problem}. ` : ''}${who}: divide ${name(next.iid)}'s ${next.power} damage — ${rule}`,
+        plan: words(plan.lines.filter((l) => l.source !== next.iid)),
+      }) as number[];
+      asked = true;
+      const asg: Assignment = next.options.map((to, i) => ({ to, amount: Math.max(0, Math.floor(Number(a[i]) || 0)) }));
+      const ok = !damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, [next.iid]: asg } }).problems.length;
+      tries[next.iid] = (tries[next.iid] ?? 0) + 1;
+      if (ok) assign[next.iid] = asg;
+      else if (tries[next.iid] >= 3) { assign[next.iid] = next.options.map((to, i) => ({ to, amount: next.preset[i] })); this.note(`${name(next.iid)}: its damage was divided the usual way`); }
+      else this.lastDivide = asg;
+    }
+    if (!asked) {
+      // Nothing to divide: the attacking player sees the plan and deals it.
+      const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
+      this.askCombat({ kind: 'choose_option', seat: combat.attackingSeat, options: ['Deal combat damage'], text: `Combat damage${plan.firstStrike ? ' (first strike)' : ''}: ${words(plan.lines).join(' · ') || 'none'}` });
+    }
+    return assign;
+  }
+  private lastDivide: Assignment | null = null;
+
+  /** Everyone passes until `until` (or the next turn's main phase), stopping as soon as a player is needed. */
+  advance(seat: SeatId, until: Step | 'next_turn' = 'next_turn', combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
+    const startTurn = this.table.turn;
+    if (this.table.players.length > 1 && seat !== this.table.activeSeat) throw new Error('Only the active player moves the turn on');
+    if (until === 'next_turn' && !combat.attackers && this.table.step !== undefined) {
+      // End turn: the active player passes through the rest of it; step triggers still fire and
+      // anyone who could act still gets their real stop (then the turn carries on by itself).
+      this.snap = { ...this.snap, endingTurn: startTurn };
+      for (let guard = 0; guard < 80; guard++) {
+        if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
+        if (this.table.turn > startTurn) { this.skipIdle(); return; }
+        const p = this.stack.priority;
+        if (p === null) { this.nextStep([]); continue; }
+        if (p !== this.table.activeSeat && canAct(this.view, this.behaviourOf, p)) return;
+        this.pass(p);
+      }
+      return;
+    }
+    for (let guard = 0; guard < 30; guard++) {
+      if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
+      const step = this.table.step;
+      if (step !== undefined && (hasPriority(step) || this.snap.cleanupAgain) && !this.stack.stepEnded) {
+        // Every seat passes in turn order, starting with whoever has priority.
+        for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null; k++) this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+      }
+      const next = this.table.step;
+      // Walking past combat ("Next turn") attacks with nobody unless attackers were given.
+      const skip = until === 'next_turn' || STEP_INDEX[until] <= STEP_INDEX.beginning_of_combat || until === 'main2' || STEP_INDEX[until] > STEP_INDEX.end_of_combat;
+      this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
+      const now = this.table.step;
+      if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
+    }
+    void seat;
+  }
+
+  fix(event: StackEvent) {
+    this.stack = applyStack(this.stack, event);
+  }
+
+  zoneOf(iid: string) {
+    for (const p of this.table.players) for (const [z, ids] of Object.entries(p.zones)) if (ids.includes(iid)) return z;
+    return null;
+  }
+
+  /** A single card that isn't a permanent, moved by hand onto the battlefield from where it could be cast. */
+  spellDrag(events: TableEvent[]): boolean {
+    if (events.length !== 1 || events[0].type !== 'move' || events[0].to !== 'battlefield' || events[0].iids.length !== 1) return false;
+    const iid = events[0].iids[0];
+    const z = this.zoneOf(iid);
+    return !!z && z !== 'battlefield' && z !== 'library' && !this.isPermanentCard(iid) && !this.table.cards[iid]?.isToken;
+  }
+
+  isPermanentCard(iid: string) {
+    const d = this.table.defs[this.table.cards[iid]?.defId];
+    const tl = (d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0];
+    return /\b(Creature|Artifact|Enchantment|Planeswalker|Land|Battle)\b/.test(tl) && !/\b(Instant|Sorcery)\b/.test(tl);
+  }
+}
+
+/**
+ * One engine step. Returns the events to apply as one undoable step (the last is the `rules`
+ * event with the engine's new state), or an error and no events.
+ */
+export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf): RulesStepResult {
+  if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
+  const current = snapshotOf(table);
+  if (action.kind === 'cancel') {
+    const p = current?.pending;
+    if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
+    const { pending: _p, ...rest } = current;
+    void _p;
+    const snap: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
+    const raw = p.action.kind === 'manual' ? p.action.events : [];
+    return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+  }
+  // The answer to a choice asked mid-action: replay that action with the answer.
+  if (action.kind === 'answer' && current?.pending?.kind === 'replay') {
+    const p = current.pending;
+    if (p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
+    const { pending: _asked, ...rest } = current;
+    void _asked;
+    const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
+    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current);
+  }
+  // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind)) return { events: [], error: 'Answer the question first' };
+  return runStep(table, action, behaviourOf, [], current);
+}
+
+function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null): RulesStepResult {
+  if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
+  const prior = action.kind === 'start' ? startSnapshot(table) : snapshotOf(table);
+  if (!prior) return { events: [], error: 'The rules engine is off at this table' };
+  const live = new Live(table, prior, behaviourOf, [...answers]);
+  const lead: TableEvent[] = [];
+  try {
+    const { events } = recording(() => {
+      switch (action.kind) {
+        case 'start':
+          // The engine takes over in the current turn's first main phase.
+          if (live.table.phase === 'playing' && live.table.step === undefined) {
+            const e: TableEvent = { type: 'step', seat: live.table.activeSeat, step: 'main1' };
+            live.table = apply(live.table, e);
+            lead.push(e);
+          }
+          break;
+        case 'manual': {
+          if (prior.pending) live.snap.pending = prior.pending;
+          // A step chosen by hand: the engine walks there, so every step on the way fires its triggers.
+          const steps = action.events.filter((e) => e.type === 'step');
+          const turns = action.events.filter((e) => e.type === 'next_turn');
+          if (steps.length && steps.length === action.events.length && live.table.step !== undefined) {
+            live.advance(action.seat, (steps[steps.length - 1] as Extract<TableEvent, { type: 'step' }>).step);
+          } else if (turns.length && turns.length === action.events.length && live.table.step !== undefined) {
+            live.advance(action.seat, 'next_turn');
+          } else if (live.spellDrag(action.events)) {
+            // An instant or sorcery dragged onto the battlefield: cast it (it never stays there).
+            const e = action.events[0] as Extract<TableEvent, { type: 'move' }>;
+            live.cast(action.seat, e.iids[0]);
+          } else live.settleManual(action.events);
+          break;
+        }
+        case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
+        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay); break;
+        case 'pass': live.pass(action.seat); live.skipIdle(); break;
+        case 'answer':
+          live.snap.pending = prior.pending;
+          live.answer(action.seat, action.answer);
+          live.skipIdle();
+          break;
+        case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
+        case 'fix': live.fix(action.event); break;
+        case 'play_land': live.playLand(action.seat, action.iid); break;
+        case 'cancel': break;
+        case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
+        case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
+      }
+    });
+    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...live.snap.notes].slice(-MAX_NOTES), recent: live.snap.notes.slice(-4) };
+    // Keep the private question of a still-pending ask.
+    if (!snap.pending) snap.private = {};
+    return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' || action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+  } catch (err) {
+    if (err instanceof AskNeeded) {
+      // Nothing of the action happens yet: ask, and replay it with the answer (Pending 'replay').
+      const q = err.question;
+      const base = asked ?? prior;
+      const pending: Pending = { kind: 'replay', seat: q.seat, text: q.text, action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
+      const snap: RulesSnapshot = { ...base, pending, private: { [String(q.seat)]: { question: q } } };
+      return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+    }
+    return { events: [], error: (err as Error).message };
+  }
+}
+
+// Manual moves: applied as they are, then the engine settles what follows.
+declare module './live' {}
+Live.prototype.settleManual = function settleManual(this: Live, events: TableEvent[]) {
+  (this as unknown as { settleWith: (e: TableEvent[], o: []) => void }).settleWith(events, []);
+};
+interface Live { settleManual(events: TableEvent[]): void }
+
+/** The spell items on the stack whose cards are `iid` (for marking the card in hand). */
+export function onStack(table: TableState): Set<string> {
+  const snap = snapshotOf(table);
+  return new Set((snap?.stack.items ?? []).flatMap((i) => (i.source.iid ? [i.source.iid] : [])));
+}
+
+export { applyOverlay };
+
+// ─── Seats on a phone (Phase 2 shows the phone's own seat as seat 0) ──────────
+
+const swapSeat = (s: SeatId, a: SeatId, b: SeatId) => (s === a ? b : s === b ? a : s);
+const swapTargets = (t: Record<string, Target[]>, a: SeatId, b: SeatId) =>
+  Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.map((x) => ('seat' in x ? { seat: swapSeat(x.seat, a, b) } : x))]));
+const swapPlayerIds = (ids: unknown, a: SeatId, b: SeatId) =>
+  Array.isArray(ids) ? ids.map((x) => (typeof x === 'string' && /^p\d+$/.test(x) ? `p${swapSeat(Number(x.slice(1)), a, b)}` : x)) : ids;
+
+/**
+ * The snapshot with two seats swapped, for showing it. The phone doesn't run the engine, but it
+ * draws from the overlay: combat (who attacks whom, damage dealt) and when each turn began are swapped;
+ * the rest of the overlay is left as it is.
+ */
+export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): RulesSnapshot {
+  if (a === b) return snap;
+  const sw = (s: SeatId) => swapSeat(s, a, b);
+  const item = <T extends { controller: SeatId; targets: Record<string, Target[]> }>(i: T): T => ({ ...i, controller: sw(i.controller), targets: swapTargets(i.targets, a, b) });
+  const stack = snap.stack;
+  const q = (x: { question: Question }) => {
+    const qq = { ...x.question, seat: sw(x.question.seat) } as Question;
+    return { question: qq.kind === 'choose_objects' ? { ...qq, among: swapPlayerIds(qq.among, a, b) as string[] } : qq };
+  };
+  return {
+    ...snap,
+    stack: {
+      ...stack,
+      items: stack.items.map(item), pendingTriggers: stack.pendingTriggers.map(item),
+      history: stack.history.map((h) => ({ ...h, item: item(h.item), by: h.by === 'engine' ? h.by : sw(h.by) })),
+      mustOrder: stack.mustOrder.map(sw), priority: stack.priority === null ? null : sw(stack.priority),
+      passed: stack.passed.map(sw), activeSeat: sw(stack.activeSeat), seats: stack.seats.map(sw),
+    },
+    ...(snap.pending ? { pending: { ...snap.pending, seat: sw(snap.pending.seat) } } : {}),
+    private: Object.fromEntries(Object.entries(snap.private).map(([k, v]) => [String(sw(Number(k))), q(v)])),
+    casts: Object.fromEntries(Object.entries(snap.casts).map(([k, v]) => [String(sw(Number(k))), v])),
+    ...(snap.pool ? { pool: Object.fromEntries(Object.entries(snap.pool).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
+    overlay: swapOverlaySeats(snap.overlay, sw),
+  };
+}
+
+function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOverlay {
+  const to = (t: { seat: SeatId } | { iid: string }) => ('seat' in t ? { seat: sw(t.seat) } : t);
+  const combat = (c: CombatState): CombatState => ({
+    ...c, attackingSeat: sw(c.attackingSeat), attackers: c.attackers.map((a) => ({ ...a, defender: sw(a.defender) })),
+    ...(c.dealt ? { dealt: c.dealt.map((d) => ({ ...d, to: to(d.to) })) } : {}),
+  });
+  return {
+    ...o,
+    ...(o.combat ? { combat: combat(o.combat) } : {}),
+    ...(o.lastCombat ? { lastCombat: combat(o.lastCombat) } : {}),
+    // When each player's turn began (summoning sickness, 302.6), by seat.
+    ...(o.turnStarts ? { turnStarts: Object.fromEntries(Object.entries(o.turnStarts).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
+  };
+}
+
+/** A rules action with two seats swapped (a phone sends its seat-0 actions in the server's numbering). */
+export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): RulesAction {
+  if (a === b) return action;
+  const sw = (s: SeatId) => swapSeat(s, a, b);
+  const ev = (e: TableEvent): TableEvent => {
+    const s = e.seat === a ? b : e.seat === b ? a : e.seat;
+    return s === e.seat ? e : { ...e, seat: s };
+  };
+  switch (action.kind) {
+    case 'start': case 'stop': return action;
+    case 'manual': return { ...action, seat: sw(action.seat), events: action.events.map(ev) };
+    case 'cast': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
+    case 'activate': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
+    case 'pass': return { ...action, seat: sw(action.seat) };
+    case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
+    case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
+    case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': return { ...action, seat: sw(action.seat) };
+  }
+}

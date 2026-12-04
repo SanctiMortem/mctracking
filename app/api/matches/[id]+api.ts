@@ -9,6 +9,7 @@ import { getRouteParam } from '@/services/route-params';
 
 import { closeMatch, deleteMatch, getMatchById, updateMatchResult } from '@/services/matches';
 import type { CloseAction, UpdateResultAction } from '@/services/matches';
+import { endTableOnServer } from '@/services/tables';
 
 export async function GET(req: Request) {
   const { userId } = await getAuth(req);
@@ -120,6 +121,11 @@ export async function PATCH(req: Request) {
       { error: 'VALIDATION_ERROR', message: 'winner_participation_id does not belong to this match' },
       { status: 400 },
     );
+  }
+
+  // A virtual table game: send the other phones home too.
+  if (result.data.match.mode === 'table') {
+    await endTableOnServer(id, result.data.match.status === 'abandoned' ? 'abandoned' : 'completed');
   }
 
   return Response.json({ success: true, data: result.data }, { status: 200 });

@@ -118,6 +118,9 @@ export function readObject(phrase: string): ObjectSpec | null {
     [/ in your graveyard$/, (s) => ((s.zone = 'graveyard'), (s.controller = 'you'))],
     [/ from a graveyard$| in a graveyard$/, (s) => (s.zone = 'graveyard')],
     [/ from your hand$| in your hand$/, (s) => ((s.zone = 'hand'), (s.controller = 'you'))],
+    // "each green creature that entered this turn" (Oran-Rief), "… that came under your control this turn".
+    [/ that entered(?: the battlefield)? this turn$/, (s) => (s.enteredThisTurn = true)],
+    [/ that came under your control this turn$/, (s) => ((s.controlledThisTurn = true), (s.controller = 'you'))],
   ];
   // Restrictions that trail the phrase, in any order: "… you control with power 4 or greater".
   for (let again = true; again; ) {
@@ -751,6 +754,11 @@ function readTrigger(head: string): TriggerEvent | null {
     const o = readObject(m[1]);
     return o ? { on: 'attacks', what: o } : null;
   }
+  // 509.1i / 509.3: "Whenever ~ blocks", "Whenever ~ becomes blocked".
+  if ((m = h.match(/^Whenever (.+?) (blocks|becomes blocked)$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: m[2] === 'blocks' ? 'blocks' : 'becomes_blocked', what: o } : null;
+  }
   if ((m = h.match(/^Whenever (.+?) deals (combat )?damage to (an opponent|a player|a creature)$/)) && !(m[2] && m[3] === 'a player')) {
     const o = readObject(m[1]);
     return o ? { on: 'deals_damage', what: o, to: m[3] === 'an opponent' ? 'opponent' : m[3] === 'a player' ? 'player' : 'creature', ...(m[2] ? { combat: true } : {}) } : null;
@@ -763,6 +771,13 @@ function readTrigger(head: string): TriggerEvent | null {
     const o = readObject(m[2].replace(/^your first /, 'a '));
     const w = m[1] === 'you' ? 'you' : m[1] === 'an opponent' ? 'opponent' : 'any';
     return o ? { on: 'cast', what: o, who: w } : null;
+  }
+  // 507.1 / 505.1: "combat on your turn", "your precombat (postcombat) main phase".
+  if ((m = h.match(/^At the beginning of combat on (your|each opponent's|each player's) turn$/))) {
+    return { on: 'step', step: 'combat', whose: m[1] === 'your' ? 'your' : m[1] === 'each player\'s' ? 'each' : 'opponent' };
+  }
+  if ((m = h.match(/^At the beginning of (your|each) (precombat|postcombat|first|second) main phase$/))) {
+    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each' };
   }
   if ((m = h.match(/^At the beginning of (your|each|each opponent's) (upkeep|end step|draw step|combat on your turn)$/))) {
     const step = m[2] === 'end step' ? 'end' : m[2] === 'draw step' ? 'draw' : m[2].startsWith('combat') ? 'combat' : 'upkeep';
@@ -822,11 +837,19 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
+  if (/^Counters remain on (this|.+?) as it moves to any zone other than a player's hand or library$/.test(l)) return st({ kind: 'counters_remain' });
+  // 702.8a: Vedalken Orrery, Leyline of Anticipation; "creature spells" and the like narrow it.
+  if ((m = l.match(/^You may cast (.*?)spells as though they had flash$/))) {
+    const o = m[1].trim() ? readObject(`each ${m[1].trim()} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };
+    if (o) return st({ kind: 'cast_as_though_flash', who: 'you', what: o });
+  }
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }
   if ((m = l.match(/^(.+?) spells you cast cost \{(\d+)\} less to cast$/))) {
-    const o = readObject(`each ${m[1]} spell`);
+    const r = readObject(`each ${m[1]} spell`);
+    // "Instant and sorcery spells": each spell that's either (a card can't be both).
+    const o = r && r.types && r.types.length > 1 ? { ...r, types: undefined, anyTypes: r.types } : r;
     if (o) return st({ kind: 'cost_change', what: o, delta: `-{${m[2]}}`, who: 'you' });
   }
   if ((m = l.match(/^this costs \{(\d+)\} less to cast for each (.+)$/))) {

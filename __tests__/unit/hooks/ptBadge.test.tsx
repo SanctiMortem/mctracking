@@ -1,0 +1,16 @@
+/** The board's P/T badge: one total ("3/3"), not "+1×2"; other counters stay chips. */
+import { render, screen } from '@testing-library/react-native';
+
+import { BoardCard } from '@/components/table/BoardCard';
+import type { CardDef, CardInstance } from '@/game';
+
+const def: CardDef = { id: 'sk', name: 'Skullbriar', typeLine: 'Legendary Creature — Zombie', oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [], power: '1', toughness: '1' };
+const card: CardInstance = { iid: 'c1', defId: 'sk', owner: 0, controller: 0, tapped: false, faceDown: false, faceIndex: 0, counters: { '+1/+1': 2, charge: 1 }, attachedTo: null, pos: null, isToken: false };
+
+it('shows the total and keeps other counters as chips', () => {
+  render(<BoardCard def={def} card={card} width={80} pt={{ power: 3, toughness: 3, tone: 'up', damage: 1 }} />);
+  expect(screen.getByLabelText('3/3')).toBeTruthy();
+  expect(screen.queryByText('+1×2')).toBeNull();
+  expect(screen.getByText('C×1')).toBeTruthy();
+  expect(screen.getByText('1 dmg')).toBeTruthy();
+});

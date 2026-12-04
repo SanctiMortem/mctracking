@@ -29,6 +29,7 @@ import Animated, {
 import type { CardDef, CardInstance } from '@/game';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
+import { useCameraGestures } from './TableCamera';
 
 export type DropZone = 'battlefield' | 'hand' | 'library' | 'graveyard' | 'exile' | 'command';
 
@@ -193,6 +194,8 @@ interface DraggableProps {
   onTap?: (iid: string) => void;
   onLongPress?: (iid: string) => void;
   draggable?: boolean;
+  /** Start a drag only on an upward move, so sideways swipes can scroll (the zoomed hand). */
+  dragUpOnly?: boolean;
 }
 
 /** Tap, long-press and drag for one card. */
@@ -203,8 +206,11 @@ export const DraggableCard = memo(function DraggableCard({
   onTap,
   onLongPress,
   draggable = true,
+  dragUpOnly = false,
 }: DraggableProps) {
   const { dragX, dragY, draggingId, begin, end, cancel } = useDrag();
+  // On the table, touching a card is about the card, not moving the table.
+  const cameraGestures = useCameraGestures();
 
   const gesture = useMemo(() => {
     const tap = Gesture.Tap()
@@ -217,9 +223,8 @@ export const DraggableCard = memo(function DraggableCard({
       .onStart(() => {
         if (onLongPress) runOnJS(onLongPress)(iid);
       });
-    const pan = Gesture.Pan()
-      .enabled(draggable)
-      .minDistance(6)
+    const base = Gesture.Pan().enabled(draggable).maxPointers(1);
+    const pan = (dragUpOnly ? base.activeOffsetY(-10).failOffsetX([-24, 24]) : base.minDistance(6))
       .onStart((e) => {
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
@@ -236,8 +241,11 @@ export const DraggableCard = memo(function DraggableCard({
       .onFinalize((_e, success) => {
         if (!success && draggingId.value === iid) runOnJS(cancel)();
       });
+    if (cameraGestures.length) {
+      for (const g of [pan, long, tap]) g.blocksExternalGesture(...cameraGestures);
+    }
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel]);
+  }, [iid, width, draggable, dragUpOnly, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures]);
 
   const style = useAnimatedStyle(() => ({ opacity: draggingId.value === iid ? 0.3 : 1 }));
 

@@ -97,7 +97,8 @@ describe('turn structure (rules/engine/turn.ts)', () => {
     const a = advance(t);
     expect(a).toMatchObject({ step: 'untap', seat: 2, newTurn: true });
     expect(a.tableEvents).toEqual([{ type: 'begin_turn', seat: 2 }, { type: 'untap_all', seat: 2 }]);
-    expect(a.overlayEvents).toEqual([{ type: 'turn_started', seat: 2 }]);
+    // The turn it begins is recorded for summoning sickness (302.6).
+    expect(a.overlayEvents).toEqual([{ type: 'turn_started', seat: 2, turn: t.turn + 1 }]);
   });
 
   it('cleanup asks the active player to discard down to 7 (514.1), then clears damage (514.2)', () => {

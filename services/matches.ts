@@ -55,6 +55,17 @@ async function canManageMatch(userId: string, match: Match): Promise<boolean> {
   return false;
 }
 
+/** The user's own account player plays in this match. */
+async function isSeatedAt(userId: string, matchId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: participations.id })
+    .from(participations)
+    .innerJoin(players, eq(participations.playerId, players.id))
+    .where(and(eq(participations.matchId, matchId), eq(players.accountUserId, userId)))
+    .limit(1);
+  return !!row;
+}
+
 /**
  * Read access to a match: the creator, a member of its pod, or the account
  * player who took part in it. Broader than `canManageMatch` on purpose —
@@ -146,6 +157,7 @@ export async function createMatch(
   startingLifeTotal: number = 40,
   layout?: MatchLayout | null,
   tracksTurns: boolean = true,
+  mode: 'paper' | 'table' = 'paper',
 ): Promise<CreateMatchResult> {
   // 1. Count
   if (participants.length < 2 || participants.length > 4) {
@@ -211,7 +223,7 @@ export async function createMatch(
   // 5. Insert match then participations (neon-http does not support transactions)
   const [match] = await db
     .insert(matches)
-    .values({ createdBy: userId, groupId: groupId ?? null, layout: layout ?? null, tracksTurns })
+    .values({ createdBy: userId, groupId: groupId ?? null, layout: layout ?? null, tracksTurns, mode })
     .returning();
 
   const inserted = await db
@@ -276,8 +288,10 @@ export async function closeMatch(
   if (!match) return { notFound: true };
   if (match.status !== 'in_progress') return { alreadyClosed: true };
 
-  // Allow creator or any pod member to close
-  if (!(await canManageMatch(userId, match))) return { forbidden: true };
+  // Allow creator or any pod member to close; at a table game, any seated player.
+  if (!(await canManageMatch(userId, match)) && !(match.mode === 'table' && (await isSeatedAt(userId, matchId)))) {
+    return { forbidden: true };
+  }
 
   // 2. Validate win_condition enum
   if (input.action === 'win' && !VALID_WIN_CONDITIONS.has(input.win_condition)) {
@@ -908,6 +922,8 @@ export async function listMatches(
 
   const matchConditions = [
     ne(matches.status, 'in_progress'),
+    // Virtual table games are a Labs test: kept out of history until the feature is done.
+    ne(matches.mode, 'table'),
     groupId
       ? eq(matches.groupId, groupId)
       : inArray(matches.id, personalMatchIds!),

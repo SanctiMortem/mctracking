@@ -28,6 +28,9 @@ export interface ObjInfo {
   /** Colour codes: W U B R G. */
   colors?: string[];
   manaValue?: number;
+  /** It entered the battlefield this turn / came under its controller's control this turn (turnMeta), when known. */
+  enteredThisTurn?: boolean;
+  controlledThisTurn?: boolean;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -36,6 +39,8 @@ export interface Perspective {
   sourceIid?: string | null;
   thatIid?: string;
   thatPlayer?: SeatId;
+  /** What the source (an Aura or Equipment) is attached to, for "equipped / enchanted creature". undefined = unknown. */
+  attachedTo?: string | null;
 }
 
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
@@ -68,7 +73,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
-  'colors', 'notColors',
+  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
 ]);
 
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell. */
@@ -79,6 +84,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     case 'another': case 'another_each': case 'another_target': case 'up_to_another_target':
       if (obj.iid && obj.iid === p.sourceIid) return false; break;
     case 'that': if (p.thatIid !== undefined && obj.iid !== p.thatIid) return false; break;
+    case 'equipped': case 'enchanted':
+      if (p.attachedTo === undefined) return null;
+      if (!obj.iid || obj.iid !== p.attachedTo) return false; break;
     default: break;
   }
   if (spec.notThis && obj.iid && obj.iid === p.sourceIid) return false;
@@ -89,7 +97,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
-  if (spec.subtypes && !spec.subtypes.every((t) => subtypes.includes(t.toLowerCase()))) return false;
+  if (spec.subtypes && !spec.subtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
   if (spec.notSubtypes && spec.notSubtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
   if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
   if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;
@@ -135,6 +143,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (spec.colors && !spec.colors.some(has)) return false;
     if (spec.notColors && spec.notColors.some(has)) return false;
   }
+  // "that entered this turn", "that came under your control this turn": unknown → ask, never guess.
+  if (spec.enteredThisTurn && obj.enteredThisTurn !== true) return obj.enteredThisTurn === undefined ? null : false;
+  if (spec.controlledThisTurn && obj.controlledThisTurn !== true) return obj.controlledThisTurn === undefined ? null : false;
   if (spec.named && (!obj.name || !spec.named.includes(obj.name))) return obj.name ? false : null;
   if (spec.hasKeyword && !(obj.keywords ?? []).includes(spec.hasKeyword.toLowerCase())) return obj.keywords ? false : null;
   if (spec.lacksKeyword && (obj.keywords ?? []).includes(spec.lacksKeyword.toLowerCase())) return false;

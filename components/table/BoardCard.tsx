@@ -7,6 +7,9 @@ import { memo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { CardDef, CardInstance } from '@/game';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { tableStyles } from './Sheet';
 
 export const CARD_RATIO = 680 / 488;
 
@@ -34,6 +37,7 @@ function counterLabel(kind: string, n: number) {
 }
 
 export const CardBack = memo(function CardBack({ width }: { width: number }) {
+  const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   return (
     <View style={[styles.back, { width, height, borderRadius: width * 0.06 }]}>
@@ -50,13 +54,25 @@ interface Props {
   width: number;
   /** Use the large image (inspecting a card). */
   large?: boolean;
+  /**
+   * Battlefield zoomed in: load the large image over the small one, so the
+   * card never goes blank while the large one arrives.
+   */
+  sharp?: boolean;
   /** Show the card's face even when it is face down (its owner looking). */
   peek?: boolean;
   dimmed?: boolean;
   selected?: boolean;
+  /** The creature's current power/toughness (one total): coloured up / down against the printed values. */
+  pt?: { power: number; toughness: number; tone: 'up' | 'down' | 'mixed' | 'same'; damage: number } | null;
+  /** In combat (rules engine): attackers framed in red with whom they attack; blockers with what they block. */
+  combat?: { role: 'attacker' | 'blocker'; label: string } | null;
+  /** Summoning sick (302.6): it can't attack or use {T} abilities yet. A small mark, not a counter. */
+  sick?: boolean;
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, peek, dimmed, selected }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt, combat, sick }: Props) {
+  const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
   if (faceDown) {
@@ -70,13 +86,20 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, peek
 
   const face = faceOf(def, card?.faceIndex ?? 0);
   const uri = large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
-  const counters = card ? Object.entries(card.counters) : [];
+  const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
+  // With a P/T total shown, +1/+1 and -1/-1 counters are in it; other counters stay chips.
+  const counters = card ? Object.entries(card.counters).filter(([k]) => !(pt && (k === '+1/+1' || k === '-1/-1'))) : [];
   const radius = width * 0.05;
 
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
       {uri ? (
-        <Image source={{ uri }} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
+        <>
+          <Image source={{ uri }} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
+          {sharpUri ? (
+            <Image source={{ uri: sharpUri }} style={[StyleSheet.absoluteFill, { width, height, borderRadius: radius }]} resizeMode="cover" />
+          ) : null}
+        </>
       ) : (
         <View style={[styles.textCard, { width, height, borderRadius: radius, padding: width * 0.06 }]}>
           <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>
@@ -115,47 +138,94 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, peek
           ))}
         </View>
       ) : null}
+      {pt ? (
+        <View style={styles.ptWrap} pointerEvents="none">
+          {pt.damage ? <Text style={[styles.ptDamage, { fontSize: Math.max(8, Math.min(12, width * 0.15)) }]}>{`${pt.damage} dmg`}</Text> : null}
+          <View style={[styles.ptBadge, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
+            <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
+          </View>
+        </View>
+      ) : null}
+      {sick ? (
+        <View style={styles.sick} pointerEvents="none" accessibilityLabel={`${face.name}: summoning sick, can't attack or tap yet`}>
+          <Text style={[styles.sickText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]}>zZ</Text>
+        </View>
+      ) : null}
+      {combat ? <CombatBadge combat={combat} width={width} radius={radius} name={face.name} /> : null}
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
   );
 });
 
-const styles = StyleSheet.create({
+/** An attacker's red frame and badge ("→ Ana", "Blocked by Bear"), or a blocker's badge ("Blocking Cobra"). */
+function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Props['combat']>; width: number; radius: number; name: string }) {
+  const styles = useThemedStyles(createStyles);
+  const attacker = combat.role === 'attacker';
+  return (
+    <>
+      {attacker ? <View style={[styles.attackFrame, { borderRadius: radius }]} pointerEvents="none" /> : <View style={[styles.blockFrame, { borderRadius: radius }]} pointerEvents="none" />}
+      <View style={[styles.combatBadge, attacker ? styles.attackBadge : styles.blockBadge]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? 'attacking, ' : ''}${combat.label}`}>
+        <Text style={[styles.combatText, attacker && styles.attackText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]} numberOfLines={2}>
+          {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
+        </Text>
+      </View>
+    </>
+  );
+}
+
+const createStyles = tableStyles((T) => ({
+  ptWrap: { position: 'absolute', right: 2, bottom: 2, alignItems: 'flex-end', gap: 1 },
+  ptBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line },
+  ptUp: { backgroundColor: T.online, borderColor: T.online },
+  ptDown: { backgroundColor: T.danger, borderColor: T.danger },
+  ptMixed: { backgroundColor: T.accent, borderColor: T.accent },
+  ptText: { fontFamily: T.fontNumber, color: T.text },
+  ptTextOn: { color: T.onAccent },
+  ptDamage: { fontFamily: T.fontMedium, color: T.danger, backgroundColor: T.panel, paddingHorizontal: 3, borderRadius: 4, overflow: 'hidden' },
   back: {
-    backgroundColor: '#3a2a14',
+    backgroundColor: T.raised,
     borderWidth: 1,
-    borderColor: '#7a5a20',
+    borderColor: T.accentDeep,
     padding: 3,
   },
   backInner: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#c99e55',
+    borderColor: T.accentDim,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#2a1d0c',
+    backgroundColor: T.panel,
   },
-  backGlyph: { color: '#c99e55' },
+  backGlyph: { color: T.accentDim },
   textCard: {
-    backgroundColor: '#e9e1cf',
+    backgroundColor: T.text,
     borderWidth: 1,
-    borderColor: '#7a5a20',
+    borderColor: T.accentDeep,
     justifyContent: 'flex-start',
   },
-  textName: { color: '#1c1102', fontWeight: '700' },
-  textType: { color: '#3a2a14', marginTop: 2 },
-  textPT: { color: '#1c1102', fontWeight: '700', position: 'absolute', right: 4, bottom: 2 },
+  textName: { fontFamily: T.fontMedium, color: T.bg },
+  textType: { color: T.raised, marginTop: 2 },
+  textPT: { fontFamily: T.fontMedium, color: T.bg, position: 'absolute', right: 4, bottom: 2 },
   dimmed: { opacity: 0.35 },
+  sick: { position: 'absolute', top: 2, right: 2, paddingHorizontal: 3, borderRadius: 5, backgroundColor: T.overlay },
+  sickText: { fontFamily: T.fontMedium, color: T.muted, fontStyle: 'italic' },
+  attackFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 3, borderColor: T.danger },
+  blockFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 2, borderColor: T.text, borderStyle: 'dashed' },
+  combatBadge: { position: 'absolute', left: 2, right: 2, top: '38%', alignItems: 'center', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 5 },
+  attackBadge: { backgroundColor: T.danger },
+  blockBadge: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.danger },
+  combatText: { fontFamily: T.fontMedium, color: T.text, textAlign: 'center' },
+  attackText: { color: T.text },
   selected: {
     ...StyleSheet.absoluteFillObject,
     borderWidth: 3,
-    borderColor: '#eebf73',
+    borderColor: T.accent,
   },
   tokenBadge: {
     position: 'absolute',
     top: 2,
     left: 2,
-    backgroundColor: 'rgba(28,17,2,0.85)',
+    backgroundColor: T.overlay,
     borderRadius: 6,
     paddingHorizontal: 4,
   },
@@ -170,11 +240,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   counterPill: {
-    backgroundColor: 'rgba(28,17,2,0.9)',
-    borderColor: '#eebf73',
+    backgroundColor: T.overlay,
+    borderColor: T.accent,
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 4,
   },
-  badgeText: { color: '#f5ecd0', fontSize: 10, fontWeight: '700' },
-});
+  badgeText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },
+}));

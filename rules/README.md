@@ -8,6 +8,7 @@ Pure TypeScript (no React, no network) except `scripts/`. Nothing here changes a
 | Path | What |
 |---|---|
 | `cr/parse.ts` | Comprehensive Rules TXT → chapters, sections, rules, glossary |
+| `cr/lookup.ts`, `scripts/cr.ts` | Node-only lookup of the downloaded rules: `cr('702.19b')`, `crSection`, `crSearch`, `crGlossary`; CLI `npx tsx rules/scripts/cr.ts 117.3a` / `search "untap step"` |
 | `keywords/catalogue.ts` | Scryfall keyword catalogs joined with CR rule numbers |
 | `oracle/analyze.ts` | Rough oracle-text shape and template analysis |
 | `sba/commander.ts` | Commander state-based actions as proposals over `game/` state |

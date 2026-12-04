@@ -138,15 +138,25 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     case 'poison':
       return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+    case 'commander_damage': {
+      const name = before.defs[event.commander.slice(event.commander.indexOf(':') + 1)]?.name ?? 'a commander';
+      return `${before.players[event.to]?.name ?? 'A player'}: commander damage from ${name} ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+    }
     case 'mulligan':
       return 'Took a mulligan';
     case 'keep':
       return 'Kept the hand';
+    case 'rules':
+      return '';
     case 'dice':
       return event.sides === 2
         ? `Flipped a coin: ${event.result === 1 ? 'heads' : 'tails'}`
         : `Rolled a d${event.sides}: ${event.result}`;
     case 'next_turn':
       return `Turn ${before.turn + 1}: untapped and drew`;
+    case 'look_top':
+      return `Looked at the top ${plural(event.count, 'card')} of the library`;
+    case 'search':
+      return 'Searched the library';
   }
 }

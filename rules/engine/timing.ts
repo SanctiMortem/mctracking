@@ -1,0 +1,107 @@
+/**
+ * When a player may cast, activate and play lands (CR 117, 305, 307, 601.3, 602.5, 606.3, 702.8).
+ *
+ *   timingProblem(...)   null when the action is allowed now, else one line saying why not
+ *
+ * Sorcery speed (307.1, 305.1, 606.3, "activate only as a sorcery"): your turn, a main phase,
+ * the stack empty, and you have priority. Instant speed (117.1a, 702.8a flash, "as though it had
+ * flash"): any time you have priority. Nobody has priority in the untap step (502.4) nor
+ * normally in cleanup (514.3). One land per turn (305.2) plus "play an additional land" effects.
+ * Mana abilities are the player's word at this table: never refused.
+ *
+ * The engine only proposes: moving a card by hand is never checked here.
+ */
+import type { SeatId, TableState } from '@/game/types';
+import type { CardBehaviour } from '../behaviour/types';
+import type { StackState } from '../stack/stack';
+import { charsFor } from './characteristics';
+import { fitsObject, objInfo } from './objects';
+import type { BehaviourOf, EngineView } from './run';
+import { activeStatics } from './statics';
+
+export type TimedAction =
+  | { kind: 'cast' }
+  | { kind: 'land' }
+  | { kind: 'activate'; index: number; face?: number };
+
+export interface TimingState {
+  stack: StackState;
+  pending?: unknown;
+  cleanupAgain?: boolean;
+}
+
+const isMain = (step: TableState['step']) => step === 'main1' || step === 'main2';
+
+function kw(b: CardBehaviour | null, face: number, name: string): boolean {
+  return !!b?.faces[face]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === name);
+}
+
+/** Has the card flash, printed or given ("you may cast spells as though they had flash")? */
+export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+  const card = view.table.cards[iid];
+  if (!card) return false;
+  const def = view.table.defs[card.defId];
+  const b = behaviourOf(card.copyOf ?? card.defId);
+  if (kw(b, 0, 'flash') || /^flash\b/im.test(def?.oracleText ?? '')) return true;
+  const me = objInfo(view.table, iid);
+  if (!me) return false;
+  return activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
+    && (s.effect.who === 'you' || s.effect.who === 'each_player')
+    && fitsObject({ ...s.effect.what, quantifier: 'a', zone: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== false);
+}
+
+/** Lands `seat` may still play this turn (305.2): one, plus "an additional land" effects. */
+export function landsLeft(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): number {
+  const { table, overlay } = view;
+  const mem = overlay.memory?.turn === table.turn ? overlay.memory : undefined;
+  const played = (mem?.events ?? []).filter((e) => e.kind === 'land_played' && e.seat === seat).length;
+  const extra = activeStatics(view, behaviourOf)
+    .filter((s) => s.effect.kind === 'extra_land' && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'))
+    .reduce((n, s) => n + (s.effect.kind === 'extra_land' ? s.effect.amount : 0), 0);
+  return 1 + extra - played;
+}
+
+/** Why `seat` can't do this right now (one line, with the rule), or null when they can. */
+export function timingProblem(view: EngineView, rules: TimingState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, what: TimedAction): string | null {
+  const { table } = view;
+  const step = table.step;
+  if (step === undefined) return null; // the engine isn't running the turn
+  const card = table.cards[iid];
+  if (!card) return null;
+  const b = behaviourOf(card.copyOf ?? card.defId);
+  const face = what.kind === 'activate' ? what.face ?? card.faceIndex : 0;
+  const ability = what.kind === 'activate' ? b?.faces[face]?.abilities[what.index] : undefined;
+  if (ability?.kind === 'activated' && ability.isManaAbility) return null; // 605.3a: the player's word
+  if (rules.pending) return 'Answer the question first';
+  if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';
+  if (step === 'cleanup' && !rules.cleanupAgain) return 'Nobody gets priority in the cleanup step (514.3)';
+  if (rules.stack.priority !== seat) return 'Wait until you have priority (117)';
+
+  const mine = seat === table.activeSeat;
+  const empty = rules.stack.items.length === 0 && rules.stack.pendingTriggers.length === 0;
+  const sorcery = (rule: string): string | null => {
+    if (!mine) return `Only on your turn (${rule})`;
+    if (!isMain(step)) return `Only in a main phase (${rule})`;
+    if (!empty) return `Only when the stack is empty (${rule})`;
+    return null;
+  };
+
+  if (what.kind === 'land') {
+    const p = sorcery('305.1');
+    if (p) return p;
+    if (landsLeft(view, behaviourOf, seat) <= 0) return 'You already played your land this turn (305.2)';
+    return null;
+  }
+  if (what.kind === 'cast') {
+    const def = table.defs[card.defId];
+    const typeLine = charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
+    if (/\bInstant\b/.test(typeLine.split(' — ')[0])) return null; // 117.1a
+    if (hasFlash(view, behaviourOf, seat, iid)) return null; // 702.8a
+    return sorcery(/\bSorcery\b/.test(typeLine) ? '307.1' : '301.1');
+  }
+  if (ability?.kind === 'activated') {
+    const loyalty = ability.costs.some((c) => c.kind === 'loyalty');
+    if (ability.timing === 'sorcery' || loyalty) return sorcery(loyalty ? '606.3' : '602.5d');
+  }
+  return null;
+}

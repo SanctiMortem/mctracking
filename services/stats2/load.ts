@@ -9,6 +9,7 @@
  *    scripts, never from the app bundle.
  */
 import { and, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { countedMatch } from '@/services/statsScope';
 
 import { commanders, decks, matchEvents, matchResults, matches, participations, players } from '@/db/schema';
 import { db } from '@/services/db';
@@ -50,7 +51,7 @@ export interface LoadedStats {
 
 /** Same rule as `personalMatchScope` in services/stats.ts, so both agree with History. */
 function scopeFilter(scope: StatsScope): SQL {
-  const completed = eq(matches.status, 'completed');
+  const completed = countedMatch;
   if (scope.kind === 'all') return completed;
   if (scope.kind === 'group') return and(completed, eq(matches.groupId, scope.groupId))!;
   if (scope.kind === 'deck' || scope.kind === 'player') {

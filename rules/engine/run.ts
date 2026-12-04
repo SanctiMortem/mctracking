@@ -14,7 +14,7 @@ import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
-import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
 import { castsThisTurn, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
@@ -66,6 +66,28 @@ const isCreature = (o: ObjInfo) => /\bcreature\b/i.test(o.typeLine.split(' — '
  * enters, leaves, dies, put into a graveyard, cards drawn, life changes,
  * tokens created. Objects leaving are described as they last were.
  */
+/**
+ * Every table event the engine applies, while `recording` runs (the live table turns an engine
+ * step into the same events, so it syncs and undoes like a player's step).
+ */
+let recorder: TableEvent[] | null = null;
+function applyRecorded(t: TableState, e: TableEvent): TableState {
+  const next = apply(t, e);
+  recorder?.push(e);
+  return next;
+}
+export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
+  const outer = recorder;
+  const mine: TableEvent[] = [];
+  recorder = mine;
+  try {
+    return { result: fn(), events: mine };
+  } finally {
+    recorder = outer;
+    outer?.push(...mine);
+  }
+}
+
 export function applyTableEvents(
   table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf,
 ): { table: TableState; happened: GameEvent[] } {
@@ -85,7 +107,7 @@ export function applyTableEvents(
   let t = table;
   for (const e of events) {
     const before = t;
-    t = apply(t, e);
+    t = applyRecorded(t, e);
     const zb = zones(before), za = zones(t);
     for (const iid of new Set([...zb.keys(), ...za.keys()])) {
       const from = zb.get(iid) ?? null, to = za.get(iid) ?? null;
@@ -93,7 +115,8 @@ export function applyTableEvents(
       const gone = to === null; // a token that stopped existing
       const toZone: ZoneId | null = gone && e.type === 'move' ? e.to : to;
       // A spell cast at the table (601): reported before it lands, with how it was cast.
-      if (e.type === 'move' && e.cast && from !== null && from !== 'battlefield') {
+      // (A spell leaving the stack as it resolves was reported when it was cast: not again, 601.2i.)
+      if (e.type === 'move' && e.cast && !e.resolved && from !== null && from !== 'battlefield') {
         const o = info(before, iid) ?? { iid, controller: e.seat, typeLine: '' };
         const seat = e.seat;
         happened.push({ kind: 'cast', seat, iid, obj: { ...o, controller: seat }, priorCasts: [...castsThisTurn(memory, table.turn, seat), ...happened.flatMap((h) => (h.kind === 'cast' && h.seat === seat ? [h.obj.typeLine] : []))], info: e.cast });
@@ -110,7 +133,8 @@ export function applyTableEvents(
         if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
       }
-      if (toZone === 'graveyard' && from === 'hand') happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
+      // A spell finishing (its card waited in hand while on the stack) isn't a discard (701.9a, 608.2n).
+      if (toZone === 'graveyard' && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
         happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
       }
@@ -123,6 +147,10 @@ export function applyTableEvents(
       }
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
+    // 502.3: the untap step untaps the active player's permanents: "whenever … becomes untapped" sees it.
+    if (e.type === 'untap_all') {
+      for (const iid of t.players.flatMap((p) => p.zones.battlefield)) if (before.cards[iid]?.tapped && !t.cards[iid].tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: false });
+    }
     if (e.type === 'tap') {
       for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
     }
@@ -201,11 +229,31 @@ export function settle(
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
     const before = out.table;
     let overlay = out.overlay;
+    const seqBefore = overlay.seq;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
     const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
-    const replaced = replaceEvents(events, rctx);
+    // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
+    const fish = replaceEvents(events, rctx);
+    const toFish = (e: TableEvent) => e.seat === GOLDFISH || (e.type === 'commander_damage' && e.to === GOLDFISH);
+    // Skullbriar (counters_remain): its own move keeps its counters (not to a hand or library).
+    const keeps = (iid: string) => {
+      const c = out.table.cards[iid];
+      const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
+      return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
+    };
+    const replaced = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
+      if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
+      return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
+    });
+    const fishLife: GameEvent[] = [];
+    for (const e of fish) {
+      if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });
+      if (e.seat !== GOLDFISH) continue;
+      if (e.type === 'life' && e.delta) { overlay = applyOverlay(overlay, { type: 'goldfish', life: e.delta }); fishLife.push({ kind: 'life', seat: GOLDFISH, delta: e.delta }); }
+      if (e.type === 'poison' && e.delta) overlay = applyOverlay(overlay, { type: 'goldfish', poison: e.delta });
+    }
     const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
@@ -226,7 +274,7 @@ export function settle(
       ? applyTableEvents(first.table, replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }), overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
     const table = second.table;
-    const happened = [...first.happened, ...second.happened.filter((e) => e.kind === 'life')];
+    const happened = [...first.happened, ...second.happened.filter((e) => e.kind === 'life'), ...fishLife];
     overlay = pruneOverlay(overlay, table);
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     let synced = table;
@@ -234,11 +282,16 @@ export function settle(
     const moved: string[] = [];
     for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
       const want = chars(iid)?.controller;
-      if (want !== undefined && want !== table.cards[iid].controller) { synced = apply(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
+      if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
     }
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
+    // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object.
+    const wasHere = new Set(before.players.flatMap((p) => p.zones.battlefield));
+    const left = new Set(replaced.flatMap((e) => (e.type === 'move' && e.to !== 'battlefield' ? e.iids : [])));
+    const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
+    if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(synced, behaviourOf), behaviourOf);
     out.table = synced;
@@ -255,7 +308,8 @@ export function settle(
     const proposals = checkCommanderStateBasedActions(out.table, {
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,
-      commanderDamage: out.overlay.commanderDamage as never,
+      // The table keeps commander damage (a 'commander_damage' event per hit; it also marks 21 → lost).
+      commanderDamage: Object.fromEntries(out.table.players.map((p) => [p.seat, p.commanderDamage ?? {}])) as never,
     });
     // Losing is a state-based action too (704.5a-c, 704.6c): carried out at once; the table can undo it.
     const automatic = proposals.filter((p) => p.events && !p.optional);
@@ -273,6 +327,7 @@ export function settle(
   // 800.4a: a player who left takes no more part; their triggers don't go on the stack.
   out.triggered = out.triggered.filter((t) => !out.table.players[t.controller]?.lost);
   // 104.2a: one player left means the game is over; nothing more goes on the stack.
-  if (out.table.players.filter((p) => !p.lost).length <= 1) out.triggered = [];
+  // (A solo goldfish table has one player from the start and goes on.)
+  if (out.table.players.length > 1 && out.table.players.filter((p) => !p.lost).length <= 1) out.triggered = [];
   return out;
 }

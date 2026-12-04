@@ -1,0 +1,23 @@
+{
+  "name": "sliver-table-server",
+  "private": true,
+  "description": "Virtual table realtime server: one Cloudflare Durable Object per table (docs/VIRTUAL_TABLE_PLAN.md, Phase 2)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "fake-seats": "../node_modules/.bin/tsx scripts/fake-seats.cts",
+    "typecheck": "tsc --noEmit -p .",
+    "deploy": "echo 'Check DATABASE_URL is Vercel prod (mtg-tracker-prod) first' && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "typescript": "~5.9.3",
+    "wrangler": "^4.170.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
+  }
+}

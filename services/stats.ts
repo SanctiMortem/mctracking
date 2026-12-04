@@ -1,7 +1,7 @@
 /**
  * Stats service — on-demand player + deck + commander stats (no pre-computation — BR-STATS-09).
  *
- * All queries filter matches.status = 'completed' (BR-STATS-01).
+ * All queries count completed matches only (BR-STATS-01), never virtual table games (services/statsScope.ts).
  * Abandoned matches are excluded entirely from the denominator (BR-STATS-03).
  * CALC-001: win_rate_pct = round((wins / total) * 100, 1) — null if total = 0.
  * BR-STATS-05: partner commanders (commander_id_2) counted independently.
@@ -9,6 +9,7 @@
  * HIST-004, HIST-006, HIST-008 (EPIC-04)
  */
 import { and, count, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { countedMatch } from '@/services/statsScope';
 
 import { db } from '@/services/db';
 import { commanders, decks, groupMembers, matchEvents, matchResults, matches, participations, players } from '@/db/schema';
@@ -163,7 +164,7 @@ async function getWinsByCondition(filter: SQL | undefined): Promise<WinCondition
     .innerJoin(participations, eq(matchResults.winnerParticipationId, participations.id))
     .innerJoin(matches, eq(participations.matchId, matches.id))
     .innerJoin(decks, eq(participations.deckId, decks.id))
-    .where(and(eq(matches.status, 'completed'), eq(matchResults.isDraw, false), filter))
+    .where(and(countedMatch, eq(matchResults.isDraw, false), filter))
     .groupBy(matchResults.winCondition);
 
   return rows
@@ -222,7 +223,7 @@ async function getCareerBreakdown(filter: SQL | undefined): Promise<CareerBreakd
     })
     .from(participations)
     .innerJoin(matches, eq(participations.matchId, matches.id))
-    .where(and(eq(matches.status, 'completed'), filter));
+    .where(and(countedMatch, filter));
 
   const empty: CareerBreakdown = {
     by_pod_size: [],
@@ -408,7 +409,7 @@ export async function getPlayerStats(
       .from(participations)
       .innerJoin(matches, eq(participations.matchId, matches.id))
       .where(
-        and(eq(participations.playerId, playerId), eq(matches.status, 'completed')),
+        and(eq(participations.playerId, playerId), countedMatch),
       ),
 
     // Top 5 decks by match count with per-deck win count
@@ -421,7 +422,7 @@ export async function getPlayerStats(
       .from(participations)
       .innerJoin(matches, eq(participations.matchId, matches.id))
       .where(
-        and(eq(participations.playerId, playerId), eq(matches.status, 'completed')),
+        and(eq(participations.playerId, playerId), countedMatch),
       )
       .groupBy(participations.deckId)
       // Every deck the player has used, most played first. The screen shows
@@ -439,7 +440,7 @@ export async function getPlayerStats(
       .innerJoin(matches, eq(participations.matchId, matches.id))
       .innerJoin(decks, eq(participations.deckId, decks.id))
       .where(
-        and(eq(participations.playerId, playerId), eq(matches.status, 'completed')),
+        and(eq(participations.playerId, playerId), countedMatch),
       ),
 
     // turn_passed event stream for every completed match this player has
@@ -457,7 +458,7 @@ export async function getPlayerStats(
       .where(and(
         eq(matchEvents.eventType, 'turn_passed'),
         eq(matchEvents.isUndone, false),
-        eq(matches.status, 'completed'),
+        countedMatch,
         // Limit to matches this player participated in. Subquery would be
         // more efficient on huge histories, but the player's participation
         // IDs would have to be resolved first — for the current scale
@@ -580,7 +581,7 @@ export async function getPlayerStats(
           })
           .from(participations)
           .innerJoin(matches, eq(participations.matchId, matches.id))
-          .where(and(inArray(participations.deckId, ownedIds), eq(matches.status, 'completed')))
+          .where(and(inArray(participations.deckId, ownedIds), countedMatch))
           .groupBy(participations.deckId),
       ]);
       const cmdById = new Map(ownedCmds.map((c) => [c.id, c]));
@@ -767,7 +768,7 @@ export async function getDeckStats(
       })
       .from(participations)
       .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(and(eq(participations.deckId, deckId), eq(matches.status, 'completed'))),
+      .where(and(eq(participations.deckId, deckId), countedMatch)),
 
     // Per-player breakdown: group by player_id
     db
@@ -778,7 +779,7 @@ export async function getDeckStats(
       })
       .from(participations)
       .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(and(eq(participations.deckId, deckId), eq(matches.status, 'completed')))
+      .where(and(eq(participations.deckId, deckId), countedMatch))
       .groupBy(participations.playerId)
       .orderBy(desc(count(participations.id))),
 
@@ -787,7 +788,7 @@ export async function getDeckStats(
       .select({ matchId: participations.matchId, result: participations.result })
       .from(participations)
       .innerJoin(matches, eq(participations.matchId, matches.id))
-      .where(and(eq(participations.deckId, deckId), eq(matches.status, 'completed'))),
+      .where(and(eq(participations.deckId, deckId), countedMatch)),
 
     getWinsByCondition(eq(participations.deckId, deckId)),
     getCareerBreakdown(eq(participations.deckId, deckId)),
@@ -1124,7 +1125,7 @@ export async function getCommanderStats(
   // Filter: participation's deck uses this commander (primary or partner — BR-STATS-05)
   const commanderFilter = and(
     or(eq(decks.commanderId, commanderId), eq(decks.commanderId2, commanderId)),
-    eq(matches.status, 'completed'),
+    countedMatch,
   );
 
   // 2. Run aggregation queries in parallel
@@ -1389,8 +1390,8 @@ export async function getMatchupStats(
   // 2. Fetch match IDs where entity A participated in completed matches.
   //    In pod scope, restrict to matches owned by that pod.
   const matchScopeFilter = scopeGroupId
-    ? and(eq(matches.status, 'completed'), eq(matches.groupId, scopeGroupId))
-    : eq(matches.status, 'completed');
+    ? and(countedMatch, eq(matches.groupId, scopeGroupId))
+    : countedMatch;
   let matchIdsForA: string[];
 
   if (entityType === 'player') {
@@ -1566,8 +1567,8 @@ export async function getGlobalStats(
   // Scope: when groupId is set, include any match with that groupId (the API route
   // validates membership). Otherwise, personal scope = matches the user hosted or played in (personalMatchScope).
   const matchScope = groupId
-    ? and(eq(matches.groupId, groupId), eq(matches.status, 'completed'))
-    : and(personalMatchScope(userId), eq(matches.status, 'completed'));
+    ? and(eq(matches.groupId, groupId), countedMatch)
+    : and(personalMatchScope(userId), countedMatch);
 
   // Phase 1: All aggregation queries in parallel
   const [totalMatchRows, playerStatRows, deckStatRows, commanderPartRows, perPlayerDeckRows] = await Promise.all([
@@ -1887,7 +1888,7 @@ export async function getAccountHomeStats(
   const playerId = accountPlayer.id;
   const completedFilter = and(
     eq(participations.playerId, playerId),
-    eq(matches.status, 'completed'),
+    countedMatch,
   );
 
   // 2. Aggregations in parallel.
@@ -2051,7 +2052,7 @@ export type GlobalAggregates = {
 export async function getGlobalAggregates(): Promise<{ data: GlobalAggregates }> {
   // World-wide scope: every completed match in the database, regardless of
   // owner or group.
-  const matchScope = eq(matches.status, 'completed');
+  const matchScope = countedMatch;
 
   const [
     totalMatchRows,
@@ -2395,8 +2396,8 @@ export async function getPodHighlights(
   groupId: string | null,
 ): Promise<GetPodHighlightsResult> {
   const matchScope = groupId
-    ? and(eq(matches.groupId, groupId), eq(matches.status, 'completed'))
-    : and(personalMatchScope(userId), eq(matches.status, 'completed'));
+    ? and(eq(matches.groupId, groupId), countedMatch)
+    : and(personalMatchScope(userId), countedMatch);
 
   // Fan-out the independent aggregations in parallel.
   const [

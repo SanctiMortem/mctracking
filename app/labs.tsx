@@ -20,6 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 
+import { TableGamesLink } from '@/components/labs/TableGamesLink';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import {
@@ -30,6 +31,7 @@ import {
   isKilledByEnabled,
   isLabsEnabled,
   isNewStatsEnabled,
+  isRulesEngineEnabled,
   isVirtualTableEnabled,
   maskKey,
   removeAiKey,
@@ -38,6 +40,7 @@ import {
   setKilledByEnabled,
   setLabsEnabled,
   setNewStatsEnabled,
+  setRulesEngineEnabled,
   setVirtualTableEnabled,
   testAiKey,
 } from '@/services/labs/aiKeys';
@@ -224,6 +227,15 @@ export default function LabsScreen() {
     setVirtualTableEnabled(value).catch(() => setVirtualTable(!value));
   }, []);
 
+  const [rulesEngine, setRulesEngine] = useState(false);
+  useEffect(() => {
+    isRulesEngineEnabled().then(setRulesEngine);
+  }, []);
+  const onToggleRulesEngine = useCallback((value: boolean) => {
+    setRulesEngine(value);
+    setRulesEngineEnabled(value).catch(() => setRulesEngine(!value));
+  }, []);
+
   const onToggleKilledBy = useCallback((value: boolean) => {
     setKilledBy(value);
     setKilledByEnabled(value).catch(() => setKilledBy(!value));
@@ -331,6 +343,26 @@ export default function LabsScreen() {
               thumbColor={virtualTable ? theme.colors.accent.primary : theme.colors.text.muted}
             />
           </View>
+          {virtualTable ? <TableGamesLink /> : null}
+          {virtualTable ? (
+            <View style={[styles.toggleRow, { marginTop: spacing[3] }]}>
+              <View style={styles.toggleText}>
+                <Text style={styles.cardTitle}>Rules engine</Text>
+                <Text style={styles.muted}>
+                  Solo games on this device. The table runs a stack: cast and activate from a card's menu, pass to
+                  resolve, and the engine works out triggers, state-based actions and the turn's steps, asking you
+                  when a card gives you a choice. It only proposes: you can still move anything by hand, and undo
+                  works as before. Off, the table is exactly as it was. Takes effect the next time you open a table.
+                </Text>
+              </View>
+              <Switch
+                value={rulesEngine}
+                onValueChange={onToggleRulesEngine}
+                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+                thumbColor={rulesEngine ? theme.colors.accent.primary : theme.colors.text.muted}
+              />
+            </View>
+          ) : null}
         </View>
 
         <Text style={styles.sectionTitle}>Your API keys</Text>

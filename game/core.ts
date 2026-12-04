@@ -20,6 +20,9 @@ import type {
   ZoneId,
 } from './types';
 
+/** 704.6c: combat damage from one commander that makes a player lose. */
+export const COMMANDER_DAMAGE_TO_LOSE = 21;
+
 export const STARTING_LIFE = 40;
 export const OPENING_HAND = 7;
 
@@ -246,6 +249,7 @@ function moveOne(
   to: ZoneId,
   pos: { x: number; y: number } | null,
   libraryBatch: string[],
+  keepCounters = false,
 ): void {
   const loc = requireLocation(d.next, iid);
   const from = loc.zone;
@@ -276,10 +280,13 @@ function moveOne(
     owner.commanderCasts[card.defId] = (owner.commanderCasts[card.defId] ?? 0) + 1;
   }
 
+  // Skullbriar: its counters stay as it moves, except to a hand or library (the rules engine sets this).
+  const kept = keepCounters && to !== 'hand' && to !== 'library' ? { ...card.counters } : null;
   if (to === 'battlefield') {
     if (from !== 'battlefield') {
       resetForZoneChange(card);
       card.controller = actor;
+      if (kept) card.counters = kept;
     }
     card.attachedTo = null;
     card.pos = pos ?? card.pos ?? autoPlace(d.next.cards, d.next.defs, card.controller, card.defId);
@@ -288,12 +295,25 @@ function moveOne(
   }
 
   resetForZoneChange(card);
+  if (kept) card.counters = kept;
+  if ((to === 'library' || to === 'hand') && d.next.hiddenIds && from !== 'library' && from !== 'hand') {
+    iid = remint(d, iid);
+  }
   if (to === 'library') {
     libraryBatch.push(iid);
     return;
   }
   // Graveyard and exile: the last card is the one on top.
   d.zone(card.owner, to).push(iid);
+}
+
+/** A card entering a hidden zone gets a new id (multiplayer only, plan §3.4). */
+function remint(d: Draft, iid: string): string {
+  const card = d.next.cards[iid];
+  const next = mint(d.next);
+  d.deleteCard(iid);
+  d.addCard({ ...card, iid: next });
+  return next;
 }
 
 function placeLibraryBatch(d: Draft, batch: string[], where: 'top' | 'bottom') {
@@ -372,7 +392,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
         }
       }
       event.iids.forEach((iid, i) =>
-        moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch),
+        moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters),
       );
       placeLibraryBatch(d, batch, where);
       // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
@@ -609,6 +629,17 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'commander_damage': {
+      if (!state.players[event.to]) throw new TableError('No such seat');
+      const p = d.player(event.to);
+      const now = Math.max(0, (p.commanderDamage?.[event.commander] ?? 0) + event.delta);
+      p.commanderDamage = { ...(p.commanderDamage ?? {}), [event.commander]: now };
+      if (!now) delete p.commanderDamage[event.commander];
+      // 704.6c: 21 combat damage from one commander.
+      if (now >= COMMANDER_DAMAGE_TO_LOSE && !p.lost) p.lost = 'commander_damage';
+      break;
+    }
+
     case 'mulligan': {
       if (s.phase !== 'mulligan') throw new TableError('Mulligans happen before turn 1');
       const p = state.players[event.seat];
@@ -634,6 +665,11 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'rules':
+      if (event.state === null) delete s.rules;
+      else s.rules = event.state;
+      break;
+
     case 'dice':
       if (event.result < 1 || event.result > event.sides) throw new TableError('Impossible roll');
       break;
@@ -650,6 +686,11 @@ export function apply(state: TableState, event: TableEvent): TableState {
       drawCards(d, event.seat, 1);
       break;
     }
+
+    case 'look_top':
+    case 'search':
+      // Log only: the server shows the cards to that seat alone.
+      break;
 
     default: {
       const never: never = event;

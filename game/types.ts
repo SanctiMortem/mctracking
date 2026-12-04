@@ -41,11 +41,17 @@ export interface CardDef {
   imageSmall: string | null;
   /** Set only for cards with a separate back image (transform, modal DFC). */
   faces: CardFace[] | null;
+  /** Mana cost as printed ("{2}{G}{G}"), when known: the rules engine's pay sheet. */
+  manaCost?: string | null;
   /** Mana value (202.3), when known; the rules engine needs it for "mana value 3 or less". */
   manaValue?: number | null;
   /** Shown on tokens without an image ("2/2"). */
   power?: string | null;
   toughness?: string | null;
+  /** Starting loyalty of a planeswalker, when known (rules engine). */
+  loyalty?: string | null;
+  /** Scryfall oracle id: the key of the card's rules record (rules engine). */
+  oracleId?: string | null;
   colors: string[];
 }
 
@@ -98,6 +104,11 @@ export interface PlayerState {
   dungeonsDone?: string[];
   /** Card ids per zone. Library: index 0 is the top card. */
   zones: Record<ZoneId, string[]>;
+  /**
+   * Combat damage this player took from each commander over the game (903.10a), keyed
+   * `${ownerSeat}:${defId}` (rules/sba/commander.ts `commanderKey`). 21 from one → they lose (704.6c).
+   */
+  commanderDamage?: Record<string, number>;
   /** How many times each commander left the command zone to be cast (tax = 2 × this). */
   commanderCasts: Record<string, number>;
   /** "Play with the top card of your library revealed". */
@@ -152,6 +163,9 @@ export interface CastInfo {
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
 
+/** The rules engine's own state, as plain JSON (rules/engine/live.ts). */
+export type EngineSnapshot = { readonly [key: string]: unknown };
+
 export interface TableState {
   defs: Record<string, CardDef>;
   cards: Record<string, CardInstance>;
@@ -167,10 +181,21 @@ export interface TableState {
   /** The monarch (724) and who has the initiative (725), when someone does. */
   monarch?: SeatId;
   initiative?: SeatId;
+  /**
+   * Rules engine state (the stack, effects beside the table, the question being asked), set
+   * whole by `rules` events so it syncs and undoes like the table. Opaque here: rules/ owns it.
+   */
+  rules?: EngineSnapshot;
   /** Next number used to mint a card id. */
   nextIid: number;
   /** Number of events applied so far. */
   seq: number;
+  /**
+   * Multiplayer (Phase 2): a card gets a new id each time it enters a hand or
+   * a library, so nobody can follow it into a hidden zone (plan §3.4). Off
+   * for solo play, where nothing is hidden.
+   */
+  hiddenIds?: boolean;
 }
 
 /**
@@ -197,6 +222,10 @@ export type TableEvent =
       played?: boolean;
       /** This move is a spell being cast (601), with how it was cast. All of it optional. */
       cast?: CastInfo;
+      /** Rules engine: a spell leaving the stack (it resolved, fizzled or was countered); its cast was already reported. */
+      resolved?: boolean;
+      /** Rules engine: the cards keep their counters (Skullbriar: "counters remain on it as it moves…"); never to hand or library. */
+      keepCounters?: boolean;
       /**
        * Battlefield only: the cards enter face down as 2/2 creatures (manifest 701.40, cloak 701.58).
        * Phase 2: only their controller may see what they are (708.5).
@@ -259,11 +288,23 @@ export type TableEvent =
    */
   | { type: 'venture'; seat: SeatId; dungeon: string; room: string }
   | { type: 'dungeon_completed'; seat: SeatId }
+  /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
+  | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
   | { type: 'poison'; seat: SeatId; delta: number }
+  /**
+   * Commander damage `to` took from one commander (`commander` = `${ownerSeat}:${defId}`), entered by
+   * hand or dealt in combat by the rules engine. Reaching 21 makes `to` lose (704.6c).
+   */
+  | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
   | { type: 'dice'; seat: SeatId; sides: number; result: number }
-  | { type: 'next_turn'; seat: SeatId };
+  | { type: 'next_turn'; seat: SeatId }
+  // Multiplayer log entries (Phase 2): nothing changes on the board, but the
+  // table records that a seat looked at its library. The server alone knows
+  // which cards were seen; it keeps them out of every message.
+  | { type: 'look_top'; seat: SeatId; count: number }
+  | { type: 'search'; seat: SeatId };
 
 export type TableEventType = TableEvent['type'];
 

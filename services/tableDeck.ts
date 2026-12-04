@@ -62,6 +62,31 @@ async function loadFaces(cardIds: string[]): Promise<Map<string, ScryfallFaceDat
   }
 }
 
+/**
+ * What the rules engine needs beyond the picture: the oracle id (key of the card's record) and
+ * printed power, toughness and loyalty. The P/T columns come with migration 0017; without it
+ * (or on rows cached before it) only the oracle id is filled.
+ */
+async function loadRulesFields(cardIds: string[]): Promise<Map<string, Partial<CardDef>>> {
+  const out = new Map<string, Partial<CardDef>>();
+  if (cardIds.length === 0) return out;
+  try {
+    const rows = await db
+      .select({ id: cards.id, oracleId: cards.oracleId, power: cards.power, toughness: cards.toughness, loyalty: cards.loyalty, manaCost: cards.manaCost })
+      .from(cards)
+      .where(inArray(cards.id, cardIds));
+    for (const r of rows) out.set(r.id, { oracleId: r.oracleId, power: r.power, toughness: r.toughness, loyalty: r.loyalty, manaCost: r.manaCost });
+  } catch {
+    try {
+      const rows = await db.select({ id: cards.id, oracleId: cards.oracleId }).from(cards).where(inArray(cards.id, cardIds));
+      for (const r of rows) out.set(r.id, { oracleId: r.oracleId });
+    } catch (e) {
+      console.error('[tableDeck] rules fields', e);
+    }
+  }
+  return out;
+}
+
 export async function getTableDeck(userId: string, deckId: string): Promise<TableDeckResult> {
   const listResult = await getDecklist(userId, deckId);
   if ('notFound' in listResult) return { notFound: true };
@@ -89,12 +114,15 @@ export async function getTableDeck(userId: string, deckId: string): Promise<Tabl
     db.select({ name: decks.name }).from(decks).where(eq(decks.id, deckId)).limit(1),
   ]);
 
+  const rules = await loadRulesFields([...new Set([...list.cards.flatMap((c) => (c.card ? [c.card.id] : [])), ...commanderCards.map((c) => c.id)])]);
+  const def = (c: NonNullable<DecklistCard['card']>) => ({ ...toDef(c, faces.get(c.id)), ...(rules.get(c.id) ?? {}) });
+
   // A commander listed with quantity 1 goes to the command zone, not the library.
   const commanderIds = new Set(commanderCards.map((c) => c.id));
   const library = list.cards
     .filter((c) => c.card)
     .map((c) => ({
-      def: toDef(c.card!, faces.get(c.card!.id)),
+      def: def(c.card!),
       quantity: c.is_commander && commanderIds.has(c.card!.id) ? c.quantity - 1 : c.quantity,
     }))
     .filter((c) => c.quantity > 0);
@@ -104,7 +132,7 @@ export async function getTableDeck(userId: string, deckId: string): Promise<Tabl
       deckId,
       name: deckRow?.name ?? '',
       library,
-      commanders: commanderCards.map((c) => toDef(c, faces.get(c.id))),
+      commanders: commanderCards.map(def),
       unresolved: list.cards.filter((c) => !c.card).map((c) => c.raw_name),
     },
   };

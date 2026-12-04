@@ -1,0 +1,69 @@
+/**
+ * A permanent's power/toughness as the board shows it: one total, and on request the steps that
+ * made it ("printed 1/1", "+2/+2 from 2 +1/+1 counters", "+1/+1 from Glorious Anthem", "= 4/4").
+ * With the rules engine on it's the layer-7 result (rules/engine/characteristics.ts); off, it's
+ * the printed P/T plus +1/+1 and -1/-1 counters.
+ */
+import type { TableState } from '@/game';
+import { computeChars, type PtStep } from '@/rules/engine/characteristics';
+import type { BehaviourOf } from '@/rules/engine/run';
+import type { RulesOverlay } from '@/rules/state/overlay';
+
+export interface PtView {
+  power: number;
+  toughness: number;
+  /** Compared with the printed values: 'up' / 'down' / 'mixed' / 'same'. */
+  tone: 'up' | 'down' | 'mixed' | 'same';
+  /** Damage marked this turn (engine on). */
+  damage: number;
+  lines: string[];
+}
+
+export interface PtEngine {
+  overlay: RulesOverlay;
+  behaviourOf: BehaviourOf;
+}
+
+const num = (v: string | null | undefined) => (v != null && /^-?\d+$/.test(v) ? Number(v) : undefined);
+const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
+
+function lineOf(s: PtStep): string {
+  switch (s.kind) {
+    case 'printed': return `printed ${s.power}/${s.toughness}${s.source ? ` (${s.source})` : ''}`;
+    case 'set': return `becomes ${s.power}/${s.toughness}${s.source ? ` (${s.source})` : ''}`;
+    case 'counters': return `${signed(s.power)}/${signed(s.toughness)} from ${s.counters!.n} ${s.counters!.kind} counter${s.counters!.n === 1 ? '' : 's'}`;
+    case 'modify': return `${signed(s.power)}/${signed(s.toughness)} from ${s.source ?? 'an effect'}${s.until ? `, ${s.until}` : ''}`;
+  }
+}
+
+export function ptOf(state: TableState, iid: string, engine?: PtEngine): PtView | null {
+  const card = state.cards[iid];
+  const def = card ? state.defs[card.defId] : undefined;
+  if (!card || !def) return null;
+  let steps: PtStep[];
+  let power: number | undefined, toughness: number | undefined, damage = 0;
+  if (engine) {
+    const c = computeChars({ table: state, overlay: engine.overlay }, engine.behaviourOf);
+    const ch = c.of(iid);
+    power = ch?.power;
+    toughness = ch?.toughness;
+    steps = c.ptSteps(iid);
+    damage = engine.overlay.damage[iid] ?? 0;
+  } else {
+    const p = card.faceDown ? 2 : card.faceIndex === 0 ? num(def.power) : undefined;
+    const t = card.faceDown ? 2 : card.faceIndex === 0 ? num(def.toughness) : undefined;
+    if (p === undefined || t === undefined) return null;
+    const plus = card.counters['+1/+1'] ?? 0, minus = card.counters['-1/-1'] ?? 0;
+    power = p + plus - minus;
+    toughness = t + plus - minus;
+    steps = [{ kind: 'printed', power: p, toughness: t }];
+    if (plus) steps.push({ kind: 'counters', power: plus, toughness: plus, counters: { kind: '+1/+1', n: plus } });
+    if (minus) steps.push({ kind: 'counters', power: -minus, toughness: -minus, counters: { kind: '-1/-1', n: minus } });
+  }
+  if (power === undefined || toughness === undefined) return null;
+  const printed = steps.find((s) => s.kind === 'printed');
+  const dp = power - (printed?.power ?? power), dt = toughness - (printed?.toughness ?? toughness);
+  const tone = dp > 0 || dt > 0 ? (dp < 0 || dt < 0 ? 'mixed' : 'up') : dp < 0 || dt < 0 ? 'down' : 'same';
+  const lines = [...steps.map(lineOf), `= ${power}/${toughness}`, ...(damage ? [`${damage} damage marked this turn`] : [])];
+  return { power, toughness, tone, damage, lines };
+}

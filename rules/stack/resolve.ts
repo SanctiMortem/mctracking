@@ -22,7 +22,7 @@
 import { customTokenDef } from '@/game/actions';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
-import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, defIdOf, objInfo, type ObjInfo } from '../engine/objects';
@@ -159,14 +159,19 @@ export function stackItemFrom(input: {
  */
 export function triggerItems(
   triggered: Triggered[],
-  choose: (t: Triggered, slot: TargetSlot) => Target[] = () => [],
+  /** A slot's targets now, or undefined to leave it to be asked once the item is on the stack (601.2c, 603.3d). */
+  choose: (t: Triggered, slot: TargetSlot) => Target[] | undefined = () => [],
+  /** Modes of a modal trigger, chosen as it's put on the stack (603.3c). */
+  modesOf: (t: Triggered) => number[] | undefined = () => undefined,
 ): NewItem[] {
   return triggered.map((t) => {
     const ability = t.behaviour.faces[t.face].abilities[t.index];
-    const effects = ability.kind === 'triggered' ? ability.effects : [];
+    const modes = modesOf(t);
+    const raw = ability.kind === 'triggered' ? ability.effects : [];
+    const effects = modes ? raw.flatMap((e) => (e.kind === 'choose_modes' ? modes.flatMap((m) => e.modes[m] ?? []) : [e])) : raw;
     const targets: Record<string, Target[]> = {};
-    for (const slot of targetSlots(effects)) targets[slot.slot] = choose(t, slot);
-    const item = stackItemFrom({ behaviour: t.behaviour, face: t.face, index: t.index, sourceIid: t.sourceIid, controller: t.controller, targets, context: t.context });
+    for (const slot of targetSlots(effects)) { const ts = choose(t, slot); if (ts !== undefined) targets[slot.slot] = ts; }
+    const item = stackItemFrom({ behaviour: t.behaviour, face: t.face, index: t.index, sourceIid: t.sourceIid, controller: t.controller, targets, context: t.context, ...(modes ? { modes } : {}) });
     return t.caveats.length ? { ...item, caveats: t.caveats } : item;
   });
 }
@@ -176,7 +181,7 @@ export function triggerItems(
 export type Question =
   | { kind: 'may'; seat: SeatId; text: string }
   | { kind: 'pay'; seat: SeatId; costs: string; text: string }
-  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string }
+  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
   | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string }
@@ -195,9 +200,23 @@ export type Question =
    */
   | { kind: 'dig'; seat: SeatId; cards: string[]; fit: string[]; min: number; max: number; to: string; rest: string; reveal: boolean; text: string }
   /** Roll a die (706): the caller rolls (the engine has no randomness) and answers with the result. */
-  | { kind: 'roll'; seat: SeatId; sides: number; text: string };
+  | { kind: 'roll'; seat: SeatId; sides: number; text: string; /** What the result makes, for showing it: "Treasure tokens" ("rolled 14 → 14 Treasure tokens"). */ then?: string }
+  /** Modes of a modal spell (601.2b): answer with the chosen option indexes as strings, in order. */
+  | { kind: 'choose_modes'; seat: SeatId; options: string[]; min: number; max: number; text: string }
+  /**
+   * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
+   * on the stack first (so it resolves last).
+   */
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string }
+  /**
+   * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
+   * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
+   * may get any (a trampler: lethal to each blocker first). `preset` is the engine's division.
+   * Part ids: a permanent's id, or `p<seat>` for a player.
+   */
+  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[] };
 
-export type Answer = boolean | number | string[] | { top: string[]; away: string[] };
+export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] };
 
 /** What a keyword action needs from the resolution it's part of. */
 export interface KeywordHelpers {
@@ -287,7 +306,24 @@ function typeLineOf(table: TableState, iid: string): string {
   return d.faces?.[c.faceIndex]?.typeLine ?? d.typeLine ?? '';
 }
 
-function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined): boolean {
+/** What a die result feeds into, in words, from the effects after the roll ("Treasure tokens", "cards"). */
+function rollThen(after: Effect[]): string | null {
+  const uses = (a: unknown) => JSON.stringify(a ?? null).includes('"die_result"');
+  for (const e of after) {
+    if (e.kind === 'create_token' && uses(e.amount)) return `${e.token.name ?? 'token'} tokens`;
+    if (e.kind === 'draw' && uses(e.amount)) return 'cards drawn';
+    if ((e.kind === 'gain_life' || e.kind === 'lose_life') && uses(e.amount)) return e.kind === 'gain_life' ? 'life gained' : 'life lost';
+    if (e.kind === 'damage' && uses(e.amount)) return 'damage';
+  }
+  return null;
+}
+
+const COLOR_CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+
+function fitsSpec(
+  table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined,
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
+): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
   if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
   const front = typeLineOf(table, iid).split(' — ')[0].toLowerCase();
@@ -295,11 +331,29 @@ function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: 
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
+  // Subtypes, any of ("an Angel, Demon, or Dragon creature card").
+  const subs = (typeLineOf(table, iid).split(' — ')[1] ?? '').toLowerCase().split(/\s+/);
+  if (spec.subtypes && !spec.subtypes.some((t) => subs.includes(t.toLowerCase()))) return false;
+  if (spec.notSubtypes && spec.notSubtypes.some((t) => subs.includes(t.toLowerCase()))) return false;
   const card = table.cards[iid];
   if (spec.is?.includes('token') && !card.isToken) return false;
   if (spec.is?.includes('nontoken') && card.isToken) return false;
   if (spec.controller === 'you' && card.controller !== controller) return false;
   if (spec.controller === 'opponent' && card.controller === controller) return false;
+  // Colour: as it is now (layers), else as printed. "green creature", "nongreen", "colorless".
+  if (spec.colors || spec.notColors) {
+    const colors = (zone === 'battlefield' ? extra.charsOf?.(iid)?.colors : undefined) ?? table.defs[defIdOf(card)]?.colors ?? [];
+    const has = (c: string) => (c === 'colorless' ? colors.length === 0 : c === 'multicolored' ? colors.length > 1 : colors.includes(COLOR_CODE[c] ?? c));
+    if (spec.colors && !spec.colors.some(has)) return false;
+    if (spec.notColors && spec.notColors.some(has)) return false;
+  }
+  // "that entered this turn" (Oran-Rief), "that came under your control this turn": the permanent's turn facts.
+  if (spec.enteredThisTurn || spec.controlledThisTurn) {
+    if (zone !== 'battlefield') return false;
+    const tm = turnMeta(table, extra.overlay, iid);
+    if (spec.enteredThisTurn && !tm.enteredThisTurn) return false;
+    if (spec.controlledThisTurn && !tm.controlledThisTurn) return false;
+  }
   return true;
 }
 
@@ -436,7 +490,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return evalAmount(a, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   };
 
-  const players = (w: Who, i: number): SeatId[] | null => {
+  const playersAll = (w: Who, i: number): SeatId[] | null => {
     switch (w) {
       case 'you': return [me];
       case 'each_opponent': return opponents;
@@ -475,7 +529,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     } });
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow);
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -525,6 +579,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if (iids.length) lastAffected = iids;
   };
+  let combatNow: NonNullable<RulesOverlay['combat']> | undefined;
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   const toBattlefield = (iids: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: { counter: string; amount: Amount; if?: ObjectSpec }; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
     moveEach(iids, 'battlefield');
@@ -544,7 +599,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         else out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.withCounters.counter, delta: n });
       }
     }
-    if (e.attacking) manual('it enters attacking: add it to combat by hand');
+    if (e.attacking) {
+      // 508.4: put onto the battlefield attacking: in combat, attacking that player, but it never "attacked" (no attack triggers).
+      const combat = combatNow ?? ctx.overlay?.combat;
+      const defender = e.attacking === 'that_player' || e.attacking === 'defending_player' ? context.player : undefined;
+      if (!combat || defender === undefined) manual('it enters attacking: add it to combat by hand');
+      else {
+        combatNow = { ...combat, attackers: [...combat.attackers, ...iids.map((iid) => ({ iid, defender, blockedBy: [], blocked: false }))] };
+        out.overlayEvents.push({ type: 'combat', combat: combatNow });
+      }
+    }
     if (e.faceDown || e.transformed) manual(`it enters ${e.faceDown ? 'face down' : 'transformed'}: do that by hand`);
   };
   const life = (seat: SeatId, delta: number) => {
@@ -630,6 +694,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     parent = saved;
   });
 
+  // The goldfish (a solo table's dummy opponent) only takes damage and loses life: it has no hand, library or permanents.
+  let effectKind = '';
+  const players = (w: Who, i: number): SeatId[] | null => {
+    const r = playersAll(w, i);
+    if (!r || !r.includes(GOLDFISH) || effectKind === 'damage' || effectKind === 'lose_life') return r;
+    return r.filter((x) => x !== GOLDFISH);
+  };
+
   // Helpers the keyword actions use (rules/engine/keywordActions.ts).
   const kh: KeywordHelpers = {
     table, me, item, ctx, out, library, moved, legal,
@@ -638,6 +710,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
 
   function one(e: Effect, i: number): void {
+    const outerKind = effectKind;
+    effectKind = e.kind;
+    try { oneEffect(e, i); } finally { effectKind = outerKind; }
+  }
+
+  function oneEffect(e: Effect, i: number): void {
     switch (e.kind) {
       case 'draw':
       case 'mill': {
@@ -1078,7 +1156,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'roll_die': {
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual(`roll a d${e.sides}`);
-        const r = ask({ kind: 'roll', seat: who[0], sides: e.sides, text: `${table.players[who[0]].name}: roll a d${e.sides}` });
+        const r = ask({ kind: 'roll', seat: who[0], sides: e.sides, text: `${table.players[who[0]].name}: roll a d${e.sides}`, ...(rollThen(item.effects.slice(i + 1)) ? { then: rollThen(item.effects.slice(i + 1))! } : {}) });
         if (typeof r !== 'number') return manual(`roll a d${e.sides}`);
         out.tableEvents.push({ type: 'dice', seat: who[0], sides: e.sides, result: r });
         tally.die_result = r;

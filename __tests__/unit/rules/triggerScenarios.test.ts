@@ -15,7 +15,7 @@ import { keywordMatcher } from '@/rules/oracle/analyze';
 const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]; council?: true; colors?: string[]; mv?: number }> = {
   "Blood Artist": { type: "Creature \u2014 Vampire", text: "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", pt: ["0", "1"] },
   "Zulaport Cutthroat": { type: "Creature \u2014 Human Rogue Ally", text: "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.", pt: ["1", "1"] },
-  "Grizzly Bears": { type: "Creature \u2014 Bear", text: "", pt: ["2", "2"] },
+  "Grizzly Bears": { type: "Creature \u2014 Bear", text: "", pt: ["2", "2"], colors: ["G"] },
   "Wrath of God": { type: "Sorcery", text: "Destroy all creatures. They can't be regenerated." },
   "Forest": { type: "Basic Land \u2014 Forest", text: "({T}: Add {G}.)" },
   "Cruel Celebrant": { type: "Creature \u2014 Vampire", text: "Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.", pt: ["1", "2"] },
@@ -59,6 +59,9 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Colossal Dreadmaw": { type: "Creature — Dinosaur", text: "Trample", pt: ["6", "6"] },
   "Vampire Nighthawk": { type: "Creature — Vampire Shaman", text: "Flying\nDeathtouch\nLifelink", pt: ["2", "3"] },
   "Typhoid Rats": { type: "Creature — Rat", text: "Deathtouch", pt: ["1", "1"] },
+  "Craw Wurm": { type: "Creature — Wurm", text: "", pt: ["6", "4"] },
+  "Oran-Rief, the Vastwood": { type: "Land", council: true },
+  "Llanowar Elves": { type: "Creature — Elf Druid", text: "{T}: Add {G}.", pt: ["1", "1"], colors: ["G"] },
   "Ghalta, Primal Hunger": { type: "Legendary Creature — Elder Dinosaur", pt: ["12", "12"], council: true },
   "Hellrider": { type: "Creature — Devil", text: "Haste\nWhenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.", pt: ["3", "3"] },
   "Thieving Magpie": { type: "Creature — Bird", text: "Flying\nWhenever this creature deals damage to an opponent, draw a card.", pt: ["1", "3"] },

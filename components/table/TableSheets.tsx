@@ -17,7 +17,9 @@ import {
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
-import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, T } from './Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 
 const SEAT = 0;
 
@@ -48,9 +50,12 @@ interface CardMenuProps {
   onClose: () => void;
   onCounters: (iid: string) => void;
   onAttachPick: (iid: string) => void;
+  /** Rules engine: what the engine can do with this card (Cast, Activate…), shown first. */
+  engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void; disabled?: string }[];
 }
 
-export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick }: CardMenuProps) {
+export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions }: CardMenuProps) {
+  const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
   const card = iid ? state.cards[iid] : undefined;
   const loc = iid ? locate(state, iid) : null;
@@ -85,6 +90,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
       {face.oracleText && !face.imageNormal ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
+
+      {(engineActions?.(iid) ?? []).map((a, i) => (
+        <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(); }} />
+      ))}
 
       {zone === 'battlefield' && (
         <>
@@ -155,9 +164,14 @@ interface ZoneBrowserProps {
   dispatch: Dispatch;
   onClose: (movedFromLibrary: boolean) => void;
   commanderDefIds: Set<string>;
+  /** Whose zone (default: this phone's seat). Another player's graveyard or exile is read-only. */
+  seat?: number;
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT }: ZoneBrowserProps) {
+  const readOnly = seat !== SEAT;
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -171,7 +185,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
 
   const ids = useMemo(() => {
     if (!zone) return [];
-    const list = [...state.players[SEAT].zones[zone]];
+    const list = [...(state.players[seat]?.zones[zone] ?? [])];
     // Graveyard and exile: newest first. Library: by name, so the order stays secret.
     if (zone === 'library') {
       list.sort((a, b) =>
@@ -180,7 +194,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
     } else list.reverse();
     const q = filter.trim().toLowerCase();
     return q ? list.filter((id) => state.defs[state.cards[id].defId]?.name.toLowerCase().includes(q)) : list;
-  }, [state, zone, filter]);
+  }, [state, zone, filter, seat]);
 
   if (!zone) return <Sheet visible={false} onClose={() => onClose(false)}>{null}</Sheet>;
 
@@ -195,7 +209,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
     }
   };
 
-  const title = zone === 'library' ? 'Search library' : ZONE_LABEL[zone];
+  const title = zone === 'library' ? 'Search library' : readOnly ? `${state.players[seat]?.name ?? 'Their'}'s ${ZONE_LABEL[zone].toLowerCase()}` : ZONE_LABEL[zone];
   const allTargets: MoveTarget[] = [
     { label: 'Hand', to: 'hand' },
     { label: 'Battlefield', to: 'battlefield' },
@@ -207,7 +221,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
   const targets = allTargets.filter((t) => t.to !== zone);
 
   return (
-    <Sheet visible title={title} subtitle={`${state.players[SEAT].zones[zone].length} cards`} onClose={close} scroll={false}>
+    <Sheet visible title={title} subtitle={`${state.players[seat]?.zones[zone].length ?? 0} cards${readOnly ? ' · newest first · tap to read' : ''}`} onClose={close} scroll={false}>
       {zone === 'library' || ids.length > 12 ? (
         <TextInput
           value={filter}
@@ -231,13 +245,20 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
           const c = state.cards[item];
           const isSel = selected === item;
           return (
-            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={state.defs[c.defId]?.name}>
-              <BoardCard def={state.defs[c.defId]} card={c} width={cardWidth} peek selected={isSel} />
+            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly ? 'face-down card' : state.defs[c.defId]?.name}>
+              <BoardCard def={state.defs[c.defId]} card={c} width={cardWidth} peek={!readOnly} selected={isSel} />
             </Pressable>
           );
         }}
       />
-      {selected ? (
+      {selected && readOnly ? (
+        <View style={styles.moveBar}>
+          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown ? 'Face-down card' : state.defs[state.cards[selected].defId]?.name}</Text>
+          {!state.cards[selected].faceDown && state.defs[state.cards[selected].defId]?.oracleText ? (
+            <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
+          ) : null}
+        </View>
+      ) : selected ? (
         <View style={styles.moveBar}>
           <Text style={styles.moveTitle} numberOfLines={1}>
             {state.defs[state.cards[selected].defId]?.name} →
@@ -275,6 +296,7 @@ interface LookTopProps {
 }
 
 export function LookTop({ state, count, dispatch, onClose }: LookTopProps) {
+  const styles = useThemedStyles(createStyles);
   const [rows, setRows] = useState<{ iid: string; dest: LookDest }[]>([]);
 
   useEffect(() => {
@@ -344,6 +366,7 @@ interface NumberPromptProps {
 }
 
 export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
+  const styles = useThemedStyles(createStyles);
   const [n, setN] = useState(1);
   useEffect(() => {
     if (prompt) setN(Math.min(prompt.initial, Math.max(prompt.max, 1)));
@@ -376,6 +399,8 @@ export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
 const PRESET_COUNTERS = ['+1/+1', '-1/-1', 'loyalty', 'charge'];
 
 export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableState; iid: string | null; dispatch: Dispatch; onClose: () => void }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const [custom, setCustom] = useState('');
   const card = iid ? state.cards[iid] : undefined;
   if (!iid || !card) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
@@ -458,6 +483,8 @@ interface TokenSheetProps {
 }
 
 export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSheetProps) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [q, setQ] = useState('');
   const [count, setCount] = useState(1);
@@ -558,6 +585,7 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
 // ─── Dice ─────────────────────────────────────────────────────────────────────
 
 export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean; last: string | null; onRoll: (sides: number) => void; onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Sheet visible={visible} title="Dice and coins" onClose={onClose}>
       {last ? <Text style={styles.diceResult}>{last}</Text> : null}
@@ -574,6 +602,7 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
 export function LogSheet({ visible, log, onClose }: { visible: boolean; log: LogLine[]; onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
   const lines = useMemo(() => [...log].reverse(), [log]);
   return (
     <Sheet visible={visible} title="Game log" subtitle={`${log.length} entries`} onClose={onClose} scroll={false}>
@@ -592,10 +621,11 @@ export function LogSheet({ visible, log, onClose }: { visible: boolean; log: Log
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   preview: { alignItems: 'center', marginBottom: 4 },
-  oracle: { color: T.text, fontSize: 14, lineHeight: 20 },
+  oracle: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
   input: {
+    fontFamily: T.font,
     minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
@@ -605,27 +635,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 15,
   },
-  empty: { color: T.muted, fontSize: 14, paddingVertical: 6 },
+  empty: { fontFamily: T.font, color: T.muted, fontSize: 14, paddingVertical: 6 },
   grid: { maxHeight: 460 },
   moveBar: { borderTopWidth: 1, borderTopColor: T.line, paddingTop: 10, gap: 8 },
-  moveTitle: { color: T.text, fontSize: 15, fontWeight: '700' },
+  moveTitle: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   lookRow: { flexDirection: 'row', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
   lookHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  lookName: { color: T.text, fontSize: 15, fontWeight: '700', flex: 1 },
-  up: { color: T.accent, fontSize: 22, fontWeight: '700', paddingHorizontal: 8 },
+  lookName: { fontFamily: T.fontMedium, color: T.text, fontSize: 15, flex: 1 },
+  up: { fontFamily: T.fontMedium, color: T.accent, fontSize: 22, paddingHorizontal: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24, paddingVertical: 8 },
   stepBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: T.raised, alignItems: 'center', justifyContent: 'center' },
   stepBtnSm: { width: 40, height: 40, borderRadius: 20, backgroundColor: T.raised, alignItems: 'center', justifyContent: 'center' },
-  stepText: { color: T.text, fontSize: 24, fontWeight: '700' },
-  stepValue: { color: T.text, fontSize: 40, fontWeight: '700', minWidth: 60, textAlign: 'center' },
+  stepText: { fontFamily: T.fontMedium, color: T.text, fontSize: 24 },
+  stepValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 40, minWidth: 60, textAlign: 'center' },
   counterRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  counterName: { color: T.text, fontSize: 15, flex: 1 },
-  counterValue: { color: T.text, fontSize: 18, fontWeight: '700', minWidth: 28, textAlign: 'center' },
+  counterName: { fontFamily: T.font, color: T.text, fontSize: 15, flex: 1 },
+  counterValue: { fontFamily: T.fontMedium, color: T.text, fontSize: 18, minWidth: 28, textAlign: 'center' },
   customRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   tokenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tokenLabel: { color: T.text, fontSize: 12, marginTop: 4 },
-  diceResult: { color: T.accent, fontSize: 28, fontWeight: '700', textAlign: 'center', paddingVertical: 8 },
+  tokenLabel: { fontFamily: T.font, color: T.text, fontSize: 12, marginTop: 4 },
+  diceResult: { fontFamily: T.fontNumber, color: T.accent, fontSize: 28, textAlign: 'center', paddingVertical: 8 },
   logRow: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
-  logTurn: { color: T.muted, fontSize: 13, width: 30 },
-  logText: { color: T.text, fontSize: 14, flex: 1 },
-});
+  logTurn: { fontFamily: T.font, color: T.muted, fontSize: 13, width: 30 },
+  logText: { fontFamily: T.font, color: T.text, fontSize: 14, flex: 1 },
+}));

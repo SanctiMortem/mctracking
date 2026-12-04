@@ -20,7 +20,7 @@
  */
 import type { SeatId, TableState } from '@/game/types';
 import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
-import type { RulesOverlay } from '../state/overlay';
+import { turnMeta, type RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
 import { defIdOf, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
@@ -62,6 +62,21 @@ interface Work {
   colors: string[];
   controller: SeatId;
   noAbilities: boolean;
+  /** How power/toughness got where it is, step by step (for the breakdown). */
+  pt: PtStep[];
+}
+
+/** One step of a permanent's power/toughness (layers 7a–7c), with what caused it. */
+export interface PtStep {
+  kind: 'printed' | 'set' | 'counters' | 'modify';
+  power: number;
+  toughness: number;
+  /** The card that caused it (anthem, aura, equipment, the spell or ability), when known. */
+  source?: string;
+  /** For counters: how many and which. */
+  counters?: { kind: string; n: number };
+  /** "until end of turn" and the like. */
+  until?: string;
 }
 
 const SUPERS = ['legendary', 'basic', 'snow', 'world'];
@@ -84,6 +99,8 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 export interface Computed {
   of: CharsOf;
+  /** The power/toughness steps of each permanent (empty when it has none). */
+  ptSteps: (iid: string) => PtStep[];
   /** Statics the engine couldn't be sure about, for the players. */
   warnings: string[];
 }
@@ -109,6 +126,7 @@ export function computeChars(view: EngineView, behaviourOf: BehaviourOf): Comput
 
 function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const { table, overlay } = view;
+  const nameOf = (iid: string | null | undefined) => (iid ? table.defs[table.cards[iid]?.defId]?.name ?? undefined : undefined);
   const warnings: string[] = [];
   const iids = table.players.flatMap((p) => p.zones.battlefield);
   const work = new Map<string, Work>();
@@ -125,7 +143,10 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       colors: c.faceDown ? [] : [...(d?.colors ?? [])],
       controller: overlay.baseController?.[iid] ?? c.controller,
       noAbilities: false,
+      pt: [],
     });
+    const w0 = work.get(iid)!;
+    if (w0.power !== undefined && w0.toughness !== undefined) w0.pt.push({ kind: 'printed', power: w0.power, toughness: w0.toughness, ...(c.faceDown ? { source: 'face down' } : {}) });
   }
   // Layer 1: a copy's "except …" (707.9): part of what it copies.
   for (const iid of iids) {
@@ -230,10 +251,12 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         if (e.kind === 'set_pt' && e.layer === layer) {
           if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
           if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
+          if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
         }
         if (e.kind === 'animate' && layer === '7b') {
           if (e.power !== undefined) { const v = amount(e.power, s); if (v !== null) w.power = v; }
           if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
+          if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
         }
       });
     }
@@ -243,6 +266,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const w = work.get(e.iid)!;
     if (e.power !== undefined) w.power = e.power;
     if (e.toughness !== undefined) w.toughness = e.toughness;
+    if ((e.power !== undefined || e.toughness !== undefined) && w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, ...(e.source ? { source: nameOf(e.source) } : {}) });
   }
 
   // Layer 7c: modifications — anthems, counters, pumps.
@@ -253,6 +277,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (p === null || t === null) { warnings.push('an anthem the engine can\'t count'); return; }
       if (w.power !== undefined) w.power += p;
       if (w.toughness !== undefined) w.toughness += t;
+      if (p || t) w.pt.push({ kind: 'modify', power: p, toughness: t, source: nameOf(s.sourceIid) });
     });
   }
   for (const iid of iids) {
@@ -261,20 +286,35 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const delta = (cnt['+1/+1'] ?? 0) - (cnt['-1/-1'] ?? 0);
     if (w.power !== undefined) w.power += delta;
     if (w.toughness !== undefined) w.toughness += delta;
+    if (cnt['+1/+1']) w.pt.push({ kind: 'counters', power: cnt['+1/+1'], toughness: cnt['+1/+1'], counters: { kind: '+1/+1', n: cnt['+1/+1'] } });
+    if (cnt['-1/-1']) w.pt.push({ kind: 'counters', power: -cnt['-1/-1'], toughness: -cnt['-1/-1'], counters: { kind: '-1/-1', n: cnt['-1/-1'] } });
   }
   for (const p of overlay.pumps) {
     const w = work.get(p.iid);
     if (!w) continue;
     if (w.power !== undefined) w.power += p.power;
     if (w.toughness !== undefined) w.toughness += p.toughness;
+    w.pt.push({ kind: 'modify', power: p.power, toughness: p.toughness, until: String(p.until).replace(/_/g, ' ') });
   }
 
   const out = new Map<string, Chars>();
   for (const iid of iids) {
     const w = work.get(iid)!;
-    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, ...(w.noAbilities ? { noAbilities: true } : {}) });
+    const tm = turnMeta(table, overlay, iid);
+    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true } : {}) });
   }
-  return { of: (iid) => out.get(iid) ?? null, warnings: [...new Set(warnings)] };
+  return { of: (iid) => out.get(iid) ?? null, ptSteps: (iid) => work.get(iid)?.pt ?? [], warnings: [...new Set(warnings)] };
+}
+
+/**
+ * Summoning sickness (302.6): a creature that hasn't been under its controller's control since their
+ * most recent turn began can't attack and can't pay {T} or {Q} in an activation cost, unless it has
+ * haste (702.10). Not a creature (a land, an artifact): never sick.
+ */
+export function summoningSick(view: EngineView, chars: CharsOf, iid: string): boolean {
+  const c = chars(iid);
+  if (!c || !/\bcreature\b/i.test(c.typeLine.split(' — ')[0]) || c.keywords.includes('haste')) return false;
+  return turnMeta(view.table, view.overlay, iid).sick;
 }
 
 /** @deprecated The full computation: kept for callers of the first version. */
