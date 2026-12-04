@@ -201,7 +201,7 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
     case 'choose_option':
       return <>{q.options.map((o, i) => <Row key={o} label={o} onPress={() => answer(i)} />)}</>;
     case 'roll':
-      return <Row primary label={`Roll a d${q.sides}`} onPress={() => answer(1 + Math.floor(Math.random() * q.sides))} />;
+      return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
       const ids = q.options.map((_, i) => String(i));
       return (
@@ -270,6 +270,48 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
   }
 }
 
+// ─── Rolling a die / flipping a coin ─────────────────────────────────────────
+
+/** "1 → Heads" for a coin (2 sides), else the number. */
+export const rollFace = (sides: number, n: number) => (sides === 2 ? (n === 1 ? 'Heads' : 'Tails') : String(n));
+
+/**
+ * Roll button → the die spins for a moment → the result stays on screen ("rolled 14 → 14 Treasure
+ * tokens") until Continue sends it to the engine. The result is decided at the press.
+ */
+export function RollBody({ sides, then, answer }: { sides: number; then?: string; answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [result, setResult] = useState<number | null>(null);
+  const [face, setFace] = useState<number | null>(null);
+  const [rolling, setRolling] = useState(false);
+  const coin = sides === 2;
+  useEffect(() => {
+    if (!rolling || result === null) return;
+    let k = 0;
+    const id = setInterval(() => {
+      k += 1;
+      if (k >= 10) { setFace(result); setRolling(false); clearInterval(id); }
+      else setFace(1 + Math.floor(Math.random() * sides));
+    }, 60);
+    return () => clearInterval(id);
+  }, [rolling, result, sides]);
+  const roll = () => { setResult(1 + Math.floor(Math.random() * sides)); setRolling(true); };
+  const done = result !== null && !rolling;
+  return (
+    <>
+      <View style={styles.die} accessibilityLabel={done ? `Rolled ${rollFace(sides, result!)}` : coin ? 'Coin' : `d${sides}`}>
+        <Text style={[styles.dieFace, rolling && styles.dieRolling]}>{face === null ? (coin ? '?' : `d${sides}`) : rollFace(sides, face)}</Text>
+      </View>
+      {done ? (
+        <Text style={styles.rollResult}>{coin ? `${rollFace(sides, result!)}!` : `Rolled ${result}${then ? ` → ${result} ${then}` : ''}`}</Text>
+      ) : null}
+      {done
+        ? <Row primary label="Continue" onPress={() => answer(result!)} />
+        : <Row primary label={coin ? 'Flip the coin' : `Roll the d${sides}`} disabled={rolling} onPress={roll} />}
+    </>
+  );
+}
+
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const createStyles = (t: AppTheme) => ({
@@ -295,6 +337,10 @@ const createStyles = (t: AppTheme) => ({
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   hint: { color: t.colors.text.muted, fontSize: 12 },
   danger: { color: t.colors.status.error },
+  die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },
+  dieFace: { color: t.colors.text.primary, fontSize: 34, fontWeight: '800' as const },
+  dieRolling: { color: t.colors.text.muted },
+  rollResult: { color: t.colors.accent.primary, fontSize: 18, fontWeight: '700' as const, textAlign: 'center' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },
