@@ -123,3 +123,15 @@ describe('engine flags on move and tap', () => {
     expect(apply(t, { type: 'move', seat: 0, iids: [a], to: 'graveyard', sacrifice: true }).players[0].zones.graveyard).toEqual([a]);
   });
 });
+
+describe('recorded casting (601.2)', () => {
+  it('a move can carry how the spell was cast; the reducer is unchanged; the log says it', () => {
+    const t = playing(3);
+    const [a] = t.players[0].zones.library;
+    const plain = apply(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield' });
+    const cast = apply(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield', cast: { x: 3, kicked: 1, from: 'library' } });
+    expect(cast.players).toEqual(plain.players);
+    expect(describeEvent(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield', cast: { x: 3, kicked: 1, from: 'library' } })).toBe('Cast Forest (X=3, kicked, from the library)');
+    expect(describeEvent(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield', cast: {} })).toBe('Cast Forest (from the library)');
+  });
+});

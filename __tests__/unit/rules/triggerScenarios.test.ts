@@ -99,10 +99,17 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Ponder": { type: "Sorcery", council: true, mv: 1 },
   "Mayhem Devil": { type: "Creature \u2014 Devil", council: true, pt: ["3", "3"] },
   "Burgeoning": { type: "Enchantment", council: true },
+  "Rite of Replication": { type: "Sorcery", council: true },
+  "Martial Coup": { type: "Sorcery", council: true },
+  "Monologue Tax": { type: "Enchantment", text: "Whenever an opponent casts their second spell each turn, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")" },
+  "Grapeshot": { type: "Sorcery", text: "Grapeshot deals 1 damage to any target.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)" },
+  "Twincast": { type: "Instant", text: "Copy target instant or sorcery spell. You may choose new targets for the copy." },
+  "Electrodominance": { type: "Instant", council: true, mv: 2 },
+  "Light Up the Stage": { type: "Sorcery", council: true, mv: 3 },
 };
 
 /** Mana values of cards used in search filters. */
-const MV: Record<string, number> = { 'Colossal Dreadmaw': 6, 'Grizzly Bears': 2, Forest: 0, 'Watery Grave': 0, Mountain: 0, Plains: 0, 'Serra Angel': 5, 'Giant Growth': 1 };
+const MV: Record<string, number> = { 'Colossal Dreadmaw': 6, 'Grizzly Bears': 2, Forest: 0, 'Watery Grave': 0, Mountain: 0, Plains: 0, 'Serra Angel': 5, 'Giant Growth': 1, Divination: 3 };
 
 const council = new Map<string, CardBehaviour>();
 for (const f of loadCouncilFiles()) {
@@ -110,7 +117,7 @@ for (const f of loadCouncilFiles()) {
     council.set(r.name, { oracleId, name: r.name, faces: r.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour);
   }
 }
-const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch', 'Trample', 'Haste', 'Reach', 'Menace', 'Double strike', 'First strike', 'Infect', 'Enchant']) };
+const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch', 'Trample', 'Haste', 'Reach', 'Menace', 'Double strike', 'First strike', 'Infect', 'Enchant', 'Storm']) };
 
 function card(name: string) {
   const c = CARDS[name];

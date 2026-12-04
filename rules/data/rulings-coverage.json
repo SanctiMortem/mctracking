@@ -14,13 +14,13 @@
       "cannot": 10
     },
     "causes": {
-      "pass": 187,
+      "pass": 191,
       "fail": 0,
-      "cannot": 31
+      "cannot": 27
     }
   },
   "cannot": {
-    "causes: part of it is still done by hand": 22,
+    "causes: part of it is still done by hand": 18,
     "triggers: the trigger filter uses something the engine can't check yet": 8,
     "causes: its cost can't be paid on the test board": 5,
     "causes: its \"if\" condition doesn't hold on the test board": 3,

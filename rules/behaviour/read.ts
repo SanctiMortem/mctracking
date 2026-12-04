@@ -314,6 +314,14 @@ const EFFECT_READERS: Reader[] = [
     const o = m && readObject(m[1]);
     return o && o.zone === 'graveyard' ? { kind: 'return_from_graveyard', what: o, to: 'battlefield' } : null;
   },
+  // "Copy target instant or sorcery spell[ you control]" (Twincast, Reverberate).
+  (s): Effect | null => {
+    const m = s.match(/^copy (target .+? spell(?: you control)?|target spell)$/i);
+    const o = m && readObject(m[1]);
+    return o ? { kind: 'copy_spell', what: o } : null;
+  },
+  // "You may choose new targets for the copy/copies": the players change targets on the stack.
+  (s): Effect | null => (/^you may choose new targets for the cop(?:y|ies)$/i.test(s) ? { kind: 'change_targets', what: { quantifier: 'that' } } : null),
   (s) => {
     const m = s.match(/^counter (target .+ spell|target spell)$/i);
     if (!m) return null;

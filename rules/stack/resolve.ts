@@ -20,7 +20,7 @@
  * plain-language instruction, never a guess.
  */
 import { customTokenDef } from '@/game/actions';
-import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
+import type { CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
@@ -58,10 +58,20 @@ function whoOf(e: Effect): WhoLike | null {
   return null;
 }
 
+/** Effects inside "if … / otherwise …", "you may …", "unless … pays": they share their parent's target (one per top-level effect). */
+function branches(e: Effect): Effect[] {
+  if (e.kind === 'if') return [...e.then, ...(e.else ?? [])];
+  if (e.kind === 'may') return [...e.effects, ...(e.ifDo ?? []), ...(e.ifNot ?? [])];
+  if (e.kind === 'unless_pays') return e.effects;
+  return [];
+}
+
 /** The choices an item needs, one slot per targeted effect, in text order. */
 export function targetSlots(effects: Effect[]): TargetSlot[] {
   const out: TargetSlot[] = [];
-  effects.forEach((e, i) => {
+  effects.forEach((top, i) => {
+    // A target inside a branch ("if it was kicked, … target creature") is the parent's slot.
+    const e = objectOf(top) || whoOf(top) ? top : branches(top).find((b) => objectOf(b) || whoOf(b)) ?? top;
     const found = objectOf(e);
     // "return target creature card from your graveyard", "put target card from exile …": the zone is implied.
     const implied = e.kind === 'return_from_graveyard' ? 'graveyard' : e.kind === 'move' && e.from ? e.from : undefined;
@@ -89,6 +99,8 @@ export function stackItemFrom(input: {
   modes?: number[];
   /** For triggers: the event that set it off. */
   context?: TriggerContext;
+  /** For spells: how it was cast. */
+  cast?: CastInfo;
   describeTargets?: (t: Target) => string;
 }): NewItem {
   const face = input.face ?? 0;
@@ -126,6 +138,7 @@ export function stackItemFrom(input: {
     text: `${name}${kind === 'triggered' ? ' (trigger)' : kind === 'activated' ? ' (ability)' : ''}${tText ? ` → ${tText}` : ''}`,
     origin: 'engine',
     ...(input.context ? { context: input.context } : {}),
+    ...(input.cast ? { cast: input.cast } : {}),
     // Intervening "if": checked again on resolution (603.4).
     ...(ability.kind === 'triggered' && ability.condition !== undefined ? { condition: ability.condition } : {}),
     ...(optional ? { optional: true } : {}),
@@ -223,6 +236,8 @@ export interface Resolution {
    * the random order). `thenTop`: cards put on top after shuffling (Worldly Tutor).
    */
   shuffles?: { seat: SeatId; thenTop?: string[] }[];
+  /** Spells this resolution lets a player cast now (cast_free): the caller casts them with this info. */
+  casts?: { seat: SeatId; iid: string; info: CastInfo }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
   copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
 }
@@ -325,7 +340,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const me = item.controller;
   // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing.
   if (item.condition !== undefined) {
-    const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
+    const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
     if (ok === false) return out;
     if (ok === null) out.manual.push(`${item.source.name}: only if ${typeof item.condition === 'string' ? item.condition : JSON.stringify(item.condition)} — check it`);
   }
@@ -358,6 +373,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
     if (a === 'X') {
+      // Recorded when it was cast; otherwise ask.
+      if (xValue === undefined && item.cast?.x !== undefined) xValue = item.cast.x;
       if (xValue === undefined) {
         const q = ask({ kind: 'number', seat: me, text: `${table.players[me]?.name}: what was X for ${item.source.name}?` });
         xValue = typeof q === 'number' ? q : null;
@@ -385,7 +402,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if ('countPlayers' in a) return a.countPlayers === 'opponents' ? opponents.length : live.length;
     // Everything else the condition engine can count: "the number of …", "the greatest power among …", counters, distinct names.
-    return evalAmount(a, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
+    return evalAmount(a, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   };
 
   const players = (w: Who, i: number): SeatId[] | null => {
@@ -530,7 +547,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const condition = (c: Condition): boolean | null => {
     const local = localCondition(c);
     if (local !== undefined) return local;
-    return evalCondition(c, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
+    // "if it …" in a spell: "it" is the spell's target.
+    const ctxForIf = context.iid === undefined && firstTargetIid() ? { ...context, iid: firstTargetIid()! } : context;
+    return evalCondition(c, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: ctxForIf, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   };
   /** Conditions about this resolution itself ("if you do"); undefined = ask the condition engine. */
   const localCondition = (c: Condition): boolean | null | undefined => {
@@ -553,7 +572,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return undefined;
   };
 
-  const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => one(e, top ? i : -1));
+  // Effects inside a branch keep their parent's index, so they find its target slot.
+  let parent = -1;
+  const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
+    const saved = parent;
+    if (top) parent = i;
+    one(e, top ? i : parent);
+    parent = saved;
+  });
 
   function one(e: Effect, i: number): void {
     switch (e.kind) {
@@ -881,16 +907,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // "For each creature you control, …": once per object, "it" being that object.
           const objs = objects({ ...e.of, quantifier: e.of.quantifier === 'target' ? 'target' : 'each' }, i);
           if (objs === null) return manual('for each object …');
-          const saved = context.iid;
+          const saved = context.iid, savedParent = parent;
+          parent = -1; // a target inside "for each …" is chosen per object: not held on the stack yet
           for (const iid of objs) { context.iid = iid; run(e.effects, false); }
           context.iid = saved;
+          parent = savedParent;
           return;
         }
         const who = players(e.of, i);
         if (!who) return manual(`for each ${e.of.replace(/_/g, ' ')} …`);
-        const saved = context.player;
+        const saved = context.player, savedParent = parent;
+        parent = -1;
         for (const seat of who) { context.player = seat; run(e.effects, false); }
         context.player = saved;
+        parent = savedParent;
         return;
       }
       case 'choose_one': {
@@ -993,6 +1023,72 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const row of e.results ?? []) if (r >= row.min && r <= row.max) run(row.effects, false);
         return;
       }
+      case 'cast_free': {
+        // "You may cast a spell with mana value X or less from your hand without paying its mana cost."
+        const who = players(e.who, i);
+        if (!who || who.length !== 1) return manual('cast a spell for free (who?)');
+        const seat = who[0];
+        const zone = (e.what.zone ?? 'hand') as ZoneId;
+        // Spells only (not lands), within the mana value limit ("X or less") once X is known.
+        const st = e.what.stat;
+        const limit = st?.stat === 'mana_value' ? amount(st.value) : null;
+        if (st && st.stat === 'mana_value' && limit === null) return manual(`cast ${describeSpec(e.what)} without paying its mana cost (mana value limit unknown)`);
+        const pool = (table.players[seat]?.zones[zone] ?? []).filter((iid) => zoneNow(iid) === zone).filter((iid) => {
+          const o = objInfo(table, iid);
+          if (!o || /\bland\b/i.test(o.typeLine.split(' — ')[0])) return false;
+          if (!fitsSpec(table, iid, { ...e.what, zone, stat: undefined, quantifier: 'a', noun: undefined }, seat, zoneNow)) return false;
+          return st && limit !== null && o.manaValue !== undefined ? compareNums(o.manaValue, st.op, limit) : true;
+        });
+        if (!pool.length) return;
+        const a = ask({ kind: 'choose_objects', seat, among: pool, min: 0, max: 1, text: `${table.players[seat].name}: cast one of these without paying its mana cost?` });
+        if (a === undefined) return manual(`cast ${describeSpec(e.what)} without paying its mana cost`);
+        for (const iid of (a as string[]).filter((x) => pool.includes(x)).slice(0, 1)) (out.casts ??= []).push({ seat, iid, info: { free: true, from: zone } });
+        return;
+      }
+      case 'impulse': {
+        // Exile the top cards; the player may play / cast them until a time (the table shows the permission).
+        const from = players(e.from, i);
+        const n = amount(e.amount);
+        const who = players(e.who, i);
+        if (!from || from.length !== 1 || n === null || !who || who.length !== 1 || e.faceDown) return manual('exile the top cards; they may be played');
+        const cards = library[from[0]].slice(0, n);
+        moveEach(cards, 'exile');
+        library[from[0]] = library[from[0]].slice(n);
+        if (e.until === 'resolution') {
+          const pick = ask({ kind: 'choose_objects', seat: who[0], among: cards, min: 0, max: cards.length, text: `${table.players[who[0]].name}: cast any of them now${e.free ? ' for free' : ''}?` });
+          if (pick === undefined) return manual(`you may cast the exiled cards now${e.free ? ' without paying their mana costs' : ''}`);
+          for (const iid of (pick as string[]).filter((x) => cards.includes(x))) (out.casts ??= []).push({ seat: who[0], iid, info: { from: 'exile', ...(e.free ? { free: true } : {}) } });
+          return;
+        }
+        const until = e.until === 'end_of_next_turn' ? 'until_end_of_your_next_turn' : e.until;
+        if (cards.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: cards, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}) } });
+        if (e.what || e.anyManaType || e.rest) manual('limits on playing them (which cards, mana, where the rest go): check by hand');
+        return;
+      }
+      case 'may_play': {
+        const who = players(e.who, i);
+        const iids = objects({ ...e.what, zone: e.what.zone ?? 'graveyard' }, i);
+        if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
+        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}) } });
+        if (e.costChange || e.anyManaType) manual('a different cost or mana rule applies to playing it');
+        return;
+      }
+      case 'copy_spell': {
+        // 707.10: copies go on the stack with the same targets; new targets are the players' to pick (a fix).
+        const times = e.times === undefined ? 1 : amount(e.times);
+        if (times === null) return manual('copy the spell (how many times?)');
+        const q = e.what.quantifier;
+        if (q === 'this') out.stackEvents.push({ type: 'copy', item, times, by: me });
+        else if (q === 'that' && context.stackId) out.stackEvents.push({ type: 'copy', id: context.stackId, times, by: me });
+        else {
+          const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
+          if (!ids.length) return manual(`copy ${describeSpec(e.what)}`);
+          for (const id of ids) out.stackEvents.push({ type: 'copy', id, times, by: me });
+        }
+        if (e.newTargets) manual('the copies may have new targets: change them on the stack if you want');
+        if (e.exceptions) manual('the copies have an exception: apply it by hand');
+        return;
+      }
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
@@ -1018,4 +1114,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     throw err;
   }
   return out;
+}
+
+/**
+ * Storm (702.40): "When you cast this spell, copy it for each other spell cast before it this turn."
+ * A trigger on the stack above the spell; it copies the spell when it resolves.
+ */
+export function stormTrigger(spell: StackItem, spellsBefore: number): NewItem {
+  return {
+    kind: 'triggered', controller: spell.controller,
+    source: { ...spell.source }, ability: null,
+    effects: [{ kind: 'copy_spell', what: { quantifier: 'that' }, times: spellsBefore }],
+    targets: {}, text: `${spell.source.name} — storm ×${spellsBefore}`, origin: 'engine',
+    context: { player: spell.controller, stackId: spell.id },
+  };
 }

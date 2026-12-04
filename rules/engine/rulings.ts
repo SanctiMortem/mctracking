@@ -14,11 +14,11 @@
  * why). `field` checks pin the record's shape and are run by the store.
  */
 import { createTable } from '@/game/core';
-import type { CardDef, SeatId, TableState } from '@/game/types';
+import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
 import type { CouncilRecord, RulingCheck } from '../behaviour/store';
-import { emptyOverlay } from '../state/overlay';
+import { applyOverlay, emptyOverlay } from '../state/overlay';
 import { resolveItem, stackItemFrom, targetSlots, type Answer, type Question } from '../stack/resolve';
 import type { Target } from '../stack/stack';
 import { matches, type GameEvent } from '../stack/triggers';
@@ -169,7 +169,9 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
       return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
     });
-    targets[slot.slot] = slot.kind === 'any' ? [{ seat: 1 }] : fit.slice(0, slot.max).map((iid) => ({ iid }));
+    // "Any target": a creature when the ruling is about something dying or leaving, else a player.
+    const creature = table.players[1].zones.battlefield.find((iid) => /creature/i.test(table.defs[table.cards[iid].defId].typeLine ?? ''));
+    targets[slot.slot] = slot.kind === 'any' ? (['dies', 'leaves'].includes(c.event) && creature ? [{ iid: creature }] : [{ seat: 1 }]) : fit.slice(0, slot.max).map((iid) => ({ iid }));
   }
   // Modes: try each one on its own (700.2).
   const modal = effects.find((e): e is Extract<Effect, { kind: 'choose_modes' }> => e.kind === 'choose_modes');
@@ -189,7 +191,9 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     : !objectEvent ? { player: 1, amount: 2 }
     : toYard ? { player: 1, iid: table.players[1].zones.graveyard[0], amount: 2 }
     : { player: 1, iid: table.players[1].zones.battlefield[0], amount: 2 };
-  let items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), ...(context ? { context } : {}) }), id: 'x', edited: false }));
+  // Cast normally, kicked, and from the graveyard (flashback): "if it was kicked" / "if you cast it from your graveyard".
+  const casts: (CastInfo | undefined)[] = a.kind === 'spell' ? [{ from: 'hand' }, { from: 'hand', kicked: 1 }, { from: 'graveyard', alt: 'flashback' }] : [undefined];
+  let items = modeSets.flatMap((modes) => casts.map((cast) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), ...(context ? { context } : {}), ...(cast ? { cast } : {}) }), id: 'x', edited: false })));
   if (items[0].condition !== undefined && evalCondition(items[0].condition, { table, overlay: view.overlay, controller: 0, sourceIid: me, context: items[0].context, infoOf: chars }) !== true) {
     return { result: 'cannot', why: 'its "if" condition doesn\'t hold on the test board' };
   }
@@ -225,7 +229,10 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   let sawManual = false;
   let lastManual: string[] = [];
   let got = false;
-  for (const item of items) for (const answer of tries) {
+  // A permanent's own triggers ("when this enters, if it was kicked"): try it as cast normally and kicked.
+  const permCasts: (CastInfo | undefined)[] = a.kind === 'triggered' && isPermanent ? [undefined, { from: 'hand' }, { from: 'hand', kicked: 1 }] : [undefined];
+  for (const pc of permCasts) for (const item of items) for (const answer of tries) {
+    if (pc) view.overlay = applyOverlay(emptyOverlay(), { type: 'cast_info', iid: me, info: pc });
     const answers: Answer[] = [];
     let r = resolveItem(table, item, { answers, overlay: view.overlay, keywordsOf: (iid) => chars(iid)?.keywords ?? [], charsOf: chars });
     for (let guard = 0; r.outcome === 'needs_answer' && guard < 20; guard++) {

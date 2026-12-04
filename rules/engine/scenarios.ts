@@ -835,6 +835,90 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S43', title: 'Recorded casting: kicker, X, the second spell each turn, commander tax',
+    play(card) {
+      // Rite of Replication: one copy, or five when kicked.
+      const rite = (kicked: boolean) => {
+        const g = table(card, [['Gabo', ['Rite of Replication']], ['Ana', ['Grizzly Bears']]]);
+        g.put(1, 'Grizzly Bears');
+        g.cast(0, 'Rite of Replication', { t0: [{ iid: g.find(1, 'Grizzly Bears', 'battlefield') }] }, kicked ? { kicked: 1 } : {});
+        g.run();
+        return g.tokens(0);
+      };
+      // Martial Coup with X recorded as 5: five Soldiers, the other creatures destroyed; nobody asked for X.
+      const mc = table(card, [['Gabo', ['Martial Coup', 'Grizzly Bears']], ['Ana', ['Grizzly Bears']]]);
+      mc.put(0, 'Grizzly Bears');
+      mc.put(1, 'Grizzly Bears');
+      mc.cast(0, 'Martial Coup', {}, { x: 5 }); mc.run();
+      // Monologue Tax: Ana's second spell this turn makes Gabo a Treasure; her first and third don't.
+      const mt = table(card, [['Gabo', ['Monologue Tax']], ['Ana', ['Lightning Bolt', 'Divination', 'Giant Growth', 'Grizzly Bears']]]);
+      mt.put(0, 'Monologue Tax');
+      mt.put(1, 'Grizzly Bears');
+      mt.goTo('main1', 1);
+      mt.cast(1, 'Lightning Bolt', { t0: [{ seat: 0 }] }); mt.run();
+      mt.cast(1, 'Divination'); mt.run();
+      mt.cast(1, 'Giant Growth', { t0: [{ iid: mt.find(1, 'Grizzly Bears', 'battlefield') }] }); mt.run();
+      // Commander tax: the second cast from the command zone records tax 2 (903.8).
+      const ct = table(card, [['Gabo', [], ['Ghalta, Primal Hunger']], ['Ana', ['Unsummon']]]);
+      ct.answer = (q) => q.kind === 'may';
+      ct.cast(0, 'Ghalta, Primal Hunger'); ct.run();
+      ct.cast(1, 'Unsummon', { t0: [{ iid: ct.find(0, 'Ghalta, Primal Hunger', 'battlefield') }] }); ct.run();
+      ct.cast(0, 'Ghalta, Primal Hunger');
+      const taxes = [...ct.stack.history.map((h) => h.item), ...ct.stack.items].filter((i) => i.source.name === 'Ghalta, Primal Hunger').map((i) => i.cast?.commanderTax);
+      return { sandbox: mc, checks: [
+        c('Rite of Replication: 1 token, kicked 5', [1, 5], [rite(false), rite(true)]),
+        c('Martial Coup X=5: five Soldiers, both Bears destroyed, X not asked', [5, 0, 0, false], [mc.all(0, 'Soldier').length, mc.all(0, 'Grizzly Bears').length, mc.all(1, 'Grizzly Bears').length, mc.asked.some((a) => a.q.kind === 'number')]),
+        c('Monologue Tax: one Treasure, for the second spell', [1, 1], [mt.triggers('Monologue Tax', 0), mt.tokens(0)]),
+        c('commander tax recorded: 0, then 2', [0, 2], taxes),
+      ] };
+    },
+  },
+  {
+    id: 'S44', title: 'Copying spells: Grapeshot with storm 2, Twincast copying a Bolt on the stack',
+    play(card) {
+      const gs = table(card, [['Gabo', ['Lightning Bolt', 'Divination', 'Grapeshot']], ['Ana', []]]);
+      gs.goTo('main1', 1);
+      gs.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] }); gs.run();
+      gs.cast(0, 'Divination'); gs.run();
+      gs.cast(0, 'Grapeshot', { t0: [{ seat: 1 }] });
+      const storm = gs.stack.items.map((i) => i.text);
+      gs.run();
+      const tw = table(card, [['Gabo', ['Lightning Bolt', 'Twincast']], ['Ana', []]]);
+      tw.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] });
+      tw.cast(0, 'Twincast', { t0: [{ stackId: tw.stack.items[0].id }] }); tw.run();
+      return { sandbox: gs, checks: [
+        c('storm trigger above Grapeshot', ['Grapeshot', 'Grapeshot — storm ×2'], storm),
+        c('Bolt 3 + Grapeshot and two copies 3: Ana 34', 34, gs.life()[1]),
+        c('Twincast: the Bolt and its copy both hit: Ana 34', [34, 'Lightning Bolt (copy)'], [tw.life()[1], tw.stack.history.map((h) => h.item.text).find((x) => x.includes('copy'))]),
+      ] };
+    },
+  },
+  {
+    id: 'S45', title: 'Casting for free and impulse: Electrodominance X=3, Light Up the Stage',
+    play(card) {
+      // Electrodominance with X recorded as 3: 3 damage, then a free spell of mana value 3 or less from hand.
+      const ed = table(card, [['Gabo', ['Electrodominance', 'Divination', 'Colossal Dreadmaw']], ['Ana', []]]);
+      for (const n of ['Divination', 'Colossal Dreadmaw']) ed.table = apply(ed.table, { type: 'move', seat: 0, iids: [ed.find(0, n)], to: 'hand' });
+      let offered: string[] = [];
+      ed.answer = (q) => (q.kind === 'choose_objects' ? ((offered = q.among.map((i) => ed.table.defs[ed.table.cards[i].defId].name)), q.among.slice(0, 1)) : false);
+      ed.cast(0, 'Electrodominance', { t0: [{ seat: 1 }] }, { x: 3 }); ed.run();
+      const div = [...ed.stack.history].find((h) => h.item.source.name === 'Divination')?.item.cast;
+      // Light Up the Stage: the top two are exiled, playable until the end of Gabo's next turn.
+      const lu = table(card, [['Gabo', ['Light Up the Stage', 'Grizzly Bears', 'Mountain']], ['Ana', []]]);
+      lu.goTo('main1', 1);
+      lu.cast(0, 'Light Up the Stage'); lu.run();
+      const may = (lu.overlay.mayPlay ?? []).flatMap((m) => m.iids).map((i) => lu.table.defs[lu.table.cards[i].defId].name).sort();
+      lu.goTo('upkeep', 3);
+      const stillTurn3 = (lu.overlay.mayPlay ?? []).length;
+      lu.goTo('upkeep', 5);
+      return { sandbox: ed, checks: [
+        c('Electrodominance: 3 damage; offers Divination (3) not Dreadmaw (6); cast free; hand: Dreadmaw + 2 drawn', [37, ['Divination'], { free: true, from: 'hand' }, 3], [ed.life()[1], offered, div, ed.table.players[0].zones.hand.length]),
+        c('Light Up the Stage: Bears and Mountain exiled and playable', [['Grizzly Bears', 'Mountain'], 2], [may, lu.table.players[0].zones.exile.length]),
+        c('the permission lasts through Gabo\'s next turn, then ends', [1, 0], [stillTurn3, (lu.overlay.mayPlay ?? []).length]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */
