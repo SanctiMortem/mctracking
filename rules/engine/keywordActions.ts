@@ -12,6 +12,7 @@ import type { Effect, ObjectSpec } from '../behaviour/types';
 import type { KeywordHelpers } from '../stack/resolve';
 import { defIdOf } from './objects';
 import { armyTokenDef, predefinedTokenDef } from './tokens';
+import { dungeonNamed, dungeons, isLastRoom } from './designations';
 
 type KeywordEffect = Extract<Effect, { kind: 'keyword_action' }>;
 
@@ -173,6 +174,33 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
+    // 701.40: the top card of your library onto the battlefield face down as a 2/2 creature.
+    // 701.62 manifest dread: look at the top two, manifest one, put the other into your graveyard.
+    case 'manifest':
+    case 'manifest dread': {
+      if (!who) return h.manual(`${name} (who?)`);
+      for (const seat of who) for (let k = 0; k < times; k++) manifest(h, seat, name === 'manifest dread');
+      return;
+    }
+
+    // 701.49: move to the next room (the player picks the path); not in a dungeon, enter one.
+    // "Venture into Undercity" (the initiative) can only enter Undercity; plain venturing can't.
+    case 'venture': {
+      if (!who) return h.manual('venture into the dungeon (who?)');
+      for (const seat of who) for (let k = 0; k < times; k++) venture(h, seat, e.param === 'Undercity');
+      return;
+    }
+
+    // 704.5t: the last room's ability has resolved; the dungeon is completed and leaves the game.
+    case 'complete_dungeon': {
+      const p = h.table.players[h.me];
+      if (p.dungeon && isLastRoom(p.dungeon.name, p.dungeon.room)) {
+        h.out.tableEvents.push({ type: 'dungeon_completed', seat: h.me });
+        h.keywordEvent(h.me, 'complete_dungeon');
+      }
+      return;
+    }
+
     default:
       return h.manual(`${e.name}${e.param ? ` ${e.param}` : ''}${e.amount !== undefined && times !== 1 ? ` ${times}` : ''}${e.rule ? ` (${e.rule})` : ''}`);
   }
@@ -240,4 +268,55 @@ function explore(h: KeywordHelpers, iid: string) {
     }
   }
   h.keywordEvent(seat, 'explore', iid);
+}
+
+function venture(h: KeywordHelpers, seat: SeatId, undercity: boolean) {
+  // Where the marker is, counting moves this item already made.
+  const moves = h.out.tableEvents.filter((ev) => ev.seat === seat && (ev.type === 'venture' || ev.type === 'dungeon_completed'));
+  const lastMove = moves[moves.length - 1];
+  const at = lastMove ? (lastMove.type === 'venture' ? { name: lastMove.dungeon, room: lastMove.room } : undefined) : h.table.players[seat].dungeon;
+  const enter = (name: string, room: string) => {
+    h.out.tableEvents.push({ type: 'venture', seat, dungeon: name, room });
+    (h.out.gameEvents ??= []).push({ kind: 'room', seat, dungeon: name, room });
+    h.keywordEvent(seat, 'venture');
+  };
+  if (at && !isLastRoom(at.name, at.room)) {
+    const room = dungeonNamed(at.name)?.rooms.find((r) => r.name === at.room);
+    if (!room) return h.manual(`venture: move on in ${at.name} by hand`);
+    let next = room.leadsTo[0];
+    if (room.leadsTo.length > 1) {
+      const a = h.ask({ kind: 'choose_option', seat, options: room.leadsTo, text: `${seatName(h, seat)}: venture — which room next in ${at.name}?` });
+      if (a === undefined) return h.manual(`venture: choose the next room of ${at.name} (${room.leadsTo.join(' or ')})`);
+      next = room.leadsTo[a as number] ?? next;
+    }
+    return enter(at.name, next);
+  }
+  // On the last room (its ability still on the stack): that dungeon is done; start a new one (701.49c).
+  if (at) h.out.tableEvents.push({ type: 'dungeon_completed', seat });
+  const choices = dungeons.filter((d) => (undercity ? d.undercityOnly : !d.undercityOnly));
+  let pick = choices[0];
+  if (choices.length > 1) {
+    const a = h.ask({ kind: 'choose_option', seat, options: choices.map((d) => d.name), text: `${seatName(h, seat)}: venture — choose a dungeon` });
+    if (a === undefined) return h.manual(`venture: choose a dungeon (${choices.map((d) => d.name).join(', ')}) and enter its first room`);
+    pick = choices[a as number] ?? pick;
+  }
+  enter(pick.name, pick.rooms[0].name);
+}
+
+function manifest(h: KeywordHelpers, seat: SeatId, dread: boolean) {
+  const top = h.library[seat].slice(0, dread ? 2 : 1);
+  if (!top.length) return;
+  let pick = top[0];
+  if (dread && top.length > 1) {
+    const a = h.ask({ kind: 'choose_objects', seat, among: top, min: 1, max: 1, text: `${seatName(h, seat)}: manifest dread — choose the card to manifest (the other goes to your graveyard)` });
+    if (a === undefined) return h.manual('manifest dread: look at the top two cards, put one onto the battlefield face down as a 2/2 creature and the other into your graveyard');
+    pick = (a as string[]).find((x) => top.includes(x)) ?? top[0];
+  }
+  h.out.tableEvents.push({ type: 'move', seat, iids: [pick], to: 'battlefield', faceDown: true });
+  h.moved[pick] = 'battlefield';
+  const rest = top.filter((x) => x !== pick);
+  if (rest.length) h.moveEach(rest, 'graveyard');
+  h.library[seat] = h.library[seat].slice(top.length);
+  h.keywordEvent(seat, dread ? 'manifest dread' : 'manifest', pick);
+  // Turning it face up (701.40b: a creature card for its mana cost) is the player's action.
 }

@@ -135,3 +135,40 @@ describe('recorded casting (601.2)', () => {
     expect(describeEvent(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield', cast: {} })).toBe('Cast Forest (from the library)');
   });
 });
+
+describe('keyword action events (701)', () => {
+  it('goad lasts until the goader\'s next turn; monstrous and goad end when it leaves', () => {
+    let t = playing(3);
+    const [a] = t.players[1].zones.library;
+    t = apply(t, { type: 'move', seat: 1, iids: [a], to: 'battlefield' });
+    t = apply(t, { type: 'goad', seat: 0, iids: [a] });
+    t = apply(t, { type: 'monstrous', seat: 1, iid: a });
+    expect(t.cards[a]).toMatchObject({ goadedBy: [0], monstrous: true });
+    expect(describeEvent(t, { type: 'goad', seat: 0, iids: [a] })).toBe('Goaded Forest');
+    expect(apply(t, { type: 'begin_turn', seat: 1 }).cards[a].goadedBy).toEqual([0]);
+    expect(apply(t, { type: 'begin_turn', seat: 0 }).cards[a].goadedBy).toBeUndefined();
+    const gone = apply(t, { type: 'move', seat: 1, iids: [a], to: 'hand' });
+    expect(gone.cards[a].goadedBy).toBeUndefined();
+    expect(gone.cards[a].monstrous).toBeUndefined();
+  });
+
+  it('the monarch, the initiative and dungeons', () => {
+    let t = playing(3);
+    t = apply(t, { type: 'designation', seat: 1, which: 'monarch' });
+    t = apply(t, { type: 'designation', seat: 0, which: 'initiative' });
+    expect(t).toMatchObject({ monarch: 1, initiative: 0 });
+    t = apply(t, { type: 'venture', seat: 0, dungeon: 'Undercity', room: 'Secret Entrance' });
+    expect(t.players[0].dungeon).toEqual({ name: 'Undercity', room: 'Secret Entrance' });
+    expect(describeEvent(t, { type: 'dungeon_completed', seat: 0 })).toBe('Completed Undercity');
+    t = apply(t, { type: 'dungeon_completed', seat: 0 });
+    expect(t.players[0]).toMatchObject({ dungeonsDone: ['Undercity'] });
+    expect(t.players[0].dungeon).toBeUndefined();
+    expect(() => apply(t, { type: 'dungeon_completed', seat: 0 })).toThrow(/Not in a dungeon/);
+  });
+
+  it('a move can put cards onto the battlefield face down (manifest)', () => {
+    const t = playing(3);
+    const [a] = t.players[0].zones.library;
+    expect(apply(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield', faceDown: true }).cards[a].faceDown).toBe(true);
+  });
+});

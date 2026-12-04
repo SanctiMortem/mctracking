@@ -197,6 +197,11 @@ export type TableEvent =
       played?: boolean;
       /** This move is a spell being cast (601), with how it was cast. All of it optional. */
       cast?: CastInfo;
+      /**
+       * Battlefield only: the cards enter face down as 2/2 creatures (manifest 701.40, cloak 701.58).
+       * Phase 2: only their controller may see what they are (708.5).
+       */
+      faceDown?: boolean;
     }
   | { type: 'mill'; seat: SeatId; count: number }
   | {

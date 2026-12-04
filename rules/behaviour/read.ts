@@ -218,13 +218,14 @@ type Reader = (s: string) => Effect | null;
 function timesWord(w: string | undefined): Amount | null {
   if (!w) return 1;
   if (/^twice$/i.test(w)) return 2;
+  if (/^that many times$/i.test(w)) return { ref: 'that_much' };
   if (/^once$/i.test(w)) return 1;
   const m = w.match(/^(\w+) times$/i);
   return m ? readNumber(m[1]) : null;
 }
 
 /** The object doing a keyword action: "it", "this", "target creature you control", "up to one target creature". */
-const actor = (p: string): ObjectSpec | null => (/^(it|this)$/i.test(p) ? { quantifier: 'this' } : /^that creature$/i.test(p) ? { quantifier: 'that', types: ['creature'] } : readObject(p));
+const actor = (p: string): ObjectSpec | null => (/^(it|this|he|she)$/i.test(p) ? { quantifier: 'this' } : /^that creature$/i.test(p) ? { quantifier: 'that', types: ['creature'] } : readObject(p));
 
 /**
  * Keyword actions (701): investigate, proliferate, populate, adapt, monstrosity, amass, connive,
@@ -233,7 +234,7 @@ const actor = (p: string): ObjectSpec | null => (/^(it|this)$/i.test(p) ? { quan
  */
 const KEYWORD_ACTION_READERS: Reader[] = [
   (s) => {
-    const m = s.match(/^(investigate|proliferate|populate)(?: (twice|once|\w+ times))?$/i);
+    const m = s.match(/^(investigate|proliferate|populate)(?: (twice|once|that many times|\w+ times))?$/i);
     const n = m && timesWord(m[2]);
     if (!m || n === null) return null;
     const rule = { investigate: '701.16', proliferate: '701.34', populate: '701.36' }[m[1].toLowerCase()]!;
@@ -253,7 +254,7 @@ const KEYWORD_ACTION_READERS: Reader[] = [
     return { kind: 'keyword_action', name: 'amass', param: m[1] ?? 'Zombies', amount: n, who: 'you', rule: '701.47' };
   },
   (s) => {
-    const m = s.match(/^(.+?) (connives|explores)(?: (twice|\w+ times))?$/i);
+    const m = s.match(/^(.+?) (connives|explores)(?: (twice|\w+ times))?(?: again)?$/i);
     const what = m && actor(m[1]);
     const n = m && timesWord(m[3]);
     if (!m || !what || n === null) return null;
@@ -266,7 +267,7 @@ const KEYWORD_ACTION_READERS: Reader[] = [
     return what ? { kind: 'keyword_action', name: 'goad', what, rule: '701.15' } : null;
   },
   (s) => {
-    const m = s.match(/^(.+?) fights? (.+)$/i);
+    const m = s.match(/^(?:have )?(.+?) fights? (.+)$/i);
     const a = m && actor(m[1]);
     const b = m && actor(m[2]);
     return a && b ? { kind: 'fight', a, b } : null;
@@ -458,12 +459,12 @@ const EFFECT_READERS: Reader[] = [
     };
   },
   (s) => {
-    const m = s.match(/^(?:(its controller|you) )?creates? (\w+) (Treasure|Food|Clue|Blood|Map|Gold|Powerstone) tokens?$/i);
+    const m = s.match(/^(?:(its controller|you) )?creates? (\w+) (tapped )?(Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk|Shard) tokens?$/i);
     const amount = m && readNumber(m[2]);
     if (!m || amount === null) return null;
     const owner: Who = m[1]?.toLowerCase() === 'its controller' ? 'controller_of_target' : 'you';
-    const name = capitalFirst(m[3].toLowerCase());
-    return { kind: 'create_token', who: owner, amount, token: { name, types: ['artifact', name] } };
+    const name = capitalFirst(m[4].toLowerCase());
+    return { kind: 'create_token', who: owner, amount, token: { name, types: [name === 'Shard' ? 'enchantment' : 'artifact', name], ...(m[3] ? { tapped: true } : {}) } };
   },
   (s) => {
     let m = s.match(/^add ((?:\{[WUBRGC]\})+)$/i);

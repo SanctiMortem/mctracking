@@ -18,6 +18,7 @@ import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type Delayed, type
 import { charsFor } from './characteristics';
 import { castsThisTurn, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
+import { handOverDesignations, inherentTriggers } from './designations';
 import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
 import { objInfo, type ObjInfo } from './objects';
@@ -183,6 +184,8 @@ export function detectAndRemember(
       context: { player: dl.controller, ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) }, caveats: [] });
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
+  // The monarch, the initiative and dungeon rooms (724, 725, 309.4c): triggers no card carries.
+  fired.push(...inherentTriggers(table, events));
   return { overlay: next, triggered: [...d.triggered, ...fired], unsure: d.unsure };
 }
 
@@ -259,7 +262,11 @@ export function settle(
     out.pendingSba = proposals.filter((p) => !automatic.includes(p));
     if (!automatic.length) break;
     out.sba.push(...automatic);
+    const beforeLoss = out.table;
     batch(automatic.flatMap((p) => p.events!), []);
+    // 724.4 / 725.4: a monarch who left hands it to the active player (or the next one).
+    const handed = handOverDesignations(beforeLoss, out.table);
+    if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
   }
   out.unsure = [...new Set(out.unsure)];
   out.lost = out.table.players.filter((p) => p.lost && !view.table.players[p.seat].lost).map((p) => p.seat);

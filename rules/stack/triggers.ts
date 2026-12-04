@@ -49,7 +49,9 @@ export type GameEvent =
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
   /** A keyword action was done (701: investigate, proliferate, connive, explore, …; also 'monarch', 'initiative'). */
-  | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo };
+  | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo }
+  /** A player's venture marker moved into a dungeon room (309.4c): the room's ability triggers. */
+  | { kind: 'room'; seat: SeatId; dungeon: string; room: string };
 
 /** What happened this turn, for "once each turn", "first time each turn" and "if … this turn". */
 export interface TurnMemory {
@@ -296,6 +298,7 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
+    case 'room': return { player: ev.seat };
     default: return { player: ev.obj.controller, iid: ev.obj.iid };
   }
 }

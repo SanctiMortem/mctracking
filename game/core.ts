@@ -375,6 +375,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
         moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch),
       );
       placeLibraryBatch(d, batch, where);
+      // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
+      if (event.faceDown && event.to === 'battlefield') for (const iid of event.iids) d.card(iid).faceDown = true;
       if (bottomingFromHand) {
         d.player(event.seat).toBottom -= event.iids.length;
         maybeStartPlaying(d);

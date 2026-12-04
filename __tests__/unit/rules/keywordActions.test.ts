@@ -178,3 +178,75 @@ describe('goad in combat (701.15b)', () => {
     expect(problems([])).toEqual([]);
   });
 });
+
+describe('the monarch (724) and the initiative (725)', () => {
+  it('the monarch draws at their end step; combat damage takes it', () => {
+    const s = table({ Crown: ['Sorcery', 'You become the monarch.'] }, { Bear: ['Creature — Bear', '', ['2', '2']], Forest: ['Basic Land — Forest', ''], Island: ['Basic Land — Island', ''] });
+    s.put(1, 'Bear');
+    s.cast(0, 'Crown'); s.run();
+    expect(s.table.monarch).toBe(0);
+    const hand = s.table.players[0].zones.hand.length;
+    s.goTo('end', 1);
+    s.run();
+    expect(s.table.players[0].zones.hand.length).toBe(hand + 1);
+    // Ana's turn: the Bear hits Gabo and Ana becomes the monarch.
+    s.goTo('upkeep', 2);
+    s.plan.attackers = [{ iid: onField(s, 1, 'Bear')[0], defender: 0 }];
+    s.goTo('end', 2);
+    expect(s.table.monarch).toBe(1);
+    expect(s.triggerLog).toContain('The Monarch@1');
+  });
+
+  it('taking the initiative ventures into Undercity; again at upkeep', () => {
+    const s = table({ Init: ['Sorcery', 'You take the initiative.'], Forest: ['Basic Land — Forest', ''] });
+    s.cast(0, 'Init'); s.run();
+    expect(s.table.initiative).toBe(0);
+    expect(s.table.players[0].dungeon).toEqual({ name: 'Undercity', room: 'Secret Entrance' });
+    // Secret Entrance found the Forest.
+    expect(s.table.players[0].zones.hand.map((i) => s.table.defs[s.table.cards[i].defId].name)).toContain('Forest');
+    s.goTo('upkeep', 3);
+    s.run();
+    expect(s.table.players[0].dungeon).toEqual({ name: 'Undercity', room: 'Forge' });
+  });
+
+  it('a monarch who loses hands it to the active player (724.4)', () => {
+    const s = new Sandbox([{ name: 'Gabo', cards: [] }, { name: 'Ana', cards: [] }, { name: 'Leo', cards: [] }]);
+    s.table = { ...s.table, step: 'main1' };
+    s.act([{ type: 'designation', seat: 1, which: 'monarch' }]);
+    s.act([{ type: 'life', seat: 1, delta: -40 }]);
+    expect(s.table.players[1].lost).toBe('life');
+    expect(s.table.monarch).toBe(0);
+  });
+});
+
+describe('venture (701.49)', () => {
+  it('enters the chosen dungeon, follows the chosen path, completes it after the last room', () => {
+    const s = table({ Delve: ['Sorcery', 'Venture into the dungeon.'], Delve2: ['Sorcery', 'Venture into the dungeon.'], Delve3: ['Sorcery', 'Venture into the dungeon.'], Delve4: ['Sorcery', 'Venture into the dungeon.'] });
+    s.answer = (q) => (q.kind === 'choose_option' ? (q.options.includes('Tomb of Annihilation') ? q.options.indexOf('Lost Mine of Phandelver') : q.options.indexOf('Mine Tunnels') >= 0 ? q.options.indexOf('Mine Tunnels') : 0) : defaultAnswer(q));
+    s.cast(0, 'Delve'); s.run();
+    expect(s.table.players[0].dungeon).toEqual({ name: 'Lost Mine of Phandelver', room: 'Cave Entrance' });
+    s.cast(0, 'Delve2'); s.run();
+    expect(s.table.players[0].dungeon?.room).toBe('Mine Tunnels');
+    expect(onField(s, 0, 'Treasure')).toHaveLength(1);
+    s.cast(0, 'Delve3'); s.run(); // Dark Pool (first way on)
+    expect(s.table.players[0].dungeon?.room).toBe('Dark Pool');
+    s.cast(0, 'Delve4'); s.run(); // Temple of Dumathoin: draw, then the dungeon is done
+    expect(s.table.players[0].dungeon).toBeUndefined();
+    expect(s.table.players[0].dungeonsDone).toEqual(['Lost Mine of Phandelver']);
+  });
+});
+
+describe('manifest (701.40) and manifest dread (701.62)', () => {
+  it('the top card enters face down as a 2/2; dread bins the other', () => {
+    // Library: Mask, Ox, Dread, Forest, Island (a cast card goes to the bottom).
+    const s = table({ Mask: ['Sorcery', 'Manifest the top card of your library.'], Ox: ['Creature — Ox', '', ['5', '5']], Dread: ['Sorcery', 'Manifest dread.'], Forest: ['Basic Land — Forest', ''], Island: ['Basic Land — Island', ''] });
+    s.cast(0, 'Mask'); s.run();
+    const down = s.table.players[0].zones.battlefield.filter((i) => s.table.cards[i].faceDown);
+    expect(down).toHaveLength(1);
+    expect(s.table.defs[s.table.cards[down[0]].defId].name).toBe('Ox');
+    s.cast(0, 'Dread'); s.run();
+    expect(s.table.players[0].zones.battlefield.filter((i) => s.table.cards[i].faceDown)).toHaveLength(2);
+    // Dread looked at Forest and Island, manifested the Forest (the default pick), binned the Island.
+    expect(s.table.players[0].zones.graveyard.map((i) => s.table.defs[s.table.cards[i].defId].name)).toContain('Island');
+  });
+});
