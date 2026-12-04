@@ -8,12 +8,13 @@ import { apply, createTable } from '@/game/core';
 import type { CardDef, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { emptyOverlay, type RulesOverlay } from '../state/overlay';
-import { resolveItem, stackItemFrom, triggerItems, type Answer, type Question, type TargetSlot } from '../stack/resolve';
+import { resolveItem, stackItemFrom, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
 import { listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
 import { charsFor } from './characteristics';
 import { modifyDamage } from './replace';
+import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import type { AttackDecl, Assignment, BlockDecl } from './combat';
 import type { Step } from '@/game/types';
@@ -117,8 +118,8 @@ export class Sandbox {
     }
   }
 
-  private settleWith(tableEvents: Parameters<typeof settle>[1], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = []) {
-    const s = settle({ table: this.table, overlay: this.overlay }, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.ask });
+  private settleWith(tableEvents: Parameters<typeof settle>[1], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies: Resolution['copies'] = []) {
+    const s = settle({ table: this.table, overlay: this.overlay }, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.ask, copies });
     this.notes.push(...s.notes);
     this.table = s.table;
     this.overlay = s.overlay;
@@ -202,7 +203,8 @@ export class Sandbox {
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
     const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const }] : r.tableEvents;
-    this.settleWith(tableEvents, r.overlayEvents, r.gameEvents);
+    this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    if (r.shuffles?.length) this.act(shuffleEvents(this.table, r.shuffles));
   }
 
   /** Start the next step (or turn), with its turn-based actions and "at the beginning of" triggers. */
@@ -285,5 +287,6 @@ export function defaultAnswer(q: Question): Answer {
     case 'choose_objects': return q.among.slice(0, q.min);
     case 'order_library': return { top: [], away: q.cards };
     case 'choose_option': return 0;
+    case 'search': return q.among.slice(0, q.max);
   }
 }

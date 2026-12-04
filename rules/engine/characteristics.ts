@@ -22,7 +22,7 @@ import type { SeatId, TableState } from '@/game/types';
 import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
 import type { RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
-import { objInfo, type ObjInfo } from './objects';
+import { defIdOf, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
 
@@ -44,7 +44,7 @@ const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 /** Printed keywords of the face that's up. */
 export function printedKeywords(table: TableState, behaviourOf: BehaviourOf, iid: string): string[] {
   const c = table.cards[iid];
-  const b = c && behaviourOf(c.defId);
+  const b = c && behaviourOf(defIdOf(c));
   return b ? (b.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : [])) : [];
 }
 
@@ -76,7 +76,10 @@ function split(typeLine: string): Pick<Work, 'types' | 'subtypes' | 'supers'> {
   };
 }
 
-const typeLineOf = (w: Work) => `${[...w.supers, ...w.types].join(' ')}${w.subtypes.length ? ` — ${w.subtypes.join(' ')}` : ''}`;
+/** Card types in the order cards print them ("Artifact Creature", "Enchantment Land"). */
+const TYPE_ORDER = ['kindred', 'tribal', 'enchantment', 'artifact', 'land', 'creature', 'battle', 'planeswalker', 'instant', 'sorcery'];
+const typeRank = (t: string) => { const i = TYPE_ORDER.indexOf(t.toLowerCase()); return i < 0 ? TYPE_ORDER.length : i; };
+const typeLineOf = (w: Work) => `${[...w.supers, ...[...w.types].sort((a, b) => typeRank(a) - typeRank(b))].join(' ')}${w.subtypes.length ? ` — ${w.subtypes.join(' ')}` : ''}`;
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 export interface Computed {
@@ -111,7 +114,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const work = new Map<string, Work>();
   for (const iid of iids) {
     const c = table.cards[iid];
-    const d = table.defs[c.defId];
+    const d = table.defs[defIdOf(c)];
     const face = d?.faces?.[c.faceIndex];
     const tl = c.faceDown ? 'Creature' : face?.typeLine ?? d?.typeLine ?? '';
     work.set(iid, {
@@ -124,6 +127,20 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       noAbilities: false,
     });
   }
+  // Layer 1: a copy's "except …" (707.9): part of what it copies.
+  for (const iid of iids) {
+    const ex = overlay.copyExceptions?.[iid];
+    if (!ex) continue;
+    const w = work.get(iid)!;
+    if (ex.notLegendary) w.supers = w.supers.filter((x) => x.toLowerCase() !== 'legendary');
+    for (const t of ex.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+    for (const t of ex.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
+    if (typeof ex.power === 'number') w.power = ex.power;
+    if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
+    for (const k of ex.keywords ?? []) w.keywords.add(k.toLowerCase());
+    if (ex.abilities?.length) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with extra abilities — those are played by hand`);
+  }
+
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
     const base = objInfo(table, iid)!;

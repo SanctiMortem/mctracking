@@ -25,14 +25,20 @@ const ctx = {
   keywords: keywordMatcher(kw.filter((k) => k.kind === 'ability').map((k) => k.name)),
   keywordRules: new Map(kw.filter((k) => k.rule).map((k) => [k.name.toLowerCase(), k.rule!])),
 };
-const q = db.prepare(`SELECT c.oracle_id, c.name, c.type_line, c.oracle_text, c.power, c.toughness, c.colors, b.source, b.json
+const q = db.prepare(`SELECT c.oracle_id, c.name, c.type_line, c.oracle_text, c.power, c.toughness, c.colors, c.mana_cost, b.source, b.json
   FROM cards c LEFT JOIN behaviours_latest b ON b.oracle_id = c.oracle_id WHERE c.name = ?`);
+
+/** Mana value from a mana cost like "{2}{G}{G}" (202.3); X counts as 0, hybrid as 1, {2/W} as 2. */
+function manaValueOf(cost: string | null): number | null {
+  if (cost == null) return null;
+  return [...cost.matchAll(/\{([^}]+)\}/g)].reduce((t, [, sym]) => t + (/^\d+$/.test(sym) ? Number(sym) : sym === 'X' ? 0 : /^2\//.test(sym) ? 2 : 1), 0);
+}
 
 const sources: Record<string, string> = {};
 function card(name: string): SandboxCard {
   const r = q.get(name) as Record<string, string | null> | undefined;
   if (!r) throw new Error(`No card named ${name} in ${file}`);
-  const def: CardDef = { id: name, name, typeLine: r.type_line, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: r.colors ? (JSON.parse(r.colors) as string[]) : [], power: r.power, toughness: r.toughness };
+  const def: CardDef = { id: name, name, typeLine: r.type_line, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: r.colors ? (JSON.parse(r.colors) as string[]) : [], manaValue: manaValueOf(r.mana_cost), power: r.power, toughness: r.toughness };
   let behaviour: CardBehaviour;
   if (r.source === 'council') {
     behaviour = { oracleId: r.oracle_id!, name, faces: JSON.parse(r.json!), source: 'council', version: 2, schema: 1 } as CardBehaviour;

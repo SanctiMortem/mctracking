@@ -21,12 +21,13 @@
  */
 import { customTokenDef } from '@/game/actions';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
-import type { Ability, Amount, CardBehaviour, Condition, Cost, Effect, ObjectSpec, Who } from '../behaviour/types';
+import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
-import { objInfo, type ObjInfo } from '../engine/objects';
+import { defIdOf, objInfo, type ObjInfo } from '../engine/objects';
 import { evalCondition } from '../engine/conditions';
+import { searchCandidates } from '../engine/search';
 import type { TurnMemory } from './triggers';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
@@ -153,7 +154,13 @@ export type Question =
   | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
-  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string };
+  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string }
+  /**
+   * Search a library (701.19): pick up to `max` of `among` (the cards that fit; `unsure` ones
+   * the engine couldn't judge). Answer with the chosen ids; the first goes to `to`, the rest
+   * to `restTo` when there is one (Cultivate). Picking none is always allowed.
+   */
+  | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; to: string; restTo?: string; text: string };
 
 export type Answer = boolean | number | string[] | { top: string[]; away: string[] };
 
@@ -196,6 +203,13 @@ export interface Resolution {
   question?: Question;
   /** Damage dealt, for "whenever … deals damage" triggers (applied with `settle`'s extraEvents). */
   gameEvents?: GameEvent[];
+  /**
+   * Libraries to shuffle after the table events (the caller makes the shuffle event, which holds
+   * the random order). `thenTop`: cards put on top after shuffling (Worldly Tutor).
+   */
+  shuffles?: { seat: SeatId; thenTop?: string[] }[];
+  /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
+  copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
 }
 
 function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } | null {
@@ -207,7 +221,7 @@ function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } 
 
 function typeLineOf(table: TableState, iid: string): string {
   const c = table.cards[iid];
-  const d = c && table.defs[c.defId];
+  const d = c && table.defs[defIdOf(c)];
   if (!c || !d || c.faceDown) return '';
   return d.faces?.[c.faceIndex]?.typeLine ?? d.typeLine ?? '';
 }
@@ -553,6 +567,27 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'create_token': {
         const who = players(e.who, i);
         const n = amount(e.amount);
+        if (who && n !== null && e.token.copyOf) {
+          // "a token that's a copy of …" (707.2): the token is that card, from wherever it is now (it may have died).
+          const q = e.token.copyOf.quantifier;
+          const attached = item.source.iid ? table.cards[item.source.iid]?.attachedTo ?? null : null;
+          const from = q === 'this' ? [item.source.iid] : q === 'that' ? [context.iid ?? firstTargetIid()]
+            : q === 'equipped' || q === 'enchanted' ? [attached]
+            : TARGETED_OBJECT.has(q) ? (legal[`t${i}`] ?? []).map((t) => ('iid' in t ? t.iid : null)) : [null];
+          const src = from.filter((x): x is string => !!x && !!table.cards[x]);
+          if (!src.length) return manual(`create ${n} token copies of ${describeSpec(e.token.copyOf)}`);
+          for (const iid of src) {
+            const card = table.cards[iid];
+            const def = table.defs[defIdOf(card)];
+            const exceptions: CopyExceptions = { ...(ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
+            for (const seat of who) {
+              out.tableEvents.push({ type: 'token_create', seat, def, count: n });
+              if (Object.keys(exceptions).length) (out.copies ??= []).push({ defId: def.id, seat, exceptions });
+            }
+          }
+          if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
+          return;
+        }
         if (!who || n === null || e.token.copyOf || e.token.sizeAmount) return manual(`create ${JSON.stringify(e.amount)} ${e.token.name} token(s)`);
         const types = e.token.types.filter((t) => t !== e.token.name);
         const def = customTokenDef({
@@ -622,6 +657,27 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (typeof e.to === 'string') { const w = players(e.to, i); if (!w) return manual('prevent damage (to whom?)'); tos = w.map((x) => ({ toSeat: x })); }
         else if (e.to) { const o = objects(e.to, i); if (o === null) return manual('prevent damage (to what?)'); tos = o.map((x) => ({ toIid: x })); }
         for (const f of from) for (const to of tos) out.overlayEvents.push({ type: 'effect', effect: { kind: 'prevent', iid: '', ...base, ...to, ...(f ? { fromIid: f } : {}) } });
+        return;
+      }
+      case 'search_library': {
+        const who = players(e.who, i);
+        if (!who || who.length !== 1) return manual('search a library (whose?)');
+        const seat = who[0];
+        const n = e.countAmount !== undefined ? amount(e.countAmount) : typeof e.what.count === 'number' ? e.what.count : 1;
+        if (n === null || e.alsoFrom?.length) return manual(`search for ${describeSpec(e.what)}${e.alsoFrom?.length ? ' (also another zone)' : ''}`);
+        const c = searchCandidates(table, seat, e.what);
+        const to = e.to === 'library_top' ? 'library' : e.to;
+        const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${table.players[seat].name}: search for ${n > 1 ? `up to ${n}` : e.upTo ? 'up to one' : 'one'} ${describeSpec(e.what)}` });
+        if (a === undefined) return manual(`search your library for ${describeSpec(e.what)} → ${e.to.replace('_', ' ')}${e.tapped ? ' tapped' : ''}${e.shuffle ? ', then shuffle' : ''}`);
+        const picked = (a as string[]).filter((iid) => c.fit.includes(iid) || c.unsure.includes(iid)).slice(0, n);
+        const found = picked.map((iid, k) => {
+          const dest = (k > 0 && e.restTo ? e.restTo : to) as ZoneId;
+          return { iid, to: dest, ...(dest === 'battlefield' && e.tapped && !(k > 0 && e.restTo) ? { tapped: true } : {}) };
+        });
+        // "then shuffle and put the card on top": it stays in the library and goes on top after the shuffle.
+        const onTop = e.to === 'library_top' ? picked : [];
+        out.tableEvents.push({ type: 'search_library', seat, found: found.filter((f) => !onTop.includes(f.iid)), ...(e.reveal ? { reveal: true } : {}) });
+        if (e.shuffle !== false) (out.shuffles ??= []).push({ seat, ...(onTop.length ? { thenTop: onTop } : {}) });
         return;
       }
       case 'return_from_graveyard': {

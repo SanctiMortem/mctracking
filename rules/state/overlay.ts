@@ -8,7 +8,7 @@
  * entries are dropped by `pruneOverlay` after each table change.
  */
 import type { CardDef, CardInstance, SeatId, TableState } from '@/game/types';
-import type { Duration } from '../behaviour/types';
+import type { CopyExceptions, Duration } from '../behaviour/types';
 import type { TurnMemory } from '../stack/triggers';
 
 export interface Pump {
@@ -46,6 +46,8 @@ export interface RulesOverlay {
   controlSince?: Record<string, number>;
   /** Who controlled a permanent before any control effect (the table's controller is the layered result). */
   baseController?: Record<string, SeatId>;
+  /** "Except …" parts of copy effects (707.9), part of the copy's copiable values (layer 1). */
+  copyExceptions?: Record<string, CopyExceptions>;
   seq: number;
 }
 
@@ -65,7 +67,8 @@ export type OverlayEvent =
   | { type: 'commander_damage'; to: SeatId; commander: string; amount: number }
   | { type: 'hurt'; seat: SeatId; by: SeatId }
   | { type: 'effect'; effect: DistributiveOmit<Continuous, 'seq'> }
-  | { type: 'control_changed'; iids: string[]; turn: number; base?: Record<string, SeatId> };
+  | { type: 'control_changed'; iids: string[]; turn: number; base?: Record<string, SeatId> }
+  | { type: 'copy_exceptions'; iid: string; exceptions: CopyExceptions | null };
 
 /** A one-shot effect that lasts (611.2): what it changes on one permanent. */
 export type Continuous = {
@@ -145,6 +148,11 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'memory':
       return { ...o, seq, memory: e.memory };
+    case 'copy_exceptions': {
+      const ce = { ...(o.copyExceptions ?? {}) };
+      if (e.exceptions) ce[e.iid] = e.exceptions; else delete ce[e.iid];
+      return { ...o, seq, copyExceptions: ce };
+    }
     case 'entered': {
       const entered = { ...(o.entered ?? {}) };
       e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k }; });
@@ -179,6 +187,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     ...(o.entered ? { entered: keep(o.entered) } : {}),
     ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
+    ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
     ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),

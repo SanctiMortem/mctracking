@@ -94,6 +94,18 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Turn ${before.turn + 1} begins`;
     case 'step':
       return STEP_NAMES[event.step];
+    case 'become_copy':
+      return event.of === null
+        ? `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} is no longer a copy`
+        : `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became a copy of ${before.defs[event.of]?.name ?? 'a card'}`;
+    case 'search_library': {
+      if (!event.found.length) return 'Searched their library and found nothing';
+      const shown = event.found.filter((f) => event.reveal || (f.to !== 'hand' && f.to !== 'library'));
+      const where = [...new Set(event.found.map((f) => ZONE_NAMES[f.to]))].join(' and ');
+      return shown.length === event.found.length
+        ? `Searched their library for ${names(before, event.found.map((f) => f.iid))} (to ${where})`
+        : `Searched their library and put ${plural(event.found.length, 'card')} into their ${where}`;
+    }
     case 'control':
       return `${before.players[event.controller]?.name ?? 'A player'} now controls ${before.defs[before.cards[event.iid]?.defId]?.name ?? 'a permanent'}`;
     case 'player_lost':

@@ -20,7 +20,7 @@
  */
 import type { SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
-import { fitsObject, objInfo, type ObjInfo } from '../engine/objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
 
 export type GameEvent =
@@ -101,7 +101,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
     for (const zone of ['battlefield', 'graveyard', 'hand', 'exile', 'command'] as ZoneId[]) {
       for (const iid of p.zones[zone]) {
         const c = table.cards[iid];
-        const b = behaviourOf(c.defId);
+        const b = behaviourOf(defIdOf(c));
         if (!b) continue;
         if (zone !== 'battlefield' && !b.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.zone === zone))) continue;
         out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b });

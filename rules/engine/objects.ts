@@ -6,7 +6,10 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
-import type { SeatId, TableState } from '@/game/types';
+import type { CardInstance, SeatId, TableState } from '@/game/types';
+
+/** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
+export const defIdOf = (c: Pick<CardInstance, 'defId' | 'copyOf'>): string => c.copyOf ?? c.defId;
 import type { Comparison, ObjectSpec } from '../behaviour/types';
 
 export interface ObjInfo {
@@ -24,6 +27,7 @@ export interface ObjInfo {
   keywords?: string[];
   /** Colour codes: W U B R G. */
   colors?: string[];
+  manaValue?: number;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -111,7 +115,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   }
   if (spec.stat) {
     const v = spec.stat.value;
-    const got = spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : undefined;
+    const got = spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : obj.manaValue;
     if (typeof v !== 'number' || got === undefined) return null;
     if (!compare(got, spec.stat.op, v)) return false;
   }
@@ -152,13 +156,14 @@ export function objInfo(
   extra: { pt?: { power: number; toughness: number } | null; keywords?: string[] } = {},
 ): ObjInfo | null {
   const c = table.cards[iid];
-  const d = c && table.defs[c.defId];
+  const d = c && table.defs[defIdOf(c)];
   if (!c || !d) return null;
   const face = d.faces?.[c.faceIndex];
   return {
     iid, name: face?.name ?? d.name, controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters, colors: d.colors ?? [],
+    ...(typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),
     ...(extra.keywords ? { keywords: extra.keywords } : {}),
   };

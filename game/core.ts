@@ -225,6 +225,8 @@ function assertSameCards(current: string[], order: string[], what: string) {
 
 /** A card leaving the battlefield forgets everything that happened to it there. */
 function resetForZoneChange(card: CardInstance) {
+  // 400.7: a new object; a copy effect doesn't follow it (707.2).
+  delete card.copyOf;
   card.tapped = false;
   card.faceDown = false;
   card.faceIndex = 0;
@@ -446,6 +448,32 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'search_library': {
+      const lib = state.players[event.seat]?.zones.library;
+      if (!lib) throw new TableError('No such seat');
+      const seen = new Set<string>();
+      for (const f of event.found) {
+        if (!lib.includes(f.iid) || seen.has(f.iid)) throw new TableError('Search: that card is not in your library');
+        seen.add(f.iid);
+      }
+      const batch: string[] = [];
+      for (const f of event.found) {
+        moveOne(d, f.iid, event.seat, f.to, null, batch);
+        if (f.to === 'battlefield' && f.tapped) d.card(f.iid).tapped = true;
+      }
+      placeLibraryBatch(d, batch, 'top');
+      break;
+    }
+
+    case 'become_copy': {
+      requireOnBattlefield(state, event.iid);
+      if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');
+      const card = d.card(event.iid);
+      if (event.of === null || event.of === card.defId) delete card.copyOf;
+      else card.copyOf = event.of;
+      break;
+    }
+
     case 'control': {
       requireOnBattlefield(state, event.iid);
       if (!state.players[event.controller]) throw new TableError('No such seat');
@@ -503,6 +531,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const iid = mint(s);
       const token = newInstance(iid, source.defId, event.seat, true);
       token.faceIndex = source.faceIndex;
+      // A copy of a copy copies what that one copies (707.3).
+      if (source.copyOf) token.copyOf = source.copyOf;
       token.pos = event.pos ?? autoPlace(s.cards, s.defs, event.seat, source.defId);
       d.addCard(token);
       d.zone(event.seat, 'battlefield').push(iid);
