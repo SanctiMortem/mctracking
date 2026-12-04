@@ -34,7 +34,7 @@ import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CountPrompt, QuestionPrompt, RulesBar, StackSheet, TapPicker } from './RulesPanel';
+import { AbilityPicker, CountPrompt, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -346,7 +346,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
             />
           ) : null}
+          {rules ? <PriorityAlert state={state} rules={rules} /> : null}
         </View>
+        {rules ? <WaitingBar state={state} rules={rules} /> : null}
 
         <Dock
           state={state}

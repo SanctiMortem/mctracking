@@ -8,11 +8,11 @@
  * Plain lists in the app theme, no animation.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import type { Step, TableState } from '@/game';
+import type { SeatId, Step, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
@@ -322,6 +322,92 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
   }
 }
 
+// ─── Who the table is waiting for ─────────────────────────────────────────────
+
+export interface Turn {
+  /** The seat the game waits on, or null (nothing to wait for). */
+  seat: SeatId | null;
+  kind: 'answer' | 'priority' | null;
+  /** This phone (seat 0) must act. */
+  mine: boolean;
+}
+
+/** Whose tap the table waits for: an answer to the engine's question first, else whoever holds priority. */
+export function whoActs(state: TableState, snap: RulesControls['snap']): Turn {
+  if (snap.pending) return { seat: snap.pending.seat, kind: 'answer', mine: snap.pending.seat === SEAT };
+  const p = snap.stack.priority;
+  if (p === null || p === undefined || !state.players[p]) return { seat: null, kind: null, mine: false };
+  return { seat: p, kind: 'priority', mine: p === SEAT };
+}
+
+/** "Waiting for Ana…" at the bottom of a table game's board, dots moving, on every phone that isn't the one to act. */
+export function WaitingBar({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const t = whoActs(state, rules.snap);
+  const [dots, setDots] = useState(1);
+  const live = state.players.filter((p) => !p.lost).length > 1;
+  const show = live && t.seat !== null && !t.mine;
+  useEffect(() => {
+    if (!show) return;
+    const id = setInterval(() => setDots((d) => (d % 3) + 1), 450);
+    return () => clearInterval(id);
+  }, [show]);
+  if (!show) return null;
+  const name = state.players[t.seat!]?.name ?? 'a player';
+  return (
+    <View style={styles.waiting} accessibilityRole="text" accessibilityLabel={`Waiting for ${name}`}>
+      <Text style={styles.waitingText}>{`Waiting for ${name}${t.kind === 'answer' ? ' to answer' : ''}`}</Text>
+      <Text style={styles.waitingDots}>{'•'.repeat(dots).padEnd(3, ' ')}</Text>
+    </View>
+  );
+}
+
+/**
+ * The phone that must act, at a table game: a centred alert "Your priority: respond or pass" with
+ * big Pass / Respond buttons, when someone else's spell or turn is waiting on you. Respond (or ✕)
+ * folds it into a pill that brings it back. Questions have their own prompt (QuestionPrompt).
+ */
+export function PriorityAlert({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const { snap } = rules;
+  const t = whoActs(state, snap);
+  const live = state.players.filter((p) => !p.lost).length > 1;
+  const items = snap.stack.items.length;
+  // On your own turn with an empty stack the rules bar is enough; the alert is for being asked to respond.
+  const show = live && t.mine && t.kind === 'priority' && (items > 0 || state.activeSeat !== SEAT);
+  const key = `${state.turn}|${state.step}|${snap.stack.seq}`;
+  const [folded, setFolded] = useState<string | null>(null);
+  useEffect(() => {
+    if (show && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
+  }, [show, key]);
+  if (!show) return null;
+  const top = items ? snap.stack.items[items - 1] : null;
+  const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}` : `${state.players[state.activeSeat]?.name}'s turn`;
+  if (folded === key) {
+    return (
+      <Pressable style={styles.pill} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel="Your priority: show">
+        <Text style={styles.pillText}>Your priority · tap</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.alertWrap} pointerEvents="box-none">
+      <View style={styles.alert} accessibilityRole="alert">
+        <Text style={styles.alertTitle}>Your priority: respond or pass</Text>
+        <Text style={styles.alertSub} numberOfLines={2}>{what}</Text>
+        <View style={styles.alertButtons}>
+          <Pressable style={[styles.alertBtn, styles.btnPrimary]} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} accessibilityRole="button" accessibilityLabel="Pass">
+            <Text style={[styles.alertBtnText, styles.btnTextPrimary]}>Pass</Text>
+          </Pressable>
+          <Pressable style={styles.alertBtn} onPress={() => setFolded(key)} accessibilityRole="button" accessibilityLabel="Respond">
+            <Text style={styles.alertBtnText}>Respond</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 // ─── Rolling a die / flipping a coin ─────────────────────────────────────────
 
 /** "1 → Heads" for a coin (2 sides), else the number. */
@@ -389,6 +475,18 @@ const createStyles = (t: AppTheme) => ({
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   hint: { color: t.colors.text.muted, fontSize: 12 },
   danger: { color: t.colors.status.error },
+  waiting: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, paddingVertical: 6, backgroundColor: t.colors.background.secondary, borderTopWidth: 1, borderTopColor: t.colors.border.subtle },
+  waitingText: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '600' as const },
+  waitingDots: { color: t.colors.accent.primary, fontSize: 16, fontWeight: '800' as const, width: 30 },
+  alertWrap: { position: 'absolute' as const, left: 0, right: 0, top: '30%' as const, alignItems: 'center' as const },
+  alert: { width: '86%' as const, maxWidth: 420, padding: 18, gap: 8, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.accent.primary, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  alertTitle: { color: t.colors.accent.primary, fontSize: 19, fontWeight: '800' as const, textAlign: 'center' as const },
+  alertSub: { color: t.colors.text.secondary, fontSize: 14, textAlign: 'center' as const },
+  alertButtons: { flexDirection: 'row' as const, gap: 10, marginTop: 6 },
+  alertBtn: { flex: 1, minHeight: 52, borderRadius: 12, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
+  alertBtnText: { color: t.colors.text.primary, fontSize: 17, fontWeight: '700' as const },
+  pill: { position: 'absolute' as const, right: 12, top: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: t.colors.accent.primary },
+  pillText: { color: t.colors.accent.onPrimary, fontSize: 13, fontWeight: '800' as const },
   die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },
   dieFace: { color: t.colors.text.primary, fontSize: 34, fontWeight: '800' as const },
   dieRolling: { color: t.colors.text.muted },
