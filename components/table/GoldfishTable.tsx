@@ -365,6 +365,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
             kept={me.kept}
             toBottom={me.toBottom}
             picked={bottomPicks.length}
+            waitingFor={state.players.filter((p) => p.seat !== SEAT && !(p.kept && p.toBottom === 0)).map((p) => p.name)}
             onMulligan={() => dispatch(mulliganEvent(state, SEAT))}
             onKeep={() => dispatch({ type: 'keep', seat: SEAT })}
             onConfirmBottom={() => {
@@ -936,6 +937,7 @@ function MulliganBar({
   kept,
   toBottom,
   picked,
+  waitingFor,
   onMulligan,
   onKeep,
   onConfirmBottom,
@@ -944,11 +946,24 @@ function MulliganBar({
   kept: boolean;
   toBottom: number;
   picked: number;
+  /** Other players still deciding (table games): the game starts once everyone has kept. */
+  waitingFor: string[];
   onMulligan: () => void;
   onKeep: () => void;
   onConfirmBottom: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  if (kept && toBottom === 0) {
+    return (
+      <View style={styles.mulligan}>
+        <Text style={styles.mulliganText}>
+          {waitingFor.length > 0
+            ? `Hand kept · waiting for ${waitingFor.join(', ')} to keep`
+            : 'Hand kept · starting…'}
+        </Text>
+      </View>
+    );
+  }
   if (kept) {
     return (
       <View style={styles.mulligan}>
