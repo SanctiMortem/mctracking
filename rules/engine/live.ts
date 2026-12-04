@@ -29,6 +29,7 @@ import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } fr
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
+import { timingProblem, type TimedAction } from './timing';
 import type { AttackDecl, BlockDecl } from './combat';
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -204,11 +205,18 @@ class Live {
     this.snap.private[String(q.seat)] = { question: q };
   }
 
+  /** Refuse an action the timing rules don't allow now (the card menu greys it out with the same words). */
+  private checkTiming(seat: SeatId, iid: string, what: TimedAction) {
+    const p = timingProblem(this.view, { stack: this.stack, pending: this.snap.pending, cleanupAgain: this.snap.cleanupAgain }, this.behaviourOf, seat, iid, what);
+    if (p) throw new Error(p);
+  }
+
   // ── Actions ──
 
-  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[]) {
+  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
+    if (!duringResolution) this.checkTiming(seat, iid, { kind: 'cast' });
     const zone = (Object.keys(this.table.players[seat].zones) as (keyof TableState['players'][number]['zones'])[])
       .find((z) => this.table.players[seat].zones[z].includes(iid));
     if (!zone || zone === 'battlefield' || zone === 'library') throw new Error('Cast it from your hand, command zone, graveyard or exile');
@@ -269,6 +277,7 @@ class Live {
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const a = b?.faces[face]?.abilities[index];
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
+    this.checkTiming(seat, iid, { kind: 'activate', index, face });
     if (a.costs.some((c) => c.kind === 'tap') && card.tapped) throw new Error('It is already tapped');
     const item = stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets });
     const costs: TableEvent[] = [];
@@ -294,6 +303,7 @@ class Live {
   playLand(seat: SeatId, iid: string) {
     const card = this.table.cards[iid];
     if (!card || !this.table.players[seat].zones.hand.includes(iid)) throw new Error('Play a land from your hand');
+    this.checkTiming(seat, iid, { kind: 'land' });
     this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }], []);
   }
 
@@ -358,7 +368,7 @@ class Live {
       if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to: 'graveyard' }], []);
     }
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
-    for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info);
+    for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
   }
 
   nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
@@ -371,11 +381,14 @@ class Live {
     this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
     this.stack = r.stack;
     for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
-    if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; return; }
+    // 502.4: nobody gets priority in the untap step; the turn goes straight on to upkeep.
+    if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
     const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
     if (r.advance.step === 'upkeep') this.snap = { ...this.snap, held: [] };
     this.pushTriggers(triggered);
     if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.snap = { ...this.snap, cleanupAgain: true };
+    // 514.3: a cleanup step where nothing happened ends the turn without anyone getting priority.
+    else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
   }
 
   /** Everyone passes until `until` (or the next turn's main phase), stopping as soon as a player is needed. */

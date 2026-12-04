@@ -13,11 +13,14 @@ import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 
 export interface CardAction {
   label: string;
   hint?: string;
   onPress: () => void;
+  /** Not allowed now: why, in one line (the timing rules); the row shows greyed out. */
+  disabled?: string;
 }
 
 export interface RulesControls {
@@ -99,9 +102,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const out: CardAction[] = [];
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
     const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
+    const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
     if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
-      if (isLand && zone === 'hand') out.push({ label: 'Play land', hint: 'your land for the turn', onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } });
-      else if (!isLand) out.push({ label: 'Cast', hint: 'onto the stack', onPress: () => { act({ kind: 'cast', seat: SEAT, iid }); } });
+      if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      else if (!isLand) { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { act({ kind: 'cast', seat: SEAT, iid }); } }); }
     }
     if (zone === 'battlefield' && b) {
       const face = b.faces[card.faceIndex] ?? b.faces[0];
@@ -110,7 +114,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       face.abilities.forEach((a, index) => {
         if (a.kind !== 'activated') return;
         const text = lines[n++] ?? `Ability ${n}`;
-        out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
+        const d = why({ kind: 'activate', index, face: card.faceIndex });
+        out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
       });
     }
     return out;
