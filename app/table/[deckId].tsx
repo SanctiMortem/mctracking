@@ -11,7 +11,8 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldfishTable } from '@/components/table/GoldfishTable';
-import { T } from '@/components/table/Sheet';
+import { tableStyles, useTableColors } from '@/components/table/Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
 import type { TableDeck } from '@/game';
 import { apiFetch } from '@/services/api';
@@ -26,6 +27,8 @@ type Status =
   | { kind: 'ready'; deck: Loaded };
 
 export default function GoldfishScreen() {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   useKeepAwake();
   const { deckId } = useLocalSearchParams<{ deckId: string }>();
   const router = useRouter();
@@ -115,6 +118,7 @@ export default function GoldfishScreen() {
 }
 
 function Button({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.button, primary && styles.primary, pressed && { opacity: 0.7 }]}>
       <Text style={[styles.buttonText, primary && styles.primaryText]}>{label}</Text>
@@ -122,7 +126,7 @@ function Button({ label, onPress, primary }: { label: string; onPress: () => voi
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   center: { flex: 1, backgroundColor: T.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 },
   title: { color: T.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
   muted: { color: T.muted, fontSize: 15, textAlign: 'center', maxWidth: 420 },
@@ -131,4 +135,4 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: T.accent },
   buttonText: { color: T.text, fontSize: 15, fontWeight: '700' },
   primaryText: { color: T.onAccent },
-});
+}));

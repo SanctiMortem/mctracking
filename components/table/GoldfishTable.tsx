@@ -7,7 +7,7 @@
  */
 import { Feather } from '@expo/vector-icons';
 import { memo, type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -28,8 +28,12 @@ import {
 import { useGoldfish } from '@/hooks/useGoldfish';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
+import { type Camera, TableViewport, useCamera } from './TableCamera';
+import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
-import { SheetAction, Sheet, T } from './Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import {
   CardMenu,
   CountersSheet,
@@ -68,6 +72,7 @@ interface Props {
 }
 
 export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props) {
+  const styles = useThemedStyles(createStyles);
   const game = useGoldfish(deck, playerName);
   const { state, dispatch } = game;
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
@@ -80,6 +85,15 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
   const me = state.players[SEAT];
   const mulligan = state.phase === 'mulligan';
   const choosingBottom = mulligan && me.kept && me.toBottom > 0;
+
+  // ── Table and camera ─────────────────────────────────────────────────────
+  const seatKey = state.players.map((p) => p.seat).join(',');
+  const table = useMemo(
+    () => layoutTable(seatKey.split(',').map(Number), SEAT),
+    [seatKey],
+  );
+  const myMat = table.mats.find((m) => m.seat === SEAT)!;
+  const camera = useCamera(table);
 
   // ── Drops ────────────────────────────────────────────────────────────────
   const onDrop = useCallback(
@@ -95,18 +109,19 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
         return;
       }
 
+      // The battlefield zone is the whole table view: turn the finger's
+      // position into a spot on my mat through the camera.
       const rect = drop.rect!;
-      const cardW = rect.width * CARD_WIDTH;
-      const cardH = cardW * CARD_RATIO;
+      const world = camera.toWorld(drop.x - rect.x, drop.y - rect.y);
+      const fx = (world.x - myMat.x) / myMat.width;
+      const fy = (world.y - myMat.y) / myMat.height;
       // Dropped onto another card: an aura or equipment attaches to it.
       const def = state.defs[card.defId];
       if (def?.typeLine && ATTACHABLE.test(def.typeLine)) {
         const target = me.zones.battlefield.find((id) => {
           const c = state.cards[id];
           if (id === drop.iid || !c.pos || c.attachedTo) return false;
-          const left = rect.x + c.pos.x * rect.width;
-          const top = rect.y + c.pos.y * rect.height;
-          return drop.x >= left && drop.x <= left + cardW && drop.y >= top && drop.y <= top + cardH;
+          return fx >= c.pos.x && fx <= c.pos.x + CARD_WIDTH && fy >= c.pos.y && fy <= c.pos.y + CARD_H_FRAC;
         });
         if (target) {
           const events: TableEvent[] = [];
@@ -117,10 +132,7 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
         }
       }
 
-      const pos = snapPosition({
-        x: (drop.x - rect.x) / rect.width - CARD_WIDTH / 2,
-        y: (drop.y - rect.y - cardH / 2) / rect.height,
-      });
+      const pos = snapPosition({ x: fx - CARD_WIDTH / 2, y: fy - CARD_H_FRAC / 2 });
       if (loc.zone === 'battlefield') {
         const events: TableEvent[] = [];
         if (card.attachedTo) events.push({ type: 'attach', seat: SEAT, iid: drop.iid, to: null });
@@ -130,7 +142,7 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
         dispatch({ type: 'move', seat: SEAT, iids: [drop.iid], to: 'battlefield', positions: [pos] });
       }
     },
-    [state, me, dispatch],
+    [state, me, dispatch, camera, myMat],
   );
 
   const lookup = useCallback(
@@ -216,7 +228,7 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
           />
         ) : null}
 
-        <Battlefield state={state} onTap={onBattlefieldTap} onLongPress={openCard} />
+        <Table state={state} table={table} camera={camera} onTap={onBattlefieldTap} onLongPress={openCard} />
 
         <PileRow
           state={state}
@@ -315,6 +327,7 @@ interface TopBarProps {
 }
 
 function TopBar({ state, deckName, canUndo, dispatch, onUndo, onExit, onMenu }: TopBarProps) {
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const me = state.players[SEAT];
   return (
@@ -333,6 +346,7 @@ function TopBar({ state, deckName, canUndo, dispatch, onUndo, onExit, onMenu }: 
 }
 
 function Counter({ label, value, onChange, big }: { label: string; value: number; onChange: (d: number) => void; big?: boolean }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.counter}>
       <Pressable onPress={() => onChange(-1)} onLongPress={() => onChange(-5)} hitSlop={6} style={styles.counterBtn} accessibilityLabel={`${label} minus one`}>
@@ -350,6 +364,8 @@ function Counter({ label, value, onChange, big }: { label: string; value: number
 }
 
 function IconButton({ icon, label, onPress, disabled }: { icon: keyof typeof Feather.glyphMap; label: string; onPress: () => void; disabled?: boolean }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={[styles.iconBtn, disabled && styles.disabled]}>
       <Feather name={icon} size={20} color={T.text} />
@@ -370,6 +386,8 @@ interface ToolRowProps {
 }
 
 function ToolRow({ disabled, onNextTurn, onUntap, onDraw, onTokens, onDice, onLog }: ToolRowProps) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const tools: { icon: keyof typeof Feather.glyphMap; label: string; onPress: () => void; off?: boolean }[] = [
     { icon: 'skip-forward', label: 'Next turn', onPress: onNextTurn, off: disabled },
     { icon: 'refresh-cw', label: 'Untap all', onPress: onUntap, off: disabled },
@@ -398,6 +416,7 @@ function ToolRow({ disabled, onNextTurn, onUntap, onDraw, onTokens, onDice, onLo
 }
 
 function Banner({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.banner}>
       <Text style={styles.bannerText} numberOfLines={2}>{text}</Text>
@@ -417,19 +436,90 @@ function useZoneRef(zone: DropZone) {
   return { ref, onLayout };
 }
 
-interface BattlefieldProps {
+interface TableProps {
   state: TableState;
+  table: TableLayout;
+  camera: Camera;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
 }
 
-function Battlefield({ state, onTap, onLongPress }: BattlefieldProps) {
+/** The big table: every player's mat, under a camera you pan and zoom. */
+function Table({ state, table, camera, onTap, onLongPress }: TableProps) {
+  const styles = useThemedStyles(createStyles);
   const zone = useZoneRef('battlefield');
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const ids = state.players[SEAT].zones.battlefield;
-  const cardW = size.width * CARD_WIDTH;
+  const home = table.mats.find((m) => m.seat === SEAT)!;
+  const others = table.mats.filter((m) => m.seat !== SEAT);
+  const everything = useMemo(() => ({ x: 0, y: 0, width: table.width, height: table.height }), [table]);
 
-  // Attachments by host, drawn peeking out above it.
+  const overlay = (
+    <>
+      {others.length > 0 ? (
+        <View style={styles.seatChips} pointerEvents="box-none">
+          {others.map((m) => {
+            const p = state.players[m.seat];
+            return (
+              <Pressable key={m.seat} onPress={() => camera.fit(m)} style={styles.seatChip} accessibilityRole="button" accessibilityLabel={`Look at ${p.name}'s board`}>
+                <Text style={styles.seatChipName} numberOfLines={1}>{p.name}</Text>
+                <Text style={styles.seatChipLife}>{p.life}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      <View style={styles.cameraButtons} pointerEvents="box-none">
+        {Platform.OS === 'web' ? (
+          <>
+            <CameraButton icon="plus" label="Zoom in" onPress={() => camera.zoomBy(1.4)} />
+            <CameraButton icon="minus" label="Zoom out" onPress={() => camera.zoomBy(1 / 1.4)} />
+          </>
+        ) : null}
+        {others.length > 0 ? <CameraButton icon="maximize" label="See the whole table" onPress={() => camera.fit(everything)} /> : null}
+        <CameraButton icon="crosshair" label="Back to your board" onPress={() => camera.fit(home)} />
+      </View>
+    </>
+  );
+
+  return (
+    <View style={styles.tableArea}>
+      <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
+        {table.mats.map((mat) => (
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} onTap={onTap} onLongPress={onLongPress} />
+        ))}
+      </TableViewport>
+    </View>
+  );
+}
+
+function CameraButton({ icon, label, onPress }: { icon: keyof typeof Feather.glyphMap; label: string; onPress: () => void }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.cameraButton, pressed && styles.pressed]}>
+      <Feather name={icon} size={18} color={T.text} />
+    </Pressable>
+  );
+}
+
+/** One player's battlefield, drawn in world units. Opponents' cards can be looked at, not moved. */
+function Mat({
+  mat,
+  state,
+  mine,
+  onTap,
+  onLongPress,
+}: {
+  mat: MatRect;
+  state: TableState;
+  mine: boolean;
+  onTap: (iid: string) => void;
+  onLongPress: (iid: string) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const player = state.players[mat.seat];
+  const ids = player.zones.battlefield;
+
+  // Attachments by host, drawn peeking out from behind it (toward its owner's far edge).
   const attachments = useMemo(() => {
     const m = new Map<string, string[]>();
     for (const id of ids) {
@@ -438,54 +528,55 @@ function Battlefield({ state, onTap, onLongPress }: BattlefieldProps) {
     }
     return m;
   }, [ids, state.cards]);
+  const peekDir = mat.mirrored ? 1 : -1;
 
   return (
-    <View
-      ref={zone.ref}
-      style={styles.battlefield}
-      onLayout={(e) => {
-        setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height });
-        zone.onLayout();
-      }}
-    >
-      {ids.length === 0 ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
-      {size.width > 0 &&
-        ids.map((id) => {
-          const card = state.cards[id];
-          if (!card?.pos || card.attachedTo) return null;
-          const attached = attachments.get(id) ?? [];
-          return (
-            <View key={id} style={[styles.slot, { left: card.pos.x * size.width, top: card.pos.y * size.height }]}>
-              {attached.map((aid, i) => (
-                <View key={aid} style={[styles.attached, { top: -(attached.length - i) * cardW * 0.3 }]}>
-                  <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} width={cardW} onTap={onTap} onLongPress={onLongPress} />
-                </View>
-              ))}
-              <FieldCard card={card} def={state.defs[card.defId]} width={cardW} onTap={onTap} onLongPress={onLongPress} />
-            </View>
-          );
-        })}
-    </View>
+    <>
+      <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]}>
+        <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
+        {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
+      </View>
+      {ids.map((id) => {
+        const card = state.cards[id];
+        if (!card?.pos || card.attachedTo) return null;
+        const attached = attachments.get(id) ?? [];
+        const o = cardOrigin(mat, card.pos);
+        return (
+          <View key={id} style={[styles.slot, { left: o.x, top: o.y }]}>
+            {attached.map((aid, i) => (
+              <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
+                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
+              </View>
+            ))}
+            <FieldCard card={card} def={state.defs[card.defId]} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
+          </View>
+        );
+      })}
+    </>
   );
 }
+
+/** How big a battlefield card is while it is being dragged, in screen points. */
+const FIELD_GHOST_WIDTH = 84;
 
 const FieldCard = memo(function FieldCard({
   card,
   def,
-  width,
+  draggable,
   onTap,
   onLongPress,
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
-  width: number;
+  draggable: boolean;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
-    <DraggableCard iid={card.iid} width={width * 1.6} onTap={onTap} onLongPress={onLongPress}>
+    <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable}>
       <View style={card.tapped ? styles.tapped : undefined}>
-        <BoardCard def={def} card={card} width={width} />
+        <BoardCard def={def} card={card} width={CARD_W} />
       </View>
     </DraggableCard>
   );
@@ -502,6 +593,7 @@ interface PileRowProps {
 }
 
 function PileRow({ state, onLibrary, onZone, onCommander }: PileRowProps) {
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const pileW = Math.min(84, Math.max(46, width * 0.11));
   const me = state.players[SEAT];
@@ -532,6 +624,7 @@ function PileRow({ state, onLibrary, onZone, onCommander }: PileRowProps) {
 }
 
 function Pile({ zone, label, count, width, onPress, children }: { zone: DropZone; label: string; count: number; width: number; onPress: () => void; children: ReactNode }) {
+  const styles = useThemedStyles(createStyles);
   const z = useZoneRef(zone);
   return (
     <Pressable ref={z.ref} onLayout={z.onLayout} onPress={onPress} style={styles.pile} accessibilityRole="button" accessibilityLabel={`${label}, ${count} cards`}>
@@ -542,6 +635,7 @@ function Pile({ zone, label, count, width, onPress, children }: { zone: DropZone
 }
 
 function CommandPile({ state, width, onOpen }: { state: TableState; width: number; onOpen: (iid: string) => void }) {
+  const styles = useThemedStyles(createStyles);
   const z = useZoneRef('command');
   const ids = state.players[SEAT].zones.command;
   const w = ids.length > 1 ? width * 0.8 : width;
@@ -581,6 +675,7 @@ function MulliganBar({
   onKeep: () => void;
   onConfirmBottom: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   if (kept) {
     return (
       <View style={styles.mulligan}>
@@ -610,6 +705,7 @@ function MulliganBar({
 // ─── Hand ─────────────────────────────────────────────────────────────────────
 
 function Hand({ state, picks, draggable, onTap }: { state: TableState; picks: string[] | null; draggable: boolean; onTap: (iid: string) => void }) {
+  const styles = useThemedStyles(createStyles);
   const z = useZoneRef('hand');
   const insets = useSafeAreaInsets();
   const { width: screenW } = useWindowDimensions();
@@ -634,7 +730,7 @@ function Hand({ state, picks, draggable, onTap }: { state: TableState; picks: st
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   screen: { flex: 1, backgroundColor: T.bg },
   topBar: {
     flexDirection: 'row',
@@ -687,8 +783,35 @@ const styles = StyleSheet.create({
   },
   bannerText: { color: T.onAccent, flex: 1, fontSize: 14, fontWeight: '600' },
   bannerAction: { color: T.onAccent, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
-  battlefield: { flex: 1, margin: 6, borderRadius: 10, borderWidth: 1, borderColor: T.line, backgroundColor: '#211706' },
-  emptyField: { color: T.muted, textAlign: 'center', marginTop: '30%', fontSize: 14 },
+  tableArea: { flex: 1, backgroundColor: T.felt },
+  mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
+  matName: { position: 'absolute', left: 28, color: T.muted, fontSize: 44, fontWeight: '700' },
+  emptyField: { color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
+  seatChips: { position: 'absolute', top: 8, left: 8, right: 56, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  seatChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    minHeight: 32,
+    borderRadius: 16,
+    backgroundColor: T.panel,
+    borderWidth: 1,
+    borderColor: T.line,
+  },
+  seatChipName: { color: T.text, fontSize: 12, fontWeight: '600', maxWidth: 90 },
+  seatChipLife: { color: T.accent, fontSize: 14, fontWeight: '800' },
+  cameraButtons: { position: 'absolute', right: 8, bottom: 8, gap: 8 },
+  cameraButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: T.panel,
+    borderWidth: 1,
+    borderColor: T.line,
+  },
   slot: { position: 'absolute' },
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
@@ -722,4 +845,4 @@ const styles = StyleSheet.create({
   hand: { backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
   handLabel: { color: T.muted, fontSize: 11, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 4 },
   handCard: { position: 'absolute', top: 0 },
-});
+}));

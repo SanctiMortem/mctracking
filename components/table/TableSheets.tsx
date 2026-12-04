@@ -17,7 +17,9 @@ import {
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
-import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, T } from './Sheet';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 
 const SEAT = 0;
 
@@ -51,6 +53,7 @@ interface CardMenuProps {
 }
 
 export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick }: CardMenuProps) {
+  const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
   const card = iid ? state.cards[iid] : undefined;
   const loc = iid ? locate(state, iid) : null;
@@ -158,6 +161,8 @@ interface ZoneBrowserProps {
 }
 
 export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }: ZoneBrowserProps) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -275,6 +280,7 @@ interface LookTopProps {
 }
 
 export function LookTop({ state, count, dispatch, onClose }: LookTopProps) {
+  const styles = useThemedStyles(createStyles);
   const [rows, setRows] = useState<{ iid: string; dest: LookDest }[]>([]);
 
   useEffect(() => {
@@ -344,6 +350,7 @@ interface NumberPromptProps {
 }
 
 export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
+  const styles = useThemedStyles(createStyles);
   const [n, setN] = useState(1);
   useEffect(() => {
     if (prompt) setN(Math.min(prompt.initial, Math.max(prompt.max, 1)));
@@ -376,6 +383,8 @@ export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
 const PRESET_COUNTERS = ['+1/+1', '-1/-1', 'loyalty', 'charge'];
 
 export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableState; iid: string | null; dispatch: Dispatch; onClose: () => void }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const [custom, setCustom] = useState('');
   const card = iid ? state.cards[iid] : undefined;
   if (!iid || !card) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
@@ -458,6 +467,8 @@ interface TokenSheetProps {
 }
 
 export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSheetProps) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [q, setQ] = useState('');
   const [count, setCount] = useState(1);
@@ -558,6 +569,7 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
 // ─── Dice ─────────────────────────────────────────────────────────────────────
 
 export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean; last: string | null; onRoll: (sides: number) => void; onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Sheet visible={visible} title="Dice and coins" onClose={onClose}>
       {last ? <Text style={styles.diceResult}>{last}</Text> : null}
@@ -574,6 +586,7 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
 export function LogSheet({ visible, log, onClose }: { visible: boolean; log: LogLine[]; onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
   const lines = useMemo(() => [...log].reverse(), [log]);
   return (
     <Sheet visible={visible} title="Game log" subtitle={`${log.length} entries`} onClose={onClose} scroll={false}>
@@ -592,7 +605,7 @@ export function LogSheet({ visible, log, onClose }: { visible: boolean; log: Log
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   preview: { alignItems: 'center', marginBottom: 4 },
   oracle: { color: T.text, fontSize: 14, lineHeight: 20 },
   input: {
@@ -628,4 +641,4 @@ const styles = StyleSheet.create({
   logRow: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
   logTurn: { color: T.muted, fontSize: 13, width: 30 },
   logText: { color: T.text, fontSize: 14, flex: 1 },
-});
+}));

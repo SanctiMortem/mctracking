@@ -29,6 +29,7 @@ import Animated, {
 import type { CardDef, CardInstance } from '@/game';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
+import { useCameraGestures } from './TableCamera';
 
 export type DropZone = 'battlefield' | 'hand' | 'library' | 'graveyard' | 'exile' | 'command';
 
@@ -205,6 +206,8 @@ export const DraggableCard = memo(function DraggableCard({
   draggable = true,
 }: DraggableProps) {
   const { dragX, dragY, draggingId, begin, end, cancel } = useDrag();
+  // On the table, touching a card is about the card, not moving the table.
+  const cameraGestures = useCameraGestures();
 
   const gesture = useMemo(() => {
     const tap = Gesture.Tap()
@@ -220,6 +223,7 @@ export const DraggableCard = memo(function DraggableCard({
     const pan = Gesture.Pan()
       .enabled(draggable)
       .minDistance(6)
+      .maxPointers(1)
       .onStart((e) => {
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
@@ -236,8 +240,11 @@ export const DraggableCard = memo(function DraggableCard({
       .onFinalize((_e, success) => {
         if (!success && draggingId.value === iid) runOnJS(cancel)();
       });
+    if (cameraGestures.length) {
+      for (const g of [pan, long, tap]) g.blocksExternalGesture(...cameraGestures);
+    }
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel]);
+  }, [iid, width, draggable, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures]);
 
   const style = useAnimatedStyle(() => ({ opacity: draggingId.value === iid ? 0.3 : 1 }));
 

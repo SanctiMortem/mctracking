@@ -7,6 +7,9 @@ import { memo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { CardDef, CardInstance } from '@/game';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { tableStyles } from './Sheet';
 
 export const CARD_RATIO = 680 / 488;
 
@@ -34,6 +37,7 @@ function counterLabel(kind: string, n: number) {
 }
 
 export const CardBack = memo(function CardBack({ width }: { width: number }) {
+  const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   return (
     <View style={[styles.back, { width, height, borderRadius: width * 0.06 }]}>
@@ -57,6 +61,7 @@ interface Props {
 }
 
 export const BoardCard = memo(function BoardCard({ def, card, width, large, peek, dimmed, selected }: Props) {
+  const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
   if (faceDown) {
@@ -120,42 +125,42 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, peek
   );
 });
 
-const styles = StyleSheet.create({
+const createStyles = tableStyles((T) => ({
   back: {
-    backgroundColor: '#3a2a14',
+    backgroundColor: T.raised,
     borderWidth: 1,
-    borderColor: '#7a5a20',
+    borderColor: T.accentDeep,
     padding: 3,
   },
   backInner: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#c99e55',
+    borderColor: T.accentDim,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#2a1d0c',
+    backgroundColor: T.panel,
   },
-  backGlyph: { color: '#c99e55' },
+  backGlyph: { color: T.accentDim },
   textCard: {
-    backgroundColor: '#e9e1cf',
+    backgroundColor: T.text,
     borderWidth: 1,
-    borderColor: '#7a5a20',
+    borderColor: T.accentDeep,
     justifyContent: 'flex-start',
   },
-  textName: { color: '#1c1102', fontWeight: '700' },
-  textType: { color: '#3a2a14', marginTop: 2 },
-  textPT: { color: '#1c1102', fontWeight: '700', position: 'absolute', right: 4, bottom: 2 },
+  textName: { color: T.bg, fontWeight: '700' },
+  textType: { color: T.raised, marginTop: 2 },
+  textPT: { color: T.bg, fontWeight: '700', position: 'absolute', right: 4, bottom: 2 },
   dimmed: { opacity: 0.35 },
   selected: {
     ...StyleSheet.absoluteFillObject,
     borderWidth: 3,
-    borderColor: '#eebf73',
+    borderColor: T.accent,
   },
   tokenBadge: {
     position: 'absolute',
     top: 2,
     left: 2,
-    backgroundColor: 'rgba(28,17,2,0.85)',
+    backgroundColor: T.overlay,
     borderRadius: 6,
     paddingHorizontal: 4,
   },
@@ -170,11 +175,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   counterPill: {
-    backgroundColor: 'rgba(28,17,2,0.9)',
-    borderColor: '#eebf73',
+    backgroundColor: T.overlay,
+    borderColor: T.accent,
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 4,
   },
-  badgeText: { color: '#f5ecd0', fontSize: 10, fontWeight: '700' },
-});
+  badgeText: { color: T.text, fontSize: 10, fontWeight: '700' },
+}));
