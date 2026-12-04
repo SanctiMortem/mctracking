@@ -36,7 +36,7 @@ export interface RulesOverlay {
   entered?: Record<string, { turn: number; seq: number }>;
   /** The current combat (rules/engine/combat.ts). */
   combat?: CombatState | null;
-  /** Combat damage each player took from each commander, over the game (903.10a, 704.6c). */
+  /** Combat damage the goldfish took from each commander (seat -1). Real players keep theirs on the table (PlayerState.commanderDamage). */
   commanderDamage?: Record<SeatId, Record<string, number>>;
   /** The player who last dealt damage to or took life from each player ("Killed by"). */
   hurtBy?: Record<SeatId, SeatId>;

@@ -32,6 +32,7 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
+import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { AbilityPicker, CountPrompt, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, TapPicker, WaitingBar } from './RulesPanel';
@@ -40,7 +41,7 @@ import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableL
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
+import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import {
   CardMenu,
   CountersSheet,
@@ -454,7 +455,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         onLife={(d) => dispatch({ type: 'life', seat: SEAT, delta: d })}
         onPoison={(d) => dispatch({ type: 'poison', seat: SEAT, delta: d })}
         onClose={close}
-      />
+      >
+        {enemyCommanders(state, SEAT).length || commanderDamageLines(state, SEAT).length ? (
+          <>
+            <SectionLabel>Commander damage you took</SectionLabel>
+            <CommanderDamageSteppers state={state} seat={SEAT} actor={SEAT} dispatch={(e) => dispatch(e)} />
+          </>
+        ) : null}
+      </LifeSheet>
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -493,6 +501,7 @@ function TopBar({ state, deckName, canUndo, onUndo, onExit, onLife }: TopBarProp
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const me = state.players[SEAT];
+  const cmdr = commanderDamageLines(state, SEAT);
   return (
     <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
       <IconButton icon="x" label="Leave the table" onPress={onExit} />
@@ -514,6 +523,7 @@ function TopBar({ state, deckName, canUndo, onUndo, onExit, onLife }: TopBarProp
             <Text style={[styles.poisonValue]}>{me.poison}</Text>
           </>
         ) : null}
+        {cmdr.length ? <Text style={styles.cmdrDamage} numberOfLines={1}>{cmdr[0]}</Text> : null}
       </Pressable>
       <IconButton icon="rotate-ccw" label="Undo" onPress={onUndo} disabled={!canUndo} />
     </View>
@@ -527,6 +537,7 @@ function LifeSheet({
   onLife,
   onPoison,
   onClose,
+  children,
 }: {
   visible: boolean;
   life: number;
@@ -534,11 +545,13 @@ function LifeSheet({
   onLife: (d: number) => void;
   onPoison: (d: number) => void;
   onClose: () => void;
+  children?: React.ReactNode;
 }) {
   return (
     <Sheet visible={visible} title="Life and poison" onClose={onClose}>
       <Stepper label="Life" value={life} steps={[-5, -1, 1, 5]} onChange={onLife} big />
       <Stepper label="Poison" value={poison} steps={[-1, 1]} onChange={onPoison} />
+      {children}
     </Sheet>
   );
 }
@@ -1161,6 +1174,7 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.line,
   },
   lifeValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 20 },
+  cmdrDamage: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, maxWidth: 120 },
   poisonValue: { fontFamily: T.fontNumber, color: T.danger, fontSize: 15 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   stepBtn: {

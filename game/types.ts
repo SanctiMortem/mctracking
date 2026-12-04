@@ -102,6 +102,11 @@ export interface PlayerState {
   dungeonsDone?: string[];
   /** Card ids per zone. Library: index 0 is the top card. */
   zones: Record<ZoneId, string[]>;
+  /**
+   * Combat damage this player took from each commander over the game (903.10a), keyed
+   * `${ownerSeat}:${defId}` (rules/sba/commander.ts `commanderKey`). 21 from one → they lose (704.6c).
+   */
+  commanderDamage?: Record<string, number>;
   /** How many times each commander left the command zone to be cast (tax = 2 × this). */
   commanderCasts: Record<string, number>;
   /** "Play with the top card of your library revealed". */
@@ -282,6 +287,11 @@ export type TableEvent =
   /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
   | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
   | { type: 'poison'; seat: SeatId; delta: number }
+  /**
+   * Commander damage `to` took from one commander (`commander` = `${ownerSeat}:${defId}`), entered by
+   * hand or dealt in combat by the rules engine. Reaching 21 makes `to` lose (704.6c).
+   */
+  | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
   | { type: 'dice'; seat: SeatId; sides: number; result: number }

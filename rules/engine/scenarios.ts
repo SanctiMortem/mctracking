@@ -399,7 +399,7 @@ export const SCENARIOS: Scenario[] = [
       const ghalta = g.find(0, 'Ghalta, Primal Hunger', 'battlefield');
       g.plan.attackers = [{ iid: ghalta, defender: 1 }];
       g.goTo('end_of_combat', 1);
-      const first = [g.life()[1], g.overlay.commanderDamage?.[1]];
+      const first = [g.life()[1], g.table.players[1].commanderDamage];
       g.goTo('main1', 3);
       g.plan.attackers = [{ iid: ghalta, defender: 1 }];
       g.goTo('end_of_combat', 3);

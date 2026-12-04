@@ -126,7 +126,7 @@ export default function LiveTableScreen() {
           onEnd={() => router.push(`/match/${params.matchId}/close` as never)}
           header={
             <>
-              <OpponentStrip state={table.state} mySeat={table.mySeat} connected={table.connected} />
+              <OpponentStrip state={game.state} mySeat={table.mySeat} connected={table.connected} dispatch={(e) => game.dispatch(e)} />
               {table.status === 'reconnecting' ? <Notice text="Reconnecting… your moves will be sent when the line is back." /> : null}
               {table.message ? <Notice text={table.message} /> : null}
             </>

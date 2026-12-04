@@ -282,16 +282,33 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
   }
   const players = [...state.players];
   [players[a], players[b]] = [players[b], players[a]];
+  // Commander damage is keyed by the commander's owner seat: renumber those too.
+  const keys = (cd: Record<string, number> | undefined) => (cd ? Object.fromEntries(Object.entries(cd).map(([k, n]) => [swapKey(k, a, b), n])) : cd);
   return {
     ...state,
     cards,
-    players: players.map((p, i) => (p && p.seat !== i ? { ...p, seat: i } : p)),
+    players: players.map((p, i) => {
+      if (!p) return p;
+      const q = p.seat !== i ? { ...p, seat: i } : p;
+      return q.commanderDamage ? { ...q, commanderDamage: keys(q.commanderDamage) } : q;
+    }),
     activeSeat: map(state.activeSeat),
   };
 }
 
+/** `${ownerSeat}:${defId}` with two seats swapped. */
+function swapKey(key: string, a: SeatId, b: SeatId): string {
+  const i = key.indexOf(':');
+  const s = Number(key.slice(0, i));
+  return s === a ? `${b}${key.slice(i)}` : s === b ? `${a}${key.slice(i)}` : key;
+}
+
 export function swapEventSeats(event: TableEvent, a: SeatId, b: SeatId): TableEvent {
   if (a === b) return event;
+  if (event.type === 'commander_damage') {
+    const m = (x: SeatId) => (x === a ? b : x === b ? a : x);
+    return { ...event, seat: m(event.seat), to: m(event.to), commander: swapKey(event.commander, a, b) };
+  }
   const s = event.seat === a ? b : event.seat === b ? a : event.seat;
   return s === event.seat ? event : { ...event, seat: s };
 }

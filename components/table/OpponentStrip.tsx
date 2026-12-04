@@ -6,14 +6,15 @@
  * Reads the board's state, where this phone's own seat is seat 0 and the
  * server's seat `mySeat` sits at index 0's old place (see `swapSeats`).
  */
-import { memo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { TableState } from '@/game';
+import type { TableEvent, TableState } from '@/game';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { tableStyles } from './Sheet';
+import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
+import { Sheet, tableStyles } from './Sheet';
 
 interface Props {
   state: TableState;
@@ -21,21 +22,27 @@ interface Props {
   mySeat: number;
   /** Seats with a phone connected, in server numbering. */
   connected: number[];
+  /** The board's dispatch: tapping a player opens their commander damage steppers. */
+  dispatch?: (e: TableEvent) => unknown;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected }: Props) {
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch }: Props) {
   const styles = useThemedStyles(createStyles);
   const others = state.players.filter((p) => p.seat !== 0);
+  const [open, setOpen] = useState<number | null>(null);
+  const who = open === null ? null : state.players[open];
   return (
+    <>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.content}>
       {others.map((p) => {
         const online = connected.includes(toServer(p.seat, mySeat));
         const active = state.phase === 'playing' && state.activeSeat === p.seat;
+        const cmdr = commanderDamageLines(state, p.seat);
         return (
-          <View key={p.seat} style={[styles.chip, active && styles.active]} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand`}>
+          <Pressable key={p.seat} onPress={dispatch ? () => setOpen(p.seat) : undefined} disabled={!dispatch} style={[styles.chip, active && styles.active]} accessibilityRole={dispatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}`}>
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
@@ -50,10 +57,17 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               <Stat value={p.zones.battlefield.length} label="in play" />
               <Stat value={p.zones.graveyard.length} label="grave" />
             </View>
-          </View>
+            {cmdr.map((line) => <Text key={line} style={styles.cmdr} numberOfLines={1}>{line}</Text>)}
+          </Pressable>
         );
       })}
     </ScrollView>
+    {dispatch && who ? (
+      <Sheet visible title={`${who.name}: commander damage`} subtitle={`${who.life} life`} onClose={() => setOpen(null)}>
+        <CommanderDamageSteppers state={state} seat={who.seat} actor={0} dispatch={dispatch} />
+      </Sheet>
+    ) : null}
+    </>
   );
 });
 
@@ -83,4 +97,5 @@ const createStyles = tableStyles((T) => ({
   value: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
   big: { fontSize: 18 },
   label: { fontFamily: T.font, color: T.muted, fontSize: 10 },
+  cmdr: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2 },
 }));

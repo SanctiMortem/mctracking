@@ -360,7 +360,7 @@ export function dealDamage(
     else out.tableEvents.push({ type: 'life', seat: to.seat, delta: -amount });
     if (to.seat !== source.controller) out.overlayEvents.push({ type: 'hurt', seat: to.seat, by: source.controller });
     const card = table.cards[source.iid];
-    if (combat && card?.commander) out.overlayEvents.push({ type: 'commander_damage', to: to.seat, commander: commanderKey(card.owner, card.defId), amount }); // 903.10a
+    if (combat && card?.commander) out.tableEvents.push({ type: 'commander_damage', seat: source.controller, to: to.seat, commander: commanderKey(card.owner, card.defId), delta: amount }); // 903.10a
     out.gameEvents.push({ kind: 'damage', source, combat, amount, toSeat: to.seat });
   } else {
     const target = ctx?.chars(to.iid) ?? null;

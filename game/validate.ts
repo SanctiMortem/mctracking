@@ -62,6 +62,9 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
     case 'step':
     case 'begin_turn':
       return seat === state.activeSeat ? null : 'Only the active player moves through the turn';
+    case 'commander_damage':
+      if (!state.players[event.to]) return 'No such seat';
+      return /^\d+:.+/.test(event.commander) && Number.isInteger(event.delta) && Math.abs(event.delta) <= 99 ? null : 'Not a commander';
     case 'player_lost':
       return event.reason === 'conceded' ? null : 'Only the rules engine decides that a player lost';
     case 'goad':

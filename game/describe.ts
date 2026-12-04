@@ -138,6 +138,10 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     case 'poison':
       return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+    case 'commander_damage': {
+      const name = before.defs[event.commander.slice(event.commander.indexOf(':') + 1)]?.name ?? 'a commander';
+      return `${before.players[event.to]?.name ?? 'A player'}: commander damage from ${name} ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+    }
     case 'mulligan':
       return 'Took a mulligan';
     case 'keep':

@@ -20,6 +20,9 @@ import type {
   ZoneId,
 } from './types';
 
+/** 704.6c: combat damage from one commander that makes a player lose. */
+export const COMMANDER_DAMAGE_TO_LOSE = 21;
+
 export const STARTING_LIFE = 40;
 export const OPENING_HAND = 7;
 
@@ -618,6 +621,17 @@ export function apply(state: TableState, event: TableEvent): TableState {
     case 'poison': {
       const p = d.player(event.seat);
       p.poison = Math.max(0, p.poison + event.delta);
+      break;
+    }
+
+    case 'commander_damage': {
+      if (!state.players[event.to]) throw new TableError('No such seat');
+      const p = d.player(event.to);
+      const now = Math.max(0, (p.commanderDamage?.[event.commander] ?? 0) + event.delta);
+      p.commanderDamage = { ...(p.commanderDamage ?? {}), [event.commander]: now };
+      if (!now) delete p.commanderDamage[event.commander];
+      // 704.6c: 21 combat damage from one commander.
+      if (now >= COMMANDER_DAMAGE_TO_LOSE && !p.lost) p.lost = 'commander_damage';
       break;
     }
 
