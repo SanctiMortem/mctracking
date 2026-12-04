@@ -159,14 +159,19 @@ export function stackItemFrom(input: {
  */
 export function triggerItems(
   triggered: Triggered[],
-  choose: (t: Triggered, slot: TargetSlot) => Target[] = () => [],
+  /** A slot's targets now, or undefined to leave it to be asked once the item is on the stack (601.2c, 603.3d). */
+  choose: (t: Triggered, slot: TargetSlot) => Target[] | undefined = () => [],
+  /** Modes of a modal trigger, chosen as it's put on the stack (603.3c). */
+  modesOf: (t: Triggered) => number[] | undefined = () => undefined,
 ): NewItem[] {
   return triggered.map((t) => {
     const ability = t.behaviour.faces[t.face].abilities[t.index];
-    const effects = ability.kind === 'triggered' ? ability.effects : [];
+    const modes = modesOf(t);
+    const raw = ability.kind === 'triggered' ? ability.effects : [];
+    const effects = modes ? raw.flatMap((e) => (e.kind === 'choose_modes' ? modes.flatMap((m) => e.modes[m] ?? []) : [e])) : raw;
     const targets: Record<string, Target[]> = {};
-    for (const slot of targetSlots(effects)) targets[slot.slot] = choose(t, slot);
-    const item = stackItemFrom({ behaviour: t.behaviour, face: t.face, index: t.index, sourceIid: t.sourceIid, controller: t.controller, targets, context: t.context });
+    for (const slot of targetSlots(effects)) { const ts = choose(t, slot); if (ts !== undefined) targets[slot.slot] = ts; }
+    const item = stackItemFrom({ behaviour: t.behaviour, face: t.face, index: t.index, sourceIid: t.sourceIid, controller: t.controller, targets, context: t.context, ...(modes ? { modes } : {}) });
     return t.caveats.length ? { ...item, caveats: t.caveats } : item;
   });
 }

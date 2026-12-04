@@ -215,7 +215,17 @@ class Live {
     if (!triggered.length) return;
     this.note(...triggered.flatMap((t) => t.caveats.map((c) => `${t.behaviour.name}: ${c}`)));
     const before = new Set(this.stack.items.map((i) => i.id));
-    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: which opponent?`) : [])) });
+    // 603.3c: a modal trigger's modes are chosen as it's put on the stack.
+    const modesOf = (t: Triggered): number[] | undefined => {
+      const ab = t.behaviour.faces[t.face]?.abilities[t.index];
+      const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
+      if (!modal || modal.kind !== 'choose_modes') return undefined;
+      const options = modal.modes.map((_, k) => `Mode ${k + 1}`);
+      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger` }) as string[];
+      return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
+    };
+    // Object targets are left unset here: they're asked once the trigger is on the stack (603.3d).
+    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: which opponent?`) : undefined), modesOf) });
     // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
@@ -227,11 +237,20 @@ class Live {
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
     }
-    // A new trigger with an object target nobody picked yet: ask its controller.
-    for (const item of this.stack.items) {
-      if (before.has(item.id) || this.snap.pending) continue;
-      const slot = targetSlots(item.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(item.targets[s.slot]?.length));
-      if (slot) this.askTargets(item.id, slot);
+    void before;
+    // A new trigger with an object target nobody picked yet ("up to one" included): ask its controller.
+    this.askNextTargets();
+  }
+
+  /**
+   * 601.2c / 603.3d: the next item on the stack with an object target slot nobody chose yet (unset,
+   * not "chose none") gets asked. A required target with no legal choice removes a trigger.
+   */
+  askNextTargets() {
+    for (const item of [...this.stack.items].reverse()) {
+      if (this.snap.pending) return;
+      const slot = targetSlots(item.effects).find((s) => s.kind !== 'player' && item.targets[s.slot] === undefined);
+      if (slot) { this.askTargets(item.id, slot); if (this.snap.pending) return; }
     }
   }
 
@@ -263,8 +282,8 @@ class Live {
     if (targets !== item.targets) this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets, reason: 'targets chosen' });
     if (this.snap.pending) return;
     const now = this.stack.items.find((i) => i.id === itemId)!;
-    const slot = targetSlots(now.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(now.targets[s.slot]?.length));
-    if (slot) this.askTargets(now.id, slot);
+    void now;
+    this.askNextTargets();
   }
 
   /** "Target opponent / player" on a trigger: the only opponent without asking, else the controller picks. */
@@ -288,7 +307,18 @@ class Live {
   private askTargets(itemId: string, slot: TargetSlot) {
     const item = this.stack.items.find((i) => i.id === itemId)!;
     const among = this.candidates(itemId, slot);
-    if (!among.length) { this.note(`${item.source.name}: no legal target`); return; }
+    if (!among.length) {
+      // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
+      if (slot.min > 0 && item.kind === 'triggered') {
+        this.stack = applyStack(this.stack, { type: 'fix_remove', seat: item.controller, id: item.id, reason: 'no legal target (603.3d)' });
+        this.note(`${item.source.name}: no legal target, so the trigger is removed (603.3d)`);
+      } else {
+        this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets: { ...item.targets, [slot.slot]: [] }, reason: 'no legal target' });
+        if (slot.min > 0) this.note(`${item.source.name}: no legal target`);
+      }
+      this.askNextTargets();
+      return;
+    }
     const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
@@ -569,9 +599,8 @@ class Live {
       if (!item) return;
       const ids = (answer as string[]) ?? [];
       this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: item.id, targets: { ...item.targets, [p.slot]: ids.map((iid) => ({ iid })) }, reason: 'targets chosen' });
-      // Any other slot still empty?
-      const next = targetSlots(item.effects).find((s) => s.kind !== 'player' && s.min > 0 && s.slot !== p.slot && !(item.targets[s.slot]?.length));
-      if (next) this.askTargets(item.id, next);
+      // Any other slot (of this item or another new one) still to choose?
+      this.askNextTargets();
       return;
     }
     if (p.kind === 'combat') { this.nextStep([], {}, [...p.answers, answer]); return; }
@@ -595,6 +624,7 @@ class Live {
     }
     this.note(...r.manual);
     if (top.kind === 'manual' && !top.effects.length) this.note(`${top.text} — do it by hand`);
+    if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
     const src = top.source.iid;
