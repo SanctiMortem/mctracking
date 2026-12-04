@@ -141,6 +141,19 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
   const handleLayout = useCallback(
     (e: LayoutChangeEvent) => {
       const { width, height } = e.nativeEvent.layout;
+      const oldW = vw.value;
+      const oldH = vh.value;
+      if (placed.current && oldW > 0 && width > 0 && (oldW !== width || oldH !== height)) {
+        // The view changed size (rotation, split view, a bar appearing):
+        // keep the same spot in the middle, and zoom with the width.
+        const s0 = scale.value;
+        const s = Math.min(MAX_SCALE, s0 * (width / oldW));
+        const cx = (oldW / 2 - tx.value) / s0;
+        const cy = (oldH / 2 - ty.value) / s0;
+        scale.value = s;
+        tx.value = width / 2 - cx * s;
+        ty.value = height / 2 - cy * s;
+      }
       vw.value = width;
       vh.value = height;
       // Zoomed all the way out, the whole table fits with room to spare.
@@ -151,7 +164,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       }
       onLayout?.();
     },
-    [vw, vh, minScale, ww, wh, fit, onLayout],
+    [vw, vh, minScale, ww, wh, fit, onLayout, scale, tx, ty],
   );
 
   // Keep part of the table on screen, however far it is dragged.

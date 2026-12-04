@@ -28,6 +28,7 @@ import {
 import { useGoldfish } from '@/hooks/useGoldfish';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
+import { FocusPanel } from './FocusPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -174,15 +175,19 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
     [dispatch],
   );
   const openCard = useCallback((iid: string) => setSheet({ kind: 'card', iid }), []);
+  // The card shown large at the top of the table (FocusPanel).
+  const [focus, setFocus] = useState<string | null>(null);
+  const focusCard = useCallback((iid: string) => setFocus(iid), []);
+  const [tableH, setTableH] = useState(0);
   const onHandTap = useCallback(
     (iid: string) => {
       if (choosingBottom) {
         setBottomPicks((p) => (p.includes(iid) ? p.filter((x) => x !== iid) : p.length < me.toBottom ? [...p, iid] : p));
         return;
       }
-      openCard(iid);
+      focusCard(iid);
     },
-    [choosingBottom, me.toBottom, openCard],
+    [choosingBottom, me.toBottom, focusCard],
   );
 
   // ── Library tools ────────────────────────────────────────────────────────
@@ -228,14 +233,29 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
           />
         ) : null}
 
-        <Table state={state} table={table} camera={camera} onTap={onBattlefieldTap} onLongPress={openCard} />
+        <View style={styles.tableWrap} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
+          <Table state={state} table={table} camera={camera} focused={focus} onTap={onBattlefieldTap} onLongPress={focusCard} />
+          {focus && tableH > 0 ? (
+            <FocusPanel
+              state={state}
+              iid={focus}
+              mySeat={SEAT}
+              locked={mulligan}
+              maxHeight={Math.max(180, tableH * 0.62)}
+              dispatch={dispatch}
+              onFocus={setFocus}
+              onMore={openCard}
+              onCounters={(iid) => setSheet({ kind: 'counters', iid })}
+            />
+          ) : null}
+        </View>
 
         <PileRow
           state={state}
           commanderDefIds={commanderDefIds}
           onLibrary={() => setSheet({ kind: 'library' })}
           onZone={(zone) => setSheet({ kind: 'zone', zone })}
-          onCommander={openCard}
+          onCommander={focusCard}
         />
 
         {mulligan ? (
@@ -258,6 +278,7 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
           state={state}
           picks={choosingBottom ? bottomPicks : null}
           draggable={!mulligan}
+          focused={focus}
           onTap={onHandTap}
         />
       </View>
@@ -440,12 +461,13 @@ interface TableProps {
   state: TableState;
   table: TableLayout;
   camera: Camera;
+  focused: string | null;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
-function Table({ state, table, camera, onTap, onLongPress }: TableProps) {
+function Table({ state, table, camera, focused, onTap, onLongPress }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const zone = useZoneRef('battlefield');
   const home = table.mats.find((m) => m.seat === SEAT)!;
@@ -484,7 +506,7 @@ function Table({ state, table, camera, onTap, onLongPress }: TableProps) {
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} onTap={onTap} onLongPress={onLongPress} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} focused={focused} onTap={onTap} onLongPress={onLongPress} />
         ))}
       </TableViewport>
     </View>
@@ -506,12 +528,14 @@ function Mat({
   mat,
   state,
   mine,
+  focused,
   onTap,
   onLongPress,
 }: {
   mat: MatRect;
   state: TableState;
   mine: boolean;
+  focused: string | null;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
 }) {
@@ -545,10 +569,10 @@ function Mat({
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }]}>
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
-                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
+                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
               </View>
             ))}
-            <FieldCard card={card} def={state.defs[card.defId]} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
+            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
           </View>
         );
       })}
@@ -562,12 +586,14 @@ const FIELD_GHOST_WIDTH = 84;
 const FieldCard = memo(function FieldCard({
   card,
   def,
+  selected,
   draggable,
   onTap,
   onLongPress,
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
+  selected: boolean;
   draggable: boolean;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
@@ -576,7 +602,7 @@ const FieldCard = memo(function FieldCard({
   return (
     <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable}>
       <View style={card.tapped ? styles.tapped : undefined}>
-        <BoardCard def={def} card={card} width={CARD_W} />
+        <BoardCard def={def} card={card} width={CARD_W} selected={selected} />
       </View>
     </DraggableCard>
   );
@@ -704,7 +730,7 @@ function MulliganBar({
 
 // ─── Hand ─────────────────────────────────────────────────────────────────────
 
-function Hand({ state, picks, draggable, onTap }: { state: TableState; picks: string[] | null; draggable: boolean; onTap: (iid: string) => void }) {
+function Hand({ state, picks, focused, draggable, onTap }: { state: TableState; picks: string[] | null; focused: string | null; draggable: boolean; onTap: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef('hand');
   const insets = useSafeAreaInsets();
@@ -721,7 +747,7 @@ function Hand({ state, picks, draggable, onTap }: { state: TableState; picks: st
         {ids.map((id, i) => (
           <View key={id} style={[styles.handCard, { left: 12 + i * step }]}>
             <DraggableCard iid={id} width={cardW} onTap={onTap} onLongPress={onTap} draggable={draggable}>
-              <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} />
+              <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={cardW} peek selected={picks ? picks.includes(id) : id === focused} />
             </DraggableCard>
           </View>
         ))}
@@ -783,6 +809,7 @@ const createStyles = tableStyles((T) => ({
   },
   bannerText: { color: T.onAccent, flex: 1, fontSize: 14, fontWeight: '600' },
   bannerAction: { color: T.onAccent, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
+  tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.felt },
   mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
   matName: { position: 'absolute', left: 28, color: T.muted, fontSize: 44, fontWeight: '700' },
