@@ -47,14 +47,17 @@ export interface CouncilFile {
 
 export const BEHAVIOURS_DIR = path.join(__dirname, '..', 'data', 'behaviours');
 
-/** Every committed council file, oldest batch first (file name order), so later batches become later versions. */
+/** Every committed council file, oldest first, so later batches become later versions. */
 export function loadCouncilFiles(dir = BEHAVIOURS_DIR): CouncilFile[] {
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.json') && f !== 'disputed.json')
     .sort()
-    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as CouncilFile);
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as CouncilFile)
+    // Oldest first by when the batch was filed (file name breaks ties), so a correction filed
+    // later is the later version whatever its batch is called.
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.batch.localeCompare(b.batch));
 }
 
 /** Read "faces[0].abilities[1].effects[0].amount" out of a record. */

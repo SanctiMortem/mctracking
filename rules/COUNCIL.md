@@ -13,6 +13,7 @@ npx tsx rules/scripts/council.ts validate <file>
 npx tsx rules/scripts/council.ts diff <batch>
 npx tsx rules/scripts/council.ts accept <batch>     # → rules/data/behaviours/<batch>.json, disputed.json, DISPUTED.md
 npx tsx rules/scripts/build-rules-db.ts             # loads accepted records as versions above the reader's draft
+npx tsx rules/scripts/rulings-coverage.ts           # the engine replays every ruling check; "fails" must stay 0
 ```
 
 ## Sources — and what is off limits
@@ -72,7 +73,7 @@ Read `input.json`, `a.json`, `b.json`, and run `council.ts diff <batch>`. For ev
 
 For agreed cards, add `checks` wherever a ruling states something the record encodes (0–4 per card; skip rulings about things the record doesn't hold). See `RulingCheck` in `rules/behaviour/store.ts`. `ruling` is the ruling's date, `says` restates it in your own words.
 
-Write `final.json` and run `council.ts validate` on it until it is clean (checks must pass):
+Write `final.json` and run `council.ts validate` on it until it is clean (checks must pass). After a batch is accepted, `rulings-coverage.ts` replays the checks in the engine: a failure there means the record or the engine is wrong, and the batch is not done until it is explained.
 
 ```json
 {

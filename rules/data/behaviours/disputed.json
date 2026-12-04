@@ -272,12 +272,6 @@
    "missing": "remove any number of counters of any kinds"
   },
   {
-   "oracleId": "6f981e70-5828-49ac-8a72-cf1cc09be991",
-   "name": "Rielle, the Everwise",
-   "batch": "top-019",
-   "missing": "first time each turn trigger"
-  },
-  {
    "oracleId": "06496a05-7f1a-402c-9594-304cd82bfefd",
    "name": "Scourge of the Throne",
    "batch": "top-019",
@@ -308,12 +302,6 @@
    "missing": "spell or ability that targets a player"
   },
   {
-   "oracleId": "088ac883-6f44-4046-bf19-81c7fd952e55",
-   "name": "Skullbriar, the Walking Grave",
-   "batch": "top-019",
-   "missing": "keeps counters across zones"
-  },
-  {
    "oracleId": "7a3569a0-a55f-40c9-9588-92db35e26567",
    "name": "Slaughter the Strong",
    "batch": "top-019",
@@ -333,7 +321,7 @@
   },
   {
    "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
-   "name": "Sméagol, Helpful Guide",
+   "name": "Sm\u00e9agol, Helpful Guide",
    "batch": "top-019",
    "missing": "reveal_until under your control"
   },
