@@ -92,6 +92,7 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Reanimate": { type: "Sorcery", council: true, mv: 1 },
   "Banisher Priest": { type: "Creature \u2014 Human Cleric", text: "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", pt: ["2", "2"] },
   "Kiki-Jiki, Mirror Breaker": { type: "Legendary Creature \u2014 Goblin Shaman", council: true, pt: ["2", "2"] },
+  "Krenko, Mob Boss": { type: "Legendary Creature \u2014 Goblin Warrior", council: true, pt: ["3", "3"] },
 };
 
 /** Mana values of cards used in search filters. */

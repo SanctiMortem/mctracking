@@ -26,7 +26,7 @@ import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overla
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { defIdOf, objInfo, type ObjInfo } from '../engine/objects';
-import { evalCondition } from '../engine/conditions';
+import { evalAmount, evalCondition } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import type { TurnMemory } from './triggers';
 
@@ -165,7 +165,11 @@ export type Question =
    * the engine couldn't judge). Answer with the chosen ids; the first goes to `to`, the rest
    * to `restTo` when there is one (Cultivate). Picking none is always allowed.
    */
-  | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; to: string; restTo?: string; text: string };
+  | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; to: string; restTo?: string; text: string }
+  /** "X": the value chosen when it was cast or activated (the table doesn't record casting). */
+  | { kind: 'number'; seat: SeatId; text: string }
+  /** Roll a die (706): the caller rolls (the engine has no randomness) and answers with the result. */
+  | { kind: 'roll'; seat: SeatId; sides: number; text: string };
 
 export type Answer = boolean | number | string[] | { top: string[]; away: string[] };
 
@@ -294,6 +298,7 @@ interface Tally {
   life_gained_this_way: number;
   damage_dealt_this_way: number;
   cards_drawn_this_way: number;
+  die_result?: number;
   /** Whether the last "you may" / "unless pays" was done. */
   did?: boolean;
 }
@@ -343,8 +348,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
 
   const amount_ = (a: Amount): number | null => amount(a);
+  let xValue: number | null | undefined;
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
+    if (a === 'X') {
+      if (xValue === undefined) {
+        const q = ask({ kind: 'number', seat: me, text: `${table.players[me]?.name}: what was X for ${item.source.name}?` });
+        xValue = typeof q === 'number' ? q : null;
+      }
+      return xValue;
+    }
     if (typeof a !== 'object') return null;
     if ('ref' in a) {
       if (a.ref === 'that_much') return context.amount ?? null;
@@ -365,7 +378,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return pt ? pt[a.stat] : null;
     }
     if ('countPlayers' in a) return a.countPlayers === 'opponents' ? opponents.length : live.length;
-    return null;
+    // Everything else the condition engine can count: "the number of …", "the greatest power among …", counters, distinct names.
+    return evalAmount(a, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
   };
 
   const players = (w: Who, i: number): SeatId[] | null => {
@@ -508,6 +522,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
 
   const condition = (c: Condition): boolean | null => {
+    const local = localCondition(c);
+    if (local !== undefined) return local;
+    return evalCondition(c, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
+  };
+  /** Conditions about this resolution itself ("if you do"); undefined = ask the condition engine. */
+  const localCondition = (c: Condition): boolean | null | undefined => {
     if (typeof c !== 'object') return null;
     if (c.kind === 'did' || c.kind === 'did_not') return tally.did === undefined ? null : c.kind === 'did' ? tally.did : !tally.did;
     if (c.kind === 'controls') {
@@ -519,7 +539,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (c.fewerThan !== undefined) return n < c.fewerThan;
       return n > 0;
     }
-    return null;
+    return undefined;
   };
 
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => one(e, top ? i : -1));
@@ -838,7 +858,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'for_each': {
-        if (typeof e.of !== 'string') return manual('for each object …');
+        if (typeof e.of !== 'string') {
+          // "For each creature you control, …": once per object, "it" being that object.
+          const objs = objects({ ...e.of, quantifier: e.of.quantifier === 'target' ? 'target' : 'each' }, i);
+          if (objs === null) return manual('for each object …');
+          const saved = context.iid;
+          for (const iid of objs) { context.iid = iid; run(e.effects, false); }
+          context.iid = saved;
+          return;
+        }
         const who = players(e.of, i);
         if (!who) return manual(`for each ${e.of.replace(/_/g, ' ')} …`);
         const saved = context.player;
@@ -858,6 +886,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'delayed':
         registerDelayed(e.event, e.effects, i, !!e.repeatsUntil);
         return;
+      case 'roll_die': {
+        const who = players(e.who, i);
+        if (!who || who.length !== 1) return manual(`roll a d${e.sides}`);
+        const r = ask({ kind: 'roll', seat: who[0], sides: e.sides, text: `${table.players[who[0]].name}: roll a d${e.sides}` });
+        if (typeof r !== 'number') return manual(`roll a d${e.sides}`);
+        out.tableEvents.push({ type: 'dice', seat: who[0], sides: e.sides, result: r });
+        tally.die_result = r;
+        for (const row of e.results ?? []) if (r >= row.min && r <= row.max) run(row.effects, false);
+        return;
+      }
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');

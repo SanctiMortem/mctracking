@@ -304,5 +304,7 @@ export function defaultAnswer(q: Question): Answer {
     case 'order_library': return { top: [], away: q.cards };
     case 'choose_option': return 0;
     case 'search': return q.among.slice(0, q.max);
+    case 'number': return 0;
+    case 'roll': return 1 + Math.floor(Math.random() * q.sides);
   }
 }

@@ -144,6 +144,8 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     take(seat, 'Mind Stone', 'battlefield'); take(seat, 'Oath', 'battlefield');
     take(seat, 'Grizzly Bears', 'hand'); take(seat, 'Forest', 'hand', 2); take(seat, 'Grizzly Bears', 'graveyard'); take(seat, 'Forest', 'graveyard');
   }
+  // A token on each side ("for each token you control").
+  for (const seat of [0, 1] as SeatId[]) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier' }, count: 1 }], [], () => null).table;
   const me = table.players[0].zones.library.find((i) => table.cards[i].defId === rec.name)!;
   take(0, rec.name, isPermanent ? 'battlefield' : 'hand');
   const view = { table, overlay: emptyOverlay() };
@@ -206,6 +208,8 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'order_library': return { top: [], away: q.cards };
       case 'choose_option': return Math.min(opt, q.options.length - 1);
       case 'search': return q.among.slice(0, q.max);
+      case 'number': return 3;
+      case 'roll': return Math.ceil(q.sides / 2);
     }
   });
   let sawManual = false;

@@ -761,6 +761,16 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S40', title: 'Counting: Krenko makes one Goblin per Goblin you control',
+    play(card) {
+      const g = table(card, [['Gabo', ['Krenko, Mob Boss', 'Boggart Brute']], ['Ana', []]]);
+      g.put(0, 'Krenko, Mob Boss', 'Boggart Brute');
+      g.goTo('main1', 1);
+      g.activate(0, 'Krenko, Mob Boss'); g.run();
+      return { sandbox: g, checks: [c('two Goblins (Krenko and the Brute) make two tokens', 2, g.tokens(0))] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */
