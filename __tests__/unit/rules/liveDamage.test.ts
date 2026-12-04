@@ -70,3 +70,12 @@ describe('combat damage, shown then dealt', () => {
     expect(g.replayed()).toEqual(g.t);
   });
 });
+
+describe('what was dealt, when the attacker dies', () => {
+  it('is still there after combat', () => {
+    const { g } = attackAndBlock(['Kaalia'], 1);
+    g.act({ kind: 'answer', seat: 0, answer: 0 });
+    expect(g.field('Kaalia')).toHaveLength(0);
+    expect(g.snap.overlay.lastCombat?.dealt?.map((d) => d.sourceName)).toEqual(['Kaalia', 'Bear']);
+  });
+});

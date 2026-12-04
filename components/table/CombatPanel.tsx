@@ -26,7 +26,7 @@ export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, vi
   if (!snap) return null;
   const combat = snap.overlay.combat ?? null;
   const done: CombatState | null = combat ?? snap.overlay.lastCombat ?? null;
-  if (!done || !done.attackers.length) return null;
+  if (!done || (!done.attackers.length && !done.dealt?.length)) return null;
   const seat = (s: SeatId) => whomName(state, s, viewer);
   const dealt = (done.dealt ?? []).map((d) => damageWords(d, (iid) => (iid === d.source ? d.sourceName : d.toName ?? cardName(state, iid)), seat, true));
   let plan: string[] = [];

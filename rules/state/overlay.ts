@@ -257,7 +257,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'hurt':
       return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
     case 'end_combat':
-      return { ...o, seq, combat: null, lastCombat: o.combat?.attackers.length ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      return { ...o, seq, combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
   }
 }
 
