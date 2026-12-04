@@ -94,11 +94,13 @@ export function applyTableEvents(
       if (to === 'battlefield') {
         const o = info(t, iid)!;
         happened.push({ kind: 'enters', obj: o, from });
+        if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
         if (from === null && e.type === 'token_create') happened.push({ kind: 'token_created', seat: e.seat, obj: o });
       }
       if (from === 'battlefield') {
         const o = info(before, iid)!;
         happened.push({ kind: 'leaves', obj: o, to: toZone });
+        if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
       }
       if (toZone === 'graveyard' && from === 'hand') happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
@@ -115,7 +117,7 @@ export function applyTableEvents(
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
     if (e.type === 'tap') {
-      for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped });
+      for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
     }
     if (e.type === 'counter' && e.delta > 0 && t.cards[e.iid]) happened.push({ kind: 'counter_placed', obj: info(t, e.iid)!, counter: e.kind, amount: e.delta, by: e.seat });
   }

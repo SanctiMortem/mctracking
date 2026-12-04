@@ -36,7 +36,9 @@ export type GameEvent =
   | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
   | { kind: 'life'; seat: SeatId; delta: number }
   | { kind: 'token_created'; seat: SeatId; obj: ObjInfo }
-  | { kind: 'tapped'; obj: ObjInfo; tapped: boolean }
+  | { kind: 'tapped'; obj: ObjInfo; tapped: boolean; forMana?: boolean }
+  | { kind: 'sacrificed'; seat: SeatId; obj: ObjInfo }
+  | { kind: 'land_played'; seat: SeatId; obj: ObjInfo }
   | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId }
   /** A card went from a hand to a graveyard (discarding). */
   | { kind: 'discards'; seat: SeatId; obj: ObjInfo }
@@ -193,6 +195,19 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (ev.kind !== 'token_created') return false;
       if (whoMatches(te.who, ev.seat, listener) !== true) return whoMatches(te.who, ev.seat, listener);
       return te.what ? fits(te.what, ev.obj) : true;
+    case 'sacrifices': {
+      if (ev.kind !== 'sacrificed') return false;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      return fits({ ...te.what, noun: te.what.noun === 'permanent' ? undefined : te.what.noun }, ev.obj);
+    }
+    case 'tapped_for_mana':
+      if (ev.kind !== 'tapped' || !ev.tapped || !ev.forMana) return false;
+      return fits(te.what, ev.obj);
+    case 'land_played': {
+      if (ev.kind !== 'land_played') return false;
+      return whoMatches(te.who, ev.seat, listener);
+    }
     case 'becomes_tapped':
     case 'untaps':
       if (ev.kind !== 'tapped' || ev.tapped !== (te.on === 'becomes_tapped')) return false;
@@ -272,6 +287,8 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
+    case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid };
+    case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     default: return { player: ev.obj.controller, iid: ev.obj.iid };
   }
 }

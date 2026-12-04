@@ -141,7 +141,12 @@ export class Sandbox {
   /** Play a land from the library (the sandbox skips the hand). */
   playLand(seat: SeatId, name: string) {
     this.givePriority(seat);
-    this.settleWith([{ type: 'move', seat, iids: [this.find(seat, name)], to: 'battlefield' }], []);
+    this.settleWith([{ type: 'move', seat, iids: [this.find(seat, name)], to: 'battlefield', played: true }], []);
+  }
+
+  /** Tap a permanent for mana (its mana ability; mana itself isn't tracked). */
+  tapForMana(seat: SeatId, name: string) {
+    this.settleWith([{ type: 'tap', seat, iids: [this.find(seat, name, 'battlefield')], tapped: true, forMana: true }], []);
   }
 
   /** Cast a spell from the library (the sandbox skips the hand). */
@@ -185,7 +190,7 @@ export class Sandbox {
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     const costs: Parameters<typeof settle>[1] = [];
     if (a.costs.some((c) => c.kind === 'tap')) costs.push({ type: 'tap', seat, iids: [source], tapped: true });
-    if (a.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this')) costs.push({ type: 'move', seat, iids: [source], to: 'graveyard' });
+    if (a.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this')) costs.push({ type: 'move', seat, iids: [source], to: 'graveyard', sacrifice: true });
     if (costs.length) this.settleWith(costs, []);
   }
 
@@ -198,7 +203,7 @@ export class Sandbox {
     const victim = this.find(seat, sacrificed, 'battlefield');
     const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat });
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
-    this.settleWith([{ type: 'move', seat, iids: [victim], to: 'graveyard' }], []);
+    this.settleWith([{ type: 'move', seat, iids: [victim], to: 'graveyard', sacrifice: true }], []);
   }
 
   /** Everyone passes and the top item resolves, once. */

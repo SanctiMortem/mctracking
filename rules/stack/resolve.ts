@@ -623,7 +623,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : 'a' };
           const iids = objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${table.players[seat].name} sacrifices ${describeSpec(e.what)}`); continue; }
-          moveEach(iids.filter((iid) => table.cards[iid].controller === seat), 'graveyard');
+          const mine = iids.filter((iid) => table.cards[iid].controller === seat);
+          moveEach(mine, 'graveyard');
+          // Mark them as sacrificed (701.21), for "whenever you sacrifice …".
+          for (const ev of out.tableEvents) if (ev.type === 'move' && ev.to === 'graveyard' && ev.iids.length === 1 && mine.includes(ev.iids[0])) ev.sacrifice = true;
         }
         return;
       }

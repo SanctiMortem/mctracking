@@ -809,6 +809,32 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S42', title: 'Sacrifice and land-played triggers: Mayhem Devil, Burgeoning',
+    play(card) {
+      // Mayhem Devil: a sacrifice triggers it; a creature dying another way doesn't.
+      const md = table(card, [['Gabo', ['Mayhem Devil', 'Viscera Seer', 'Grizzly Bears']], ['Ana', ['Grizzly Bears', 'Murder']]]);
+      md.put(0, 'Mayhem Devil', 'Viscera Seer', 'Grizzly Bears');
+      md.put(1, 'Grizzly Bears');
+      md.chooseTargets = (_t, slot) => (slot.kind === 'any' ? [{ seat: 1 }] : []);
+      md.activateSacrificing(0, 'Viscera Seer', 'Grizzly Bears'); md.run();
+      md.cast(1, 'Murder', { t0: [{ iid: md.find(1, 'Grizzly Bears', 'battlefield') }] }); md.run();
+      // Burgeoning: Ana plays a land -> Gabo may put one from hand; a land put onto the battlefield by an effect doesn't count.
+      const bg = table(card, [['Gabo', ['Burgeoning', 'Forest']], ['Ana', ['Mountain', 'Growth Spiral', 'Plains']]]);
+      bg.put(0, 'Burgeoning');
+      bg.table = apply(bg.table, { type: 'move', seat: 0, iids: [bg.find(0, 'Forest')], to: 'hand' });
+      bg.table = apply(bg.table, { type: 'move', seat: 1, iids: [bg.find(1, 'Plains')], to: 'hand' });
+      bg.answer = (q) => (q.kind === 'may' ? true : q.kind === 'choose_objects' ? q.among.slice(0, 1) : false);
+      bg.playLand(1, 'Mountain'); bg.run();
+      const afterPlay = bg.triggers('Burgeoning', 0);
+      bg.cast(1, 'Growth Spiral'); bg.run();
+      return { sandbox: md, checks: [
+        c('Mayhem Devil: once for the sacrifice, not for Murder', [1, 39], [md.triggers('Mayhem Devil', 0), md.life()[1]]),
+        c('Burgeoning: Ana playing a land puts Gabo\'s Forest onto the battlefield', [1, 1], [afterPlay, bg.all(0, 'Forest').length]),
+        c('Growth Spiral putting a land isn\'t playing one', 1, bg.triggers('Burgeoning', 0)),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

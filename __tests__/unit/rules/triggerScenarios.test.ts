@@ -97,6 +97,8 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Collected Company": { type: "Instant", text: "Look at the top six cards of your library. Put up to two creature cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in any order.", mv: 4 },
   "Satyr Wayfinder": { type: "Creature \u2014 Satyr", council: true, pt: ["1", "1"], mv: 4 },
   "Ponder": { type: "Sorcery", council: true, mv: 1 },
+  "Mayhem Devil": { type: "Creature \u2014 Devil", council: true, pt: ["3", "3"] },
+  "Burgeoning": { type: "Enchantment", council: true },
 };
 
 /** Mana values of cards used in search filters. */

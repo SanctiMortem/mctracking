@@ -110,3 +110,16 @@ describe('reveal (701.20)', () => {
     expect(describeEvent(t, { type: 'reveal', seat: 0, iids: [a] })).toBe('Revealed Forest');
   });
 });
+
+describe('engine flags on move and tap', () => {
+  it('sacrifice / played / forMana are recorded on the event only; the reducer behaves the same', () => {
+    let t = playing(3);
+    const [a] = t.players[0].zones.library;
+    const plain = apply(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield' });
+    const played = apply(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield', played: true });
+    expect(played.players).toEqual(plain.players);
+    t = plain;
+    expect(apply(t, { type: 'tap', seat: 0, iids: [a], tapped: true, forMana: true }).cards[a].tapped).toBe(true);
+    expect(apply(t, { type: 'move', seat: 0, iids: [a], to: 'graveyard', sacrifice: true }).players[0].zones.graveyard).toEqual([a]);
+  });
+});

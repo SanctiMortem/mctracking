@@ -9,9 +9,9 @@
       "cannot": 0
     },
     "triggers": {
-      "pass": 137,
+      "pass": 150,
       "fail": 0,
-      "cannot": 23
+      "cannot": 10
     },
     "causes": {
       "pass": 178,
@@ -22,12 +22,9 @@
   "cannot": {
     "causes: part of it is still done by hand": 27,
     "triggers: the trigger filter uses something the engine can't check yet": 8,
-    "triggers: the engine doesn't see \"sacrifices\" events yet": 8,
     "causes: its cost can't be paid on the test board": 5,
     "causes: the sandbox couldn't apply it: TableError: Search: that card is not in your library": 4,
-    "triggers: the engine doesn't see \"tapped_for_mana\" events yet": 3,
     "causes: its \"if\" condition doesn't hold on the test board": 3,
-    "triggers: the engine doesn't see \"land_played\" events yet": 2,
     "causes: targets a spell": 1,
     "triggers: the engine doesn't see \"turned_face_up\" events yet": 1,
     "triggers: the engine doesn't see \"keyword_action\" events yet": 1

@@ -157,9 +157,17 @@ export type TableEvent =
       where?: 'top' | 'bottom';
       /** Battlefield only, one per card. */
       positions?: ({ x: number; y: number } | null)[];
+      /** Rules engine: these permanents were sacrificed (701.21), not just put there. */
+      sacrifice?: boolean;
+      /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
+      played?: boolean;
     }
   | { type: 'mill'; seat: SeatId; count: number }
-  | { type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean }
+  | {
+      type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean;
+      /** Rules engine: tapped to pay mana (a mana ability, 605), so "whenever … is tapped for mana" triggers. */
+      forMana?: boolean;
+    }
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string }

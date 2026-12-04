@@ -58,6 +58,9 @@ function variants(kind: string, types: string[] | null, me: ObjInfo & { iid: str
     case 'token_created': return others.map((o) => ({ kind: 'token_created', seat: o.controller, obj: { ...o, isToken: true } }));
     case 'attacks': return objs.map((obj) => ({ kind: 'attacks', obj, defender: obj.controller === 0 ? 1 : 0, alone: false }));
     case 'deals_combat_damage_to_player': return objs.map((source) => ({ kind: 'damage', source, combat: true, amount: 2, toSeat: source.controller === 0 ? 1 : 0 }));
+    case 'sacrifices': return objs.map((obj) => ({ kind: 'sacrificed' as const, seat: obj.controller, obj }));
+    case 'tapped_for_mana': return objs.map((obj) => ({ kind: 'tapped' as const, obj: { ...obj, typeLine: types?.length ? obj.typeLine : 'Land' }, tapped: true, forMana: true }));
+    case 'land_played': return others.map((o) => ({ kind: 'land_played' as const, seat: o.controller, obj: { ...o, typeLine: 'Land' } }));
     case 'becomes_tapped': case 'untaps': return objs.map((obj) => ({ kind: 'tapped' as const, obj, tapped: kind === 'becomes_tapped' }));
     case 'counter_placed': return objs.flatMap((obj) => [0, 1].map((by) => ({ kind: 'counter_placed' as const, obj, counter: counter ?? '+1/+1', amount: 1, by })));
     case 'discards': return others.map((o) => ({ kind: 'discards' as const, seat: o.controller, obj: o }));
@@ -190,12 +193,12 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
 
   // Costs paid on casting or activating (601.2h): sacrifices happen before it resolves.
   const costs = a.kind === 'activated' ? a.costs : a.kind === 'spell' ? a.additionalCosts ?? [] : [];
-  const costEvents: { type: 'move'; seat: SeatId; iids: string[]; to: 'graveyard' }[] = [];
+  const costEvents: { type: 'move'; seat: SeatId; iids: string[]; to: 'graveyard'; sacrifice: true }[] = [];
   for (const k of costs) {
     if (k.kind !== 'sacrifice') continue;
-    if (k.what.quantifier === 'this') { costEvents.push({ type: 'move', seat: 0, iids: [me], to: 'graveyard' }); continue; }
+    if (k.what.quantifier === 'this') { costEvents.push({ type: 'move', seat: 0, iids: [me], to: 'graveyard', sacrifice: true }); continue; }
     const pick = table.players.flatMap((p) => p.zones.battlefield).find((iid) => iid !== me && table.cards[iid].controller === 0 && fitsObject({ ...k.what, quantifier: 'a', count: undefined }, chars(iid)!, { controller: 0, sourceIid: me }) === true);
-    if (pick) costEvents.push({ type: 'move', seat: 0, iids: [pick], to: 'graveyard' });
+    if (pick) costEvents.push({ type: 'move', seat: 0, iids: [pick], to: 'graveyard', sacrifice: true });
     else return { result: 'cannot', why: 'its cost can\'t be paid on the test board' };
   }
   const sacrificed = costEvents.length > 0;
@@ -248,7 +251,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
         s = { ...after, happened: [...s.happened, ...after.happened] };
       }
     }
-    const sac = sacrificed || (JSON.stringify(effects).includes('"sacrifice"') && s.happened.some((e) => e.kind === 'leaves' && e.to === 'graveyard'));
+    const sac = sacrificed || s.happened.some((e) => e.kind === 'sacrificed');
     const o = observed(c.event, s.happened, s.table, r.tableEvents as never, sac);
     if (o === null) return { result: 'cannot', why: `the engine doesn't report "${c.event}" yet` };
     if (o) { got = true; break; }
