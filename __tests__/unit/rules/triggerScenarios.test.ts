@@ -87,6 +87,9 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Phyrexian Metamorph": { type: "Artifact Creature — Phyrexian Shapeshifter", council: true, pt: ["0", "0"] },
   "Vaultborn Tyrant": { type: "Creature — Dinosaur", council: true, pt: ["6", "6"] },
   "Helm of the Host": { type: "Legendary Artifact — Equipment", council: true },
+  "Ephemerate": { type: "Instant", council: true },
+  "Growth Spiral": { type: "Instant", council: true, mv: 2 },
+  "Reanimate": { type: "Sorcery", council: true, mv: 1 },
 };
 
 /** Mana values of cards used in search filters. */

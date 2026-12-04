@@ -702,6 +702,30 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S37', title: 'Moving cards: Ephemerate blinks Chupacabra, Growth Spiral puts a land from hand, Reanimate steals from a graveyard',
+    play(card) {
+      const ep = table(card, [['Gabo', ['Ravenous Chupacabra', 'Ephemerate']], ['Ana', ['Grizzly Bears', 'Grizzly Bears']]]);
+      ep.put(0, 'Ravenous Chupacabra');
+      ep.put(1, 'Grizzly Bears', 'Grizzly Bears');
+      const chupa = ep.find(0, 'Ravenous Chupacabra', 'battlefield');
+      ep.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [{ iid: ep.table.players[1].zones.battlefield[0] }] : []);
+      ep.cast(0, 'Ephemerate', { t0: [{ iid: chupa }] }); ep.run();
+      const gs = table(card, [['Gabo', ['Growth Spiral', 'Mountain']], ['Ana', []]]);
+      gs.table = apply(gs.table, { type: 'move', seat: 0, iids: [gs.find(0, 'Mountain')], to: 'hand' });
+      gs.answer = (q) => (q.kind === 'choose_objects' ? q.among.filter((i) => gs.table.defs[gs.table.cards[i].defId].name === 'Mountain') : false);
+      gs.cast(0, 'Growth Spiral'); gs.run();
+      const re = table(card, [['Gabo', ['Reanimate']], ['Ana', ['Colossal Dreadmaw']]]);
+      const maw = re.find(1, 'Colossal Dreadmaw');
+      re.table = apply(re.table, { type: 'move', seat: 1, iids: [maw], to: 'graveyard' });
+      re.cast(0, 'Reanimate', { t0: [{ iid: maw }] }); re.run();
+      return { sandbox: ep, checks: [
+        c('Chupacabra came back and its ability destroyed a Bear', [true, 1, 1], [ep.table.players[0].zones.battlefield.includes(chupa), ep.table.players[1].zones.graveyard.length, ep.triggers('Ravenous Chupacabra', 0)]),
+        c('Growth Spiral: the Mountain from hand is on the battlefield', true, gs.all(0, 'Mountain').length === 1),
+        c('Reanimate: Gabo controls Ana\'s Dreadmaw and lost 6 life', [true, 0, 34], [re.table.players[1].zones.battlefield.includes(maw), re.table.cards[maw].controller, re.life()[0]]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

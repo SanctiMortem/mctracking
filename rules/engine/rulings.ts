@@ -27,7 +27,7 @@ import { fitsObject, type ObjInfo } from './objects';
 import { settle } from './run';
 import { shuffleEvents } from './search';
 
-export type Verdict = { result: 'pass' | 'fail' | 'cannot'; why?: string };
+export type Verdict = { result: 'pass' | 'fail' | 'cannot'; why?: string; /** What the engine left to players, when that's why. */ manual?: string[] };
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const typeLineOf = (types: string[]) => types.map(cap).join(' ');
@@ -166,7 +166,22 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   // Modes: try each one on its own (700.2).
   const modal = effects.find((e): e is Extract<Effect, { kind: 'choose_modes' }> => e.kind === 'choose_modes');
   const modeSets = modal ? modal.modes.map((_, k) => [k]) : [undefined];
-  const items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), context: { player: 1, iid: table.players[1].zones.battlefield[0] } }), id: 'x', edited: false }));
+  // Only triggers have an event to point back to. A "when this dies / leaves" trigger resolves with the card gone.
+  const leavesSelf = a.kind === 'triggered' && (a.event.on === 'dies' || a.event.on === 'leaves' || a.event.on === 'put_into_graveyard') && 'what' in a.event && (a.event.what as ObjectSpec)?.quantifier === 'this';
+  if (leavesSelf) {
+    table = settle({ table, overlay: emptyOverlay() }, [{ type: 'move', seat: 0, iids: [me], to: 'graveyard' }], [], () => null).table;
+    view.table = table;
+  }
+  // The event the trigger is about: an object on the battlefield, a card that went to a graveyard, or just a player.
+  const on = a.kind === 'triggered' ? (a.event.on === 'any_of' ? a.event.events[0].on : a.event.on) : null;
+  const toYard = on === 'dies' || on === 'sacrifices' || on === 'put_into_graveyard' || on === 'discards' || on === 'mills';
+  const objectEvent = toYard || ['enters', 'leaves', 'attacks', 'blocks', 'becomes_blocked', 'deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'becomes_tapped', 'untaps', 'counter_placed', 'becomes_target', 'token_created', 'landfall', 'turned_face_up'].includes(on ?? '');
+  const context = a.kind !== 'triggered' ? undefined
+    : leavesSelf ? { player: 0, iid: me }
+    : !objectEvent ? { player: 1 }
+    : toYard ? { player: 1, iid: table.players[1].zones.graveyard[0] }
+    : { player: 1, iid: table.players[1].zones.battlefield[0] };
+  const items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), ...(context ? { context } : {}) }), id: 'x', edited: false }));
   if (items[0].condition !== undefined && evalCondition(items[0].condition, { table, overlay: view.overlay, controller: 0, sourceIid: me, context: items[0].context, infoOf: chars }) !== true) {
     return { result: 'cannot', why: 'its "if" condition doesn\'t hold on the test board' };
   }
@@ -194,6 +209,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     }
   });
   let sawManual = false;
+  let lastManual: string[] = [];
   let got = false;
   for (const item of items) for (const answer of tries) {
     const answers: Answer[] = [];
@@ -202,7 +218,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       answers.push(answer(r.question!));
       r = resolveItem(table, item, { answers, overlay: view.overlay, keywordsOf: (iid) => chars(iid)?.keywords ?? [], charsOf: chars });
     }
-    if (r.manual.length) sawManual = true;
+    if (r.manual.length) { sawManual = true; lastManual = r.manual; }
     let s;
     try {
       const paid = costEvents.length ? settle(view, costEvents, [], behaviourOf) : null;
@@ -219,6 +235,6 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   }
   void 0;
   if (got === c.expect) return { result: 'pass' };
-  if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand' };
+  if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand', manual: lastManual };
   return { result: 'fail', why: `the engine ${got ? 'did' : 'did not'} cause "${c.event}"` };
 }

@@ -60,7 +60,10 @@ function whoOf(e: Effect): WhoLike | null {
 export function targetSlots(effects: Effect[]): TargetSlot[] {
   const out: TargetSlot[] = [];
   effects.forEach((e, i) => {
-    const o = objectOf(e);
+    const found = objectOf(e);
+    // "return target creature card from your graveyard", "put target card from exile …": the zone is implied.
+    const implied = e.kind === 'return_from_graveyard' ? 'graveyard' : e.kind === 'move' && e.from ? e.from : undefined;
+    const o = found && implied && !found.zone ? { ...found, zone: implied } : found;
     if (o && TARGETED_OBJECT.has(o.quantifier)) {
       const n = typeof o.count === 'number' ? o.count : 1;
       out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' ? 0 : n, max: n });
@@ -226,9 +229,9 @@ function typeLineOf(table: TableState, iid: string): string {
   return d.faces?.[c.faceIndex]?.typeLine ?? d.typeLine ?? '';
 }
 
-function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: SeatId): boolean {
-  const where = zoneOf(table, iid);
-  if (!where || where.zone !== (spec.zone ?? 'battlefield')) return false;
+function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined): boolean {
+  const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
+  if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
   const front = typeLineOf(table, iid).split(' — ')[0].toLowerCase();
   const has = (t: string) => new RegExp(`\\b${t.toLowerCase()}\\b`).test(front);
   if (spec.types && !spec.types.every(has)) return false;
@@ -346,8 +349,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (a.ref in tally) return tally[a.ref as keyof Tally] as number;
       return null;
     }
+    if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
+      const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
+      const mv = iid ? objInfo(table, iid)?.manaValue : undefined;
+      return mv ?? null;
+    }
     if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
-      const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid : null;
+      const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;
       const layered = iid && ctx.charsOf ? ctx.charsOf(iid) : null;
       if (layered && layered[a.stat] !== undefined) return layered[a.stat]!;
@@ -384,29 +392,41 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
   };
 
-  /** Objects an effect acts on: chosen targets, "this", "that", every matching permanent, or a choice. */
-  const objects = (spec: ObjectSpec, i: number, chooser: SeatId = me, verb = 'choose'): string[] | null => {
+  // Where each card is as this item's own effects move it ("exile it, then return it").
+  const moved: Record<string, ZoneId | 'gone'> = {};
+  const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow);
+
+  /**
+   * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
+   * — on the battlefield, or in the zone the description names (a graveyard, a hand, exile).
+   * `optional`: the player may choose fewer ("up to", "you may put …").
+   */
+  const objects = (spec: ObjectSpec, i: number, chooser: SeatId = me, verb = 'choose', optional = false): string[] | null => {
+    const zone = spec.zone ?? 'battlefield';
+    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone;
     if (TARGETED_OBJECT.has(spec.quantifier)) {
-      return (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] ? [t.iid] : []));
+      return (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' ? [t.iid] : []));
     }
-    if (spec.quantifier === 'this') { const s = sourceOnBattlefield(); return s ? [s] : []; }
+    if (spec.quantifier === 'this') return inZone(item.source.iid) ? [item.source.iid!] : [];
     if (spec.quantifier === 'that') {
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       const that = context.iid ?? firstTargetIid();
-      return that && zoneOf(table, that)?.zone === (spec.zone ?? 'battlefield') && (!legalTargets().length || legalTargets().includes(that) || that === context.iid) ? [that] : [];
+      return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
     }
+    const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone)
+      .concat(Object.entries(moved).filter(([iid, z]) => z === zone && zoneOf(table, iid)?.zone !== zone).map(([iid]) => iid));
     if (spec.quantifier === 'each' || spec.quantifier === 'another_each') {
-      return table.players.flatMap((p) => p.zones.battlefield).filter(
-        (iid) => fitsSpec(table, iid, spec, me) && !(spec.quantifier === 'another_each' && iid === item.source.iid),
-      );
+      return pool.filter((iid) => fits(iid, { ...spec, zone }, me) && !(spec.quantifier === 'another_each' && iid === item.source.iid));
     }
-    if (spec.quantifier === 'a' || spec.quantifier === 'chosen' || spec.quantifier === 'another') {
-      const among = table.players.flatMap((p) => p.zones.battlefield).filter(
-        (iid) => fitsSpec(table, iid, spec, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid),
-      );
-      const n = typeof spec.count === 'number' ? spec.count : 1;
-      if (among.length <= n) return among; // nothing to choose (701.21a: sacrifice what you can)
-      const a = ask({ kind: 'choose_objects', seat: chooser, among, min: n, max: n, text: `${table.players[chooser]?.name}: ${verb} ${n}` });
+    if (['a', 'chosen', 'another', 'up_to', 'one_or_more', 'any_number'].includes(spec.quantifier)) {
+      const among = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid));
+      const n = spec.quantifier === 'any_number' ? among.length : typeof spec.count === 'number' ? spec.count : 1;
+      const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
+      // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
+      if (among.length <= n && min === among.length && zone !== 'hand' && zone !== 'library') return among;
+      if (!among.length) return [];
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${table.players[chooser]?.name}: ${verb} ${min === 0 ? 'up to ' : ''}${n}` });
       if (a === undefined) return null;
       return (a as string[]).filter((x) => among.includes(x)).slice(0, n);
     }
@@ -415,7 +435,33 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom') => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
-    for (const iid of iids) out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}) });
+    for (const iid of iids) {
+      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}) });
+      // A token that leaves the battlefield stops existing (111.7); it can't come back.
+      moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
+    }
+  };
+  /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
+  const toBattlefield = (iids: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: { counter: string; amount: Amount; if?: ObjectSpec }; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
+    moveEach(iids, 'battlefield');
+    if (!iids.length) return;
+    if (e.tapped) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
+    if (e.underControlOf) {
+      const who = players(e.underControlOf, i);
+      const seat = who?.length === 1 ? who[0] : null;
+      if (seat === null) manual(`it enters under ${e.underControlOf.replace(/_/g, ' ')}'s control`);
+      else for (const iid of iids) if (table.cards[iid].owner !== seat) out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller: seat, until: 'permanent', by: me, turn: table.turn, source: null } });
+    }
+    if (e.withCounters) {
+      const n = amount(e.withCounters.amount);
+      for (const iid of iids) {
+        if (e.withCounters.if && !fitsSpec(table, iid, { ...e.withCounters.if, zone: zoneOf(table, iid)?.zone as never }, me)) continue;
+        if (n === null) manual(`it enters with ${JSON.stringify(e.withCounters.amount)} ${e.withCounters.counter} counters`);
+        else out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.withCounters.counter, delta: n });
+      }
+    }
+    if (e.attacking) manual('it enters attacking: add it to combat by hand');
+    if (e.faceDown || e.transformed) manual(`it enters ${e.faceDown ? 'face down' : 'transformed'}: do that by hand`);
   };
   const life = (seat: SeatId, delta: number) => {
     out.tableEvents.push({ type: 'life', seat, delta });
@@ -471,6 +517,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who || n === null) return manual(`${e.kind} ${JSON.stringify(e.amount)} (choose who / how many)`);
         for (const seat of who) {
           out.tableEvents.push({ type: e.kind, seat, count: n });
+          // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
+          for (const iid of library[seat].slice(0, n)) moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard';
           library[seat] = library[seat].slice(n);
           if (e.kind === 'draw') tally.cards_drawn_this_way += n;
         }
@@ -540,6 +588,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.kind === 'exile' && e.until) return manual(`exile until ${e.until.replace(/_/g, ' ')}`);
         const iids = objects(e.what, i);
         if (iids === null) return manual(`${e.kind} (choose which)`);
+        if (e.kind === 'exile' && e.faceDown) manual('exiled face down: turn them over by hand');
         if (e.kind === 'exile') return moveEach(iids, 'exile');
         if (e.to === 'hand') return moveEach(iids, 'hand');
         return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
@@ -681,16 +730,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'return_from_graveyard': {
-        const zone = e.to === 'battlefield' || e.to === 'hand' ? e.to : null;
-        if (!zone || e.underControlOf || e.faceDown || e.transformed) return manual(`return ${describeSpec(e.what)} to ${e.to}`);
-        const inYard = (iid: string | null | undefined) => !!iid && zoneOf(table, iid)?.zone === 'graveyard';
-        let iids: string[] | null = null;
-        if (e.what.quantifier === 'this') iids = inYard(item.source.iid) ? [item.source.iid!] : [];
-        else if (e.what.quantifier === 'that') iids = inYard(context.iid) ? [context.iid!] : [];
-        else if (TARGETED_OBJECT.has(e.what.quantifier)) iids = (item.targets[`t${i}`] ?? []).flatMap((t) => ('iid' in t && inYard(t.iid) ? [t.iid] : []));
+        if (e.to !== 'battlefield' && e.to !== 'hand' && e.to !== 'library' && e.to !== 'exile') return manual(`return ${describeSpec(e.what)} to ${e.to}`);
+        const iids = objects({ ...e.what, zone: e.what.zone ?? 'graveyard' }, i, me, 'return');
         if (iids === null) return manual(`return ${describeSpec(e.what)} from a graveyard to ${e.to}`);
-        moveEach(iids, zone);
-        if (e.tapped && zone === 'battlefield' && iids.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
+        if (e.to === 'battlefield') toBattlefield(iids, e, i);
+        else moveEach(iids, e.to as ZoneId);
+        return;
+      }
+      case 'move': {
+        // "Put a land card from your hand onto the battlefield", "return it from exile", "put it on the bottom".
+        const from = e.from ?? e.what.zone;
+        const to = e.to === 'library_top' || e.to === 'library_bottom' ? 'library' : e.to;
+        const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, `put onto ${String(to)}`, !!e.optional);
+        if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);
+        if (to === 'battlefield') toBattlefield(iids, e, i);
+        else if (to === 'library') moveEach(iids, 'library', e.to === 'library_bottom' ? 'bottom' : 'top');
+        else moveEach(iids, to as ZoneId);
         return;
       }
       case 'scry':
