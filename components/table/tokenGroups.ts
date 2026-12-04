@@ -1,0 +1,37 @@
+/**
+ * Identical tokens shown as one card with a count (display only: the table keeps each token as
+ * its own object). Identical = same definition, controller, tapped state, face, counters, and
+ * nothing attached to or from them.
+ */
+import type { SeatId, TableState } from '@/game';
+
+function keyOf(state: TableState, iid: string, hosts: Set<string>): string | null {
+  const c = state.cards[iid];
+  if (!c || !c.isToken || c.attachedTo || hosts.has(iid)) return null;
+  const counters = Object.entries(c.counters).filter(([, n]) => n).sort().map(([k, n]) => `${k}:${n}`).join(',');
+  return [c.defId, c.copyOf ?? '', c.controller, c.tapped ? 1 : 0, c.faceDown ? 1 : 0, c.faceIndex, counters].join('|');
+}
+
+/** For one seat's battlefield: leader iid → every token in its group (leader first), for groups of 2 or more. */
+export function tokenGroups(state: TableState, seat: SeatId): Map<string, string[]> {
+  const ids = state.players[seat]?.zones.battlefield ?? [];
+  const hosts = new Set(ids.flatMap((id) => (state.cards[id]?.attachedTo ? [state.cards[id].attachedTo!] : [])));
+  const byKey = new Map<string, string[]>();
+  for (const id of ids) {
+    const k = keyOf(state, id, hosts);
+    if (k) byKey.set(k, [...(byKey.get(k) ?? []), id]);
+  }
+  const out = new Map<string, string[]>();
+  for (const g of byKey.values()) if (g.length > 1) out.set(g[0], g);
+  return out;
+}
+
+/** The group a token belongs to (itself alone when it has no twins). */
+export function groupOf(state: TableState, iid: string): string[] {
+  const c = state.cards[iid];
+  if (!c) return [iid];
+  const owner = state.players.find((p) => p.zones.battlefield.includes(iid))?.seat;
+  if (owner === undefined) return [iid];
+  for (const g of tokenGroups(state, owner).values()) if (g.includes(iid)) return g;
+  return [iid];
+}

@@ -69,3 +69,33 @@ it('with the switch off (no catalog) the board has no rules bar', () => {
   expect(screen.queryByText(/^Stack ·/)).toBeNull();
   expect(screen.queryByText('Cast')).toBeNull();
 });
+
+describe('tokens and spells through the real board (engine on)', () => {
+  const TREASURES = card('Treasure Trove Spell', 'Sorcery', 'Create three Treasure tokens.');
+  const tdeck: TableDeck = { deckId: 't', name: 'T', commanders: [], library: [{ def: TREASURES, quantity: 40 }] };
+  function castFromHand() {
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    const handCards = screen.getAllByTestId(/^hand-/);
+    fireEvent.press(handCards[handCards.length - 1]);
+    fireEvent.press(screen.getByText('Cast'));
+    fireEvent.press(screen.getByText('Resolve'));
+  }
+
+  it('identical tokens show as one card with a count (display only)', () => {
+    render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
+    fireEvent.press(screen.getByText('Keep'));
+    castFromHand();
+    expect(screen.getByLabelText('3 of them')).toBeTruthy();
+    expect(screen.getByText('×3')).toBeTruthy();
+    // One card is drawn for the three tokens.
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(1);
+  });
+
+  it('a sorcery goes to the graveyard, not the battlefield', () => {
+    render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
+    fireEvent.press(screen.getByText('Keep'));
+    castFromHand();
+    expect(screen.getByLabelText(/Graveyard/)).toBeTruthy();
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(1); // only the Treasure group, no sorcery on the battlefield
+  });
+});

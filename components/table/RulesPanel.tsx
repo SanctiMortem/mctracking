@@ -149,6 +149,28 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   );
 }
 
+// ─── How many of a group of identical tokens ─────────────────────────────────
+
+export function CountPrompt({ rules }: { rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const ask = rules.countAsk;
+  const [n, setN] = useState(1);
+  useEffect(() => setN(ask?.max ?? 1), [ask]);
+  if (!ask) return null;
+  const verb = ask.what === 'sacrifice' ? 'Sacrifice' : 'Activate';
+  return (
+    <Panel visible title={ask.what === 'sacrifice' ? 'Sacrifice how many?' : `Activate how many? ${ask.label ?? ''}`} subtitle={`${ask.max} identical tokens`} onClose={() => rules.askCount(null)}>
+      <View style={styles.stepper}>
+        <Row label="−" disabled={n <= 1} onPress={() => setN((x) => Math.max(1, x - 1))} />
+        <Text style={styles.stepperValue} accessibilityLabel={`${n} of ${ask.max}`}>{n}</Text>
+        <Row label="+" disabled={n >= ask.max} onPress={() => setN((x) => Math.min(ask.max, x + 1))} />
+        <Row label="All" disabled={n === ask.max} onPress={() => setN(ask.max)} />
+      </View>
+      <Row primary label={`${verb} ${n}`} onPress={() => rules.doCount(ask, n)} />
+    </Panel>
+  );
+}
+
 // ─── Put a trigger on the stack by hand ───────────────────────────────────────
 
 export function AbilityPicker({ state, rules }: { state: TableState; rules: RulesControls }) {
@@ -341,6 +363,8 @@ const createStyles = (t: AppTheme) => ({
   dieFace: { color: t.colors.text.primary, fontSize: 34, fontWeight: '800' as const },
   dieRolling: { color: t.colors.text.muted },
   rollResult: { color: t.colors.accent.primary, fontSize: 18, fontWeight: '700' as const, textAlign: 'center' as const },
+  stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },

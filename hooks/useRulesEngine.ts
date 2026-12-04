@@ -14,6 +14,7 @@ import type { TableEvent } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { groupOf } from '@/components/table/tokenGroups';
 
 export interface CardAction {
   label: string;
@@ -37,12 +38,26 @@ export interface RulesControls {
   pickAbility: (iid: string | null) => void;
   /** A card's triggered and activated abilities, as its text says them, for the picker. */
   abilitiesOf: (iid: string) => { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[];
+  /** "How many?" for a group of identical tokens (sacrifice some, activate ×N), or null. */
+  countAsk: CountAsk | null;
+  askCount: (ask: CountAsk | null) => void;
+  /** Do it to `n` of the group the card stands for. */
+  doCount: (ask: CountAsk, n: number) => void;
   /** The question sheet was closed without answering; the bar reopens it. */
   promptHidden: boolean;
   showPrompt: (show: boolean) => void;
 }
 
 const SEAT = 0;
+
+export interface CountAsk {
+  iid: string;
+  max: number;
+  what: 'sacrifice' | 'activate';
+  /** For 'activate': the ability (index in the card's record) and its words. */
+  index?: number;
+  label?: string;
+}
 
 /** Triggered abilities' lines in the card's text, in order ("When … / Whenever … / At …"). */
 function triggeredLines(text: string | null | undefined): string[] {
@@ -58,6 +73,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const [error, setError] = useState<string | null>(null);
   const [promptHidden, setPromptHidden] = useState(false);
   const [abilityPicker, setAbilityPicker] = useState<string | null>(null);
+  const [countAsk, setCountAsk] = useState<CountAsk | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
   // A table game has no state until it connects.
@@ -148,15 +164,36 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
       });
     }
+    // A group of identical tokens (shown as one card): act on several at once.
+    const group = zone === 'battlefield' ? groupOf(g.state, iid) : [iid];
+    if (group.length > 1) {
+      const untapped = group.filter((x) => !g.state.cards[x].tapped);
+      const tapped = group.filter((x) => g.state.cards[x].tapped);
+      if (untapped.length) out.push({ label: `Tap all ${untapped.length}`, hint: `${group.length} identical tokens`, onPress: () => { dispatch({ type: 'tap', seat: SEAT, iids: untapped, tapped: true }); } });
+      if (tapped.length) out.push({ label: `Untap all ${tapped.length}`, onPress: () => { dispatch({ type: 'tap', seat: SEAT, iids: tapped, tapped: false }); } });
+      out.push({ label: 'Sacrifice some…', hint: 'how many', onPress: () => setCountAsk({ iid, max: group.length, what: 'sacrifice' }) });
+    }
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
   }, [catalog, act, dispatch]);
 
+  const doCount = useCallback((ask: CountAsk, n: number) => {
+    const g = gameRef.current;
+    const group = groupOf(g.state, ask.iid);
+    if (ask.what === 'sacrifice') {
+      const some = group.slice(0, Math.max(0, Math.min(n, group.length)));
+      if (some.length) dispatch({ type: 'move', seat: SEAT, iids: some, to: 'graveyard', sacrifice: true });
+    } else if (ask.index !== undefined) {
+      // ACTIVATE_MANY
+    }
+    setCountAsk(null);
+  }, [act, dispatch]);
+
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
-    [catalog, snap, error, act, cardActions, abilityPicker, abilitiesOf, promptHidden],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, act, cardActions, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }
