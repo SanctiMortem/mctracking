@@ -51,13 +51,27 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Bloodghast": { type: "Creature — Vampire Spirit", pt: ["2", "1"], council: true },
   "Sanguine Bond": { type: "Enchantment", council: true },
   "Exquisite Blood": { type: "Enchantment", council: true },
-};const council = new Map<string, CardBehaviour>();
+  "Serra Angel": { type: "Creature — Angel", text: "Flying\nVigilance", pt: ["4", "4"] },
+  "Boggart Brute": { type: "Creature — Goblin Warrior", text: "Menace", pt: ["3", "2"] },
+  "Giant Spider": { type: "Creature — Spider", text: "Reach", pt: ["2", "4"] },
+  "Fencing Ace": { type: "Creature — Human Soldier", text: "Double strike", pt: ["1", "1"] },
+  "Youthful Knight": { type: "Creature — Human Knight", text: "First strike", pt: ["2", "1"] },
+  "Colossal Dreadmaw": { type: "Creature — Dinosaur", text: "Trample", pt: ["6", "6"] },
+  "Vampire Nighthawk": { type: "Creature — Vampire Shaman", text: "Flying\nDeathtouch\nLifelink", pt: ["2", "3"] },
+  "Typhoid Rats": { type: "Creature — Rat", text: "Deathtouch", pt: ["1", "1"] },
+  "Ghalta, Primal Hunger": { type: "Legendary Creature — Elder Dinosaur", pt: ["12", "12"], council: true },
+  "Hellrider": { type: "Creature — Devil", text: "Haste\nWhenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.", pt: ["3", "3"] },
+  "Thieving Magpie": { type: "Creature — Bird", text: "Flying\nWhenever this creature deals damage to an opponent, draw a card.", pt: ["1", "3"] },
+  "Glistener Elf": { type: "Creature — Phyrexian Elf Warrior", text: "Infect", pt: ["1", "1"] },
+};
+
+const council = new Map<string, CardBehaviour>();
 for (const f of loadCouncilFiles()) {
   for (const [oracleId, r] of Object.entries(f.records)) {
     council.set(r.name, { oracleId, name: r.name, faces: r.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour);
   }
 }
-const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch', 'Trample', 'Haste']) };
+const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch', 'Trample', 'Haste', 'Reach', 'Menace', 'Double strike', 'First strike', 'Infect']) };
 
 function card(name: string) {
   const c = CARDS[name];

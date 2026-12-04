@@ -98,13 +98,20 @@ The table plan says no flashy UI, so this is a plain list:
 
 ## 6. Not done yet
 
-- **Combat (E4).** Turn structure is built (`rules/engine/turn.ts`):
-  - steps in order, with priority and the stack emptying before a step ends
-  - untap, the draw (no first draw for the starting player in a two-player game, 103.8a), and cleanup (discard to 7, damage and end-of-turn effects end, 514.1–514.2)
-  - "at the beginning of your / each upkeep, draw step, combat, end step" triggers
-  - "until your next turn" ending on time
+- **Combat (E4)** is built (`rules/engine/combat.ts`):
+  - declaring attackers and blockers, with legality checks: summoning sickness and haste, defender, tapped creatures, flying and reach, menace, shadow, horsemanship, fear, intimidate, skulk, and "can't attack / block / be blocked (by …)" from cards
+  - first and double strike as their own damage step
+  - damage assignment: attacker's choice, or lethal to each blocker in order by default; trample needs lethal on every blocker before going on
+  - deathtouch, lifelink, infect and wither
+  - commander damage by source (903.10a) feeding 704.6c
+  - who hurt whom, for "Killed by"
+  - attack, block and damage triggers (combat and noncombat)
 
-  The combat steps are only named placeholders, so attack, block and combat-damage triggers wait for E4.
+  Not checked yet; these come back as warnings:
+  - requirements ("must attack")
+  - costs to attack or block
+  - protection, banding, goad
+  - extra combats
 - **Trigger conditions** are handled (`rules/stack/triggers.ts`, `rules/engine/conditions.ts`):
   - intervening "if" (603.4), checked when it would trigger and again on resolution
   - "only once each turn" and "the first time each turn", using the turn's memory

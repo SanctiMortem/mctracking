@@ -24,7 +24,8 @@ import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
-import type { Triggered } from './triggers';
+import type { GameEvent, Triggered } from './triggers';
+import { objInfo } from '../engine/objects';
 import { evalCondition } from '../engine/conditions';
 import type { TurnMemory } from './triggers';
 
@@ -189,6 +190,8 @@ export interface Resolution {
   /** What players must do by hand, in plain language. */
   manual: string[];
   question?: Question;
+  /** Damage dealt, for "whenever … deals damage" triggers (applied with `settle`'s extraEvents). */
+  gameEvents?: GameEvent[];
 }
 
 function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } | null {
@@ -340,6 +343,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'each_player': return live;
       case 'each_other_player': return live.filter((x) => x !== me);
       case 'that_player': return context.player !== undefined && live.includes(context.player) ? [context.player] : null;
+      // "defending player" / "the player it's attacking": the player the attack trigger is about.
+      case 'defending_player': return context.player !== undefined && live.includes(context.player) ? [context.player] : null;
       case 'target_player':
       case 'target_opponent': return (legal[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []));
       case 'its_controller': {
@@ -390,11 +395,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   const life = (seat: SeatId, delta: number) => {
     out.tableEvents.push({ type: 'life', seat, delta });
+    if (delta < 0 && seat !== me && !out.overlayEvents.some((e) => e.type === 'hurt' && e.seat === seat)) out.overlayEvents.push({ type: 'hurt', seat, by: me });
     if (delta < 0) tally.life_lost_this_way += -delta; else tally.life_gained_this_way += delta;
   };
   const damageTo = (t: Target, n: number) => {
     const src = item.source.iid;
     if ('stackId' in t) return;
+    const srcInfo = (src && objInfo(table, src, { keywords: kw(src) })) || { controller: me, typeLine: '', name: item.source.name };
+    const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }) };
+    (out.gameEvents ??= []).push(ev);
+    if ('seat' in t && t.seat !== me) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: me });
     if ('seat' in t) life(t.seat, -n);
     else {
       const tl = typeLineOf(table, t.iid).toLowerCase();

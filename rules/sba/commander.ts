@@ -210,7 +210,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         if (t !== null && t <= 0) toGraveyard('zero_toughness', '704.5f', `${face.name} has toughness ${t}`);
         else if (t !== null && dmg > 0 && dmg >= t && !indestructible) {
           toGraveyard('lethal_damage', '704.5g', `${face.name} has ${dmg} damage marked and toughness ${t}`);
-        } else if (dmg > 0 && options.overlay?.deathtouch[iid] && !indestructible) {
+        } else if (options.overlay?.deathtouch[iid] && !indestructible) {
           toGraveyard('deathtouch', '704.5h', `${face.name} was dealt damage by a source with deathtouch`);
         }
       }

@@ -1,0 +1,89 @@
+/**
+ * Static abilities in effect right now: every permanent's static abilities
+ * whose condition holds ("as long as an opponent has 10 or less life"), with
+ * their source, controller and timestamp. Characteristics (layers), combat
+ * restrictions and replacement effects all read from here.
+ */
+import type { SeatId } from '@/game/types';
+import type { ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
+import type { RulesOverlay } from '../state/overlay';
+import { evalCondition } from './conditions';
+import { fitsObject, type ObjInfo } from './objects';
+import type { BehaviourOf, EngineView } from './run';
+
+export interface ActiveStatic {
+  sourceIid: string;
+  controller: SeatId;
+  /** What the source is attached to (auras, equipment). */
+  attachedTo: string | null;
+  effect: StaticEffect;
+  /** Timestamp (613.7): when the source entered the battlefield, else 0. */
+  timestamp: number;
+  /** False when the condition is in words or uses something the engine can't check. */
+  certain: boolean;
+}
+
+export interface ActiveReplacement {
+  sourceIid: string;
+  controller: SeatId;
+  effect: ReplacementEffect;
+  timestamp: number;
+}
+
+export function timestampOf(overlay: RulesOverlay, iid: string): number {
+  return overlay.entered?.[iid]?.seq ?? 0;
+}
+
+/** Static abilities of permanents on the battlefield (and the command zone / graveyard when the record says so). */
+export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): ActiveStatic[] {
+  const out: ActiveStatic[] = [];
+  const { table, overlay } = view;
+  for (const p of table.players) {
+    if (p.lost) continue;
+    for (const zone of ['battlefield', 'command', 'graveyard', 'hand', 'exile'] as const) {
+      for (const iid of p.zones[zone]) {
+        const c = table.cards[iid];
+        const b = behaviourOf(c.defId);
+        if (!b || c.faceDown) continue;
+        for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
+          if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== zone) continue;
+          let certain = true;
+          if (a.condition !== undefined) {
+            const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, memory: overlay.memory });
+            if (ok === false) continue;
+            if (ok === null) certain = false;
+          }
+          out.push({ sourceIid: iid, controller: zone === 'battlefield' ? c.controller : c.owner, attachedTo: c.attachedTo, effect: a.effect, timestamp: timestampOf(overlay, iid), certain });
+        }
+      }
+    }
+  }
+  return out.sort((x, y) => x.timestamp - y.timestamp);
+}
+
+/** Replacement effects of permanents on the battlefield. */
+export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
+  const out: ActiveReplacement[] = [];
+  const { table, overlay } = view;
+  for (const iid of table.players.filter((p) => !p.lost).flatMap((p) => p.zones.battlefield)) {
+    const c = table.cards[iid];
+    const b = behaviourOf(c.defId);
+    if (!b || c.faceDown) continue;
+    for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
+      if (a.kind === 'replacement') out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
+    }
+  }
+  return out;
+}
+
+/** Does a static's object filter cover `obj`? `this` means its source. */
+export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIid: string; controller: SeatId; attachedTo?: string | null }): boolean | null {
+  if (!spec) return true;
+  // "equipped creature", "enchanted creature": the permanent the source is attached to.
+  if (spec.quantifier === 'equipped' || spec.quantifier === 'enchanted') {
+    if (!s.attachedTo || obj.iid !== s.attachedTo) return false;
+    return fitsObject({ ...spec, quantifier: 'a' }, obj, { controller: s.controller, sourceIid: s.sourceIid });
+  }
+  const q = spec.quantifier === 'each' || spec.quantifier === 'a' || spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier;
+  return fitsObject({ ...spec, quantifier: q }, obj, { controller: s.controller, sourceIid: s.sourceIid });
+}

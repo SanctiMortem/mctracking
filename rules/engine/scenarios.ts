@@ -7,6 +7,7 @@
  */
 import { apply } from '@/game/core';
 import { currentPT } from '../state/overlay';
+import { declareBlockers, killedBy } from './combat';
 import { Sandbox, type SandboxCard } from './sandbox';
 
 export type CardSource = (name: string) => SandboxCard;
@@ -18,8 +19,8 @@ export interface Scenario {
 }
 
 const FILLER = ['Forest', 'Forest', 'Forest'];
-function table(card: CardSource, seats: [string, string[]][]): Sandbox {
-  return new Sandbox(seats.map(([name, cards]) => ({ name, cards: [...cards, ...FILLER].map(card) })));
+function table(card: CardSource, seats: [string, string[], string[]?][]): Sandbox {
+  return new Sandbox(seats.map(([name, cards, commanders]) => ({ name, cards: [...cards, ...FILLER].map(card), commanders: (commanders ?? []).map(card) })));
 }
 const c = (what: string, want: unknown, got: unknown): Check => ({ what, want, got });
 
@@ -203,7 +204,8 @@ export const SCENARIOS: Scenario[] = [
         c('Ana\'s upkeep: only the Vortex', ['Sulfuric Vortex', 'Phyrexian Arena', 'Sulfuric Vortex'], g.order()),
         c('hands Gabo/Ana (Gabo skips his turn-1 draw, 103.8a)', [1, 1], g.table.players.map((p) => p.zones.hand.length)),
         c('life Gabo/Ana', [37, 38], g.life()),
-        c('steps of turn 1', ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat', 'main2', 'end', 'cleanup'],
+        // Nobody attacks, so declare blockers and combat damage are skipped (508.8).
+        c('steps of turn 1', ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers', 'end_of_combat', 'main2', 'end', 'cleanup'],
           g.stepLog.filter((x) => x.startsWith('1:')).map((x) => x.slice(2))),
       ] };
     },
@@ -339,6 +341,86 @@ export const SCENARIOS: Scenario[] = [
       return { sandbox: g, checks: [
         c('Ana lost to life', 'life', g.table.players[1].lost),
         c('life Gabo/Ana when the game ends', [79, -2], g.life()),
+      ] };
+    },
+  },
+  {
+    id: 'S21', title: 'Combat: flying, reach, menace, vigilance',
+    play(card) {
+      const g = table(card, [['Gabo', ['Serra Angel', 'Boggart Brute']], ['Ana', ['Grizzly Bears', 'Giant Spider']]]);
+      g.put(0, 'Serra Angel', 'Boggart Brute');
+      g.put(1, 'Grizzly Bears', 'Giant Spider');
+      const [angel, brute] = [g.find(0, 'Serra Angel', 'battlefield'), g.find(0, 'Boggart Brute', 'battlefield')];
+      const [bear, spider] = [g.find(1, 'Grizzly Bears', 'battlefield'), g.find(1, 'Giant Spider', 'battlefield')];
+      g.plan.attackers = [{ iid: angel, defender: 1 }, { iid: brute, defender: 1 }];
+      g.goTo('declare_attackers', 1);
+      const legal = (blocks: { blocker: string; attacker: string }[]) => declareBlockers(g.view, g.behaviourOf, blocks).problems.length === 0;
+      const verdicts = [
+        legal([{ blocker: bear, attacker: angel }]), legal([{ blocker: spider, attacker: angel }]),
+        legal([{ blocker: bear, attacker: brute }]), legal([{ blocker: bear, attacker: brute }, { blocker: spider, attacker: brute }]),
+      ];
+      g.plan.blockers = [{ blocker: spider, attacker: angel }];
+      g.goTo('end_of_combat', 1);
+      return { sandbox: g, checks: [
+        c('legal: Bears→Angel, Spider→Angel, Bears→Brute, Bears+Spider→Brute', [false, true, false, true], verdicts),
+        c('life Gabo/Ana', [40, 37], g.life()),
+        c('Giant Spider died; Serra Angel lives', [false, true], [g.all(1, 'Giant Spider').length > 0, g.all(0, 'Serra Angel').length > 0]),
+        c('tapped: Angel (vigilance) no, Brute yes', [false, true], [g.table.cards[angel].tapped, g.table.cards[brute].tapped]),
+      ] };
+    },
+  },
+  {
+    id: 'S22', title: 'Combat: double strike, first strike, trample over deathtouch, lifelink',
+    play(card) {
+      const g = table(card, [['Gabo', ['Fencing Ace', 'Youthful Knight', 'Colossal Dreadmaw', 'Vampire Nighthawk']], ['Ana', ['Grizzly Bears', 'Grizzly Bears', 'Typhoid Rats']]]);
+      g.put(0, 'Fencing Ace', 'Youthful Knight', 'Colossal Dreadmaw', 'Vampire Nighthawk');
+      g.put(1, 'Grizzly Bears', 'Grizzly Bears', 'Typhoid Rats');
+      const id = (n: string) => g.find(0, n, 'battlefield');
+      const [b1, b2] = g.all(1, 'Grizzly Bears');
+      const rats = g.find(1, 'Typhoid Rats', 'battlefield');
+      g.plan.attackers = ['Fencing Ace', 'Youthful Knight', 'Colossal Dreadmaw', 'Vampire Nighthawk'].map((n) => ({ iid: id(n), defender: 1 }));
+      g.plan.blockers = [{ blocker: b1, attacker: id('Fencing Ace') }, { blocker: b2, attacker: id('Youthful Knight') }, { blocker: rats, attacker: id('Colossal Dreadmaw') }];
+      g.goTo('end_of_combat', 1);
+      const alive = (seat: number, n: string) => g.all(seat, n).length;
+      return { sandbox: g, checks: [
+        c('two combat damage steps (510.4)', 2, g.stepLog.filter((x) => x === '1:combat_damage').length),
+        c('life Gabo/Ana', [42, 33], g.life()),
+        c('Gabo keeps Knight and Nighthawk; Ace and Dreadmaw die', [0, 1, 0, 1], [alive(0, 'Fencing Ace'), alive(0, 'Youthful Knight'), alive(0, 'Colossal Dreadmaw'), alive(0, 'Vampire Nighthawk')]),
+        c('Ana loses both Bears and the Rats', [0, 0], [alive(1, 'Grizzly Bears'), alive(1, 'Typhoid Rats')]),
+      ] };
+    },
+  },
+  {
+    id: 'S23', title: 'Commander damage: 21 from Ghalta over two attacks (704.6c), "Killed by"',
+    play(card) {
+      const g = table(card, [['Gabo', [], ['Ghalta, Primal Hunger']], ['Ana', []]]);
+      g.put(0, 'Ghalta, Primal Hunger');
+      const ghalta = g.find(0, 'Ghalta, Primal Hunger', 'battlefield');
+      g.plan.attackers = [{ iid: ghalta, defender: 1 }];
+      g.goTo('end_of_combat', 1);
+      const first = [g.life()[1], g.overlay.commanderDamage?.[1]];
+      g.goTo('main1', 3);
+      g.plan.attackers = [{ iid: ghalta, defender: 1 }];
+      g.goTo('end_of_combat', 3);
+      return { sandbox: g, checks: [
+        c('after the first attack: Ana 28, 12 commander damage', [28, { [`0:${g.table.cards[ghalta].defId}`]: 12 }], first),
+        c('Ana lost to commander damage at 16 life', ['commander_damage', 16], [g.table.players[1].lost, g.life()[1]]),
+        c('killed by Gabo', 0, killedBy(g.view, 1)),
+      ] };
+    },
+  },
+  {
+    id: 'S24', title: 'Attack and damage triggers: Hellrider, Thieving Magpie; infect',
+    play(card) {
+      const g = table(card, [['Gabo', ['Hellrider', 'Thieving Magpie', 'Grizzly Bears', 'Glistener Elf']], ['Ana', []]]);
+      g.put(0, 'Hellrider', 'Thieving Magpie', 'Grizzly Bears', 'Glistener Elf');
+      g.plan.attackers = ['Hellrider', 'Thieving Magpie', 'Grizzly Bears', 'Glistener Elf'].map((n) => ({ iid: g.find(0, n, 'battlefield'), defender: 1 }));
+      g.goTo('end_of_combat', 1);
+      return { sandbox: g, checks: [
+        c('Hellrider triggers once per attacker', 4, g.triggers('Hellrider', 0)),
+        c('Magpie triggers once', 1, g.triggers('Thieving Magpie', 0)),
+        c('Ana: life and poison', [30, 1], [g.life()[1], g.table.players[1].poison]),
+        c('Gabo drew 1', 1, g.table.players[0].zones.hand.length),
       ] };
     },
   },

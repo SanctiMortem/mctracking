@@ -202,6 +202,7 @@ function who(phrase: string): Who | null {
     you: 'you', 'each opponent': 'each_opponent', 'each player': 'each_player',
     'target player': 'target_player', 'target opponent': 'target_opponent', 'its controller': 'controller_of_target',
     'that player': 'that_player', 'its owner': 'owner_of_target', "that creature's controller": 'its_controller',
+    'defending player': 'defending_player', "the player or planeswalker it's attacking": 'defending_player',
     "that permanent's controller": 'its_controller', "that land's controller": 'its_controller', 'they': 'that_player',
   };
   return map[p] ?? null;
@@ -600,6 +601,10 @@ function readTrigger(head: string): TriggerEvent | null {
   if ((m = h.match(/^Whenever (.+?) attacks$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'attacks', what: o } : null;
+  }
+  if ((m = h.match(/^Whenever (.+?) deals (combat )?damage to (an opponent|a player|a creature)$/)) && !(m[2] && m[3] === 'a player')) {
+    const o = readObject(m[1]);
+    return o ? { on: 'deals_damage', what: o, to: m[3] === 'an opponent' ? 'opponent' : m[3] === 'a player' ? 'player' : 'creature', ...(m[2] ? { combat: true } : {}) } : null;
   }
   if ((m = h.match(/^Whenever (.+?) deals combat damage to a player$/))) {
     const o = readObject(m[1]);

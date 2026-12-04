@@ -32,6 +32,14 @@ export interface RulesOverlay {
   pumps: Pump[];
   /** What happened this turn (rules/stack/triggers.ts), for once-each-turn and "this turn" conditions. */
   memory?: TurnMemory;
+  /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
+  entered?: Record<string, { turn: number; seq: number }>;
+  /** The current combat (rules/engine/combat.ts). */
+  combat?: CombatState | null;
+  /** Combat damage each player took from each commander, over the game (903.10a, 704.6c). */
+  commanderDamage?: Record<SeatId, Record<string, number>>;
+  /** The player who last dealt damage to or took life from each player ("Killed by"). */
+  hurtBy?: Record<SeatId, SeatId>;
   seq: number;
 }
 
@@ -45,7 +53,23 @@ export type OverlayEvent =
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
   | { type: 'turn_started'; seat?: SeatId }
   /** Replace the turn's memory. */
-  | { type: 'memory'; memory: TurnMemory };
+  | { type: 'memory'; memory: TurnMemory }
+  | { type: 'entered'; iids: string[]; turn: number }
+  | { type: 'combat'; combat: CombatState | null }
+  | { type: 'commander_damage'; to: SeatId; commander: string; amount: number }
+  | { type: 'hurt'; seat: SeatId; by: SeatId };
+
+/** Who attacks whom, who blocks whom, and what has dealt damage (506-511). */
+export interface CombatState {
+  attackingSeat: SeatId;
+  attackers: { iid: string; defender: SeatId; planeswalker?: string; blockedBy: string[]; blocked: boolean }[];
+  /** Blocker → the attackers it blocks. */
+  blockers: Record<string, string[]>;
+  /** Creatures that dealt damage in the first-strike step (510.4). */
+  struckFirst: string[];
+  /** Combat damage steps done this combat (0, 1 or 2). */
+  damageSteps: number;
+}
 
 export function emptyOverlay(): RulesOverlay {
   return { damage: {}, deathtouch: {}, pumps: [], seq: 0 };
@@ -55,10 +79,10 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
   const seq = o.seq + 1;
   switch (e.type) {
     case 'damage':
-      if (e.amount <= 0) return { ...o, seq };
+      if (e.amount <= 0 && !e.deathtouch) return { ...o, seq };
       return {
         ...o, seq,
-        damage: { ...o.damage, [e.iid]: (o.damage[e.iid] ?? 0) + e.amount },
+        damage: e.amount > 0 ? { ...o.damage, [e.iid]: (o.damage[e.iid] ?? 0) + e.amount } : o.damage,
         deathtouch: e.deathtouch ? { ...o.deathtouch, [e.iid]: true } : o.deathtouch,
       };
     case 'pump':
@@ -75,8 +99,22 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       };
     case 'memory':
       return { ...o, seq, memory: e.memory };
+    case 'entered': {
+      const entered = { ...(o.entered ?? {}) };
+      e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k }; });
+      return { ...o, seq, entered };
+    }
+    case 'combat':
+      return { ...o, seq, combat: e.combat };
+    case 'commander_damage': {
+      const cd = { ...(o.commanderDamage ?? {}) };
+      cd[e.to] = { ...(cd[e.to] ?? {}), [e.commander]: (cd[e.to]?.[e.commander] ?? 0) + e.amount };
+      return { ...o, seq, commanderDamage: cd };
+    }
+    case 'hurt':
+      return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
     case 'end_combat':
-      return { ...o, seq, pumps: o.pumps.filter((p) => p.until !== 'this_combat') };
+      return { ...o, seq, combat: null, pumps: o.pumps.filter((p) => p.until !== 'this_combat') };
     case 'turn_started':
       return { ...o, seq, pumps: o.pumps.filter((p) => !(p.until === 'until_your_next_turn' && (e.seat === undefined || p.by === undefined || p.by === e.seat))) };
   }
@@ -86,7 +124,17 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
 export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
   const here = new Set(table.players.flatMap((p) => p.zones.battlefield));
   const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => here.has(k)));
-  return { ...o, damage: keep(o.damage), deathtouch: keep(o.deathtouch), pumps: o.pumps.filter((p) => here.has(p.iid)) };
+  const combat = o.combat && {
+    ...o.combat,
+    // 506.4: a permanent that leaves the battlefield is removed from combat.
+    attackers: o.combat.attackers.filter((a) => here.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => here.has(b)) })),
+    blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => here.has(b))),
+  };
+  return {
+    ...o, damage: keep(o.damage), deathtouch: keep(o.deathtouch), pumps: o.pumps.filter((p) => here.has(p.iid)),
+    ...(o.entered ? { entered: keep(o.entered) } : {}),
+    ...(o.combat !== undefined ? { combat } : {}),
+  };
 }
 
 function printed(v: string | null | undefined): number | null {

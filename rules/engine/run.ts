@@ -138,7 +138,7 @@ export function detectAndRemember(
  */
 export function settle(
   view: EngineView, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], behaviourOf: BehaviourOf,
-  options: { eliminated?: SeatId[]; extraEvents?: GameEvent[] } = {},
+  options: { eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[] } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [] };
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
@@ -147,6 +147,8 @@ export function settle(
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
     const { table, happened } = applyTableEvents(out.table, events, overlay, overlay.memory);
     overlay = pruneOverlay(overlay, table);
+    const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
+    if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
     const d = detectAndRemember({ table, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(table, behaviourOf));
     out.table = table;
     out.overlay = d.overlay;
@@ -158,7 +160,8 @@ export function settle(
   // 704.3: check, perform all at once, repeat until none apply.
   for (let guard = 0; guard < 50; guard++) {
     const proposals = checkCommanderStateBasedActions(out.table, {
-      overlay: out.overlay, keywordsOf: keywordsOf(out.table, behaviourOf), eliminated: options.eliminated,
+      overlay: out.overlay, keywordsOf: options.keywordsOf ?? keywordsOf(out.table, behaviourOf), eliminated: options.eliminated,
+      commanderDamage: out.overlay.commanderDamage as never,
     });
     // Losing is a state-based action too (704.5a-c, 704.6c): carried out at once; the table can undo it.
     const automatic = proposals.filter((p) => p.events && !p.optional);

@@ -10,9 +10,10 @@ import type { CardBehaviour } from '../behaviour/types';
 import { emptyOverlay, type RulesOverlay } from '../state/overlay';
 import { resolveItem, stackItemFrom, triggerItems, type Answer, type Question, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
-import { listenersOf, type Triggered } from '../stack/triggers';
+import { listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
 import { canAdvance, hasPriority, startNextStep } from './turn';
+import type { AttackDecl, Assignment, BlockDecl } from './combat';
 import type { Step } from '@/game/types';
 
 export interface SandboxCard {
@@ -43,6 +44,9 @@ export class Sandbox {
   private cleanupAgain = false;
   /** Steps started, as `turn:step`, for checks. */
   stepLog: string[] = [];
+  /** Combat choices, used when the matching step starts, then cleared. */
+  plan: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {};
+  warnings: string[] = [];
 
   /** Pick targets for a trigger (the controller's choice). Default: players → the next opponent; objects → none. */
   chooseTargets: (t: Triggered, slot: TargetSlot) => Target[] = (t, slot) =>
@@ -52,11 +56,11 @@ export class Sandbox {
   /** Answer a question asked while something resolves. */
   answer: (q: Question) => Answer = (q) => defaultAnswer(q);
 
-  constructor(seats: { name: string; cards: SandboxCard[] }[]) {
-    for (const s of seats) for (const c of s.cards) this.behaviours[c.def.id] = c.behaviour;
+  constructor(seats: { name: string; cards: SandboxCard[]; commanders?: SandboxCard[] }[]) {
+    for (const s of seats) for (const c of [...s.cards, ...(s.commanders ?? [])]) this.behaviours[c.def.id] = c.behaviour;
     this.table = createTable(seats.map((s) => ({
       name: s.name,
-      deck: { deckId: s.name, name: s.name, commanders: [], library: s.cards.map((c) => ({ def: c.def, quantity: 1 })) },
+      deck: { deckId: s.name, name: s.name, commanders: (s.commanders ?? []).map((c) => c.def), library: s.cards.map((c) => ({ def: c.def, quantity: 1 })) },
     })));
     this.table = { ...this.table, phase: 'playing', turn: 1 }; // skip mulligans: scenarios start mid-game
     this.seats = seats.map((_, i) => i);
@@ -65,7 +69,7 @@ export class Sandbox {
 
   readonly behaviourOf = (defId: string) => this.behaviours[defId] ?? null;
 
-  find(seat: SeatId, name: string, zone: 'library' | 'battlefield' | 'graveyard' | 'hand' = 'library'): string {
+  find(seat: SeatId, name: string, zone: 'library' | 'battlefield' | 'graveyard' | 'hand' | 'command' = 'library'): string {
     const iid = this.table.players[seat].zones[zone].find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
     if (!iid) throw new Error(`${name} is not in seat ${seat}'s ${zone}`);
     return iid;
@@ -73,8 +77,18 @@ export class Sandbox {
 
   /** Put cards onto the battlefield as setup (no triggers). */
   put(seat: SeatId, ...names: string[]) {
-    for (const n of names) this.table = apply(this.table, { type: 'move', seat, iids: [this.find(seat, n)], to: 'battlefield' });
+    for (const n of names) {
+      const inCommand = this.table.players[seat].zones.command.find((i) => this.table.defs[this.table.cards[i].defId]?.name === n);
+      this.table = apply(this.table, { type: 'move', seat, iids: [inCommand ?? this.find(seat, n)], to: 'battlefield' });
+    }
   }
+
+  /** Cards of a seat on the battlefield with this name, in order. */
+  all(seat: SeatId, name: string): string[] {
+    return this.table.players[seat].zones.battlefield.filter((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+  }
+
+  get view() { return { table: this.table, overlay: this.overlay }; }
 
   private givePriority(seat: SeatId) {
     for (let guard = 0; this.stack.priority !== seat; guard++) {
@@ -96,8 +110,8 @@ export class Sandbox {
     }
   }
 
-  private settleWith(tableEvents: Parameters<typeof settle>[1], overlayEvents: Parameters<typeof settle>[2]) {
-    const s = settle({ table: this.table, overlay: this.overlay }, tableEvents, overlayEvents, this.behaviourOf);
+  private settleWith(tableEvents: Parameters<typeof settle>[1], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = []) {
+    const s = settle({ table: this.table, overlay: this.overlay }, tableEvents, overlayEvents, this.behaviourOf, { extraEvents });
     this.table = s.table;
     this.overlay = s.overlay;
     this.unsure.push(...s.unsure);
@@ -174,20 +188,28 @@ export class Sandbox {
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
     const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const }] : r.tableEvents;
-    this.settleWith(tableEvents, r.overlayEvents);
+    this.settleWith(tableEvents, r.overlayEvents, r.gameEvents);
   }
 
   /** Start the next step (or turn), with its turn-based actions and "at the beginning of" triggers. */
   nextStep() {
     if (!canAdvance(this.table, this.stack)) throw new Error(`Can't leave ${this.table.step}: the stack isn't empty or not everyone passed`);
     const answers: Answer[] = [];
-    let r = startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain });
+    const step = () => startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain, combat: this.plan });
+    let r = step();
     while ('question' in r) {
       const a = this.answer(r.question);
       this.asked.push({ q: r.question, a });
       answers.push(a);
-      r = startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain });
+      r = step();
     }
+    if ('problems' in r) throw new Error(r.problems.join('; '));
+    const started = r.advance.step;
+    if (started === 'declare_attackers') delete this.plan.attackers;
+    if (started === 'declare_blockers') delete this.plan.blockers;
+    if (started === 'combat_damage') delete this.plan.assign;
+    this.warnings.push(...r.advance.warnings);
+    for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
     this.cleanupAgain = false;
     this.table = r.table;
     this.overlay = r.overlay;

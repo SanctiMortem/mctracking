@@ -143,3 +143,25 @@ describe('trigger memory: first time each turn', () => {
     expect(T.detectTriggers(gain, l, l, { memory: T.remember(memory, [], { fired: [], seen: {} }, 2) }).triggered).toHaveLength(1);
   });
 });
+
+describe('combat legality', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Sandbox } = require('@/rules/engine/sandbox') as typeof import('@/rules/engine/sandbox');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { declareAttackers } = require('@/rules/engine/combat') as typeof import('@/rules/engine/combat');
+  const k = { keywords: keywordMatcher(['Haste', 'Defender']) };
+  const card = (name: string, text: string, pt: [string, string]) => ({
+    def: { ...def(name, 'Creature — Test', pt) },
+    behaviour: readCard({ oracle_id: name, name, oracle_text: text, type_line: 'Creature — Test' }, k),
+  });
+  it('summoning sickness unless haste (302.6), defender, tapped', () => {
+    const g = new Sandbox([{ name: 'Gabo', cards: [card('Slow', '', ['2', '2']), card('Fast', 'Haste', ['2', '2']), card('Wall', 'Defender', ['0', '4'])] }, { name: 'Ana', cards: [] }]);
+    g.put(0, 'Wall');
+    g.cast(0, 'Slow'); g.run();
+    g.cast(0, 'Fast'); g.run();
+    const p = (n: string) => declareAttackers(g.view, g.behaviourOf, [{ iid: g.find(0, n, 'battlefield'), defender: 1 }]).problems;
+    expect(p('Slow')[0]).toMatch(/summoning sickness/);
+    expect(p('Fast')).toEqual([]);
+    expect(p('Wall')).toEqual(['Wall has defender']);
+  });
+});

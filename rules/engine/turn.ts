@@ -18,6 +18,9 @@
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
 import type { OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
+import type { GameEvent } from '../stack/triggers';
+import type { CharsOf } from './characteristics';
+import { combatDamage, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { applyStack, type StackState } from '../stack/stack';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
 
@@ -48,13 +51,28 @@ export interface Advance {
   manual: string[];
   /** Set when a turn-based action needs a choice (discarding down to hand size). Apply nothing; ask; call again with the answer. */
   question?: Question;
+  /** Game events of the step's actions (attacks, blocks, combat damage) for triggers. */
+  gameEvents: GameEvent[];
+  /** A declaration broke a rule: nothing applies; fix it and call again. */
+  problems: string[];
+  warnings: string[];
+}
+
+/** What the players chose for combat, used when its steps start. */
+export interface CombatInput {
+  view: EngineView;
+  behaviourOf: BehaviourOf;
+  attackers?: AttackDecl[];
+  blockers?: BlockDecl[];
+  assign?: Record<string, Assignment>;
+  chars?: CharsOf;
 }
 
 /**
  * What starts the next step. `again` repeats cleanup (514.3a: something
  * happened during cleanup, so players got priority and there's another one).
  */
-export function advance(table: TableState, answers: Answer[] = [], again = false): Advance {
+export function advance(table: TableState, answers: Answer[] = [], again = false, combat?: CombatInput): Advance {
   if (table.phase !== 'playing') throw new Error('The game has not started');
   const now = table.step;
   let seat = table.activeSeat;
@@ -63,6 +81,10 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   const tableEvents: TableEvent[] = [];
   const overlayEvents: OverlayEvent[] = [];
   const manual: string[] = [];
+  const gameEvents: GameEvent[] = [];
+  const problems: string[] = [];
+  const warnings: string[] = [];
+  const view = combat?.view;
 
   if (now === undefined) step = 'untap'; // the engine takes over at the start of the current turn
   else if (now === 'cleanup' && again) step = 'cleanup';
@@ -72,7 +94,10 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     step = 'untap';
     tableEvents.push({ type: 'begin_turn', seat });
     overlayEvents.push({ type: 'turn_started', seat }); // 611.2b
-  } else step = STEPS[STEPS.indexOf(now) + 1];
+  } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
+  else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
+  else if (now === 'combat_damage') step = 'end_of_combat';
+  else step = STEPS[STEPS.indexOf(now) + 1];
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 
   const turn = newTurn ? table.turn + 1 : table.turn;
@@ -85,6 +110,20 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
       // 103.8a: in a two-player game the starting player skips the first draw. Multiplayer doesn't.
       if (!(turn === 1 && table.players.length === 2)) tableEvents.push({ type: 'draw', seat, count: 1 });
       break;
+    case 'declare_attackers':
+    case 'declare_blockers':
+    case 'combat_damage': {
+      if (!combat || !view) { if (step === 'declare_attackers') overlayEvents.push({ type: 'combat', combat: null }); break; }
+      const r = step === 'declare_attackers' ? declareAttackers(view, combat.behaviourOf, combat.attackers ?? [], combat.chars)
+        : step === 'declare_blockers' ? declareBlockers(view, combat.behaviourOf, combat.blockers ?? [], combat.chars)
+        : combatDamage(view, combat.behaviourOf, { chars: combat.chars, assign: combat.assign });
+      if (r.problems.length) return { step, seat, newTurn, tableEvents: [], overlayEvents: [], manual, gameEvents: [], problems: r.problems, warnings: r.warnings };
+      tableEvents.push(...r.tableEvents);
+      overlayEvents.push(...r.overlayEvents);
+      gameEvents.push(...r.gameEvents);
+      warnings.push(...r.warnings);
+      break;
+    }
     case 'end_of_combat':
       overlayEvents.push({ type: 'end_combat' });
       break;
@@ -98,7 +137,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
           for (const iid of chosen) tableEvents.push({ type: 'move', seat, iids: [iid], to: 'graveyard' });
         } else {
           return {
-            step, seat, newTurn, tableEvents: [], overlayEvents: [], manual,
+            step, seat, newTurn, tableEvents: [], overlayEvents: [], manual, gameEvents: [], problems: [], warnings: [],
             question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} (hand size)` },
           };
         }
@@ -109,7 +148,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     default:
       break;
   }
-  return { step, seat, newTurn, tableEvents, overlayEvents, manual };
+  return { step, seat, newTurn, tableEvents, overlayEvents, manual, gameEvents, problems, warnings };
 }
 
 /** Every player passed with nothing on the stack: the step may end (500.2). */
@@ -132,11 +171,12 @@ export interface StepStarted extends Settled {
  */
 export function startNextStep(
   view: EngineView, stack: StackState, behaviourOf: BehaviourOf,
-  options: { answers?: Answer[]; again?: boolean } = {},
-): StepStarted | { question: Question } {
-  const a = advance(view.table, options.answers ?? [], options.again);
+  options: { answers?: Answer[]; again?: boolean; combat?: Omit<CombatInput, 'view' | 'behaviourOf'> } = {},
+): StepStarted | { question: Question } | { problems: string[] } {
+  const a = advance(view.table, options.answers ?? [], options.again, { ...(options.combat ?? {}), view, behaviourOf });
   if (a.question) return { question: a.question };
-  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf, { extraEvents: [{ kind: 'step', step: a.step, activeSeat: a.seat }] });
+  if (a.problems.length) return { problems: a.problems };
+  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf, { extraEvents: [{ kind: 'step', step: a.step, activeSeat: a.seat }, ...a.gameEvents] });
   const seats = settled.table.players.filter((p) => !p.lost).map((p) => p.seat);
   const next = applyStack(stack, { type: 'new_step', activeSeat: a.seat, seats });
   return {
