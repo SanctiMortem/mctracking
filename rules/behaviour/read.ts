@@ -844,7 +844,9 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }
   if ((m = l.match(/^(.+?) spells you cast cost \{(\d+)\} less to cast$/))) {
-    const o = readObject(`each ${m[1]} spell`);
+    const r = readObject(`each ${m[1]} spell`);
+    // "Instant and sorcery spells": each spell that's either (a card can't be both).
+    const o = r && r.types && r.types.length > 1 ? { ...r, types: undefined, anyTypes: r.types } : r;
     if (o) return st({ kind: 'cost_change', what: o, delta: `-{${m[2]}}`, who: 'you' });
   }
   if ((m = l.match(/^this costs \{(\d+)\} less to cast for each (.+)$/))) {

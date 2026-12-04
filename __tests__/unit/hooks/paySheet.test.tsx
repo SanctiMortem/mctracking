@@ -12,7 +12,7 @@ it('shows the cost and the floating mana, pays with the suggested sources in one
   const [f1, f2] = g.field('Forest');
   const pay = jest.fn();
   const ask = { kind: 'cast' as const, iid: g.hand('Big Beast'), cost: '{2}{G}{G}', parts: parseCost('{2}{G}{G}'),
-    sources: [{ iid: f1, index: 0, makes: { G: 1 }, rank: 0 }, { iid: f2, index: 0, makes: { G: 1 }, rank: 0 }], suggested: [f1, f2] };
+    sources: [{ iid: f1, index: 0, makes: { G: 1 }, rank: 0 }, { iid: f2, index: 0, makes: { G: 1 }, rank: 0 }], suggested: [f1, f2], total: 4, lines: ['{2}{G}{G}'] };
   const rules = { snap: { ...g.snap, pool: { '0': { any: 2 } } }, payAsk: ask, pay, closePay: jest.fn() } as unknown as RulesControls;
   render(<PaySheet state={g.t} rules={rules} />);
   expect(screen.getByText('Pay 2 G G to cast Big Beast')).toBeTruthy();

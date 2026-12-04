@@ -34,6 +34,7 @@ import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
 import type { Cost, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
+import { spellCost } from './costs';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
 import { declareAttackers, declareBlockers, type AttackDecl, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
@@ -120,6 +121,11 @@ export type RulesAction =
 export interface Payment {
   sources?: { iid: string; index: number }[];
   self?: boolean;
+  /**
+   * The player paid less than the engine's total and confirmed it (an effect the engine missed):
+   * the pool gives what it has and the shortfall is noted for everyone ("cast for 2 (engine expected 3)").
+   */
+  short?: { paid: number; expected: number };
 }
 
 export interface RulesStepResult {
@@ -341,14 +347,21 @@ class Live {
   }
 
   /** Pay a mana cost ("{2}{G}{G}", or a plain amount when the card's cost isn't known) from the pool, colour by colour. */
-  payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean } = {}) {
+  payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean; parts?: CostParts; short?: Payment['short'] } = {}) {
     if (opts.self) return;
-    const parts: CostParts = cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] };
+    const parts: CostParts = opts.parts ?? (cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] });
     if (!costTotal(parts)) return;
     const now = this.snap.pool?.[String(seat)];
     const left = payFromPool(now, parts);
-    if (left) this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: left } };
-    else if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolText(now)}) doesn't cover ${cost ?? amount}; pay it by hand`);
+    if (left) { this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: left } }; return; }
+    if (opts.short) {
+      // Paid less on purpose: the pool gives what it can (up to the total) and everyone sees the difference.
+      const give = Math.min(poolTotal(now), costTotal(parts));
+      this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: spendPool(now, give) ?? {} } };
+      this.note(`${what}: cast for ${opts.short.paid} (engine expected ${opts.short.expected})`);
+      return;
+    }
+    if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolText(now)}) doesn't cover ${cost ?? amount}; pay it by hand`);
   }
 
   spendMana(seat: SeatId, amount: number, what: string) {
@@ -407,7 +420,9 @@ class Live {
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
-      this.payMana(seat, def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self });
+      // 601.2f: the total cost, with the reductions and taxes the engine knows.
+      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0);
+      this.payMana(seat, def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(total ? { parts: total.parts } : {}), short: pay?.short });
     }
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
@@ -466,7 +481,7 @@ class Live {
           if (!card.tapped) throw new Error(`${name}: it is already untapped`);
           out.push({ type: 'tap', seat, iids: [iid], tapped: false });
           break;
-        case 'mana': this.payMana(seat, c.mana, manaCostValue(c.mana), name, { self: pay?.self }); break;
+        case 'mana': this.payMana(seat, c.mana, manaCostValue(c.mana), name, { self: pay?.self, short: pay?.short }); break;
         case 'mana_amount': if (!pay?.self) this.spendMana(seat, num(c.amount, 'mana'), name); break;
         case 'pay_life': {
           const n = num(c.amount, 'life');

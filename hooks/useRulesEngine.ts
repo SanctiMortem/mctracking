@@ -16,8 +16,8 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
-import { commanderTax } from '@/game/core';
 import { costTotal, manaFromEffects, parseCost, payFromPool, suggestSources, type CostParts, type ManaSource } from '@/rules/engine/mana';
+import { spellCost } from '@/rules/engine/costs';
 
 export interface CardAction {
   label: string;
@@ -50,9 +50,12 @@ export interface RulesControls {
   payAsk: PayAsk | null;
   closePay: () => void;
   /** Pay with these sources (tapped first, then the pool pays), or `self` (paid by hand), and go. */
-  pay: (ask: PayAsk, how: { sources?: string[]; self?: boolean }) => void;
+  pay: (ask: PayAsk, how: { sources?: string[]; self?: boolean; short?: { paid: number; expected: number } }) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
   castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void;
+  /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
+  peek: { iid: string; caption?: string; ability?: string } | null;
+  showPeek: (p: { iid: string; caption?: string; ability?: string } | null) => void;
   /** "How many?" for a group of identical tokens (sacrifice some, activate ×N), or null. */
   countAsk: CountAsk | null;
   askCount: (ask: CountAsk | null) => void;
@@ -80,6 +83,9 @@ export interface PayAsk {
   sources: ManaSource[];
   /** The suggested sources (null: they can't cover it). */
   suggested: string[] | null;
+  /** The engine's total (after commander tax and the reductions it knows), and how it got there. */
+  total: number;
+  lines: string[];
 }
 
 export interface CountAsk {
@@ -127,6 +133,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const [countAsk, setCountAsk] = useState<CountAsk | null>(null);
   const [tapPicker, setTapPicker] = useState<string | null>(null);
   const [payAsk, setPayAsk] = useState<PayAsk | null>(null);
+  const [peek, setPeek] = useState<{ iid: string; caption?: string; ability?: string } | null>(null);
   // The step whose notes were dismissed (the snapshot object identifies the step).
   const [dismissed, setDismissed] = useState<unknown>(null);
   const gameRef = useRef(game);
@@ -247,29 +254,32 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       : act({ kind: 'activate', seat: SEAT, iid: a.iid, index: a.index!, face: a.face, ...(pay ? { pay } : {}) }));
     const def = g.state.defs[card.defId];
     let cost: string | null = null;
+    let lines: string[] = [];
+    let parts = parseCost('');
     if (a.kind === 'cast') {
-      const fromCommand = g.state.players[SEAT].zones.command.includes(a.iid);
-      const tax = fromCommand ? commanderTax(g.state, SEAT, card.defId) : 0;
       if (/\{X\}/.test(def?.manaCost ?? '')) { go(); return; } // X is chosen as it's cast: pay it by hand
-      const base = def?.manaCost ?? (def?.manaValue ? `{${def.manaValue}}` : '');
-      cost = `${base}${tax ? `{${tax}}` : ''}`;
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid);
+      if (!sc) { go(); return; }
+      cost = sc.printed;
+      parts = sc.parts;
+      lines = sc.lines;
     } else {
       const b = catalog.behaviourOf(card.copyOf ?? card.defId);
       const ab = b?.faces[a.face ?? card.faceIndex]?.abilities[a.index!];
       if (ab?.kind === 'activated' && !ab.isManaAbility) cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
     }
-    const parts = parseCost(cost ?? '');
+    if (a.kind === 'activate') parts = parseCost(cost ?? '');
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
     if (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
     const sources = manaSources(a.kind === 'activate' ? a.iid : undefined);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ ...a, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null });
+    setPayAsk({ ...a, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines });
   }, [catalog, act, manaSources]);
 
-  const pay = useCallback((ask: PayAsk, how: { sources?: string[]; self?: boolean }) => {
+  const pay = useCallback((ask: PayAsk, how: { sources?: string[]; self?: boolean; short?: { paid: number; expected: number } }) => {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index }] : []; });
-    const p = how.self ? { self: true } : { sources };
+    const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
     if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p });
   }, [act]);
@@ -339,8 +349,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, payAsk, closePay: () => setPayAsk(null), pay, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
-    [catalog, snap, error, dismissed, act, cardActions, payAsk, pay, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }

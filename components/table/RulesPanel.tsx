@@ -16,8 +16,9 @@ import type { SeatId, Step, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { poolText } from '@/rules/engine/mana';
+import { poolText, poolTotal } from '@/rules/engine/mana';
 import type { AppTheme } from '@/styles/themes/types';
+import { BoardCard } from './BoardCard';
 
 const SEAT = 0;
 
@@ -118,6 +119,28 @@ function Row({ label, hint, onPress, selected, danger, primary, disabled }: { la
 
 // ─── Stack ────────────────────────────────────────────────────────────────────
 
+/** "→ Grizzly Bears, Ana": what an item targets, in words. */
+export function targetWords(state: TableState, targets: Record<string, { iid?: string; seat?: SeatId; stackId?: string }[]>): string {
+  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'a spell'));
+  return names.length ? `→ ${names.join(', ')}` : '';
+}
+
+/** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
+export function CardPeek({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const p = rules.peek;
+  if (!p) return null;
+  const card = state.cards[p.iid];
+  const def = card ? state.defs[card.defId] : undefined;
+  return (
+    <Panel visible title={def?.name ?? 'Card'} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
+      <View style={styles.peekCard}>{card && def ? <BoardCard def={def} card={card} width={220} large peek /> : null}</View>
+      {p.ability ? <Text style={styles.peekAbility}>{p.ability}</Text> : null}
+      {def?.oracleText ? <Text style={styles.note}>{def.oracleText}</Text> : null}
+    </Panel>
+  );
+}
+
 export function StackSheet({ visible, state, rules, onClose }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
@@ -126,8 +149,15 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   return (
     <Panel visible={visible} title="The stack" subtitle={items.length ? 'Top first: it resolves first' : 'Nothing on the stack'} onClose={onClose}>
       {items.map((it, k) => (
-        <View key={it.id} style={styles.item}>
-          <Text style={styles.rowText}>{it.text}</Text>
+        <View key={it.id} style={[styles.item, k === 0 && styles.itemTop]}>
+          <Pressable style={styles.itemHead} disabled={!it.source.iid || !state.cards[it.source.iid]} onPress={() => it.source.iid && rules.showPeek({ iid: it.source.iid, caption: `${it.kind === 'spell' ? 'Spell' : it.kind === 'triggered' ? 'Trigger' : 'Ability'} · ${state.players[it.controller]?.name ?? ''}`, ...(it.ability && it.kind !== 'spell' ? { ability: rules.abilitiesOf(it.source.iid).find((a) => a.index === it.ability!.index)?.label } : {}) })}
+            accessibilityRole="button" accessibilityLabel={`${it.text}: show the card`}>
+            {it.source.iid && state.cards[it.source.iid] ? <BoardCard def={state.defs[state.cards[it.source.iid].defId]} card={state.cards[it.source.iid]} width={44} /> : null}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowText}>{it.text}</Text>
+              {targetWords(state, it.targets) ? <Text style={styles.hint}>{targetWords(state, it.targets)}</Text> : null}
+            </View>
+          </Pressable>
           <Text style={styles.hint}>
             {[it.kind === 'triggered' ? 'trigger' : it.kind, state.players[it.controller]?.name, it.edited ? 'edited' : null, ...(it.caveats ?? [])].filter(Boolean).join(' · ')}
           </Text>
@@ -185,20 +215,34 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const styles = useThemedStyles(createStyles);
   const ask = rules.payAsk;
   const [picked, setPicked] = useState<string[]>([]);
-  useEffect(() => setPicked(ask?.suggested ?? []), [ask]);
+  const [confirmShort, setConfirmShort] = useState(false);
+  useEffect(() => { setPicked(ask?.suggested ?? []); setConfirmShort(false); }, [ask]);
   if (!ask) return null;
   const floating = poolText(rules.snap.pool?.[String(SEAT)]);
+  // What the player is about to pay: the floating mana plus the sources picked (paying more just floats).
+  const paid = poolTotal(rules.snap.pool?.[String(SEAT)]) + picked.reduce((n, iid) => n + poolTotal(ask.sources.find((s) => s.iid === iid)?.makes), 0);
+  const short = paid < ask.total;
   const name = nameOf(state, ask.iid);
   const verb = ask.kind === 'cast' ? 'cast' : 'activate';
   const toggle = (iid: string) => setPicked((p) => (p.includes(iid) ? p.filter((x) => x !== iid) : [...p, iid]));
   const makes = (s: { makes: Record<string, number | undefined> }) => Object.entries(s.makes).filter(([, n]) => n).map(([k, n]) => (k === 'any' ? `${n} of any colour` : `${n} ${k}`)).join(', ');
   return (
     <Panel visible title={`Pay ${costWords(ask.cost)} to ${verb} ${name}`} subtitle={floating ? `Floating: ${floating} (used first)` : 'Tap your mana sources'} onClose={rules.closePay}>
+      {ask.lines.length > 1 ? <Text style={styles.costMath} accessibilityLabel="How the cost adds up">{ask.lines.join(' ')}</Text> : null}
       {ask.suggested === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
       {ask.sources.map((s) => (
         <Row key={s.iid} label={nameOf(state, s.iid)} hint={`tap: ${makes(s)}`} selected={picked.includes(s.iid)} onPress={() => toggle(s.iid)} />
       ))}
-      <Row primary label={picked.length ? `Tap ${picked.length} and ${verb}` : floating ? `Use the floating mana and ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)} anyway`} onPress={() => rules.pay(ask, { sources: picked })} />
+      {confirmShort ? (
+        <>
+          <Text style={styles.warn}>{`Paid ${paid} of ${ask.total}. Continue anyway?`}</Text>
+          <Row primary label="Continue" hint="in case the engine missed a discount" onPress={() => rules.pay(ask, { sources: picked, short: { paid, expected: ask.total } })} />
+        </>
+      ) : (
+        <Row primary label={picked.length ? `Tap ${picked.length} and ${verb}` : floating ? `Use the floating mana and ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)} anyway`}
+          hint={short ? `${paid} of ${ask.total}` : undefined}
+          onPress={() => (short ? setConfirmShort(true) : rules.pay(ask, { sources: picked }))} />
+      )}
       <Row label="I paid it myself" hint="the engine takes nothing" onPress={() => rules.pay(ask, { self: true })} />
     </Panel>
   );
@@ -521,6 +565,12 @@ const createStyles = (t: AppTheme) => ({
   rollResult: { color: t.colors.accent.primary, fontSize: 18, fontWeight: '700' as const, textAlign: 'center' as const },
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
+  costMath: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
+  warn: { color: t.colors.status.warning, fontSize: 14, fontWeight: '700' as const },
+  itemHead: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const },
+  itemTop: { borderLeftWidth: 3, borderLeftColor: t.colors.priority, paddingLeft: 8 },
+  peekCard: { alignItems: 'center' as const },
+  peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },

@@ -119,6 +119,17 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
     }
     return { ...p, zones };
   });
+  // A spell on the stack is public (601.2a): its card waits in its owner's hand while it's there,
+  // so it's sent to everyone by id (the hand still shows a placeholder in its place). Not face down.
+  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null } }[] } } | undefined)?.stack?.items ?? [];
+  for (const it of stack) {
+    const iid = it.kind === 'spell' ? it.source.iid : null;
+    const card = iid ? state.cards[iid] : undefined;
+    if (!iid || !card || cards[iid] || card.faceDown) continue;
+    cards[iid] = card;
+    const def = state.defs[card.defId];
+    if (def) defs[def.id] = def;
+  }
   // Commander tax is keyed by card: keep only cards the viewer can see, or a
   // commander cast face down would be named here.
   for (const p of players) {

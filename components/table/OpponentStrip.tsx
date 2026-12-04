@@ -29,12 +29,14 @@ interface Props {
   dispatch?: (e: TableEvent) => unknown;
   /** Look at that player's board (a tap on their card). */
   onWatch?: (seat: number) => void;
+  /** Open that player's graveyard or exile (public, read-only). */
+  onZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch }: Props) {
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone }: Props) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   const others = state.players.filter((p) => p.seat !== 0);
@@ -69,7 +71,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               <Stat value={p.zones.hand.length} label="hand" />
               <Stat value={p.zones.library.length} label="library" />
               <Stat value={p.zones.battlefield.length} label="in play" />
-              <Stat value={p.zones.graveyard.length} label="grave" />
+              <Stat value={p.zones.graveyard.length} label="grave" onPress={onZone ? () => onZone(p.seat, 'graveyard') : undefined} a11y={`${p.name}'s graveyard`} />
+              <Stat value={p.zones.exile.length} label="exile" onPress={onZone ? () => onZone(p.seat, 'exile') : undefined} a11y={`${p.name}'s exile`} />
             </View>
             {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
             {cmdr.map((line) => <Text key={line} style={styles.cmdr} numberOfLines={1}>{line}</Text>)}
@@ -86,14 +89,17 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
   );
 });
 
-function Stat({ value, label, big }: { value: number; label: string; big?: boolean }) {
+function Stat({ value, label, big, onPress, a11y }: { value: number; label: string; big?: boolean; onPress?: () => void; a11y?: string }) {
   const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.stat}>
-      <Text style={[styles.value, big && styles.big]}>{value}</Text>
+  const body = (
+    <>
+      <Text style={[styles.value, big && styles.big, onPress && styles.link]}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
-    </View>
+    </>
   );
+  return onPress ? (
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={a11y} style={styles.stat}>{body}</Pressable>
+  ) : <View style={styles.stat}>{body}</View>;
 }
 
 const createStyles = tableStyles((T) => ({
@@ -116,6 +122,7 @@ const createStyles = tableStyles((T) => ({
   value: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
   big: { fontSize: 18 },
   label: { fontFamily: T.font, color: T.muted, fontSize: 10 },
+  link: { textDecorationLine: 'underline' },
   cmdr: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2 },
   floating: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
 }));

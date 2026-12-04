@@ -38,7 +38,7 @@ import { turnMarks } from './turnMarks';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CountPrompt, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, TapPicker, WaitingBar } from './RulesPanel';
+import { AbilityPicker, CardPeek, CountPrompt, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -64,7 +64,7 @@ const ATTACHABLE = /\b(Aura|Equipment|Fortification)\b/;
 type SheetState =
   | { kind: 'none' }
   | { kind: 'card'; iid: string }
-  | { kind: 'zone'; zone: ZoneId }
+  | { kind: 'zone'; zone: ZoneId; seat?: number }
   | { kind: 'library' }
   | { kind: 'look'; count: number }
   | { kind: 'number'; title: string; initial: number; max: number; onConfirm: (n: number) => void }
@@ -118,7 +118,7 @@ interface BoardProps {
   searchTokens: (q: string) => Promise<TokenResult[]>;
   /** Shown under the top bar (opponents at a table game). */
   /** Above the board (table games: the opponents' strip); as a function it gets `watch(seat)` to look at a player's board. */
-  header?: ReactNode | ((api: { watch: (seat: number) => void; home: () => void }) => ReactNode);
+  header?: ReactNode | ((api: { watch: (seat: number) => void; home: () => void; openZone: (seat: number, zone: 'graveyard' | 'exile') => void }) => ReactNode);
   /** A table game: pick the winner (or a draw) and close the match for everyone. */
   onEnd?: () => void;
   /** The rules engine, when it's on for this game. */
@@ -333,7 +333,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           onExit={onExit}
           onLife={() => setSheet({ kind: 'life' })}
         />
-        {typeof header === 'function' ? header({ watch, home: () => watch(SEAT) }) : header}
+        {typeof header === 'function' ? header({ watch, home: () => watch(SEAT), openZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }) }) : header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
         {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
         {rules && !rules.error && rules.recent.length ? <Banner text={`Do by hand: ${rules.recent.join(' · ')}`} action="OK" onAction={rules.dismissRecent} /> : null}
@@ -363,7 +363,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
             />
           ) : null}
           {rules ? <PriorityAlert state={state} rules={rules} /> : null}
-          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => setFocus(iid)} />
+          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
         </View>
         {rules ? <WaitingBar state={state} rules={rules} /> : null}
 
@@ -436,10 +436,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
       {rules ? <PaySheet state={state} rules={rules} /> : null}
+      {rules ? <CardPeek state={state} rules={rules} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
         state={state}
         zone={sheet.kind === 'zone' ? sheet.zone : null}
+        seat={sheet.kind === 'zone' ? sheet.seat ?? SEAT : SEAT}
         commanderDefIds={commanderDefIds}
         dispatch={dispatch}
         onClose={(movedFromLibrary) => setSheet(movedFromLibrary ? { kind: 'shuffle-prompt' } : { kind: 'none' })}

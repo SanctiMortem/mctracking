@@ -164,9 +164,12 @@ interface ZoneBrowserProps {
   dispatch: Dispatch;
   onClose: (movedFromLibrary: boolean) => void;
   commanderDefIds: Set<string>;
+  /** Whose zone (default: this phone's seat). Another player's graveyard or exile is read-only. */
+  seat?: number;
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT }: ZoneBrowserProps) {
+  const readOnly = seat !== SEAT;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
@@ -182,7 +185,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
 
   const ids = useMemo(() => {
     if (!zone) return [];
-    const list = [...state.players[SEAT].zones[zone]];
+    const list = [...(state.players[seat]?.zones[zone] ?? [])];
     // Graveyard and exile: newest first. Library: by name, so the order stays secret.
     if (zone === 'library') {
       list.sort((a, b) =>
@@ -191,7 +194,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
     } else list.reverse();
     const q = filter.trim().toLowerCase();
     return q ? list.filter((id) => state.defs[state.cards[id].defId]?.name.toLowerCase().includes(q)) : list;
-  }, [state, zone, filter]);
+  }, [state, zone, filter, seat]);
 
   if (!zone) return <Sheet visible={false} onClose={() => onClose(false)}>{null}</Sheet>;
 
@@ -206,7 +209,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
     }
   };
 
-  const title = zone === 'library' ? 'Search library' : ZONE_LABEL[zone];
+  const title = zone === 'library' ? 'Search library' : readOnly ? `${state.players[seat]?.name ?? 'Their'}'s ${ZONE_LABEL[zone].toLowerCase()}` : ZONE_LABEL[zone];
   const allTargets: MoveTarget[] = [
     { label: 'Hand', to: 'hand' },
     { label: 'Battlefield', to: 'battlefield' },
@@ -218,7 +221,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
   const targets = allTargets.filter((t) => t.to !== zone);
 
   return (
-    <Sheet visible title={title} subtitle={`${state.players[SEAT].zones[zone].length} cards`} onClose={close} scroll={false}>
+    <Sheet visible title={title} subtitle={`${state.players[seat]?.zones[zone].length ?? 0} cards${readOnly ? ' · newest first · tap to read' : ''}`} onClose={close} scroll={false}>
       {zone === 'library' || ids.length > 12 ? (
         <TextInput
           value={filter}
@@ -242,13 +245,20 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds }:
           const c = state.cards[item];
           const isSel = selected === item;
           return (
-            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={state.defs[c.defId]?.name}>
-              <BoardCard def={state.defs[c.defId]} card={c} width={cardWidth} peek selected={isSel} />
+            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly ? 'face-down card' : state.defs[c.defId]?.name}>
+              <BoardCard def={state.defs[c.defId]} card={c} width={cardWidth} peek={!readOnly} selected={isSel} />
             </Pressable>
           );
         }}
       />
-      {selected ? (
+      {selected && readOnly ? (
+        <View style={styles.moveBar}>
+          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown ? 'Face-down card' : state.defs[state.cards[selected].defId]?.name}</Text>
+          {!state.cards[selected].faceDown && state.defs[state.cards[selected].defId]?.oracleText ? (
+            <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
+          ) : null}
+        </View>
+      ) : selected ? (
         <View style={styles.moveBar}>
           <Text style={styles.moveTitle} numberOfLines={1}>
             {state.defs[state.cards[selected].defId]?.name} →
