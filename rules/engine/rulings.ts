@@ -102,7 +102,10 @@ const def = (id: string, typeLine: string, pt?: [string, string]): CardDef =>
 /** The kinds of game event a "causes" check names, read off what happened. */
 function observed(kind: string, happened: GameEvent[], table: TableState, events: { type: string; delta?: number; tapped?: boolean }[], sacrificed: boolean): boolean | null {
   switch (kind) {
-    case 'token_created': case 'enters': case 'dies': case 'leaves': case 'draws': case 'attacks': case 'discards': case 'counter_placed':
+    case 'counter_placed':
+      // Counters on a permanent, or poison counters on a player.
+      return happened.some((e) => e.kind === kind) || events.some((e) => e.type === 'poison' && (e.delta ?? 0) > 0);
+    case 'token_created': case 'enters': case 'dies': case 'leaves': case 'draws': case 'attacks': case 'discards':
       return happened.some((e) => e.kind === kind);
     case 'landfall': return happened.some((e) => e.kind === 'enters' && /\bland\b/i.test(e.obj.typeLine));
     case 'mills': return happened.some((e) => e.kind === 'to_graveyard' && e.from === 'library');
@@ -183,10 +186,10 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   const objectEvent = toYard || ['enters', 'leaves', 'attacks', 'blocks', 'becomes_blocked', 'deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'becomes_tapped', 'untaps', 'counter_placed', 'becomes_target', 'token_created', 'landfall', 'turned_face_up'].includes(on ?? '');
   const context = a.kind !== 'triggered' ? undefined
     : leavesSelf ? { player: 0, iid: me }
-    : !objectEvent ? { player: 1 }
-    : toYard ? { player: 1, iid: table.players[1].zones.graveyard[0] }
-    : { player: 1, iid: table.players[1].zones.battlefield[0] };
-  const items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), ...(context ? { context } : {}) }), id: 'x', edited: false }));
+    : !objectEvent ? { player: 1, amount: 2 }
+    : toYard ? { player: 1, iid: table.players[1].zones.graveyard[0], amount: 2 }
+    : { player: 1, iid: table.players[1].zones.battlefield[0], amount: 2 };
+  let items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), ...(context ? { context } : {}) }), id: 'x', edited: false }));
   if (items[0].condition !== undefined && evalCondition(items[0].condition, { table, overlay: view.overlay, controller: 0, sourceIid: me, context: items[0].context, infoOf: chars }) !== true) {
     return { result: 'cannot', why: 'its "if" condition doesn\'t hold on the test board' };
   }
@@ -202,6 +205,9 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     else return { result: 'cannot', why: 'its cost can\'t be paid on the test board' };
   }
   const sacrificed = costEvents.length > 0;
+  // "Sacrifice a creature: … equal to that creature's power": "that creature" is the one paid (sacrificed as a cost).
+  const paidWith = costEvents.find((x) => x.iids[0] !== me)?.iids[0];
+  if (paidWith) items = items.map((it) => ({ ...it, context: { ...(it.context ?? {}), player: 0, iid: paidWith } }));
   // Try "yes" and "no" to each "may", and the first three options of each choice.
   const tries: ((q: Question) => Answer)[] = [0, 1, 2, 3].map((opt) => (q: Question) => {
     switch (q.kind) {
@@ -211,7 +217,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'order_library': return { top: [], away: q.cards };
       case 'choose_option': return Math.min(opt, q.options.length - 1);
       case 'search': return q.among.slice(0, q.max);
-      case 'number': return 3;
+      case 'number': return [3, 7, 1, 10][opt];
       case 'dig': return { top: q.fit.slice(0, Math.max(q.min, Math.min(1, q.max))), away: q.cards };
       case 'roll': return Math.ceil(q.sides / 2);
     }

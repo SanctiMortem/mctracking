@@ -25,7 +25,7 @@ import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, E
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
-import { defIdOf, objInfo, type ObjInfo } from '../engine/objects';
+import { compare as compareNums, defIdOf, objInfo, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import type { TurnMemory } from './triggers';
@@ -535,6 +535,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** Conditions about this resolution itself ("if you do"); undefined = ask the condition engine. */
   const localCondition = (c: Condition): boolean | null | undefined => {
     if (typeof c !== 'object') return null;
+    // "If X is 5 or more": X is this item's own number.
+    if (c.kind === 'compare' && (c.left === 'X' || c.right === 'X')) {
+      const l = amount(c.left), r = amount(c.right);
+      return l === null || r === null ? null : compareNums(l, c.op, r);
+    }
     if (c.kind === 'did' || c.kind === 'did_not') return tally.did === undefined ? null : c.kind === 'did' ? tally.did : !tally.did;
     if (c.kind === 'controls') {
       const who = players(c.who, -1);
@@ -772,7 +777,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const seat = who[0];
         const n = e.countAmount !== undefined ? amount(e.countAmount) : typeof e.what.count === 'number' ? e.what.count : 1;
         if (n === null || e.alsoFrom?.length) return manual(`search for ${describeSpec(e.what)}${e.alsoFrom?.length ? ' (also another zone)' : ''}`);
-        const c = searchCandidates(table, seat, e.what);
+        const all = searchCandidates(table, seat, e.what);
+        // Cards an earlier part of this item already took aren't in the library any more.
+        const still = (x: string) => zoneNow(x) === 'library';
+        const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };
         const to = e.to === 'library_top' ? 'library' : e.to;
         const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${table.players[seat].name}: search for ${n > 1 ? `up to ${n}` : e.upTo ? 'up to one' : 'one'} ${describeSpec(e.what)}` });
         if (a === undefined) return manual(`search your library for ${describeSpec(e.what)} → ${e.to.replace('_', ' ')}${e.tapped ? ' tapped' : ''}${e.shuffle ? ', then shuffle' : ''}`);
@@ -784,6 +792,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "then shuffle and put the card on top": it stays in the library and goes on top after the shuffle.
         const onTop = e.to === 'library_top' ? picked : [];
         out.tableEvents.push({ type: 'search_library', seat, found: found.filter((f) => !onTop.includes(f.iid)), ...(e.reveal ? { reveal: true } : {}) });
+        for (const f of found) if (!onTop.includes(f.iid)) moved[f.iid] = f.to;
+        if (found.length) lastAffected = found.map((f) => f.iid);
         if (e.shuffle !== false) (out.shuffles ??= []).push({ seat, ...(onTop.length ? { thenTop: onTop } : {}) });
         return;
       }

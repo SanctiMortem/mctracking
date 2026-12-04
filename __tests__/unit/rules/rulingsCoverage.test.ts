@@ -13,6 +13,6 @@ describe('council rulings through the engine', () => {
   it('coverage does not shrink', () => {
     expect(r.tally.field.pass).toBeGreaterThanOrEqual(1550);
     expect(r.tally.triggers.pass).toBeGreaterThanOrEqual(150);
-    expect(r.tally.causes.pass).toBeGreaterThanOrEqual(178);
+    expect(r.tally.causes.pass).toBeGreaterThanOrEqual(187);
   });
 });

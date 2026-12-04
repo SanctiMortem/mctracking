@@ -201,7 +201,8 @@ export class Sandbox {
     const idx = b.faces[0].abilities.findIndex((a) => a.kind === 'activated');
     const source = this.find(seat, name, 'battlefield');
     const victim = this.find(seat, sacrificed, 'battlefield');
-    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat });
+    // "That creature" in the effect is the one sacrificed to pay for it.
+    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat, context: { player: seat, iid: victim } });
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     this.settleWith([{ type: 'move', seat, iids: [victim], to: 'graveyard', sacrifice: true }], []);
   }
