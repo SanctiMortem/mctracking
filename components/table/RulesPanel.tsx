@@ -17,6 +17,7 @@ import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { poolText, poolTotal } from '@/rules/engine/mana';
+import { canAct } from '@/rules/engine/autopass';
 import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard } from './BoardCard';
 
@@ -34,6 +35,9 @@ const nameOf = (state: TableState, iid: string) => state.defs[state.cards[iid]?.
 
 export function RulesBar({ state, rules, onStack }: { state: TableState; rules: RulesControls; onStack: () => void }) {
   const styles = useThemedStyles(createStyles);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  // At a table, only the active player moves the turn on; the others pass priority.
+  const notMyTurn = state.players.length > 1 && state.activeSeat !== SEAT;
   const { snap } = rules;
   const items = snap.stack.items.length;
   const asking = snap.pending?.seat === SEAT;
@@ -65,9 +69,18 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
       ) : items ? (
         <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
       ) : (
-        <BarButton primary label="Next step" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+        <BarButton primary label={notMyTurn ? 'Pass' : 'Next step'} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
       )}
-      <BarButton label="Next turn" onPress={() => rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' })} disabled={!!items || !!snap.pending} />
+      <BarButton label="End turn" onPress={() => {
+        // In the end step or cleanup, or with nothing left you could do, it just goes; else it asks once.
+        const late = state.step === 'end' || state.step === 'cleanup';
+        if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
+        else setConfirmEnd(true);
+      }} disabled={notMyTurn || !!items || !!snap.pending} />
+      <Panel visible={confirmEnd} title="End your turn?" subtitle={`You're in ${state.step ? STEP_LABEL[state.step] : 'this step'}; the remaining steps will pass.`} onClose={() => setConfirmEnd(false)}>
+        <Row primary label="End turn" onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
+        <Row label="Not yet" onPress={() => setConfirmEnd(false)} />
+      </Panel>
     </View>
   );
 }

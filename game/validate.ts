@@ -15,6 +15,8 @@ const ANY_SEAT: ReadonlySet<TableEvent['type']> = new Set(['life', 'poison', 'ne
 export function validate(state: TableState, event: TableEvent, seat: SeatId): string | null {
   if (!state.players[event.seat]) return 'No such seat';
   if (!ANY_SEAT.has(event.type) && event.seat !== seat) return 'That is not your seat';
+  // Next turn names the next player, but only the player whose turn it is ends it.
+  if (event.type === 'next_turn' && state.phase === 'playing' && seat !== state.activeSeat) return 'Only the active player ends the turn';
 
   const mine = (iid: string, opts: { battlefield?: boolean; anyController?: boolean } = {}) => {
     const loc = locate(state, iid);

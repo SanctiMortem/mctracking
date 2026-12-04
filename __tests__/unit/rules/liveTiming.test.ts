@@ -41,8 +41,9 @@ describe('timing with the rules engine on', () => {
     for (let i = 0; i < 12 && h.t.turn === 1; i++) { h.act({ kind: 'pass', seat: 0 }); steps.push(h.t.step); }
     expect(steps).not.toContain('untap');
     expect(steps).not.toContain('cleanup');
-    expect(h.t.step).toBe('upkeep');
-    expect(h.refusal({ kind: 'cast', seat: 0, iid: h.hand('Opt') })).toBeNull(); // instant in upkeep: fine
+    // Your own upkeep and draw don't stop you without a trigger (AUTO_PASS_DESIGN §2.1): main 1.
+    expect(h.t.turn).toBe(2);
+    expect(h.t.step).toBe('main1');
   });
 
   it('flash, and flash given by Vedalken Orrery (702.8a)', () => {

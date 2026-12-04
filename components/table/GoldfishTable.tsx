@@ -878,7 +878,7 @@ function Dock({ state, locked, onLibrary, onZone, onCommander, onNextTurn, onDra
         <CommandPile state={state} width={pileW} onOpen={onCommander} />
       </View>
       <View style={styles.dockActions}>
-        <DockButton icon="skip-forward" label="Next turn" hint="untap, draw" primary disabled={locked} onPress={onNextTurn} />
+        <DockButton icon="skip-forward" label="Next turn" hint="untap, draw" primary disabled={locked || (state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT)} onPress={onNextTurn} />
         <DockButton icon="download" label="Draw" disabled={locked || me.zones.library.length === 0} onPress={onDraw} />
         <DockButton icon="more-horizontal" label="More" onPress={onMore} />
       </View>

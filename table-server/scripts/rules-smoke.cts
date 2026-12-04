@@ -135,6 +135,11 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
     const key = `0:${g.view.cards[cmd].defId}`;
     check(g.view.players[1].commanderDamage?.[key] === 3 && n.view.players[1].commanderDamage?.[key] === 3, `[commander damage] 3 from the commander on both phones (${n.view.players[1].commanderDamage?.[key]})`);
     check(g.view.step === 'main2' && n.view.step === 'main2', `[auto-pass] combat ran on to main 2 by itself (${g.view.step})`);
+    // Not Ana's turn: the server refuses her moving the turn on, by the engine and by hand.
+    const r1 = await n.act({ kind: 'rules', action: { kind: 'advance', seat: 1, until: 'next_turn' } });
+    check(r1.t === 'reject' && /active player/.test(r1.reason ?? ''), `[turn] Ana can't end Gabo's turn through the engine (${r1.reason})`);
+    const r2 = await n.act({ kind: 'events', events: [{ type: 'next_turn', seat: 1 }] });
+    check(r2.t === 'reject' && /active player/.test(r2.reason ?? ''), `[turn] nor by hand (${r2.reason})`);
     // By hand: Ana adds 18 more from Gabo's commander → 21 → she loses (704.6c), on both phones.
     await n.act({ kind: 'events', events: [{ type: 'commander_damage', seat: 1, to: 1, commander: key, delta: 18 }] });
     await new Promise((r) => setTimeout(r, 200));

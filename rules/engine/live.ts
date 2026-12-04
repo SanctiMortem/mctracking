@@ -82,6 +82,8 @@ export interface RulesSnapshot {
   casts: Record<string, string[]>;
   /** What this step left to the players (the newest of `notes`), shown on the board until dismissed. */
   recent?: string[];
+  /** The active player chose End turn in this turn: they pass for the rest of it (others still get their stops). */
+  endingTurn?: number;
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
 }
@@ -672,6 +674,8 @@ class Live {
     this.combatQueue = [...combatAnswers];
     this.combatUsed = [];
     try {
+      // Ending the turn: nobody attacks.
+      if (this.table.step === 'beginning_of_combat' && !combat.attackers && this.snap.endingTurn === this.table.turn) combat = { ...combat, attackers: [] };
       if (this.table.step === 'beginning_of_combat' && !combat.attackers) combat = { ...combat, attackers: this.askAttackers() };
       if (this.table.step === 'declare_attackers' && !combat.blockers) combat = { ...combat, blockers: this.askBlockers() };
     } catch (e) {
@@ -714,8 +718,11 @@ class Live {
       const seat = this.stack.priority;
       const step = this.table.step;
       if (seat === null || step === undefined) return;
-      if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2')) return;
-      if (canAct(this.view, this.behaviourOf, seat)) return;
+      if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2') && this.snap.endingTurn !== this.table.turn) return;
+      // AUTO_PASS_DESIGN §2.1: your own upkeep and draw step don't stop you (a trigger there uses the stack, which does).
+      const ownBeginning = seat === this.table.activeSeat && (step === 'upkeep' || step === 'draw');
+      if (!ownBeginning && this.snap.endingTurn !== this.table.turn && canAct(this.view, this.behaviourOf, seat)) return;
+      if (!ownBeginning && this.snap.endingTurn === this.table.turn && seat !== this.table.activeSeat && canAct(this.view, this.behaviourOf, seat)) return;
       this.pass(seat);
     }
   }
@@ -797,6 +804,21 @@ class Live {
   /** Everyone passes until `until` (or the next turn's main phase), stopping as soon as a player is needed. */
   advance(seat: SeatId, until: Step | 'next_turn' = 'next_turn', combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
     const startTurn = this.table.turn;
+    if (this.table.players.length > 1 && seat !== this.table.activeSeat) throw new Error('Only the active player moves the turn on');
+    if (until === 'next_turn' && !combat.attackers && this.table.step !== undefined) {
+      // End turn: the active player passes through the rest of it; step triggers still fire and
+      // anyone who could act still gets their real stop (then the turn carries on by itself).
+      this.snap = { ...this.snap, endingTurn: startTurn };
+      for (let guard = 0; guard < 80; guard++) {
+        if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
+        if (this.table.turn > startTurn) { this.skipIdle(); return; }
+        const p = this.stack.priority;
+        if (p === null) { this.nextStep([]); continue; }
+        if (p !== this.table.activeSeat && canAct(this.view, this.behaviourOf, p)) return;
+        this.pass(p);
+      }
+      return;
+    }
     for (let guard = 0; guard < 30; guard++) {
       if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
       const step = this.table.step;
