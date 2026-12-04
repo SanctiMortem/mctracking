@@ -8,7 +8,8 @@ import { locate } from './core';
 import type { SeatId, TableEvent, TableState } from './types';
 
 // Life and poison: anyone may change anyone's (damage). Next turn: the engine picks the seat.
-const ANY_SEAT: ReadonlySet<TableEvent['type']> = new Set(['life', 'poison', 'next_turn']);
+// begin_turn names the next active player; the current one sends it.
+const ANY_SEAT: ReadonlySet<TableEvent['type']> = new Set(['life', 'poison', 'next_turn', 'begin_turn']);
 
 /** Returns why `seat` may not do this, or null if it may. */
 export function validate(state: TableState, event: TableEvent, seat: SeatId): string | null {
@@ -30,6 +31,7 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
 
   switch (event.type) {
     case 'move':
+      if (event.faceDown && event.to !== 'battlefield') return 'Only the battlefield takes cards face down';
       return first(event.iids.map((iid) => mine(iid)));
     case 'tap':
       return first(event.iids.map((iid) => mine(iid, { battlefield: true })));
@@ -56,6 +58,23 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return event.count >= 1 && event.count <= 50 ? null : 'Pick between 1 and 50 tokens';
     case 'dice':
       return event.sides >= 2 && event.sides <= 100 ? null : 'Dice have 2 to 100 sides';
+    // Rules engine events a phone may send (the server's rules engine makes the others).
+    case 'step':
+    case 'begin_turn':
+      return seat === state.activeSeat ? null : 'Only the active player moves through the turn';
+    case 'player_lost':
+      return event.reason === 'conceded' ? null : 'Only the rules engine decides that a player lost';
+    case 'goad':
+      return first(event.iids.map((iid) => mine(iid, { battlefield: true, anyController: true })));
+    case 'monstrous':
+    case 'become_copy':
+      return mine(event.iid, { battlefield: true });
+    case 'search_library':
+      return first(event.found.map((f) => mine(f.iid)));
+    case 'reveal':
+      return first(event.iids.map((iid) => mine(iid)));
+    case 'control':
+      return 'Control changes come from the rules engine';
     default:
       return null;
   }

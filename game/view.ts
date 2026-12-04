@@ -155,6 +155,18 @@ export function redact(event: TableEvent, viewer: Viewer, before: TableState, pe
       return { ...event, iid: id(event.iid) };
     case 'attach':
       return { ...event, iid: id(event.iid), to: event.to === null ? null : id(event.to) };
+    // Rules engine events.
+    case 'goad':
+      return { ...event, iids: event.iids.map(id) };
+    case 'monstrous':
+    case 'control':
+    case 'become_copy':
+      return { ...event, iid: id(event.iid) };
+    case 'search_library':
+      // Cards found stay hidden unless revealed or put somewhere everyone sees (701.19).
+      return { ...event, found: event.found.map((f) => (event.reveal || (f.to !== 'hand' && f.to !== 'library') ? f : { ...f, iid: id(f.iid) })) };
+    case 'reveal':
+      return event; // shown to everyone (701.20)
     default:
       return event;
   }
@@ -169,6 +181,10 @@ export interface ViewPatch {
   activeSeat: SeatId;
   nextIid: number;
   seq: number;
+  /** Rules engine: the step, the monarch, the initiative (absent when nobody has it / the engine is off). */
+  step?: TableState['step'];
+  monarch?: SeatId;
+  initiative?: SeatId;
   /** Defs the viewer did not have in the previous view. Defs are never taken away. */
   defs?: Record<string, CardDef>;
   /** Changed or new cards; `null` = gone from view. */
@@ -186,6 +202,9 @@ export function diffView(prev: TableState, next: TableState): ViewPatch {
     activeSeat: next.activeSeat,
     nextIid: next.nextIid,
     seq: next.seq,
+    ...(next.step !== undefined ? { step: next.step } : {}),
+    ...(next.monarch !== undefined ? { monarch: next.monarch } : {}),
+    ...(next.initiative !== undefined ? { initiative: next.initiative } : {}),
   };
   for (const [id, def] of Object.entries(next.defs)) {
     if (!prev.defs[id]) (patch.defs ??= {})[id] = def;
@@ -218,6 +237,9 @@ export function applyPatch(view: TableState, patch: ViewPatch): TableState {
     activeSeat: patch.activeSeat,
     nextIid: patch.nextIid,
     seq: patch.seq,
+    step: patch.step,
+    monarch: patch.monarch,
+    initiative: patch.initiative,
     defs: patch.defs ? { ...view.defs, ...patch.defs } : view.defs,
     cards,
     players,
