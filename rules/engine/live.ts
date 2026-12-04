@@ -703,6 +703,8 @@ class Live {
     else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
     // Combat once attackers are declared: a step with nothing on the stack and nothing to answer
     // passes by itself for everyone, so nobody waits on taps that change nothing (first cut of auto-pass).
+    // 509.6 / 510: after blocks, players get priority before damage: whoever could respond gets a real stop.
+    else if (r.advance.step === 'declare_blockers' && Object.keys(this.snap.overlay.combat?.blockers ?? {}).length) this.skipIdle();
     else if (AUTO_PASS.has(r.advance.step)) this.autoPass();
   }
 
@@ -790,12 +792,32 @@ class Live {
         .filter((b) => at.some((a) => !declareBlockers(this.view, this.behaviourOf, [{ blocker: b, attacker: a }], chars).problems.some((p) => !/menace|two or more/i.test(p))));
       if (!theirs.length || !at.length) continue;
       const who = this.table.players[d].name;
-      const blockers = (this.askCombat({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
-      for (const b of blockers) {
-        const legal = at.filter((a) => !declareBlockers(this.view, this.behaviourOf, [...out, { blocker: b, attacker: a }], chars).problems.length);
-        if (!legal.length) { this.note(`${nameOfCard(this.table, b)} can't block any attacker`); continue; }
-        const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: d, options: legal.map((a) => nameOfCard(this.table, a)), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
-        out.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
+      // Each blocker is checked against the blocks so far, menace aside (it needs the whole
+      // declaration, 702.111b); the whole declaration is checked at the end and asked again if illegal.
+      let problems: string[] = [];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const mine: BlockDecl[] = [];
+        const again = problems.length ? `Not allowed: ${problems.join('; ')}. ` : '';
+        const blockers = (this.askCombat({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+        for (const b of blockers) {
+          const legal = at.filter((a) => !declareBlockers(this.view, this.behaviourOf, [...out, ...mine, { blocker: b, attacker: a }], chars).problems.some((p) => !/menace/i.test(p)));
+          if (!legal.length) { this.note(`${nameOfCard(this.table, b)} can't block any attacker`); continue; }
+          const label = (a: string) => {
+            const c = chars(a);
+            const n = mine.filter((x) => x.attacker === a).length;
+            return `${nameOfCard(this.table, a)}${c?.power !== undefined ? ` ${c.power}/${c.toughness}` : ''}${c?.keywords.includes('menace') ? ' (menace)' : ''}${n ? ` · ${n} blocking` : ''}`;
+          };
+          const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: d, options: legal.map(label), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
+          mine.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
+        }
+        problems = declareBlockers(this.view, this.behaviourOf, [...out, ...mine], chars).problems;
+        if (!problems.length) { out.push(...mine); break; }
+        if (attempt === 2) {
+          // Still illegal after asking again: keep the blocks that are fine on their own (menace ones dropped).
+          const menaced = new Set(mine.filter((x) => problems.some((p) => p.startsWith(`${nameOfCard(this.table, x.attacker)} has menace`))).map((x) => x.attacker));
+          out.push(...mine.filter((x) => !menaced.has(x.attacker)));
+          this.note(...problems.map((p) => `${p}: that block was dropped`));
+        }
       }
     }
     return out;

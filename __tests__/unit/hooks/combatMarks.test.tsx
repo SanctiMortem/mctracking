@@ -38,6 +38,7 @@ const CARDS: Record<string, CardSpec> = {
   Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
   Cobra: ['Creature — Snake', '', ['3', '3']],
   Squire: ['Creature — Human', '', ['1', '1']],
+  Heal: ['Instant', 'You gain 5 life.', undefined, 1, '{G}'],
 };
 const gameOf = (t: TableState): BoardGame => ({ state: t, log: [], canUndo: false, dispatch: () => true, undo: () => {} });
 const board = (t: TableState) => render(<TableBoard game={gameOf(t)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} />);
@@ -74,5 +75,34 @@ describe('attackers in red', () => {
     expect(g.t.step).toBe('main2');
     board(g.t);
     expect(screen.queryByLabelText(/attacking/)).toBeNull();
+  });
+});
+
+describe('blocks seen by everyone', () => {
+  /** Ana blocks Cobra with the Squire and holds Heal with a Forest up: she gets priority after blocks. */
+  function blocked() {
+    const g = new LiveTable(CARDS, [['Cobra'], ['Squire', 'Heal', 'Forest']]).put(0, 'Cobra').put(1, 'Squire', 'Forest').act({ kind: 'start' });
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    g.act({ kind: 'answer', seat: 0, answer: g.field('Cobra') });
+    g.act({ kind: 'answer', seat: 1, answer: g.field('Squire', 1) });
+    return g;
+  }
+
+  it("the attacker's phone shows who blocks: Cobra 'Blocked by Squire', the Squire 'Blocking Cobra'", () => {
+    const g = blocked();
+    expect(g.t.step).toBe('declare_blockers');
+    expect(g.snap.stack.priority).toBe(1);
+    board(g.t);
+    expect(screen.getByLabelText('Cobra: attacking, Blocked by Squire')).toBeTruthy();
+    expect(screen.getByLabelText('Squire: Blocking Cobra')).toBeTruthy();
+  });
+
+  it("the attacker's strip card on Ana's phone, and Ana's on Gabo's", () => {
+    const g = blocked();
+    render(<OpponentStrip state={g.t} mySeat={0} connected={[0, 1]} />);
+    expect(screen.getByText('🛡 Blocking: Squire → Cobra')).toBeTruthy();
+    const ana = anaView(g.t);
+    render(<OpponentStrip state={ana} mySeat={1} connected={[0, 1]} />);
+    expect(screen.getByText('⚔ Attacking: Cobra → you')).toBeTruthy();
   });
 });
