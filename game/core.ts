@@ -283,12 +283,24 @@ function moveOne(
   }
 
   resetForZoneChange(card);
+  if ((to === 'library' || to === 'hand') && d.next.hiddenIds && from !== 'library' && from !== 'hand') {
+    iid = remint(d, iid);
+  }
   if (to === 'library') {
     libraryBatch.push(iid);
     return;
   }
   // Graveyard and exile: the last card is the one on top.
   d.zone(card.owner, to).push(iid);
+}
+
+/** A card entering a hidden zone gets a new id (multiplayer only, plan §3.4). */
+function remint(d: Draft, iid: string): string {
+  const card = d.next.cards[iid];
+  const next = mint(d.next);
+  d.deleteCard(iid);
+  d.addCard({ ...card, iid: next });
+  return next;
 }
 
 function placeLibraryBatch(d: Draft, batch: string[], where: 'top' | 'bottom') {
@@ -519,6 +531,11 @@ export function apply(state: TableState, event: TableEvent): TableState {
       drawCards(d, event.seat, 1);
       break;
     }
+
+    case 'look_top':
+    case 'search':
+      // Log only: the server shows the cards to that seat alone.
+      break;
 
     default: {
       const never: never = event;

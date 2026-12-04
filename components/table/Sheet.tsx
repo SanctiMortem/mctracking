@@ -28,6 +28,8 @@ export interface TableColors {
   /** One player's battlefield. */
   mat: string;
   overlay: string;
+  /** A player who is connected. */
+  online: string;
   /** Theme fonts: body text, buttons and labels, titles, big numbers. */
   font: string;
   fontMedium: string;
@@ -52,6 +54,7 @@ export function tableColors(t: AppTheme): TableColors {
     felt: c.background.primary,
     mat: c.background.secondary,
     overlay: c.background.overlay,
+    online: c.status.success,
     font: t.typography.fontFamily.body,
     fontMedium: t.typography.fontFamily.bodyMedium,
     fontTitle: t.typography.fontFamily.headline,

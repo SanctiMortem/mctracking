@@ -211,6 +211,14 @@ Sizes are rough, for one developer working with Claude: **S** ≈ 1–3 days, **
 - Phone: the Phase 1 board for your own seat, plus opponents' counts.
 - Property test for hidden information (§3.4).
 
+**Built (2026-12-02, branch `claude/virtual-table-phase2-745fdd`, not deployed):**
+- `game/view.ts` (`viewFor`, `redact`, view patches, seat swap), `game/validate.ts`, `game/engine.ts` (the authoritative table: secure shuffles/dice, peeks for look-at-top/search, undo of your own last step, the log). `game/core.ts` gained opt-in new ids for cards entering a hand or library (`hiddenIds`) and two log-only events, `look_top` and `search`.
+- `table-server/`: the `Table` Durable Object (SQLite storage, hibernating sockets, Clerk token as the first message, newest connection takes the seat, request ids done once across reconnects and restarts, Neon copy every ~10 s and when the last phone leaves, 14-day idle abandon), `fake-seats` and `restart-check` scripts.
+- `POST /api/tables` + `GET /api/tables` (`services/tables.ts`): match with `mode = 'table'`, participations, `table_seats`, then the Durable Object; a failed setup abandons the match.
+- Migration `db/pending-migrations/0017_virtual_table.sql` (hand-written and idempotent like 0005–0016; not applied anywhere). Table events row 0 stores the starting table so stats can replay the log.
+- Phone: `hooks/useSharedTable.ts` (prediction for public actions, server-only draw/shuffle/search/look, reconnect + resend), `app/table/games.tsx` (open tables, start one with your pod), `app/table/live/[matchId].tsx`, `components/table/OpponentStrip.tsx`. The Phase 1 board is now `TableBoard` with a `BoardGame` source; `GoldfishTable` wraps it unchanged for solo.
+- Decided while building: reconnect always answers with a fresh `viewFor` (small enough, always right) rather than replaying missed events; `life`/`poison` may target any seat, everything else only your own cards; "Next turn" passes to the next seat. `match_events` writes stay in Phase 4.
+
 **Done when:**
 - Two phones play a game: draw, shuffle, search, look at top N.
 - One phone goes into airplane mode and comes back to the right state.
