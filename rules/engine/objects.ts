@@ -6,7 +6,10 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
-import type { SeatId, TableState } from '@/game/types';
+import type { CardInstance, SeatId, TableState } from '@/game/types';
+
+/** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
+export const defIdOf = (c: Pick<CardInstance, 'defId' | 'copyOf'>): string => c.copyOf ?? c.defId;
 import type { Comparison, ObjectSpec } from '../behaviour/types';
 
 export interface ObjInfo {
@@ -153,7 +156,7 @@ export function objInfo(
   extra: { pt?: { power: number; toughness: number } | null; keywords?: string[] } = {},
 ): ObjInfo | null {
   const c = table.cards[iid];
-  const d = c && table.defs[c.defId];
+  const d = c && table.defs[defIdOf(c)];
   if (!c || !d) return null;
   const face = d.faces?.[c.faceIndex];
   return {

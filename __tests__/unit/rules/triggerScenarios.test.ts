@@ -83,6 +83,10 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Fierce Empath": { type: "Creature — Elf", text: "When this creature enters, you may search your library for a creature card with mana value 6 or greater, reveal it, put it into your hand, then shuffle.", pt: ["1", "1"], mv: 3 },
   "Worldly Tutor": { type: "Instant", text: "Search your library for a creature card, reveal it, then shuffle and put the card on top.", mv: 1 },
   "Demonic Tutor": { type: "Sorcery", text: "Search your library for a card, put that card into your hand, then shuffle.", mv: 2 },
+  "Clone": { type: "Creature — Shapeshifter", text: "You may have this creature enter as a copy of any creature on the battlefield.", pt: ["0", "0"] },
+  "Phyrexian Metamorph": { type: "Artifact Creature — Phyrexian Shapeshifter", council: true, pt: ["0", "0"] },
+  "Vaultborn Tyrant": { type: "Creature — Dinosaur", council: true, pt: ["6", "6"] },
+  "Helm of the Host": { type: "Legendary Artifact — Equipment", council: true },
 };
 
 /** Mana values of cards used in search filters. */

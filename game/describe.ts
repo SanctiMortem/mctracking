@@ -94,6 +94,10 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Turn ${before.turn + 1} begins`;
     case 'step':
       return STEP_NAMES[event.step];
+    case 'become_copy':
+      return event.of === null
+        ? `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} is no longer a copy`
+        : `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became a copy of ${before.defs[event.of]?.name ?? 'a card'}`;
     case 'search_library': {
       if (!event.found.length) return 'Searched their library and found nothing';
       const shown = event.found.filter((f) => event.reveal || (f.to !== 'hand' && f.to !== 'library'));

@@ -8,7 +8,7 @@ import type { SeatId } from '@/game/types';
 import type { ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
-import { fitsObject, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 
 export interface ActiveStatic {
@@ -43,7 +43,7 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
     for (const zone of ['battlefield', 'command', 'graveyard', 'hand', 'exile'] as const) {
       for (const iid of p.zones[zone]) {
         const c = table.cards[iid];
-        const b = behaviourOf(c.defId);
+        const b = behaviourOf(defIdOf(c));
         if (!b || c.faceDown) continue;
         for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
           if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== zone) continue;

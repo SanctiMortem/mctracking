@@ -749,6 +749,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^this enters with (\w+) ([+-]1\/[+-]1|\w+) counters? on it$/)) && readNumber(m[1]) !== null) {
     return rp({ kind: 'enters_with_counters', counter: m[2].toLowerCase(), amount: readNumber(m[1])! });
   }
+  // Clone: "You may have this enter as a copy of any creature on the battlefield[, except it's an artifact in addition to its other types]."
+  if ((m = l.match(/^(You may have )?this (?:enter|enters) as a copy of (?:any|an?) (.+?) on the battlefield(?:, except (?:it's|it is) an? (\w+) in addition to its other types)?$/))) {
+    const o = readObject(`a ${m[2]}`);
+    if (o) return rp({ kind: 'enters_as_copy', of: { ...o, quantifier: 'a', zone: 'battlefield' }, ...(m[1] ? { optional: true } : {}), ...(m[3] ? { exceptions: { addTypes: [m[3].toLowerCase()] } } : {}) });
+  }
   // Rest in Peace, Leyline of the Void: "If a card [an opponent owns] would be put into a graveyard from anywhere, exile it instead."
   if ((m = l.match(/^If a (card or token|card|nontoken creature) (an opponent owns |you own )?would be put into (?:a|an opponent's|your) graveyard from anywhere, exile it instead$/))) {
     const owner = m[2] ? (m[2].startsWith('an opponent') ? 'opponent' as const : 'you' as const) : undefined;

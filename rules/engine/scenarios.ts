@@ -652,6 +652,56 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S36', title: 'Copies (707): Clone, Phyrexian Metamorph, Vaultborn Tyrant\'s token copy, Helm of the Host',
+    play(card) {
+      const look = (g: Sandbox, iid: string) => { const x = charsFor(g.view, g.behaviourOf)(iid); return x ? `${x.name} ${x.typeLine} ${x.power}/${x.toughness}` : 'gone'; };
+      // Clone copying Ravenous Chupacabra: it is a Chupacabra, and its enters ability triggers.
+      const cl = table(card, [['Gabo', ['Ravenous Chupacabra', 'Clone']], ['Ana', ['Grizzly Bears']]]);
+      cl.put(0, 'Ravenous Chupacabra');
+      cl.put(1, 'Grizzly Bears');
+      const chupa = cl.find(0, 'Ravenous Chupacabra', 'battlefield');
+      const bear = cl.find(1, 'Grizzly Bears', 'battlefield');
+      cl.answer = (q) => (q.kind === 'choose_objects' ? [chupa] : false);
+      cl.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [{ iid: bear }] : []);
+      const cloneIid = cl.find(0, 'Clone');
+      cl.cast(0, 'Clone'); cl.run();
+      // Clone copying nothing is a 0/0 and dies (704.5f).
+      const none = table(card, [['Gabo', ['Clone']], ['Ana', []]]);
+      none.answer = () => [];
+      none.cast(0, 'Clone'); none.run();
+      // Phyrexian Metamorph: a copy that's also an artifact; bounced, it's a Metamorph again.
+      const mm = table(card, [['Gabo', ['Grizzly Bears', 'Phyrexian Metamorph']], ['Ana', ['Unsummon']]]);
+      mm.put(0, 'Grizzly Bears');
+      const mBear = mm.find(0, 'Grizzly Bears', 'battlefield');
+      mm.answer = (q) => (q.kind === 'choose_objects' ? [mBear] : false);
+      const meta = mm.find(0, 'Phyrexian Metamorph');
+      mm.cast(0, 'Phyrexian Metamorph'); mm.run();
+      const asCopy = look(mm, meta);
+      mm.cast(1, 'Unsummon', { t0: [{ iid: meta }] }); mm.run();
+      const inHand = mm.table.players[0].zones.hand.map((i) => mm.table.defs[mm.table.cards[i].copyOf ?? mm.table.cards[i].defId].name);
+      // Vaultborn Tyrant dies: a token copy, an artifact; it's a Tyrant entering, so its own ability triggers.
+      const vt = table(card, [['Gabo', ['Vaultborn Tyrant']], ['Ana', ['Murder']]]);
+      vt.put(0, 'Vaultborn Tyrant');
+      vt.cast(1, 'Murder', { t0: [{ iid: vt.find(0, 'Vaultborn Tyrant', 'battlefield') }] }); vt.run();
+      const vtToken = vt.table.players[0].zones.battlefield.find((i) => vt.table.cards[i].isToken);
+      // Helm of the Host on Ghalta: a token copy that isn't legendary, so the legend rule leaves both.
+      const hh = table(card, [['Gabo', ['Helm of the Host'], ['Ghalta, Primal Hunger']], ['Ana', []]]);
+      hh.put(0, 'Ghalta, Primal Hunger', 'Helm of the Host');
+      const ghalta = hh.find(0, 'Ghalta, Primal Hunger', 'battlefield');
+      hh.table = apply(hh.table, { type: 'attach', seat: 0, iid: hh.find(0, 'Helm of the Host', 'battlefield'), to: ghalta });
+      hh.goTo('beginning_of_combat', 1); hh.run();
+      const ghaltas = hh.all(0, 'Ghalta, Primal Hunger');
+      const copy = ghaltas.find((i) => i !== ghalta);
+      return { sandbox: cl, checks: [
+        c('Clone is a Ravenous Chupacabra; its enters ability destroyed the Bears', ['Ravenous Chupacabra Creature — Beast Horror 2/2', true], [look(cl, cloneIid), cl.table.players[1].zones.graveyard.includes(bear)]),
+        c('Clone copying nothing dies as a 0/0', true, none.table.players[0].zones.graveyard.length === 1),
+        c('Metamorph: an artifact Bears; bounced, it\'s a Metamorph in hand', ['Grizzly Bears Artifact Creature — Bear 2/2', ['Phyrexian Metamorph']], [asCopy, inHand]),
+        c('Vaultborn token: an artifact Tyrant; its own ability triggers (gain 3, draw 1)', ['Vaultborn Tyrant Artifact Creature — Dinosaur 6/6', 43, 1], [vtToken ? look(vt, vtToken) : 'none', vt.life()[0], vt.table.players[0].zones.hand.length]),
+        c('Helm: a non-legendary Ghalta token; both stay', [2, 'Creature — Elder Dinosaur'], [ghaltas.length, copy ? charsFor(hh.view, hh.behaviourOf)(copy)?.typeLine : 'none']),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

@@ -12,7 +12,7 @@
  */
 import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
-import type { CardBehaviour } from '../behaviour/types';
+import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
 import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
@@ -152,7 +152,7 @@ export function detectAndRemember(
  */
 export function settle(
   view: EngineView, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], behaviourOf: BehaviourOf,
-  options: { eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer } = {},
+  options: { eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer; copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[] } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
@@ -160,12 +160,19 @@ export function settle(
     let overlay = out.overlay;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes };
+    const overlayOut: OverlayEvent[] = [];
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
     const replaced = replaceEvents(events, rctx);
     const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     const entry = entered.length ? entryEvents(entered, { ...rctx, view: { table: first.table, overlay } }) : [];
+    for (const e of overlayOut) overlay = applyOverlay(overlay, e);
+    // Token copies (707.2): the copy's "except …" values, for tokens of that card this batch made.
+    for (const m of options.copies ?? []) {
+      const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && first.table.cards[e.obj.iid]?.defId === m.defId && first.table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));
+      for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
+    }
     const second = entry.length
       ? applyTableEvents(first.table, replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }), overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };

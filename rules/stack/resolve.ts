@@ -21,11 +21,11 @@
  */
 import { customTokenDef } from '@/game/actions';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
-import type { Ability, Amount, CardBehaviour, Condition, Cost, Effect, ObjectSpec, Who } from '../behaviour/types';
+import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
-import { objInfo, type ObjInfo } from '../engine/objects';
+import { defIdOf, objInfo, type ObjInfo } from '../engine/objects';
 import { evalCondition } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import type { TurnMemory } from './triggers';
@@ -208,6 +208,8 @@ export interface Resolution {
    * the random order). `thenTop`: cards put on top after shuffling (Worldly Tutor).
    */
   shuffles?: { seat: SeatId; thenTop?: string[] }[];
+  /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
+  copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
 }
 
 function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } | null {
@@ -219,7 +221,7 @@ function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } 
 
 function typeLineOf(table: TableState, iid: string): string {
   const c = table.cards[iid];
-  const d = c && table.defs[c.defId];
+  const d = c && table.defs[defIdOf(c)];
   if (!c || !d || c.faceDown) return '';
   return d.faces?.[c.faceIndex]?.typeLine ?? d.typeLine ?? '';
 }
@@ -565,6 +567,27 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'create_token': {
         const who = players(e.who, i);
         const n = amount(e.amount);
+        if (who && n !== null && e.token.copyOf) {
+          // "a token that's a copy of …" (707.2): the token is that card, from wherever it is now (it may have died).
+          const q = e.token.copyOf.quantifier;
+          const attached = item.source.iid ? table.cards[item.source.iid]?.attachedTo ?? null : null;
+          const from = q === 'this' ? [item.source.iid] : q === 'that' ? [context.iid ?? firstTargetIid()]
+            : q === 'equipped' || q === 'enchanted' ? [attached]
+            : TARGETED_OBJECT.has(q) ? (legal[`t${i}`] ?? []).map((t) => ('iid' in t ? t.iid : null)) : [null];
+          const src = from.filter((x): x is string => !!x && !!table.cards[x]);
+          if (!src.length) return manual(`create ${n} token copies of ${describeSpec(e.token.copyOf)}`);
+          for (const iid of src) {
+            const card = table.cards[iid];
+            const def = table.defs[defIdOf(card)];
+            const exceptions: CopyExceptions = { ...(ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
+            for (const seat of who) {
+              out.tableEvents.push({ type: 'token_create', seat, def, count: n });
+              if (Object.keys(exceptions).length) (out.copies ??= []).push({ defId: def.id, seat, exceptions });
+            }
+          }
+          if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
+          return;
+        }
         if (!who || n === null || e.token.copyOf || e.token.sizeAmount) return manual(`create ${JSON.stringify(e.amount)} ${e.token.name} token(s)`);
         const types = e.token.types.filter((t) => t !== e.token.name);
         const def = customTokenDef({

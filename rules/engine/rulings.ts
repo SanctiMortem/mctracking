@@ -206,7 +206,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     let s;
     try {
       const paid = costEvents.length ? settle(view, costEvents, [], behaviourOf) : null;
-      s = settle(paid ? { table: paid.table, overlay: paid.overlay } : view, r.tableEvents, r.overlayEvents, behaviourOf, { extraEvents: r.gameEvents ?? [], choose: answer });
+      s = settle(paid ? { table: paid.table, overlay: paid.overlay } : view, r.tableEvents, r.overlayEvents, behaviourOf, { extraEvents: r.gameEvents ?? [], choose: answer, copies: r.copies ?? [] });
       if (paid) s = { ...s, happened: [...paid.happened, ...s.happened] };
       if (r.shuffles?.length) s = { ...s, table: settle({ table: s.table, overlay: s.overlay }, shuffleEvents(s.table, r.shuffles, () => 0.5), [], behaviourOf).table };
     } catch (e) {

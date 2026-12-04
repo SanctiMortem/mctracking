@@ -18,17 +18,19 @@
  */
 import type { CardDef, SeatId, TableEvent, TableState } from '@/game/types';
 import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
-import type { Continuous } from '../state/overlay';
+import type { Continuous, OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
-import { fitsObject, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, covers, type ActiveReplacement } from './statics';
 
 export interface ReplaceCtx {
   view: EngineView;
   behaviourOf: BehaviourOf;
+  /** Rules-overlay events a replacement produced (a Clone's copy exceptions), for the caller to apply. */
+  overlayOut?: OverlayEvent[];
   /** Ask a player (order of replacement effects, the commander's zone, "pay 2 life?"). */
   choose?: (q: Question) => Answer;
   /** What the engine assumed or left to the players. */
@@ -202,7 +204,7 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   if (to !== 'graveyard') return to;
   const fromBattlefield = table.players.some((p) => p.zones.battlefield.includes(iid));
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
-  const d = table.defs[card.defId];
+  const d = table.defs[defIdOf(card)];
   const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
   for (const r of reps) {
     const x = r.effect;
@@ -269,7 +271,25 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
       if (e.kind === 'as_enters_choose' && r.sourceIid === iid) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a ${e.choice.replace(/_/g, ' ')}`);
-      if (e.kind === 'enters_as_copy' && r.sourceIid === iid) ctx.notes.push(`${nameOf(table, iid)}: may enter as a copy — copies aren't modelled yet`);
+      if (e.kind === 'enters_as_copy' && r.sourceIid === iid) {
+        // Clone (707.2, 614.1c): as it enters, its controller chooses what it copies; it enters as that.
+        const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !entered.includes(x)).filter((x) => {
+          const o = chars(x);
+          return o && covers({ ...e.of, zone: undefined }, o, r) === true;
+        });
+        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of …` });
+        if (a === undefined) { ctx.notes.push(`${nameOf(table, iid)}: choose what it enters as a copy of`); continue; }
+        const pick = (a as string[]).find((x) => among.includes(x));
+        if (!pick) continue;
+        const target = table.cards[pick];
+        out.push({ type: 'become_copy', seat: c.controller, iid, of: defIdOf(target) });
+        // The copied object's own "except" values come along (707.3), then this effect's own.
+        const inherited = overlay.copyExceptions?.[pick];
+        const ex = { ...(inherited ?? {}), ...(e.exceptions ?? {}) };
+        if (Object.keys(ex).length) ctx.overlayOut?.push({ type: 'copy_exceptions', iid, exceptions: ex });
+        if (e.except && !e.exceptions) ctx.notes.push(`${nameOf(table, iid)}: copy "except ${e.except}" — apply that by hand`);
+        if (e.duration && e.duration !== 'permanent') ctx.notes.push(`${nameOf(table, iid)}: a copy that ends ${e.duration.replace(/_/g, ' ')} — undo it then`);
+      }
     }
     if (tapped && !c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });
   }

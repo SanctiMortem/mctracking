@@ -179,7 +179,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
   for (const p of live) {
     for (const iid of p.zones.battlefield) {
       const card = state.cards[iid];
-      const def = card && state.defs[card.defId];
+      const def = card && state.defs[card.copyOf ?? card.defId];
       if (!card || !def) continue;
       const face = visible(card, def);
 

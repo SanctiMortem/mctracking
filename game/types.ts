@@ -72,6 +72,11 @@ export interface CardInstance {
   isToken: boolean;
   /** Set on a player's commanders when the table is created (903.3); stays through zone changes. */
   commander?: boolean;
+  /**
+   * It's a copy of this card definition (707.2): it looks like and is that card. Set by
+   * `become_copy` (Clone) or when a token copies a copy; cleared when it changes zones.
+   */
+  copyOf?: string;
 }
 
 export interface PlayerState {
@@ -184,6 +189,8 @@ export type TableEvent =
    * when `reveal` is set or they go somewhere public.
    */
   | { type: 'search_library'; seat: SeatId; found: { iid: string; to: ZoneId; tapped?: boolean }[]; reveal?: boolean }
+  /** A permanent becomes a copy of a card definition (Clone, 707.2); `of: null` stops it being one. */
+  | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
   | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
   | { type: 'poison'; seat: SeatId; delta: number }
