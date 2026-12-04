@@ -22,7 +22,7 @@
 import { customTokenDef } from '@/game/actions';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
-import { currentPT, GOLDFISH, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, defIdOf, objInfo, type ObjInfo } from '../engine/objects';
@@ -318,7 +318,12 @@ function rollThen(after: Effect[]): string | null {
   return null;
 }
 
-function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined): boolean {
+const COLOR_CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+
+function fitsSpec(
+  table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined,
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
+): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
   if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
   const front = typeLineOf(table, iid).split(' — ')[0].toLowerCase();
@@ -335,6 +340,20 @@ function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: 
   if (spec.is?.includes('nontoken') && card.isToken) return false;
   if (spec.controller === 'you' && card.controller !== controller) return false;
   if (spec.controller === 'opponent' && card.controller === controller) return false;
+  // Colour: as it is now (layers), else as printed. "green creature", "nongreen", "colorless".
+  if (spec.colors || spec.notColors) {
+    const colors = (zone === 'battlefield' ? extra.charsOf?.(iid)?.colors : undefined) ?? table.defs[defIdOf(card)]?.colors ?? [];
+    const has = (c: string) => (c === 'colorless' ? colors.length === 0 : c === 'multicolored' ? colors.length > 1 : colors.includes(COLOR_CODE[c] ?? c));
+    if (spec.colors && !spec.colors.some(has)) return false;
+    if (spec.notColors && spec.notColors.some(has)) return false;
+  }
+  // "that entered this turn" (Oran-Rief), "that came under your control this turn": the permanent's turn facts.
+  if (spec.enteredThisTurn || spec.controlledThisTurn) {
+    if (zone !== 'battlefield') return false;
+    const tm = turnMeta(table, extra.overlay, iid);
+    if (spec.enteredThisTurn && !tm.enteredThisTurn) return false;
+    if (spec.controlledThisTurn && !tm.controlledThisTurn) return false;
+  }
   return true;
 }
 
@@ -510,7 +529,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     } });
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow);
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice

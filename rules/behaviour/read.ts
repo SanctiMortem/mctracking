@@ -118,6 +118,9 @@ export function readObject(phrase: string): ObjectSpec | null {
     [/ in your graveyard$/, (s) => ((s.zone = 'graveyard'), (s.controller = 'you'))],
     [/ from a graveyard$| in a graveyard$/, (s) => (s.zone = 'graveyard')],
     [/ from your hand$| in your hand$/, (s) => ((s.zone = 'hand'), (s.controller = 'you'))],
+    // "each green creature that entered this turn" (Oran-Rief), "… that came under your control this turn".
+    [/ that entered(?: the battlefield)? this turn$/, (s) => (s.enteredThisTurn = true)],
+    [/ that came under your control this turn$/, (s) => ((s.controlledThisTurn = true), (s.controller = 'you'))],
   ];
   // Restrictions that trail the phrase, in any order: "… you control with power 4 or greater".
   for (let again = true; again; ) {

@@ -144,8 +144,10 @@ export interface ObjectSpec {
   targets?: ObjectSpec;
   /** The objects chosen must share a creature type with each other. */
   shareCreatureType?: boolean;
-  /** "that entered this turn". */
+  /** "that entered this turn" / "that entered the battlefield this turn". */
   enteredThisTurn?: boolean;
+  /** "that came under your control this turn" (it entered, or its controller changed, this turn). */
+  controlledThisTurn?: boolean;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }

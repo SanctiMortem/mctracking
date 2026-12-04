@@ -28,6 +28,9 @@ export interface ObjInfo {
   /** Colour codes: W U B R G. */
   colors?: string[];
   manaValue?: number;
+  /** It entered the battlefield this turn / came under its controller's control this turn (turnMeta), when known. */
+  enteredThisTurn?: boolean;
+  controlledThisTurn?: boolean;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -70,7 +73,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
-  'colors', 'notColors',
+  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
 ]);
 
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell. */
@@ -140,6 +143,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (spec.colors && !spec.colors.some(has)) return false;
     if (spec.notColors && spec.notColors.some(has)) return false;
   }
+  // "that entered this turn", "that came under your control this turn": unknown → ask, never guess.
+  if (spec.enteredThisTurn && obj.enteredThisTurn !== true) return obj.enteredThisTurn === undefined ? null : false;
+  if (spec.controlledThisTurn && obj.controlledThisTurn !== true) return obj.controlledThisTurn === undefined ? null : false;
   if (spec.named && (!obj.name || !spec.named.includes(obj.name))) return obj.name ? false : null;
   if (spec.hasKeyword && !(obj.keywords ?? []).includes(spec.hasKeyword.toLowerCase())) return obj.keywords ? false : null;
   if (spec.lacksKeyword && (obj.keywords ?? []).includes(spec.lacksKeyword.toLowerCase())) return false;

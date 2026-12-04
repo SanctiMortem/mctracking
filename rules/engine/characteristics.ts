@@ -20,7 +20,7 @@
  */
 import type { SeatId, TableState } from '@/game/types';
 import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
-import type { RulesOverlay } from '../state/overlay';
+import { turnMeta, type RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
 import { defIdOf, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
@@ -300,9 +300,21 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const out = new Map<string, Chars>();
   for (const iid of iids) {
     const w = work.get(iid)!;
-    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, ...(w.noAbilities ? { noAbilities: true } : {}) });
+    const tm = turnMeta(table, overlay, iid);
+    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true } : {}) });
   }
   return { of: (iid) => out.get(iid) ?? null, ptSteps: (iid) => work.get(iid)?.pt ?? [], warnings: [...new Set(warnings)] };
+}
+
+/**
+ * Summoning sickness (302.6): a creature that hasn't been under its controller's control since their
+ * most recent turn began can't attack and can't pay {T} or {Q} in an activation cost, unless it has
+ * haste (702.10). Not a creature (a land, an artifact): never sick.
+ */
+export function summoningSick(view: EngineView, chars: CharsOf, iid: string): boolean {
+  const c = chars(iid);
+  if (!c || !/\bcreature\b/i.test(c.typeLine.split(' — ')[0]) || c.keywords.includes('haste')) return false;
+  return turnMeta(view.table, view.overlay, iid).sick;
 }
 
 /** @deprecated The full computation: kept for callers of the first version. */

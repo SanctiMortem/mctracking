@@ -46,7 +46,7 @@ const OBJECT_SPEC: Fields = {
   notOfChosen: `'creature_type'|'color'|'card_type'|'name'?`, sharesCreatureTypeWith: `'commander'|'this'|'that'?`,
   attackingWhom: `'you'|'opponent'|'that_player'?`, exiledWith: `'this'?`, position: `'top'|'bottom'?`,
   abilityKind: `'triggered'|'activated'?`, singleTarget: 'boolean?', totalManaValue: 'StatTotal?',
-  targets: 'ObjectSpec?', enteredThisTurn: 'boolean?', shareCreatureType: 'boolean?',
+  targets: 'ObjectSpec?', enteredThisTurn: 'boolean?', controlledThisTurn: 'boolean?', shareCreatureType: 'boolean?',
   other: 'string?',
 };
 
