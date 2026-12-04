@@ -68,6 +68,8 @@ export interface CardInstance {
   /** Battlefield position as fractions (0–1) of the battlefield, so it fits any screen. */
   pos: { x: number; y: number } | null;
   isToken: boolean;
+  /** Set on a player's commanders when the table is created (903.3); stays through zone changes. */
+  commander?: boolean;
 }
 
 export interface PlayerState {
@@ -75,6 +77,10 @@ export interface PlayerState {
   name: string;
   life: number;
   poison: number;
+  /** Rules engine: this player lost or conceded (104.3, 800.4); they take no more part. */
+  lost?: LossReason;
+  /** How many times this player tried to draw from an empty library, over the game (for 704.5b). */
+  failedDraws?: number;
   /** Card ids per zone. Library: index 0 is the top card. */
   zones: Record<ZoneId, string[]>;
   /** How many times each commander left the command zone to be cast (tax = 2 × this). */
@@ -89,6 +95,25 @@ export interface PlayerState {
 
 export type Phase = 'mulligan' | 'playing';
 
+/**
+ * Steps of a turn, in order (500.1). The combat steps are placeholders until
+ * combat is modelled (rules engine phase E4); main1/main2 are the main phases.
+ */
+export type Step =
+  | 'untap' | 'upkeep' | 'draw'
+  | 'main1'
+  | 'beginning_of_combat' | 'declare_attackers' | 'declare_blockers' | 'combat_damage' | 'end_of_combat'
+  | 'main2'
+  | 'end' | 'cleanup';
+
+export const STEPS: readonly Step[] = [
+  'untap', 'upkeep', 'draw', 'main1',
+  'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat',
+  'main2', 'end', 'cleanup',
+];
+
+export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
+
 export interface TableState {
   defs: Record<string, CardDef>;
   cards: Record<string, CardInstance>;
@@ -96,6 +121,11 @@ export interface TableState {
   phase: Phase;
   turn: number;
   activeSeat: SeatId;
+  /**
+   * Rules engine only: the current step. Undefined when the engine is off
+   * (solo goldfish play), where "Next turn" untaps and draws in one go.
+   */
+  step?: Step;
   /** Next number used to mint a card id. */
   nextIid: number;
   /** Number of events applied so far. */
@@ -139,6 +169,11 @@ export type TableEvent =
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
   | { type: 'top_revealed'; seat: SeatId; on: boolean }
   | { type: 'life'; seat: SeatId; delta: number }
+  // Rules engine: turn structure. `seat` is the active player. The untap and draw
+  // of a turn are their own events (untap_all, draw), made by the engine in those steps.
+  | { type: 'begin_turn'; seat: SeatId }
+  | { type: 'step'; seat: SeatId; step: Step }
+  | { type: 'player_lost'; seat: SeatId; reason: LossReason }
   | { type: 'poison'; seat: SeatId; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }

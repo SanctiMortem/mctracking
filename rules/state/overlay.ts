@@ -7,7 +7,7 @@
  * A permanent that leaves the battlefield is a new object (400.7), so its
  * entries are dropped by `pruneOverlay` after each table change.
  */
-import type { CardDef, CardInstance, TableState } from '@/game/types';
+import type { CardDef, CardInstance, SeatId, TableState } from '@/game/types';
 import type { Duration } from '../behaviour/types';
 
 export interface Pump {
@@ -15,6 +15,10 @@ export interface Pump {
   power: number;
   toughness: number;
   until: Duration;
+  /** Who controlled the effect, for "until your next turn" (611.2b). */
+  by?: SeatId;
+  /** Turn it was made, for "until the end of your next turn". */
+  turn?: number;
   /** Event number that made it, so "last applied" order is kept (613.7). */
   seq: number;
 }
@@ -30,11 +34,13 @@ export interface RulesOverlay {
 
 export type OverlayEvent =
   | { type: 'damage'; iid: string; amount: number; deathtouch?: boolean }
-  | { type: 'pump'; iid: string; power: number; toughness: number; until: Duration }
-  /** Cleanup step (514.2): damage is removed and "until end of turn" effects end. */
-  | { type: 'cleanup' }
-  /** A player's next turn began: "until your next turn" effects of theirs end. */
-  | { type: 'turn_started' };
+  | { type: 'pump'; iid: string; power: number; toughness: number; until: Duration; by?: SeatId; turn?: number }
+  /** Cleanup step (514.2) of `seat`'s turn `turn`: damage is removed and "until end of turn" effects end. */
+  | { type: 'cleanup'; seat?: SeatId; turn?: number }
+  /** End of combat step (511.3): "this combat" effects end. */
+  | { type: 'end_combat' }
+  /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
+  | { type: 'turn_started'; seat?: SeatId };
 
 export function emptyOverlay(): RulesOverlay {
   return { damage: {}, deathtouch: {}, pumps: [], seq: 0 };
@@ -51,14 +57,21 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         deathtouch: e.deathtouch ? { ...o.deathtouch, [e.iid]: true } : o.deathtouch,
       };
     case 'pump':
-      return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, seq }] };
+      return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq }] };
     case 'cleanup':
       return {
         ...o, seq, damage: {}, deathtouch: {},
-        pumps: o.pumps.filter((p) => p.until !== 'end_of_turn' && p.until !== 'this_combat'),
+        pumps: o.pumps.filter((p) => {
+          if (p.until === 'end_of_turn' || p.until === 'this_combat') return false;
+          // "until the end of your next turn": ends at the cleanup of a later turn of the same player.
+          if (p.until === 'until_end_of_your_next_turn') return !(e.seat !== undefined && e.seat === p.by && (e.turn ?? 0) > (p.turn ?? 0));
+          return true;
+        }),
       };
+    case 'end_combat':
+      return { ...o, seq, pumps: o.pumps.filter((p) => p.until !== 'this_combat') };
     case 'turn_started':
-      return { ...o, seq, pumps: o.pumps.filter((p) => p.until !== 'until_your_next_turn') };
+      return { ...o, seq, pumps: o.pumps.filter((p) => !(p.until === 'until_your_next_turn' && (e.seat === undefined || p.by === undefined || p.by === e.seat))) };
   }
 }
 

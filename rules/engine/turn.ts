@@ -1,0 +1,152 @@
+/**
+ * Turn structure (rule 500): steps in order, the turn-based actions of each
+ * step, priority, and the "at the beginning of …" triggers.
+ *
+ *   advance(table)          the events that start the next step (or the next turn),
+ *                           with that step's turn-based actions
+ *   startNextStep(...)      applies them, settles state-based actions, detects step
+ *                           triggers, and gives the stack its new step
+ *
+ * A step only ends when every player passes with an empty stack (500.2,
+ * StackState.stepEnded); callers check `canAdvance` first. Combat steps are
+ * named placeholders until combat is modelled (phase E4): they have priority
+ * and their "beginning of combat" triggers, but nothing attacks yet.
+ *
+ * The engine is on once `table.step` is set. Solo goldfish play leaves it unset
+ * and keeps using the one-tap `next_turn`.
+ */
+import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
+import type { OverlayEvent } from '../state/overlay';
+import type { Answer, Question } from '../stack/resolve';
+import { applyStack, type StackState } from '../stack/stack';
+import { detectTriggers, permanentsOf, type Triggered } from '../stack/triggers';
+import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
+
+export const MAX_HAND_SIZE = 7; // 402.2
+
+/** Steps in which players get priority (502.4 untap and 514.3 cleanup don't, normally). */
+export function hasPriority(step: Step): boolean {
+  return step !== 'untap' && step !== 'cleanup';
+}
+
+/** The next player in turn order who is still in the game. */
+export function nextLiveSeat(table: TableState, after: SeatId): SeatId {
+  const n = table.players.length;
+  for (let k = 1; k <= n; k++) {
+    const seat = (after + k) % n;
+    if (!table.players[seat].lost) return seat;
+  }
+  return after;
+}
+
+export interface Advance {
+  /** The step that is starting. */
+  step: Step;
+  seat: SeatId;
+  newTurn: boolean;
+  tableEvents: TableEvent[];
+  overlayEvents: OverlayEvent[];
+  manual: string[];
+  /** Set when a turn-based action needs a choice (discarding down to hand size). Apply nothing; ask; call again with the answer. */
+  question?: Question;
+}
+
+/**
+ * What starts the next step. `again` repeats cleanup (514.3a: something
+ * happened during cleanup, so players got priority and there's another one).
+ */
+export function advance(table: TableState, answers: Answer[] = [], again = false): Advance {
+  if (table.phase !== 'playing') throw new Error('The game has not started');
+  const now = table.step;
+  let seat = table.activeSeat;
+  let step: Step;
+  let newTurn = false;
+  const tableEvents: TableEvent[] = [];
+  const overlayEvents: OverlayEvent[] = [];
+  const manual: string[] = [];
+
+  if (now === undefined) step = 'untap'; // the engine takes over at the start of the current turn
+  else if (now === 'cleanup' && again) step = 'cleanup';
+  else if (now === 'cleanup') {
+    seat = nextLiveSeat(table, table.activeSeat);
+    newTurn = true;
+    step = 'untap';
+    tableEvents.push({ type: 'begin_turn', seat });
+    overlayEvents.push({ type: 'turn_started', seat }); // 611.2b
+  } else step = STEPS[STEPS.indexOf(now) + 1];
+  if (!newTurn) tableEvents.push({ type: 'step', seat, step });
+
+  const turn = newTurn ? table.turn + 1 : table.turn;
+  switch (step) {
+    case 'untap':
+      // 502.3 (phasing, 502.1, and day/night, 502.2, aren't modelled yet).
+      tableEvents.push({ type: 'untap_all', seat });
+      break;
+    case 'draw':
+      // 103.8a: in a two-player game the starting player skips the first draw. Multiplayer doesn't.
+      if (!(turn === 1 && table.players.length === 2)) tableEvents.push({ type: 'draw', seat, count: 1 });
+      break;
+    case 'end_of_combat':
+      overlayEvents.push({ type: 'end_combat' });
+      break;
+    case 'cleanup': {
+      // 514.1: discard down to maximum hand size.
+      const hand = table.players[seat].zones.hand;
+      const extra = hand.length - MAX_HAND_SIZE;
+      if (extra > 0) {
+        if (answers.length) {
+          const chosen = (answers[0] as string[]).filter((iid) => hand.includes(iid)).slice(0, extra);
+          for (const iid of chosen) tableEvents.push({ type: 'move', seat, iids: [iid], to: 'graveyard' });
+        } else {
+          return {
+            step, seat, newTurn, tableEvents: [], overlayEvents: [], manual,
+            question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} (hand size)` },
+          };
+        }
+      }
+      overlayEvents.push({ type: 'cleanup', seat, turn }); // 514.2
+      break;
+    }
+    default:
+      break;
+  }
+  return { step, seat, newTurn, tableEvents, overlayEvents, manual };
+}
+
+/** Every player passed with nothing on the stack: the step may end (500.2). */
+export function canAdvance(table: TableState, stack: StackState): boolean {
+  if (table.step === undefined) return true;
+  if (stack.items.length || stack.pendingTriggers.length) return false;
+  return !hasPriority(table.step) || stack.stepEnded;
+}
+
+export interface StepStarted extends Settled {
+  stack: StackState;
+  advance: Advance;
+}
+
+/**
+ * Start the next step: apply its events, settle SBAs, detect "at the
+ * beginning of …" triggers, and reset priority for the new step. Triggers are
+ * returned (not yet on the stack) so the caller picks targets; in the untap
+ * step they wait for upkeep (503.1a) — the caller just holds them.
+ */
+export function startNextStep(
+  view: EngineView, stack: StackState, behaviourOf: BehaviourOf,
+  options: { answers?: Answer[]; again?: boolean } = {},
+): StepStarted | { question: Question } {
+  const a = advance(view.table, options.answers ?? [], options.again);
+  if (a.question) return { question: a.question };
+  const before = view.table;
+  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf);
+  const d = detectTriggers([{ kind: 'step', step: a.step, activeSeat: a.seat }], permanentsOf(before, behaviourOf), permanentsOf(settled.table, behaviourOf));
+  const seats = settled.table.players.filter((p) => !p.lost).map((p) => p.seat);
+  const next = applyStack(stack, { type: 'new_step', activeSeat: a.seat, seats });
+  return {
+    ...settled,
+    triggered: [...settled.triggered, ...d.triggered],
+    unsure: [...new Set([...settled.unsure, ...d.unsure])],
+    stack: next,
+    advance: a,
+  };
+}

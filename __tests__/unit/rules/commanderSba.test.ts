@@ -48,9 +48,19 @@ describe('checkCommanderStateBasedActions', () => {
     s = apply(s, { type: 'poison', seat: 1, delta: 10 });
     const ps = checkCommanderStateBasedActions(s);
     expect(ps).toEqual([
-      expect.objectContaining({ kind: 'player_loses', seat: 0, cause: 'life', rule: '704.5a', events: null }),
+      expect.objectContaining({ kind: 'player_loses', seat: 0, cause: 'life', rule: '704.5a', events: [{ type: 'player_lost', seat: 0, reason: 'life' }] }),
       expect.objectContaining({ kind: 'player_loses', seat: 1, cause: 'poison', rule: '704.5c' }),
     ]);
+    // Once out, no more proposals for them.
+    s = apply(s, { type: 'player_lost', seat: 0, reason: 'life' });
+    expect(checkCommanderStateBasedActions(s).map((p) => ('seat' in p ? p.seat : null))).toEqual([1]);
+  });
+
+  it('704.5b: drawing from an empty library since the last check', () => {
+    let s = table();
+    s = apply(s, { type: 'draw', seat: 1, count: s.players[1].zones.library.length + 1 });
+    expect(checkCommanderStateBasedActions(s).map((p) => p.rule)).toEqual(['704.5b']);
+    expect(checkCommanderStateBasedActions(s, { previous: s })).toEqual([]);
   });
 
   it('9 poison and 1 life are fine', () => {

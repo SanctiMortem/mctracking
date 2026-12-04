@@ -11,7 +11,7 @@
  * - A filter field this file doesn't know yet makes the listener report
  *   `unsure` instead of guessing.
  */
-import type { SeatId, TableState } from '@/game/types';
+import type { SeatId, Step, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, ObjectSpec, TriggerEvent } from '../behaviour/types';
 import { stackItemFrom, targetSlots, type TargetSlot } from './resolve';
 import type { NewItem, Target, TriggerContext } from './stack';
@@ -19,6 +19,8 @@ import type { NewItem, Target, TriggerContext } from './stack';
 export type GameEvent =
   | { kind: 'enters'; iid: string; controller: SeatId; typeLine: string; isToken: boolean }
   | { kind: 'dies'; iid: string; controller: SeatId; typeLine: string; isToken: boolean }
+  /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 513.1, 507.1). */
+  | { kind: 'step'; step: Step; activeSeat: SeatId }
   | { kind: 'cast'; seat: SeatId; name: string; typeLine: string; /** 1-based count of spells this seat cast this turn, including this one. */ castIndex: number; priorCasts: string[] };
 
 export interface Triggered {
@@ -101,6 +103,20 @@ function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string; contr
     return fits(te.what, { ...ev, power: power(ev.iid) }, listener);
   }
   if (te.on === 'dies' && ev.kind === 'dies') return fits(te.what, ev, listener);
+  if (te.on === 'step' && ev.kind === 'step') {
+    const STEP_OF: Record<string, Step> = {
+      untap: 'untap', upkeep: 'upkeep', draw: 'draw', main1: 'main1', main2: 'main2',
+      combat: 'beginning_of_combat', end_combat: 'end_of_combat', end: 'end',
+    };
+    if (STEP_OF[te.step] !== ev.step) return false;
+    switch (te.whose) {
+      case 'your': return ev.activeSeat === listener.controller;
+      case 'each': return true;
+      case 'opponent': return ev.activeSeat !== listener.controller;
+      // "enchanted player's upkeep", "the next end step", delayed ones: not from a permanent's own record yet.
+      default: return null;
+    }
+  }
   if (te.on === 'cast' && ev.kind === 'cast') {
     if (te.orCopy) return null;
     if (te.who === 'you' && ev.seat !== listener.controller) return false;
@@ -163,7 +179,8 @@ export function detectTriggers(
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't check "${a.event.on}" filter ${JSON.stringify(a.event)}`); return; }
         if (!m) return;
         const times = 1 + additionalTimes(ev, l, listeners, power);
-        const context: TriggerContext = ev.kind === 'cast' ? { player: ev.seat } : { player: ev.controller, iid: ev.iid };
+        const context: TriggerContext =
+          ev.kind === 'cast' ? { player: ev.seat } : ev.kind === 'step' ? { player: ev.activeSeat } : { player: ev.controller, iid: ev.iid };
         const caveats = [
           a.condition !== undefined && `only if: ${typeof a.condition === 'string' ? a.condition : JSON.stringify(a.condition)} (check it now and again on resolution, 603.4)`,
           a.oncePerTurn && 'triggers only once each turn',

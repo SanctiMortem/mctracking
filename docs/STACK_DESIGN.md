@@ -98,12 +98,13 @@ The table plan says no flashy UI, so this is a plain list:
 
 ## 6. Not done yet
 
-- **Steps and combat.** The table has no steps yet, so these aren't detected:
-  - upkeep, end-step and other "at the beginning of" triggers
-  - attack, block and combat-damage triggers
+- **Combat (E4).** Turn structure is built (`rules/engine/turn.ts`):
+  - steps in order, with priority and the stack emptying before a step ends
+  - untap, the draw (no first draw for the starting player in a two-player game, 103.8a), and cleanup (discard to 7, damage and end-of-turn effects end, 514.1–514.2)
+  - "at the beginning of your / each upkeep, draw step, combat, end step" triggers
   - "until your next turn" ending on time
 
-  The overlay and detector are ready for them; they need step events from `game/` (RULES_ENGINE_PLAN §7).
+  The combat steps are only named placeholders, so attack, block and combat-damage triggers wait for E4.
 - **Trigger conditions the detector doesn't check yet:**
   - intervening "if" (603.4), once each turn, first time each turn
   - leaves-the-battlefield other than dying, and triggers from other zones

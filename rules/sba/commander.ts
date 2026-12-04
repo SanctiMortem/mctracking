@@ -79,7 +79,7 @@ interface Base {
 }
 
 export type SbaProposal =
-  | (Base & { kind: 'player_loses'; seat: SeatId; cause: 'life' | 'poison' | 'commander_damage'; commander?: CommanderKey })
+  | (Base & { kind: 'player_loses'; seat: SeatId; cause: 'life' | 'poison' | 'commander_damage' | 'empty_library'; commander?: CommanderKey })
   | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' })
   | (Base & { kind: 'legend_rule'; controller: SeatId; name: string; iids: string[] })
   | (Base & { kind: 'annihilate_counters'; iid: string; amount: number })
@@ -133,20 +133,21 @@ export function deriveCommanderDefIds(state: TableState): Record<SeatId, string[
 export function checkCommanderStateBasedActions(state: TableState, options: SbaOptions = {}): SbaProposal[] {
   const out: SbaProposal[] = [];
   const gone = new Set(options.eliminated ?? []);
-  const live = state.players.filter((p) => !gone.has(p.seat));
+  const live = state.players.filter((p) => !gone.has(p.seat) && !p.lost);
+  const loses = (seat: SeatId, reason: 'life' | 'poison' | 'commander_damage' | 'empty_library'): TableEvent[] => [{ type: 'player_lost', seat, reason }];
 
   // Players: 704.5a, 704.5c, 704.6c. One proposal per cause, all checked at once (704.3).
   for (const p of live) {
     if (p.life <= 0) {
       out.push({
         kind: 'player_loses', seat: p.seat, cause: 'life', rule: '704.5a',
-        reason: `${p.name} has ${p.life} life`, events: null, optional: false,
+        reason: `${p.name} has ${p.life} life`, events: loses(p.seat, 'life'), optional: false,
       });
     }
     if (p.poison >= POISON_LIMIT) {
       out.push({
         kind: 'player_loses', seat: p.seat, cause: 'poison', rule: '704.5c',
-        reason: `${p.name} has ${p.poison} poison counters`, events: null, optional: false,
+        reason: `${p.name} has ${p.poison} poison counters`, events: loses(p.seat, 'poison'), optional: false,
       });
     }
     const taken = options.commanderDamage?.[p.seat] ?? {};
@@ -158,7 +159,15 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       out.push({
         kind: 'player_loses', seat: p.seat, cause: 'commander_damage', commander: key, rule: '704.6c',
         reason: `${p.name} has taken ${amount} combat damage from ${commanderName}${ownerName ? ` (${ownerName})` : ''}`,
-        events: null, optional: false,
+        events: loses(p.seat, 'commander_damage'), optional: false,
+      });
+    }
+    // 704.5b: tried to draw from an empty library since the last check.
+    const failed = p.failedDraws ?? 0;
+    if (failed > (options.previous?.players[p.seat]?.failedDraws ?? 0)) {
+      out.push({
+        kind: 'player_loses', seat: p.seat, cause: 'empty_library', rule: '704.5b',
+        reason: `${p.name} tried to draw from an empty library`, events: loses(p.seat, 'empty_library'), optional: false,
       });
     }
   }
@@ -209,7 +218,11 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       // counters yet" (a planeswalker just put onto the battlefield by hand). Only a drop
       // since the previous check tells them apart.
       const loyaltyBefore = options.previous?.cards[iid]?.counters.loyalty ?? 0;
-      if (isType(face.typeLine, 'Planeswalker') && (card.counters.loyalty ?? 0) <= 0 && loyaltyBefore > 0) {
+      // With the engine on (a step is set), counters stay at 0, so 0 loyalty is visible directly.
+      const zeroLoyalty = state.step !== undefined
+        ? card.counters.loyalty !== undefined && card.counters.loyalty <= 0
+        : (card.counters.loyalty ?? 0) <= 0 && loyaltyBefore > 0;
+      if (isType(face.typeLine, 'Planeswalker') && zeroLoyalty) {
         out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause: 'zero_loyalty', rule: '704.5i',
           reason: `${face.name} has 0 loyalty`,

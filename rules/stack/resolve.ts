@@ -518,7 +518,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return manual(`${JSON.stringify(e.power)}/${JSON.stringify(e.toughness)} ${e.duration.replace(/_/g, ' ')}`);
         }
         // 611.2c: an "each" pump affects only what's there now; one overlay entry per object.
-        for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration });
+        for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn });
         return;
       }
       case 'grant':

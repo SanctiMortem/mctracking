@@ -188,8 +188,8 @@ The database tells the engine *what cards do*. The core implements *how Magic ru
 | Phase | What | Size | Notes |
 |---|---|---|---|
 | **E0** *(built)* | Data foundation (§4–5) + Commander state-based actions over `TableState` (`rules/sba/commander.ts`): 0 life, 10 poison, 21 commander damage, toughness 0, loyalty 0, legend rule, ±1/±1 counters, commander → command zone | done | 48 tests |
-| **E1: Turn structure** | Steps and phases; untap, draw, cleanup; "until end of turn" effects expire; damage wears off | M | Needs a `step` field and events in `game/` (coordinate with the table branches) |
-| **E2: Stack, priority, triggers** | Spells and abilities as stack objects; priority passing in APNAP order; triggered abilities queued from the match index's `listeners` and put on the stack in APNAP order; resolution proposes the effects' events | L | The core of the engine. Players can still respond by hand at every priority |
+| **E1: Turn structure** *(built 2026-12-03)* | Steps and phases; untap, draw, cleanup; "until end of turn" effects expire; damage wears off | done | `rules/engine/turn.ts`. Additive `game/` changes: `step` field, `begin_turn` / `step` / `player_lost` events, commander flag, counters kept at 0 when the engine is on, failed draws recorded. Combat steps are named placeholders until E4 |
+| **E2: Stack, priority, triggers** *(built)* | Spells and abilities as stack objects; priority passing in APNAP order; triggered abilities queued from the match index's `listeners` and put on the stack in APNAP order; resolution proposes the effects' events | done | `rules/stack/`, `rules/engine/run.ts`; 14 judge-checked scenarios. Players can still respond and fix by hand at every priority |
 | **E3: Characteristics and layers** | Current types, P/T and abilities computed from statics in layer order 1→7d with timestamps; dependencies (613.8) later | M–L | Starts with layers 6 and 7, the most common |
 | **E4: Combat** | Declare attackers/blockers, legality from keywords (flying, reach, menace…), first/double strike, trample, deathtouch, lifelink; commander damage recorded, so 704.6c and "Killed by" fill themselves | M | Needs E1, and P/T in `cards` (table Phase 2 migration) |
 | **E5: Replacement effects** | "Instead" effects intercepting events: enters tapped, the commander's zone-change replacement, exile-instead, damage prevention | M | Only 3% of ability lines, but they cause the hardest bugs |
@@ -266,7 +266,7 @@ Oracle-text measurements (`rules/data/oracle-coverage.json`):
 | R-D2 | Licence for our behaviour records | Decide before publishing anything; keep private until then. CC BY 4.0 if you want them open |
 | R-D3 | Who can make a player confirmation shared? | A second confirmation, or Gabo or a pod owner |
 | R-D4 | Engine default per table | Suggest; auto-with-undo only for choice-free actions on fully confirmed cards |
-| R-D5 | Small `game/` changes for E1 (steps, `player_lost`, commander flag, counters at 0, failed draws) | Yes, done by whichever table branch next touches `game/`, so two sessions never edit the core at once |
+| R-D5 | Small `game/` changes for E1 (steps, `player_lost`, commander flag, counters at 0, failed draws) | Done on the rules-engine branch, additive only, so the table Phase 2 branch merges first without conflicts (2026-12-03) |
 | R-D6 | Legal read before any public release (Fan Content Policy "game components" line; Scryfall "new games" line) | Yes, the same checkpoint the table plan has |
 
 ---

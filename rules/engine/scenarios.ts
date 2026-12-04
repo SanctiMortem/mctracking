@@ -6,6 +6,7 @@
  * database (rules/scripts/trigger-bench.ts).
  */
 import { apply } from '@/game/core';
+import { currentPT } from '../state/overlay';
 import { Sandbox, type SandboxCard } from './sandbox';
 
 export type CardSource = (name: string) => SandboxCard;
@@ -182,6 +183,64 @@ export const SCENARIOS: Scenario[] = [
       return { sandbox: g, checks: [
         c('Mentor triggers', 2, g.triggers('Mentor of the Meek', 0)),
         c('Gabo draws 2', 2, g.table.players[0].zones.hand.length),
+      ] };
+    },
+  },
+  {
+    id: 'S12', title: 'Upkeep triggers across players: Phyrexian Arena and Sulfuric Vortex; no first draw for the starting player',
+    play(card) {
+      const g = table(card, [['Gabo', ['Phyrexian Arena']], ['Ana', ['Sulfuric Vortex']]]);
+      g.put(0, 'Phyrexian Arena');
+      g.put(1, 'Sulfuric Vortex');
+      g.goTo('upkeep', 1);
+      g.run();
+      const gaboUpkeep = g.order();
+      g.goTo('upkeep', 2);
+      g.run();
+      g.goTo('main1', 2);
+      return { sandbox: g, checks: [
+        c('Gabo\'s upkeep: Vortex (Ana\'s) resolves before Arena (APNAP)', ['Sulfuric Vortex', 'Phyrexian Arena'], gaboUpkeep),
+        c('Ana\'s upkeep: only the Vortex', ['Sulfuric Vortex', 'Phyrexian Arena', 'Sulfuric Vortex'], g.order()),
+        c('hands Gabo/Ana (Gabo skips his turn-1 draw, 103.8a)', [1, 1], g.table.players.map((p) => p.zones.hand.length)),
+        c('life Gabo/Ana', [37, 38], g.life()),
+        c('steps of turn 1', ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat', 'main2', 'end', 'cleanup'],
+          g.stepLog.filter((x) => x.startsWith('1:')).map((x) => x.slice(2))),
+      ] };
+    },
+  },
+  {
+    id: 'S13', title: 'Giant Growth then Bolt: the Bears survive; damage and +3/+3 wear off together at cleanup',
+    play(card) {
+      const g = table(card, [['Gabo', ['Grizzly Bears', 'Giant Growth']], ['Ana', ['Lightning Bolt']]]);
+      g.put(0, 'Grizzly Bears');
+      const bear = g.find(0, 'Grizzly Bears', 'battlefield');
+      g.goTo('main1', 1);
+      g.cast(0, 'Giant Growth', { t0: [{ iid: bear }] }); g.run();
+      g.cast(1, 'Lightning Bolt', { t0: [{ iid: bear }] }); g.run();
+      const mid = { pt: currentPT(g.table.cards[bear], g.table.defs[g.table.cards[bear].defId], g.overlay), damage: g.overlay.damage[bear] };
+      g.goTo('upkeep', 2);
+      const after = { pt: g.table.cards[bear] && currentPT(g.table.cards[bear], g.table.defs[g.table.cards[bear].defId], g.overlay), damage: g.overlay.damage[bear] ?? 0 };
+      return { sandbox: g, checks: [
+        c('after the Bolt: 5/5 with 3 damage', { pt: { power: 5, toughness: 5 }, damage: 3 }, mid),
+        c('Ana\'s upkeep: a 2/2 with no damage (514.2)', { pt: { power: 2, toughness: 2 }, damage: 0 }, after),
+      ] };
+    },
+  },
+  {
+    id: 'S14', title: 'Ball Lightning is sacrificed at the end step; Blood Artist sees it die',
+    play(card) {
+      const g = table(card, [['Gabo', ['Ball Lightning', 'Blood Artist']], ['Ana', []]]);
+      g.put(0, 'Ball Lightning', 'Blood Artist');
+      g.goTo('end', 1);
+      g.run();
+      g.goTo('end', 2);
+      const endTwo = g.stack.items.length;
+      g.run();
+      return { sandbox: g, checks: [
+        c('resolution order', ['Ball Lightning', 'Blood Artist'], g.order()),
+        c('Ball Lightning is in the graveyard', true, g.table.players[0].zones.graveyard.some((i) => g.table.defs[g.table.cards[i].defId].name === 'Ball Lightning')),
+        c('life Gabo/Ana', [41, 39], g.life()),
+        c('nothing triggers at Ana\'s end step', 0, endTwo),
       ] };
     },
   },

@@ -431,6 +431,13 @@ const EFFECT_READERS: Reader[] = [
     const o = m && readObject(m[2]);
     return m && o ? { kind: 'sacrifice', who: who(m[1])!, what: o } : null;
   },
+  // Imperative: "sacrifice this" (Ball Lightning), "sacrifice a creature".
+  (s) => {
+    const m = s.match(/^sacrifice (this|an? .+)$/i);
+    if (!m) return null;
+    const o = /^this$/i.test(m[1]) ? { quantifier: 'this' as const } : readObject(m[1]);
+    return o ? { kind: 'sacrifice', who: 'you', what: o } : null;
+  },
 ];
 
 function signed(s: string): Amount | null {

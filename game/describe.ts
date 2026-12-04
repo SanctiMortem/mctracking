@@ -6,7 +6,7 @@
  * this takes the viewer into account and never names hidden cards.
  */
 import { locate } from './core';
-import type { TableEvent, TableState, ZoneId } from './types';
+import type { LossReason, Step, TableEvent, TableState, ZoneId } from './types';
 
 const ZONE_NAMES: Record<ZoneId, string> = {
   library: 'library',
@@ -32,6 +32,16 @@ function names(state: TableState, iids: string[]): string {
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
+
+const STEP_NAMES: Record<Step, string> = {
+  untap: 'Untap step', upkeep: 'Upkeep', draw: 'Draw step', main1: 'First main phase',
+  beginning_of_combat: 'Beginning of combat', declare_attackers: 'Declare attackers', declare_blockers: 'Declare blockers',
+  combat_damage: 'Combat damage', end_of_combat: 'End of combat', main2: 'Second main phase', end: 'End step', cleanup: 'Cleanup',
+};
+const LOSS_NAMES: Record<LossReason, string> = {
+  life: '0 or less life', poison: '10 poison counters', commander_damage: '21 commander damage',
+  empty_library: 'drew from an empty library', conceded: 'conceded', card_effect: 'a card says so',
+};
 
 export function describe(before: TableState, event: TableEvent): string {
   switch (event.type) {
@@ -80,6 +90,12 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Copied ${cardName(before, event.iid)}`;
     case 'top_revealed':
       return event.on ? 'Playing with the top card revealed' : 'Stopped revealing the top card';
+    case 'begin_turn':
+      return `Turn ${before.turn + 1} begins`;
+    case 'step':
+      return STEP_NAMES[event.step];
+    case 'player_lost':
+      return event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
     case 'life':
       return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     case 'poison':

@@ -38,15 +38,18 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Kokusho, the Evening Star": { type: "Legendary Creature \u2014 Dragon Spirit", text: "Flying\nWhen Kokusho dies, each opponent loses 5 life. You gain life equal to the life lost this way.", pt: ["5", "5"] },
   "Grave Pact": { type: "Enchantment", council: true },
   "Mentor of the Meek": { type: "Creature \u2014 Human Soldier", pt: ["2", "2"], council: true },
+  "Phyrexian Arena": { type: "Enchantment", text: "At the beginning of your upkeep, you draw a card and lose 1 life." },
+  "Sulfuric Vortex": { type: "Enchantment", text: "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead." },
+  "Giant Growth": { type: "Instant", text: "Target creature gets +3/+3 until end of turn." },
+  "Ball Lightning": { type: "Creature — Elemental", text: "Trample\nHaste\nAt the beginning of the end step, sacrifice this creature.", pt: ["6", "1"] },
 };
-
 const council = new Map<string, CardBehaviour>();
 for (const f of loadCouncilFiles()) {
   for (const [oracleId, r] of Object.entries(f.records)) {
     council.set(r.name, { oracleId, name: r.name, faces: r.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour);
   }
 }
-const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch']) };
+const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deathtouch', 'Trample', 'Haste']) };
 
 function card(name: string) {
   const c = CARDS[name];

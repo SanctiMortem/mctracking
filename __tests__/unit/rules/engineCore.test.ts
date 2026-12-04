@@ -4,6 +4,7 @@ import { checkCommanderStateBasedActions } from '@/rules/sba/commander';
 import { applyOverlay, currentPT, emptyOverlay, pruneOverlay } from '@/rules/state/overlay';
 import { resolveItem, stackItemFrom } from '@/rules/stack/resolve';
 import { keywordMatcher } from '@/rules/oracle/analyze';
+import { advance, nextLiveSeat } from '@/rules/engine/turn';
 
 const def = (id: string, typeLine: string, pt: [string, string] | null = null): CardDef =>
   ({ id, name: id, typeLine, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null });
@@ -72,5 +73,55 @@ describe('questions during resolution', () => {
     expect(done.tableEvents).toEqual([{ type: 'draw', seat: 0, count: 1 }]);
     expect(resolveItem(t, item, { answers: [true] }).tableEvents).toEqual([]);
     expect(resolveItem(t, item).manual.length).toBe(1);
+  });
+});
+
+describe('turn structure (rules/engine/turn.ts)', () => {
+  const three = (): TableState => {
+    const deck = { deckId: 'd', name: 'd', commanders: [], library: [{ def: def('Forest', 'Basic Land — Forest'), quantity: 12 }] };
+    const t = createTable([{ name: 'A', deck }, { name: 'B', deck }, { name: 'C', deck }]);
+    return { ...t, phase: 'playing', turn: 1 };
+  };
+
+  it('multiplayer: the starting player draws on turn 1 (103.8a is two-player only)', () => {
+    let t = apply(three(), { type: 'step', seat: 0, step: 'upkeep' });
+    expect(advance(t).tableEvents).toEqual([{ type: 'step', seat: 0, step: 'draw' }, { type: 'draw', seat: 0, count: 1 }]);
+    t = { ...t, players: t.players.slice(0, 2) };
+    expect(advance(t).tableEvents).toEqual([{ type: 'step', seat: 0, step: 'draw' }]);
+  });
+
+  it('after cleanup the next player still in the game begins (lost players are skipped)', () => {
+    let t = apply(three(), { type: 'player_lost', seat: 1, reason: 'conceded' });
+    t = apply(t, { type: 'step', seat: 0, step: 'cleanup' });
+    expect(nextLiveSeat(t, 0)).toBe(2);
+    const a = advance(t);
+    expect(a).toMatchObject({ step: 'untap', seat: 2, newTurn: true });
+    expect(a.tableEvents).toEqual([{ type: 'begin_turn', seat: 2 }, { type: 'untap_all', seat: 2 }]);
+    expect(a.overlayEvents).toEqual([{ type: 'turn_started', seat: 2 }]);
+  });
+
+  it('cleanup asks the active player to discard down to 7 (514.1), then clears damage (514.2)', () => {
+    let t = apply(three(), { type: 'draw', seat: 0, count: 9 });
+    t = apply(t, { type: 'step', seat: 0, step: 'end' });
+    const ask = advance(t);
+    expect(ask.question).toMatchObject({ kind: 'choose_objects', seat: 0, min: 2, max: 2 });
+    const hand = t.players[0].zones.hand;
+    const done = advance(t, [[hand[0], hand[1]]]);
+    expect(done.tableEvents).toEqual([
+      { type: 'step', seat: 0, step: 'cleanup' },
+      { type: 'move', seat: 0, iids: [hand[0]], to: 'graveyard' },
+      { type: 'move', seat: 0, iids: [hand[1]], to: 'graveyard' },
+    ]);
+    expect(done.overlayEvents).toEqual([{ type: 'cleanup', seat: 0, turn: 1 }]);
+  });
+
+  it('"until your next turn" ends when its controller\'s turn begins, not another player\'s (611.2b)', () => {
+    const { t, bear } = board();
+    let o = applyOverlay(emptyOverlay(), { type: 'pump', iid: bear, power: 0, toughness: 2, until: 'until_your_next_turn', by: 0, turn: 1 });
+    o = applyOverlay(o, { type: 'cleanup', seat: 0, turn: 1 });
+    o = applyOverlay(o, { type: 'turn_started', seat: 1 });
+    expect(currentPT(t.cards[bear], t.defs.Bear, o)?.toughness).toBe(4);
+    o = applyOverlay(o, { type: 'turn_started', seat: 0 });
+    expect(currentPT(t.cards[bear], t.defs.Bear, o)?.toughness).toBe(2);
   });
 });

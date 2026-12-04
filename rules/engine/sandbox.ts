@@ -12,6 +12,8 @@ import { resolveItem, stackItemFrom, type Answer, type Question, type TargetSlot
 import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
 import { detectTriggers, permanentsOf, triggerItems, type Triggered } from '../stack/triggers';
 import { keywordsOf, settle } from './run';
+import { canAdvance, hasPriority, startNextStep } from './turn';
+import type { Step } from '@/game/types';
 
 export interface SandboxCard {
   def: CardDef;
@@ -35,6 +37,12 @@ export class Sandbox {
   private casts: Record<number, string[]> = {};
   private permanentSpells: Record<string, string> = {};
   private behaviours: Record<string, CardBehaviour | null> = {};
+  /** Triggers from the untap step wait for upkeep (503.1a). */
+  private held: Triggered[] = [];
+  /** Something happened during cleanup: after priority, another cleanup step (514.3a). */
+  private cleanupAgain = false;
+  /** Steps started, as `turn:step`, for checks. */
+  stepLog: string[] = [];
 
   /** Pick targets for a trigger (the controller's choice). Default: players → the next opponent; objects → none. */
   chooseTargets: (t: Triggered, slot: TargetSlot) => Target[] = (t, slot) =>
@@ -153,6 +161,56 @@ export class Sandbox {
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
     const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const }] : r.tableEvents;
     this.settleWith(tableEvents, r.overlayEvents);
+  }
+
+  /** Start the next step (or turn), with its turn-based actions and "at the beginning of" triggers. */
+  nextStep() {
+    if (!canAdvance(this.table, this.stack)) throw new Error(`Can't leave ${this.table.step}: the stack isn't empty or not everyone passed`);
+    const answers: Answer[] = [];
+    let r = startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain });
+    while ('question' in r) {
+      const a = this.answer(r.question);
+      this.asked.push({ q: r.question, a });
+      answers.push(a);
+      r = startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain });
+    }
+    this.cleanupAgain = false;
+    this.table = r.table;
+    this.overlay = r.overlay;
+    this.stack = r.stack;
+    this.unsure.push(...r.unsure);
+    this.manual.push(...r.advance.manual);
+    if (r.advance.newTurn) this.casts = {};
+    this.stepLog.push(`${this.table.turn}:${r.advance.step}`);
+    if (r.advance.step === 'untap') { this.held.push(...r.triggered); return; }
+    const triggered = r.advance.step === 'upkeep' ? [...this.held, ...r.triggered] : r.triggered;
+    if (r.advance.step === 'upkeep') this.held = [];
+    this.pushTriggers(triggered);
+    if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.cleanupAgain = true;
+  }
+
+  /** Everyone passes in turn order with nothing on the stack: the step can end. */
+  passStep() {
+    if (this.stack.items.length) throw new Error('The stack is not empty');
+    this.givePriority(this.stack.activeSeat);
+    for (let k = 0; k < this.seats.length && this.stack.priority !== null; k++) {
+      this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+    }
+  }
+
+  /**
+   * Play on (everyone passing, the stack resolving as it fills) until `step`
+   * of turn `turn` has just started, its triggers on the stack.
+   */
+  goTo(step: Step, turn: number) {
+    for (let guard = 0; guard < 200; guard++) {
+      if (this.stack.items.length) this.run();
+      const needsPass = this.table.step !== undefined && (hasPriority(this.table.step) || this.cleanupAgain) && !this.stack.stepEnded;
+      if (needsPass) this.passStep();
+      this.nextStep();
+      if (this.table.step === step && this.table.turn === turn) return;
+    }
+    throw new Error(`Never reached ${step} of turn ${turn}`);
   }
 
   /** Resolve until the stack is empty. */
