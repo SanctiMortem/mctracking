@@ -124,6 +124,26 @@ export async function createTableGame(userId: string, input: CreateTableInput): 
   return { data: { matchId: match.id, url: `${cfg.ws}/t/${match.id}` } };
 }
 
+/**
+ * The match was closed in the app: the table server sends every phone home.
+ * Best effort: if it fails, phones still at the table see it end the next
+ * time they reconnect, or after 14 idle days.
+ */
+export async function endTableOnServer(matchId: string, reason: 'completed' | 'abandoned'): Promise<void> {
+  const cfg = serverConfig();
+  if (!cfg) return;
+  try {
+    const res = await fetch(`${cfg.http}/t/${matchId}/end`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-table-secret': cfg.secret },
+      body: JSON.stringify({ reason }),
+    });
+    if (!res.ok) console.error(`[endTableOnServer] ${matchId}: ${res.status} ${await res.text()}`);
+  } catch (e) {
+    console.error(`[endTableOnServer] ${matchId}`, e);
+  }
+}
+
 export type OpenTable = {
   matchId: string;
   createdAt: string;

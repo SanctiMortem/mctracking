@@ -40,7 +40,7 @@ interface Meta {
   matchId: string;
   createdAt: string;
   lastActivity: number;
-  status: 'live' | 'abandoned';
+  status: 'live' | 'abandoned' | 'ended';
   initialSynced: boolean;
 }
 
@@ -150,10 +150,27 @@ export class Table extends DurableObject<Env> {
       return this.setup(matchId, (await req.json()) as { seats: SetupSeat[] });
     }
 
+    if (url.pathname.endsWith('/end')) {
+      if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+      if (!sameSecret(req.headers.get('x-table-secret'), this.env.TABLE_SETUP_SECRET)) {
+        return Response.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      const body = (await req.json().catch(() => ({}))) as { reason?: string };
+      return this.end(typeof body.reason === 'string' ? body.reason.slice(0, 40) : 'completed');
+    }
+
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     const meta = this.meta();
     if (!meta) return new Response('No such table', { status: 404 });
-    if (meta.status !== 'live') return new Response('This table has ended', { status: 410 });
+    if (meta.status !== 'live') {
+      // Tell the phone in words it understands, so it stops reconnecting.
+      const pair = new WebSocketPair();
+      const server = pair[1];
+      server.accept();
+      server.send(JSON.stringify({ t: 'ended', reason: meta.status }));
+      server.close(4410, 'Table ended');
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
 
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
@@ -205,6 +222,23 @@ export class Table extends DurableObject<Env> {
     this.engine = engine;
     await this.ctx.storage.setAlarm(now + FLUSH_MS);
     return Response.json({ ok: true, seats: engine.seats.length });
+  }
+
+  /** The match was closed in the app (a winner, a draw or abandoned): send everyone home. */
+  private async end(reason: string): Promise<Response> {
+    const meta = this.meta();
+    if (!meta) return Response.json({ ok: true, missing: true });
+    if (meta.status === 'live') this.put('meta', { ...meta, status: 'ended' });
+    await this.flush();
+    for (const sock of this.ctx.getWebSockets()) {
+      this.send(sock, { t: 'ended', reason });
+      try {
+        sock.close(4410, 'Table ended');
+      } catch {
+        // Already closed.
+      }
+    }
+    return Response.json({ ok: true });
   }
 
   // ─── WebSocket messages ─────────────────────────────────────────────────────

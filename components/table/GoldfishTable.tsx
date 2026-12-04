@@ -102,10 +102,12 @@ interface BoardProps {
   searchTokens: (q: string) => Promise<TokenResult[]>;
   /** Shown under the top bar (opponents at a table game). */
   header?: ReactNode;
+  /** A table game: pick the winner (or a draw) and close the match for everyone. */
+  onEnd?: () => void;
 }
 
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
-export function TableBoard({ game, deck, onExit, searchTokens, header }: BoardProps) {
+export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd }: BoardProps) {
   const styles = useThemedStyles(createStyles);
   const { state, dispatch } = game;
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
@@ -423,7 +425,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header }: BoardPr
         {game.restart ? (
           <SheetAction label="New game" hint="reshuffle, new hand" danger onPress={() => { game.restart?.(); setBottomPicks([]); close(); }} />
         ) : null}
-        <SheetAction label="Leave the table" onPress={() => { close(); onExit(); }} />
+        {onEnd ? <SheetAction label="End the game…" hint="pick the winner, for everyone" onPress={() => { close(); onEnd(); }} /> : null}
+        <SheetAction label="Leave the table" hint={onEnd ? 'come back later' : undefined} onPress={() => { close(); onExit(); }} />
       </Sheet>
     </DragProvider>
   );

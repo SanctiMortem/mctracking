@@ -55,6 +55,17 @@ async function canManageMatch(userId: string, match: Match): Promise<boolean> {
   return false;
 }
 
+/** The user's own account player plays in this match. */
+async function isSeatedAt(userId: string, matchId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: participations.id })
+    .from(participations)
+    .innerJoin(players, eq(participations.playerId, players.id))
+    .where(and(eq(participations.matchId, matchId), eq(players.accountUserId, userId)))
+    .limit(1);
+  return !!row;
+}
+
 /**
  * Read access to a match: the creator, a member of its pod, or the account
  * player who took part in it. Broader than `canManageMatch` on purpose —
@@ -277,8 +288,10 @@ export async function closeMatch(
   if (!match) return { notFound: true };
   if (match.status !== 'in_progress') return { alreadyClosed: true };
 
-  // Allow creator or any pod member to close
-  if (!(await canManageMatch(userId, match))) return { forbidden: true };
+  // Allow creator or any pod member to close; at a table game, any seated player.
+  if (!(await canManageMatch(userId, match)) && !(match.mode === 'table' && (await isSeatedAt(userId, matchId)))) {
+    return { forbidden: true };
+  }
 
   // 2. Validate win_condition enum
   if (input.action === 'win' && !VALID_WIN_CONDITIONS.has(input.win_condition)) {
