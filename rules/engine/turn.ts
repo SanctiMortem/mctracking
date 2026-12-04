@@ -19,7 +19,6 @@ import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from 
 import type { OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import { applyStack, type StackState } from '../stack/stack';
-import { detectTriggers, permanentsOf, type Triggered } from '../stack/triggers';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
 
 export const MAX_HAND_SIZE = 7; // 402.2
@@ -137,15 +136,11 @@ export function startNextStep(
 ): StepStarted | { question: Question } {
   const a = advance(view.table, options.answers ?? [], options.again);
   if (a.question) return { question: a.question };
-  const before = view.table;
-  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf);
-  const d = detectTriggers([{ kind: 'step', step: a.step, activeSeat: a.seat }], permanentsOf(before, behaviourOf), permanentsOf(settled.table, behaviourOf));
+  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf, { extraEvents: [{ kind: 'step', step: a.step, activeSeat: a.seat }] });
   const seats = settled.table.players.filter((p) => !p.lost).map((p) => p.seat);
   const next = applyStack(stack, { type: 'new_step', activeSeat: a.seat, seats });
   return {
     ...settled,
-    triggered: [...settled.triggered, ...d.triggered],
-    unsure: [...new Set([...settled.unsure, ...d.unsure])],
     stack: next,
     advance: a,
   };

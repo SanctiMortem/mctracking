@@ -2,26 +2,60 @@
  * Trigger detection: turn what just happened on the table into the triggered
  * abilities it sets off (603.2), using the cards' behaviour records.
  *
- * - "Leaves the battlefield" triggers (dies) look back in time (603.10a): the
- *   listeners are the permanents on the battlefield BEFORE the event, so a
- *   Blood Artist dying in a Wrath sees itself and everything dying with it.
- * - Other triggers look at the table after the event (603.10).
- * - "Triggers an additional time" replacements (Panharmonicon, Teysa) are
- *   applied per trigger, from the same look-back/forward table.
- * - A filter field this file doesn't know yet makes the listener report
- *   `unsure` instead of guessing.
+ * - Leaves-the-battlefield triggers (dies, leaves, put into a graveyard from
+ *   the battlefield) look back in time (603.10a): the listeners are the
+ *   permanents on the battlefield BEFORE the event, so a Blood Artist dying in
+ *   a Wrath sees itself and everything dying with it. Other triggers look at
+ *   the table after the event (603.10).
+ * - Abilities that work from another zone (a graveyard, a hand, the stack for
+ *   "when you cast this spell") listen from there (113.6).
+ * - "One or more …" triggers once per batch of simultaneous events (603.2c).
+ * - Intervening "if" (603.4) is checked here through `condition`, and again on
+ *   resolution (the condition rides on the stack item).
+ * - "Only once each turn" and "for the first time each turn" use the turn's
+ *   memory (`TurnMemory`), which the caller keeps.
+ * - "Triggers an additional time" (Panharmonicon, Teysa) applies per trigger,
+ *   for the controller's own permanents.
+ * - A filter the engine can't check is reported in `unsure`, never guessed.
  */
-import type { SeatId, Step, TableState } from '@/game/types';
-import type { Ability, CardBehaviour, ObjectSpec, TriggerEvent } from '../behaviour/types';
-import { stackItemFrom, targetSlots, type TargetSlot } from './resolve';
-import type { NewItem, Target, TriggerContext } from './stack';
+import type { SeatId, Step, TableState, ZoneId } from '@/game/types';
+import type { Ability, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
+import { fitsObject, objInfo, type ObjInfo } from '../engine/objects';
+import type { TriggerContext } from './stack';
 
 export type GameEvent =
-  | { kind: 'enters'; iid: string; controller: SeatId; typeLine: string; isToken: boolean }
-  | { kind: 'dies'; iid: string; controller: SeatId; typeLine: string; isToken: boolean }
-  /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 513.1, 507.1). */
+  | { kind: 'enters'; obj: ObjInfo; from: ZoneId | null }
+  | { kind: 'dies'; obj: ObjInfo }
+  /** Left the battlefield for any zone (null: a token that stopped existing on its way). */
+  | { kind: 'leaves'; obj: ObjInfo; to: ZoneId | null }
+  | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId }
+  /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 507.1, 513.1). */
   | { kind: 'step'; step: Step; activeSeat: SeatId }
-  | { kind: 'cast'; seat: SeatId; name: string; typeLine: string; /** 1-based count of spells this seat cast this turn, including this one. */ castIndex: number; priorCasts: string[] };
+  | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[] }
+  /** One card drawn (each card is its own event, 121.2). `index`: how many this seat drew this turn, this one included. */
+  | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
+  | { kind: 'life'; seat: SeatId; delta: number }
+  | { kind: 'token_created'; seat: SeatId; obj: ObjInfo }
+  // Combat (rules/engine/combat.ts).
+  | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
+  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[] }
+  | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo }
+  | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
+  | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo };
+
+/** What happened this turn, for "once each turn", "first time each turn" and "if … this turn". */
+export interface TurnMemory {
+  turn: number;
+  events: GameEvent[];
+  /** Abilities (`iid:face:index`) that triggered this turn. */
+  fired: Record<string, true>;
+  /** Matching events per ability this turn, for "the first time each turn". */
+  seen: Record<string, number>;
+}
+
+export function emptyMemory(turn: number): TurnMemory {
+  return { turn, events: [], fired: {}, seen: {} };
+}
 
 export interface Triggered {
   sourceIid: string;
@@ -32,9 +66,9 @@ export interface Triggered {
   event: GameEvent;
   /** Copy number from "triggers an additional time" (0 = the original). */
   copy: number;
-  /** What "that player", "that creature" refer to. */
+  /** What "that player", "that creature", "that much" refer to. */
   context: TriggerContext;
-  /** Things about this trigger the engine doesn't check yet (an "if" condition, once each turn). */
+  /** What the engine couldn't check about this trigger: the players should. */
   caveats: string[];
 }
 
@@ -42,174 +76,289 @@ export interface Detection {
   triggered: Triggered[];
   /** Listeners whose filter uses something this detector can't check yet. */
   unsure: string[];
+  /** Ability keys that triggered and matching-event counts, to add to the turn memory. */
+  fired: string[];
+  seen: Record<string, number>;
 }
 
-const KNOWN_FIELDS = new Set(['quantifier', 'types', 'anyTypes', 'notTypes', 'controller', 'is', 'noun', 'stat']);
-
-function front(typeLine: string): string {
-  return typeLine.split(' — ')[0].toLowerCase();
-}
-function hasType(typeLine: string, t: string): boolean {
-  return new RegExp(`\\b${t.toLowerCase()}\\b`).test(front(typeLine)) ||
-    new RegExp(`\\b${t.toLowerCase()}\\b`).test((typeLine.split(' — ')[1] ?? '').toLowerCase());
-}
-
-/** Does the object in `ev` fit `spec`, seen from the listener? null = can't tell. */
-function fits(
-  spec: ObjectSpec, obj: { iid?: string; controller: SeatId; typeLine: string; isToken?: boolean; power?: number },
-  listener: { iid: string; controller: SeatId },
-): boolean | null {
-  for (const k of Object.keys(spec)) if (!KNOWN_FIELDS.has(k)) return null;
-  switch (spec.quantifier) {
-    case 'this': if (obj.iid !== listener.iid) return false; break;
-    case 'another': if (obj.iid === listener.iid) return false; break;
-    case 'this_or_another': case 'a': case 'each': case 'one_or_more': break;
-    default: return null;
-  }
-  if (spec.types && !spec.types.every((t) => hasType(obj.typeLine, t))) return false;
-  if (spec.anyTypes && !spec.anyTypes.some((t) => hasType(obj.typeLine, t))) return false;
-  if (spec.notTypes && spec.notTypes.some((t) => hasType(obj.typeLine, t))) return false;
-  if (spec.controller === 'you' && obj.controller !== listener.controller) return false;
-  if (spec.controller === 'opponent' && obj.controller === listener.controller) return false;
-  if (spec.is) {
-    for (const i of spec.is) {
-      if (i === 'token' && !obj.isToken) return false;
-      else if (i === 'nontoken' && obj.isToken) return false;
-      else if (i !== 'token' && i !== 'nontoken') return null;
-    }
-  }
-  if (spec.stat) {
-    if (spec.stat.stat !== 'power' || typeof spec.stat.value !== 'number' || obj.power === undefined) return null;
-    const v = spec.stat.value, p = obj.power;
-    const ok = { '<': p < v, '<=': p <= v, '==': p === v, '>=': p >= v, '>': p > v, '!=': p !== v }[spec.stat.op];
-    if (!ok) return false;
-  }
-  return true;
-}
-
-/** Does trigger condition `te` match game event `ev` for this listener? */
-function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId }, power: (iid: string) => number | undefined): boolean | null {
-  if (te.on === 'any_of') {
-    let unsure = false;
-    for (const sub of te.events) {
-      const m = matches(sub, ev, listener, power);
-      if (m) return true;
-      if (m === null) unsure = true;
-    }
-    return unsure ? null : false;
-  }
-  if (te.on === 'enters' && ev.kind === 'enters') {
-    if (te.untapped || te.from) return null;
-    return fits(te.what, { ...ev, power: power(ev.iid) }, listener);
-  }
-  if (te.on === 'dies' && ev.kind === 'dies') return fits(te.what, ev, listener);
-  if (te.on === 'step' && ev.kind === 'step') {
-    const STEP_OF: Record<string, Step> = {
-      untap: 'untap', upkeep: 'upkeep', draw: 'draw', main1: 'main1', main2: 'main2',
-      combat: 'beginning_of_combat', end_combat: 'end_of_combat', end: 'end',
-    };
-    if (STEP_OF[te.step] !== ev.step) return false;
-    switch (te.whose) {
-      case 'your': return ev.activeSeat === listener.controller;
-      case 'each': return true;
-      case 'opponent': return ev.activeSeat !== listener.controller;
-      // "enchanted player's upkeep", "the next end step", delayed ones: not from a permanent's own record yet.
-      default: return null;
-    }
-  }
-  if (te.on === 'cast' && ev.kind === 'cast') {
-    if (te.orCopy) return null;
-    if (te.who === 'you' && ev.seat !== listener.controller) return false;
-    if (te.who === 'opponent' && ev.seat === listener.controller) return false;
-    const spellFits = (typeLine: string) => fits({ ...te.what, quantifier: 'a', noun: undefined } as ObjectSpec, { controller: ev.seat, typeLine }, listener);
-    const now = spellFits(ev.typeLine);
-    if (!now) return now;
-    if (te.nth !== undefined) {
-      // "your/their Nth <kind of> spell each turn": count matching spells this seat cast this turn.
-      const before = ev.priorCasts.filter((t) => spellFits(t)).length;
-      return before + 1 === te.nth;
-    }
-    return true;
-  }
-  return false;
-}
-
-export interface Permanent {
+export interface Listener {
   iid: string;
   controller: SeatId;
+  zone: ZoneId | 'stack';
   behaviour: CardBehaviour | null;
 }
+/** @deprecated name kept for callers: a listener on the battlefield. */
+export type Permanent = Listener;
 
-/** Permanents on the battlefield of `table`, with their behaviour records. */
-export function permanentsOf(table: TableState, behaviourOf: (defId: string) => CardBehaviour | null): Permanent[] {
-  return table.players.flatMap((p) => p.zones.battlefield).map((iid) => ({
-    iid, controller: table.cards[iid].controller, behaviour: behaviourOf(table.cards[iid].defId),
-  }));
+/** Every card whose abilities may trigger from where it is: permanents, plus cards whose abilities work from their zone. */
+export function listenersOf(table: TableState, behaviourOf: (defId: string) => CardBehaviour | null): Listener[] {
+  const out: Listener[] = [];
+  for (const p of table.players) {
+    for (const zone of ['battlefield', 'graveyard', 'hand', 'exile', 'command'] as ZoneId[]) {
+      for (const iid of p.zones[zone]) {
+        const c = table.cards[iid];
+        const b = behaviourOf(c.defId);
+        if (!b) continue;
+        if (zone !== 'battlefield' && !b.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.zone === zone))) continue;
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b });
+      }
+    }
+  }
+  return out;
+}
+/** Battlefield listeners only (old name). */
+export const permanentsOf = (table: TableState, behaviourOf: (defId: string) => CardBehaviour | null) =>
+  listenersOf(table, behaviourOf).filter((l) => l.zone === 'battlefield');
+
+const STEP_OF: Record<string, Step> = {
+  untap: 'untap', upkeep: 'upkeep', draw: 'draw', main1: 'main1', main2: 'main2',
+  combat: 'beginning_of_combat', end_combat: 'end_of_combat', end: 'end',
+};
+
+const whoMatches = (who: string | undefined, seat: SeatId, listener: { controller: SeatId }): boolean | null =>
+  who === undefined || who === 'any' ? true : who === 'you' ? seat === listener.controller : who === 'opponent' ? seat !== listener.controller : null;
+
+/** Does trigger event `te` match game event `ev` for this listener? null = can't tell. */
+export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId }, memory?: TurnMemory): boolean | null {
+  const view = { controller: listener.controller, sourceIid: listener.iid };
+  const fits = (spec: ObjectSpec, obj: ObjInfo) => fitsObject({ ...spec, quantifier: spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier }, obj, view);
+  switch (te.on) {
+    case 'any_of': {
+      let unsure = false;
+      for (const sub of te.events) {
+        const m = matches(sub, ev, listener, memory);
+        if (m) return true;
+        if (m === null) unsure = true;
+      }
+      return unsure ? null : false;
+    }
+    case 'enters':
+      if (ev.kind !== 'enters') return false;
+      if (te.untapped) return null;
+      if (te.from && te.from !== ev.from) return false;
+      return fits(te.what, ev.obj);
+    case 'landfall':
+      if (ev.kind !== 'enters' || !/\bland\b/i.test(ev.obj.typeLine.split(' — ')[0])) return false;
+      return whoMatches(te.who, ev.obj.controller, listener);
+    case 'dies':
+      return ev.kind === 'dies' ? fits(te.what, ev.obj) : false;
+    case 'leaves':
+      if (ev.kind !== 'leaves') return false;
+      if (te.withoutDying && ev.to === 'graveyard' && /\bcreature\b/i.test(ev.obj.typeLine.split(' — ')[0])) return false;
+      return fits(te.what, ev.obj);
+    case 'put_into_graveyard': {
+      if (ev.kind !== 'to_graveyard') return false;
+      const from = te.from ?? 'anywhere';
+      if (from === 'not_battlefield' ? ev.from === 'battlefield' : from !== 'anywhere' && from !== ev.from) return false;
+      return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, ev.obj);
+    }
+    case 'step': {
+      if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
+      switch (te.whose) {
+        case 'your': return ev.activeSeat === listener.controller;
+        case 'each': return true;
+        case 'opponent': return ev.activeSeat !== listener.controller;
+        default: return null; // "enchanted player's upkeep", "the next end step": not from a permanent's own record
+      }
+    }
+    case 'cast': {
+      if (ev.kind !== 'cast') return false;
+      if (te.orCopy) return null;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      if (te.what.quantifier === 'this') return ev.iid === listener.iid;
+      const spellFits = (typeLine: string) => fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...ev.obj, iid: undefined, typeLine });
+      const now = spellFits(ev.obj.typeLine);
+      if (!now) return now;
+      // "their Nth <kind of> spell each turn": count matching spells this seat cast this turn.
+      if (te.nth !== undefined) return ev.priorCasts.filter((t) => spellFits(t)).length + 1 === te.nth;
+      return true;
+    }
+    case 'draws': {
+      if (ev.kind !== 'draws') return false;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      if (te.exceptFirstInDrawStep && ev.firstInDrawStep) return false;
+      return te.nth === undefined || ev.index === te.nth;
+    }
+    case 'gains_life':
+    case 'loses_life':
+      if (ev.kind !== 'life' || (te.on === 'gains_life' ? ev.delta <= 0 : ev.delta >= 0)) return false;
+      return whoMatches(te.who, ev.seat, listener);
+    case 'token_created':
+      if (ev.kind !== 'token_created') return false;
+      if (whoMatches(te.who, ev.seat, listener) !== true) return whoMatches(te.who, ev.seat, listener);
+      return te.what ? fits(te.what, ev.obj) : true;
+    case 'attacks':
+      if (ev.kind !== 'attacks') return false;
+      if (te.how === 'alone') return ev.alone ? fits(te.what, ev.obj) : false;
+      if (te.how) return null;
+      return fits(te.what, ev.obj);
+    case 'attack_declared': {
+      if (ev.kind !== 'attack_declared') return false;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      if (te.perPlayerAttacked) return null; // the caller expands per defender
+      return ev.count >= (te.min ?? 1);
+    }
+    case 'player_attacked':
+      if (ev.kind !== 'attack_declared') return false;
+      if (te.who === 'you') return ev.defenders.includes(listener.controller);
+      if (te.who === 'opponent' || te.who === 'any') return null;
+      return null;
+    case 'blocks':
+      return ev.kind === 'blocks' ? fits(te.what, ev.obj) : false;
+    case 'becomes_blocked':
+      return ev.kind === 'becomes_blocked' ? fits(te.what, ev.obj) : false;
+    case 'deals_combat_damage_to_player': {
+      if (ev.kind !== 'damage' || !ev.combat || ev.amount <= 0) return false;
+      if (ev.toSeat === undefined && !(te.orPlaneswalker && ev.toObj && /planeswalker/i.test(ev.toObj.typeLine))) return false;
+      if (te.player === 'opponent' && ev.toSeat === listener.controller) return false;
+      return fits(te.what, ev.source);
+    }
+    case 'deals_damage': {
+      if (ev.kind !== 'damage' || ev.amount <= 0) return false;
+      if (te.combat === true && !ev.combat) return false;
+      const to = te.to ?? 'any';
+      if (to === 'player' && ev.toSeat === undefined) return false;
+      if (to === 'opponent' && (ev.toSeat === undefined || ev.toSeat === listener.controller)) return false;
+      if (to === 'creature' && !(ev.toObj && /creature/i.test(ev.toObj.typeLine))) return false;
+      return fits(te.what, ev.source);
+    }
+    case 'dealt_damage': {
+      if (ev.kind !== 'damage' || ev.amount <= 0) return false;
+      if (typeof te.what === 'string') return te.what === 'you' ? ev.toSeat === listener.controller : null;
+      return ev.toObj ? fits(te.what, ev.toObj) : false;
+    }
+    default:
+      // Kinds this detector doesn't see happen yet (cycling, sacrifices, counters placed…): no match, no guess.
+      return false;
+  }
 }
 
+/** The object or player an event is about, for "that creature" / "that player". */
+function contextOf(ev: GameEvent): TriggerContext {
+  switch (ev.kind) {
+    case 'cast': return { player: ev.seat };
+    case 'step': return { player: ev.activeSeat };
+    case 'draws': return { player: ev.seat };
+    case 'life': return { player: ev.seat, amount: Math.abs(ev.delta) };
+    case 'attack_declared': return { player: ev.seat };
+    case 'attacks': return { player: ev.defender, iid: ev.obj.iid };
+    case 'blocks': return { player: ev.attacker.controller, iid: ev.attacker.iid };
+    case 'becomes_blocked': return { player: ev.obj.controller, iid: ev.obj.iid };
+    case 'damage': return { player: ev.toSeat ?? ev.toObj?.controller, iid: ev.toObj?.iid, amount: ev.amount };
+    case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
+    default: return { player: ev.obj.controller, iid: ev.obj.iid };
+  }
+}
+
+const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || (ev.kind === 'to_graveyard' && ev.from === 'battlefield');
+
 /** Extra copies from "triggers an additional time" effects the listener's controller has. */
-function additionalTimes(ev: GameEvent, listener: Permanent, all: Permanent[], power: (iid: string) => number | undefined): number {
+function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[]): number {
   let extra = 0;
   for (const p of all) {
-    if (p.controller !== listener.controller || !p.behaviour) continue;
+    if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
     for (const f of p.behaviour.faces) for (const a of f.abilities) {
       if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers') continue;
       const e = a.effect;
-      if (e.cause && !matches(e.cause, ev, { iid: p.iid, controller: p.controller }, power)) continue;
+      if (e.cause && !matches(e.cause, ev, { iid: p.iid, controller: p.controller })) continue;
       extra += e.plus ?? ((e.factor ?? 2) - 1);
     }
   }
   return extra;
 }
 
-export function detectTriggers(
-  events: GameEvent[],
-  lookBack: Permanent[],
-  lookForward: Permanent[],
-  power: (iid: string) => number | undefined = () => undefined,
-): Detection {
-  const out: Detection = { triggered: [], unsure: [] };
+export interface DetectOptions {
+  memory?: TurnMemory;
+  /** Evaluate an intervening "if" for a listener (603.4); null = can't tell. */
+  condition?: (c: Condition, listener: Listener, context: TriggerContext) => boolean | null;
+  /** The spell just cast, when its own "when you cast this" abilities should listen (zone 'stack'). */
+  spell?: Listener;
+}
+
+/**
+ * Everything that triggers from one batch of simultaneous events.
+ * `lookBack` / `lookForward`: listeners just before and just after the batch.
+ */
+export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookForward: Listener[], opts: DetectOptions = {}): Detection {
+  const out: Detection = { triggered: [], unsure: [], fired: [], seen: {} };
+  const memory = opts.memory;
+  const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
+  const firedNow = new Set<string>();
+
   for (const ev of events) {
-    const listeners = ev.kind === 'dies' ? lookBack : lookForward;
+    const back = LOOKS_BACK(ev);
+    const listeners = [
+      ...(back ? lookBack.filter((l) => l.zone === 'battlefield') : lookForward.filter((l) => l.zone === 'battlefield')),
+      ...lookForward.filter((l) => l.zone !== 'battlefield'),
+      ...(opts.spell && ev.kind === 'cast' && ev.iid === opts.spell.iid ? [opts.spell] : []),
+    ];
     for (const l of listeners) {
       if (!l.behaviour) continue;
       l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability, index) => {
         if (a.kind !== 'triggered') return;
-        const m = matches(a.event, ev, l, power);
-        if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't check "${a.event.on}" filter ${JSON.stringify(a.event)}`); return; }
+        if ((a.zone ?? 'battlefield') !== l.zone) return;
+        const m = matches(a.event, ev, l, memory);
+        if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't check "${a.event.on}" ${JSON.stringify(a.event)}`); return; }
         if (!m) return;
-        const times = 1 + additionalTimes(ev, l, listeners, power);
-        const context: TriggerContext =
-          ev.kind === 'cast' ? { player: ev.seat } : ev.kind === 'step' ? { player: ev.activeSeat } : { player: ev.controller, iid: ev.iid };
-        const caveats = [
-          a.condition !== undefined && `only if: ${typeof a.condition === 'string' ? a.condition : JSON.stringify(a.condition)} (check it now and again on resolution, 603.4)`,
-          a.oncePerTurn && 'triggers only once each turn',
-          a.firstTimeEachTurn && 'only the first time each turn',
-          a.optional && 'optional ("may")',
-        ].filter((x): x is string => typeof x === 'string');
+        const key = `${l.iid}:${face}:${index}`;
+        const context = contextOf(ev);
+        const caveats: string[] = [];
+
+        // "for the first time each turn": only the first matching event this turn counts.
+        const seenBefore = (memory?.seen[key] ?? 0) + (out.seen[key] ?? 0);
+        out.seen[key] = (out.seen[key] ?? 0) + 1;
+        if (a.firstTimeEachTurn) {
+          if (!memory) caveats.push('only the first time each turn');
+          else if (seenBefore > 0) return;
+        }
+        // "This ability triggers only once each turn."
+        if (a.oncePerTurn) {
+          if (!memory) caveats.push('only once each turn');
+          else if (memory.fired[key] || firedNow.has(key)) return;
+        }
+        // Intervening "if" (603.4): checked when it would trigger.
+        if (a.condition !== undefined) {
+          const ok = opts.condition ? opts.condition(a.condition, l, context) : null;
+          if (ok === false) return;
+          if (ok === null) caveats.push(`only if: ${typeof a.condition === 'string' ? a.condition : JSON.stringify(a.condition)} (603.4)`);
+        }
+        if (a.optional) caveats.push('optional ("may")');
+
+        const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
+        if (what?.quantifier === 'one_or_more') {
+          const prev = batchFired.get(key);
+          if (prev) { prev.context.amount = (prev.context.amount ?? 1) + 1; delete prev.context.iid; return; }
+        }
+        const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward);
+        firedNow.add(key);
+        out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
-          out.triggered.push({ sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context, caveats });
+          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1 } : {}) }, caveats };
+          if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(key, t);
+          out.triggered.push(t);
         }
       }));
     }
   }
+  // Copies of a "one or more" trigger share the batch's count.
+  for (const t of out.triggered) {
+    const first = batchFired.get(`${t.sourceIid}:${t.face}:${t.index}`);
+    if (first && t !== first) t.context = { ...first.context };
+  }
+  out.unsure = [...new Set(out.unsure)];
   return out;
 }
 
-/**
- * Stack items for detected triggers, ready for a `trigger` stack event.
- * `choose` picks targets per slot (the controller's choice in the real game);
- * a slot left empty is shown on the item so the table can fill it with a fix.
- */
-export function triggerItems(
-  triggered: Triggered[],
-  choose: (t: Triggered, slot: TargetSlot) => Target[] = () => [],
-): NewItem[] {
-  return triggered.map((t) => {
-    const ability = t.behaviour.faces[t.face].abilities[t.index];
-    const effects = ability.kind === 'triggered' ? ability.effects : [];
-    const targets: Record<string, Target[]> = {};
-    for (const slot of targetSlots(effects)) targets[slot.slot] = choose(t, slot);
-    return stackItemFrom({ behaviour: t.behaviour, face: t.face, index: t.index, sourceIid: t.sourceIid, controller: t.controller, targets, context: t.context });
-  });
+/** Add a detection's results and the batch's events to the turn memory. */
+export function remember(memory: TurnMemory, events: GameEvent[], d: Pick<Detection, 'fired' | 'seen'>, turn: number): TurnMemory {
+  const m = memory.turn === turn ? memory : emptyMemory(turn);
+  const seen = { ...m.seen };
+  for (const [k, n] of Object.entries(d.seen)) seen[k] = (seen[k] ?? 0) + n;
+  return { turn, events: [...m.events, ...events], fired: { ...m.fired, ...Object.fromEntries(d.fired.map((k) => [k, true as const])) }, seen };
 }
+
+/** A snapshot for an event, from the table it happened on. */
+export const snapshot = objInfo;

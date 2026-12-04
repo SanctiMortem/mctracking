@@ -244,6 +244,104 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S15', title: 'Valakut: intervening "if", checked when it triggers and again on resolution (603.4)',
+    play(card) {
+      const setup = (mountains: number) => {
+        const g = table(card, [['Gabo', ['Valakut, the Molten Pinnacle', ...Array(mountains + 1).fill('Mountain')]], ['Ana', ['Beast Within']]]);
+        g.put(0, 'Valakut, the Molten Pinnacle', ...Array(mountains).fill('Mountain'));
+        g.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [] : [{ seat: 1 }]);
+        g.answer = (q) => q.kind === 'may';
+        return g;
+      };
+      const five = setup(5); five.playLand(0, 'Mountain'); five.run();
+      const four = setup(4); four.playLand(0, 'Mountain');
+      const resp = setup(5); resp.playLand(0, 'Mountain');
+      const other = resp.table.players[0].zones.battlefield.find((i) => resp.table.defs[resp.table.cards[i].defId].name === 'Mountain')!;
+      resp.cast(1, 'Beast Within', { t0: [{ iid: other }] }); resp.run();
+      const mountains = resp.table.players[0].zones.battlefield.filter((i) => resp.table.defs[resp.table.cards[i].defId].name === 'Mountain').length;
+      return { sandbox: resp, checks: [
+        c('five other Mountains: triggers, Ana takes 3', [40, 37], five.life()),
+        c('four other Mountains: no trigger', 0, four.stack.items.length),
+        c('a Mountain destroyed in response: the ability does nothing', [40, 40], resp.life()),
+        c('Gabo has 5 Mountains and a Beast token', [5, 1], [mountains, resp.tokens(0)]),
+      ] };
+    },
+  },
+  {
+    id: 'S16', title: 'Morbid Opportunist: only once each turn, again next turn',
+    play(card) {
+      const g = table(card, [['Gabo', ['Morbid Opportunist', 'Murder', 'Murder', 'Murder']], ['Ana', ['Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears']]]);
+      g.put(0, 'Morbid Opportunist');
+      g.put(1, 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears');
+      const bears = () => g.table.players[1].zones.battlefield;
+      g.goTo('main1', 1);
+      g.cast(0, 'Murder', { t0: [{ iid: bears()[0] }] }); g.run();
+      g.cast(0, 'Murder', { t0: [{ iid: bears()[0] }] }); g.run();
+      const turnOne = g.triggers('Morbid Opportunist', 0);
+      g.goTo('main1', 2);
+      g.cast(0, 'Murder', { t0: [{ iid: bears()[0] }] }); g.run();
+      return { sandbox: g, checks: [
+        c('turn 1: one trigger for two deaths', 1, turnOne),
+        c('turn 2: triggers again', 2, g.triggers('Morbid Opportunist', 0)),
+        c('Gabo drew 2', 2, g.table.players[0].zones.hand.length),
+      ] };
+    },
+  },
+  {
+    id: 'S17', title: '"One or more": a Wrath triggers Morbid Opportunist once',
+    play(card) {
+      const g = table(card, [['Gabo', ['Morbid Opportunist', 'Grizzly Bears', 'Wrath of God']], ['Ana', ['Grizzly Bears', 'Grizzly Bears']]]);
+      g.put(0, 'Morbid Opportunist', 'Grizzly Bears');
+      g.put(1, 'Grizzly Bears', 'Grizzly Bears');
+      g.cast(0, 'Wrath of God'); g.run();
+      return { sandbox: g, checks: [
+        c('triggers once', 1, g.triggers('Morbid Opportunist', 0)),
+        c('Gabo draws 1', 1, g.table.players[0].zones.hand.length),
+      ] };
+    },
+  },
+  {
+    id: 'S18', title: 'Leaves the battlefield without dying: Circuit Mender bounced',
+    play(card) {
+      const g = table(card, [['Gabo', ['Circuit Mender']], ['Ana', ['Blood Artist', 'Unsummon']]]);
+      g.put(0, 'Circuit Mender');
+      g.put(1, 'Blood Artist');
+      g.cast(1, 'Unsummon', { t0: [{ iid: g.find(0, 'Circuit Mender', 'battlefield') }] }); g.run();
+      return { sandbox: g, checks: [
+        c('Circuit Mender triggers, Blood Artist doesn\'t', [1, 0], [g.triggers('Circuit Mender', 0), g.triggers('Blood Artist', 1)]),
+        c('Gabo\'s hand: the Mender and a card', 2, g.table.players[0].zones.hand.length),
+        c('life Gabo/Ana', [40, 40], g.life()),
+      ] };
+    },
+  },
+  {
+    id: 'S19', title: 'A trigger from the graveyard: Bloodghast returns on landfall',
+    play(card) {
+      const g = table(card, [['Gabo', ['Bloodghast', 'Mountain', 'Mountain']], ['Ana', []]]);
+      g.table = apply(g.table, { type: 'move', seat: 0, iids: [g.find(0, 'Bloodghast')], to: 'graveyard' });
+      g.answer = (q) => q.kind === 'may';
+      g.playLand(0, 'Mountain'); g.run();
+      const back = g.table.players[0].zones.battlefield.some((i) => g.table.defs[g.table.cards[i].defId].name === 'Bloodghast');
+      g.playLand(0, 'Mountain');
+      return { sandbox: g, checks: [
+        c('Bloodghast is back on the battlefield', true, back),
+        c('the second land: nothing triggers', 1, g.triggers('Bloodghast', 0)),
+      ] };
+    },
+  },
+  {
+    id: 'S20', title: 'Sanguine Bond + Exquisite Blood: the loop runs until Ana loses (704.5a)',
+    play(card) {
+      const g = table(card, [['Gabo', ['Sanguine Bond', 'Exquisite Blood', 'Lightning Bolt']], ['Ana', []]]);
+      g.put(0, 'Sanguine Bond', 'Exquisite Blood');
+      g.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] }); g.run();
+      return { sandbox: g, checks: [
+        c('Ana lost to life', 'life', g.table.players[1].lost),
+        c('life Gabo/Ana when the game ends', [79, -2], g.life()),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

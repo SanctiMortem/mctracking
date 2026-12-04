@@ -125,3 +125,21 @@ describe('turn structure (rules/engine/turn.ts)', () => {
     expect(currentPT(t.cards[bear], t.defs.Bear, o)?.toughness).toBe(2);
   });
 });
+
+describe('trigger memory: first time each turn', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const T = require('@/rules/stack/triggers') as typeof import('@/rules/stack/triggers');
+  it('only the first matching event of the turn counts, even if the next one is in another batch', () => {
+    const behaviour = { oracleId: 'x', name: 'Watcher', source: 'council', version: 1, schema: 1, faces: [{ name: 'Watcher', abilities: [
+      { kind: 'triggered', firstTimeEachTurn: true, event: { on: 'gains_life', who: 'you' }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] },
+    ] }] } as never;
+    const l = [{ iid: 'w', controller: 0, zone: 'battlefield' as const, behaviour }];
+    let memory = T.emptyMemory(1);
+    const gain = [{ kind: 'life' as const, seat: 0, delta: 2 }];
+    const a = T.detectTriggers(gain, l, l, { memory });
+    expect(a.triggered).toHaveLength(1);
+    memory = T.remember(memory, gain, a, 1);
+    expect(T.detectTriggers(gain, l, l, { memory }).triggered).toHaveLength(0);
+    expect(T.detectTriggers(gain, l, l, { memory: T.remember(memory, [], { fired: [], seen: {} }, 2) }).triggered).toHaveLength(1);
+  });
+});

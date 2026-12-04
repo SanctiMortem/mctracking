@@ -24,6 +24,9 @@ import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
+import type { Triggered } from './triggers';
+import { evalCondition } from '../engine/conditions';
+import type { TurnMemory } from './triggers';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -90,6 +93,14 @@ export function stackItemFrom(input: {
     ability.kind === 'spell' || ability.kind === 'activated' || ability.kind === 'triggered'
       ? ability.effects
       : [{ kind: 'unparsed', text: JSON.stringify(ability) }];
+  // A triggered ability that says "you may …" asks on resolution (603.5).
+  let optional = false;
+  if (ability.kind === 'triggered' && ability.optional && !(effects.length === 1 && effects[0].kind === 'may')) {
+    const only = effects.length === 1 ? effects[0] : null;
+    // "you may draw a card unless that player pays {1}": they decide about paying first, then you may.
+    if (only?.kind === 'unless_pays') effects = [{ ...only, effects: [{ kind: 'may', who: 'you', effects: only.effects }] }];
+    else optional = true; // asked first on resolution; targets stay where they are
+  }
   // Modes are chosen when the item is put on the stack (700.2a); keep only the chosen ones.
   effects = effects.flatMap((e) =>
     e.kind === 'choose_modes' ? (input.modes ?? []).flatMap((m) => e.modes[m] ?? []) : [e],
@@ -108,7 +119,29 @@ export function stackItemFrom(input: {
     text: `${name}${kind === 'triggered' ? ' (trigger)' : kind === 'activated' ? ' (ability)' : ''}${tText ? ` → ${tText}` : ''}`,
     origin: 'engine',
     ...(input.context ? { context: input.context } : {}),
+    // Intervening "if": checked again on resolution (603.4).
+    ...(ability.kind === 'triggered' && ability.condition !== undefined ? { condition: ability.condition } : {}),
+    ...(optional ? { optional: true } : {}),
   };
+}
+
+/**
+ * Stack items for detected triggers, ready for a `trigger` stack event.
+ * `choose` picks targets per slot (the controller's choice in the real game);
+ * a slot left empty is shown on the item so the table can fill it with a fix.
+ */
+export function triggerItems(
+  triggered: Triggered[],
+  choose: (t: Triggered, slot: TargetSlot) => Target[] = () => [],
+): NewItem[] {
+  return triggered.map((t) => {
+    const ability = t.behaviour.faces[t.face].abilities[t.index];
+    const effects = ability.kind === 'triggered' ? ability.effects : [];
+    const targets: Record<string, Target[]> = {};
+    for (const slot of targetSlots(effects)) targets[slot.slot] = choose(t, slot);
+    const item = stackItemFrom({ behaviour: t.behaviour, face: t.face, index: t.index, sourceIid: t.sourceIid, controller: t.controller, targets, context: t.context });
+    return t.caveats.length ? { ...item, caveats: t.caveats } : item;
+  });
 }
 
 // ─── Questions ────────────────────────────────────────────────────────────────
@@ -140,6 +173,8 @@ export interface ResolveContext {
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
   answers?: Answer[];
+  /** What happened this turn, for conditions like "if you gained life this turn". */
+  memory?: TurnMemory;
 }
 
 export interface Resolution {
@@ -251,6 +286,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   const out: Resolution = { outcome: 'resolved', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [] };
   const me = item.controller;
+  // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing.
+  if (item.condition !== undefined) {
+    const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory });
+    if (ok === false) return out;
+    if (ok === null) out.manual.push(`${item.source.name}: only if ${typeof item.condition === 'string' ? item.condition : JSON.stringify(item.condition)} — check it`);
+  }
+  let optionalDeclined = false;
   const opponents = live.filter((x) => x !== me);
   const context: TriggerContext = { ...(item.context ?? {}) };
   const tally: Tally = { life_lost_this_way: 0, life_gained_this_way: 0, damage_dealt_this_way: 0, cards_drawn_this_way: 0 };
@@ -523,6 +565,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'grant':
         return manual(`gains ${e.keywords.join(', ')} ${e.duration.replace(/_/g, ' ')}`);
+      case 'return_from_graveyard': {
+        const zone = e.to === 'battlefield' || e.to === 'hand' ? e.to : null;
+        if (!zone || e.underControlOf || e.faceDown || e.transformed) return manual(`return ${describeSpec(e.what)} to ${e.to}`);
+        const inYard = (iid: string | null | undefined) => !!iid && zoneOf(table, iid)?.zone === 'graveyard';
+        let iids: string[] | null = null;
+        if (e.what.quantifier === 'this') iids = inYard(item.source.iid) ? [item.source.iid!] : [];
+        else if (e.what.quantifier === 'that') iids = inYard(context.iid) ? [context.iid!] : [];
+        else if (TARGETED_OBJECT.has(e.what.quantifier)) iids = (item.targets[`t${i}`] ?? []).flatMap((t) => ('iid' in t && inYard(t.iid) ? [t.iid] : []));
+        if (iids === null) return manual(`return ${describeSpec(e.what)} from a graveyard to ${e.to}`);
+        moveEach(iids, zone);
+        if (e.tapped && zone === 'battlefield' && iids.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
+        return;
+      }
       case 'scry':
       case 'surveil': {
         const who = players(e.who, i);
@@ -613,7 +668,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   }
 
   try {
-    run(item.effects, true);
+    if (item.optional) {
+      const a = ask({ kind: 'may', seat: me, text: `${table.players[me]?.name}: ${item.source.name}, do it?` });
+      if (a === undefined) manual('optional ("you may"): the controller decides');
+      else if (!a) optionalDeclined = true;
+    }
+    if (!optionalDeclined) run(item.effects, true);
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };

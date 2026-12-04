@@ -42,8 +42,16 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Sulfuric Vortex": { type: "Enchantment", text: "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead." },
   "Giant Growth": { type: "Instant", text: "Target creature gets +3/+3 until end of turn." },
   "Ball Lightning": { type: "Creature — Elemental", text: "Trample\nHaste\nAt the beginning of the end step, sacrifice this creature.", pt: ["6", "1"] },
-};
-const council = new Map<string, CardBehaviour>();
+  "Valakut, the Molten Pinnacle": { type: "Land", council: true },
+  "Mountain": { type: "Basic Land — Mountain", text: "({T}: Add {R}.)" },
+  "Beast Within": { type: "Instant", text: "Destroy target permanent. Its controller creates a 3/3 green Beast creature token." },
+  "Morbid Opportunist": { type: "Creature — Human Rogue", pt: ["1", "3"], council: true },
+  "Circuit Mender": { type: "Artifact Creature — Insect", text: "When this creature enters, you gain 2 life.\nWhen this creature leaves the battlefield, draw a card.", pt: ["2", "3"] },
+  "Unsummon": { type: "Instant", text: "Return target creature to its owner's hand." },
+  "Bloodghast": { type: "Creature — Vampire Spirit", pt: ["2", "1"], council: true },
+  "Sanguine Bond": { type: "Enchantment", council: true },
+  "Exquisite Blood": { type: "Enchantment", council: true },
+};const council = new Map<string, CardBehaviour>();
 for (const f of loadCouncilFiles()) {
   for (const [oracleId, r] of Object.entries(f.records)) {
     council.set(r.name, { oracleId, name: r.name, faces: r.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour);

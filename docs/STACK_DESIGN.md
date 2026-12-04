@@ -105,11 +105,15 @@ The table plan says no flashy UI, so this is a plain list:
   - "until your next turn" ending on time
 
   The combat steps are only named placeholders, so attack, block and combat-damage triggers wait for E4.
-- **Trigger conditions the detector doesn't check yet:**
-  - intervening "if" (603.4), once each turn, first time each turn
-  - leaves-the-battlefield other than dying, and triggers from other zones
+- **Trigger conditions** are handled (`rules/stack/triggers.ts`, `rules/engine/conditions.ts`):
+  - intervening "if" (603.4), checked when it would trigger and again on resolution
+  - "only once each turn" and "the first time each turn", using the turn's memory
+  - "one or more …" once per batch
+  - leaves the battlefield (with or without dying), put into a graveyard from anywhere
+  - abilities that work from a graveyard, a hand, the command zone or the stack
+  - draws, life gained or lost, tokens created, landfall
 
-  Each one is passed along as a caveat on the trigger, not silently ignored.
+  What the engine can't evaluate (a condition still in words; a fact it doesn't record, such as kicked, cast from hand or exerted) is passed along as a caveat for the players.
 - **Auto-pass.** Four remote players can't be asked "respond?" at every step. It needs:
   - per-player auto-pass settings ("stop only when something targets me or my stuff", "stop at my opponents' end step")
   - a short response window before passing on your behalf

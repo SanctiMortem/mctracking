@@ -18,6 +18,7 @@
  *
  * Mana abilities never use the stack (605.3); callers apply them directly.
  */
+import type { Condition } from '../behaviour/types';
 import type { SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 
@@ -46,6 +47,12 @@ export interface StackItem {
   edited: boolean;
   /** For triggers: what set it off ("that player", "that creature", "that much"). */
   context?: TriggerContext;
+  /** Intervening "if" of a trigger, checked again on resolution (603.4). */
+  condition?: Condition;
+  /** What the engine couldn't check about it, for the stack list. */
+  caveats?: string[];
+  /** "You may …" trigger: its controller chooses on resolution (603.5). */
+  optional?: boolean;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
@@ -105,7 +112,9 @@ export type StackEvent =
   /** Give priority to a seat (e.g. "wait, I wanted to respond"). */
   | { type: 'fix_priority'; seat: SeatId; to: SeatId; reason: string }
   /** The step changed: clear passes, active player gets priority (117.3a). */
-  | { type: 'new_step'; activeSeat: SeatId; seats?: SeatId[] };
+  | { type: 'new_step'; activeSeat: SeatId; seats?: SeatId[] }
+  /** A player lost or conceded (800.4a): their spells and abilities leave the stack, they stop getting priority. */
+  | { type: 'player_left'; seat: SeatId };
 
 export type NewItem = Omit<StackItem, 'id' | 'edited'> & { edited?: boolean };
 
@@ -301,6 +310,19 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (event.seats) s.seats = [...event.seats];
       s.priority = event.activeSeat; // 117.3a
       s.passed = [];
+      break;
+    }
+    case 'player_left': {
+      if (!s.seats.includes(event.seat)) break;
+      const after = nextSeat(s, event.seat);
+      s.seats = s.seats.filter((x) => x !== event.seat);
+      for (const it of s.items.filter((x) => x.controller === event.seat)) s.history.push({ item: it, outcome: 'removed', by: 'engine', reason: 'its controller left the game (800.4a)' });
+      s.items = s.items.filter((x) => x.controller !== event.seat);
+      s.pendingTriggers = s.pendingTriggers.filter((x) => x.controller !== event.seat);
+      s.mustOrder = s.mustOrder.filter((x) => x !== event.seat);
+      s.passed = [];
+      if (s.priority === event.seat) s.priority = s.seats.length ? after : null;
+      flushTriggers(s);
       break;
     }
     default: {

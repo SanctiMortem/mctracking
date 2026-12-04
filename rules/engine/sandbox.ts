@@ -8,10 +8,10 @@ import { apply, createTable } from '@/game/core';
 import type { CardDef, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { emptyOverlay, type RulesOverlay } from '../state/overlay';
-import { resolveItem, stackItemFrom, type Answer, type Question, type TargetSlot } from '../stack/resolve';
+import { resolveItem, stackItemFrom, triggerItems, type Answer, type Question, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
-import { detectTriggers, permanentsOf, triggerItems, type Triggered } from '../stack/triggers';
-import { keywordsOf, settle } from './run';
+import { listenersOf, type Triggered } from '../stack/triggers';
+import { detectAndRemember, keywordsOf, settle } from './run';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import type { Step } from '@/game/types';
 
@@ -101,7 +101,19 @@ export class Sandbox {
     this.table = s.table;
     this.overlay = s.overlay;
     this.unsure.push(...s.unsure);
+    for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
     this.pushTriggers(s.triggered);
+  }
+
+  /** One player left standing: the game is over (104.2a). */
+  get gameOver(): boolean {
+    return this.table.players.filter((p) => !p.lost).length <= 1;
+  }
+
+  /** Play a land from the library (the sandbox skips the hand). */
+  playLand(seat: SeatId, name: string) {
+    this.givePriority(seat);
+    this.settleWith([{ type: 'move', seat, iids: [this.find(seat, name)], to: 'battlefield' }], []);
   }
 
   /** Cast a spell from the library (the sandbox skips the hand). */
@@ -120,10 +132,12 @@ export class Sandbox {
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     const prior = this.casts[seat] ?? [];
     this.casts[seat] = [...prior, def.typeLine ?? ''];
-    const d = detectTriggers(
-      [{ kind: 'cast', seat, name, typeLine: def.typeLine ?? '', castIndex: prior.length + 1, priorCasts: prior }],
-      permanentsOf(this.table, this.behaviourOf), permanentsOf(this.table, this.behaviourOf),
-    );
+    const view = { table: this.table, overlay: this.overlay };
+    const ls = listenersOf(this.table, this.behaviourOf);
+    const d = detectAndRemember(view,
+      [{ kind: 'cast', seat, iid, obj: { iid, name, controller: seat, owner: seat, typeLine: def.typeLine ?? '' }, priorCasts: prior }],
+      ls, ls, b ? { iid, controller: seat, zone: 'stack', behaviour: b } : undefined);
+    this.overlay = d.overlay;
     this.unsure.push(...d.unsure);
     this.pushTriggers(d.triggered);
   }
@@ -149,12 +163,12 @@ export class Sandbox {
     const top = topItem(this.stack)!;
     const permanent = top.kind === 'spell' && top.ability === null && top.source.iid;
     const answers: Answer[] = [];
-    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers });
+    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     while (r.outcome === 'needs_answer') {
       const a = this.answer(r.question!);
       this.asked.push({ q: r.question!, a });
       answers.push(a);
-      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers });
+      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     }
     this.manual.push(...r.manual);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
@@ -215,7 +229,7 @@ export class Sandbox {
 
   /** Resolve until the stack is empty. */
   run() {
-    for (let guard = 0; this.stack.items.length; guard++) {
+    for (let guard = 0; this.stack.items.length && !this.gameOver; guard++) {
       if (guard > 500) throw new Error('stack never empties');
       this.resolveTop();
     }

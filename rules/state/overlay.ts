@@ -9,6 +9,7 @@
  */
 import type { CardDef, CardInstance, SeatId, TableState } from '@/game/types';
 import type { Duration } from '../behaviour/types';
+import type { TurnMemory } from '../stack/triggers';
 
 export interface Pump {
   iid: string;
@@ -29,6 +30,8 @@ export interface RulesOverlay {
   /** Permanents dealt damage by a source with deathtouch since the last check (704.5h). */
   deathtouch: Record<string, true>;
   pumps: Pump[];
+  /** What happened this turn (rules/stack/triggers.ts), for once-each-turn and "this turn" conditions. */
+  memory?: TurnMemory;
   seq: number;
 }
 
@@ -40,7 +43,9 @@ export type OverlayEvent =
   /** End of combat step (511.3): "this combat" effects end. */
   | { type: 'end_combat' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
-  | { type: 'turn_started'; seat?: SeatId };
+  | { type: 'turn_started'; seat?: SeatId }
+  /** Replace the turn's memory. */
+  | { type: 'memory'; memory: TurnMemory };
 
 export function emptyOverlay(): RulesOverlay {
   return { damage: {}, deathtouch: {}, pumps: [], seq: 0 };
@@ -68,6 +73,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
           return true;
         }),
       };
+    case 'memory':
+      return { ...o, seq, memory: e.memory };
     case 'end_combat':
       return { ...o, seq, pumps: o.pumps.filter((p) => p.until !== 'this_combat') };
     case 'turn_started':
