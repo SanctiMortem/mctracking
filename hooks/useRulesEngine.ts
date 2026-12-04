@@ -29,6 +29,9 @@ export interface RulesControls {
   act: (action: RulesAction) => boolean;
   /** What the engine can do with this card from where it is (Cast, Activate …). */
   cardActions: (iid: string) => CardAction[];
+  /** The question sheet was closed without answering; the bar reopens it. */
+  promptHidden: boolean;
+  showPrompt: (show: boolean) => void;
 }
 
 const SEAT = 0;
@@ -40,11 +43,14 @@ function activatedLines(text: string | null | undefined): string[] {
 
 export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): { game: BoardGame; rules: RulesControls | null } {
   const [error, setError] = useState<string | null>(null);
+  const [promptHidden, setPromptHidden] = useState(false);
   const gameRef = useRef(game);
   gameRef.current = game;
   // A table game has no state until it connects.
   const state = game.state as typeof game.state | null;
   const snap = catalog && state ? snapshotOf(state) : null;
+  const pendingKey = snap?.pending ? JSON.stringify([snap.pending.kind, snap.pending.seat, snap.pending.text]) : null;
+  useEffect(() => setPromptHidden(false), [pendingKey]);
 
   const act = useCallback((action: RulesAction) => {
     if (!catalog) return false;
@@ -94,7 +100,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
     const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
     if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
-      if (isLand && zone === 'hand') out.push({ label: 'Play land', hint: 'your land for the turn', onPress: () => { dispatch({ type: 'move', seat: SEAT, iids: [iid], to: 'battlefield', played: true }); } });
+      if (isLand && zone === 'hand') out.push({ label: 'Play land', hint: 'your land for the turn', onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } });
       else if (!isLand) out.push({ label: 'Cast', hint: 'onto the stack', onPress: () => { act({ kind: 'cast', seat: SEAT, iid }); } });
     }
     if (zone === 'battlefield' && b) {
@@ -112,8 +118,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions } : null),
-    [catalog, snap, error, act, cardActions],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, act, cardActions, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }

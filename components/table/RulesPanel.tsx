@@ -46,7 +46,9 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
         </Text>
       </View>
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
-      {items ? (
+      {asking ? (
+        <BarButton primary label="Answer" onPress={() => rules.showPrompt(true)} />
+      ) : items ? (
         <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
       ) : (
         <BarButton primary label="Next step" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
@@ -140,13 +142,12 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
 export function QuestionPrompt({ state, rules }: { state: TableState; rules: RulesControls }) {
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => setHidden(false), [pending]);
   if (!q) return null;
   const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   return (
-    <Panel visible={!hidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : 'A card gives you a choice'} onClose={() => setHidden(true)}>
-      <QuestionBody q={q} state={state} answer={answer} />
+    <Panel visible={!rules.promptHidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+      <QuestionBody key={pending?.text} q={q} state={state} answer={answer} />
+      {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : null}
     </Panel>
   );
 }
@@ -168,6 +169,30 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
       return <>{q.options.map((o, i) => <Row key={o} label={o} onPress={() => answer(i)} />)}</>;
     case 'roll':
       return <Row primary label={`Roll a d${q.sides}`} onPress={() => answer(1 + Math.floor(Math.random() * q.sides))} />;
+    case 'choose_modes': {
+      const ids = q.options.map((_, i) => String(i));
+      return (
+        <>
+          <Text style={styles.hint}>{q.min === q.max ? `Choose ${q.max}` : `Choose ${q.min} to ${q.max}`}</Text>
+          {ids.map((id, i) => <Row key={id} label={q.options[i]} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
+          <Row primary label="Confirm" disabled={picked.length < q.min} onPress={() => answer(ids.filter((id) => picked.includes(id)))} />
+        </>
+      );
+    }
+    case 'order_items': {
+      // Tap them in the order they go on the stack: the last one tapped resolves first.
+      const left = q.items.filter((i) => !picked.includes(i.id));
+      return (
+        <>
+          <Text style={styles.hint}>Tap them in the order they go on the stack. The last one on the stack resolves first.</Text>
+          {q.items.map((i) => {
+            const n = picked.indexOf(i.id);
+            return <Row key={i.id} label={i.label} hint={n >= 0 ? `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}` : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
+          })}
+          <Row primary label={left.length ? `Keep this order${picked.length ? ' (rest after)' : ''}` : 'Confirm'} onPress={() => answer([...picked, ...left.map((i) => i.id)])} />
+        </>
+      );
+    }
     case 'number':
       return (
         <>

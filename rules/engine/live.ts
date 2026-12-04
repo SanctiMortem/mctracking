@@ -37,7 +37,14 @@ import type { AttackDecl, BlockDecl } from './combat';
 export type Pending =
   | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string }
   | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
-  | { kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string };
+  | { kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string }
+  /**
+   * A choice the rules give a player in the middle of an action (pay 2 life or it enters tapped,
+   * order replacement effects, the commander's zone, modes, X): nothing of the action happened
+   * yet; the answer replays it from the start with this answer added (the engine is pure, so the
+   * replay reaches the same question and takes the answer instead of guessing).
+   */
+  | { kind: 'replay'; seat: SeatId; text: string; action: RulesAction; answers: Answer[]; under?: Pending };
 
 export interface RulesSnapshot {
   v: 1;
@@ -70,7 +77,11 @@ export type RulesAction =
   /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
   | { kind: 'advance'; seat: SeatId; until?: Step | 'next_turn'; attackers?: AttackDecl[]; blockers?: BlockDecl[] }
   /** Fix the stack by hand (STACK_DESIGN §4). */
-  | { kind: 'fix'; seat: SeatId; event: StackEvent };
+  | { kind: 'fix'; seat: SeatId; event: StackEvent }
+  /** Play a land from hand (305.1): the engine asks what the card lets you choose (shock lands). */
+  | { kind: 'play_land'; seat: SeatId; iid: string }
+  /** Drop the choice being asked mid-action: the action doesn't happen (a move made by hand happens as it was made). */
+  | { kind: 'cancel'; seat: SeatId };
 
 export interface RulesStepResult {
   /** Apply these in order as one step. Empty with `error` when nothing can happen. */
@@ -95,10 +106,25 @@ export function startSnapshot(table: TableState): RulesSnapshot {
 
 // ─── The step ─────────────────────────────────────────────────────────────────
 
+/** Thrown when an action needs a player's choice the engine doesn't have yet (see Pending 'replay'). */
+class AskNeeded extends Error {
+  constructor(readonly question: Question) { super(question.text); }
+}
+
+/** Does this answer fit that question? (A replay after the table changed could misalign them.) */
+function fits(q: Question, a: Answer): boolean {
+  switch (q.kind) {
+    case 'may': case 'pay': return typeof a === 'boolean';
+    case 'choose_option': case 'number': case 'roll': return typeof a === 'number';
+    case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
+    case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
+  }
+}
+
 class Live {
   table: TableState;
   snap: RulesSnapshot;
-  constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf) {
+  constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private readonly replay: Answer[] = []) {
     this.table = table;
     this.snap = { ...snap, notes: [], private: {} };
   }
@@ -109,11 +135,19 @@ class Live {
 
   note(...lines: string[]) { this.snap.notes.push(...lines.filter(Boolean)); }
 
-  /** Replacement order and other choices settle needs at once: the default, noted for the players. */
-  private readonly choose = (q: Question): Answer => {
-    const a = defaultAnswer(q);
-    this.note(`${q.text}: the engine chose for now; change it by hand if you meant otherwise`);
-    return a;
+  /**
+   * A choice the rules give a player while the engine works (pay to enter untapped, the order of
+   * replacement effects, the commander's zone, modes, X): asked, never guessed. The first time
+   * through it stops the action and asks; the replay with the answer takes it from here.
+   */
+  readonly choose = (q: Question): Answer => {
+    if (this.replay.length) {
+      const a = this.replay.shift()!;
+      if (fits(q, a)) return a;
+      this.note(`${q.text}: the table changed since you were asked; the engine took the plain choice, fix it by hand if needed`);
+      return defaultAnswer(q);
+    }
+    throw new AskNeeded(q);
   };
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies']) {
@@ -183,6 +217,28 @@ class Live {
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
     const idx = b?.faces[0].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
+    // 601.2b: modes, X and optional costs are chosen as the spell is cast, so ask them now.
+    const spell = b && idx >= 0 ? b.faces[0].abilities[idx] : null;
+    const who = this.table.players[seat]?.name;
+    if (spell?.kind === 'spell') {
+      const modal = spell.effects.find((e) => e.kind === 'choose_modes');
+      if (modal && modal.kind === 'choose_modes' && !modes) {
+        const lines = (def.oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, ''));
+        const options = modal.modes.map((_, k) => lines[k] ?? `Mode ${k + 1}`);
+        const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${who}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${def.name}` }) as string[];
+        modes = a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
+      }
+      if (cast.x === undefined && (JSON.stringify(spell.effects).includes('"X"'))) {
+        cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
+      }
+    }
+    const kicker = b?.faces[0].abilities.find((a) => a.kind === 'keyword' && /^(multi)?kicker$/.test(a.name.toLowerCase()));
+    if (kicker && cast.kicked === undefined) {
+      const multi = kicker.kind === 'keyword' && kicker.name.toLowerCase() === 'multikicker';
+      cast.kicked = multi
+        ? Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: how many times is ${def.name} kicked?` })) || 0)
+        : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
+    }
     const item: NewItem = b && idx >= 0
       ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) })
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: def.name, origin: 'engine', cast };
@@ -232,6 +288,13 @@ class Live {
       const slot = targetSlots(top.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(top.targets[s.slot]?.length));
       if (slot) this.askTargets(top.id, slot);
     }
+  }
+
+  /** Play a land (305.1): a special action; it enters as its replacement effects say, asking the player when they choose. */
+  playLand(seat: SeatId, iid: string) {
+    const card = this.table.cards[iid];
+    if (!card || !this.table.players[seat].zones.hand.includes(iid)) throw new Error('Play a land from your hand');
+    this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }], []);
   }
 
   pass(seat: SeatId) {
@@ -355,9 +418,33 @@ class Live {
  */
 export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
+  const current = snapshotOf(table);
+  if (action.kind === 'cancel') {
+    const p = current?.pending;
+    if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
+    const { pending: _p, ...rest } = current;
+    void _p;
+    const snap: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
+    const raw = p.action.kind === 'manual' ? p.action.events : [];
+    return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+  }
+  // The answer to a choice asked mid-action: replay that action with the answer.
+  if (action.kind === 'answer' && current?.pending?.kind === 'replay') {
+    const p = current.pending;
+    if (p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
+    const { pending: _asked, ...rest } = current;
+    void _asked;
+    const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
+    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current);
+  }
+  return runStep(table, action, behaviourOf, [], current);
+}
+
+function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null): RulesStepResult {
+  if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const prior = action.kind === 'start' ? startSnapshot(table) : snapshotOf(table);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
-  const live = new Live(table, prior, behaviourOf);
+  const live = new Live(table, prior, behaviourOf, [...answers]);
   const lead: TableEvent[] = [];
   try {
     const { events } = recording(() => {
@@ -383,6 +470,8 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
           break;
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
+        case 'play_land': live.playLand(action.seat, action.iid); break;
+        case 'cancel': break;
       }
     });
     const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...live.snap.notes].slice(-MAX_NOTES) };
@@ -390,6 +479,14 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     if (!snap.pending) snap.private = {};
     return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' || action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
   } catch (err) {
+    if (err instanceof AskNeeded) {
+      // Nothing of the action happens yet: ask, and replay it with the answer (Pending 'replay').
+      const q = err.question;
+      const base = asked ?? prior;
+      const pending: Pending = { kind: 'replay', seat: q.seat, text: q.text, action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
+      const snap: RulesSnapshot = { ...base, pending, private: { [String(q.seat)]: { question: q } } };
+      return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+    }
     return { events: [], error: (err as Error).message };
   }
 }
@@ -459,5 +556,6 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
+    case 'play_land': case 'cancel': return { ...action, seat: sw(action.seat) };
   }
 }

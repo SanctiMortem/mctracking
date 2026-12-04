@@ -195,7 +195,14 @@ export type Question =
    */
   | { kind: 'dig'; seat: SeatId; cards: string[]; fit: string[]; min: number; max: number; to: string; rest: string; reveal: boolean; text: string }
   /** Roll a die (706): the caller rolls (the engine has no randomness) and answers with the result. */
-  | { kind: 'roll'; seat: SeatId; sides: number; text: string };
+  | { kind: 'roll'; seat: SeatId; sides: number; text: string }
+  /** Modes of a modal spell (601.2b): answer with the chosen option indexes as strings, in order. */
+  | { kind: 'choose_modes'; seat: SeatId; options: string[]; min: number; max: number; text: string }
+  /**
+   * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
+   * on the stack first (so it resolves last).
+   */
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string };
 
 export type Answer = boolean | number | string[] | { top: string[]; away: string[] };
 
