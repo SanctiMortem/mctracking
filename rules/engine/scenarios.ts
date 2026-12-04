@@ -618,6 +618,40 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S35', title: 'Library search by the card\'s words: Cultivate, Fierce Empath, Worldly Tutor, finding nothing',
+    play(card) {
+      const names = (g: Sandbox, iids: string[]) => iids.map((i) => g.table.defs[g.table.cards[i].defId].name).sort();
+      // Cultivate: two basic lands, one onto the battlefield tapped, the other into the hand. Watery Grave isn't basic.
+      const cult = table(card, [['Gabo', ['Cultivate', 'Plains', 'Watery Grave']], ['Ana', []]]);
+      let offered: string[] = [];
+      cult.answer = (q) => { if (q.kind === 'search') { offered = names(cult, q.among); return q.among.filter((i) => cult.table.defs[cult.table.cards[i].defId].name !== 'Forest').concat(q.among.filter((i) => cult.table.defs[cult.table.cards[i].defId].name === 'Forest')).slice(0, 2); } return false; };
+      cult.cast(0, 'Cultivate'); cult.run();
+      const land = cult.table.players[0].zones.battlefield.filter((i) => /Land/.test(cult.table.defs[cult.table.cards[i].defId].typeLine ?? ''));
+      // Fierce Empath: a creature card with mana value 6 or greater.
+      const emp = table(card, [['Gabo', ['Fierce Empath', 'Colossal Dreadmaw', 'Grizzly Bears']], ['Ana', []]]);
+      let empOffered: string[] = [];
+      emp.answer = (q) => (q.kind === 'search' ? ((empOffered = names(emp, q.among)), q.among.slice(0, 1)) : q.kind === 'may');
+      emp.cast(0, 'Fierce Empath'); emp.run();
+      // Worldly Tutor: shuffle, then the creature on top.
+      const wt = table(card, [['Gabo', ['Worldly Tutor', 'Grizzly Bears']], ['Ana', []]]);
+      wt.answer = (q) => (q.kind === 'search' ? q.among.slice(0, 1) : false);
+      wt.cast(0, 'Worldly Tutor'); wt.run();
+      const top = wt.table.players[0].zones.library[0];
+      // Finding nothing is allowed (701.19b).
+      const none = table(card, [['Gabo', ['Demonic Tutor']], ['Ana', []]]);
+      none.answer = (q) => (q.kind === 'search' ? [] : false);
+      const libBefore = none.table.players[0].zones.library.length;
+      none.cast(0, 'Demonic Tutor'); none.run();
+      return { sandbox: cult, checks: [
+        c('Cultivate offers basic lands only', ['Forest', 'Forest', 'Forest', 'Plains'], offered),
+        c('one basic onto the battlefield tapped, one into the hand', [[true], 1], [land.map((i) => cult.table.cards[i].tapped), cult.table.players[0].zones.hand.length]),
+        c('Fierce Empath offers only mana value 6+ creatures; it goes to hand', [['Colossal Dreadmaw'], ['Colossal Dreadmaw']], [empOffered, names(emp, emp.table.players[0].zones.hand)]),
+        c('Worldly Tutor: the creature ends on top', 'Grizzly Bears', wt.table.defs[wt.table.cards[top].defId].name),
+        c('Demonic Tutor finding nothing: nothing moves', [0, libBefore], [none.table.players[0].zones.hand.length, none.table.players[0].zones.library.length]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

@@ -98,6 +98,11 @@ The table plan says no flashy UI, so this is a plain list:
 
 ## 6. Not done yet
 
+- **Library search** is built (`rules/engine/search.ts` and the `search_library` table event):
+  - candidates are filtered by the card's own words (type, supertype, subtype, name, colour, mana value)
+  - the player always picks, and finding nothing is allowed (701.19b)
+  - "then shuffle" and "put it on top" are proposed as separate events
+  - Phase 2's view must hide found cards going to a hand or library unless `reveal` is set
 - **Combat (E4)** is built (`rules/engine/combat.ts`):
   - declaring attackers and blockers, with legality checks: summoning sickness and haste, defender, tapped creatures, flying and reach, menace, shadow, horsemanship, fear, intimidate, skulk, and "can't attack / block / be blocked (by …)" from cards
   - first and double strike as their own damage step

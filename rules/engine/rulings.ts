@@ -25,6 +25,7 @@ import { matches, type GameEvent } from '../stack/triggers';
 import { charsFor } from './characteristics';
 import { fitsObject, type ObjInfo } from './objects';
 import { settle } from './run';
+import { shuffleEvents } from './search';
 
 export type Verdict = { result: 'pass' | 'fail' | 'cannot'; why?: string };
 
@@ -116,9 +117,14 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   const behaviour = { oracleId, name: rec.name, faces: rec.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour;
   const isPermanent = !/\b(instant|sorcery)\b/i.test(rec.typeLine);
   const pt: [string, string] | undefined = /creature/i.test(rec.typeLine) ? ['2', '2'] : undefined;
+  const mv = (d: CardDef, n: number): CardDef => ({ ...d, manaValue: n });
   const lib = [
-    { def: def('Forest', 'Basic Land — Forest'), quantity: 8 }, { def: def('Grizzly Bears', 'Creature — Bear', ['2', '2']), quantity: 6 },
-    { def: def('Mind Stone', 'Artifact'), quantity: 2 }, { def: def('Oath', 'Enchantment'), quantity: 2 },
+    { def: mv(def('Forest', 'Basic Land — Forest'), 0), quantity: 8 }, { def: mv(def('Grizzly Bears', 'Creature — Bear', ['2', '2']), 2), quantity: 6 },
+    { def: mv(def('Mind Stone', 'Artifact'), 2), quantity: 2 }, { def: mv(def('Oath', 'Enchantment'), 2), quantity: 2 },
+    // A spread of searchable cards: every basic land type, instants and sorceries, cheap and big creatures, artifact creatures.
+    ...['Plains', 'Island', 'Swamp', 'Mountain'].map((b) => ({ def: mv(def(b, `Basic Land — ${b}`), 0), quantity: 2 })),
+    { def: mv(def('Quick Spell', 'Instant'), 1), quantity: 2 }, { def: mv(def('Slow Spell', 'Sorcery'), 3), quantity: 2 },
+    { def: mv(def('Big Beast', 'Creature — Beast', ['6', '6']), 6), quantity: 2 }, { def: mv(def('Myr', 'Artifact Creature — Myr', ['1', '1']), 2), quantity: 2 },
   ];
   let table = createTable([
     { name: 'Gabo', deck: { deckId: 'g', name: 'g', commanders: [], library: [{ def: def(rec.name, rec.typeLine, pt), quantity: 1 }, ...lib] } },
@@ -173,6 +179,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     if (k.what.quantifier === 'this') { costEvents.push({ type: 'move', seat: 0, iids: [me], to: 'graveyard' }); continue; }
     const pick = table.players.flatMap((p) => p.zones.battlefield).find((iid) => iid !== me && table.cards[iid].controller === 0 && fitsObject({ ...k.what, quantifier: 'a', count: undefined }, chars(iid)!, { controller: 0, sourceIid: me }) === true);
     if (pick) costEvents.push({ type: 'move', seat: 0, iids: [pick], to: 'graveyard' });
+    else return { result: 'cannot', why: 'its cost can\'t be paid on the test board' };
   }
   const sacrificed = costEvents.length > 0;
   // Try "yes" and "no" to each "may", and the first three options of each choice.
@@ -183,6 +190,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'choose_objects': return q.among.slice(0, q.min || 1);
       case 'order_library': return { top: [], away: q.cards };
       case 'choose_option': return Math.min(opt, q.options.length - 1);
+      case 'search': return q.among.slice(0, q.max);
     }
   });
   let sawManual = false;
@@ -200,6 +208,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       const paid = costEvents.length ? settle(view, costEvents, [], behaviourOf) : null;
       s = settle(paid ? { table: paid.table, overlay: paid.overlay } : view, r.tableEvents, r.overlayEvents, behaviourOf, { extraEvents: r.gameEvents ?? [], choose: answer });
       if (paid) s = { ...s, happened: [...paid.happened, ...s.happened] };
+      if (r.shuffles?.length) s = { ...s, table: settle({ table: s.table, overlay: s.overlay }, shuffleEvents(s.table, r.shuffles, () => 0.5), [], behaviourOf).table };
     } catch (e) {
       return { result: 'cannot', why: `the sandbox couldn't apply it: ${String(e).slice(0, 80)}` };
     }

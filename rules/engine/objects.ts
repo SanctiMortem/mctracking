@@ -24,6 +24,7 @@ export interface ObjInfo {
   keywords?: string[];
   /** Colour codes: W U B R G. */
   colors?: string[];
+  manaValue?: number;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -111,7 +112,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   }
   if (spec.stat) {
     const v = spec.stat.value;
-    const got = spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : undefined;
+    const got = spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : obj.manaValue;
     if (typeof v !== 'number' || got === undefined) return null;
     if (!compare(got, spec.stat.op, v)) return false;
   }
@@ -159,6 +160,7 @@ export function objInfo(
     iid, name: face?.name ?? d.name, controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters, colors: d.colors ?? [],
+    ...(typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),
     ...(extra.keywords ? { keywords: extra.keywords } : {}),
   };

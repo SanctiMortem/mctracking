@@ -446,6 +446,23 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'search_library': {
+      const lib = state.players[event.seat]?.zones.library;
+      if (!lib) throw new TableError('No such seat');
+      const seen = new Set<string>();
+      for (const f of event.found) {
+        if (!lib.includes(f.iid) || seen.has(f.iid)) throw new TableError('Search: that card is not in your library');
+        seen.add(f.iid);
+      }
+      const batch: string[] = [];
+      for (const f of event.found) {
+        moveOne(d, f.iid, event.seat, f.to, null, batch);
+        if (f.to === 'battlefield' && f.tapped) d.card(f.iid).tapped = true;
+      }
+      placeLibraryBatch(d, batch, 'top');
+      break;
+    }
+
     case 'control': {
       requireOnBattlefield(state, event.iid);
       if (!state.players[event.controller]) throw new TableError('No such seat');

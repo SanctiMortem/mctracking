@@ -14,6 +14,7 @@ import { listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
 import { charsFor } from './characteristics';
 import { modifyDamage } from './replace';
+import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import type { AttackDecl, Assignment, BlockDecl } from './combat';
 import type { Step } from '@/game/types';
@@ -203,6 +204,7 @@ export class Sandbox {
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
     const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const }] : r.tableEvents;
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents);
+    if (r.shuffles?.length) this.act(shuffleEvents(this.table, r.shuffles));
   }
 
   /** Start the next step (or turn), with its turn-based actions and "at the beginning of" triggers. */
@@ -285,5 +287,6 @@ export function defaultAnswer(q: Question): Answer {
     case 'choose_objects': return q.among.slice(0, q.min);
     case 'order_library': return { top: [], away: q.cards };
     case 'choose_option': return 0;
+    case 'search': return q.among.slice(0, q.max);
   }
 }

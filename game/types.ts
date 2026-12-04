@@ -41,6 +41,8 @@ export interface CardDef {
   imageSmall: string | null;
   /** Set only for cards with a separate back image (transform, modal DFC). */
   faces: CardFace[] | null;
+  /** Mana value (202.3), when known; the rules engine needs it for "mana value 3 or less". */
+  manaValue?: number | null;
   /** Shown on tokens without an image ("2/2"). */
   power?: string | null;
   toughness?: string | null;
@@ -174,6 +176,14 @@ export type TableEvent =
   | { type: 'begin_turn'; seat: SeatId }
   | { type: 'step'; seat: SeatId; step: Step }
   | { type: 'player_lost'; seat: SeatId; reason: LossReason }
+  /**
+   * A seat searched its own library (701.19) and took these cards out: each goes to `to`
+   * (tapped onto the battlefield when the card says so). An empty list means it found
+   * nothing, which is always allowed. A shuffle is its own event, after this one.
+   * Phase 2: only the searching seat sees the library; others see the found cards only
+   * when `reveal` is set or they go somewhere public.
+   */
+  | { type: 'search_library'; seat: SeatId; found: { iid: string; to: ZoneId; tapped?: boolean }[]; reveal?: boolean }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
   | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
   | { type: 'poison'; seat: SeatId; delta: number }

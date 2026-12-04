@@ -27,6 +27,7 @@ import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerCont
 import type { GameEvent, Triggered } from './triggers';
 import { objInfo, type ObjInfo } from '../engine/objects';
 import { evalCondition } from '../engine/conditions';
+import { searchCandidates } from '../engine/search';
 import type { TurnMemory } from './triggers';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
@@ -153,7 +154,13 @@ export type Question =
   | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
-  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string };
+  | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string }
+  /**
+   * Search a library (701.19): pick up to `max` of `among` (the cards that fit; `unsure` ones
+   * the engine couldn't judge). Answer with the chosen ids; the first goes to `to`, the rest
+   * to `restTo` when there is one (Cultivate). Picking none is always allowed.
+   */
+  | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; to: string; restTo?: string; text: string };
 
 export type Answer = boolean | number | string[] | { top: string[]; away: string[] };
 
@@ -196,6 +203,11 @@ export interface Resolution {
   question?: Question;
   /** Damage dealt, for "whenever … deals damage" triggers (applied with `settle`'s extraEvents). */
   gameEvents?: GameEvent[];
+  /**
+   * Libraries to shuffle after the table events (the caller makes the shuffle event, which holds
+   * the random order). `thenTop`: cards put on top after shuffling (Worldly Tutor).
+   */
+  shuffles?: { seat: SeatId; thenTop?: string[] }[];
 }
 
 function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } | null {
@@ -622,6 +634,27 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (typeof e.to === 'string') { const w = players(e.to, i); if (!w) return manual('prevent damage (to whom?)'); tos = w.map((x) => ({ toSeat: x })); }
         else if (e.to) { const o = objects(e.to, i); if (o === null) return manual('prevent damage (to what?)'); tos = o.map((x) => ({ toIid: x })); }
         for (const f of from) for (const to of tos) out.overlayEvents.push({ type: 'effect', effect: { kind: 'prevent', iid: '', ...base, ...to, ...(f ? { fromIid: f } : {}) } });
+        return;
+      }
+      case 'search_library': {
+        const who = players(e.who, i);
+        if (!who || who.length !== 1) return manual('search a library (whose?)');
+        const seat = who[0];
+        const n = e.countAmount !== undefined ? amount(e.countAmount) : typeof e.what.count === 'number' ? e.what.count : 1;
+        if (n === null || e.alsoFrom?.length) return manual(`search for ${describeSpec(e.what)}${e.alsoFrom?.length ? ' (also another zone)' : ''}`);
+        const c = searchCandidates(table, seat, e.what);
+        const to = e.to === 'library_top' ? 'library' : e.to;
+        const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${table.players[seat].name}: search for ${n > 1 ? `up to ${n}` : e.upTo ? 'up to one' : 'one'} ${describeSpec(e.what)}` });
+        if (a === undefined) return manual(`search your library for ${describeSpec(e.what)} → ${e.to.replace('_', ' ')}${e.tapped ? ' tapped' : ''}${e.shuffle ? ', then shuffle' : ''}`);
+        const picked = (a as string[]).filter((iid) => c.fit.includes(iid) || c.unsure.includes(iid)).slice(0, n);
+        const found = picked.map((iid, k) => {
+          const dest = (k > 0 && e.restTo ? e.restTo : to) as ZoneId;
+          return { iid, to: dest, ...(dest === 'battlefield' && e.tapped && !(k > 0 && e.restTo) ? { tapped: true } : {}) };
+        });
+        // "then shuffle and put the card on top": it stays in the library and goes on top after the shuffle.
+        const onTop = e.to === 'library_top' ? picked : [];
+        out.tableEvents.push({ type: 'search_library', seat, found: found.filter((f) => !onTop.includes(f.iid)), ...(e.reveal ? { reveal: true } : {}) });
+        if (e.shuffle !== false) (out.shuffles ??= []).push({ seat, ...(onTop.length ? { thenTop: onTop } : {}) });
         return;
       }
       case 'return_from_graveyard': {

@@ -67,3 +67,17 @@ describe('turn structure events (rules engine)', () => {
     expect(on.step).toBe('main1');
   });
 });
+
+describe('search_library (701.19)', () => {
+  it('moves the found cards (tapped onto the battlefield when asked); finding nothing is fine; only from your own library', () => {
+    let t = playing(4);
+    const [a, b] = t.players[0].zones.library;
+    t = apply(t, { type: 'search_library', seat: 0, found: [{ iid: a, to: 'battlefield', tapped: true }, { iid: b, to: 'hand' }], reveal: true });
+    expect(t.cards[a]).toMatchObject({ tapped: true });
+    expect(t.players[0].zones.battlefield).toContain(a);
+    expect(t.players[0].zones.hand).toContain(b);
+    expect(apply(t, { type: 'search_library', seat: 0, found: [] }).players[0].zones.library).toHaveLength(2);
+    expect(() => apply(t, { type: 'search_library', seat: 0, found: [{ iid: t.players[1].zones.library[0], to: 'hand' }] })).toThrow(/not in your library/);
+    expect(describeEvent(t, { type: 'search_library', seat: 0, found: [{ iid: t.players[0].zones.library[0], to: 'hand' }] })).toBe('Searched their library and put 1 card into their hand');
+  });
+});

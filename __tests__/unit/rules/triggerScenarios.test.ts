@@ -12,7 +12,7 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { SCENARIOS } from '@/rules/engine/scenarios';
 import { keywordMatcher } from '@/rules/oracle/analyze';
 
-const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]; council?: true; colors?: string[] }> = {
+const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]; council?: true; colors?: string[]; mv?: number }> = {
   "Blood Artist": { type: "Creature \u2014 Vampire", text: "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", pt: ["0", "1"] },
   "Zulaport Cutthroat": { type: "Creature \u2014 Human Rogue Ally", text: "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.", pt: ["1", "1"] },
   "Grizzly Bears": { type: "Creature \u2014 Bear", text: "", pt: ["2", "2"] },
@@ -78,7 +78,15 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "City on Fire": { type: "Enchantment", council: true },
   "Torbran, Thane of Red Fell": { type: "Legendary Creature — Dwarf Noble", pt: ["2", "4"], council: true, colors: ["R"] },
   "Fog": { type: "Instant", council: true },
+  "Cultivate": { type: "Sorcery", text: "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.", mv: 3 },
+  "Plains": { type: "Basic Land — Plains", text: "({T}: Add {W}.)", mv: 0 },
+  "Fierce Empath": { type: "Creature — Elf", text: "When this creature enters, you may search your library for a creature card with mana value 6 or greater, reveal it, put it into your hand, then shuffle.", pt: ["1", "1"], mv: 3 },
+  "Worldly Tutor": { type: "Instant", text: "Search your library for a creature card, reveal it, then shuffle and put the card on top.", mv: 1 },
+  "Demonic Tutor": { type: "Sorcery", text: "Search your library for a card, put that card into your hand, then shuffle.", mv: 2 },
 };
+
+/** Mana values of cards used in search filters. */
+const MV: Record<string, number> = { 'Colossal Dreadmaw': 6, 'Grizzly Bears': 2, Forest: 0, 'Watery Grave': 0 };
 
 const council = new Map<string, CardBehaviour>();
 for (const f of loadCouncilFiles()) {
@@ -91,7 +99,7 @@ const ctx = { keywords: keywordMatcher(['Flying', 'Vigilance', 'Lifelink', 'Deat
 function card(name: string) {
   const c = CARDS[name];
   if (!c) throw new Error(`Add ${name} to CARDS`);
-  const def: CardDef = { id: name, name, typeLine: c.type, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: c.colors ?? [], power: c.pt?.[0] ?? null, toughness: c.pt?.[1] ?? null };
+  const def: CardDef = { id: name, name, typeLine: c.type, oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: c.colors ?? [], manaValue: c.mv ?? MV[name] ?? null, power: c.pt?.[0] ?? null, toughness: c.pt?.[1] ?? null };
   const behaviour = c.council ? council.get(name)! : readCard({ oracle_id: name, name, oracle_text: c.text ?? '', type_line: c.type }, ctx);
   if (!behaviour) throw new Error(`No council record for ${name}`);
   return { def, behaviour };
