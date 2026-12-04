@@ -52,6 +52,8 @@ export type DecklistCard = {
     colors: string[];
     color_identity: string[];
     image_url: string | null;
+    /** Mana value (Scryfall cmc); null on rows cached before it was stored. */
+    cmc?: number | null;
   } | null;
 };
 
@@ -141,6 +143,7 @@ async function buildDecklist(
           colors: card.colors,
           color_identity: card.colorIdentity,
           image_url: card.imageUrl,
+          cmc: card.cmc,
         }
       : null,
   }));
