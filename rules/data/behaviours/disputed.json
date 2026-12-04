@@ -302,12 +302,6 @@
    "missing": "spell or ability that targets a player"
   },
   {
-   "oracleId": "088ac883-6f44-4046-bf19-81c7fd952e55",
-   "name": "Skullbriar, the Walking Grave",
-   "batch": "top-019",
-   "missing": "keeps counters across zones"
-  },
-  {
    "oracleId": "7a3569a0-a55f-40c9-9588-92db35e26567",
    "name": "Slaughter the Strong",
    "batch": "top-019",

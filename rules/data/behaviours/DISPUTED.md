@@ -6,7 +6,7 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (287)
+## Blocked on vocabulary (286)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
@@ -144,7 +144,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Marvin, Murderous Mimic** — has activated abilities of other permanents
 - **Drana and Linvala** — has other permanents' activated abilities
 - **Liliana, Dreadhorde General** — keep one permanent of each type, sacrifice the rest
-- **Skullbriar, the Walking Grave** — keeps counters across zones
 - **Ulamog, the Defiler** — keyword with a computed number; exile half of a library
 - **Extraplanar Lens** — land sharing a name with the exiled card tapped for mana
 - **The Eternal Wanderer** — limit on creatures attacking this permanent; delayed trigger at a specific player's next end step

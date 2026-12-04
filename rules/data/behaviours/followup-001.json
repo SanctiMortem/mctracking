@@ -1,0 +1,73 @@
+{
+ "batch": "followup-001",
+ "createdAt": "2026-12-04T19:28:37.729126Z",
+ "by": "council writers + schema follow-up, checked against card text and rulings",
+ "records": {
+  "088ac883-6f44-4046-bf19-81c7fd952e55": {
+   "name": "Skullbriar, the Walking Grave",
+   "typeLine": "Legendary Creature — Zombie Elemental",
+   "faces": [
+    {
+     "name": "Skullbriar, the Walking Grave",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "counters_remain"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2011-09-22",
+     "says": "It gets one counter per time it deals combat damage to a player, however much damage",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": 1
+    },
+    {
+     "kind": "field",
+     "ruling": "2011-09-22",
+     "says": "It keeps counters of every kind as it changes zones, except to a hand or library",
+     "path": "faces[0].abilities[2].effect.kind",
+     "equals": "counters_remain"
+    },
+    {
+     "kind": "causes",
+     "says": "The trigger puts a counter on a permanent",
+     "face": 0,
+     "ability": 1,
+     "event": "counter_placed",
+     "expect": true
+    }
+   ],
+   "notes": "Both council writers (top-019) wrote the first two abilities identically and left the third blocked; it is filed now that the schema has counters_remain. Per the 2011-09-22 rulings the kept counters are not 'placed' again, and the ability must exist in the zone the card leaves."
+  }
+ }
+}
