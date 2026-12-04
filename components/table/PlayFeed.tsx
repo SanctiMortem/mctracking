@@ -1,0 +1,108 @@
+/**
+ * Virtual table games: what the other players just did, as a card sliding in from the side for
+ * about 2.5 s — "Ana cast", "Ana played", "Ana's trigger", "Ana: a token". It fades on its own,
+ * doesn't block the board (only the card itself takes a tap: it opens the card large), and plays
+ * in a row queue up (up to three at once). Only public things: a face-down card shows as
+ * "Ana played a face-down card". Seat 0 is this phone; solo shows nothing.
+ */
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, Text, View } from 'react-native';
+
+import type { TableState } from '@/game';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { snapshotOf } from '@/rules/engine/live';
+
+import { BoardCard } from './BoardCard';
+import { tableStyles } from './Sheet';
+
+export interface Play {
+  id: string;
+  /** The card to show (null: a hidden or unknown card, words only). */
+  iid: string | null;
+  caption: string;
+}
+
+const SHOW_MS = 2500;
+const MAX_SHOWN = 3;
+
+/** What the other seats did between two states: spells and abilities onto the stack, cards onto the battlefield. */
+export function playsBetween(before: TableState, after: TableState): Play[] {
+  const out: Play[] = [];
+  const name = (seat: number) => after.players[seat]?.name ?? 'Someone';
+  const prev = snapshotOf(before)?.stack.items ?? [];
+  const seen = new Set(prev.map((i) => i.id));
+  const spellCards = new Set(prev.flatMap((i) => (i.kind === 'spell' && i.source.iid ? [i.source.iid] : [])));
+  for (const it of snapshotOf(after)?.stack.items ?? []) {
+    if (seen.has(it.id) || it.controller === 0) continue;
+    const who = name(it.controller);
+    const caption = it.kind === 'spell' ? `${who} cast ${it.source.name}` : it.kind === 'triggered' ? `${who}'s trigger: ${it.source.name}` : `${who} activated ${it.source.name}`;
+    out.push({ id: `s:${it.id}`, iid: it.source.iid && after.cards[it.source.iid] && !after.cards[it.source.iid].faceDown ? it.source.iid : null, caption });
+  }
+  const was = new Set(before.players.flatMap((p) => p.zones.battlefield));
+  for (const p of after.players) {
+    for (const iid of p.zones.battlefield) {
+      const c = after.cards[iid];
+      if (was.has(iid) || !c || c.controller === 0 || spellCards.has(iid)) continue; // a spell resolving was shown when cast
+      const who = name(c.controller);
+      if (c.faceDown) { out.push({ id: `b:${iid}`, iid: null, caption: `${who} played a face-down card` }); continue; }
+      const def = after.defs[c.defId];
+      const land = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
+      out.push({ id: `b:${iid}`, iid, caption: c.isToken ? `${who}: a ${def?.name ?? 'token'} token` : land ? `${who} played ${def?.name ?? 'a land'}` : `${who}: ${def?.name ?? 'a card'} entered` });
+    }
+  }
+  return out;
+}
+
+/** The plays queue: new ones join, each leaves after its time. */
+export function usePlayFeed(state: TableState, on: boolean): [Play[], (id: string) => void] {
+  const [shown, setShown] = useState<Play[]>([]);
+  const prev = useRef(state);
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = state;
+    if (!on || before === state || state.players.length < 2) return;
+    const fresh = playsBetween(before, state);
+    if (fresh.length) setShown((s) => [...s, ...fresh].slice(-MAX_SHOWN * 2));
+  }, [state, on]);
+  const drop = useCallback((id: string) => setShown((s) => s.filter((p) => p.id !== id)), []);
+  return [shown, drop];
+}
+
+export function PlayFeed({ state, plays, onDone, onOpen }: { state: TableState; plays: Play[]; onDone: (id: string) => void; onOpen: (iid: string) => void }) {
+  const styles = useThemedStyles(createStyles);
+  if (!plays.length) return null;
+  return (
+    <View style={styles.feed} pointerEvents="box-none">
+      {plays.slice(0, MAX_SHOWN).map((p) => <PlayCard key={p.id} play={p} state={state} onDone={onDone} onOpen={onOpen} />)}
+    </View>
+  );
+}
+
+const PlayCard = memo(function PlayCard({ play, state, onDone, onOpen }: { play: Play; state: TableState; onDone: (id: string) => void; onOpen: (iid: string) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    const t = setTimeout(() => {
+      Animated.timing(fade, { toValue: 0, duration: 250, useNativeDriver: true }).start(() => onDone(play.id));
+    }, SHOW_MS);
+    return () => clearTimeout(t);
+  }, [fade, onDone, play.id]);
+  const card = play.iid ? state.cards[play.iid] : undefined;
+  const translateX = fade.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] });
+  return (
+    <Animated.View style={[styles.item, { opacity: fade, transform: [{ translateX }] }]}>
+      <Pressable onPress={() => play.iid && onOpen(play.iid)} disabled={!play.iid} accessibilityRole="button" accessibilityLabel={play.caption} style={styles.press}>
+        {card ? <BoardCard def={state.defs[card.defId]} card={card} width={64} /> : null}
+        <Text style={styles.caption} numberOfLines={3}>{play.caption}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+});
+
+const createStyles = tableStyles((T) => ({
+  feed: { position: 'absolute' as const, left: 8, top: 56, gap: 6, zIndex: 25 },
+  item: { borderRadius: 10, backgroundColor: T.panel, borderWidth: 1, borderColor: T.accent, padding: 6, maxWidth: 200 },
+  press: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  caption: { fontFamily: T.fontMedium, color: T.text, fontSize: 12, flexShrink: 1 },
+}));

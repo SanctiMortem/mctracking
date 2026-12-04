@@ -33,6 +33,7 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
 import { ptOf, type PtView } from './pt';
+import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
@@ -255,6 +256,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   // Power/toughness on the board: the engine's layer-7 result when it's on, else printed + counters.
   const ptEngine = rules ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined;
   const ptFor = useCallback((iid: string) => ptOf(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Table games: what the other players just did slides in from the side.
+  const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1);
   const toggleTap = useCallback((iid: string) => {
     const c = stateRef.current.cards[iid];
     if (c) dispatch({ type: 'tap', seat: SEAT, iids: [iid], tapped: !c.tapped });
@@ -353,6 +356,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
             />
           ) : null}
           {rules ? <PriorityAlert state={state} rules={rules} /> : null}
+          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => setFocus(iid)} />
         </View>
         {rules ? <WaitingBar state={state} rules={rules} /> : null}
 
