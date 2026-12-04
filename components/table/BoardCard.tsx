@@ -54,13 +54,18 @@ interface Props {
   width: number;
   /** Use the large image (inspecting a card). */
   large?: boolean;
+  /**
+   * Battlefield zoomed in: load the large image over the small one, so the
+   * card never goes blank while the large one arrives.
+   */
+  sharp?: boolean;
   /** Show the card's face even when it is face down (its owner looking). */
   peek?: boolean;
   dimmed?: boolean;
   selected?: boolean;
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, peek, dimmed, selected }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected }: Props) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
@@ -75,13 +80,19 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, peek
 
   const face = faceOf(def, card?.faceIndex ?? 0);
   const uri = large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
+  const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
   const counters = card ? Object.entries(card.counters) : [];
   const radius = width * 0.05;
 
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
       {uri ? (
-        <Image source={{ uri }} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
+        <>
+          <Image source={{ uri }} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
+          {sharpUri ? (
+            <Image source={{ uri: sharpUri }} style={[StyleSheet.absoluteFill, { width, height, borderRadius: radius }]} resizeMode="cover" />
+          ) : null}
+        </>
       ) : (
         <View style={[styles.textCard, { width, height, borderRadius: radius, padding: width * 0.06 }]}>
           <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>

@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-const MAX_SCALE = 1.6;
+const MAX_SCALE = 2.2;
 
 /** The table's pan and double-tap, for cards on the table to block. */
 const CameraGestures = createContext<GestureType[]>([]);
