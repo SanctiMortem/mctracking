@@ -37,6 +37,8 @@ import { declareAttackers, declareBlockers, type AttackDecl, type BlockDecl } fr
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
 
+/** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
+const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
 const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s, i])) as Record<Step, number>;
 const nameOfCard = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId]?.name ?? 'a card';
 
@@ -571,6 +573,8 @@ class Live {
       if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to: 'graveyard', resolved: true }], []);
     }
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
+    // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
+    if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !(r.casts ?? []).length) this.autoPass();
     for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
   }
 
@@ -597,6 +601,16 @@ class Live {
     if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.snap = { ...this.snap, cleanupAgain: true };
     // 514.3: a cleanup step where nothing happened ends the turn without anyone getting priority.
     else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
+    // Combat once attackers are declared: a step with nothing on the stack and nothing to answer
+    // passes by itself for everyone, so nobody waits on taps that change nothing (first cut of auto-pass).
+    else if (AUTO_PASS.has(r.advance.step)) this.autoPass();
+  }
+
+  /** Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. */
+  private autoPass() {
+    if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length || this.stack.priority === null) return;
+    for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+    if (this.stack.stepEnded) this.nextStep([]);
   }
 
   /** Creatures that could attack now, each checked on its own (untapped, no summoning sickness, no defender…). */
@@ -617,13 +631,15 @@ class Live {
     const vs = opps.length === 1 ? (opps[0] === GOLDFISH ? 'the goldfish' : this.table.players[opps[0]]?.name) : null;
     const picked = (this.choose({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
     if (!picked.length) return [];
-    let defender = opps[0];
-    if (opps.length > 1) {
-      const a = this.choose({ kind: 'choose_objects', seat, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: attack whom? (split attacks by hand)` }) as string[];
-      const d = Number((a[0] ?? '').slice(1));
-      if (opps.includes(d)) defender = d;
-    }
-    return picked.map((iid) => ({ iid, defender }));
+    if (opps.length === 1) return picked.map((iid) => ({ iid, defender: opps[0] }));
+    // 2+ opponents (508.1b): all at one of them, or each creature its own.
+    const names = opps.map((s) => this.table.players[s]?.name ?? `Seat ${s + 1}`);
+    const all = picked.length === 1 ? -1 : Number(this.choose({ kind: 'choose_option', seat, options: [...names.map((n) => `All attack ${n}`), 'Split them up'], text: `${who}: attack whom?` }));
+    if (all >= 0 && all < opps.length) return picked.map((iid) => ({ iid, defender: opps[all] }));
+    return picked.map((iid) => {
+      const k = Number(this.choose({ kind: 'choose_option', seat, options: names, text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
+      return { iid, defender: opps[Math.min(Math.max(0, k), opps.length - 1)] };
+    });
   }
 
   /** Ask each defending player (in turn order) which of their creatures block, and what. */
@@ -634,12 +650,14 @@ class Live {
     const out: BlockDecl[] = [];
     const defenders = [...new Set(combat.attackers.map((a) => a.defender))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost);
     for (const d of defenders) {
-      const theirs = this.table.players.flatMap((p) => p.zones.battlefield)
-        .filter((iid) => this.table.cards[iid]?.controller === d && !this.table.cards[iid].tapped && /\bcreature\b/i.test(chars(iid)?.typeLine ?? ''));
       const at = combat.attackers.filter((a) => a.defender === d).map((a) => a.iid);
+      // 509.1a: only untapped creatures that could block at least one attacker (flying, menace alone aside) are offered; none → no question.
+      const theirs = this.table.players.flatMap((p) => p.zones.battlefield)
+        .filter((iid) => this.table.cards[iid]?.controller === d && !this.table.cards[iid].tapped && /\bcreature\b/i.test(chars(iid)?.typeLine ?? ''))
+        .filter((b) => at.some((a) => !declareBlockers(this.view, this.behaviourOf, [{ blocker: b, attacker: a }], chars).problems.some((p) => !/menace|two or more/i.test(p))));
       if (!theirs.length || !at.length) continue;
       const who = this.table.players[d].name;
-      const blockers = (this.choose({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, text: `${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+      const blockers = (this.choose({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
       for (const b of blockers) {
         const legal = at.filter((a) => !declareBlockers(this.view, this.behaviourOf, [...out, { blocker: b, attacker: a }], chars).problems.length);
         if (!legal.length) { this.note(`${nameOfCard(this.table, b)} can't block any attacker`); continue; }

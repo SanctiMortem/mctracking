@@ -58,6 +58,53 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
   await new Promise((r) => setTimeout(r, 200));
   check(!b.view.rules?.pending, 'answered; nothing pending');
   a.ws.close(); b.ws.close();
+
+  // ── Combat at the table: Cobra attacks Ana (no blocker possible, then a blocker who says "No blocks") ──
+  const COBRA = card('Cobra', 'Creature — Snake', 'Haste\nWhenever this creature deals combat damage to a player, you gain 1 life.', ['2', '2']);
+  const SQUIRE = card('Squire', 'Creature — Human', '', ['1', '1']);
+  for (const withBlocker of [false, true]) {
+    const tid = crypto.randomUUID();
+    const decks = [{ deckId: 'c0', name: 'C0', commanders: [], library: [{ def: COBRA, quantity: 40 }] }, { deckId: 'c1', name: 'C1', commanders: [], library: [{ def: withBlocker ? SQUIRE : CARDS[0], quantity: 40 }] }];
+    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `c${i}`, deck: decks[i] })) }) });
+    const [g, n] = [new Phone('c0'), new Phone('c1')];
+    await g.connect(tid); await n.connect(tid);
+    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const label = withBlocker ? '[blocker] ' : '[no blocker] ';
+    const cobra = g.view.players[0].zones.hand[0];
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [cobra], to: 'battlefield' }] } });
+    if (withBlocker) {
+      const sq = n.view.players[1].zones.hand[0];
+      await n.act({ kind: 'rules', action: { kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [sq], to: 'battlefield' }] } });
+    }
+    // Main 1 and beginning of combat: each phone passes; then Gabo is asked who attacks.
+    for (let k = 0; k < 6 && !g.view.rules?.pending; k++) {
+      const who = g.view.rules?.stack?.priority;
+      await (who === 0 ? g : n).act({ kind: 'rules', action: { kind: 'pass', seat: who } });
+    }
+    const q0 = g.view.rules?.private?.['0']?.question;
+    check(q0?.kind === 'choose_objects' && q0.among.includes(cobra), `${label}Gabo is asked who attacks`);
+    await g.act({ kind: 'rules', action: { kind: 'answer', seat: 0, answer: [cobra] } });
+    await new Promise((r) => setTimeout(r, 200));
+    if (withBlocker) {
+      const q1 = n.view.rules?.private?.['1']?.question;
+      check(q1?.kind === 'choose_objects' && q1.none === 'No blocks', `${label}Ana is asked to block ("No blocks")`);
+      await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: [] } });
+      await new Promise((r) => setTimeout(r, 200));
+    } else check(!g.view.rules?.pending, `${label}nobody is asked to block`);
+    check(g.view.step === 'combat_damage' && n.view.step === 'combat_damage', `${label}straight to combat damage (${g.view.step} / ${n.view.step})`);
+    check(g.view.players[1].life === 38 && n.view.players[1].life === 38, `${label}Ana took 2 on both phones (${g.view.players[1].life} / ${n.view.players[1].life})`);
+    check(n.view.rules?.stack?.items?.[0]?.source?.name === 'Cobra', `${label}Cobra's damage trigger is on the stack on both phones`);
+    for (let k = 0; k < 4 && g.view.step !== 'main2'; k++) {
+      const who = g.view.rules?.stack?.priority;
+      if (who === null || who === undefined) break;
+      await (who === 0 ? g : n).act({ kind: 'rules', action: { kind: 'pass', seat: who } });
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    check(g.view.players[0].life === 41 && n.view.players[0].life === 41, `${label}the trigger resolved: Gabo 41 on both phones`);
+    check(g.view.step === 'main2' && n.view.step === 'main2', `${label}combat finished by itself: main 2 (${g.view.step})`);
+    g.ws.close(); n.ws.close();
+  }
   console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
   process.exit(fails ? 1 : 0);
 })();

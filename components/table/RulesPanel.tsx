@@ -38,6 +38,8 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const asking = snap.pending?.seat === SEAT;
   const step = state.step ? STEP_LABEL[state.step] : '—';
   const myPriority = snap.stack.priority === SEAT;
+  // At a table: whose tap the game is waiting for (passing priority, 117.3d).
+  const waitingFor = snap.stack.priority === null ? 'Stack empty' : `Waiting for ${state.players[snap.stack.priority]?.name ?? 'a player'} to pass`;
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
   const fish = snap.overlay.goldfish;
   // Floating mana (106.4): a helper; it empties every step.
@@ -48,7 +50,10 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
       <View style={styles.barText}>
         <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
         <Text style={styles.sub} numberOfLines={2}>
-          {asking ? 'The engine is asking you' : items ? `${items} on the stack${myPriority ? ' · your priority' : ''}` : 'Stack empty'}
+          {asking ? 'The engine is asking you'
+            : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
+            : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
+            : myPriority ? 'Your priority' : waitingFor}
           {mana ? ` · Mana ${mana}` : ''}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
@@ -289,7 +294,7 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
         <>
           <Text style={styles.hint}>{min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
           {among.map((id) => <Row key={id} label={label(id)} hint={q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined} selected={picked.includes(id)} onPress={() => toggle(id, max)} />)}
-          <Row primary label={picked.length ? `Confirm (${picked.length})` : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
+          <Row primary label={picked.length ? `Confirm (${picked.length})` : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
         </>
       );
     }
