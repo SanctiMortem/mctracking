@@ -229,11 +229,17 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (w !== true) return w;
       return te.what ? fits({ ...te.what, noun: undefined }, ev.obj) : true;
     }
-    case 'attacks':
+    case 'attacks': {
       if (ev.kind !== 'attacks') return false;
-      if (te.how === 'alone') return ev.alone ? fits(te.what, ev.obj) : false;
+      // "attacks an opponent / you": whom it attacks is the event's defender, not part of the object.
+      const { attackingWhom, ...what } = te.what as ObjectSpec & { attackingWhom?: string };
+      if (attackingWhom === 'opponent' && ev.defender === listener.controller) return false;
+      if (attackingWhom === 'you' && ev.defender !== listener.controller) return false;
+      if (attackingWhom === 'opponent' && ev.planeswalker) return false;
+      if (te.how === 'alone') return ev.alone ? fits(what as ObjectSpec, ev.obj) : false;
       if (te.how) return null;
-      return fits(te.what, ev.obj);
+      return fits(what as ObjectSpec, ev.obj);
+    }
     case 'attack_declared': {
       if (ev.kind !== 'attack_declared') return false;
       const w = whoMatches(te.who, ev.seat, listener);

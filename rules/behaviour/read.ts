@@ -751,6 +751,11 @@ function readTrigger(head: string): TriggerEvent | null {
     const o = readObject(m[1]);
     return o ? { on: 'attacks', what: o } : null;
   }
+  // 509.1i / 509.3: "Whenever ~ blocks", "Whenever ~ becomes blocked".
+  if ((m = h.match(/^Whenever (.+?) (blocks|becomes blocked)$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: m[2] === 'blocks' ? 'blocks' : 'becomes_blocked', what: o } : null;
+  }
   if ((m = h.match(/^Whenever (.+?) deals (combat )?damage to (an opponent|a player|a creature)$/)) && !(m[2] && m[3] === 'a player')) {
     const o = readObject(m[1]);
     return o ? { on: 'deals_damage', what: o, to: m[3] === 'an opponent' ? 'opponent' : m[3] === 'a player' ? 'player' : 'creature', ...(m[2] ? { combat: true } : {}) } : null;

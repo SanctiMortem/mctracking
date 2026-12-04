@@ -20,6 +20,8 @@ const CARDS: Record<string, CardSpec> = {
 /** Pass priority (resolving the stack) until `step` starts, answering any order question with the order given. */
 function passTo(g: LiveTable, step: string, seat = 0) {
   for (let i = 0; i < 40 && g.t.step !== step; i++) {
+    // Nobody attacks in these tests.
+    if (g.snap.pending && g.question?.kind === 'choose_objects') { g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: [] }); continue; }
     const s = g.snap.stack.priority ?? seat;
     g.act({ kind: 'pass', seat: s });
   }
@@ -77,7 +79,10 @@ describe('step triggers at the live table', () => {
     g.t = { ...g.t, activeSeat: 1 };
     g.act({ kind: 'start' });
     // Seat 1 ends their turn; seat 0's upkeep: both trigger.
-    for (let i = 0; i < 40 && g.t.activeSeat !== 0; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 1 });
+    for (let i = 0; i < 40 && g.t.activeSeat !== 0; i++) {
+      if (g.snap.pending) g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: [] });
+      else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 1 });
+    }
     passTo(g, 'upkeep');
     expect(g.stackNames()).toEqual(['Upkeep Healer', 'Opponent Upkeep']);
   });

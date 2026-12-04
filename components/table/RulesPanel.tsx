@@ -37,12 +37,16 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const asking = snap.pending?.seat === SEAT;
   const step = state.step ? STEP_LABEL[state.step] : '—';
   const myPriority = snap.stack.priority === SEAT;
+  // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
+  const fish = snap.overlay.goldfish;
+  const fishCmdr = Math.max(0, ...Object.values(snap.overlay.commanderDamage?.[-1] ?? {}));
   return (
     <View style={styles.bar}>
       <View style={styles.barText}>
         <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
         <Text style={styles.sub} numberOfLines={1}>
           {asking ? 'The engine is asking you' : items ? `${items} on the stack${myPriority ? ' · your priority' : ''}` : 'Stack empty'}
+          {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
       </View>
       <BarButton label={`Stack · ${items}`} onPress={onStack} />

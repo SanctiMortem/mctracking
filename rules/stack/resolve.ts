@@ -22,7 +22,7 @@
 import { customTokenDef } from '@/game/actions';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
-import { currentPT, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { currentPT, GOLDFISH, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, defIdOf, objInfo, type ObjInfo } from '../engine/objects';
@@ -302,6 +302,10 @@ function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: 
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
+  // Subtypes, any of ("an Angel, Demon, or Dragon creature card").
+  const subs = (typeLineOf(table, iid).split(' — ')[1] ?? '').toLowerCase().split(/\s+/);
+  if (spec.subtypes && !spec.subtypes.some((t) => subs.includes(t.toLowerCase()))) return false;
+  if (spec.notSubtypes && spec.notSubtypes.some((t) => subs.includes(t.toLowerCase()))) return false;
   const card = table.cards[iid];
   if (spec.is?.includes('token') && !card.isToken) return false;
   if (spec.is?.includes('nontoken') && card.isToken) return false;
@@ -443,7 +447,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return evalAmount(a, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   };
 
-  const players = (w: Who, i: number): SeatId[] | null => {
+  const playersAll = (w: Who, i: number): SeatId[] | null => {
     switch (w) {
       case 'you': return [me];
       case 'each_opponent': return opponents;
@@ -532,6 +536,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if (iids.length) lastAffected = iids;
   };
+  let combatNow: NonNullable<RulesOverlay['combat']> | undefined;
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   const toBattlefield = (iids: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: { counter: string; amount: Amount; if?: ObjectSpec }; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
     moveEach(iids, 'battlefield');
@@ -551,7 +556,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         else out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.withCounters.counter, delta: n });
       }
     }
-    if (e.attacking) manual('it enters attacking: add it to combat by hand');
+    if (e.attacking) {
+      // 508.4: put onto the battlefield attacking: in combat, attacking that player, but it never "attacked" (no attack triggers).
+      const combat = combatNow ?? ctx.overlay?.combat;
+      const defender = e.attacking === 'that_player' || e.attacking === 'defending_player' ? context.player : undefined;
+      if (!combat || defender === undefined) manual('it enters attacking: add it to combat by hand');
+      else {
+        combatNow = { ...combat, attackers: [...combat.attackers, ...iids.map((iid) => ({ iid, defender, blockedBy: [], blocked: false }))] };
+        out.overlayEvents.push({ type: 'combat', combat: combatNow });
+      }
+    }
     if (e.faceDown || e.transformed) manual(`it enters ${e.faceDown ? 'face down' : 'transformed'}: do that by hand`);
   };
   const life = (seat: SeatId, delta: number) => {
@@ -637,6 +651,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     parent = saved;
   });
 
+  // The goldfish (a solo table's dummy opponent) only takes damage and loses life: it has no hand, library or permanents.
+  let effectKind = '';
+  const players = (w: Who, i: number): SeatId[] | null => {
+    const r = playersAll(w, i);
+    if (!r || !r.includes(GOLDFISH) || effectKind === 'damage' || effectKind === 'lose_life') return r;
+    return r.filter((x) => x !== GOLDFISH);
+  };
+
   // Helpers the keyword actions use (rules/engine/keywordActions.ts).
   const kh: KeywordHelpers = {
     table, me, item, ctx, out, library, moved, legal,
@@ -645,6 +667,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
 
   function one(e: Effect, i: number): void {
+    const outerKind = effectKind;
+    effectKind = e.kind;
+    try { oneEffect(e, i); } finally { effectKind = outerKind; }
+  }
+
+  function oneEffect(e: Effect, i: number): void {
     switch (e.kind) {
       case 'draw':
       case 'mill': {

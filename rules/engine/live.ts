@@ -30,7 +30,12 @@ import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import { timingProblem, type TimedAction } from './timing';
-import type { AttackDecl, BlockDecl } from './combat';
+import { declareAttackers, declareBlockers, type AttackDecl, type BlockDecl } from './combat';
+import { GOLDFISH } from '../state/overlay';
+import { STEPS } from '@/game/types';
+
+const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s, i])) as Record<Step, number>;
+const nameOfCard = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId]?.name ?? 'a card';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -102,7 +107,15 @@ function liveSeats(table: TableState): SeatId[] {
 }
 
 export function startSnapshot(table: TableState): RulesSnapshot {
-  return { v: 1, stack: emptyStack(table.activeSeat, liveSeats(table)), overlay: emptyOverlay(), notes: [], private: {}, casts: {} };
+  // A solo table gets a goldfish to attack (40 life, Commander).
+  const overlay = table.players.length === 1 ? { ...emptyOverlay(), goldfish: { life: 40, poison: 0 } } : emptyOverlay();
+  return { v: 1, stack: emptyStack(table.activeSeat, liveSeats(table)), overlay, notes: [], private: {}, casts: {} };
+}
+
+/** Opponents a seat can attack or aim at: the other live seats, or the goldfish at a solo table. */
+function opponentsOf(table: TableState, seat: SeatId): SeatId[] {
+  if (table.players.length === 1) return [GOLDFISH];
+  return liveSeats(table).filter((s) => s !== seat);
 }
 
 // ─── The step ─────────────────────────────────────────────────────────────────
@@ -186,7 +199,7 @@ class Live {
 
   /** "Target opponent / player" on a trigger: the only opponent without asking, else the controller picks. */
   private choosePlayer(controller: SeatId, text: string): Target[] {
-    const opps = liveSeats(this.table).filter((s) => s !== controller);
+    const opps = opponentsOf(this.table, controller);
     if (opps.length <= 1) return opps.map((seat) => ({ seat }));
     const a = this.choose({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[controller]?.name} — ${text}` }) as string[];
     const seat = Number((a[0] ?? `p${opps[0]}`).slice(1));
@@ -352,6 +365,7 @@ class Live {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
       onStack: this.stack.items.map((i) => i.id), overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory,
+      ...(this.table.players.length === 1 ? { live: [...liveSeats(this.table), GOLDFISH] } : {}),
     });
     const r = resolveItem(this.table, top, ctx());
     if (r.outcome === 'needs_answer') {
@@ -384,6 +398,9 @@ class Live {
 
   nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
     if (!canAdvance(this.table, this.stack)) throw new Error('Finish the stack first');
+    // 508.1: the active player declares attackers as the step starts; 509.1: each defender declares blockers.
+    if (this.table.step === 'beginning_of_combat' && !combat.attackers) combat = { ...combat, attackers: this.askAttackers() };
+    if (this.table.step === 'declare_attackers' && !combat.blockers) combat = { ...combat, blockers: this.askBlockers() };
     const r = startNextStep(this.view, this.stack, this.behaviourOf, { answers, again: this.snap.cleanupAgain, combat: { ...combat, choose: this.choose } });
     if ('question' in r) { this.ask({ kind: 'step', seat: r.question.seat, answers, text: r.question.text }, r.question); return; }
     if ('problems' in r) throw new Error(r.problems.join('; '));
@@ -402,6 +419,57 @@ class Live {
     else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
   }
 
+  /** Creatures that could attack now, each checked on its own (untapped, no summoning sickness, no defender…). */
+  private possibleAttackers(seat: SeatId, defender: SeatId): string[] {
+    const mine = this.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => this.table.cards[iid]?.controller === seat);
+    const chars = charsFor(this.view, this.behaviourOf);
+    return mine.filter((iid) => /\bcreature\b/i.test(chars(iid)?.typeLine ?? '') && !declareAttackers(this.view, this.behaviourOf, [{ iid, defender }], chars).problems.length);
+  }
+
+  /** Ask the active player which creatures attack, and whom (only when there's a choice). */
+  private askAttackers(): AttackDecl[] {
+    const seat = this.table.activeSeat;
+    const opps = opponentsOf(this.table, seat);
+    if (!opps.length) return [];
+    const can = this.possibleAttackers(seat, opps[0]);
+    if (!can.length) return [];
+    const who = this.table.players[seat]?.name;
+    const vs = opps.length === 1 ? (opps[0] === GOLDFISH ? 'the goldfish' : this.table.players[opps[0]]?.name) : null;
+    const picked = (this.choose({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
+    if (!picked.length) return [];
+    let defender = opps[0];
+    if (opps.length > 1) {
+      const a = this.choose({ kind: 'choose_objects', seat, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: attack whom? (split attacks by hand)` }) as string[];
+      const d = Number((a[0] ?? '').slice(1));
+      if (opps.includes(d)) defender = d;
+    }
+    return picked.map((iid) => ({ iid, defender }));
+  }
+
+  /** Ask each defending player (in turn order) which of their creatures block, and what. */
+  private askBlockers(): BlockDecl[] {
+    const combat = this.snap.overlay.combat;
+    if (!combat?.attackers.length) return [];
+    const chars = charsFor(this.view, this.behaviourOf);
+    const out: BlockDecl[] = [];
+    const defenders = [...new Set(combat.attackers.map((a) => a.defender))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost);
+    for (const d of defenders) {
+      const theirs = this.table.players.flatMap((p) => p.zones.battlefield)
+        .filter((iid) => this.table.cards[iid]?.controller === d && !this.table.cards[iid].tapped && /\bcreature\b/i.test(chars(iid)?.typeLine ?? ''));
+      const at = combat.attackers.filter((a) => a.defender === d).map((a) => a.iid);
+      if (!theirs.length || !at.length) continue;
+      const who = this.table.players[d].name;
+      const blockers = (this.choose({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, text: `${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+      for (const b of blockers) {
+        const legal = at.filter((a) => !declareBlockers(this.view, this.behaviourOf, [...out, { blocker: b, attacker: a }], chars).problems.length);
+        if (!legal.length) { this.note(`${nameOfCard(this.table, b)} can't block any attacker`); continue; }
+        const k = legal.length === 1 ? 0 : Number(this.choose({ kind: 'choose_option', seat: d, options: legal.map((a) => nameOfCard(this.table, a)), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
+        out.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
+      }
+    }
+    return out;
+  }
+
   /** Everyone passes until `until` (or the next turn's main phase), stopping as soon as a player is needed. */
   advance(seat: SeatId, until: Step | 'next_turn' = 'next_turn', combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
     const startTurn = this.table.turn;
@@ -413,7 +481,9 @@ class Live {
         for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null; k++) this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
       }
       const next = this.table.step;
-      this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers } : next === 'declare_attackers' ? { blockers: combat.blockers } : {});
+      // Walking past combat ("Next turn") attacks with nobody unless attackers were given.
+      const skip = until === 'next_turn' || STEP_INDEX[until] <= STEP_INDEX.beginning_of_combat || until === 'main2' || STEP_INDEX[until] > STEP_INDEX.end_of_combat;
+      this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
     }
@@ -461,6 +531,8 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
     return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current);
   }
+  // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
+  if (current?.pending?.kind === 'replay' && !['manual', 'fix', 'start'].includes(action.kind)) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current);
 }
 

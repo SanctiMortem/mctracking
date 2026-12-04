@@ -54,8 +54,16 @@ export interface RulesOverlay {
   castOf?: Record<string, CastInfo>;
   /** Cards a player may play from where they are (impulse draw, "you may cast it this turn"), until a time. */
   mayPlay?: MayPlay[];
+  /**
+   * The goldfish: a dummy opponent at a solo table (seat GOLDFISH = -1), so attacks, damage,
+   * lifelink and commander damage have somewhere to go. Not a player of the table.
+   */
+  goldfish?: { life: number; poison: number };
   seq: number;
 }
+
+/** The goldfish's seat number (never a real seat). */
+export const GOLDFISH = -1;
 
 export type OverlayEvent =
   | { type: 'damage'; iid: string; amount: number; deathtouch?: boolean }
@@ -81,7 +89,9 @@ export type OverlayEvent =
   | { type: 'delayed_remove'; id: string }
   | { type: 'cast_info'; iid: string; info: CastInfo }
   | { type: 'may_play'; grant: MayPlay }
-  | { type: 'may_play_used'; iid: string };
+  | { type: 'may_play_used'; iid: string }
+  /** Life or poison for the goldfish (solo table). */
+  | { type: 'goldfish'; life?: number; poison?: number };
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
 export interface MayPlay {
@@ -217,6 +227,10 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'combat':
       return { ...o, seq, combat: e.combat };
+    case 'goldfish': {
+      const g = o.goldfish ?? { life: 40, poison: 0 };
+      return { ...o, seq, goldfish: { life: g.life + (e.life ?? 0), poison: g.poison + (e.poison ?? 0) } };
+    }
     case 'commander_damage': {
       const cd = { ...(o.commanderDamage ?? {}) };
       cd[e.to] = { ...(cd[e.to] ?? {}), [e.commander]: (cd[e.to]?.[e.commander] ?? 0) + e.amount };

@@ -14,7 +14,7 @@
  */
 import type { SeatId, TableEvent } from '@/game/types';
 import { commanderKey } from '../sba/commander';
-import type { CombatState, OverlayEvent } from '../state/overlay';
+import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay';
 import type { GameEvent } from '../stack/triggers';
 import { basicChars, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
@@ -95,7 +95,9 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
       if (s.effect.action === 'attack_you' && a.defender === s.controller) out.problems.push(`${n} can't attack ${table.players[s.controller].name} (${ctx.name(s.sourceIid)})`);
       if (s.effect.unless || s.effect.during) out.warnings.push(`${ctx.name(s.sourceIid)}: attacking with ${n} has a condition or cost`);
     }
-    const def = table.players[a.defender];
+    // A solo table attacks the goldfish (a dummy opponent beside the table).
+    const fish = a.defender === GOLDFISH && table.players.length === 1;
+    const def = fish ? { name: 'the goldfish', lost: undefined } : table.players[a.defender];
     if (!def || def.lost || a.defender === seat) out.problems.push(`${n} must attack an opponent still in the game`);
     if (a.planeswalker) {
       const pw = ctx.chars(a.planeswalker);

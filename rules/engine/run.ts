@@ -14,7 +14,7 @@ import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
-import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
 import { castsThisTurn, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
@@ -227,7 +227,15 @@ export function settle(
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
     const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
-    const replaced = replaceEvents(events, rctx);
+    // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
+    const fish = replaceEvents(events, rctx);
+    const replaced = fish.filter((e) => e.seat !== GOLDFISH);
+    const fishLife: GameEvent[] = [];
+    for (const e of fish) {
+      if (e.seat !== GOLDFISH) continue;
+      if (e.type === 'life' && e.delta) { overlay = applyOverlay(overlay, { type: 'goldfish', life: e.delta }); fishLife.push({ kind: 'life', seat: GOLDFISH, delta: e.delta }); }
+      if (e.type === 'poison' && e.delta) overlay = applyOverlay(overlay, { type: 'goldfish', poison: e.delta });
+    }
     const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
@@ -248,7 +256,7 @@ export function settle(
       ? applyTableEvents(first.table, replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }), overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
     const table = second.table;
-    const happened = [...first.happened, ...second.happened.filter((e) => e.kind === 'life')];
+    const happened = [...first.happened, ...second.happened.filter((e) => e.kind === 'life'), ...fishLife];
     overlay = pruneOverlay(overlay, table);
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     let synced = table;
