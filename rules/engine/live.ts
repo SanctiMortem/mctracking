@@ -209,6 +209,38 @@ class Live {
     }
   }
 
+  /**
+   * 601.2c: the targets of an item just put on the stack. Player targets first ("target player":
+   * you or an opponent, the goldfish at a solo table; "target opponent"), asked when there's a
+   * choice; then the first object target nobody picked yet (asked with the board).
+   */
+  chooseTargets(itemId: string) {
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item) return;
+    let targets = item.targets;
+    // "Target player draws two cards and loses 2 life": one target, named again by each effect.
+    const chosen: Partial<Record<'player' | 'opponent', SeatId>> = {};
+    for (const slot of targetSlots(item.effects)) {
+      if (slot.kind !== 'player' || targets[slot.slot]?.length) continue;
+      const opponentOnly = JSON.stringify(item.effects[slot.effectIndex] ?? {}).includes('target_opponent');
+      const again = chosen[opponentOnly ? 'opponent' : 'player'];
+      if (again !== undefined) { targets = { ...targets, [slot.slot]: [{ seat: again }] }; continue; }
+      const among = opponentOnly ? opponentsOf(this.table, item.controller) : [item.controller, ...opponentsOf(this.table, item.controller)];
+      let seat = among[0];
+      if (among.length > 1) {
+        const a = this.choose({ kind: 'choose_objects', seat: item.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[item.controller]?.name}: ${item.source.name}, target which player?` }) as string[];
+        const n = Number((a[0] ?? '').slice(1));
+        if (among.includes(n)) seat = n;
+      }
+      if (seat !== undefined) { targets = { ...targets, [slot.slot]: [{ seat }] }; chosen[opponentOnly ? 'opponent' : 'player'] = seat; }
+    }
+    if (targets !== item.targets) this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets, reason: 'targets chosen' });
+    if (this.snap.pending) return;
+    const now = this.stack.items.find((i) => i.id === itemId)!;
+    const slot = targetSlots(now.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(now.targets[s.slot]?.length));
+    if (slot) this.askTargets(now.id, slot);
+  }
+
   /** "Target opponent / player" on a trigger: the only opponent without asking, else the controller picks. */
   private choosePlayer(controller: SeatId, text: string): Target[] {
     const opps = opponentsOf(this.table, controller);
@@ -317,10 +349,7 @@ class Live {
     this.pushTriggers(d.triggered);
     // A spell with a target slot left empty: ask now (601.2c).
     const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');
-    if (top && !this.snap.pending) {
-      const slot = targetSlots(top.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(top.targets[s.slot]?.length));
-      if (slot) this.askTargets(top.id, slot);
-    }
+    if (top) this.chooseTargets(top.id);
   }
 
   /**
@@ -447,10 +476,7 @@ class Live {
     this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
     if (costs.length) this.settleWith(costs, []);
     const top = topItem(this.stack);
-    if (top && !this.snap.pending) {
-      const slot = targetSlots(top.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(top.targets[s.slot]?.length));
-      if (slot) this.askTargets(top.id, slot);
-    }
+    if (top) this.chooseTargets(top.id);
   }
 
   /** Play a land (305.1): a special action; it enters as its replacement effects say, asking the player when they choose. */
@@ -476,14 +502,7 @@ class Live {
       : { kind: 'manual', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: `${def.name}: ${text?.trim() || 'a trigger'}`, origin: 'player' };
     this.stack = applyStack(this.stack, { type: 'fix_add', seat, item, reason: 'put on the stack by hand' });
     const top = topItem(this.stack);
-    if (top && !this.snap.pending) {
-      const slot = targetSlots(top.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(top.targets[s.slot]?.length));
-      if (slot) this.askTargets(top.id, slot);
-      else {
-        const p = targetSlots(top.effects).find((s) => s.kind === 'player' && !(top.targets[s.slot]?.length));
-        if (p) this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: top.id, targets: { ...top.targets, [p.slot]: this.choosePlayer(seat, `${def.name}: which opponent?`) }, reason: 'player chosen' });
-      }
-    }
+    if (top) this.chooseTargets(top.id);
   }
 
   pass(seat: SeatId) {
@@ -535,7 +554,8 @@ class Live {
     const where = src ? this.zoneOf(src) : null;
     let tableEvents = r.tableEvents;
     if (top.kind === 'spell' && src && where && where !== 'battlefield') {
-      const permanent = top.ability === null || this.isPermanentCard(src);
+      // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
+      const permanent = this.isPermanentCard(src);
       if (permanent && r.outcome === 'resolved') tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}) }];
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }];
@@ -657,6 +677,14 @@ class Live {
     return null;
   }
 
+  /** A single card that isn't a permanent, moved by hand onto the battlefield from where it could be cast. */
+  spellDrag(events: TableEvent[]): boolean {
+    if (events.length !== 1 || events[0].type !== 'move' || events[0].to !== 'battlefield' || events[0].iids.length !== 1) return false;
+    const iid = events[0].iids[0];
+    const z = this.zoneOf(iid);
+    return !!z && z !== 'battlefield' && z !== 'library' && !this.isPermanentCard(iid) && !this.table.cards[iid]?.isToken;
+  }
+
   isPermanentCard(iid: string) {
     const d = this.table.defs[this.table.cards[iid]?.defId];
     const tl = (d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0];
@@ -720,6 +748,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             live.advance(action.seat, (steps[steps.length - 1] as Extract<TableEvent, { type: 'step' }>).step);
           } else if (turns.length && turns.length === action.events.length && live.table.step !== undefined) {
             live.advance(action.seat, 'next_turn');
+          } else if (live.spellDrag(action.events)) {
+            // An instant or sorcery dragged onto the battlefield: cast it (it never stays there).
+            const e = action.events[0] as Extract<TableEvent, { type: 'move' }>;
+            live.cast(action.seat, e.iids[0]);
           } else live.settleManual(action.events);
           break;
         }

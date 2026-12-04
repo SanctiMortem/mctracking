@@ -238,7 +238,7 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
   const [away, setAway] = useState<string[]>([]);
   const [num, setNum] = useState('0');
   const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
-  const label = useMemo(() => (id: string) => (/^p\d+$/.test(id) ? state.players[Number(id.slice(1))]?.name ?? id : nameOf(state, id)), [state]);
+  const label = useMemo(() => (id: string) => (id === 'p-1' ? 'The goldfish' : /^p\d+$/.test(id) ? state.players[Number(id.slice(1))]?.name ?? id : nameOf(state, id)), [state]);
 
   switch (q.kind) {
     case 'may':

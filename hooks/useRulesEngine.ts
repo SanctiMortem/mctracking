@@ -138,7 +138,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
     const r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
-    if (r.error) return g.dispatch(input); // the engine can't follow: the move still happens
+    if (r.error) {
+      // An instant or sorcery dragged onto the battlefield is cast; when it can't be cast now, it doesn't land there.
+      const e = events[0];
+      const tl = e?.type === 'move' && e.to === 'battlefield' && e.iids.length === 1 ? (g.state.defs[g.state.cards[e.iids[0]]?.defId]?.typeLine ?? '') : '';
+      if (events.length === 1 && /\b(Instant|Sorcery)\b/.test(tl.split(' — ')[0]) && !/\b(Creature|Artifact|Enchantment|Planeswalker|Land|Battle)\b/.test(tl)) {
+        setError(`${r.error}. An instant or sorcery isn't a permanent: cast it, or move it to the graveyard by hand.`);
+        return false;
+      }
+      return g.dispatch(input); // the engine can't follow: the move still happens
+    }
     return g.dispatch(r.events);
   }, [catalog, act]);
 
