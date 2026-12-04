@@ -229,6 +229,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'roll': return Math.ceil(q.sides / 2);
       case 'choose_modes': return [String(Math.min(opt, q.options.length - 1))];
       case 'order_items': return q.items.map((i) => i.id);
+      case 'divide': return q.preset;
     }
   });
   let sawManual = false;

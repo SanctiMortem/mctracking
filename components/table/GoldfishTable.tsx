@@ -36,6 +36,7 @@ import { ptOf, type PtView } from './pt';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { turnMarks } from './turnMarks';
 import { combatMarks, type CombatMark } from './combatMarks';
+import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
@@ -364,6 +365,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} /> : null}
+          {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} /> : null}
           {rules ? <PriorityAlert state={state} rules={rules} /> : null}
           <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
         </View>

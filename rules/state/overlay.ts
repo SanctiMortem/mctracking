@@ -36,6 +36,8 @@ export interface RulesOverlay {
   entered?: Record<string, { turn: number; seq: number }>;
   /** The current combat (rules/engine/combat.ts). */
   combat?: CombatState | null;
+  /** The combat that ended this turn, kept until cleanup so every phone can still see what it dealt. */
+  lastCombat?: CombatState | null;
   /** Combat damage the goldfish took from each commander (seat -1). Real players keep theirs on the table (PlayerState.commanderDamage). */
   commanderDamage?: Record<SeatId, Record<string, number>>;
   /** The player who last dealt damage to or took life from each player ("Killed by"). */
@@ -153,6 +155,20 @@ export interface CombatState {
   struckFirst: string[];
   /** Combat damage steps done this combat (0, 1 or 2). */
   damageSteps: number;
+  /** Combat damage dealt so far this combat, as assigned (rules/engine/combat.ts DamageLine), with names. */
+  dealt?: DealtLine[];
+}
+
+export interface DealtLine {
+  source: string;
+  to: { seat: SeatId } | { iid: string };
+  amount: number;
+  kind: 'unblocked' | 'blocked' | 'trample' | 'blocker';
+  /** Which damage step (1 or 2), and whether it was the first-strike one. */
+  step: number;
+  firstStrike: boolean;
+  sourceName: string;
+  toName?: string;
 }
 
 /** Does an effect with this duration end at this moment? */
@@ -187,7 +203,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq }] };
     case 'cleanup':
       return {
-        ...o, seq, damage: {}, deathtouch: {},
+        ...o, seq, damage: {}, deathtouch: {}, ...(o.lastCombat ? { lastCombat: null } : {}),
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
@@ -239,7 +255,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'hurt':
       return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
     case 'end_combat':
-      return { ...o, seq, combat: null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      return { ...o, seq, combat: null, lastCombat: o.combat?.attackers.length ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
   }
 }
 

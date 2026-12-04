@@ -207,9 +207,16 @@ export type Question =
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
    */
-  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string };
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string }
+  /**
+   * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
+   * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
+   * may get any (a trampler: lethal to each blocker first). `preset` is the engine's division.
+   * Part ids: a permanent's id, or `p<seat>` for a player.
+   */
+  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[] };
 
-export type Answer = boolean | number | string[] | { top: string[]; away: string[] };
+export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] };
 
 /** What a keyword action needs from the resolution it's part of. */
 export interface KeywordHelpers {

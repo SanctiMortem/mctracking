@@ -6,9 +6,9 @@
  * database (rules/scripts/trigger-bench.ts).
  */
 import { apply } from '@/game/core';
-import { currentPT } from '../state/overlay';
+import { applyOverlay, currentPT } from '../state/overlay';
 import { charsFor } from './characteristics';
-import { declareAttackers, declareBlockers, killedBy } from './combat';
+import { damagePlan, declareAttackers, declareBlockers, killedBy, type Assignment } from './combat';
 import { Sandbox, type SandboxCard } from './sandbox';
 
 export type CardSource = (name: string) => SandboxCard;
@@ -916,6 +916,83 @@ export const SCENARIOS: Scenario[] = [
         c('Electrodominance: 3 damage; offers Divination (3) not Dreadmaw (6); cast free; hand: Dreadmaw + 2 drawn', [37, ['Divination'], { free: true, from: 'hand' }, 3], [ed.life()[1], offered, div, ed.table.players[0].zones.hand.length]),
         c('Light Up the Stage: Bears and Mountain exiled and playable', [['Grizzly Bears', 'Mountain'], 2], [may, lu.table.players[0].zones.exile.length]),
         c('the permission lasts through Gabo\'s next turn, then ends', [1, 0], [stillTurn3, (lu.overlay.mayPlay ?? []).length]),
+      ] };
+    },
+  },
+  {
+    id: 'S46', title: 'Combat damage division with two blockers (510.1c, no damage assignment order) and trample (702.19b)',
+    play(card) {
+      // Craw Wurm (6/4, no trample) blocked by two Bears: any division among them, none to Ana.
+      const g = table(card, [['Gabo', ['Craw Wurm', 'Colossal Dreadmaw']], ['Ana', ['Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears']]]);
+      g.put(0, 'Craw Wurm', 'Colossal Dreadmaw');
+      putAll(g, 1, 'Grizzly Bears');
+      const [wurm, maw] = [g.find(0, 'Craw Wurm', 'battlefield'), g.find(0, 'Colossal Dreadmaw', 'battlefield')];
+      const [b1, b2, b3, b4] = g.all(1, 'Grizzly Bears');
+      g.plan.attackers = [{ iid: wurm, defender: 1 }, { iid: maw, defender: 1 }];
+      g.plan.blockers = [{ blocker: b1, attacker: wurm }, { blocker: b2, attacker: wurm }, { blocker: b3, attacker: maw }, { blocker: b4, attacker: maw }];
+      g.goTo('declare_blockers', 1);
+      const plan = damagePlan(g.view, g.behaviourOf);
+      const choice = (iid: string) => plan.choices.find((x) => x.iid === iid);
+      const problems = (iid: string, amounts: number[]) => {
+        const asg: Assignment = choice(iid)!.options.map((to, i) => ({ to, amount: amounts[i] }));
+        return damagePlan(g.view, g.behaviourOf, { assign: { [iid]: asg } }).problems.length;
+      };
+      const verdicts = [problems(wurm, [0, 6]), problems(wurm, [3, 3]), problems(maw, [3, 3, 0]), problems(maw, [2, 1, 3]), problems(maw, [2, 2, 2])];
+      g.plan.assign = {
+        [wurm]: [{ to: { iid: b1 }, amount: 0 }, { to: { iid: b2 }, amount: 6 }],
+        [maw]: [{ to: { iid: b3 }, amount: 2 }, { to: { iid: b4 }, amount: 2 }, { to: { seat: 1 }, amount: 2 }],
+      };
+      g.goTo('end_of_combat', 1);
+      return { sandbox: g, checks: [
+        c('presets: Wurm 2 then the rest to the last Bear; Dreadmaw lethal to each, 2 past', [[2, 4], [2, 2, 2]], [choice(wurm)!.preset, choice(maw)!.preset]),
+        c('legal: Wurm 6 on one Bear, 3+3; Dreadmaw 3+3 (over lethal), not 2/1/3 (short), 2/2/2', [0, 0, 0, 1, 0], verdicts),
+        c('the first Bear blocking the Wurm lives (no damage), the rest die', [1, true], [g.all(1, 'Grizzly Bears').length, g.all(1, 'Grizzly Bears')[0] === b1]),
+        c('Ana took 2 trample damage; the Wurm died (4 damage), the Dreadmaw lives', [38, 0, 1], [g.life()[1], g.all(0, 'Craw Wurm').length, g.all(0, 'Colossal Dreadmaw').length]),
+      ] };
+    },
+  },
+  {
+    id: 'S47', title: 'Trample with deathtouch: 1 damage is lethal for assignment (702.2c, 702.19b)',
+    play(card) {
+      const g = table(card, [['Gabo', ['Colossal Dreadmaw']], ['Ana', ['Giant Spider', 'Grizzly Bears']]]);
+      g.put(0, 'Colossal Dreadmaw');
+      g.put(1, 'Giant Spider', 'Grizzly Bears');
+      const maw = g.find(0, 'Colossal Dreadmaw', 'battlefield');
+      const [spider, bear] = [g.find(1, 'Giant Spider', 'battlefield'), g.find(1, 'Grizzly Bears', 'battlefield')];
+      g.goTo('main1', 1);
+      // An effect gives the Dreadmaw deathtouch this turn.
+      g.overlay = applyOverlay(g.overlay, { type: 'effect', effect: { kind: 'grant', iid: maw, keywords: ['deathtouch'], until: 'end_of_turn', by: 0, turn: 1, source: null } });
+      g.plan.attackers = [{ iid: maw, defender: 1 }];
+      g.plan.blockers = [{ blocker: spider, attacker: maw }, { blocker: bear, attacker: maw }];
+      g.goTo('declare_blockers', 1);
+      const preset = damagePlan(g.view, g.behaviourOf).choices[0]?.preset;
+      g.goTo('end_of_combat', 1);
+      return { sandbox: g, checks: [
+        c('preset: 1 to the Spider, 1 to the Bears, 4 to Ana', [1, 1, 4], preset),
+        c('both blockers die (deathtouch, 704.5h); Ana at 36; the Dreadmaw lives (4 damage)', [0, 0, 36, 1], [g.all(1, 'Giant Spider').length, g.all(1, 'Grizzly Bears').length, g.life()[1], g.all(0, 'Colossal Dreadmaw').length]),
+      ] };
+    },
+  },
+  {
+    id: 'S48', title: 'First strike against two blockers: its own damage step, the blockers die before they deal damage (510.4)',
+    play(card) {
+      const g = table(card, [['Gabo', ['Youthful Knight']], ['Ana', ['Typhoid Rats', 'Typhoid Rats']]]);
+      g.put(0, 'Youthful Knight');
+      putAll(g, 1, 'Typhoid Rats');
+      const knight = g.find(0, 'Youthful Knight', 'battlefield');
+      const [r1, r2] = g.all(1, 'Typhoid Rats');
+      g.plan.attackers = [{ iid: knight, defender: 1 }];
+      g.plan.blockers = [{ blocker: r1, attacker: knight }, { blocker: r2, attacker: knight }];
+      g.goTo('declare_blockers', 1);
+      const plan = damagePlan(g.view, g.behaviourOf);
+      g.plan.assign = { [knight]: [{ to: { iid: r1 }, amount: 1 }, { to: { iid: r2 }, amount: 1 }] };
+      g.goTo('end_of_combat', 1);
+      const dealt = (g.overlay.lastCombat?.dealt ?? []).map((d) => `${d.step}${d.firstStrike ? 'fs' : ''}:${d.sourceName}→${d.toName}:${d.amount}`);
+      return { sandbox: g, checks: [
+        c('the plan is the first-strike step, only the Knight deals damage', [true, ['Youthful Knight']], [plan.firstStrike, [...new Set(plan.lines.map((l) => g.table.defs[g.table.cards[l.source].defId].name))]]),
+        c('two combat damage steps (510.4)', 2, g.stepLog.filter((x) => x === '1:combat_damage').length),
+        c('what was dealt: 1 to each Rat in the first-strike step, nothing after', ['1fs:Youthful Knight→Typhoid Rats:1', '1fs:Youthful Knight→Typhoid Rats:1'], dealt),
+        c('the Rats die, the Knight lives', [0, 1], [g.all(1, 'Typhoid Rats').length, g.all(0, 'Youthful Knight').length]),
       ] };
     },
   },

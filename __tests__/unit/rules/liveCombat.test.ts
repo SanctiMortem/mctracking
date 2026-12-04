@@ -109,6 +109,10 @@ describe('combat at the live table', () => {
     expect(g.t.step).toBe('declare_blockers');
     expect(g.stackNames()).toEqual(['Wall Watcher']);
     passUntil(g, 'main2');
+    // Before damage, Gabo sees the plan and deals it.
+    expect(g.question).toMatchObject({ kind: 'choose_option', seat: 0, options: ['Deal combat damage'], text: 'Combat damage: Grizzly Bears deals 2 to Wall Watcher' });
+    g.act({ kind: 'answer', seat: 0, answer: 0 });
+    passUntil(g, 'main2');
     expect(g.t.players[1].life).toBe(42);
     expect(g.snap.overlay.damage[wall]).toBe(2);
   });

@@ -1,0 +1,84 @@
+/**
+ * Combat on every phone (rules engine on): once blockers are declared, the damage about to be dealt
+ * as plain lines — "Cobra deals 3 to Bear", "Cobra: 2 tramples over to Ana", "Unblocked: Kaalia
+ * deals 2 to you" — and, once dealt, what was dealt, until the turn's cleanup. The plan is the
+ * engine's own (rules/engine/combat.ts damagePlan) run on this phone's copy of the state; while the
+ * attacking player divides damage it shows the engine's division, and the dealt lines show theirs.
+ */
+import { memo, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import type { SeatId, TableState } from '@/game';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { damagePlan, damageWords } from '@/rules/engine/combat';
+import type { BehaviourOf } from '@/rules/engine/run';
+import { snapshotOf } from '@/rules/engine/live';
+import type { CombatState } from '@/rules/state/overlay';
+
+import { cardName, whomName } from './combatMarks';
+import { tableStyles } from './Sheet';
+
+const BEFORE_DAMAGE = new Set(['declare_blockers', 'combat_damage']);
+
+/** The combat lines this phone shows: the plan before damage, then what was dealt. */
+export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, viewer: SeatId = 0): { title: string; plan: string[]; dealt: string[] } | null {
+  const snap = snapshotOf(state);
+  if (!snap) return null;
+  const combat = snap.overlay.combat ?? null;
+  const done: CombatState | null = combat ?? snap.overlay.lastCombat ?? null;
+  if (!done || !done.attackers.length) return null;
+  const seat = (s: SeatId) => whomName(state, s, viewer);
+  const dealt = (done.dealt ?? []).map((d) => damageWords(d, (iid) => (iid === d.source ? d.sourceName : d.toName ?? cardName(state, iid)), seat, true));
+  let plan: string[] = [];
+  // Before (each) damage step: blockers are known, damage not dealt yet for this step.
+  const blocksKnown = combat && state.step && BEFORE_DAMAGE.has(state.step) && (state.step === 'declare_blockers' || (combat.damageSteps === 1 && combat.struckFirst.length > 0 && !!snap.pending));
+  if (combat && blocksKnown) {
+    const p = damagePlan({ table: state, overlay: snap.overlay }, behaviourOf);
+    plan = p.lines.map((l) => damageWords(l, (iid) => cardName(state, iid), seat));
+    if (p.firstStrike && plan.length) plan = plan.map((l) => `First strike · ${l}`);
+  }
+  if (!plan.length && !dealt.length) return null;
+  const attacker = state.players[done.attackingSeat]?.name ?? '';
+  return { title: combat ? `Combat · ${done.attackingSeat === viewer ? 'you attack' : `${attacker} attacks`}` : 'Last combat', plan, dealt };
+}
+
+export const CombatPanel = memo(function CombatPanel({ state, behaviourOf }: { state: TableState; behaviourOf: BehaviourOf }) {
+  const styles = useThemedStyles(createStyles);
+  const lines = useMemo(() => combatPanelLines(state, behaviourOf), [state, behaviourOf]);
+  const [folded, setFolded] = useState(false);
+  if (!lines) return null;
+  if (folded) {
+    return (
+      <Pressable style={styles.chip} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel="Show combat">
+        <Text style={styles.chipText}>{`⚔ ${lines.title}`}</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.wrap} pointerEvents="box-none">
+      <View style={styles.card} accessibilityLabel={`${lines.title}. ${[...lines.plan, ...lines.dealt].join('. ')}`}>
+        <View style={styles.head}>
+          <Text style={styles.title}>{`⚔ ${lines.title}`}</Text>
+          <Pressable onPress={() => setFolded(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fold the combat display"><Text style={styles.fold}>–</Text></Pressable>
+        </View>
+        {lines.plan.length ? <Text style={styles.section}>Before damage</Text> : null}
+        {lines.plan.map((l, i) => <Text key={`p${i}`} style={styles.line}>{l}</Text>)}
+        {lines.dealt.length ? <Text style={styles.section}>Dealt</Text> : null}
+        {lines.dealt.map((l, i) => <Text key={`d${i}`} style={[styles.line, styles.dealt]}>{l}</Text>)}
+      </View>
+    </View>
+  );
+});
+
+const createStyles = tableStyles((T) => ({
+  wrap: { position: 'absolute', left: 8, bottom: 8, maxWidth: 280, zIndex: 23 },
+  card: { padding: 8, borderRadius: 10, backgroundColor: T.panel, borderWidth: 2, borderColor: T.danger, gap: 2 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { flex: 1, fontFamily: T.fontMedium, color: T.danger, fontSize: 13 },
+  fold: { color: T.muted, fontSize: 18 },
+  section: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, marginTop: 4 },
+  line: { fontFamily: T.font, color: T.text, fontSize: 13 },
+  dealt: { color: T.muted },
+  chip: { position: 'absolute', left: 8, bottom: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: 23 },
+  chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 12 },
+}));

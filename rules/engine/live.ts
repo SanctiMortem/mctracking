@@ -36,7 +36,7 @@ import type { Cost, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
-import { declareAttackers, declareBlockers, type AttackDecl, type BlockDecl } from './combat';
+import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
 
@@ -177,6 +177,7 @@ function fits(q: Question, a: Answer): boolean {
     case 'may': case 'pay': return typeof a === 'boolean';
     case 'choose_option': case 'number': case 'roll': return typeof a === 'number';
     case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
+    case 'divide': return Array.isArray(a) && a.length === q.parts.length && a.every((n) => typeof n === 'number');
     case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
   }
 }
@@ -668,7 +669,7 @@ class Live {
     for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
   }
 
-  nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}, combatAnswers: Answer[] = []) {
+  nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {}, combatAnswers: Answer[] = []) {
     if (!canAdvance(this.table, this.stack)) throw new Error('Finish the stack first');
     // 508.1: the active player declares attackers as the step starts; 509.1: each defender declares blockers.
     this.combatQueue = [...combatAnswers];
@@ -678,6 +679,9 @@ class Live {
       if (this.table.step === 'beginning_of_combat' && !combat.attackers && this.snap.endingTurn === this.table.turn) combat = { ...combat, attackers: [] };
       if (this.table.step === 'beginning_of_combat' && !combat.attackers) combat = { ...combat, attackers: this.askAttackers() };
       if (this.table.step === 'declare_attackers' && !combat.blockers) combat = { ...combat, blockers: this.askBlockers() };
+      // 510.1: damage is assigned as the combat damage step starts (again for the regular step after first strike).
+      const damageNext = this.table.step === 'declare_blockers' || (this.table.step === 'combat_damage' && needsSecondDamageStep(this.view));
+      if (damageNext && !combat.assign) combat = { ...combat, assign: this.askDamage() };
     } catch (e) {
       if (!(e instanceof CombatAsk)) throw e;
       this.ask({ kind: 'combat', seat: e.question.seat, text: e.question.text, answers: [...this.combatUsed] }, e.question);
@@ -822,6 +826,56 @@ class Live {
     }
     return out;
   }
+
+  /**
+   * Combat damage about to be dealt, when something blocked: each division the rules leave to a
+   * player is asked (510.1c: an attacker blocked by two or more divides its damage among them as
+   * its controller chooses, in any amounts — there is no damage assignment order any more;
+   * 702.19b: a trampler assigns lethal to each blocker before the rest goes past; 510.1d: a
+   * blocker blocking several divides too). With no division to make, the attacking player sees
+   * the plan and deals it, so every phone sees the blocks and the damage before it happens.
+   */
+  private askDamage(): Record<string, Assignment> {
+    const combat = this.snap.overlay.combat;
+    if (!combat?.attackers.length || !combat.attackers.some((a) => a.blocked)) return {};
+    const chars = charsFor(this.view, this.behaviourOf);
+    const name = (iid: string) => nameOfCard(this.table, iid);
+    const seatName = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
+    const words = (lines: ReturnType<typeof damagePlan>['lines']) => lines.map((l) => damageWords(l, name, seatName));
+    const assign: Record<string, Assignment> = {};
+    let asked = false;
+    const tries: Record<string, number> = {};
+    for (let guard = 0; guard < 24; guard++) {
+      const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
+      const next = plan.choices.find((c) => !(c.iid in assign));
+      if (!next) break;
+      const who = this.table.players[next.seat]?.name ?? '';
+      const problem = tries[next.iid] ? damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, [next.iid]: this.lastDivide! } }).problems[0] : null;
+      const parts = next.options.map((to, i) => ('seat' in to
+        ? { id: `p${to.seat}`, label: seatName(to.seat), past: true }
+        : { id: to.iid, label: `${name(to.iid)}${chars(to.iid)?.toughness !== undefined ? ` (${chars(to.iid)!.power}/${chars(to.iid)!.toughness})` : ''}`, ...(next.trample && i < next.lethal.length ? { need: next.lethal[i] } : {}), ...(next.trample && i >= next.lethal.length ? { past: true } : {}) }));
+      const rule = next.trample ? 'trample: lethal to each blocker first, the rest as you like (702.19b)' : 'in any amounts you like (510.1c)';
+      const a = this.askCombat({
+        kind: 'divide', seat: next.seat, total: next.power, parts, preset: next.preset,
+        text: `${problem ? `Not allowed: ${problem}. ` : ''}${who}: divide ${name(next.iid)}'s ${next.power} damage — ${rule}`,
+        plan: words(plan.lines.filter((l) => l.source !== next.iid)),
+      }) as number[];
+      asked = true;
+      const asg: Assignment = next.options.map((to, i) => ({ to, amount: Math.max(0, Math.floor(Number(a[i]) || 0)) }));
+      const ok = !damagePlan(this.view, this.behaviourOf, { chars, assign: { ...assign, [next.iid]: asg } }).problems.length;
+      tries[next.iid] = (tries[next.iid] ?? 0) + 1;
+      if (ok) assign[next.iid] = asg;
+      else if (tries[next.iid] >= 3) { assign[next.iid] = next.options.map((to, i) => ({ to, amount: next.preset[i] })); this.note(`${name(next.iid)}: its damage was divided the usual way`); }
+      else this.lastDivide = asg;
+    }
+    if (!asked) {
+      // Nothing to divide: the attacking player sees the plan and deals it.
+      const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
+      this.askCombat({ kind: 'choose_option', seat: combat.attackingSeat, options: ['Deal combat damage'], text: `Combat damage${plan.firstStrike ? ' (first strike)' : ''}: ${words(plan.lines).join(' · ') || 'none'}` });
+    }
+    return assign;
+  }
+  private lastDivide: Assignment | null = null;
 
   /** Everyone passes until `until` (or the next turn's main phase), stopping as soon as a player is needed. */
   advance(seat: SeatId, until: Step | 'next_turn' = 'next_turn', combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[] } = {}) {
@@ -1032,10 +1086,15 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
 }
 
 function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOverlay {
-  const combat = (c: CombatState) => ({ ...c, attackingSeat: sw(c.attackingSeat), attackers: c.attackers.map((a) => ({ ...a, defender: sw(a.defender) })) });
+  const to = (t: { seat: SeatId } | { iid: string }) => ('seat' in t ? { seat: sw(t.seat) } : t);
+  const combat = (c: CombatState): CombatState => ({
+    ...c, attackingSeat: sw(c.attackingSeat), attackers: c.attackers.map((a) => ({ ...a, defender: sw(a.defender) })),
+    ...(c.dealt ? { dealt: c.dealt.map((d) => ({ ...d, to: to(d.to) })) } : {}),
+  });
   return {
     ...o,
     ...(o.combat ? { combat: combat(o.combat) } : {}),
+    ...(o.lastCombat ? { lastCombat: combat(o.lastCombat) } : {}),
   };
 }
 

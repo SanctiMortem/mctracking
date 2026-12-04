@@ -59,6 +59,7 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Colossal Dreadmaw": { type: "Creature — Dinosaur", text: "Trample", pt: ["6", "6"] },
   "Vampire Nighthawk": { type: "Creature — Vampire Shaman", text: "Flying\nDeathtouch\nLifelink", pt: ["2", "3"] },
   "Typhoid Rats": { type: "Creature — Rat", text: "Deathtouch", pt: ["1", "1"] },
+  "Craw Wurm": { type: "Creature — Wurm", text: "", pt: ["6", "4"] },
   "Ghalta, Primal Hunger": { type: "Legendary Creature — Elder Dinosaur", pt: ["12", "12"], council: true },
   "Hellrider": { type: "Creature — Devil", text: "Haste\nWhenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.", pt: ["3", "3"] },
   "Thieving Magpie": { type: "Creature — Bird", text: "Flying\nWhenever this creature deals damage to an opponent, draw a card.", pt: ["1", "3"] },

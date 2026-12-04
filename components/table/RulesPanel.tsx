@@ -394,6 +394,8 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
         </>
       );
     }
+    case 'divide':
+      return <DivideBody q={q} answer={answer} />;
     case 'dig': {
       const rest = q.cards.filter((c) => !picked.includes(c));
       return (
@@ -405,6 +407,40 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
       );
     }
   }
+}
+
+/**
+ * Divide combat damage (510.1c, 702.19b): a − n + stepper per blocker (and the player, for a
+ * trampler), starting from the engine's division; Confirm once it adds up. A trampler's player row
+ * says what each blocker needs first; the engine checks it again and asks again if it's short.
+ */
+export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide' }>; answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [amounts, setAmounts] = useState<number[]>(q.preset);
+  const total = amounts.reduce((t, n) => t + n, 0);
+  const left = q.total - total;
+  const short = q.parts.some((p, i) => p.need !== undefined && amounts[i] < p.need);
+  const past = q.parts.some((p, i) => p.past && amounts[i] > 0);
+  const bump = (i: number, d: number) => setAmounts((a) => a.map((n, k) => (k === i ? Math.max(0, n + d) : n)));
+  return (
+    <>
+      <Text style={styles.hint}>{left === 0 ? `All ${q.total} assigned` : left > 0 ? `${left} left to assign` : `${-left} too many`}</Text>
+      {q.parts.map((p, i) => (
+        <View key={p.id} style={styles.divideRow} accessibilityLabel={`${p.label}: ${amounts[i]}`}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.divideLabel}>{p.label}</Text>
+            {p.need !== undefined ? <Text style={styles.hint}>{`lethal: ${p.need}`}</Text> : p.past ? <Text style={styles.hint}>past the blockers (trample)</Text> : null}
+          </View>
+          <Pressable onPress={() => bump(i, -1)} disabled={amounts[i] <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} minus 1`} style={[styles.stepBtn, amounts[i] <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+          <Text style={styles.divideNum}>{amounts[i]}</Text>
+          <Pressable onPress={() => bump(i, 1)} disabled={left <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} plus 1`} style={[styles.stepBtn, left <= 0 && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
+        </View>
+      ))}
+      {past && short ? <Text style={[styles.hint, styles.danger]}>Trample: give each blocker lethal damage before any goes past them.</Text> : null}
+      {q.plan?.length ? <Text style={styles.hint}>{`Also: ${q.plan.join(' · ')}`}</Text> : null}
+      <Row primary label="Deal combat damage" disabled={left !== 0 || (past && short)} onPress={() => answer(amounts)} />
+    </>
+  );
 }
 
 // ─── Who the table is waiting for ─────────────────────────────────────────────
@@ -648,6 +684,10 @@ const createStyles = (t: AppTheme) => ({
   topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
   topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
   topFold: { paddingHorizontal: 4 },
+  divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },
+  divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
+  divideNum: { color: t.colors.text.primary, fontSize: 18, fontWeight: '800' as const, minWidth: 28, textAlign: 'center' as const },
+  stepBtn: { width: 36, height: 36, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
   topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: 24 },
   topChipText: { color: t.colors.onPriority, fontSize: 12, fontWeight: '800' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },

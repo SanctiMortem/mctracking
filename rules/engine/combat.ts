@@ -252,11 +252,168 @@ export function needsSecondDamageStep(view: EngineView): boolean {
   return !!c && c.damageSteps === 1 && c.struckFirst.length > 0;
 }
 
+/** Where combat damage goes: a player (or the goldfish) or a permanent (creature, planeswalker, battle). */
+export type DamageTo = { seat: SeatId } | { iid: string };
+
 /**
- * Combat damage for this step. `assign` overrides the default assignment for
- * an attacker (or a blocker blocking several): the attacking player divides
- * damage as they choose (510.1c), with trample needing lethal damage on every
- * blocker before the rest goes on (702.19c).
+ * One line of combat damage: `source` deals `amount` to `to`. `kind`: an unblocked attacker, an
+ * attacker to a creature blocking it, the excess of a trampler to the player or planeswalker it
+ * attacks, a blocker to the attacker it blocks.
+ */
+export interface DamageLine { source: string; to: DamageTo; amount: number; kind: 'unblocked' | 'blocked' | 'trample' | 'blocker' }
+
+/**
+ * A division the rules leave to a player (510.1c-d, 702.19b): an attacker blocked by two or more
+ * creatures, a trampler with damage to spare, a blocker blocking several attackers. `options` are
+ * where its damage may go; `lethal[i]` is what option i needs before a trampler's damage goes on
+ * (deathtouch: 1, 702.2c; damage already marked and assigned this step counted, 702.19b).
+ */
+export interface DamageChoice {
+  iid: string;
+  seat: SeatId;
+  power: number;
+  options: DamageTo[];
+  lethal: number[];
+  trample: boolean;
+  /** The engine's division when the player doesn't change it. */
+  preset: number[];
+}
+
+export interface DamagePlan {
+  /** This step is the first-strike combat damage step (510.4). */
+  firstStrike: boolean;
+  lines: DamageLine[];
+  choices: DamageChoice[];
+  problems: string[];
+  warnings: string[];
+}
+
+const sameTo = (a: DamageTo, b: DamageTo) => ('seat' in a ? 'seat' in b && a.seat === b.seat : 'iid' in b && a.iid === b.iid);
+
+/**
+ * The combat damage of the step about to happen, as lines, before anything is dealt: what the
+ * phones show and what `combatDamage` deals. `assign` holds the divisions players chose (else the
+ * preset): validated here (510.1c: a blocked creature's damage only to its blockers; 702.19b:
+ * a trampler assigns lethal to every blocker before any to the player).
+ */
+export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { chars?: CharsOf; assign?: Record<string, Assignment> } = {}): DamagePlan {
+  const plan: DamagePlan = { firstStrike: false, lines: [], choices: [], problems: [], warnings: [] };
+  const combat = view.overlay.combat;
+  if (!combat) return plan;
+  const ctx = ctxOf(view, behaviourOf, opts.chars);
+  const firstStep = combat.damageSteps === 0 && hasFirstStrikeStep(view, behaviourOf, ctx.chars);
+  plan.firstStrike = firstStep;
+  const dealsNow = (iid: string) => {
+    const c = ctx.chars(iid);
+    if (!c) return false;
+    if (firstStep) return strikesFirst(c);
+    return !combat.struckFirst.includes(iid) || has(c, 'double strike');
+  };
+  // Damage assigned to each permanent so far this step (702.19b counts it toward lethal).
+  const assigned: Record<string, number> = {};
+  const lethal = (target: string, source: Chars) => {
+    const t = ctx.chars(target);
+    if (!t || t.toughness === undefined) return 1;
+    if (has(source, 'deathtouch')) return Math.max(0, 1 - (assigned[target] ?? 0)); // 702.2c
+    return Math.max(0, t.toughness - (view.overlay.damage[target] ?? 0) - (assigned[target] ?? 0));
+  };
+  const amountOf = (c: Chars) => {
+    const byToughness = staticsOn(ctx, c.iid, (s) => s.effect.kind === 'damage_by_toughness', plan.warnings).length > 0;
+    return Math.max(0, (byToughness ? c.toughness : c.power) ?? 0);
+  };
+  const push = (line: DamageLine) => {
+    if (line.amount <= 0) return;
+    plan.lines.push(line);
+    if ('iid' in line.to) assigned[line.to.iid] = (assigned[line.to.iid] ?? 0) + line.amount;
+  };
+  /** Check a chosen division against its options; the problem in words, or null. */
+  const check = (ch: DamageChoice, asg: Assignment, name: string): string | null => {
+    const total = asg.reduce((t, x) => t + x.amount, 0);
+    if (asg.some((x) => x.amount < 0 || !Number.isInteger(x.amount))) return `${name}: damage comes in whole amounts`;
+    if (total !== ch.power) return `${name} must assign exactly ${ch.power} damage (510.1a)`;
+    if (asg.some((x) => x.amount > 0 && !ch.options.some((o) => sameTo(o, x.to)))) return `${name} can only assign damage to ${ch.trample ? 'its blockers and whom it attacks' : 'the creatures blocking it'} (510.1c)`;
+    if (ch.trample) {
+      const past = asg.filter((x) => x.amount > 0 && !('iid' in x.to && ch.options.slice(0, ch.lethal.length).some((o) => sameTo(o, x.to)))).reduce((t, x) => t + x.amount, 0);
+      const short = ch.lethal.some((need, i) => asg.filter((x) => sameTo(x.to, ch.options[i])).reduce((t, x) => t + x.amount, 0) < need);
+      if (past > 0 && short) return `${name}: trample needs lethal damage on each blocker before any goes past them (702.19b)`;
+    }
+    return null;
+  };
+
+  for (const a of combat.attackers) {
+    const src = ctx.chars(a.iid);
+    if (!src || !dealsNow(a.iid)) continue;
+    const power = amountOf(src);
+    if (power <= 0) continue; // 510.1a
+    const defenderTarget: DamageTo = a.planeswalker && ctx.chars(a.planeswalker) ? { iid: a.planeswalker } : { seat: a.defender };
+    const blockers = a.blockedBy.filter((b) => ctx.chars(b));
+    const trample = has(src, 'trample');
+    if (!a.blocked) { push({ source: a.iid, to: defenderTarget, amount: power, kind: 'unblocked' }); continue; }
+    if (!blockers.length) {
+      // 510.1c: blocked, its blockers gone: no damage. 702.19d: a trampler's goes to the player.
+      if (trample) push({ source: a.iid, to: defenderTarget, amount: power, kind: 'trample' });
+      continue;
+    }
+    const need = blockers.map((b) => lethal(b, src));
+    // Preset: lethal to each blocker in the order declared, the rest past them with trample, else on the last blocker.
+    const preset: number[] = [];
+    let left = power;
+    blockers.forEach((_, k) => {
+      const give = k === blockers.length - 1 && !trample ? left : Math.min(left, need[k]);
+      preset.push(give);
+      left -= give;
+    });
+    const options: DamageTo[] = blockers.map((iid) => ({ iid }));
+    if (trample) { options.push(defenderTarget); preset.push(left); }
+    const choice: DamageChoice = { iid: a.iid, seat: src.controller, power, options, lethal: need, trample, preset };
+    // A real choice: two or more blockers, or a trampler with damage beyond lethal.
+    if (blockers.length > 1 || (trample && power > need[0])) plan.choices.push(choice);
+    let asg: Assignment = options.map((to, i) => ({ to, amount: preset[i] }));
+    const chosen = opts.assign?.[a.iid];
+    if (chosen) {
+      const p = check(choice, chosen, ctx.name(a.iid));
+      if (p) plan.problems.push(p); else asg = chosen;
+    }
+    for (const x of asg) push({ source: a.iid, to: x.to, amount: x.amount, kind: 'iid' in x.to && blockers.includes(x.to.iid) ? 'blocked' : 'trample' });
+  }
+  for (const [b, attackers] of Object.entries(combat.blockers)) {
+    const src = ctx.chars(b);
+    if (!src || !dealsNow(b)) continue;
+    const power = amountOf(src);
+    const live = attackers.filter((x) => ctx.chars(x));
+    if (power <= 0 || !live.length) continue; // 510.1d
+    const options: DamageTo[] = live.map((iid) => ({ iid }));
+    const preset = live.map((_, i) => (i === 0 ? power : 0));
+    const choice: DamageChoice = { iid: b, seat: src.controller, power, options, lethal: [], trample: false, preset };
+    if (live.length > 1) plan.choices.push(choice);
+    let asg: Assignment = options.map((to, i) => ({ to, amount: preset[i] }));
+    const chosen = opts.assign?.[b];
+    if (chosen) {
+      const p = check(choice, chosen, ctx.name(b));
+      if (p) plan.problems.push(p); else asg = chosen;
+    }
+    for (const x of asg) push({ source: b, to: x.to, amount: x.amount, kind: 'blocker' });
+  }
+  return plan;
+}
+
+/**
+ * A line of combat damage in words: "Cobra deals 3 to Bear", "Cobra: 2 tramples over to Ana",
+ * "Unblocked: Kaalia deals 2 to you". `seatName` names a player as this reader sees them.
+ */
+export function damageWords(l: { source: string; to: DamageTo; amount: number; kind: DamageLine['kind'] }, name: (iid: string) => string, seatName: (seat: SeatId) => string, past = false): string {
+  const to = 'seat' in l.to ? seatName(l.to.seat) : name(l.to.iid);
+  const verb = past ? 'dealt' : 'deals';
+  switch (l.kind) {
+    case 'unblocked': return `Unblocked: ${name(l.source)} ${verb} ${l.amount} to ${to}`;
+    case 'trample': return `${name(l.source)}: ${l.amount} ${past ? 'trampled' : 'tramples'} over to ${to}`;
+    default: return `${name(l.source)} ${verb} ${l.amount} to ${to}`;
+  }
+}
+
+/**
+ * Combat damage for this step (510.2: all at once), from `damagePlan`. `assign` holds the
+ * divisions the players chose (510.1c-d); without one the preset applies.
  */
 export function combatDamage(
   view: EngineView, behaviourOf: BehaviourOf, opts: { chars?: CharsOf; assign?: Record<string, Assignment>; choose?: ReplaceCtx['choose'] } = {},
@@ -265,82 +422,24 @@ export function combatDamage(
   const combat = view.overlay.combat;
   if (!combat) return out;
   const ctx = ctxOf(view, behaviourOf, opts.chars);
-  const firstStep = combat.damageSteps === 0 && hasFirstStrikeStep(view, behaviourOf, ctx.chars);
-  const dealsNow = (iid: string) => {
-    const c = ctx.chars(iid);
-    if (!c) return false;
-    if (firstStep) return strikesFirst(c);
-    return !combat.struckFirst.includes(iid) || has(c, 'double strike');
-  };
-  const lethal = (target: string, source: Chars) => {
-    const t = ctx.chars(target);
-    if (!t || t.toughness === undefined) return 1;
-    if (has(source, 'deathtouch')) return 1; // 702.2c
-    return Math.max(0, t.toughness - (view.overlay.damage[target] ?? 0));
-  };
-  const amountOf = (c: Chars) => {
-    const byToughness = staticsOn(ctx, c.iid, (s) => s.effect.kind === 'damage_by_toughness', out.warnings).length > 0;
-    return Math.max(0, (byToughness ? c.toughness : c.power) ?? 0);
-  };
-  const hits: { source: Chars; to: { seat: SeatId } | { iid: string }; amount: number }[] = [];
-
-  for (const a of combat.attackers) {
-    const src = ctx.chars(a.iid);
-    if (!src || !dealsNow(a.iid)) continue;
-    const power = amountOf(src);
-    if (power <= 0) continue;
-    const defenderTarget = a.planeswalker && ctx.chars(a.planeswalker) ? { iid: a.planeswalker } : { seat: a.defender };
-    const blockers = a.blockedBy.filter((b) => ctx.chars(b));
-    if (opts.assign?.[a.iid]) {
-      const asg = opts.assign[a.iid];
-      const total = asg.reduce((t, x) => t + x.amount, 0);
-      if (total !== power) { out.problems.push(`${ctx.name(a.iid)} must assign exactly ${power} damage`); continue; }
-      const toPlayer = asg.filter((x) => 'seat' in x.to || ('iid' in x.to && x.to.iid === a.planeswalker)).reduce((t, x) => t + x.amount, 0);
-      if (toPlayer > 0 && a.blocked) {
-        if (!has(src, 'trample')) { out.problems.push(`${ctx.name(a.iid)} is blocked and has no trample`); continue; }
-        const short = blockers.some((b) => asg.filter((x) => 'iid' in x.to && x.to.iid === b).reduce((t, x) => t + x.amount, 0) < lethal(b, src));
-        if (short) { out.problems.push(`${ctx.name(a.iid)}: trample needs lethal damage on each blocker first (702.19c)`); continue; }
-      }
-      for (const x of asg) hits.push({ source: src, to: x.to, amount: x.amount });
-      continue;
-    }
-    if (!a.blocked) { hits.push({ source: src, to: defenderTarget, amount: power }); continue; }
-    if (!blockers.length) {
-      // 510.1a/702.19e: blocked, but its blockers are gone: no damage, unless trample.
-      if (has(src, 'trample')) hits.push({ source: src, to: defenderTarget, amount: power });
-      continue;
-    }
-    // Default: lethal to each blocker in order, the rest to the player with trample, else to the last blocker.
-    let left = power;
-    blockers.forEach((b, k) => {
-      const give = k === blockers.length - 1 && !has(src, 'trample') ? left : Math.min(left, lethal(b, src));
-      if (give > 0) hits.push({ source: src, to: { iid: b }, amount: give });
-      left -= give;
-    });
-    if (left > 0) hits.push({ source: src, to: has(src, 'trample') ? defenderTarget : { iid: blockers[blockers.length - 1] }, amount: left });
-  }
-  for (const [b, attackers] of Object.entries(combat.blockers)) {
-    const src = ctx.chars(b);
-    if (!src || !dealsNow(b)) continue;
-    const power = amountOf(src);
-    const live = attackers.filter((x) => ctx.chars(x));
-    if (power <= 0 || !live.length) continue;
-    if (opts.assign?.[b]) { for (const x of opts.assign[b]) hits.push({ source: src, to: x.to, amount: x.amount }); continue; }
-    hits.push({ source: src, to: { iid: live[0] }, amount: power });
-    if (live.length > 1) out.warnings.push(`${ctx.name(b)} blocks several: all its damage went to ${ctx.name(live[0])}; change it if you divided it`);
-  }
-  if (out.problems.length) return out;
-
+  const plan = damagePlan(view, behaviourOf, { chars: ctx.chars, assign: opts.assign });
+  out.warnings.push(...plan.warnings);
+  if (plan.problems.length) { out.problems.push(...plan.problems); return out; }
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
-  // 510.2: all of it at once.
   const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, ...(opts.choose ? { choose: opts.choose } : {}) };
-  for (const h of hits) dealDamage(view, h.source, h.to, h.amount, true, out, { chars: ctx.chars, replace });
-  const dealt = [...new Set(hits.map((h) => h.source.iid))];
+  for (const h of plan.lines) dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
+  const dealt = [...new Set(plan.lines.map((h) => h.source))];
+  const step = combat.damageSteps + 1;
   out.overlayEvents.push({
     type: 'combat',
     // 510.4: every creature with first or double strike had its step, whether or not it dealt damage
     // (0 power, its blocker gone), so the second step happens and they don't deal damage again (702.7c).
-    combat: { ...combat, damageSteps: combat.damageSteps + 1, struckFirst: firstStep ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst },
+    combat: {
+      ...combat, damageSteps: step,
+      struckFirst: plan.firstStrike ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst,
+      // What was dealt, for every phone to read once it's done (names, in case a creature died of it).
+      dealt: [...(combat.dealt ?? []), ...plan.lines.map((l) => ({ ...l, step, firstStrike: plan.firstStrike, sourceName: ctx.name(l.source), ...('iid' in l.to ? { toName: ctx.name(l.to.iid) } : {}) }))],
+    },
   });
   return out;
 }
