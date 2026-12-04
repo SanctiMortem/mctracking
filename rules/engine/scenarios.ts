@@ -517,6 +517,107 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S30', title: 'Replacement order (616.1): Hardened Scales and Doubling Season; doubled tokens',
+    play(card) {
+      const run = (first: string) => {
+        const g = table(card, [['Gabo', ["Ajani's Pridemate", 'Doubling Season', 'Hardened Scales', 'Soul Warden', 'Grizzly Bears', 'Raise the Alarm']], ['Ana', []]]);
+        g.put(0, "Ajani's Pridemate", 'Doubling Season', 'Hardened Scales', 'Soul Warden');
+        g.answer = (q) => (q.kind === 'choose_option' ? Math.max(0, q.options.findIndex((o) => o.startsWith(first))) : false);
+        g.act([{ type: 'move', seat: 0, iids: [g.find(0, 'Grizzly Bears')], to: 'battlefield' }]);
+        g.run();
+        return g;
+      };
+      const scalesFirst = run('Hardened Scales'), seasonFirst = run('Doubling Season');
+      const counters = (g: Sandbox) => g.table.cards[g.find(0, "Ajani's Pridemate", 'battlefield')].counters['+1/+1'] ?? 0;
+      const measured = [counters(scalesFirst), counters(seasonFirst)];
+      seasonFirst.cast(0, 'Raise the Alarm'); seasonFirst.run();
+      return { sandbox: seasonFirst, checks: [
+        c('Scales first: (1+1)x2 = 4; Season first: 1x2+1 = 3', [4, 3], measured),
+        c('the controller was asked to order them', ['choose_option'], scalesFirst.asked.map((x) => x.q.kind)),
+        c('Raise the Alarm with Doubling Season: 4 Soldiers', 4, seasonFirst.all(0, 'Soldier').length),
+      ] };
+    },
+  },
+  {
+    id: 'S31', title: 'Rest in Peace: creatures are exiled instead of dying, so Blood Artist sees nothing',
+    play(card) {
+      const g = table(card, [['Gabo', ['Rest in Peace', 'Blood Artist', 'Grizzly Bears', 'Grizzly Bears', 'Wrath of God']], ['Ana', ['Grizzly Bears']]]);
+      g.put(0, 'Rest in Peace', 'Blood Artist', 'Grizzly Bears', 'Grizzly Bears');
+      g.put(1, 'Grizzly Bears');
+      g.cast(0, 'Wrath of God'); g.run();
+      const zone = (seat: number, z: 'graveyard' | 'exile') => g.table.players[seat].zones[z].map((i) => g.table.defs[g.table.cards[i].defId].name).sort();
+      return { sandbox: g, checks: [
+        c('exiled, not in graveyards', [['Blood Artist', 'Grizzly Bears', 'Grizzly Bears'], ['Grizzly Bears'], [], []], [zone(0, 'exile'), zone(1, 'exile'), zone(0, 'graveyard'), zone(1, 'graveyard')]),
+        c('Blood Artist doesn\'t trigger', 0, g.triggers('Blood Artist', 0)),
+        c('life Gabo/Ana', [40, 40], g.life()),
+      ] };
+    },
+  },
+  {
+    id: 'S32', title: 'Entering tapped: shock lands, a Triome, and Spelunking',
+    play(card) {
+      const g = table(card, [['Gabo', ['Watery Grave', 'Watery Grave', 'Savai Triome', 'Savai Triome', 'Spelunking']], ['Ana', []]]);
+      let pay = true;
+      g.answer = (q) => (q.kind === 'pay' ? pay : false);
+      g.playLand(0, 'Watery Grave');
+      pay = false;
+      g.playLand(0, 'Watery Grave');
+      g.playLand(0, 'Savai Triome');
+      const [paid, unpaid] = g.all(0, 'Watery Grave');
+      const tri = g.all(0, 'Savai Triome')[0];
+      const before = [g.life()[0], g.table.cards[paid].tapped, g.table.cards[unpaid].tapped, g.table.cards[tri].tapped];
+      g.put(0, 'Spelunking');
+      g.playLand(0, 'Savai Triome');
+      const tri2 = g.all(0, 'Savai Triome').find((i) => i !== tri)!;
+      return { sandbox: g, checks: [
+        c('paid 2 life: untapped; not paid: tapped; Triome: tapped', [38, false, true, true], before),
+        c('with Spelunking, the Triome enters untapped', false, g.table.cards[tri2].tapped),
+      ] };
+    },
+  },
+  {
+    id: 'S33', title: 'The commander\'s zone-change choice (903.9b): bounced to hand or to the command zone',
+    play(card) {
+      const run = (yes: boolean) => {
+        const g = table(card, [['Gabo', [], ['Ghalta, Primal Hunger']], ['Ana', ['Unsummon']]]);
+        g.put(0, 'Ghalta, Primal Hunger');
+        g.answer = (q) => (q.kind === 'may' ? yes : false);
+        g.cast(1, 'Unsummon', { t0: [{ iid: g.find(0, 'Ghalta, Primal Hunger', 'battlefield') }] }); g.run();
+        const where = (['command', 'hand'] as const).find((z) => g.table.players[0].zones[z].some((i) => g.table.defs[g.table.cards[i].defId].name === 'Ghalta, Primal Hunger'));
+        return { g, where };
+      };
+      const yes = run(true), no = run(false);
+      return { sandbox: yes.g, checks: [
+        c('Gabo chooses the command zone / keeps it in hand', ['command', 'hand'], [yes.where, no.where]),
+        c('Gabo (the owner) was asked', 0, yes.g.asked.find((x) => x.q.kind === 'may')?.q.seat),
+      ] };
+    },
+  },
+  {
+    id: 'S34', title: 'Damage replacement and prevention: City on Fire, Torbran, Fog',
+    play(card) {
+      const city = table(card, [['Gabo', ['City on Fire', 'Lightning Bolt']], ['Ana', []]]);
+      city.put(0, 'City on Fire');
+      city.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] }); city.run();
+      const torb = table(card, [['Gabo', ['Torbran, Thane of Red Fell', 'Lightning Bolt']], ['Ana', []]]);
+      torb.put(0, 'Torbran, Thane of Red Fell');
+      torb.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] }); torb.run();
+      const fog = table(card, [['Gabo', ['Grizzly Bears', 'Fog', 'Lightning Bolt']], ['Ana', []]]);
+      fog.put(0, 'Grizzly Bears');
+      fog.goTo('main1', 1);
+      fog.cast(0, 'Fog'); fog.run();
+      fog.plan.attackers = [{ iid: fog.find(0, 'Grizzly Bears', 'battlefield'), defender: 1 }];
+      fog.goTo('main2', 1);
+      const afterCombat = fog.life()[1];
+      fog.cast(0, 'Lightning Bolt', { t0: [{ seat: 1 }] }); fog.run();
+      return { sandbox: fog, checks: [
+        c('City on Fire: Bolt deals 9', 31, city.life()[1]),
+        c('Torbran: Bolt (a red source) deals 5', 35, torb.life()[1]),
+        c('Fog: no combat damage, but Bolt still deals 3', [40, 37], [afterCombat, fog.life()[1]]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

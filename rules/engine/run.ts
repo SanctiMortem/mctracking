@@ -18,6 +18,8 @@ import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type OverlayEvent,
 import { charsFor } from './characteristics';
 import { detectTriggers, emptyMemory, listenersOf, remember, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
+import { entryEvents, replaceEvents } from './replace';
+import type { Answer, Question } from '../stack/resolve';
 import { objInfo, type ObjInfo } from './objects';
 
 export interface EngineView {
@@ -44,6 +46,8 @@ export interface Settled extends EngineView {
   unsure: string[];
   /** Players who lost during this settle, for the stack (`player_left`). */
   lost: SeatId[];
+  /** Replacement effects the engine assumed or left to the players. */
+  notes: string[];
 }
 
 function zones(t: TableState): Map<string, ZoneId> {
@@ -141,14 +145,25 @@ export function detectAndRemember(
  */
 export function settle(
   view: EngineView, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], behaviourOf: BehaviourOf,
-  options: { eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[] } = {},
+  options: { eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer } = {},
 ): Settled {
-  const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [] };
+  const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [] };
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
     const before = out.table;
     let overlay = out.overlay;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
-    const { table, happened } = applyTableEvents(out.table, events, overlay, overlay.memory, behaviourOf);
+    // 614: replacement effects rewrite the events before they happen.
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes };
+    const replaced = replaceEvents(events, rctx);
+    const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
+    // How things entered (tapped, with counters): part of the same event (614.1c).
+    const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
+    const entry = entered.length ? entryEvents(entered, { ...rctx, view: { table: first.table, overlay } }) : [];
+    const second = entry.length
+      ? applyTableEvents(first.table, replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }), overlay, overlay.memory, behaviourOf)
+      : { table: first.table, happened: [] };
+    const table = second.table;
+    const happened = [...first.happened, ...second.happened.filter((e) => e.kind === 'life')];
     overlay = pruneOverlay(overlay, table);
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     let synced = table;

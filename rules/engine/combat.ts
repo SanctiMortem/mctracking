@@ -19,6 +19,7 @@ import type { GameEvent } from '../stack/triggers';
 import { basicChars, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
+import { modifyDamage, type ReplaceCtx } from './replace';
 
 export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string }
 export interface BlockDecl { blocker: string; attacker: string }
@@ -222,7 +223,7 @@ export function needsSecondDamageStep(view: EngineView): boolean {
  * blocker before the rest goes on (702.19c).
  */
 export function combatDamage(
-  view: EngineView, behaviourOf: BehaviourOf, opts: { chars?: CharsOf; assign?: Record<string, Assignment> } = {},
+  view: EngineView, behaviourOf: BehaviourOf, opts: { chars?: CharsOf; assign?: Record<string, Assignment>; choose?: ReplaceCtx['choose'] } = {},
 ): CombatResult {
   const out = empty();
   const combat = view.overlay.combat;
@@ -295,7 +296,8 @@ export function combatDamage(
   if (out.problems.length) return out;
 
   // 510.2: all of it at once.
-  for (const h of hits) dealDamage(view, h.source, h.to, h.amount, true, out, ctx);
+  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, ...(opts.choose ? { choose: opts.choose } : {}) };
+  for (const h of hits) dealDamage(view, h.source, h.to, h.amount, true, out, { chars: ctx.chars, replace });
   const dealt = [...new Set(hits.map((h) => h.source.iid))];
   out.overlayEvents.push({
     type: 'combat',
@@ -307,8 +309,10 @@ export function combatDamage(
 /** Deal damage from `source` (combat or not): the events for life, loyalty, marked damage, counters, lifelink, commander damage. */
 export function dealDamage(
   view: EngineView, source: Chars, to: { seat: SeatId } | { iid: string }, amount: number, combat: boolean,
-  out: Pick<CombatResult, 'tableEvents' | 'overlayEvents' | 'gameEvents'>, ctx?: { chars: CharsOf },
+  out: Pick<CombatResult, 'tableEvents' | 'overlayEvents' | 'gameEvents'>, ctx?: { chars: CharsOf; replace?: ReplaceCtx },
 ): void {
+  // 615/616: prevention and "that much plus 2 / twice that much", ordered by the affected player.
+  if (ctx?.replace) amount = modifyDamage(source, to, amount, combat, ctx.replace);
   if (amount <= 0) return;
   const { table } = view;
   const infect = has(source, 'infect'), wither = has(source, 'wither');

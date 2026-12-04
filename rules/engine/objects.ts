@@ -22,6 +22,8 @@ export interface ObjInfo {
   toughness?: number;
   counters?: Record<string, number>;
   keywords?: string[];
+  /** Colour codes: W U B R G. */
+  colors?: string[];
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -62,6 +64,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
+  'colors', 'notColors',
 ]);
 
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell. */
@@ -121,6 +124,13 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (!obj.counters) return null;
     if (Object.values(obj.counters).some((n) => n > 0)) return false;
   }
+  const CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  if (spec.colors || spec.notColors) {
+    if (!obj.colors) return null;
+    const has = (c: string) => (c === 'colorless' ? obj.colors!.length === 0 : c === 'multicolored' ? obj.colors!.length > 1 : obj.colors!.includes(CODE[c] ?? c));
+    if (spec.colors && !spec.colors.some(has)) return false;
+    if (spec.notColors && spec.notColors.some(has)) return false;
+  }
   if (spec.named && (!obj.name || !spec.named.includes(obj.name))) return obj.name ? false : null;
   if (spec.hasKeyword && !(obj.keywords ?? []).includes(spec.hasKeyword.toLowerCase())) return obj.keywords ? false : null;
   if (spec.lacksKeyword && (obj.keywords ?? []).includes(spec.lacksKeyword.toLowerCase())) return false;
@@ -148,7 +158,7 @@ export function objInfo(
   return {
     iid, name: face?.name ?? d.name, controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
-    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters,
+    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters, colors: d.colors ?? [],
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),
     ...(extra.keywords ? { keywords: extra.keywords } : {}),
   };

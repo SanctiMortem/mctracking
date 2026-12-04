@@ -24,7 +24,7 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Young Pyromancer": { type: "Creature \u2014 Human Shaman", text: "Whenever you cast an instant or sorcery spell, create a 1/1 red Elemental creature token.", pt: ["2", "1"] },
   "Guttersnipe": { type: "Creature \u2014 Goblin Shaman", text: "Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.", pt: ["2", "2"] },
   "Soul Warden": { type: "Creature \u2014 Human Cleric", text: "Whenever another creature enters, you gain 1 life.", pt: ["1", "1"] },
-  "Lightning Bolt": { type: "Instant", text: "Lightning Bolt deals 3 damage to any target." },
+  "Lightning Bolt": { type: "Instant", text: "Lightning Bolt deals 3 damage to any target.", colors: ["R"] },
   "Essence Warden": { type: "Creature \u2014 Elf Shaman", text: "Whenever another creature enters, you gain 1 life.", pt: ["1", "1"] },
   "Panharmonicon": { type: "Artifact", council: true },
   "Impact Tremors": { type: "Enchantment", text: "Whenever a creature you control enters, this enchantment deals 1 damage to each opponent." },
@@ -68,6 +68,16 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Control Magic": { type: "Enchantment — Aura", text: "Enchant creature\nYou control enchanted creature." },
   "Threaten": { type: "Sorcery", text: "Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn. (It can attack and {T} this turn.)" },
   "Prismatic Omen": { type: "Enchantment", council: true },
+  "Ajani's Pridemate": { type: "Creature — Cat Soldier", text: "Whenever you gain life, put a +1/+1 counter on this creature.", pt: ["2", "2"] },
+  "Doubling Season": { type: "Enchantment", text: "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.\nIf an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead." },
+  "Hardened Scales": { type: "Enchantment", text: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." },
+  "Rest in Peace": { type: "Enchantment", text: "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead." },
+  "Watery Grave": { type: "Land — Island Swamp", text: "({T}: Add {U} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped." },
+  "Savai Triome": { type: "Land — Mountain Plains Swamp", text: "({T}: Add {R}, {W}, or {B}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)" },
+  "Spelunking": { type: "Enchantment", council: true },
+  "City on Fire": { type: "Enchantment", council: true },
+  "Torbran, Thane of Red Fell": { type: "Legendary Creature — Dwarf Noble", pt: ["2", "4"], council: true, colors: ["R"] },
+  "Fog": { type: "Instant", council: true },
 };
 
 const council = new Map<string, CardBehaviour>();

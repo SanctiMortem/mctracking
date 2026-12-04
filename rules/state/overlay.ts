@@ -80,6 +80,8 @@ export type Continuous = {
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean }
   | { kind: 'control'; controller: SeatId }
   | { kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean }
+  /** Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent. */
+  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean }
 );
 
 type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
@@ -178,7 +180,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
-    ...(o.effects ? { effects: o.effects.filter((x) => here.has(x.iid) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
+    ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
   };
 }

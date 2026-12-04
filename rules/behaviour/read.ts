@@ -749,6 +749,12 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^this enters with (\w+) ([+-]1\/[+-]1|\w+) counters? on it$/)) && readNumber(m[1]) !== null) {
     return rp({ kind: 'enters_with_counters', counter: m[2].toLowerCase(), amount: readNumber(m[1])! });
   }
+  // Rest in Peace, Leyline of the Void: "If a card [an opponent owns] would be put into a graveyard from anywhere, exile it instead."
+  if ((m = l.match(/^If a (card or token|card|nontoken creature) (an opponent owns |you own )?would be put into (?:a|an opponent's|your) graveyard from anywhere, exile it instead$/))) {
+    const owner = m[2] ? (m[2].startsWith('an opponent') ? 'opponent' as const : 'you' as const) : undefined;
+    const what: ObjectSpec = { quantifier: 'a', ...(m[1] === 'nontoken creature' ? { types: ['creature'], is: ['nontoken' as const] } : {}), ...(owner ? { owner } : {}) };
+    return rp({ kind: 'instead', event: { on: 'put_into_graveyard', what, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] });
+  }
   if ((m = l.match(/^(.+?) enter tapped$/))) {
     const o = readObject(m[1]);
     if (o) return rp({ kind: 'enters_tapped', what: o });

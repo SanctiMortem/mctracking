@@ -178,6 +178,8 @@ export interface ResolveContext {
   memory?: TurnMemory;
   /** Characteristics after layers, for "its power" (rules/engine/characteristics.ts). */
   charsOf?: (iid: string) => ObjInfo | null;
+  /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
+  damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number) => number;
 }
 
 export interface Resolution {
@@ -321,6 +323,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return null;
   };
 
+  const amount_ = (a: Amount): number | null => amount(a);
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
     if (typeof a !== 'object') return null;
@@ -405,10 +408,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (delta < 0 && seat !== me && !out.overlayEvents.some((e) => e.type === 'hurt' && e.seat === seat)) out.overlayEvents.push({ type: 'hurt', seat, by: me });
     if (delta < 0) tally.life_lost_this_way += -delta; else tally.life_gained_this_way += delta;
   };
-  const damageTo = (t: Target, n: number) => {
+  const damageTo = (t: Target, dealt: number) => {
+    let n = dealt;
     const src = item.source.iid;
     if ('stackId' in t) return;
     const srcInfo = (src && objInfo(table, src, { keywords: kw(src) })) || { controller: me, typeLine: '', name: item.source.name };
+    if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n);
+    if (n <= 0) return;
     const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }) };
     (out.gameEvents ??= []).push(ev);
     if ('seat' in t && t.seat !== me) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: me });
@@ -604,6 +610,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         if (iids === null) return manual(`gain control ${e.duration.replace(/_/g, ' ')}`);
         for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller: me, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        return;
+      }
+      case 'prevent_damage': {
+        if (e.then?.length || (e.from && e.from.quantifier !== 'target')) return manual('prevent damage (by hand)');
+        const amount = e.amount === 'all' ? 'all' as const : amount_(e.amount);
+        if (amount === null) return manual('prevent damage (how much?)');
+        const base = { until: e.duration, by: me, turn: table.turn, source: item.source.iid, amount, ...(e.combatOnly ? { combatOnly: true } : {}), ...(e.noncombatOnly ? { noncombatOnly: true } : {}) };
+        const from = e.from ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : [])) : [undefined];
+        let tos: ({ toSeat: SeatId } | { toIid: string } | Record<string, never>)[] = [{}];
+        if (typeof e.to === 'string') { const w = players(e.to, i); if (!w) return manual('prevent damage (to whom?)'); tos = w.map((x) => ({ toSeat: x })); }
+        else if (e.to) { const o = objects(e.to, i); if (o === null) return manual('prevent damage (to what?)'); tos = o.map((x) => ({ toIid: x })); }
+        for (const f of from) for (const to of tos) out.overlayEvents.push({ type: 'effect', effect: { kind: 'prevent', iid: '', ...base, ...to, ...(f ? { fromIid: f } : {}) } });
         return;
       }
       case 'return_from_graveyard': {

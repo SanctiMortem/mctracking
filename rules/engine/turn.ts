@@ -66,6 +66,7 @@ export interface CombatInput {
   blockers?: BlockDecl[];
   assign?: Record<string, Assignment>;
   chars?: CharsOf;
+  choose?: (q: Question) => Answer;
 }
 
 /**
@@ -116,7 +117,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
       if (!combat || !view) { if (step === 'declare_attackers') overlayEvents.push({ type: 'combat', combat: null }); break; }
       const r = step === 'declare_attackers' ? declareAttackers(view, combat.behaviourOf, combat.attackers ?? [], combat.chars)
         : step === 'declare_blockers' ? declareBlockers(view, combat.behaviourOf, combat.blockers ?? [], combat.chars)
-        : combatDamage(view, combat.behaviourOf, { chars: combat.chars, assign: combat.assign });
+        : combatDamage(view, combat.behaviourOf, { chars: combat.chars, assign: combat.assign, ...(combat.choose ? { choose: combat.choose } : {}) });
       if (r.problems.length) return { step, seat, newTurn, tableEvents: [], overlayEvents: [], manual, gameEvents: [], problems: r.problems, warnings: r.warnings };
       tableEvents.push(...r.tableEvents);
       overlayEvents.push(...r.overlayEvents);
@@ -176,7 +177,7 @@ export function startNextStep(
   const a = advance(view.table, options.answers ?? [], options.again, { ...(options.combat ?? {}), view, behaviourOf });
   if (a.question) return { question: a.question };
   if (a.problems.length) return { problems: a.problems };
-  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf, { extraEvents: [{ kind: 'step', step: a.step, activeSeat: a.seat }, ...a.gameEvents] });
+  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf, { ...(options.combat?.choose ? { choose: options.combat.choose } : {}), extraEvents: [{ kind: 'step', step: a.step, activeSeat: a.seat }, ...a.gameEvents] });
   const seats = settled.table.players.filter((p) => !p.lost).map((p) => p.seat);
   const next = applyStack(stack, { type: 'new_step', activeSeat: a.seat, seats });
   return {

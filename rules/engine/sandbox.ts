@@ -13,6 +13,7 @@ import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Ta
 import { listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
 import { charsFor } from './characteristics';
+import { modifyDamage } from './replace';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import type { AttackDecl, Assignment, BlockDecl } from './combat';
 import type { Step } from '@/game/types';
@@ -48,6 +49,9 @@ export class Sandbox {
   /** Combat choices, used when the matching step starts, then cleared. */
   plan: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {};
   warnings: string[] = [];
+  notes: string[] = [];
+  /** Ask a question and record it (replacement order, the commander's zone, "pay 2 life?"). */
+  readonly ask = (q: Question): Answer => { const a = this.answer(q); this.asked.push({ q, a }); return a; };
 
   /** Pick targets for a trigger (the controller's choice). Default: players → the next opponent; objects → none. */
   chooseTargets: (t: Triggered, slot: TargetSlot) => Target[] = (t, slot) =>
@@ -114,7 +118,8 @@ export class Sandbox {
   }
 
   private settleWith(tableEvents: Parameters<typeof settle>[1], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = []) {
-    const s = settle({ table: this.table, overlay: this.overlay }, tableEvents, overlayEvents, this.behaviourOf, { extraEvents });
+    const s = settle({ table: this.table, overlay: this.overlay }, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.ask });
+    this.notes.push(...s.notes);
     this.table = s.table;
     this.overlay = s.overlay;
     this.unsure.push(...s.unsure);
@@ -146,7 +151,8 @@ export class Sandbox {
     const b = this.behaviourOf(def.id);
     const idx = b?.faces[0].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
     let item: NewItem;
-    if (b && idx >= 0) item = stackItemFrom({ behaviour: b, index: idx, sourceIid: null, controller: seat, targets });
+    // The spell's own card is its source (its colour matters: "a red source you control").
+    if (b && idx >= 0) item = stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets });
     else {
       item = { kind: 'spell', controller: seat, source: { iid, oracleId: b?.oracleId ?? null, name }, ability: null, effects: [], targets: {}, text: `${name} (permanent spell)`, origin: 'engine' };
       this.permanentSpells[name] = iid;
@@ -185,12 +191,12 @@ export class Sandbox {
     const top = topItem(this.stack)!;
     const permanent = top.kind === 'spell' && top.ability === null && top.source.iid;
     const answers: Answer[] = [];
-    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     while (r.outcome === 'needs_answer') {
       const a = this.answer(r.question!);
       this.asked.push({ q: r.question!, a });
       answers.push(a);
-      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
     }
     this.manual.push(...r.manual);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
@@ -203,7 +209,7 @@ export class Sandbox {
   nextStep() {
     if (!canAdvance(this.table, this.stack)) throw new Error(`Can't leave ${this.table.step}: the stack isn't empty or not everyone passed`);
     const answers: Answer[] = [];
-    const step = () => startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain, combat: this.plan });
+    const step = () => startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain, combat: { ...this.plan, choose: this.ask } });
     let r = step();
     while ('question' in r) {
       const a = this.answer(r.question);
