@@ -31,9 +31,10 @@ import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
+import { tokenGroups } from './tokenGroups';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, QuestionPrompt, RulesBar, StackSheet } from './RulesPanel';
+import { AbilityPicker, CountPrompt, QuestionPrompt, RulesBar, StackSheet, TapPicker } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -249,6 +250,25 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   // The card shown large at the top of the table (FocusPanel).
   const [focus, setFocus] = useState<string | null>(null);
   const focusCard = useCallback((iid: string) => setFocus(iid), []);
+  const toggleTap = useCallback((iid: string) => {
+    const c = stateRef.current.cards[iid];
+    if (c) dispatch({ type: 'tap', seat: SEAT, iids: [iid], tapped: !c.tapped });
+  }, [dispatch]);
+  // Rules engine on: a tap opens the card (you usually want to read it); a long-press taps it,
+  // asking which {T} ability when it has one.
+  const rulesRef = useRef(rules);
+  rulesRef.current = rules;
+  const onFieldTap = useCallback((iid: string) => {
+    if (attachFromRef.current) { onBattlefieldTap(iid); return; }
+    setFocus(iid);
+  }, [onBattlefieldTap]);
+  const onFieldLongPress = useCallback((iid: string) => {
+    const c = stateRef.current.cards[iid];
+    const r = rulesRef.current;
+    if (!c || !r || c.controller !== SEAT) { setFocus(iid); return; }
+    if (!c.tapped && r.tapAbilities(iid).length) r.pickTap(iid);
+    else toggleTap(iid);
+  }, [toggleTap]);
   const [tableH, setTableH] = useState(0);
   // The zoomed-in hand (HandFan) and the card lifted in it.
   const [handOpen, setHandOpen] = useState(false);
@@ -301,6 +321,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         {header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
         {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
+        {rules && !rules.error && rules.recent.length ? <Banner text={`Do by hand: ${rules.recent.join(' · ')}`} action="OK" onAction={rules.dismissRecent} /> : null}
 
         {attachFrom ? (
           <Banner
@@ -310,8 +331,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           />
         ) : null}
 
-        <View style={styles.tableWrap} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onTap={onBattlefieldTap} onLongPress={focusCard} />
+        <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
+          <Table state={state} table={table} camera={camera} focused={focus} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -393,6 +414,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
+      {rules ? <CountPrompt rules={rules} /> : null}
+      {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
         state={state}
         zone={sheet.kind === 'zone' ? sheet.zone : null}
@@ -582,10 +605,12 @@ interface TableProps {
   focused: string | null;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
+  /** Rules engine on: identical tokens show as one card with a count. */
+  stackTokens?: boolean;
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
-function Table({ state, table, camera, focused, onTap, onLongPress }: TableProps) {
+function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const zone = useZoneRef('battlefield');
   const home = table.mats.find((m) => m.seat === SEAT)!;
@@ -634,7 +659,7 @@ function Table({ state, table, camera, focused, onTap, onLongPress }: TableProps
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} />
         ))}
       </TableViewport>
     </View>
@@ -660,6 +685,7 @@ function Mat({
   sharp,
   onTap,
   onLongPress,
+  stackTokens,
 }: {
   mat: MatRect;
   state: TableState;
@@ -668,10 +694,14 @@ function Mat({
   sharp: boolean;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
+  stackTokens?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const player = state.players[mat.seat];
   const ids = player.zones.battlefield;
+  // Identical tokens: the first stands for the group, with a count; the rest aren't drawn.
+  const groups = useMemo(() => (stackTokens ? tokenGroups(state, mat.seat) : new Map<string, string[]>()), [stackTokens, state, mat.seat]);
+  const hidden = useMemo(() => new Set([...groups.values()].flatMap((g) => g.slice(1))), [groups]);
 
   // Attachments by host, drawn peeking out from behind it (toward its owner's far edge).
   const attachments = useMemo(() => {
@@ -692,7 +722,7 @@ function Mat({
       </View>
       {ids.map((id) => {
         const card = state.cards[id];
-        if (!card?.pos || card.attachedTo) return null;
+        if (!card?.pos || card.attachedTo || hidden.has(id)) return null;
         const attached = attachments.get(id) ?? [];
         const o = cardOrigin(mat, card.pos);
         return (
@@ -702,7 +732,7 @@ function Mat({
                 <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
               </View>
             ))}
-            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} />
+            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} />
           </View>
         );
       })}
@@ -724,6 +754,7 @@ const FieldCard = memo(function FieldCard({
   draggable,
   onTap,
   onLongPress,
+  count,
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
@@ -732,12 +763,19 @@ const FieldCard = memo(function FieldCard({
   draggable: boolean;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
+  /** Identical tokens shown as this one card. */
+  count?: number;
 }) {
   const styles = useThemedStyles(createStyles);
   return (
     <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable}>
       <View style={card.tapped ? styles.tapped : undefined}>
         <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} />
+        {count && count > 1 ? (
+          <View style={styles.countBadge} accessibilityLabel={`${count} of them`}>
+            <Text style={styles.countBadgeText}>{`×${count}`}</Text>
+          </View>
+        ) : null}
       </View>
     </DraggableCard>
   );
@@ -1042,6 +1080,8 @@ const createStyles = tableStyles((T) => ({
   slot: { position: 'absolute' },
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
+  countBadge: { position: 'absolute' as const, right: -6, top: -6, minWidth: 26, paddingHorizontal: 5, height: 22, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.accent, borderWidth: 1, borderColor: T.bg },
+  countBadgeText: { color: T.onAccent, fontSize: 13, fontWeight: '800' as const },
   dock: {
     flexDirection: 'row',
     alignItems: 'center',

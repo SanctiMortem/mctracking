@@ -16,6 +16,7 @@ import type { Step, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
+import { poolText } from '@/rules/engine/mana';
 import type { AppTheme } from '@/styles/themes/types';
 
 const SEAT = 0;
@@ -39,13 +40,16 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const myPriority = snap.stack.priority === SEAT;
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
   const fish = snap.overlay.goldfish;
+  // Floating mana (106.4): a helper; it empties every step.
+  const mana = poolText(snap.pool?.[String(SEAT)]);
   const fishCmdr = Math.max(0, ...Object.values(snap.overlay.commanderDamage?.[-1] ?? {}));
   return (
     <View style={styles.bar}>
       <View style={styles.barText}>
         <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
-        <Text style={styles.sub} numberOfLines={1}>
+        <Text style={styles.sub} numberOfLines={2}>
           {asking ? 'The engine is asking you' : items ? `${items} on the stack${myPriority ? ' · your priority' : ''}` : 'Stack empty'}
+          {mana ? ` · Mana ${mana}` : ''}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
       </View>
@@ -149,6 +153,46 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   );
 }
 
+// ─── Long-press: just tap, or use a {T} ability ───────────────────────────────
+
+export function TapPicker({ state, rules, onJustTap }: { state: TableState; rules: RulesControls; onJustTap: (iid: string) => void }) {
+  const iid = rules.tapPicker;
+  if (!iid || !state.cards[iid]) return null;
+  const close = () => rules.pickTap(null);
+  const list = rules.tapAbilities(iid);
+  return (
+    <Panel visible title={`Tap ${nameOf(state, iid)}`} subtitle="Just tap it, or use an ability that taps it" onClose={close}>
+      <Row label="Just tap" hint="no ability" onPress={() => { onJustTap(iid); close(); }} />
+      {list.map((a) => (
+        <Row key={`${a.face}-${a.index}`} primary={!a.disabled} disabled={!!a.disabled} label={a.label} hint={a.disabled ?? (a.mana ? 'mana · into your floating mana' : 'pays its cost, then onto the stack')}
+          onPress={() => { rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); close(); }} />
+      ))}
+    </Panel>
+  );
+}
+
+// ─── How many of a group of identical tokens ─────────────────────────────────
+
+export function CountPrompt({ rules }: { rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const ask = rules.countAsk;
+  const [n, setN] = useState(1);
+  useEffect(() => setN(ask?.max ?? 1), [ask]);
+  if (!ask) return null;
+  const verb = ask.what === 'sacrifice' ? 'Sacrifice' : 'Activate';
+  return (
+    <Panel visible title={ask.what === 'sacrifice' ? 'Sacrifice how many?' : `Activate how many? ${ask.label ?? ''}`} subtitle={`${ask.max} identical tokens`} onClose={() => rules.askCount(null)}>
+      <View style={styles.stepper}>
+        <Row label="−" disabled={n <= 1} onPress={() => setN((x) => Math.max(1, x - 1))} />
+        <Text style={styles.stepperValue} accessibilityLabel={`${n} of ${ask.max}`}>{n}</Text>
+        <Row label="+" disabled={n >= ask.max} onPress={() => setN((x) => Math.min(ask.max, x + 1))} />
+        <Row label="All" disabled={n === ask.max} onPress={() => setN(ask.max)} />
+      </View>
+      <Row primary label={`${verb} ${n}`} onPress={() => rules.doCount(ask, n)} />
+    </Panel>
+  );
+}
+
 // ─── Put a trigger on the stack by hand ───────────────────────────────────────
 
 export function AbilityPicker({ state, rules }: { state: TableState; rules: RulesControls }) {
@@ -161,8 +205,11 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
   const put = (a: { index?: number; face?: number; text?: string }) => { rules.act({ kind: 'put_ability', seat: SEAT, iid, ...a }); close(); };
   const list = rules.abilitiesOf(iid);
   return (
-    <Panel visible title={`${nameOf(state, iid)}: put on the stack`} subtitle="For a trigger or ability the engine missed. No costs are paid." onClose={close}>
-      {list.map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint={a.kind === 'triggered' ? 'trigger · the engine resolves it' : 'ability · the engine resolves it'} onPress={() => put({ index: a.index, face: a.face })} />)}
+    <Panel visible title={`${nameOf(state, iid)}: put on the stack`} subtitle="For a trigger or ability the engine missed." onClose={close}>
+      {list.some((a) => a.kind === 'triggered') ? <Text style={styles.section}>Triggered abilities</Text> : null}
+      {list.filter((a) => a.kind === 'triggered').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint="no cost · the engine resolves it" onPress={() => put({ index: a.index, face: a.face })} />)}
+      {list.some((a) => a.kind === 'activated') ? <Text style={styles.section}>Activated abilities</Text> : null}
+      {list.filter((a) => a.kind === 'activated').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint="pays its cost first · the engine resolves it" onPress={() => put({ index: a.index, face: a.face })} />)}
       <Text style={styles.section}>{list.length ? 'Something else' : 'Say what it does'}</Text>
       <TextInput style={styles.input} value={text} onChangeText={setText} placeholder="e.g. draw a card" placeholderTextColor={styles.hint.color} accessibilityLabel="What the trigger does" />
       <Row primary label="Put it on the stack" hint="you resolve it by hand" disabled={!text.trim()} onPress={() => put({ text })} />
@@ -191,7 +238,7 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
   const [away, setAway] = useState<string[]>([]);
   const [num, setNum] = useState('0');
   const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
-  const label = useMemo(() => (id: string) => (/^p\d+$/.test(id) ? state.players[Number(id.slice(1))]?.name ?? id : nameOf(state, id)), [state]);
+  const label = useMemo(() => (id: string) => (id === 'p-1' ? 'The goldfish' : /^p\d+$/.test(id) ? state.players[Number(id.slice(1))]?.name ?? id : nameOf(state, id)), [state]);
 
   switch (q.kind) {
     case 'may':
@@ -201,7 +248,7 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
     case 'choose_option':
       return <>{q.options.map((o, i) => <Row key={o} label={o} onPress={() => answer(i)} />)}</>;
     case 'roll':
-      return <Row primary label={`Roll a d${q.sides}`} onPress={() => answer(1 + Math.floor(Math.random() * q.sides))} />;
+      return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
       const ids = q.options.map((_, i) => String(i));
       return (
@@ -270,6 +317,48 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
   }
 }
 
+// ─── Rolling a die / flipping a coin ─────────────────────────────────────────
+
+/** "1 → Heads" for a coin (2 sides), else the number. */
+export const rollFace = (sides: number, n: number) => (sides === 2 ? (n === 1 ? 'Heads' : 'Tails') : String(n));
+
+/**
+ * Roll button → the die spins for a moment → the result stays on screen ("rolled 14 → 14 Treasure
+ * tokens") until Continue sends it to the engine. The result is decided at the press.
+ */
+export function RollBody({ sides, then, answer }: { sides: number; then?: string; answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [result, setResult] = useState<number | null>(null);
+  const [face, setFace] = useState<number | null>(null);
+  const [rolling, setRolling] = useState(false);
+  const coin = sides === 2;
+  useEffect(() => {
+    if (!rolling || result === null) return;
+    let k = 0;
+    const id = setInterval(() => {
+      k += 1;
+      if (k >= 10) { setFace(result); setRolling(false); clearInterval(id); }
+      else setFace(1 + Math.floor(Math.random() * sides));
+    }, 60);
+    return () => clearInterval(id);
+  }, [rolling, result, sides]);
+  const roll = () => { setResult(1 + Math.floor(Math.random() * sides)); setRolling(true); };
+  const done = result !== null && !rolling;
+  return (
+    <>
+      <View style={styles.die} accessibilityLabel={done ? `Rolled ${rollFace(sides, result!)}` : coin ? 'Coin' : `d${sides}`}>
+        <Text style={[styles.dieFace, rolling && styles.dieRolling]}>{face === null ? (coin ? '?' : `d${sides}`) : rollFace(sides, face)}</Text>
+      </View>
+      {done ? (
+        <Text style={styles.rollResult}>{coin ? `${rollFace(sides, result!)}!` : `Rolled ${result}${then ? ` → ${result} ${then}` : ''}`}</Text>
+      ) : null}
+      {done
+        ? <Row primary label="Continue" onPress={() => answer(result!)} />
+        : <Row primary label={coin ? 'Flip the coin' : `Roll the d${sides}`} disabled={rolling} onPress={roll} />}
+    </>
+  );
+}
+
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const createStyles = (t: AppTheme) => ({
@@ -295,6 +384,12 @@ const createStyles = (t: AppTheme) => ({
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   hint: { color: t.colors.text.muted, fontSize: 12 },
   danger: { color: t.colors.status.error },
+  die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },
+  dieFace: { color: t.colors.text.primary, fontSize: 34, fontWeight: '800' as const },
+  dieRolling: { color: t.colors.text.muted },
+  rollResult: { color: t.colors.accent.primary, fontSize: 18, fontWeight: '700' as const, textAlign: 'center' as const },
+  stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },

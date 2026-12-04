@@ -195,7 +195,7 @@ export type Question =
    */
   | { kind: 'dig'; seat: SeatId; cards: string[]; fit: string[]; min: number; max: number; to: string; rest: string; reveal: boolean; text: string }
   /** Roll a die (706): the caller rolls (the engine has no randomness) and answers with the result. */
-  | { kind: 'roll'; seat: SeatId; sides: number; text: string }
+  | { kind: 'roll'; seat: SeatId; sides: number; text: string; /** What the result makes, for showing it: "Treasure tokens" ("rolled 14 → 14 Treasure tokens"). */ then?: string }
   /** Modes of a modal spell (601.2b): answer with the chosen option indexes as strings, in order. */
   | { kind: 'choose_modes'; seat: SeatId; options: string[]; min: number; max: number; text: string }
   /**
@@ -292,6 +292,18 @@ function typeLineOf(table: TableState, iid: string): string {
   const d = c && table.defs[defIdOf(c)];
   if (!c || !d || c.faceDown) return '';
   return d.faces?.[c.faceIndex]?.typeLine ?? d.typeLine ?? '';
+}
+
+/** What a die result feeds into, in words, from the effects after the roll ("Treasure tokens", "cards"). */
+function rollThen(after: Effect[]): string | null {
+  const uses = (a: unknown) => JSON.stringify(a ?? null).includes('"die_result"');
+  for (const e of after) {
+    if (e.kind === 'create_token' && uses(e.amount)) return `${e.token.name ?? 'token'} tokens`;
+    if (e.kind === 'draw' && uses(e.amount)) return 'cards drawn';
+    if ((e.kind === 'gain_life' || e.kind === 'lose_life') && uses(e.amount)) return e.kind === 'gain_life' ? 'life gained' : 'life lost';
+    if (e.kind === 'damage' && uses(e.amount)) return 'damage';
+  }
+  return null;
 }
 
 function fitsSpec(table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined): boolean {
@@ -1113,7 +1125,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'roll_die': {
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual(`roll a d${e.sides}`);
-        const r = ask({ kind: 'roll', seat: who[0], sides: e.sides, text: `${table.players[who[0]].name}: roll a d${e.sides}` });
+        const r = ask({ kind: 'roll', seat: who[0], sides: e.sides, text: `${table.players[who[0]].name}: roll a d${e.sides}`, ...(rollThen(item.effects.slice(i + 1)) ? { then: rollThen(item.effects.slice(i + 1))! } : {}) });
         if (typeof r !== 'number') return manual(`roll a d${e.sides}`);
         out.tableEvents.push({ type: 'dice', seat: who[0], sides: e.sides, result: r });
         tally.die_result = r;

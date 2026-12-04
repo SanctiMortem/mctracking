@@ -24,7 +24,11 @@ jest.mock('@/components/table/TableCamera', () => ({
   useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 } }),
   TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
 }));
-jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+jest.mock('@/components/table/FocusPanel', () => ({
+  // The focus panel stands in as one button: its "More" (the card's full menu).
+  FocusPanel: ({ iid, onMore }: { iid: string; onMore: (iid: string) => void }) =>
+    require('react').createElement(require('react-native').Pressable, { testID: `focus-more-${iid}`, onPress: () => onMore(iid) }),
+}));
 jest.mock('@/components/table/HandFan', () => ({
   HandFan: ({ state, seat, onMore }: { state: { players: { zones: { hand: string[] } }[] }; seat: number; onMore: (iid: string) => void }) => {
     const { Pressable, View } = require('react-native');
@@ -68,4 +72,92 @@ it('with the switch off (no catalog) the board has no rules bar', () => {
   fireEvent.press(screen.getByText('Keep'));
   expect(screen.queryByText(/^Stack ·/)).toBeNull();
   expect(screen.queryByText('Cast')).toBeNull();
+});
+
+describe('tokens and spells through the real board (engine on)', () => {
+  const TREASURES = card('Treasure Trove Spell', 'Sorcery', 'Create three Treasure tokens.');
+  const tdeck: TableDeck = { deckId: 't', name: 'T', commanders: [], library: [{ def: TREASURES, quantity: 40 }] };
+  function castFromHand() {
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    const handCards = screen.getAllByTestId(/^hand-/);
+    fireEvent.press(handCards[handCards.length - 1]);
+    fireEvent.press(screen.getByText('Cast'));
+    fireEvent.press(screen.getByText('Resolve'));
+  }
+
+  it('identical tokens show as one card with a count (display only)', () => {
+    render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
+    fireEvent.press(screen.getByText('Keep'));
+    castFromHand();
+    expect(screen.getByLabelText('3 of them')).toBeTruthy();
+    expect(screen.getByText('×3')).toBeTruthy();
+    // One card is drawn for the three tokens.
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(1);
+  });
+
+  it('Activate ×N on the Treasure group: how many, then the mana floats on the rules bar', () => {
+    render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
+    castFromHand();
+    const group = screen.getAllByTestId(/^card-/)[0];
+    fireEvent.press(group);
+    fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
+    fireEvent.press(screen.getByText('Activate ×N'));
+    expect(screen.getByText('3')).toBeTruthy();
+    fireEvent.press(screen.getByText('Activate 3'));
+    expect(screen.getByText(/Mana any 3/)).toBeTruthy();
+    expect(screen.queryAllByTestId(/^card-/)).toHaveLength(0);
+  });
+
+  it('a sorcery goes to the graveyard, not the battlefield', () => {
+    render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
+    fireEvent.press(screen.getByText('Keep'));
+    castFromHand();
+    expect(screen.getByLabelText(/Graveyard/)).toBeTruthy();
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(1); // only the Treasure group, no sorcery on the battlefield
+  });
+});
+
+it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the life before it goes on the stack', () => {
+  const ALTAR = card('Blood Pact Altar', 'Artifact', 'Pay 2 life: Draw a card.');
+  const adeck: TableDeck = { deckId: 'a', name: 'A', commanders: [], library: [{ def: ALTAR, quantity: 40 }] };
+  render(<GoldfishTable deck={adeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [ALTAR] }], {})} />);
+  fireEvent.press(screen.getByText('Keep'));
+  fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
+  fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+  const handCards = screen.getAllByTestId(/^hand-/);
+  fireEvent.press(handCards[handCards.length - 1]);
+  fireEvent.press(screen.getByText('Cast'));
+  fireEvent.press(screen.getByText('Resolve'));
+  fireEvent.press(screen.getAllByTestId(/^card-/)[0]);
+  fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
+  fireEvent.press(screen.getByText('Put a trigger on the stack'));
+  expect(screen.getByText('Activated abilities')).toBeTruthy();
+  const rows = screen.getAllByText('Pay 2 life: Draw a card.');
+  fireEvent.press(rows[rows.length - 1]);
+  expect(screen.getByLabelText(/^Life 38/)).toBeTruthy();
+  expect(screen.getByText('Stack · 1')).toBeTruthy();
+});
+
+it('engine on: a tap opens the card; a long-press taps it, asking which {T} ability first', () => {
+  const FOREST = card('Forest', 'Basic Land — Forest', '({T}: Add {G}.)');
+  const fdeck: TableDeck = { deckId: 'f', name: 'F', commanders: [], library: [{ def: FOREST, quantity: 40 }] };
+  render(<GoldfishTable deck={fdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [FOREST] }], {})} />);
+  fireEvent.press(screen.getByText('Keep'));
+  fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
+  fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+  const handCards = screen.getAllByTestId(/^hand-/);
+  fireEvent.press(handCards[handCards.length - 1]);
+  fireEvent.press(screen.getByText('Play land'));
+  const land = screen.getAllByTestId(/^card-/)[0];
+  // A plain tap opens it (the focus panel), without tapping it.
+  fireEvent.press(land);
+  expect(screen.getAllByTestId(/^focus-more-/)).toHaveLength(1);
+  expect(screen.queryByText('Just tap')).toBeNull();
+  // A long-press asks: just tap, or its mana ability.
+  fireEvent(land, 'longPress');
+  expect(screen.getByText('Just tap')).toBeTruthy();
+  fireEvent.press(screen.getByText('{T}: Add {G}'));
+  expect(screen.getByText(/Mana G/)).toBeTruthy();
 });

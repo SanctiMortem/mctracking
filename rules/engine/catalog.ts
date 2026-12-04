@@ -20,8 +20,33 @@ const READER = {
   keywordRules: new Map(kw.keywords.filter((k) => k.rule).map((k) => [k.name.toLowerCase(), k.rule!])),
 };
 
+const BASIC_MANA: Record<string, string> = { Plains: '{W}', Island: '{U}', Swamp: '{B}', Mountain: '{R}', Forest: '{G}' };
+
+/**
+ * 305.6: a land with basic land types has "{T}: Add …" for each of them, printed only as reminder
+ * text (which records and the reader skip). Added when the face has no mana ability yet.
+ */
+function withIntrinsicMana(b: CardBehaviour, def: CardDef): CardBehaviour {
+  const faces = b.faces.map((f, i) => {
+    const tl = def.faces?.[i]?.typeLine ?? (i === 0 ? def.typeLine : null) ?? '';
+    const [front, sub = ''] = tl.split(' — ');
+    if (!/\bLand\b/.test(front)) return f;
+    const produces = sub.split(/\s+/).flatMap((t) => (BASIC_MANA[t] ? [BASIC_MANA[t]] : []));
+    if (!produces.length || f.abilities.some((a) => a.kind === 'activated' && a.isManaAbility)) return f;
+    const ability = { kind: 'activated' as const, costs: [{ kind: 'tap' as const }], isManaAbility: true,
+      effects: [{ kind: 'add_mana' as const, produces, ...(produces.length > 1 ? { choice: 'one_of' as const } : {}) }] };
+    return { ...f, abilities: [ability, ...f.abilities] };
+  });
+  return { ...b, faces } as CardBehaviour;
+}
+
 /** A card's behaviour: its council record, else the reader's draft of its text. */
 export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehaviour | null {
+  const b = behaviourBase(def, records);
+  return b ? withIntrinsicMana(b, def) : null;
+}
+
+function behaviourBase(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const rec = def.oracleId ? records[def.oracleId] : undefined;
   if (rec) return { oracleId: def.oracleId!, name: rec.name, faces: rec.faces, source: 'council', version: 1, schema: 1 } as CardBehaviour;
   if (!def.oracleText && !def.faces?.some((f) => f.oracleText)) return null;
