@@ -7,7 +7,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -480,6 +480,64 @@ export function PriorityAlert({ state, rules }: { state: TableState; rules: Rule
   );
 }
 
+// ─── The top of the stack, on display while priority goes round ───────────────
+
+/**
+ * While something is on the stack, every phone shows its top item: the card, "Lightning Bolt (Ana)
+ * → you", with the violet priority accent. It stays until the item leaves, folds into a chip, and
+ * says "Resolving…" while its resolution waits on a question, then "Resolved" / "Fizzled" /
+ * "Countered" for a moment as it goes.
+ */
+export function StackTop({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const { snap } = rules;
+  const top = snap.stack.items[snap.stack.items.length - 1];
+  const [folded, setFolded] = useState<string | null>(null);
+  const [gone, setGone] = useState<{ text: string; outcome: string } | null>(null);
+  const prevTop = useRef<{ id: string; text: string } | null>(null);
+  useEffect(() => {
+    const prev = prevTop.current;
+    prevTop.current = top ? { id: top.id, text: top.text } : null;
+    if (!prev || prev.id === top?.id || snap.stack.items.some((i) => i.id === prev.id)) return;
+    const h = [...snap.stack.history].reverse().find((x) => x.item.id === prev.id);
+    setGone({ text: prev.text, outcome: h?.outcome === 'fizzled' ? 'Fizzled' : h?.outcome === 'countered' ? 'Countered' : h?.outcome === 'removed' ? 'Removed' : 'Resolved' });
+    const t = setTimeout(() => setGone(null), 1300);
+    return () => clearTimeout(t);
+  }, [top, snap.stack.items, snap.stack.history]);
+  if (!top) {
+    return gone ? (
+      <View style={styles.topWrap} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
+    ) : null;
+  }
+  const card = top.source.iid ? state.cards[top.source.iid] : undefined;
+  const who = top.controller === SEAT ? 'you' : state.players[top.controller]?.name ?? '';
+  const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
+  const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
+  if (folded === top.id) {
+    return (
+      <Pressable style={styles.topChip} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
+        <Text style={styles.topChipText} numberOfLines={1}>{`Stack: ${top.source.name}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.topWrap} pointerEvents="box-none">
+      <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
+        <Pressable onPress={() => top.source.iid && card && rules.showPeek({ iid: top.source.iid, caption })} accessibilityRole="button" accessibilityLabel="Show the card" style={styles.topRow}>
+          {card ? <BoardCard def={state.defs[card.defId]} card={card} width={70} /> : null}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.topCaption} numberOfLines={4}>{caption}</Text>
+            <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => setFolded(top.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fold the stack display" style={styles.topFold}>
+          <Text style={styles.close}>–</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 // ─── Rolling a die / flipping a coin ─────────────────────────────────────────
 
 /** "1 → Heads" for a coin (2 sides), else the number. */
@@ -571,6 +629,14 @@ const createStyles = (t: AppTheme) => ({
   itemTop: { borderLeftWidth: 3, borderLeftColor: t.colors.priority, paddingLeft: 8 },
   peekCard: { alignItems: 'center' as const },
   peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
+  topWrap: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 260, zIndex: 24 },
+  topCard: { flexDirection: 'row' as const, gap: 6, padding: 6, borderRadius: 10, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
+  topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, flex: 1 },
+  topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
+  topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
+  topFold: { paddingHorizontal: 4 },
+  topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: 24 },
+  topChipText: { color: t.colors.onPriority, fontSize: 12, fontWeight: '800' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },

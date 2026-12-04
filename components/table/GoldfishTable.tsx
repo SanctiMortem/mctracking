@@ -38,7 +38,7 @@ import { turnMarks } from './turnMarks';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CardPeek, CountPrompt, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, TapPicker, WaitingBar } from './RulesPanel';
+import { AbilityPicker, CardPeek, CountPrompt, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -264,7 +264,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   const ptEngine = rules ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined;
   const ptFor = useCallback((iid: string) => ptOf(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Table games: what the other players just did slides in from the side.
-  const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1);
+  const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   const toggleTap = useCallback((iid: string) => {
     const c = stateRef.current.cards[iid];
     if (c) dispatch({ type: 'tap', seat: SEAT, iids: [iid], tapped: !c.tapped });
@@ -362,6 +362,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
             />
           ) : null}
+          {rules ? <StackTop state={state} rules={rules} /> : null}
           {rules ? <PriorityAlert state={state} rules={rules} /> : null}
           <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
         </View>

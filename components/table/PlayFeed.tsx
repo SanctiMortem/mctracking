@@ -26,13 +26,14 @@ const SHOW_MS = 2500;
 const MAX_SHOWN = 3;
 
 /** What the other seats did between two states: spells and abilities onto the stack, cards onto the battlefield. */
-export function playsBetween(before: TableState, after: TableState): Play[] {
+export function playsBetween(before: TableState, after: TableState, opts: { skipStack?: boolean } = {}): Play[] {
   const out: Play[] = [];
   const name = (seat: number) => after.players[seat]?.name ?? 'Someone';
   const prev = snapshotOf(before)?.stack.items ?? [];
   const seen = new Set(prev.map((i) => i.id));
   const spellCards = new Set(prev.flatMap((i) => (i.kind === 'spell' && i.source.iid ? [i.source.iid] : [])));
-  for (const it of snapshotOf(after)?.stack.items ?? []) {
+  // (With the rules engine on, the stack's top is on display already: StackTop.)
+  for (const it of opts.skipStack ? [] : snapshotOf(after)?.stack.items ?? []) {
     if (seen.has(it.id) || it.controller === 0) continue;
     const who = name(it.controller);
     const caption = it.kind === 'spell' ? `${who} cast ${it.source.name}` : it.kind === 'triggered' ? `${who}'s trigger: ${it.source.name}` : `${who} activated ${it.source.name}`;
@@ -54,16 +55,16 @@ export function playsBetween(before: TableState, after: TableState): Play[] {
 }
 
 /** The plays queue: new ones join, each leaves after its time. */
-export function usePlayFeed(state: TableState, on: boolean): [Play[], (id: string) => void] {
+export function usePlayFeed(state: TableState, on: boolean, skipStack = false): [Play[], (id: string) => void] {
   const [shown, setShown] = useState<Play[]>([]);
   const prev = useRef(state);
   useEffect(() => {
     const before = prev.current;
     prev.current = state;
     if (!on || before === state || state.players.length < 2) return;
-    const fresh = playsBetween(before, state);
+    const fresh = playsBetween(before, state, { skipStack });
     if (fresh.length) setShown((s) => [...s, ...fresh].slice(-MAX_SHOWN * 2));
-  }, [state, on]);
+  }, [state, on, skipStack]);
   const drop = useCallback((id: string) => setShown((s) => s.filter((p) => p.id !== id)), []);
   return [shown, drop];
 }
@@ -101,7 +102,7 @@ const PlayCard = memo(function PlayCard({ play, state, onDone, onOpen }: { play:
 });
 
 const createStyles = tableStyles((T) => ({
-  feed: { position: 'absolute' as const, left: 8, top: 56, gap: 6, zIndex: 25 },
+  feed: { position: 'absolute' as const, left: 8, top: 120, gap: 6, zIndex: 25 },
   item: { borderRadius: 10, backgroundColor: T.panel, borderWidth: 1, borderColor: T.accent, padding: 6, maxWidth: 200 },
   press: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   caption: { fontFamily: T.fontMedium, color: T.text, fontSize: 12, flexShrink: 1 },
