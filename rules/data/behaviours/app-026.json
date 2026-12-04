@@ -1,0 +1,1235 @@
+{
+ "batch": "app-026",
+ "createdAt": "2026-12-03T04:48:51.949Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "03fe19bb-8e22-4030-8299-2ddd2d5a7eb2": {
+   "name": "Miren, the Moaning Well",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Miren, the Moaning Well",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "stat": "toughness",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; the sacrificed creature is 'that'."
+  },
+  "0636b6c3-0662-420a-b30d-f0a14e7c512d": {
+   "name": "Mirkwood Bats",
+   "typeLine": "Creature — Bat",
+   "faces": [
+    {
+     "name": "Mirkwood Bats",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "token_created",
+          "who": "you"
+         },
+         {
+          "on": "sacrifices",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "is": [
+            "token"
+           ]
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; verified against text."
+  },
+  "16856e22-6f9e-4f8e-b4ee-622a7c2ee453": {
+   "name": "Mistblade Shinobi",
+   "typeLine": "Creature — Human Ninja",
+   "faces": [
+    {
+     "name": "Mistblade Shinobi",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ninjutsu",
+       "param": "{U}",
+       "rule": "702.49"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; verified against text."
+  },
+  "5b090ba3-0ecb-4585-b5b7-9d6028c32487": {
+   "name": "Misty Knight, Hero for Hire",
+   "typeLine": "Legendary Creature — Human Detective Hero",
+   "faces": [
+    {
+     "name": "Misty Knight, Hero for Hire",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "thisTurn": {
+           "on": "discards",
+           "who": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; the card discarded as cost counts toward this turn's discards."
+  },
+  "3dc364f3-3094-4660-80ca-9418588c7fde": {
+   "name": "Mithril Coat",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Mithril Coat",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-06-16",
+     "says": "It enters unattached; a triggered ability then attaches it.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered"
+    },
+    {
+     "ruling": "2023-06-16",
+     "says": "The enter trigger attaches directly, separate from the equip keyword and its cost.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "attach"
+    }
+   ],
+   "notes": "Identical; verified against text and rulings."
+  },
+  "b9df2cdf-397c-458d-89cf-911568737ffa": {
+   "name": "Mockingbird",
+   "typeLine": "Creature — Bird Bard",
+   "faces": [
+    {
+     "name": "Mockingbird",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "zone": "battlefield",
+         "stat": {
+          "stat": "mana_value",
+          "op": "<=",
+          "value": {
+           "ref": "mana_spent_to_cast",
+           "of": {
+            "quantifier": "this"
+           }
+          }
+         }
+        },
+        "optional": true,
+        "exceptions": {
+         "addSubtypes": [
+          "Bird"
+         ],
+         "keywords": [
+          "flying"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-07-26",
+     "says": "Copying is optional; it may enter as itself.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.optional",
+     "equals": true
+    },
+    {
+     "ruling": "2024-07-26",
+     "says": "The limit is all mana spent to cast it, not just X.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.of.stat.value.ref",
+     "equals": "mana_spent_to_cast"
+    },
+    {
+     "ruling": "2024-07-26",
+     "says": "The copy is also a Bird and has flying; nothing else changes.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.exceptions.addSubtypes",
+     "equals": [
+      "Bird"
+     ]
+    }
+   ],
+   "notes": "Identical; verified against text and rulings."
+  },
+  "6a5ce1b0-ac78-4a74-9eb7-4064e1687bf1": {
+   "name": "Momentous Fall",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Momentous Fall",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "stat": "toughness",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2013-04-15",
+     "says": "Exactly one creature is sacrificed as a cost to cast.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts[0].what.quantifier",
+     "equals": "a"
+    },
+    {
+     "ruling": "2013-04-15",
+     "says": "Casting it involves sacrificing a creature.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical; power and toughness read from the sacrificed creature as it last existed."
+  },
+  "fe83087d-c6c1-40be-9295-baaa1c6b2db1": {
+   "name": "Mondrak, Glory Dominus",
+   "typeLine": "Legendary Creature — Phyrexian Horror",
+   "faces": [
+    {
+     "name": "Mondrak, Glory Dominus",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "tokens",
+        "factor": 2,
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{W/P}{W/P}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "another",
+          "count": 2,
+          "anyTypes": [
+           "artifact",
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "indestructible",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-02-04",
+     "says": "Token creation under your control is doubled, the extras matching the originals.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.factor",
+     "equals": 2
+    }
+   ],
+   "notes": "Identical; verified against text."
+  },
+  "e69e8de4-b521-4888-8074-17f1efe2f345": {
+   "name": "Monument to Endurance",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Monument to Endurance",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "notChosenThisTurn": true,
+         "modes": [
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Treasure",
+             "types": [
+              "artifact",
+              "Treasure"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "lose_life",
+            "who": "each_opponent",
+            "amount": 3
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-02-07",
+     "says": "Each mode can be picked once a turn; a fourth discard does nothing.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].notChosenThisTurn",
+     "equals": true
+    }
+   ],
+   "notes": "Identical; verified against text and ruling."
+  },
+  "7cd8b017-8d59-4b55-bb9a-8d8e492ef1ac": {
+   "name": "Moon-Circuit Hacker",
+   "typeLine": "Enchantment Creature — Human Ninja",
+   "faces": [
+    {
+     "name": "Moon-Circuit Hacker",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ninjutsu",
+       "param": "{U}",
+       "rule": "702.49"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "not",
+            "of": {
+             "kind": "that_is",
+             "what": {
+              "quantifier": "this",
+              "enteredThisTurn": true
+             }
+            }
+           },
+           "then": [
+            {
+             "kind": "discard",
+             "who": "you",
+             "amount": 1
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical. The discard is skipped when the creature itself entered this turn (enteredThisTurn on 'this')."
+  },
+  "b2c30683-cc7f-4341-add1-b08cb9b93eeb": {
+   "name": "Morcant's Loyalist",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Morcant's Loyalist",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "another_target",
+          "subtypes": [
+           "Elf"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; verified against text."
+  },
+  "84122d81-9634-4d3f-85a5-f6cf4303691a": {
+   "name": "Mossborn Hydra",
+   "typeLine": "Creature — Elemental Hydra",
+   "faces": [
+    {
+     "name": "Mossborn Hydra",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "double",
+         "what": "counters",
+         "of": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "A land entering under your control for any reason sets off the doubling.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "Doubling adds as many +1/+1 counters as it already has.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what",
+     "equals": "counters"
+    }
+   ],
+   "notes": "Identical; verified against text and rulings."
+  },
+  "60433b48-d27f-413c-905c-43839b1943f1": {
+   "name": "Mother of Runes",
+   "typeLine": "Creature — Human Cleric",
+   "faces": [
+    {
+     "name": "Mother of Runes",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "color"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "protection from the chosen color"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical. Colour is chosen on resolution; keyword written 'protection from the chosen color' as in earlier accepted records."
+  },
+  "d5fca77c-377f-41b4-a9e9-e91a89d351cc": {
+   "name": "Mox Jasper",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Mox Jasper",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Dragon"
+         ]
+        },
+        "atLeast": 1
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; verified against text."
+  },
+  "4b8bf64b-4800-45ff-81c6-2857f34999b5": {
+   "name": "Multani, Yavimaya's Avatar",
+   "typeLine": "Legendary Creature — Elemental Avatar",
+   "faces": [
+    {
+     "name": "Multani, Yavimaya's Avatar",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "sum": [
+          {
+           "countOf": {
+            "quantifier": "each",
+            "types": [
+             "land"
+            ],
+            "controller": "you"
+           }
+          },
+          {
+           "countOf": {
+            "quantifier": "each",
+            "types": [
+             "land"
+            ],
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you"
+           }
+          }
+         ]
+        },
+        "toughness": {
+         "sum": [
+          {
+           "countOf": {
+            "quantifier": "each",
+            "types": [
+             "land"
+            ],
+            "controller": "you"
+           }
+          },
+          {
+           "countOf": {
+            "quantifier": "each",
+            "types": [
+             "land"
+            ],
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you"
+           }
+          }
+         ]
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        },
+        {
+         "kind": "return_to_hand",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-04-27",
+     "says": "The last ability is used from the graveyard; its cost returns lands from the battlefield.",
+     "kind": "field",
+     "path": "faces[0].abilities[3].zone",
+     "equals": "graveyard"
+    },
+    {
+     "ruling": "2018-04-27",
+     "says": "The lands returned as cost are ones you control on the battlefield.",
+     "kind": "field",
+     "path": "faces[0].abilities[3].costs[1].kind",
+     "equals": "return_to_hand"
+    }
+   ],
+   "notes": "Same record apart from key order."
+  },
+  "6b3cc59a-7ea5-4eb5-9bf9-5a9c07f80e2b": {
+   "name": "Mutavault",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Mutavault",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 2,
+         "toughness": 2,
+         "addTypes": [
+          "creature"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "add_types",
+          "what": {
+           "quantifier": "this"
+          },
+          "subtypes": "every_creature_type",
+          "layer": "4"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "A is right: the schema has add_types with every_creature_type, wrapped in a rule effect until end of turn; B left that part unparsed. addTypes keeps it a land."
+  },
+  "503094aa-6f8f-42c1-ad5a-9305934e5f0c": {
+   "name": "Myrel, Shield of Argive",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Myrel, Shield of Argive",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "action": "cast_spells",
+        "during": "your_turn"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "what": {
+         "quantifier": "each",
+         "anyTypes": [
+          "artifact",
+          "creature",
+          "enchantment"
+         ],
+         "noun": "permanent",
+         "zone": "battlefield"
+        },
+        "action": "activate_abilities",
+        "during": "your_turn"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "subtypes": [
+            "Soldier"
+           ],
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Soldier",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Soldier"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-10-14",
+     "says": "Only abilities of permanents on the battlefield are shut off; graveyard abilities still work.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.zone",
+     "equals": "battlefield"
+    },
+    {
+     "ruling": "2022-10-14",
+     "says": "Opponents can't activate abilities of artifacts, creatures or enchantments on your turn.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.action",
+     "equals": "activate_abilities"
+    }
+   ],
+   "notes": "B chosen: it names the battlefield, as the ruling requires. The one printed sentence is two 'cant' statics because one holds a single action."
+  },
+  "97a85a3e-258e-49b7-8ebe-7efee808da7a": {
+   "name": "Nalfeshnee",
+   "typeLine": "Creature — Beast Demon",
+   "faces": [
+    {
+     "name": "Nalfeshnee",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "castFrom": [
+          "exile"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "spell",
+           "notTypes": [
+            "instant",
+            "sorcery"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "copy_spell",
+           "what": {
+            "quantifier": "that"
+           },
+           "newTargets": true,
+           "exceptions": {
+            "keywords": [
+             "haste"
+            ],
+            "abilities": [
+             {
+              "kind": "triggered",
+              "event": {
+               "on": "step",
+               "step": "end",
+               "whose": "each"
+              },
+              "effects": [
+               {
+                "kind": "sacrifice",
+                "who": "you",
+                "what": {
+                 "quantifier": "this"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "else": [
+          {
+           "kind": "copy_spell",
+           "what": {
+            "quantifier": "that"
+           },
+           "newTargets": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical; permanent spell written as not instant or sorcery; the copy gets haste and an end-step sacrifice trigger."
+  },
+  "28ea78dc-7ad6-4006-aaf8-4b25057ec019": {
+   "name": "Nantuko Vigilante",
+   "typeLine": "Creature — Insect Druid Mutant",
+   "faces": [
+    {
+     "name": "Nantuko Vigilante",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "morph",
+       "param": "{1}{G}",
+       "rule": "702.37"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "Triggers on being turned face up by any means, not on reveal or leaving play.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "turned_face_up"
+    }
+   ],
+   "notes": "Identical; verified against text and ruling."
+  }
+ }
+}

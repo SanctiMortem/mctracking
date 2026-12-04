@@ -1,0 +1,344 @@
+/**
+ * A sandbox table for playing rules scenarios end to end: cast, activate,
+ * pass, resolve, state-based actions, triggers, and back to the stack.
+ * Used by the trigger tests and `rules/scripts/trigger-bench.ts`; the real
+ * table will drive the same pieces (stack, resolve, settle) from player input.
+ */
+import { apply, commanderTax, createTable } from '@/game/core';
+import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
+import type { CardBehaviour } from '../behaviour/types';
+import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay';
+import { resolveItem, stackItemFrom, stormTrigger, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
+import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
+import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
+import { detectAndRemember, keywordsOf, settle } from './run';
+import { charsFor } from './characteristics';
+import { modifyDamage } from './replace';
+import { shuffleEvents } from './search';
+import { tokenBehaviour } from './tokens';
+import { canAdvance, hasPriority, startNextStep } from './turn';
+import type { AttackDecl, Assignment, BlockDecl } from './combat';
+import type { Step } from '@/game/types';
+
+export interface SandboxCard {
+  def: CardDef;
+  behaviour: CardBehaviour | null;
+}
+
+export class Sandbox {
+  table: TableState;
+  stack: StackState;
+  overlay: RulesOverlay = emptyOverlay();
+  readonly seats: SeatId[];
+  /** Manual steps the engine handed to players. */
+  manual: string[] = [];
+  /** Questions asked while resolving, with the answers given. */
+  asked: { q: Question; a: Answer }[] = [];
+  /** Every trigger, as `Name@seat`, in the order they triggered. */
+  triggerLog: string[] = [];
+  unsure: string[] = [];
+  caveats: string[] = [];
+  /** Spells cast this turn per seat (their type lines), for "first spell each turn". */
+  private casts: Record<number, string[]> = {};
+  private permanentSpells: Record<string, string> = {};
+  private behaviours: Record<string, CardBehaviour | null> = {};
+  /** Triggers from the untap step wait for upkeep (503.1a). */
+  private held: Triggered[] = [];
+  /** Something happened during cleanup: after priority, another cleanup step (514.3a). */
+  private cleanupAgain = false;
+  /** Steps started, as `turn:step`, for checks. */
+  stepLog: string[] = [];
+  /** Combat choices, used when the matching step starts, then cleared. */
+  plan: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {};
+  warnings: string[] = [];
+  notes: string[] = [];
+  /** Ask a question and record it (replacement order, the commander's zone, "pay 2 life?"). */
+  readonly ask = (q: Question): Answer => { const a = this.answer(q); this.asked.push({ q, a }); return a; };
+
+  /** Pick targets for a trigger (the controller's choice). Default: players → the next opponent; objects → none. */
+  chooseTargets: (t: Triggered, slot: TargetSlot) => Target[] = (t, slot) =>
+    slot.kind === 'player' ? [{ seat: this.seats.find((x) => x !== t.controller)! }] : [];
+  /** Card names whose triggers a player puts on the stack last (so they resolve first), when ordering their own. */
+  resolveFirst: string[] = [];
+  /** Answer a question asked while something resolves. */
+  answer: (q: Question) => Answer = (q) => defaultAnswer(q);
+
+  constructor(seats: { name: string; cards: SandboxCard[]; commanders?: SandboxCard[] }[]) {
+    for (const s of seats) for (const c of [...s.cards, ...(s.commanders ?? [])]) this.behaviours[c.def.id] = c.behaviour;
+    this.table = createTable(seats.map((s) => ({
+      name: s.name,
+      deck: { deckId: s.name, name: s.name, commanders: (s.commanders ?? []).map((c) => c.def), library: s.cards.map((c) => ({ def: c.def, quantity: 1 })) },
+    })));
+    this.table = { ...this.table, phase: 'playing', turn: 1 }; // skip mulligans: scenarios start mid-game
+    this.seats = seats.map((_, i) => i);
+    this.stack = emptyStack(0, this.seats);
+  }
+
+  readonly behaviourOf = (defId: string) => this.behaviours[defId] ?? tokenBehaviour(defId);
+
+  find(seat: SeatId, name: string, zone: 'library' | 'battlefield' | 'graveyard' | 'hand' | 'command' = 'library'): string {
+    const pick = (z: typeof zone) => this.table.players[seat].zones[z].find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+    // The sandbox casts from the library; a card drawn meanwhile is cast from the hand.
+    const iid = pick(zone) ?? (zone === 'library' ? pick('hand') : undefined);
+    if (!iid) throw new Error(`${name} is not in seat ${seat}'s ${zone}`);
+    return iid;
+  }
+
+  /** Put cards onto the battlefield as setup (no triggers). */
+  put(seat: SeatId, ...names: string[]) {
+    for (const n of names) {
+      const inCommand = this.table.players[seat].zones.command.find((i) => this.table.defs[this.table.cards[i].defId]?.name === n);
+      this.table = apply(this.table, { type: 'move', seat, iids: [inCommand ?? this.find(seat, n)], to: 'battlefield' });
+    }
+  }
+
+  /** Cards of a seat on the battlefield with this name, in order. */
+  all(seat: SeatId, name: string): string[] {
+    return this.table.players[seat].zones.battlefield.filter((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+  }
+
+  get view() { return { table: this.table, overlay: this.overlay }; }
+
+  private givePriority(seat: SeatId) {
+    for (let guard = 0; this.stack.priority !== seat; guard++) {
+      if (this.stack.priority === null || guard > this.seats.length) throw new Error(`seat ${seat} can't get priority now`);
+      this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+    }
+  }
+
+  private pushTriggers(triggered: Triggered[]) {
+    if (!triggered.length) return;
+    this.triggerLog.push(...triggered.map((t) => `${t.behaviour.name}@${t.controller}`));
+    this.caveats.push(...triggered.flatMap((t) => t.caveats.map((c) => `${t.behaviour.name}: ${c}`)));
+    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, this.chooseTargets) });
+    for (const seat of [...this.stack.mustOrder]) {
+      const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
+      const rank = (n: string) => this.resolveFirst.indexOf(n);
+      const ids = [...mine].sort((a, b) => rank(a.source.name) - rank(b.source.name)).map((x) => x.id);
+      this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
+    }
+  }
+
+  private settleWith(tableEvents: Parameters<typeof settle>[1], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies: Resolution['copies'] = []) {
+    const s = settle({ table: this.table, overlay: this.overlay }, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.ask, copies });
+    this.notes.push(...s.notes);
+    this.table = s.table;
+    this.overlay = s.overlay;
+    this.unsure.push(...s.unsure);
+    for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    this.pushTriggers(s.triggered);
+  }
+
+  /** One player left standing: the game is over (104.2a). */
+  get gameOver(): boolean {
+    return this.table.players.filter((p) => !p.lost).length <= 1;
+  }
+
+  /** Apply table events by hand (setup or a player's action), then settle: SBAs, control, triggers. */
+  act(events: Parameters<typeof settle>[1]) {
+    this.settleWith(events, []);
+  }
+
+  /** Play a land from the library (the sandbox skips the hand). */
+  playLand(seat: SeatId, name: string) {
+    this.givePriority(seat);
+    this.settleWith([{ type: 'move', seat, iids: [this.find(seat, name)], to: 'battlefield', played: true }], []);
+  }
+
+  /** Tap a permanent for mana (its mana ability; mana itself isn't tracked). */
+  tapForMana(seat: SeatId, name: string) {
+    this.settleWith([{ type: 'tap', seat, iids: [this.find(seat, name, 'battlefield')], tapped: true, forMana: true }], []);
+  }
+
+  /** Cast a spell from the library (the sandbox skips the hand). */
+  cast(seat: SeatId, name: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}) {
+    const inCommand = this.table.players[seat].zones.command.find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+    const inYard = this.table.players[seat].zones.graveyard.find((i) => this.table.defs[this.table.cards[i].defId]?.name === name);
+    const iid = info.from === 'graveyard' && inYard ? inYard : inCommand ?? this.find(seat, name);
+    this.castCard(seat, iid, targets, info);
+  }
+
+  /** Cast a specific card (from wherever it is: hand, exile, graveyard, the command zone). */
+  castCard(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}) {
+    this.givePriority(seat);
+    const name = this.table.defs[this.table.cards[iid].defId].name;
+    const inCommand = this.table.players[seat].zones.command.includes(iid) ? iid : undefined;
+    if ((this.overlay.mayPlay ?? []).some((m) => m.iids.includes(iid))) this.overlay = applyOverlay(this.overlay, { type: 'may_play_used', iid });
+    // How it was cast: from where (the sandbox's library stands in for the hand), and commander tax (903.8).
+    const from = inCommand === iid ? 'command' : info.from ?? 'hand';
+    const cast: CastInfo = { ...info, from, ...(from === 'command' ? { commanderTax: commanderTax(this.table, seat, this.table.cards[iid].defId) } : {}) };
+    const def = this.table.defs[this.table.cards[iid].defId];
+    const b = this.behaviourOf(def.id);
+    const idx = b?.faces[0].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
+    let item: NewItem;
+    // The spell's own card is its source (its colour matters: "a red source you control").
+    if (b && idx >= 0) item = stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast });
+    else {
+      item = { kind: 'spell', controller: seat, source: { iid, oracleId: b?.oracleId ?? null, name }, ability: null, effects: [], targets: {}, text: `${name} (permanent spell)`, origin: 'engine', cast };
+      this.permanentSpells[name] = iid;
+    }
+    // A spell cast from a hand, graveyard or exile leaves it (it's on the stack, then in the graveyard).
+    if (b && idx >= 0 && ['hand', 'graveyard', 'exile'].some((z) => this.table.players[seat].zones[z as 'hand'].includes(iid))) this.table = apply(this.table, { type: 'move', seat, iids: [iid], to: 'graveyard' });
+    // The sandbox casts from the library; tuck the spell under it so "look at the top N" doesn't see it.
+    if (b && idx >= 0 && this.table.players[seat].zones.library.includes(iid)) this.table = apply(this.table, { type: 'move', seat, iids: [iid], to: 'library', where: 'bottom' });
+    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    // Storm (702.40): copies for each spell cast before it this turn, by anyone.
+    if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
+      const before = castsThisTurn(this.overlay.memory, this.table.turn).length;
+      if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
+    }
+    const prior = this.casts[seat] ?? [];
+    this.casts[seat] = [...prior, def.typeLine ?? ''];
+    const view = { table: this.table, overlay: this.overlay };
+    const ls = listenersOf(this.table, this.behaviourOf);
+    const d = detectAndRemember(view,
+      [{ kind: 'cast', seat, iid, obj: { iid, name, controller: seat, owner: seat, typeLine: def.typeLine ?? '' }, priorCasts: prior, info: cast }],
+      ls, ls, b ? { iid, controller: seat, zone: 'stack', behaviour: b } : undefined);
+    this.overlay = d.overlay;
+    this.unsure.push(...d.unsure);
+    this.pushTriggers(d.triggered);
+  }
+
+  /** Activate a permanent's ability (the `nth` activated one): tap and sacrifice costs are paid; mana is the player's word. */
+  activate(seat: SeatId, name: string, targets: Record<string, Target[]> = {}, nth = 0) {
+    this.givePriority(seat);
+    const source = this.find(seat, name, 'battlefield');
+    const b = this.behaviourOf(this.table.cards[source].copyOf ?? this.table.cards[source].defId)!;
+    const idx = b.faces[0].abilities.map((a, i) => (a.kind === 'activated' && !a.isManaAbility ? i : -1)).filter((i) => i >= 0)[nth];
+    const a = b.faces[0].abilities[idx];
+    if (a.kind !== 'activated') throw new Error(`${name} has no such ability`);
+    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat, targets });
+    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    const costs: Parameters<typeof settle>[1] = [];
+    if (a.costs.some((c) => c.kind === 'tap')) costs.push({ type: 'tap', seat, iids: [source], tapped: true });
+    if (a.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this')) costs.push({ type: 'move', seat, iids: [source], to: 'graveyard', sacrifice: true });
+    if (costs.length) this.settleWith(costs, []);
+  }
+
+  /** Activate an ability whose cost is sacrificing a permanent; triggers from the cost go on top of it (603.3). */
+  activateSacrificing(seat: SeatId, name: string, sacrificed: string) {
+    this.givePriority(seat);
+    const b = this.behaviourOf(this.table.cards[this.find(seat, name, 'battlefield')].defId)!;
+    const idx = b.faces[0].abilities.findIndex((a) => a.kind === 'activated');
+    const source = this.find(seat, name, 'battlefield');
+    const victim = this.find(seat, sacrificed, 'battlefield');
+    // "That creature" in the effect is the one sacrificed to pay for it.
+    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat, context: { player: seat, iid: victim } });
+    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    this.settleWith([{ type: 'move', seat, iids: [victim], to: 'graveyard', sacrifice: true }], []);
+  }
+
+  /** Everyone passes and the top item resolves, once. */
+  resolveTop() {
+    this.givePriority(this.stack.activeSeat);
+    for (let k = 0; k < this.seats.length && this.stack.priority !== null; k++) {
+      this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+    }
+    const top = topItem(this.stack)!;
+    const permanent = top.kind === 'spell' && top.ability === null && top.source.iid;
+    const answers: Answer[] = [];
+    let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+    while (r.outcome === 'needs_answer') {
+      const a = this.answer(r.question!);
+      this.asked.push({ q: r.question!, a });
+      answers.push(a);
+      r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+    }
+    this.manual.push(...r.manual);
+    this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
+    for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
+    // Spells the effect lets a player cast now ("without paying its mana cost"): cast them (targets are the player's to add).
+    const toCast = r.casts ?? [];
+    // A permanent spell resolves into a permanent that remembers how it was cast.
+    const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const, ...(top.cast ? { cast: top.cast } : {}) }] : r.tableEvents;
+    this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    if (r.shuffles?.length) this.act(shuffleEvents(this.table, r.shuffles));
+    for (const c of toCast) if (this.table.cards[c.iid]) this.castCard(c.seat, c.iid, {}, c.info);
+  }
+
+  /** Start the next step (or turn), with its turn-based actions and "at the beginning of" triggers. */
+  nextStep() {
+    if (!canAdvance(this.table, this.stack)) throw new Error(`Can't leave ${this.table.step}: the stack isn't empty or not everyone passed`);
+    const answers: Answer[] = [];
+    const step = () => startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain, combat: { ...this.plan, choose: this.ask } });
+    let r = step();
+    while ('question' in r) {
+      const a = this.answer(r.question);
+      this.asked.push({ q: r.question, a });
+      answers.push(a);
+      r = step();
+    }
+    if ('problems' in r) throw new Error(r.problems.join('; '));
+    const started = r.advance.step;
+    if (started === 'declare_attackers') delete this.plan.attackers;
+    if (started === 'declare_blockers') delete this.plan.blockers;
+    if (started === 'combat_damage') delete this.plan.assign;
+    this.warnings.push(...r.advance.warnings);
+    for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    this.cleanupAgain = false;
+    this.table = r.table;
+    this.overlay = r.overlay;
+    this.stack = r.stack;
+    this.unsure.push(...r.unsure);
+    this.manual.push(...r.advance.manual);
+    if (r.advance.newTurn) this.casts = {};
+    this.stepLog.push(`${this.table.turn}:${r.advance.step}`);
+    if (r.advance.step === 'untap') { this.held.push(...r.triggered); return; }
+    const triggered = r.advance.step === 'upkeep' ? [...this.held, ...r.triggered] : r.triggered;
+    if (r.advance.step === 'upkeep') this.held = [];
+    this.pushTriggers(triggered);
+    if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.cleanupAgain = true;
+  }
+
+  /** Everyone passes in turn order with nothing on the stack: the step can end. */
+  passStep() {
+    if (this.stack.items.length) throw new Error('The stack is not empty');
+    this.givePriority(this.stack.activeSeat);
+    for (let k = 0; k < this.seats.length && this.stack.priority !== null; k++) {
+      this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+    }
+  }
+
+  /**
+   * Play on (everyone passing, the stack resolving as it fills) until `step`
+   * of turn `turn` has just started, its triggers on the stack.
+   */
+  goTo(step: Step, turn: number) {
+    for (let guard = 0; guard < 200; guard++) {
+      if (this.stack.items.length) this.run();
+      const needsPass = this.table.step !== undefined && (hasPriority(this.table.step) || this.cleanupAgain) && !this.stack.stepEnded;
+      if (needsPass) this.passStep();
+      this.nextStep();
+      if (this.table.step === step && this.table.turn === turn) return;
+    }
+    throw new Error(`Never reached ${step} of turn ${turn}`);
+  }
+
+  /** Resolve until the stack is empty. */
+  run() {
+    for (let guard = 0; this.stack.items.length && !this.gameOver; guard++) {
+      if (guard > 500) throw new Error('stack never empties');
+      this.resolveTop();
+    }
+  }
+
+  life() { return this.table.players.map((p) => p.life); }
+  order() { return this.stack.history.map((h) => `${h.item.source.name}${h.outcome !== 'resolved' ? `[${h.outcome}]` : ''}`); }
+  triggers(name: string, seat: SeatId) { return this.triggerLog.filter((x) => x === `${name}@${seat}`).length; }
+  tokens(seat: SeatId) { return this.table.players[seat].zones.battlefield.filter((i) => this.table.cards[i].isToken).length; }
+}
+
+/** Default answers: decline "may", don't pay, choose the first options, scry everything to the bottom. */
+export function defaultAnswer(q: Question): Answer {
+  switch (q.kind) {
+    case 'may': return false;
+    case 'pay': return false;
+    case 'choose_objects': return q.among.slice(0, q.min);
+    case 'order_library': return { top: [], away: q.cards };
+    case 'choose_option': return 0;
+    case 'search': return q.among.slice(0, q.max);
+    case 'number': return 0;
+    case 'dig': return { top: q.fit.slice(0, q.min), away: q.cards };
+    case 'roll': return 1 + Math.floor(Math.random() * q.sides);
+  }
+}

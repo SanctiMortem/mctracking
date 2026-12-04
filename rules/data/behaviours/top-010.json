@@ -1,0 +1,1253 @@
+{
+ "batch": "top-010",
+ "createdAt": "2026-12-03T05:44:15.827Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "75e09ac6-d789-4c4d-9aca-845d68f3899f": {
+   "name": "Windborn Muse",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Windborn Muse",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ]
+        },
+        "action": "attack_you",
+        "unless": {
+         "who": "its_controller",
+         "costs": [
+          {
+           "kind": "mana",
+           "mana": "{2}"
+          }
+         ],
+         "per": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player",
+          "attackingWhom": "you"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.action",
+     "equals": "attack_you",
+     "says": "The tax covers attacks on the player only, not on their planeswalkers",
+     "ruling": "2022-12-08"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "63e596a2-9126-4af6-8782-c38687d664ad": {
+   "name": "Heliod, Sun-Crowned",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Heliod, Sun-Crowned",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "white"
+         ]
+        },
+        "op": "<",
+        "right": 5
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "enchantment"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "lifelink"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what.quantifier",
+     "equals": "target",
+     "says": "Heliod itself is a legal target for its counter trigger (no \"another\")",
+     "ruling": "2020-01-24"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "gains_life",
+      "types": null
+     },
+     "expect": true,
+     "says": "Each life-gaining event sets off the counter trigger once",
+     "ruling": "2020-01-24"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.removeTypes",
+     "equals": [
+      "creature"
+     ],
+     "says": "With low devotion it stops being a creature but stays an enchantment",
+     "ruling": "2020-01-24"
+    }
+   ],
+   "notes": "Same meaning; key order only."
+  },
+  "27ad3e00-6ffb-48f7-8469-8868d066d1e2": {
+   "name": "Serra Ascendant",
+   "typeLine": "Creature — Human Monk",
+   "faces": [
+    {
+     "name": "Serra Ascendant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 5,
+        "toughness": 5,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_total",
+         "of": "you"
+        },
+        "op": ">=",
+        "right": 30
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_total",
+         "of": "you"
+        },
+        "op": ">=",
+        "right": 30
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 30,
+     "says": "Bonus applies as soon as life total is 30 or more",
+     "ruling": "2017-11-17"
+    }
+   ],
+   "notes": "Identical. One printed ability written as two statics (layers 7c and 6) with the same condition."
+  },
+  "8c3495bf-02e7-4ad9-949d-92eb3d2b662a": {
+   "name": "Torbran, Thane of Red Fell",
+   "typeLine": "Legendary Creature — Dwarf Noble",
+   "faces": [
+    {
+     "name": "Torbran, Thane of Red Fell",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "plus": 2,
+        "who": "you",
+        "filter": {
+         "quantifier": "a",
+         "noun": "object",
+         "colors": [
+          "red"
+         ],
+         "controller": "you"
+        },
+        "to": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "opponent",
+         "orPlayer": "opponent"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 2,
+     "says": "Each separate packet of damage gets 2 added after division",
+     "ruling": "2019-10-04"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "583cdebe-0195-45be-bd2e-5765f07cb902": {
+   "name": "Mines of Moria",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Mines of Moria",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "count": 3,
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.kind",
+     "equals": "controls",
+     "says": "Checks for a legendary creature already under your control as it enters",
+     "ruling": "2023-06-16"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "token_created",
+     "expect": true,
+     "says": "Third ability makes Treasures"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "5f627e45-deee-4a4f-8128-57b0d8ebc553": {
+   "name": "Force of Vigor",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Force of Vigor",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "colors": [
+            "green"
+           ],
+           "zone": "hand",
+           "controller": "you"
+          }
+         }
+        ],
+        "condition": {
+         "kind": "turn",
+         "whose": "not_your"
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 2,
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "B kept: the text has no \"another\", and the spell is on the stack so the hand filter already excludes it; A's notThis is redundant."
+  },
+  "17e905ca-c0bd-473d-95a7-e180ba5fea43": {
+   "name": "Mirror Entity",
+   "typeLine": "Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Mirror Entity",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "set_pt",
+          "what": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          },
+          "power": "X",
+          "toughness": "X",
+          "layer": "7b"
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "add_types",
+          "what": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          },
+          "subtypes": "every_creature_type",
+          "layer": "4"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.layer",
+     "equals": "7b",
+     "says": "Sets base power/toughness; counters and other boosts still apply on top",
+     "ruling": "2021-03-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.power",
+     "equals": "X",
+     "says": "With X = 0 your creatures become 0/0",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "Same meaning. A kept: set_pt with its layer, parallel to the type-adding effect; B used becomes for the same thing."
+  },
+  "a4e5693f-12a0-451e-818d-d6efc7b4ed25": {
+   "name": "Decimate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Decimate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "artifact"
+          ]
+         }
+        },
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[3].what.quantifier",
+     "equals": "target",
+     "says": "Four separate targets, one per type; all are required",
+     "ruling": "2022-12-08"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true,
+     "says": "Destroys a creature among its targets",
+     "ruling": "2022-12-08"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "04c7f4fe-2098-4311-866d-6733c08d5178": {
+   "name": "Nettlecyst",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Nettlecyst",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "living weapon",
+       "rule": "702.92"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{2}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.power.countOf.anyTypes",
+     "equals": [
+      "artifact",
+      "enchantment"
+     ],
+     "says": "Counts permanents that are either type, so an artifact enchantment counts once",
+     "ruling": "2021-06-18"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "bb27bfdf-fe8d-45bd-ad62-8118dce06eda": {
+   "name": "Rewind",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Rewind",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell"
+         }
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "up_to",
+          "count": 4,
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].what.quantifier",
+     "equals": "up_to",
+     "says": "Lands are not targeted; chosen on resolution",
+     "ruling": "2020-06-23"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].what.count",
+     "equals": 4,
+     "says": "Up to four different lands, any controller, each untaps once",
+     "ruling": "2020-06-23"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "8b610f8f-c8dd-4eeb-bc6e-3bc706d5f63e": {
+   "name": "Nyxbloom Ancient",
+   "typeLine": "Enchantment Creature — Elemental",
+   "faces": [
+    {
+     "name": "Nyxbloom Ancient",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "mana",
+        "factor": 3,
+        "who": "you",
+        "filter": {
+         "quantifier": "a",
+         "noun": "permanent"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.factor",
+     "equals": 3,
+     "says": "Tripling; several copies multiply together",
+     "ruling": "2020-01-24"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.kind",
+     "equals": "multiply",
+     "says": "It changes what tapped permanents produce rather than making mana itself",
+     "ruling": "2020-01-24"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "3494a575-f68e-4e78-9f6b-142cd8a0edea": {
+   "name": "Combustible Gearhulk",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Combustible Gearhulk",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "target_opponent",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 3
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "mill",
+           "who": "you",
+           "amount": 3
+          },
+          {
+           "kind": "damage",
+           "to": "target_opponent",
+           "amount": {
+            "aggregate": "total",
+            "stat": "mana_value",
+            "among": {
+             "quantifier": "that",
+             "noun": "card"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "draws",
+     "expect": true,
+     "says": "Opponent may choose the draw even with a short library",
+     "ruling": "2016-09-20"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "mills",
+     "expect": true,
+     "says": "Otherwise three cards are milled and their total mana value is dealt as damage",
+     "ruling": "2016-09-20"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "730e39e6-c61d-48b5-8827-bfd952bf1be7": {
+   "name": "Omniscience",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Omniscience",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "free_cast",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "zone": "hand",
+         "controller": "you"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.zone",
+     "equals": "hand",
+     "says": "Only spells cast from hand are free; no per-turn limit"
+    }
+   ],
+   "notes": "Identical. Plural \"spells\": no oncePerTurn (convention 18d)."
+  },
+  "a78f981a-bf8a-42a4-b171-d655cc2cc1a2": {
+   "name": "Razorkin Needlehead",
+   "typeLine": "Creature — Human Assassin",
+   "faces": [
+    {
+     "name": "Razorkin Needlehead",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "first strike"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "that_player",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "draws",
+      "types": null
+     },
+     "expect": true,
+     "says": "Only actual draws by an opponent set it off",
+     "ruling": "2024-09-20"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "7c777a41-e40a-4b40-96bf-8ddd5c12924c": {
+   "name": "Dictate of Erebos",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Dictate of Erebos",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_opponent",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "Triggers once for each creature of yours that dies",
+     "ruling": "2014-04-26"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Each opponent sacrifices, which can chain into an opposing copy",
+     "ruling": "2014-04-26"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].who",
+     "equals": "each_opponent",
+     "says": "Opponents are not targeted",
+     "ruling": "2014-04-26"
+    }
+   ],
+   "notes": "Same meaning; key order only."
+  },
+  "a77b5be2-f361-4135-ba25-670a74d268ac": {
+   "name": "Noxious Gearhulk",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Noxious Gearhulk",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "destroy",
+           "what": {
+            "quantifier": "another_target",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": {
+            "stat": "toughness",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "gains_life",
+     "expect": true,
+     "says": "Life gained equals the destroyed creature's toughness",
+     "ruling": "2016-09-20"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].ifDo[0].kind",
+     "equals": "gain_life",
+     "says": "Life only if the creature was actually destroyed (not if indestructible)",
+     "ruling": "2016-09-20"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "78b6dd40-c182-4037-a4d3-9fd012b2c584": {
+   "name": "Herd Heirloom",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Herd Heirloom",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "stat": {
+           "stat": "power",
+           "op": ">=",
+           "value": 4
+          }
+         },
+         "keywords": [
+          "trample"
+         ],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "deals_combat_damage_to_player",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "draw",
+             "who": "you",
+             "amount": 1
+            }
+           ]
+          }
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].duration",
+     "equals": "end_of_turn",
+     "says": "Power is checked on targeting; the grant then lasts the turn regardless",
+     "ruling": "2025-04-04"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "abc37d6c-6300-47b5-a679-9db5b83eb54f": {
+   "name": "Syphon Mind",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Syphon Mind",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_other_player",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "ref": "cards_discarded_this_way"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; no rulings."
+  },
+  "4b508087-99da-4eb1-8b12-29162f2ec85d": {
+   "name": "Swarmyard",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Swarmyard",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "regenerate",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "Insect",
+           "Rat",
+           "Spider",
+           "Squirrel"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "A kept: the text names only subtypes, so no noun; B added noun \"permanent\", same meaning."
+  }
+ }
+}

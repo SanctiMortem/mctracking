@@ -1,0 +1,709 @@
+{
+ "batch": "top-022",
+ "createdAt": "2026-12-03T05:51:03.666Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "96c2d71e-0fc9-42aa-bc6b-6d0ae3f66f8b": {
+   "name": "Hexing Squelcher",
+   "typeLine": "Creature — Goblin Sorcerer",
+   "faces": [
+    {
+     "name": "Hexing Squelcher",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "rule": "702.21",
+       "cost": [
+        {
+         "kind": "pay_life",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "keyword",
+          "name": "ward",
+          "rule": "702.21",
+          "cost": [
+           {
+            "kind": "pay_life",
+            "amount": 2
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.action",
+     "equals": "be_countered",
+     "says": "Your spells can still be targeted by counterspells but are not countered",
+     "ruling": "2025-11-17"
+    }
+   ],
+   "notes": "Writers identical; verified against text."
+  },
+  "ff0ab867-b710-4b1a-baed-95fc3cf68f79": {
+   "name": "Valakut Awakening // Valakut Stoneforge",
+   "typeLine": "Instant // Land",
+   "faces": [
+    {
+     "name": "Valakut Awakening",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "any_number",
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "library_bottom"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "sum": [
+           {
+            "ref": "that_much"
+           },
+           1
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Valakut Stoneforge",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount",
+     "equals": {
+      "sum": [
+       {
+        "ref": "that_much"
+       },
+       1
+      ]
+     },
+     "says": "Bottoming zero cards still draws one",
+     "ruling": "2020-09-25"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "any_number",
+     "says": "Number of cards is chosen on resolution, untargeted",
+     "ruling": "2020-09-25"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "37a2a31d-51e6-4c07-b4c2-b206ad40eb42": {
+   "name": "The Reaver Cleaver",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "The Reaver Cleaver",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "trample"
+        ],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "deals_combat_damage_to_player",
+           "orPlaneswalker": true,
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": {
+             "ref": "that_much"
+            },
+            "token": {
+             "name": "Treasure",
+             "types": [
+              "artifact",
+              "Treasure"
+             ]
+            }
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{3}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; no rulings."
+  },
+  "352b64d2-2ae5-44ee-a64f-94932ef545d3": {
+   "name": "Dread Return",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Dread Return",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "rule": "702.34",
+       "cost": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "count": 3,
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "target",
+     "says": "Target is picked before the sacrifice cost is paid, so a sacrificed creature cannot be the one returned",
+     "ruling": "2022-12-08"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].cost[0].kind",
+     "equals": "sacrifice",
+     "says": "Flashback cost replaces the mana cost",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "48712d36-5c13-4ded-87a4-68106da4a5cd": {
+   "name": "Mindbreak Trap",
+   "typeLine": "Instant — Trap",
+   "faces": [
+    {
+     "name": "Mindbreak Trap",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "mana",
+          "mana": "{0}"
+         }
+        ],
+        "condition": {
+         "kind": "compare",
+         "left": {
+          "ref": "spells_cast_this_turn",
+          "of": "any_opponent"
+         },
+         "op": ">=",
+         "right": 3
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "any_number_target",
+          "noun": "spell"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.condition.left.of",
+     "equals": "any_opponent",
+     "says": "One single opponent must have cast the three spells",
+     "ruling": "2025-09-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "exile",
+     "says": "Spells are exiled, not countered, so it works on uncounterable spells",
+     "ruling": "2025-09-19"
+    }
+   ],
+   "notes": "Writers identical apart from key order."
+  },
+  "97435e03-2fff-4fe0-8fa9-69ab0a046a33": {
+   "name": "Unbreakable Formation",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Unbreakable Formation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "and",
+          "of": [
+           {
+            "kind": "was_cast"
+           },
+           {
+            "kind": "your_main_phase"
+           }
+          ]
+         },
+         "then": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "that"
+           },
+           "counter": "+1/+1",
+           "amount": 1
+          },
+          {
+           "kind": "grant",
+           "what": {
+            "quantifier": "that"
+           },
+           "keywords": [
+            "vigilance"
+           ],
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].condition.of[0].kind",
+     "equals": "was_cast",
+     "says": "A copy was not cast, so no addendum bonus",
+     "ruling": "2024-01-12"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "each",
+     "says": "Only creatures you control on resolution are affected",
+     "ruling": "2019-01-25"
+    }
+   ],
+   "notes": "Took A: the 2024 ruling says a copy gets no addendum bonus, so the condition needs was_cast as well as your main phase. 'Those creatures' as `that` is the same set B spelled out."
+  },
+  "2a838818-d590-4374-9a63-d9e6381a0f0d": {
+   "name": "Cloud Key",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Cloud Key",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "card_type",
+        "exclude": [
+         "land",
+         "planeswalker",
+         "battle",
+         "kindred"
+        ]
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "ofChosen": "card_type"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.delta",
+     "equals": "-{1}",
+     "says": "Reduction is one generic mana",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "Writers differ only in the order of excluded types."
+  },
+  "15e5136e-ed15-49a8-b027-e09436673fb4": {
+   "name": "Culling Ritual",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Culling Ritual",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 2
+          },
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{G}"
+         ],
+         "choice": "any_combination",
+         "amount": {
+          "ref": "destroyed_this_way"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].choice",
+     "equals": "any_combination",
+     "says": "Colours may be mixed freely across the mana added",
+     "ruling": "2021-04-16"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "30a0a6c2-1fbb-4784-ab96-22611d57e62c": {
+   "name": "Torment of Hailfire",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Torment of Hailfire",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "repeat",
+         "times": "X",
+         "effects": [
+          {
+           "kind": "for_each",
+           "of": "each_opponent",
+           "effects": [
+            {
+             "kind": "unless_pays",
+             "who": "that_player",
+             "costs": [
+              {
+               "kind": "one_of",
+               "options": [
+                [
+                 {
+                  "kind": "sacrifice",
+                  "what": {
+                   "quantifier": "a",
+                   "noun": "permanent",
+                   "notTypes": [
+                    "land"
+                   ]
+                  }
+                 }
+                ],
+                [
+                 {
+                  "kind": "discard",
+                  "amount": 1
+                 }
+                ]
+               ]
+              }
+             ],
+             "effects": [
+              {
+               "kind": "lose_life",
+               "who": "that_player",
+               "amount": 3
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].times",
+     "equals": "X",
+     "says": "X of zero does nothing; the process runs X times",
+     "ruling": "2017-07-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].effects[0].effects[0].costs[0].kind",
+     "equals": "one_of",
+     "says": "Each opponent may sacrifice, discard, or simply take the life loss each time",
+     "ruling": "2017-07-14"
+    }
+   ],
+   "notes": "A and B mean the same; kept B, where each opponent is walked explicitly so that_player is bound."
+  },
+  "8cb36a67-9206-4665-a03f-64f52ba559c4": {
+   "name": "Into the Flood Maw",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Into the Flood Maw",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "gift",
+       "param": "a tapped Fish",
+       "rule": "702.174"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "gift_promised"
+         },
+         "then": [
+          {
+           "kind": "bounce",
+           "what": {
+            "quantifier": "target",
+            "controller": "opponent",
+            "noun": "permanent",
+            "notTypes": [
+             "land"
+            ]
+           },
+           "to": "hand"
+          }
+         ],
+         "else": [
+          {
+           "kind": "bounce",
+           "what": {
+            "quantifier": "target",
+            "controller": "opponent",
+            "types": [
+             "creature"
+            ]
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].condition.kind",
+     "equals": "gift_promised",
+     "says": "The wider target applies only when the gift was promised",
+     "ruling": "2024-07-26"
+    }
+   ],
+   "notes": "Writers identical apart from key order."
+  }
+ }
+}

@@ -1,0 +1,63 @@
+/**
+ * Rules engine smoke test: two fake phones play a rules-engine game against `wrangler dev`
+ * (port 8788, .dev.vars from .dev.vars.example). Host-only start, a cast seen by both, priority
+ * round the table, a scry question shown to the asked seat only.
+ *
+ *   npx wrangler dev --port 8788 --ip 127.0.0.1      # in one terminal
+ *   ../node_modules/.bin/tsx scripts/rules-smoke.cts # in another
+ */
+const BASE = 'http://127.0.0.1:8788';
+type Msg = { t: string; [k: string]: any };
+const card = (name: string, typeLine: string, oracleText: string, pt?: [string, string]) => ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null });
+const CARDS = [card('Opt', 'Instant', 'Scry 1.\nDraw a card.'), card('Shock', 'Instant', 'Shock deals 2 damage to any target.')];
+const deck = (s: number) => ({ deckId: `d${s}`, name: `D${s}`, commanders: [], library: CARDS.map((def) => ({ def, quantity: 20 })) });
+const { applyPatch } = require('../../game/view');
+class Phone {
+  ws!: WebSocket; view: any = null; seat = -1; n = 0; waiters: any[] = [];
+  constructor(public user: string) {}
+  connect(id: string) { return new Promise<Msg>((res) => { this.ws = new WebSocket(`${BASE.replace('http', 'ws')}/t/${id}`); this.ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.t === 'welcome') { this.view = m.view; this.seat = m.seat; } if (m.t === 'update' && this.view) this.view = applyPatch(this.view, m.patch); for (const w of [...this.waiters]) if (w.p(m)) { this.waiters.splice(this.waiters.indexOf(w), 1); w.r(m); } }; this.ws.onopen = () => { this.ws.send(JSON.stringify({ t: 'hello', token: `dev:${this.user}`, lastSeq: 0, device: this.user })); this.wait((m: Msg) => m.t === 'welcome').then(res); }; }); }
+  wait(p: (m: Msg) => boolean) { return new Promise<Msg>((r, j) => { const t = setTimeout(() => j(new Error('timeout')), 5000); this.waiters.push({ p, r: (m: Msg) => { clearTimeout(t); r(m); } }); }); }
+  act(action: unknown) { const id = `${this.user}-${++this.n}`; const w = this.wait((m) => (m.t === 'update' || m.t === 'reject') && m.ack === id); this.ws.send(JSON.stringify({ t: 'act', id, action })); return w; }
+}
+let fails = 0;
+const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++; };
+(async () => {
+  for (let i = 0; i < 60; i++) { try { await fetch(BASE); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  const id = crypto.randomUUID();
+  const s = await fetch(`${BASE}/t/${id}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `u${i}`, deck: deck(i) })) }) });
+  check(s.ok, `setup ${s.status}`);
+  const [a, b] = [new Phone('u0'), new Phone('u1')];
+  await a.connect(id); await b.connect(id);
+  for (const p of [a, b]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+  const r0 = await b.act({ kind: 'rules', action: { kind: 'start' } });
+  check(r0.t === 'reject', `seat 1 can't start the engine (${r0.reason})`);
+  const r1 = await a.act({ kind: 'rules', action: { kind: 'start' } });
+  check(r1.t === 'update' && a.view.rules, 'host starts the engine; snapshot arrives');
+  const shock = a.view.players[a.seat].zones.hand.find((i: string) => a.view.defs[a.view.cards[i]?.defId]?.name === 'Shock');
+  await a.act({ kind: 'rules', action: { kind: 'cast', seat: 0, iid: shock, targets: { t0: [{ seat: 1 }] } } });
+  await new Promise((r) => setTimeout(r, 200));
+  check(b.view.rules?.stack?.items?.[0]?.source?.name === 'Shock', "the other phone sees Shock on the stack");
+  await a.act({ kind: 'rules', action: { kind: 'pass', seat: 0 } });
+  await b.act({ kind: 'rules', action: { kind: 'pass', seat: 1 } });
+  await new Promise((r) => setTimeout(r, 200));
+  check(a.view.players[1].life === 38 && b.view.players[1].life === 38, `Shock resolved on both phones (life ${b.view.players[1].life})`);
+  const opt = b.view.players[b.seat].zones.hand.find((i: string) => b.view.defs[b.view.cards[i]?.defId]?.name === 'Opt');
+  const show = (m: Msg) => console.log('   ', m.t, m.reason ?? '', JSON.stringify({ pri: b.view.rules?.stack?.priority, items: b.view.rules?.stack?.items?.map((i: any) => i.source.name), pending: b.view.rules?.pending }));
+  show(await a.act({ kind: 'rules', action: { kind: 'pass', seat: 0 } })); // priority to Ana
+  show(await b.act({ kind: 'rules', action: { kind: 'cast', seat: 1, iid: opt } }));
+  for (let k = 0; k < 3 && !b.view.rules?.pending; k++) {
+    const who = b.view.rules?.stack?.priority;
+    if (who === null || who === undefined) break;
+    show(await (who === 0 ? a : b).act({ kind: 'rules', action: { kind: 'pass', seat: who } }));
+  }
+  await new Promise((r) => setTimeout(r, 200));
+  const q = b.view.rules?.private?.['1']?.question;
+  check(q?.kind === 'order_library' && b.view.cards[q.cards[0]], `Ana is asked to scry and sees the card (${q?.kind})`);
+  check(!a.view.rules?.private?.['1'] && !(q && a.view.cards[q.cards[0]]), "Gabo's phone gets neither the question nor the card");
+  await b.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: { top: q.cards, away: [] } } });
+  await new Promise((r) => setTimeout(r, 200));
+  check(!b.view.rules?.pending, 'answered; nothing pending');
+  a.ws.close(); b.ws.close();
+  console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
+  process.exit(fails ? 1 : 0);
+})();

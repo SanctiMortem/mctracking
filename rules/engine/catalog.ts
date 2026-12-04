@@ -1,0 +1,64 @@
+/**
+ * The cards at one table and what each one does: the council's record when there is one
+ * (fetched once when the table opens), otherwise the reader on the card's own text. Built on
+ * the phone (solo) or the table server; plain TypeScript, no network.
+ */
+import type { CardDef } from '@/game/types';
+import { readCard } from '../behaviour/read';
+import type { CardBehaviour } from '../behaviour/types';
+import KEYWORDS from '../data/keywords.json';
+import { compileMatch, type MatchIndex } from '../match/compile';
+import { keywordMatcher } from '../oracle/analyze';
+import type { BehaviourOf } from './run';
+import { tokenBehaviour } from './tokens';
+
+export type CouncilRecords = Record<string, { name: string; faces: CardBehaviour['faces'] }>;
+
+const kw = KEYWORDS as { keywords: { name: string; kind: string; rule: string | null }[] };
+const READER = {
+  keywords: keywordMatcher(kw.keywords.filter((k) => k.kind === 'ability').map((k) => k.name)),
+  keywordRules: new Map(kw.keywords.filter((k) => k.rule).map((k) => [k.name.toLowerCase(), k.rule!])),
+};
+
+/** A card's behaviour: its council record, else the reader's draft of its text. */
+export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehaviour | null {
+  const rec = def.oracleId ? records[def.oracleId] : undefined;
+  if (rec) return { oracleId: def.oracleId!, name: rec.name, faces: rec.faces, source: 'council', version: 1, schema: 1 } as CardBehaviour;
+  if (!def.oracleText && !def.faces?.some((f) => f.oracleText)) return null;
+  const faces = def.faces?.length && def.faces.some((f) => f.oracleText)
+    ? def.faces.map((f) => ({ name: f.name, oracle_text: f.oracleText ?? '', type_line: f.typeLine ?? def.typeLine ?? '' }))
+    : undefined;
+  return readCard({ oracle_id: def.oracleId ?? def.id, name: def.name, oracle_text: def.oracleText ?? '', type_line: def.typeLine ?? '', ...(faces ? { card_faces: faces } : {}) }, READER);
+}
+
+export interface TableCatalog {
+  behaviourOf: BehaviourOf;
+  /** The per-match index (listeners, statics, what still needs a person). */
+  index: MatchIndex;
+  /** Cards whose every ability the engine understands, of all distinct cards. */
+  understood: number;
+  distinct: number;
+}
+
+/** Everything the engine needs to know about the cards in these decks. */
+export function buildCatalog(decks: { seat: number; defs: CardDef[] }[], records: CouncilRecords): TableCatalog {
+  const byId = new Map<string, CardBehaviour | null>();
+  for (const d of decks) for (const def of d.defs) if (!byId.has(def.id)) byId.set(def.id, behaviourFor(def, records));
+  const index = compileMatch(decks.flatMap((d) => d.defs.flatMap((def) => {
+    const b = byId.get(def.id);
+    return b ? [{ behaviour: b, typeLine: def.typeLine ?? '', seat: d.seat }] : [];
+  })));
+  const unsure = new Set(index.toConfirm.map((a) => a.oracleId));
+  const known = [...byId.values()].filter((b): b is CardBehaviour => !!b);
+  return {
+    behaviourOf: (id) => (byId.has(id) ? byId.get(id)! : tokenBehaviour(id)),
+    index,
+    understood: known.filter((b) => !unsure.has(b.oracleId)).length + [...byId.values()].filter((b) => b === null).length,
+    distinct: byId.size,
+  };
+}
+
+/** Oracle ids of the cards in these defs, for fetching their records. */
+export function oracleIdsOf(defs: CardDef[]): string[] {
+  return [...new Set(defs.flatMap((d) => (d.oracleId ? [d.oracleId] : [])))];
+}

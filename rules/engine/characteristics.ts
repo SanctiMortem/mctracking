@@ -1,0 +1,281 @@
+/**
+ * A permanent's characteristics right now (rule 613): the printed card, then
+ * continuous effects applied layer by layer, each layer in timestamp order.
+ *
+ *   1  copy                     — not yet (copies keep their printed values)
+ *   2  control                  — "You control enchanted creature", Threaten
+ *   3  text                     — not yet
+ *   4  types                    — Prismatic Omen, animate effects, "becomes a Frog"
+ *   5  colours                  — animate / "becomes" colours
+ *   6  abilities                — "creatures you control have flying", "loses all abilities"
+ *   7a characteristic-defining  — "power and toughness each equal to …"
+ *   7b set base P/T             — "base power and toughness 1/1", animate
+ *   7c modify P/T               — anthems, counters, "+3/+3 until end of turn"
+ *   7d switch                   — not yet (no record uses it)
+ *
+ * Statics come from rules/engine/statics.ts; one-shot effects from the rules
+ * overlay (`pumps`, `effects`). Simplifications, said out loud: dependencies
+ * (613.8) aren't computed, and a permanent that loses all abilities simply
+ * stops applying its own static abilities.
+ */
+import type { SeatId, TableState } from '@/game/types';
+import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
+import type { RulesOverlay } from '../state/overlay';
+import { evalAmount } from './conditions';
+import { defIdOf, objInfo, type ObjInfo } from './objects';
+import type { BehaviourOf, EngineView } from './run';
+import { activeStatics, covers, type ActiveStatic } from './statics';
+
+export interface Chars extends ObjInfo {
+  iid: string;
+  power?: number;
+  toughness?: number;
+  keywords: string[];
+  colors: string[];
+  /** It lost all abilities (layer 6). */
+  noAbilities?: boolean;
+}
+
+export type CharsOf = (iid: string) => Chars | null;
+
+const COLOR_CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+
+/** Printed keywords of the face that's up. */
+export function printedKeywords(table: TableState, behaviourOf: BehaviourOf, iid: string): string[] {
+  const c = table.cards[iid];
+  const b = c && behaviourOf(defIdOf(c));
+  return b ? (b.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : [])) : [];
+}
+
+function printed(v: string | null | undefined): number | undefined {
+  return v != null && /^-?\d+$/.test(v.trim()) ? Number(v) : undefined;
+}
+
+interface Work {
+  types: string[];
+  subtypes: string[];
+  supers: string[];
+  power?: number;
+  toughness?: number;
+  keywords: Set<string>;
+  colors: string[];
+  controller: SeatId;
+  noAbilities: boolean;
+}
+
+const SUPERS = ['legendary', 'basic', 'snow', 'world'];
+
+function split(typeLine: string): Pick<Work, 'types' | 'subtypes' | 'supers'> {
+  const [front, back = ''] = typeLine.split(/ — | - /);
+  const words = front.split(/\s+/).filter(Boolean);
+  return {
+    supers: words.filter((w) => SUPERS.includes(w.toLowerCase())),
+    types: words.filter((w) => !SUPERS.includes(w.toLowerCase())),
+    subtypes: back.split(/\s+/).filter(Boolean),
+  };
+}
+
+/** Card types in the order cards print them ("Artifact Creature", "Enchantment Land"). */
+const TYPE_ORDER = ['kindred', 'tribal', 'enchantment', 'artifact', 'land', 'creature', 'battle', 'planeswalker', 'instant', 'sorcery'];
+const typeRank = (t: string) => { const i = TYPE_ORDER.indexOf(t.toLowerCase()); return i < 0 ? TYPE_ORDER.length : i; };
+const typeLineOf = (w: Work) => `${[...w.supers, ...[...w.types].sort((a, b) => typeRank(a) - typeRank(b))].join(' ')}${w.subtypes.length ? ` — ${w.subtypes.join(' ')}` : ''}`;
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+
+export interface Computed {
+  of: CharsOf;
+  /** Statics the engine couldn't be sure about, for the players. */
+  warnings: string[];
+}
+
+const cache = new WeakMap<TableState, WeakMap<RulesOverlay, Map<BehaviourOf, Computed>>>();
+
+/** Characteristics of every permanent on the battlefield, computed once per table/overlay state. */
+export function charsFor(view: EngineView, behaviourOf: BehaviourOf): CharsOf {
+  return computeChars(view, behaviourOf).of;
+}
+
+export function computeChars(view: EngineView, behaviourOf: BehaviourOf): Computed {
+  const byOverlay = cache.get(view.table) ?? new WeakMap();
+  cache.set(view.table, byOverlay);
+  const byB = byOverlay.get(view.overlay) ?? new Map<BehaviourOf, Computed>();
+  byOverlay.set(view.overlay, byB);
+  const hit = byB.get(behaviourOf);
+  if (hit) return hit;
+  const c = compute(view, behaviourOf);
+  byB.set(behaviourOf, c);
+  return c;
+}
+
+function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
+  const { table, overlay } = view;
+  const warnings: string[] = [];
+  const iids = table.players.flatMap((p) => p.zones.battlefield);
+  const work = new Map<string, Work>();
+  for (const iid of iids) {
+    const c = table.cards[iid];
+    const d = table.defs[defIdOf(c)];
+    const face = d?.faces?.[c.faceIndex];
+    const tl = c.faceDown ? 'Creature' : face?.typeLine ?? d?.typeLine ?? '';
+    work.set(iid, {
+      ...split(tl),
+      power: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.power) : undefined,
+      toughness: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.toughness) : undefined,
+      keywords: new Set(c.faceDown ? [] : printedKeywords(table, behaviourOf, iid)),
+      colors: c.faceDown ? [] : [...(d?.colors ?? [])],
+      controller: overlay.baseController?.[iid] ?? c.controller,
+      noAbilities: false,
+    });
+  }
+  // Layer 1: a copy's "except …" (707.9): part of what it copies.
+  for (const iid of iids) {
+    const ex = overlay.copyExceptions?.[iid];
+    if (!ex) continue;
+    const w = work.get(iid)!;
+    if (ex.notLegendary) w.supers = w.supers.filter((x) => x.toLowerCase() !== 'legendary');
+    for (const t of ex.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+    for (const t of ex.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
+    if (typeof ex.power === 'number') w.power = ex.power;
+    if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
+    for (const k of ex.keywords ?? []) w.keywords.add(k.toLowerCase());
+    if (ex.abilities?.length) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with extra abilities — those are played by hand`);
+  }
+
+  const info = (iid: string): ObjInfo => {
+    const w = work.get(iid)!;
+    const base = objInfo(table, iid)!;
+    return { ...base, controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords] };
+  };
+  const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid)).sort((a, b) => a.seq - b.seq);
+
+  // Who lost all abilities (one-shot effects and "lose all abilities" statics); their own statics stop.
+  for (const e of effects) if (e.kind === 'becomes' && e.loseAbilities) work.get(e.iid)!.noAbilities = true;
+  let statics = activeStatics(view, behaviourOf).filter((s) => !work.get(s.sourceIid)?.noAbilities);
+  for (const s of statics) {
+    if (s.effect.kind !== 'grant_all' || !s.effect.removeAll) continue;
+    for (const iid of iids) if (covers(s.effect.what, info(iid), s)) work.get(iid)!.noAbilities = true;
+  }
+  statics = statics.filter((s) => !work.get(s.sourceIid)?.noAbilities);
+
+  const apply = (s: ActiveStatic, kinds: StaticEffect['kind'][], fn: (w: Work, iid: string) => void) => {
+    if (!kinds.includes(s.effect.kind)) return;
+    if (!s.certain) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: a condition the engine can't check`); return; }
+    const what = 'what' in s.effect ? (s.effect.what as ObjectSpec | undefined) : undefined;
+    for (const iid of iids) {
+      const m = covers(what, info(iid), s);
+      if (m === null) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: check whether it affects ${table.defs[table.cards[iid].defId]?.name}`); continue; }
+      if (m) fn(work.get(iid)!, iid);
+    }
+  };
+  const amount = (a: number | Amount, s: ActiveStatic): number | null =>
+    typeof a === 'number' ? a : evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
+
+  // Layer 2: control.
+  for (const s of statics) apply(s, ['control'], (w) => { if (s.effect.kind === 'control' && s.effect.who === 'you') w.controller = s.controller; });
+  for (const e of effects) if (e.kind === 'control') work.get(e.iid)!.controller = e.controller;
+
+  // Layer 4: types.
+  for (const s of statics) {
+    apply(s, ['add_types', 'animate'], (w) => {
+      const e = s.effect;
+      if (e.kind === 'add_types') {
+        for (const t of e.types ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+        const subs = e.subtypes === 'every_basic_land_type' ? BASIC_TYPES : Array.isArray(e.subtypes) ? e.subtypes : [];
+        if (e.subtypes === 'every_creature_type' || e.subtypes === 'chosen_type') warnings.push('a type-changing effect needs a choice or "every creature type"');
+        for (const t of subs) if (!w.subtypes.includes(t)) w.subtypes.push(t);
+      } else if (e.kind === 'animate') {
+        if (e.removeTypes) w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
+        for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+        for (const t of e.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
+      }
+    });
+  }
+  for (const e of effects) {
+    if (e.kind !== 'becomes') continue;
+    const w = work.get(e.iid)!;
+    if (e.setTypes) w.types = e.setTypes.map(cap);
+    for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+    if (e.addSubtypes) w.subtypes = e.loseAbilities ? [...e.addSubtypes] : [...w.subtypes, ...e.addSubtypes];
+  }
+
+  // Layer 5: colours.
+  for (const s of statics) apply(s, ['animate'], (w) => { if (s.effect.kind === 'animate' && s.effect.colors) w.colors = s.effect.colors.map((c) => COLOR_CODE[c] ?? c); });
+  for (const e of effects) if (e.kind === 'becomes' && e.colors) work.get(e.iid)!.colors = e.colors.map((c) => COLOR_CODE[c] ?? c);
+
+  // Layer 6: abilities.
+  for (const iid of iids) if (work.get(iid)!.noAbilities) work.get(iid)!.keywords.clear();
+  for (const s of statics) {
+    apply(s, ['grant_all'], (w) => {
+      if (s.effect.kind !== 'grant_all') return;
+      if (s.effect.removeAll) w.keywords.clear();
+      for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
+      for (const k of s.effect.keywords) w.keywords.add(k.toLowerCase());
+    });
+  }
+  for (const e of effects) {
+    const w = work.get(e.iid)!;
+    if (e.kind === 'grant') {
+      if (e.removeAll) w.keywords.clear();
+      for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
+      for (const k of e.keywords) w.keywords.add(k.toLowerCase());
+    }
+    if (e.kind === 'becomes') for (const k of e.keywords ?? []) w.keywords.add(k.toLowerCase());
+  }
+
+  // Layer 7a: characteristic-defining P/T; 7b: setting base P/T.
+  for (const layer of ['7a', '7b'] as const) {
+    for (const s of statics) {
+      apply(s, ['set_pt', 'animate'], (w) => {
+        const e = s.effect;
+        if (e.kind === 'set_pt' && e.layer === layer) {
+          if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
+          if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
+        }
+        if (e.kind === 'animate' && layer === '7b') {
+          if (e.power !== undefined) { const v = amount(e.power, s); if (v !== null) w.power = v; }
+          if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
+        }
+      });
+    }
+  }
+  for (const e of effects) {
+    if (e.kind !== 'becomes') continue;
+    const w = work.get(e.iid)!;
+    if (e.power !== undefined) w.power = e.power;
+    if (e.toughness !== undefined) w.toughness = e.toughness;
+  }
+
+  // Layer 7c: modifications — anthems, counters, pumps.
+  for (const s of statics) {
+    apply(s, ['pump_all'], (w) => {
+      if (s.effect.kind !== 'pump_all') return;
+      const p = amount(s.effect.power, s), t = amount(s.effect.toughness, s);
+      if (p === null || t === null) { warnings.push('an anthem the engine can\'t count'); return; }
+      if (w.power !== undefined) w.power += p;
+      if (w.toughness !== undefined) w.toughness += t;
+    });
+  }
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    const cnt = table.cards[iid].counters;
+    const delta = (cnt['+1/+1'] ?? 0) - (cnt['-1/-1'] ?? 0);
+    if (w.power !== undefined) w.power += delta;
+    if (w.toughness !== undefined) w.toughness += delta;
+  }
+  for (const p of overlay.pumps) {
+    const w = work.get(p.iid);
+    if (!w) continue;
+    if (w.power !== undefined) w.power += p.power;
+    if (w.toughness !== undefined) w.toughness += p.toughness;
+  }
+
+  const out = new Map<string, Chars>();
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, ...(w.noAbilities ? { noAbilities: true } : {}) });
+  }
+  return { of: (iid) => out.get(iid) ?? null, warnings: [...new Set(warnings)] };
+}
+
+/** @deprecated The full computation: kept for callers of the first version. */
+export const basicChars = charsFor;

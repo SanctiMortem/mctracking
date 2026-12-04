@@ -6,7 +6,7 @@
  * this takes the viewer into account and never names hidden cards.
  */
 import { locate } from './core';
-import type { TableEvent, TableState, ZoneId } from './types';
+import type { LossReason, Step, TableEvent, TableState, ZoneId } from './types';
 
 const ZONE_NAMES: Record<ZoneId, string> = {
   library: 'library',
@@ -33,6 +33,16 @@ function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
+const STEP_NAMES: Record<Step, string> = {
+  untap: 'Untap step', upkeep: 'Upkeep', draw: 'Draw step', main1: 'First main phase',
+  beginning_of_combat: 'Beginning of combat', declare_attackers: 'Declare attackers', declare_blockers: 'Declare blockers',
+  combat_damage: 'Combat damage', end_of_combat: 'End of combat', main2: 'Second main phase', end: 'End step', cleanup: 'Cleanup',
+};
+const LOSS_NAMES: Record<LossReason, string> = {
+  life: '0 or less life', poison: '10 poison counters', commander_damage: '21 commander damage',
+  empty_library: 'drew from an empty library', conceded: 'conceded', card_effect: 'a card says so',
+};
+
 export function describe(before: TableState, event: TableEvent): string {
   switch (event.type) {
     case 'shuffle':
@@ -44,6 +54,18 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'move': {
       const from = event.iids.length > 0 ? locate(before, event.iids[0])?.zone : undefined;
       const what = names(before, event.iids);
+      if (event.cast) {
+        const c = event.cast;
+        const bits = [
+          c.x !== undefined && `X=${c.x}`,
+          c.kicked && (c.kicked > 1 ? `kicked ×${c.kicked}` : 'kicked'),
+          c.alt && c.alt,
+          c.free && 'without paying its mana cost',
+          (c.from ?? from) && (c.from ?? from) !== 'hand' && `from the ${ZONE_NAMES[(c.from ?? from) as ZoneId]}`,
+          c.commanderTax ? `tax ${c.commanderTax}` : false,
+        ].filter(Boolean);
+        return `Cast ${what}${bits.length ? ` (${bits.join(', ')})` : ''}`;
+      }
       if (event.to === 'battlefield' && from === 'battlefield') return `Moved ${what}`;
       if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
       if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;
@@ -80,6 +102,38 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Copied ${cardName(before, event.iid)}`;
     case 'top_revealed':
       return event.on ? 'Playing with the top card revealed' : 'Stopped revealing the top card';
+    case 'begin_turn':
+      return `Turn ${before.turn + 1} begins`;
+    case 'step':
+      return STEP_NAMES[event.step];
+    case 'reveal':
+      return `Revealed ${names(before, event.iids)}`;
+    case 'become_copy':
+      return event.of === null
+        ? `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} is no longer a copy`
+        : `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became a copy of ${before.defs[event.of]?.name ?? 'a card'}`;
+    case 'search_library': {
+      if (!event.found.length) return 'Searched their library and found nothing';
+      const shown = event.found.filter((f) => event.reveal || (f.to !== 'hand' && f.to !== 'library'));
+      const where = [...new Set(event.found.map((f) => ZONE_NAMES[f.to]))].join(' and ');
+      return shown.length === event.found.length
+        ? `Searched their library for ${names(before, event.found.map((f) => f.iid))} (to ${where})`
+        : `Searched their library and put ${plural(event.found.length, 'card')} into their ${where}`;
+    }
+    case 'control':
+      return `${before.players[event.controller]?.name ?? 'A player'} now controls ${before.defs[before.cards[event.iid]?.defId]?.name ?? 'a permanent'}`;
+    case 'goad':
+      return `Goaded ${event.iids.map((i) => before.defs[before.cards[i]?.defId]?.name ?? 'a creature').join(', ')}`;
+    case 'monstrous':
+      return `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became monstrous`;
+    case 'designation':
+      return event.which === 'monarch' ? 'Became the monarch' : 'Took the initiative';
+    case 'venture':
+      return `Ventured into ${event.dungeon}: ${event.room}`;
+    case 'dungeon_completed':
+      return `Completed ${before.players[event.seat]?.dungeon?.name ?? 'a dungeon'}`;
+    case 'player_lost':
+      return event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
     case 'life':
       return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     case 'poison':
@@ -88,6 +142,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return 'Took a mulligan';
     case 'keep':
       return 'Kept the hand';
+    case 'rules':
+      return '';
     case 'dice':
       return event.sides === 2
         ? `Flipped a coin: ${event.result === 1 ? 'heads' : 'tails'}`

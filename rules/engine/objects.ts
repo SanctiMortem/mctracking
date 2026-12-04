@@ -1,0 +1,170 @@
+/**
+ * "Does this object fit that description?" — one matcher for trigger filters,
+ * conditions and effects. Works on a snapshot (`ObjInfo`), so a creature that
+ * just died can still be described as it last was (603.10a).
+ *
+ * Returns null when the description uses something the engine can't check
+ * yet; callers treat null as "ask the players", never as yes or no.
+ */
+import type { CardInstance, SeatId, TableState } from '@/game/types';
+
+/** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
+export const defIdOf = (c: Pick<CardInstance, 'defId' | 'copyOf'>): string => c.copyOf ?? c.defId;
+import type { Comparison, ObjectSpec } from '../behaviour/types';
+
+export interface ObjInfo {
+  iid?: string;
+  name?: string;
+  controller: SeatId;
+  owner?: SeatId;
+  typeLine: string;
+  isToken?: boolean;
+  tapped?: boolean;
+  commander?: boolean;
+  power?: number;
+  toughness?: number;
+  counters?: Record<string, number>;
+  keywords?: string[];
+  /** Colour codes: W U B R G. */
+  colors?: string[];
+  manaValue?: number;
+}
+
+/** Whose point of view: the source's controller, the source itself, and the event's object/player. */
+export interface Perspective {
+  controller: SeatId;
+  sourceIid?: string | null;
+  thatIid?: string;
+  thatPlayer?: SeatId;
+}
+
+export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
+
+export function splitType(typeLine: string): { types: string[]; subtypes: string[] } {
+  const [front, back = ''] = typeLine.split(/ — | - /);
+  return {
+    types: front.toLowerCase().split(/\s+/).filter(Boolean),
+    subtypes: back.toLowerCase().split(/\s+/).filter(Boolean),
+  };
+}
+
+export function hasType(typeLine: string, t: string): boolean {
+  const { types, subtypes } = splitType(typeLine);
+  const w = t.toLowerCase();
+  return types.includes(w) || subtypes.includes(w);
+}
+
+export function compare(a: number, op: Comparison, b: number): boolean {
+  switch (op) {
+    case '<': return a < b;
+    case '<=': return a <= b;
+    case '==': return a === b;
+    case '>=': return a >= b;
+    case '>': return a > b;
+    case '!=': return a !== b;
+  }
+}
+
+const HANDLED = new Set([
+  'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
+  'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
+  'colors', 'notColors',
+]);
+
+/** Does `obj` fit `spec` from this perspective? null = the engine can't tell. */
+export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): boolean | null {
+  for (const k of Object.keys(spec)) if (!HANDLED.has(k)) return null;
+  switch (spec.quantifier) {
+    case 'this': if (!obj.iid || obj.iid !== p.sourceIid) return false; break;
+    case 'another': case 'another_each': case 'another_target': case 'up_to_another_target':
+      if (obj.iid && obj.iid === p.sourceIid) return false; break;
+    case 'that': if (p.thatIid !== undefined && obj.iid !== p.thatIid) return false; break;
+    default: break;
+  }
+  if (spec.notThis && obj.iid && obj.iid === p.sourceIid) return false;
+  if (spec.notThat && obj.iid && obj.iid === p.thatIid) return false;
+  const { types, subtypes } = splitType(obj.typeLine);
+  const has = (t: string) => types.includes(t.toLowerCase()) || subtypes.includes(t.toLowerCase());
+  if (spec.noun === 'token' && !obj.isToken) return false;
+  if (spec.types && !spec.types.every(has)) return false;
+  if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
+  if (spec.notTypes && spec.notTypes.some(has)) return false;
+  if (spec.subtypes && !spec.subtypes.every((t) => subtypes.includes(t.toLowerCase()))) return false;
+  if (spec.notSubtypes && spec.notSubtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
+  if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
+  if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;
+  const whose = (w: string | undefined, seat: SeatId | undefined): boolean | null => {
+    if (w === undefined || w === 'any') return true;
+    if (seat === undefined) return null;
+    if (w === 'you') return seat === p.controller;
+    if (w === 'opponent' || w === 'any_opponent') return seat !== p.controller;
+    if (w === 'that_player') return p.thatPlayer === undefined ? null : seat === p.thatPlayer;
+    return null;
+  };
+  const c = whose(spec.controller, obj.controller);
+  if (c !== true) return c;
+  const o = whose(spec.owner, obj.owner);
+  if (o !== true) return o;
+  for (const i of spec.is ?? []) {
+    if (i === 'token' && !obj.isToken) return false;
+    if (i === 'nontoken' && obj.isToken) return false;
+    if (i === 'tapped' && obj.tapped !== true) return obj.tapped === undefined ? null : false;
+    if (i === 'untapped' && obj.tapped !== false) return obj.tapped === undefined ? null : false;
+    if (i === 'commander' && !obj.commander) return false;
+    if (!['token', 'nontoken', 'tapped', 'untapped', 'commander'].includes(i)) return null;
+  }
+  if (spec.stat) {
+    const v = spec.stat.value;
+    const got = spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : obj.manaValue;
+    if (typeof v !== 'number' || got === undefined) return null;
+    if (!compare(got, spec.stat.op, v)) return false;
+  }
+  if (spec.hasCounter) {
+    if (!obj.counters) return null;
+    const any = Object.values(obj.counters).some((n) => n > 0);
+    if (spec.hasCounter === 'any' ? !any : !(obj.counters[spec.hasCounter] > 0)) return false;
+  }
+  if (spec.noCounters) {
+    if (!obj.counters) return null;
+    if (Object.values(obj.counters).some((n) => n > 0)) return false;
+  }
+  const CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  if (spec.colors || spec.notColors) {
+    if (!obj.colors) return null;
+    const has = (c: string) => (c === 'colorless' ? obj.colors!.length === 0 : c === 'multicolored' ? obj.colors!.length > 1 : obj.colors!.includes(CODE[c] ?? c));
+    if (spec.colors && !spec.colors.some(has)) return false;
+    if (spec.notColors && spec.notColors.some(has)) return false;
+  }
+  if (spec.named && (!obj.name || !spec.named.includes(obj.name))) return obj.name ? false : null;
+  if (spec.hasKeyword && !(obj.keywords ?? []).includes(spec.hasKeyword.toLowerCase())) return obj.keywords ? false : null;
+  if (spec.lacksKeyword && (obj.keywords ?? []).includes(spec.lacksKeyword.toLowerCase())) return false;
+  if (spec.anyOf) {
+    let unsure = false;
+    for (const alt of spec.anyOf) {
+      const m = fitsObject({ ...alt, quantifier: alt.quantifier ?? spec.quantifier }, obj, p);
+      if (m) return true;
+      if (m === null) unsure = true;
+    }
+    return unsure ? null : false;
+  }
+  return true;
+}
+
+/** A snapshot of a card on the table, with power/toughness and keywords if the caller knows them. */
+export function objInfo(
+  table: TableState, iid: string,
+  extra: { pt?: { power: number; toughness: number } | null; keywords?: string[] } = {},
+): ObjInfo | null {
+  const c = table.cards[iid];
+  const d = c && table.defs[defIdOf(c)];
+  if (!c || !d) return null;
+  const face = d.faces?.[c.faceIndex];
+  return {
+    iid, name: face?.name ?? d.name, controller: c.controller, owner: c.owner,
+    typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
+    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters, colors: d.colors ?? [],
+    ...(typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
+    ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),
+    ...(extra.keywords ? { keywords: extra.keywords } : {}),
+  };
+}

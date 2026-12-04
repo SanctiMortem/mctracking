@@ -1,0 +1,1721 @@
+{
+ "batch": "app-020",
+ "createdAt": "2026-12-03T04:18:55.928Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "aab55af7-8084-47b6-910f-75a75a6313a4": {
+   "name": "Jubilant Skybonder",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Jubilant Skybonder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "flying"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "static",
+          "effect": {
+           "kind": "cost_change",
+           "what": {
+            "quantifier": "each",
+            "noun": "spell",
+            "targets": {
+             "quantifier": "this"
+            }
+           },
+           "delta": "+{2}",
+           "who": "opponent"
+          }
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "Covers itself while it has flying (not 'other' creatures)",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.quantifier",
+     "equals": "each"
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "Each flying creature carries its own +2 tax, so a spell targeting several pays per creature",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.abilities[0].effect.delta",
+     "equals": "+{2}"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "f922f90a-b1a2-4630-9266-40726ca89f74": {
+   "name": "Jungle Basin",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Jungle Basin",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "you",
+         "costs": [
+          {
+           "kind": "return_to_hand",
+           "what": {
+            "quantifier": "a",
+            "subtypes": [
+             "Forest"
+            ],
+            "controller": "you",
+            "is": [
+             "untapped"
+            ]
+           }
+          }
+         ],
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2006-02-01",
+     "says": "The sacrifice-unless-return part is an enters trigger, not a replacement",
+     "kind": "field",
+     "path": "faces[0].abilities[1].kind",
+     "equals": "triggered"
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "619e0686-e88c-4238-8364-75395e733533": {
+   "name": "Kambal, Profiteering Mayor",
+   "typeLine": "Legendary Creature — Human Advisor",
+   "faces": [
+    {
+     "name": "Kambal, Profiteering Mayor",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "token",
+         "controller": "opponent"
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": {
+          "quantifier": "that"
+         },
+         "effects": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "copy",
+            "types": [],
+            "copyOf": {
+             "quantifier": "that"
+            },
+            "tapped": true
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "token",
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "The copies are new tokens entering, so their own enter abilities work",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    },
+    {
+     "ruling": "2024-04-12",
+     "says": "Tapped comes from this ability, not from the copied token's state",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].effects[0].token.tapped",
+     "equals": true
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "037355be-71e7-4866-80a6-80352c304970": {
+   "name": "Karlach, Fury of Avernus",
+   "typeLine": "Legendary Creature — Tiefling Barbarian",
+   "faces": [
+    {
+     "name": "Karlach, Fury of Avernus",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "this_turn",
+         "event": {
+          "on": "step",
+          "step": "end_combat",
+          "whose": "your"
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         },
+         "keywords": [
+          "first strike"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "choose a background",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-06-10",
+     "says": "Triggers on you attacking; Karlach need not be among the attackers",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.on",
+     "equals": "attack_declared"
+    },
+    {
+     "ruling": "2022-06-10",
+     "says": "Extra combat only, no extra main phase",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[2]",
+     "equals": {
+      "kind": "extra_combat"
+     }
+    }
+   ],
+   "notes": "A left the first-combat condition in words. B's structured form (no end-of-combat step of yours has begun this turn) is true exactly in the first combat phase, since every combat phase ends with that step (CR 506.1); kept B."
+  },
+  "a242c9bf-dab6-4996-bb3a-b4356f9ed0c9": {
+   "name": "Key to the City",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Key to the City",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "up_to_target",
+           "count": 1,
+           "types": [
+            "creature"
+           ]
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "untaps",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{2}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2016-09-20",
+     "says": "May be activated with no target",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rule.what.quantifier",
+     "equals": "up_to_target"
+    },
+    {
+     "ruling": "2016-09-20",
+     "says": "One optional payment per resolution, one card",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "79638767-fbc7-451a-b29f-d93f2ac6f102": {
+   "name": "Kher Keep",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Kher Keep",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Kobolds of Kher Keep",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Kobold"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. No rulings."
+  },
+  "e923d956-b036-4789-9311-4763a71fcbf8": {
+   "name": "King Darien XLVIII",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "King Darien XLVIII",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Soldier",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Soldier"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "token"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-09-09",
+     "says": "Bonus is for other creatures and ends when Darien leaves",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.quantifier",
+     "equals": "another_each"
+    },
+    {
+     "ruling": "2022-09-09",
+     "says": "Last ability's cost removes Darien (and his bonus) before it resolves",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "leaves",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "fe00278d-4385-4e3f-919c-12a794fd86f5": {
+   "name": "King T'Challa // Black Panther, Hope Enduring",
+   "typeLine": "Legendary Creature — Human Noble Hero // Legendary Creature — Human Warrior Hero",
+   "faces": [
+    {
+     "name": "King T'Challa",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "any",
+        "nth": 2
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{W}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    },
+    {
+     "name": "Black Panther, Hope Enduring",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "keyword",
+       "name": "double strike",
+       "rule": "702.4"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "prevent",
+        "damageTo": {
+         "quantifier": "this"
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified. No rulings."
+  },
+  "5d748bce-dff8-46fa-a3d1-633863b7bbff": {
+   "name": "Kiora, the Rising Tide",
+   "typeLine": "Legendary Creature — Merfolk Noble",
+   "faces": [
+    {
+     "name": "Kiora, the Rising Tide",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Scion of the Deep",
+          "power": "8",
+          "toughness": "8",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "legendary",
+           "creature",
+           "Octopus"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "Graveyard count is an intervening-if: checked on trigger and on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.op",
+     "equals": ">="
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "Seven or more cards needed",
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 7
+    }
+   ],
+   "notes": "Identical records; verified. Token's legendary supertype sits in token types (no supertype field on tokens)."
+  },
+  "b6e3af71-0d68-4bf0-b886-c29dae15e9ae": {
+   "name": "Kitt Kanto, Mayhem Diva",
+   "typeLine": "Legendary Creature — Cat Bard Druid",
+   "faces": [
+    {
+     "name": "Kitt Kanto, Mayhem Diva",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Citizen",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green",
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Citizen"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "tap",
+           "what": {
+            "quantifier": "chosen",
+            "count": 2,
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "untapped"
+            ],
+            "controller": "you"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "pump",
+             "what": {
+              "quantifier": "target",
+              "types": [
+               "creature"
+              ],
+              "controller": "that_player"
+             },
+             "power": 2,
+             "toughness": 2,
+             "duration": "end_of_turn"
+            },
+            {
+             "kind": "grant",
+             "what": {
+              "quantifier": "that"
+             },
+             "keywords": [
+              "trample"
+             ],
+             "duration": "end_of_turn"
+            },
+            {
+             "kind": "keyword_action",
+             "name": "goad",
+             "what": {
+              "quantifier": "that"
+             },
+             "rule": "701.15"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Differ only in quantifier for the two creatures tapped: 'chosen' (B) is the schema's untargeted choice on resolution; same meaning. No rulings."
+  },
+  "8cefa5d6-5151-4e75-8b72-f210a4c751ea": {
+   "name": "Klauth, Unrivaled Ancient",
+   "typeLine": "Legendary Creature — Dragon",
+   "faces": [
+    {
+     "name": "Klauth, Unrivaled Ancient",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "choice": "any_combination",
+         "amount": {
+          "aggregate": "total",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "is": [
+            "attacking"
+           ]
+          }
+         },
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell"
+          }
+         ],
+         "persists": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-07-23",
+     "says": "Mana comes from a triggered ability that uses the stack, not a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered"
+    },
+    {
+     "ruling": "2021-07-23",
+     "says": "Amount is total attacking power counted on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount.aggregate",
+     "equals": "total"
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "8b21062e-97b0-4967-96df-30e8309f4fba": {
+   "name": "Kogla, the Titan Ape",
+   "typeLine": "Legendary Creature — Ape",
+   "faces": [
+    {
+     "name": "Kogla, the Titan Ape",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "fight",
+         "a": {
+          "quantifier": "this"
+         },
+         "b": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ],
+          "controller": "defending_player"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "Human"
+          ],
+          "controller": "you"
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "Fight has an optional single target",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].b.quantifier",
+     "equals": "up_to_target"
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "Last ability's only target is the Human; indestructible depends on it resolving",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what.quantifier",
+     "equals": "target"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "9ae669dd-7e60-4649-b96e-35da28be641a": {
+   "name": "Korvold, Fae-Cursed King",
+   "typeLine": "Legendary Creature — Dragon Noble",
+   "faces": [
+    {
+     "name": "Korvold, Fae-Cursed King",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "noun": "permanent"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-10-04",
+     "says": "Any sacrifice of yours, including as a cost, sets off the last ability",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "sacrifices",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2019-10-04",
+     "says": "A permanent merely dying (legend rule) is not a sacrifice",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false
+    },
+    {
+     "ruling": "2019-10-04",
+     "says": "The first trigger is itself a way to sacrifice",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true
+    },
+    {
+     "ruling": "2019-10-04",
+     "says": "Must be another permanent; nothing happens if there is none",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "another"
+    }
+   ],
+   "notes": "A adds controller 'you' to the sacrificed permanent, which sacrifice by you already implies; kept B as printed."
+  },
+  "126e9140-2c05-4c00-8b01-5653456c736a": {
+   "name": "Lair of the Hydra",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Lair of the Hydra",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "fewerThan": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": "X",
+         "toughness": "X",
+         "addTypes": [
+          "creature",
+          "Hydra"
+         ],
+         "colors": [
+          "green"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "compare",
+        "left": "X",
+        "op": ">",
+        "right": 0
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-07-23",
+     "says": "Counts only other lands already under your control",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.quantifier",
+     "equals": "another"
+    },
+    {
+     "ruling": "2021-07-23",
+     "says": "Mana ability needs tapping, so summoning sickness matters once it is a creature",
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[0].kind",
+     "equals": "tap"
+    }
+   ],
+   "notes": "Identical records; verified. 'X can't be 0' held as a restriction comparing X with 0."
+  },
+  "3999cd64-ff5c-4e2c-8aa6-d14f9f8a2b4c": {
+   "name": "Last March of the Ents",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Last March of the Ents",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "toughness",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "one_or_more",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "optional": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "A left 'any number of creature cards from hand' unparsed; B's optional move of one or more cards means zero or more, which is the same choice. Kept B. No rulings."
+  },
+  "15fef45d-f1a9-49b2-abaa-fe77bb9d1afd": {
+   "name": "Lathliss, Dragon Queen",
+   "typeLine": "Legendary Creature — Dragon",
+   "faces": [
+    {
+     "name": "Lathliss, Dragon Queen",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "subtypes": [
+          "Dragon"
+         ],
+         "is": [
+          "nontoken"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Dragon",
+          "power": "5",
+          "toughness": "5",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Dragon"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Dragon"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "Triggers once per other nontoken Dragon, also when entering together with Lathliss",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "another"
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "Another creature entering can set it off",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "9b568c34-ba0a-44a7-a0ee-bee3a37b3396": {
+   "name": "Lathril, Blade of the Elves",
+   "typeLine": "Legendary Creature — Elf Noble",
+   "faces": [
+    {
+     "name": "Lathril, Blade of the Elves",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         },
+         "token": {
+          "name": "Elf Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elf",
+           "Warrior"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "tap_other",
+         "what": {
+          "quantifier": "a",
+          "count": 10,
+          "subtypes": [
+           "Elf"
+          ],
+          "controller": "you",
+          "is": [
+           "untapped"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 10
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 10
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Lathril itself taps, so it needs to be free of summoning sickness",
+     "kind": "field",
+     "path": "faces[0].abilities[2].costs[0].kind",
+     "equals": "tap"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "Ten other Elves are tapped as a separate cost; they may be newly arrived",
+     "kind": "field",
+     "path": "faces[0].abilities[2].costs[1].what.count",
+     "equals": 10
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "ef693b9f-11e3-49bf-8387-b8f480b9007a": {
+   "name": "Leaf-Crowned Visionary",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Leaf-Crowned Visionary",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "subtypes": [
+          "Elf"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{G}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-09-09",
+     "says": "Triggers on casting, so it resolves before the Elf spell",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "cast"
+    },
+    {
+     "ruling": "2022-09-09",
+     "says": "Payment is optional on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Identical records; verified."
+  },
+  "59154c04-6bc5-4b95-af1f-6de5fed05649": {
+   "name": "Legolas's Quick Reflexes",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Legolas's Quick Reflexes",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "split second",
+       "rule": "702.61"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "reach",
+          "hexproof"
+         ],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "becomes_tapped",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "damage",
+             "to": {
+              "quantifier": "up_to_target",
+              "count": 1,
+              "types": [
+               "creature"
+              ]
+             },
+             "amount": {
+              "stat": "power",
+              "of": {
+               "quantifier": "this"
+              }
+             },
+             "source": {
+              "quantifier": "this"
+             }
+            }
+           ]
+          }
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-03",
+     "says": "Split second is kept as a keyword",
+     "kind": "field",
+     "path": "faces[0].abilities[0].name",
+     "equals": "split second"
+    }
+   ],
+   "notes": "A names the creature as the damage source inside the granted trigger; B leaves the default. Same meaning; kept A's explicit form."
+  }
+ }
+}

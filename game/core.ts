@@ -8,6 +8,7 @@
  * wrong zone, not a reordering of the library). It never checks Magic rules.
  */
 import { autoPlace } from './layout';
+import { STEPS } from './types';
 import type {
   CardDef,
   CardInstance,
@@ -75,7 +76,7 @@ export function createTable(seats: { name: string; deck: TableDeck }[]): TableSt
     for (const def of deck.commanders) {
       state.defs[def.id] = def;
       const iid = mint(state);
-      state.cards[iid] = newInstance(iid, def.id, seat);
+      state.cards[iid] = { ...newInstance(iid, def.id, seat), commander: true };
       zones.command.push(iid);
     }
     for (const { def, quantity } of deck.library) {
@@ -224,6 +225,10 @@ function assertSameCards(current: string[], order: string[], what: string) {
 
 /** A card leaving the battlefield forgets everything that happened to it there. */
 function resetForZoneChange(card: CardInstance) {
+  // 400.7: a new object; a copy effect doesn't follow it (707.2).
+  delete card.copyOf;
+  delete card.monstrous;
+  delete card.goadedBy;
   card.tapped = false;
   card.faceDown = false;
   card.faceIndex = 0;
@@ -320,8 +325,11 @@ function placeLibraryBatch(d: Draft, batch: string[], where: 'top' | 'bottom') {
 function drawCards(d: Draft, seat: SeatId, count: number) {
   const lib = d.zone(seat, 'library');
   const hand = d.zone(seat, 'hand');
+  const missing = Math.max(0, count) - lib.length;
   const drawn = lib.splice(0, Math.max(0, count));
   hand.push(...drawn);
+  // 704.5b: drawing from an empty library is recorded; the rules engine decides what it means.
+  if (missing > 0) d.player(seat).failedDraws = (d.player(seat).failedDraws ?? 0) + 1;
 }
 
 function maybeStartPlaying(d: Draft) {
@@ -379,6 +387,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
         moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch),
       );
       placeLibraryBatch(d, batch, where);
+      // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
+      if (event.faceDown && event.to === 'battlefield') for (const iid of event.iids) d.card(iid).faceDown = true;
       if (bottomingFromHand) {
         d.player(event.seat).toBottom -= event.iids.length;
         maybeStartPlaying(d);
@@ -417,8 +427,125 @@ export function apply(state: TableState, event: TableEvent): TableState {
       requireOnBattlefield(state, event.iid);
       const card = d.card(event.iid);
       const value = (card.counters[event.kind] ?? 0) + event.delta;
-      if (value <= 0) delete card.counters[event.kind];
-      else card.counters[event.kind] = value;
+      // With the rules engine on, a counter at 0 stays, so "0 loyalty" (704.5i) is visible.
+      if (value <= 0 && s.step === undefined) delete card.counters[event.kind];
+      else card.counters[event.kind] = Math.max(0, value);
+      break;
+    }
+
+    case 'begin_turn': {
+      if (s.phase !== 'playing') throw new TableError('The game has not started');
+      if (state.players[event.seat]?.lost) throw new TableError('That player is out of the game');
+      s.turn += 1;
+      s.activeSeat = event.seat;
+      s.step = 'untap';
+      // Goad lasts until the goading player's next turn (701.15a).
+      for (const [iid, c] of Object.entries(state.cards)) {
+        if (!c.goadedBy?.includes(event.seat)) continue;
+        const left = c.goadedBy.filter((x) => x !== event.seat);
+        const card = d.card(iid);
+        if (left.length) card.goadedBy = left; else delete card.goadedBy;
+      }
+      break;
+    }
+
+    case 'goad': {
+      for (const iid of event.iids) requireOnBattlefield(state, iid);
+      for (const iid of event.iids) {
+        const card = d.card(iid);
+        if (!card.goadedBy?.includes(event.seat)) card.goadedBy = [...(card.goadedBy ?? []), event.seat];
+      }
+      break;
+    }
+
+    case 'monstrous': {
+      requireOnBattlefield(state, event.iid);
+      d.card(event.iid).monstrous = true;
+      break;
+    }
+
+    case 'designation': {
+      if (!state.players[event.seat]) throw new TableError('No such seat');
+      s[event.which] = event.seat;
+      break;
+    }
+
+    case 'venture': {
+      if (!state.players[event.seat]) throw new TableError('No such seat');
+      d.player(event.seat).dungeon = { name: event.dungeon, room: event.room };
+      break;
+    }
+
+    case 'dungeon_completed': {
+      const p = state.players[event.seat];
+      if (!p?.dungeon) throw new TableError('Not in a dungeon');
+      const me = d.player(event.seat);
+      me.dungeonsDone = [...(p.dungeonsDone ?? []), p.dungeon.name];
+      delete me.dungeon;
+      break;
+    }
+
+    case 'step': {
+      if (s.phase !== 'playing') throw new TableError('The game has not started');
+      if (event.seat !== s.activeSeat) throw new TableError('Steps belong to the active player');
+      const from = s.step === undefined ? -1 : STEPS.indexOf(s.step);
+      const to = STEPS.indexOf(event.step);
+      // Steps only move forward; cleanup may repeat (514.3a), and so may combat damage after first strike (510.4).
+      const repeats = (event.step === 'cleanup' || event.step === 'combat_damage') && s.step === event.step;
+      if (to < 0 || (to <= from && !repeats)) {
+        throw new TableError(`Can't go from ${s.step ?? 'no step'} to ${event.step}`);
+      }
+      s.step = event.step;
+      break;
+    }
+
+    case 'player_lost': {
+      const p = state.players[event.seat];
+      if (!p) throw new TableError('No such seat');
+      if (p.lost) throw new TableError('That player is already out');
+      d.player(event.seat).lost = event.reason;
+      break;
+    }
+
+    case 'search_library': {
+      const lib = state.players[event.seat]?.zones.library;
+      if (!lib) throw new TableError('No such seat');
+      const seen = new Set<string>();
+      for (const f of event.found) {
+        if (!lib.includes(f.iid) || seen.has(f.iid)) throw new TableError('Search: that card is not in your library');
+        seen.add(f.iid);
+      }
+      const batch: string[] = [];
+      for (const f of event.found) {
+        moveOne(d, f.iid, event.seat, f.to, null, batch);
+        if (f.to === 'battlefield' && f.tapped) d.card(f.iid).tapped = true;
+      }
+      placeLibraryBatch(d, batch, 'top');
+      break;
+    }
+
+    case 'reveal': {
+      const p = state.players[event.seat];
+      if (!p) throw new TableError('No such seat');
+      for (const iid of event.iids) {
+        if (!p.zones.hand.includes(iid) && !p.zones.library.includes(iid)) throw new TableError('Reveal: that card is not in your hand or library');
+      }
+      break;
+    }
+
+    case 'become_copy': {
+      requireOnBattlefield(state, event.iid);
+      if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');
+      const card = d.card(event.iid);
+      if (event.of === null || event.of === card.defId) delete card.copyOf;
+      else card.copyOf = event.of;
+      break;
+    }
+
+    case 'control': {
+      requireOnBattlefield(state, event.iid);
+      if (!state.players[event.controller]) throw new TableError('No such seat');
+      d.card(event.iid).controller = event.controller;
       break;
     }
 
@@ -472,6 +599,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const iid = mint(s);
       const token = newInstance(iid, source.defId, event.seat, true);
       token.faceIndex = source.faceIndex;
+      // A copy of a copy copies what that one copies (707.3).
+      if (source.copyOf) token.copyOf = source.copyOf;
       token.pos = event.pos ?? autoPlace(s.cards, s.defs, event.seat, source.defId);
       d.addCard(token);
       d.zone(event.seat, 'battlefield').push(iid);
@@ -517,6 +646,11 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'rules':
+      if (event.state === null) delete s.rules;
+      else s.rules = event.state;
+      break;
+
     case 'dice':
       if (event.result < 1 || event.result > event.sides) throw new TableError('Impossible roll');
       break;
@@ -525,6 +659,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
       if (s.phase !== 'playing') throw new TableError('The game has not started');
       s.turn += 1;
       s.activeSeat = event.seat;
+      // Untapped and drew: with the engine on, that lands in the first main phase.
+      if (s.step !== undefined) s.step = 'main1';
       for (const iid of state.players[event.seat]?.zones.battlefield ?? []) {
         if (state.cards[iid].tapped) d.card(iid).tapped = false;
       }

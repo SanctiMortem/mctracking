@@ -1,0 +1,746 @@
+{
+ "batch": "top-025",
+ "createdAt": "2026-12-03T05:56:36.819Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "0f5a3a09-2f07-4774-9e0f-e99d9a444166": {
+   "name": "Aurelia, the Warleader",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Aurelia, the Warleader",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "firstTimeEachTurn": true,
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-11-08",
+     "says": "The extra combat comes with no extra main phase",
+     "path": "faces[0].abilities[3].effects[1]",
+     "equals": {
+      "kind": "extra_combat"
+     }
+    }
+   ],
+   "notes": "Writers identical. First attack each turn only: firstTimeEachTurn."
+  },
+  "b8f16311-be5a-4648-b024-849a61dff0bc": {
+   "name": "Ghalta, Stampede Tyrant",
+   "typeLine": "Legendary Creature — Elder Dinosaur",
+   "faces": [
+    {
+     "name": "Ghalta, Stampede Tyrant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "any_number",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; untargeted any-number choice from hand."
+  },
+  "751f22bc-bcea-4213-a37b-b5f72448a4c4": {
+   "name": "The Reality Chip",
+   "typeLine": "Legendary Artifact Creature — Equipment Jellyfish",
+   "faces": [
+    {
+     "name": "The Reality Chip",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "card"
+        },
+        "zone": "library_top",
+        "mode": "play"
+       },
+       "condition": {
+        "kind": "attached"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "reconfigure",
+       "param": "{2}{U}",
+       "rule": "702.151"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-02-18",
+     "says": "Playing from the top needs the Chip attached when you start; normal timing and costs apply",
+     "path": "faces[0].abilities[1].condition",
+     "equals": {
+      "kind": "attached"
+     }
+    },
+    {
+     "kind": "field",
+     "ruling": "2022-02-18",
+     "says": "Lands and spells both: play mode",
+     "path": "faces[0].abilities[1].effect.mode",
+     "equals": "play"
+    }
+   ],
+   "notes": "Only difference was quantifier each vs a on the played card; kept a, as earlier play-from-top records do. Plural wording, so no oncePerTurn (18d)."
+  },
+  "355ed7ef-bfa6-4538-99fb-a2d203eb7005": {
+   "name": "Damning Verdict",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Damning Verdict",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "noCounters": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "d1946630-e224-40db-8f0d-388b09622288": {
+   "name": "Thriving Heath",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Thriving Heath",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "color",
+        "exclude": [
+         "white"
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{W}"
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "chosen_color"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers differed only in stating amount 1 on the chosen-colour mana; kept it stated."
+  },
+  "a8052556-8962-4130-86a8-6fb7b6a324f7": {
+   "name": "Thriving Grove",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Thriving Grove",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "color",
+        "exclude": [
+         "green"
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{G}"
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "chosen_color"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers differed only in stating amount 1 on the chosen-colour mana; kept it stated."
+  },
+  "91fceb34-0f2d-4392-be27-00dcd765637f": {
+   "name": "Thriving Bluff",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Thriving Bluff",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "color",
+        "exclude": [
+         "red"
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{R}"
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "chosen_color"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers differed only in stating amount 1 on the chosen-colour mana; kept it stated."
+  },
+  "bff416bb-d193-4c45-b2c1-7c297dbfad08": {
+   "name": "Thriving Moor",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Thriving Moor",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "color",
+        "exclude": [
+         "black"
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{B}"
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "chosen_color"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers differed only in stating amount 1 on the chosen-colour mana; kept it stated."
+  },
+  "b099fc54-cdbc-46cb-b4e4-7c2ca77b115b": {
+   "name": "Plumb the Forbidden",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Plumb the Forbidden",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "this"
+        },
+        "who": "you"
+       },
+       "zone": "stack",
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "this"
+         },
+         "times": {
+          "ref": "sacrificed_this_way"
+         }
+        }
+       ],
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "sacrificed_this_way"
+        },
+        "op": ">=",
+        "right": 1
+       }
+      },
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "any_number",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2021-04-16",
+     "says": "Creatures are sacrificed as a cost while casting, before anything can trigger on the cast",
+     "face": 0,
+     "ability": 1,
+     "event": "sacrifices",
+     "expect": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2021-04-16",
+     "says": "One copy per creature sacrificed, each a separate copy",
+     "path": "faces[0].abilities[0].effects[0].times",
+     "equals": {
+      "ref": "sacrificed_this_way"
+     }
+    }
+   ],
+   "notes": "B is right: the optional cost is an any-number sacrifice (zero allowed) and the when-you-do copy is a trigger on casting, working from the stack. Checker added the condition that at least one creature was sacrificed, so no trigger exists otherwise. A left both parts unparsed."
+  },
+  "a3afd8b9-d499-40f7-be41-f8fee6636a1d": {
+   "name": "Twilight Prophet",
+   "typeLine": "Creature — Vampire Cleric",
+   "faces": [
+    {
+     "name": "Twilight Prophet",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "ascend",
+       "rule": "702.131"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "city_blessing"
+       },
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "noun": "card"
+         },
+         "from": "library",
+         "to": "hand"
+        },
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "Triggers only if you already have the blessing",
+     "path": "faces[0].abilities[2].condition",
+     "equals": {
+      "kind": "city_blessing"
+     }
+    },
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "X is the revealed card's mana value (0 for a land)",
+     "path": "faces[0].abilities[2].effects[2].amount.stat",
+     "equals": "mana_value"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2018-01-19",
+     "says": "Opponents lose life",
+     "face": 0,
+     "ability": 2,
+     "event": "loses_life",
+     "expect": true
+    }
+   ],
+   "notes": "Writers differed only in noun card on the moved card; kept it."
+  },
+  "8c0520fa-276b-4d21-b4a9-dce1fce59f6b": {
+   "name": "Shark Typhoon",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Shark Typhoon",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Shark",
+          "power": "X",
+          "toughness": "X",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "creature",
+           "Shark"
+          ],
+          "keywords": [
+           "flying"
+          ],
+          "sizeAmount": {
+           "stat": "mana_value",
+           "of": {
+            "quantifier": "that"
+           }
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{X}{1}{U}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "hand",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Shark",
+          "power": "X",
+          "toughness": "X",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "creature",
+           "Shark"
+          ],
+          "keywords": [
+           "flying"
+          ],
+          "sizeAmount": "X"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "Shark size from a cast is the spell's mana value, including the chosen X",
+     "path": "faces[0].abilities[0].effects[0].token.sizeAmount.stat",
+     "equals": "mana_value"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "Cycling Shark size is the X paid, which may be 0",
+     "path": "faces[0].abilities[2].effects[0].token.sizeAmount",
+     "equals": "X"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2020-04-17",
+     "says": "The cycle trigger makes a token on its own, apart from the draw",
+     "face": 0,
+     "ability": 2,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical apart from key order."
+  }
+ }
+}

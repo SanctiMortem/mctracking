@@ -1,0 +1,1023 @@
+{
+ "batch": "top-030",
+ "createdAt": "2026-12-03T05:56:40.911Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "437cfd16-94bc-43ba-afd8-e9e9d028a4ca": {
+   "name": "Flare of Denial",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Flare of Denial",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "sacrifice",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "colors": [
+            "blue"
+           ],
+           "is": [
+            "nontoken"
+           ]
+          }
+         }
+        ]
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; no rulings."
+  },
+  "579cbd92-797f-4cdf-91ed-fca7a523eae5": {
+   "name": "Deep Analysis",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Deep Analysis",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "target_player",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "rule": "702.34",
+       "cost": [
+        {
+         "kind": "mana",
+         "mana": "{1}{U}"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].cost[1].kind",
+     "equals": "pay_life",
+     "ruling": "2024-11-08",
+     "says": "Flashback's own cost replaces the mana cost; here it includes life."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "2cb95721-56c8-4008-8055-579a5a97fc8b": {
+   "name": "Gaea's Gift",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Gaea's Gift",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "reach",
+          "trample",
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; no rulings."
+  },
+  "c7ee1b21-d02e-49ef-95d6-d6dbf2f886ae": {
+   "name": "Eldrazi Monument",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Eldrazi Monument",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "flying",
+         "indestructible"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did_not"
+         },
+         "then": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].condition.kind",
+     "equals": "did_not",
+     "ruling": "2009-10-01",
+     "says": "The artifact is sacrificed only when no creature could be."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true,
+     "ruling": "2009-10-01",
+     "says": "With a creature around, one must be sacrificed."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "17975a20-2c13-4325-be1e-0bcda5063a2d": {
+   "name": "Terastodon",
+   "typeLine": "Creature — Elephant",
+   "faces": [
+    {
+     "name": "Terastodon",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 3,
+          "noun": "permanent",
+          "notTypes": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "for_each",
+         "of": {
+          "quantifier": "that",
+          "noun": "card",
+          "zone": "graveyard"
+         },
+         "effects": [
+          {
+           "kind": "create_token",
+           "who": "its_controller",
+           "amount": 1,
+           "token": {
+            "name": "Elephant",
+            "power": "3",
+            "toughness": "3",
+            "colors": [
+             "green"
+            ],
+            "types": [
+             "creature",
+             "Elephant"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].of.zone",
+     "equals": "graveyard",
+     "ruling": "2013-07-01",
+     "says": "No Elephant for a target that survives or goes to another zone."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].who",
+     "equals": "its_controller",
+     "ruling": "2010-03-01",
+     "says": "Targets may belong to different players; each one's controller gets the token."
+    }
+   ],
+   "notes": "B kept: the targets that reached a graveyard are looped over, each one's controller making the token. A left that part unparsed."
+  },
+  "c48df45c-3513-4d56-aed6-30c2f3a759cd": {
+   "name": "Monumental Henge",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Monumental Henge",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Plains"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{W}{W}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 5,
+         "take": {
+          "upTo": 1,
+          "reveal": true,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "is": [
+            "historic"
+           ]
+          },
+          "to": "hand",
+          "optional": true
+         },
+         "rest": "bottom_random"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.kind",
+     "equals": "controls",
+     "ruling": "2024-06-07",
+     "says": "A Plains must already be under your control as it enters."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "7cea5b12-9483-4142-9efa-735305581e73": {
+   "name": "Caduceus, Staff of Hermes",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Caduceus, Staff of Hermes",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 5,
+        "toughness": 5,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_total",
+         "of": "you"
+        },
+        "op": ">=",
+        "right": 30
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "abilities": [
+         {
+          "kind": "replacement",
+          "effect": {
+           "kind": "prevent",
+           "damageTo": {
+            "quantifier": "this"
+           }
+          }
+         }
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_total",
+         "of": "you"
+        },
+        "op": ">=",
+        "right": 30
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{W}{W}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].condition.right",
+     "equals": 30,
+     "ruling": "2024-07-05",
+     "says": "The bonus and prevention apply only while life is 30 or more."
+    }
+   ],
+   "notes": "Same meaning, key order only. The second printed ability is split into its stat part and its ability part, both under the life condition."
+  },
+  "204b71fc-4d5f-40dd-903d-56c733171d84": {
+   "name": "Elixir of Immortality",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Elixir of Immortality",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 5
+        },
+        {
+         "kind": "shuffle",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         },
+         "zones": [
+          "graveyard"
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].zones",
+     "equals": [
+      "graveyard"
+     ],
+     "ruling": "2011-09-22",
+     "says": "The whole graveyard is shuffled in, so the artifact goes along even from there."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].costs[1].kind",
+     "equals": "tap",
+     "ruling": "2010-08-15",
+     "says": "The cost is only mana and tapping; it stays on the battlefield until resolution."
+    }
+   ],
+   "notes": "Identical records. Each card goes to its owner's library by rule."
+  },
+  "ef238ba8-acf0-4e62-9abd-5291886a32e8": {
+   "name": "Triskaidekaphile",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Triskaidekaphile",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "no_max_hand_size",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "cards_in_hand",
+         "of": "you"
+        },
+        "op": "==",
+        "right": 13
+       },
+       "effects": [
+        {
+         "kind": "win_game",
+         "who": "you"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.op",
+     "equals": "==",
+     "ruling": "2021-09-24",
+     "says": "Exactly thirteen cards, checked at upkeep."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "c527eb80-ccac-40b8-8377-c31121613128": {
+   "name": "Dark Deal",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Dark Deal",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "that_player",
+           "amount": "hand"
+          },
+          {
+           "kind": "draw",
+           "who": "that_player",
+           "amount": {
+            "sum": [
+             {
+              "ref": "cards_discarded_this_way"
+             },
+             -1
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].effects[1].amount.sum[1]",
+     "equals": -1,
+     "ruling": "2014-11-24",
+     "says": "One fewer than discarded; nothing drawn from a hand of one or none."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "60d640a4-032b-4279-ac75-8f200ca776fb": {
+   "name": "Vedalken Orrery",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Vedalken Orrery",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "cast_as_though_flash",
+     "ruling": "2010-06-15",
+     "says": "Only casting spells is affected, not ability timing."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "6ba0656f-e0d2-4735-9c66-3a00afa9fc23": {
+   "name": "Koma, Cosmos Serpent",
+   "typeLine": "Legendary Creature — Serpent",
+   "faces": [
+    {
+     "name": "Koma, Cosmos Serpent",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Koma's Coil",
+          "power": "3",
+          "toughness": "3",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "creature",
+           "Serpent"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "another",
+          "subtypes": [
+           "Serpent"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "tap",
+            "what": {
+             "quantifier": "target",
+             "noun": "permanent"
+            }
+           },
+           {
+            "kind": "rule",
+            "rule": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "that"
+             },
+             "action": "activate_abilities"
+            },
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "this"
+            },
+            "keywords": [
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].costs[0].what.quantifier",
+     "equals": "another",
+     "ruling": "2021-02-05",
+     "says": "It can't be sacrificed to its own ability; any other Serpent can."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].modes[0][1].rule.action",
+     "equals": "activate_abilities",
+     "ruling": "2021-02-05",
+     "says": "Only activated abilities are shut off."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack",
+     "ruling": "2021-02-05",
+     "says": "Uncounterable as a spell."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d0a31db0-69db-405c-99a3-945617900c54": {
+   "name": "Obscuring Haze",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Obscuring Haze",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": "free",
+        "condition": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent",
+          "is": [
+           "commander"
+          ]
+         },
+         "atLeast": 1
+        }
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "prevent_damage",
+         "from": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "amount": "all",
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.condition.what.is",
+     "equals": [
+      "commander"
+     ],
+     "ruling": "2020-04-17",
+     "says": "Any commander under your control qualifies."
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d75b2b8e-05c9-47da-b359-a867256d78ea": {
+   "name": "Insidious Roots",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Insidious Roots",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "token"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "any_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves_graveyard",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card",
+         "types": [
+          "creature"
+         ],
+         "zone": "graveyard",
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Plant",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Plant"
+          ]
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Plant"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "one_or_more",
+     "ruling": "2024-02-02",
+     "says": "Several cards leaving together trigger it once."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.is",
+     "equals": [
+      "token"
+     ],
+     "ruling": "2024-02-02",
+     "says": "Any creature token you control gets the mana ability, itself included."
+    }
+   ],
+   "notes": "Same meaning, key order only."
+  }
+ }
+}

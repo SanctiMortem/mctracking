@@ -1,0 +1,1476 @@
+{
+ "batch": "app-040",
+ "createdAt": "2026-12-03T05:21:31.635Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "bdbde5d0-f5e4-44da-b27c-b4ad6f374cc9": {
+   "name": "Dryad of the Ilysian Grove",
+   "typeLine": "Enchantment Creature — Nymph Dryad",
+   "faces": [
+    {
+     "name": "Dryad of the Ilysian Grove",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "controller": "you"
+        },
+        "subtypes": "every_basic_land_type",
+        "layer": "4"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.subtypes",
+     "equals": "every_basic_land_type",
+     "says": "Your lands get all five basic land types and keep their others.",
+     "ruling": "2020-01-24"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount",
+     "equals": 1,
+     "says": "One extra land drop per copy; copies add up.",
+     "ruling": "2020-01-24"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "5e62b51d-faec-4aa0-9504-cf2c282d08ea": {
+   "name": "Rakdos Charm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Rakdos Charm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "exile",
+            "what": {
+             "quantifier": "target",
+             "noun": "graveyard",
+             "owner": "target_player"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "artifact"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "for_each",
+            "of": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ]
+            },
+            "effects": [
+             {
+              "kind": "damage",
+              "to": "its_controller",
+              "amount": 1,
+              "source": {
+               "quantifier": "that"
+              }
+             }
+            ]
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "b3d81980-76f2-44e2-b1c9-01e30c726312": {
+   "name": "Loran of the Third Path",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Loran of the Third Path",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "target_opponent",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "1b9f9f5b-8712-4f00-90cb-1b7b9970eccc": {
+   "name": "Sevinne's Reclamation",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Sevinne's Reclamation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "battle",
+           "creature",
+           "enchantment",
+           "land",
+           "planeswalker"
+          ],
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 3
+          }
+         },
+         "to": "battlefield"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "cast_from_graveyard"
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "copy_spell",
+             "what": {
+              "quantifier": "this"
+             },
+             "newTargets": true
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "param": "{4}{W}",
+       "rule": "702.34"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.anyTypes",
+     "equals": [
+      "artifact",
+      "battle",
+      "creature",
+      "enchantment",
+      "land",
+      "planeswalker"
+     ],
+     "says": "A permanent card is any of these six card types.",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].condition.kind",
+     "equals": "cast_from_graveyard",
+     "says": "Only a spell cast from a graveyard copies itself; the copy is not cast so it makes no further copy.",
+     "ruling": "2019-08-23"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true,
+     "says": "The returned permanent enters, so its enter abilities trigger.",
+     "ruling": "2019-08-23"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "00d8efa6-a2d9-4249-8da7-b45173675329": {
+   "name": "Utopia Sprawl",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Utopia Sprawl",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "Forest",
+       "rule": "702.5"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "color"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "land"
+         ],
+         "subtypes": [
+          "Forest"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "who": "its_controller",
+         "choice": "chosen_color"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "5f15125e-ae89-471e-b055-226a783bc7c1": {
+   "name": "Aetherflux Reservoir",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Aetherflux Reservoir",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "ref": "spells_cast_this_turn",
+          "of": "you"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "pay_life",
+         "amount": 50
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 50
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.ref",
+     "equals": "spells_cast_this_turn",
+     "says": "Life gained counts every spell you cast this turn, the triggering one included, counted on resolution.",
+     "ruling": "2016-09-20"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "cast",
+      "types": null
+     },
+     "expect": true,
+     "says": "Each spell you cast sets it off.",
+     "ruling": "2016-09-20"
+    }
+   ],
+   "notes": "A and B differ only in naming whose spells the count is about; kept the explicit \"you\"."
+  },
+  "7c2a4fe5-43e8-4e20-bef2-0278d18afc4b": {
+   "name": "Shifting Woodland",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Shifting Woodland",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Forest"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "copyOf": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "battle",
+           "creature",
+           "enchantment",
+           "land",
+           "planeswalker"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "distinct": "card_type",
+         "among": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.kind",
+     "equals": "controls",
+     "says": "Enters untapped only if you already control a Forest.",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].duration",
+     "equals": "end_of_turn",
+     "says": "It is a copy only until end of turn; it does not enter, so enter abilities of the copied card do nothing.",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Delirium is an ability word; the activation limit is the structured restriction."
+  },
+  "7edb3d15-4f70-4ebe-8c5e-caf6a225076d": {
+   "name": "Eiganjo, Seat of the Empire",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Eiganjo, Seat of the Empire",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{W}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "anyOf": [
+           {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "attacking"
+            ]
+           },
+           {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ],
+            "is": [
+             "blocking"
+            ]
+           }
+          ]
+         },
+         "amount": 4
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand",
+       "costChange": {
+        "delta": "-{1}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[1].kind",
+     "equals": "discard",
+     "says": "Discarding the card is part of the activation cost.",
+     "ruling": "2022-02-18"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].zone",
+     "equals": "hand",
+     "says": "Channel is activated from hand.",
+     "ruling": "2022-02-18"
+    }
+   ],
+   "notes": "Channel is an ability word. Attacking-or-blocking written as two alternatives since `is` means all states hold."
+  },
+  "f3e213a4-ba5a-468a-93b3-c0a34e1bd725": {
+   "name": "Pact of Negation",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Pact of Negation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell"
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "upkeep",
+          "whose": "your_next"
+         },
+         "effects": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "pay",
+             "who": "you",
+             "costs": [
+              {
+               "kind": "mana",
+               "mana": "{3}{U}{U}"
+              }
+             ]
+            }
+           ],
+           "ifNot": [
+            {
+             "kind": "lose_game",
+             "who": "you"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "delayed",
+     "says": "The upkeep payment is set up whenever the spell resolves, even if the counter fails.",
+     "ruling": "2021-03-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].event.whose",
+     "equals": "your_next",
+     "says": "The payment comes due at your next upkeep.",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "A (may pay, if not lose) and B (pay, if did not, lose) play the same; kept A per convention 6."
+  },
+  "83b43aba-bf9c-4da2-967d-9daa632e97d2": {
+   "name": "Helm of the Host",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Helm of the Host",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "equipped",
+           "types": [
+            "creature"
+           ]
+          },
+          "exceptions": {
+           "notLegendary": true
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{5}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.exceptions.notLegendary",
+     "equals": true,
+     "says": "The token is not legendary, and that is part of the copy.",
+     "ruling": "2018-04-27"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].duration",
+     "equals": "permanent",
+     "says": "Haste lasts indefinitely.",
+     "ruling": "2018-04-27"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true,
+     "says": "The token enters, so the copied creature's enter abilities trigger.",
+     "ruling": "2018-04-27"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "f122624f-f30d-444e-a62a-939829241045": {
+   "name": "Kami of Whispered Hopes",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Kami of Whispered Hopes",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "counters",
+        "counter": "+1/+1",
+        "plus": 1,
+        "filter": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         },
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true,
+     "says": "The tap ability is a mana ability.",
+     "ruling": "2023-04-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1,
+     "says": "Each Kami adds one more +1/+1 counter.",
+     "ruling": "2023-04-14"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "4b515bb0-f275-4400-8032-3173b799ab40": {
+   "name": "Walking Ballista",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Walking Ballista",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": "X"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "remove_counters",
+         "counter": "+1/+1",
+         "amount": 1,
+         "from": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.amount",
+     "equals": "X",
+     "says": "It enters with X counters, where the cost paid is twice X.",
+     "ruling": "2020-08-07"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "994bc16d-fdc6-475c-96df-beeb4d5aa03e": {
+   "name": "Mystic Forge",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Mystic Forge",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "noun": "spell",
+           "types": [
+            "artifact"
+           ]
+          },
+          {
+           "quantifier": "each",
+           "noun": "spell",
+           "colors": [
+            "colorless"
+           ]
+          }
+         ]
+        },
+        "zone": "library_top",
+        "mode": "cast"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.mode",
+     "equals": "cast",
+     "says": "Only casting is allowed, so no artifact lands from the top.",
+     "ruling": "2019-07-12"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "look_at_top",
+     "says": "You may look at the top card whenever you want.",
+     "ruling": "2019-07-12"
+    }
+   ],
+   "notes": "A and B differ only in quantifier spelling; plural \"spells\" so no once-per-turn limit (18d)."
+  },
+  "c11e84a1-dbda-429b-8cd6-fd0deaefc689": {
+   "name": "Demand Answers",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Demand Answers",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "one_of",
+         "options": [
+          [
+           {
+            "kind": "sacrifice",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "artifact"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "discard",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "7b0d7e62-0287-454a-8702-b0bfa7b41245": {
+   "name": "Minas Tirith",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Minas Tirith",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{W}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "this_turn",
+        "event": {
+         "on": "attack_declared",
+         "who": "you",
+         "min": 2
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.supertypes",
+     "equals": [
+      "legendary"
+     ],
+     "says": "A legendary creature must already be there as it enters.",
+     "ruling": "2023-06-16"
+    }
+   ],
+   "notes": "Activation limit written as \"you attacked with 2+ creatures this turn\" (attack_declared, min 2); creatures spread over several combats are an edge the field does not distinguish."
+  },
+  "0fd57894-b917-41c8-a394-360d1d31b236": {
+   "name": "Ephemerate",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Ephemerate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "rebound",
+       "rule": "702.88"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": true,
+     "says": "The creature leaves and comes back as a new object.",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true,
+     "says": "The creature returns to the battlefield as a new object.",
+     "ruling": "2019-06-14"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "133c99c0-3652-410f-8100-68015a47af9f": {
+   "name": "Dispatch",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Dispatch",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "tap",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "artifact"
+           ]
+          },
+          "atLeast": 3
+         },
+         "then": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "tap",
+     "says": "It taps first, then exiles if you have three artifacts on resolution.",
+     "ruling": "2011-06-01"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].condition.atLeast",
+     "equals": 3,
+     "says": "Three or more artifacts on resolution means exile too.",
+     "ruling": "2011-06-01"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "2876e74f-a242-4995-9702-0b737a1ab67a": {
+   "name": "Psychosis Crawler",
+   "typeLine": "Artifact Creature — Phyrexian Horror",
+   "faces": [
+    {
+     "name": "Psychosis Crawler",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "ref": "cards_in_hand",
+         "of": "you"
+        },
+        "toughness": {
+         "ref": "cards_in_hand",
+         "of": "you"
+        },
+        "layer": "7a"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "draws",
+      "types": null
+     },
+     "expect": true,
+     "says": "Triggers once per card drawn.",
+     "ruling": "2011-06-01"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "5b5bf1fa-6502-4790-b66b-f0f8504ebc7c": {
+   "name": "Cabal Ritual",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Cabal Ritual",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "countOf": {
+            "quantifier": "each",
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you"
+           }
+          },
+          "op": ">=",
+          "right": 7
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{B}",
+            "{B}",
+            "{B}",
+            "{B}",
+            "{B}"
+           ]
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{B}",
+            "{B}",
+            "{B}"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "3577c47e-76d3-4659-b922-31c4b74be3a0": {
+   "name": "Enduring Vitality",
+   "typeLine": "Enchantment Creature — Elk Glimmer",
+   "faces": [
+    {
+     "name": "Enduring Vitality",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "any_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "that",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "setTypes": [
+          "enchantment"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].setTypes",
+     "equals": [
+      "enchantment"
+     ],
+     "says": "It comes back as an enchantment only, without creature types.",
+     "ruling": "2024-09-20"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "enters",
+     "expect": true,
+     "says": "It returns to the battlefield when the ability resolves.",
+     "ruling": "2024-09-20"
+    }
+   ],
+   "notes": "A and B differ only in this/that for the returned card; the card itself is \"this\" (convention 3)."
+  }
+ }
+}

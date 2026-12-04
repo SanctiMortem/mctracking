@@ -1,0 +1,999 @@
+{
+ "batch": "app-036",
+ "createdAt": "2026-12-03T05:21:28.285Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "7185e345-d8a1-4dd3-a071-f90f265634b4": {
+   "name": "Void Beckoner",
+   "typeLine": "Creature — Nightmare Horror",
+   "faces": [
+    {
+     "name": "Void Beckoner",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{2}{B}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "deathtouch",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "The cycle trigger is its own ability, separate from cycling",
+     "path": "faces[0].abilities[2].kind",
+     "equals": "triggered"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-04-17",
+     "says": "The cycle trigger needs a target",
+     "path": "faces[0].abilities[2].effects[0].what.quantifier",
+     "equals": "target"
+    }
+   ],
+   "notes": "Writers differed only on zone: kept A (no zone). Rule 702.29c: the trigger works from whatever zone the card lands in after cycling, so \"hand\" is not right; the cycles event on this card carries the meaning."
+  },
+  "d94ff0b8-5499-4eeb-80f0-20c7fbf07499": {
+   "name": "Voja, Jaws of the Conclave",
+   "typeLine": "Legendary Creature — Wolf",
+   "faces": [
+    {
+     "name": "Voja, Jaws of the Conclave",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{3}",
+       "rule": "702.21"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "subtypes": [
+            "Elf"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "subtypes": [
+            "Wolf"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers differed only in noun on the Elf/Wolf counts; same meaning, kept A."
+  },
+  "10426070-2e6f-47a5-bc8d-16dcfb058b26": {
+   "name": "Volcanic Spite",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Volcanic Spite",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker",
+           "battle"
+          ]
+         },
+         "amount": 3
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "zone": "hand",
+            "controller": "you"
+           },
+           "from": "hand",
+           "to": "library_bottom"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "ec2968fb-163d-4907-862b-b84a1f167833": {
+   "name": "Volcanic Torrent",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Volcanic Torrent",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "cascade",
+       "rule": "702.85"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "opponent"
+         },
+         "amount": {
+          "ref": "spells_cast_this_turn",
+          "of": "you"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "X is the number of spells you cast this turn, worked out on resolution",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": {
+      "ref": "spells_cast_this_turn",
+      "of": "you"
+     }
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "c598d97f-fec6-4238-8eed-8051e9541d31": {
+   "name": "Vulture, Feathered Fiend",
+   "typeLine": "Legendary Creature — Human Artificer Villain",
+   "faces": [
+    {
+     "name": "Vulture, Feathered Fiend",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "flying"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; \"that\" is each creature that dealt the damage."
+  },
+  "8ad0d89b-beef-40f7-8ce8-65589e3970be": {
+   "name": "Walking Bulwark",
+   "typeLine": "Artifact Creature — Golem",
+   "faces": [
+    {
+     "name": "Walking Bulwark",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "hasKeyword": "defender"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "attack_despite_defender",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "damage_by_toughness",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-09-09",
+     "says": "Power is not changed, only how combat damage is assigned",
+     "path": "faces[0].abilities[1].effects[2].rule.kind",
+     "equals": "damage_by_toughness"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "22b0de2d-47a8-4269-ba21-4bc2b4b10b40": {
+   "name": "Wall of Junk",
+   "typeLine": "Artifact Creature — Wall",
+   "faces": [
+    {
+     "name": "Wall of Junk",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "blocks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end_combat",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "bounce",
+           "what": {
+            "quantifier": "this"
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2004-10-04",
+     "says": "It leaves the battlefield for its owner's hand at end of combat",
+     "face": 0,
+     "ability": 1,
+     "event": "leaves",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "f424b5e9-8f02-4491-a7d8-c7e088611c6a": {
+   "name": "Warden of Evos Isle",
+   "typeLine": "Creature — Bird Wizard",
+   "faces": [
+    {
+     "name": "Warden of Evos Isle",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "hasKeyword": "flying"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "Only generic mana is reduced",
+     "path": "faces[0].abilities[1].effect.delta",
+     "equals": "-{1}"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-11-10",
+     "says": "The spell itself must have flying",
+     "path": "faces[0].abilities[1].effect.what.hasKeyword",
+     "equals": "flying"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "42fb1a1c-ab3d-4cdc-a6ff-a591f7481583": {
+   "name": "Warstorm Surge",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Warstorm Surge",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         },
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2011-09-22",
+     "says": "The entering creature, not the enchantment, is the source of the damage",
+     "path": "faces[0].abilities[0].effects[0].source",
+     "equals": {
+      "quantifier": "that"
+     }
+    },
+    {
+     "kind": "field",
+     "ruling": "2011-09-22",
+     "says": "Damage equals the entering creature's power",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "that"
+      }
+     }
+    },
+    {
+     "kind": "triggers",
+     "says": "A creature entering sets it off",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "kind": "triggers",
+     "says": "A noncreature artifact entering does not",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "artifact"
+      ]
+     },
+     "expect": false
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d43463d2-4395-4616-acc3-c4f80ebe3242": {
+   "name": "Watcher of the Spheres",
+   "typeLine": "Creature — Bird Wizard",
+   "faces": [
+    {
+     "name": "Watcher of the Spheres",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "hasKeyword": "flying"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "flying"
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2020-06-23",
+     "says": "Only generic mana is reduced",
+     "path": "faces[0].abilities[1].effect.delta",
+     "equals": "-{1}"
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-06-23",
+     "says": "The spell itself must have flying",
+     "path": "faces[0].abilities[1].effect.what.hasKeyword",
+     "equals": "flying"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "24f7143c-d43a-4120-baa0-0235b15d8186": {
+   "name": "Wave of Reckoning",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Wave of Reckoning",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "effects": [
+          {
+           "kind": "damage",
+           "to": {
+            "quantifier": "that"
+           },
+           "amount": {
+            "stat": "power",
+            "of": {
+             "quantifier": "that"
+            }
+           },
+           "source": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; each creature is the source of the damage to itself."
+  },
+  "605c1ee0-5e8a-4e0a-a99b-42a38873f822": {
+   "name": "Welcoming Vampire",
+   "typeLine": "Creature — Vampire",
+   "faces": [
+    {
+     "name": "Welcoming Vampire",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "notThis": true,
+         "stat": {
+          "stat": "power",
+          "op": "<=",
+          "value": 2
+         }
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-11-19",
+     "says": "Power 2 or less is checked on the entering creatures as part of the trigger",
+     "path": "faces[0].abilities[1].event.what.stat",
+     "equals": {
+      "stat": "power",
+      "op": "<=",
+      "value": 2
+     }
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "f8cebb33-9235-4f63-8171-15af8b8e1436": {
+   "name": "Well Rested",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Well Rested",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "untaps",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "oncePerTurn": true,
+          "effects": [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "this"
+            },
+            "counter": "+1/+1",
+            "amount": 2
+           },
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 2
+           },
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "96cf3320-c730-4618-8768-28a179f4d9c0": {
+   "name": "Werebear",
+   "typeLine": "Creature — Human Bear Druid",
+   "faces": [
+    {
+     "name": "Werebear",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 3,
+        "toughness": 3,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 7
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2022-12-08",
+     "says": "The bonus applies only while the graveyard holds seven or more cards",
+     "path": "faces[0].abilities[1].condition.op",
+     "equals": ">="
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "04eeb9ad-5c59-411b-8809-db8349838588": {
+   "name": "Westvale Abbey // Ormendahl, Profane Prince",
+   "typeLine": "Land // Legendary Creature — Demon",
+   "faces": [
+    {
+     "name": "Westvale Abbey",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Human Cleric",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white",
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Human",
+           "Cleric"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "count": 5,
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    },
+    {
+     "name": "Ormendahl, Profane Prince",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "says": "Sacrificing five creatures is part of the cost",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}

@@ -1,0 +1,338 @@
+{
+ "batch": "top-020",
+ "createdAt": "2026-12-03T05:51:02.072Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "848c2b8f-8086-4047-8ad0-24b701dc4d0d": {
+   "name": "Tyvar, Jubilant Brawler",
+   "typeLine": "Legendary Planeswalker — Tyvar",
+   "faces": [
+    {
+     "name": "Tyvar, Jubilant Brawler",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "activate_as_though_haste",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "chosen",
+            "types": [
+             "creature"
+            ],
+            "noun": "card",
+            "stat": {
+             "stat": "mana_value",
+             "op": "<=",
+             "value": 2
+            },
+            "zone": "graveyard",
+            "controller": "you"
+           },
+           "to": "battlefield"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2023-02-04",
+     "says": "Only lets abilities be activated as if hasty; no haste is given and attacking is unaffected.",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "activate_as_though_haste"
+    },
+    {
+     "kind": "field",
+     "ruling": "2023-02-04",
+     "says": "The returned creature card can be any qualifying one in the graveyard, not only a milled one.",
+     "path": "faces[0].abilities[2].effects[1].effects[0].what.quantifier",
+     "equals": "chosen"
+    }
+   ],
+   "notes": "Writers identical. Untargeted pick on resolution rewritten from \"a\" to \"chosen\" (types.ts quantifier note)."
+  },
+  "d6158860-ada8-4e39-8156-23dee2f68f79": {
+   "name": "Ugin's Mastery",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Ugin's Mastery",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "colors": [
+          "colorless"
+         ],
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "manifest",
+         "rule": "701.40",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "aggregate": "total",
+         "stat": "power",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "is": [
+           "attacking"
+          ]
+         }
+        },
+        "op": ">=",
+        "right": 6
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "turn_face_up",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "is": [
+           "face_down"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "ruling": "2023-07-28",
+     "says": "Turning a permanent face up is not entering, so nothing enters from the second ability.",
+     "face": 0,
+     "ability": 1,
+     "event": "enters",
+     "expect": false
+    }
+   ],
+   "notes": "Writers agree. The total-power-6 requirement is part of the trigger event; it is held in `condition` (no event field for it), so an engine should test it when attackers are declared. Face-up pick rewritten to \"chosen\"."
+  },
+  "7c4b2203-a937-4d91-8e39-2283fe686b45": {
+   "name": "Urabrask's Forge",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Urabrask's Forge",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "oil",
+         "amount": 1
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Phyrexian Horror",
+          "power": "X",
+          "toughness": "1",
+          "sizeAmount": {
+           "counters": "oil",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Phyrexian",
+           "Horror"
+          ],
+          "keywords": [
+           "trample",
+           "haste"
+          ]
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; no rulings."
+  },
+  "663d9559-6619-46fe-8ff4-655f1d5e0e4c": {
+   "name": "Valgavoth's Onslaught",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Valgavoth's Onslaught",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "repeat",
+         "times": "X",
+         "effects": [
+          {
+           "kind": "keyword_action",
+           "name": "manifest dread",
+           "rule": "701.62",
+           "who": "you"
+          }
+         ]
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": "X"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-09-20",
+     "says": "All X manifest-dread actions happen first, then the counters go on with no chance to act in between.",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "add_counters"
+    },
+    {
+     "kind": "field",
+     "ruling": "2024-09-20",
+     "says": "Multiple manifests are done one at a time.",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "repeat"
+    }
+   ],
+   "notes": "Writers differ only in A naming who: you on the keyword action; kept A. \"that\" stands for all creatures manifested by the repeat."
+  }
+ }
+}

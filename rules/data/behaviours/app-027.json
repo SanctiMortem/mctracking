@@ -1,0 +1,1560 @@
+{
+ "batch": "app-027",
+ "createdAt": "2026-12-03T04:48:52.930Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "9837287b-d821-4655-8f01-93fc6c7f0ecc": {
+   "name": "Nature's Will",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Nature's Will",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "tap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "that_player"
+         }
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.quantifier",
+     "equals": "one_or_more",
+     "says": "Fires once per combat damage event, not once per creature",
+     "ruling": "2004-12-01"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "becomes_tapped",
+     "expect": true,
+     "says": "Lands get tapped each time it fires",
+     "ruling": "2004-12-01"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "9f970385-e7c6-40bf-999e-7015693c2250": {
+   "name": "Necklace of Girion",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Necklace of Girion",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell",
+           "colors": [
+            "green"
+           ]
+          },
+          "who": "you"
+         },
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "a",
+           "subtypes": [
+            "Forest"
+           ],
+           "controller": "you"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; two trigger events joined with any_of."
+  },
+  "94a844d2-0574-45a7-b347-e0e329767c42": {
+   "name": "Necropotence",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Necropotence",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "skip",
+        "who": "you",
+        "step": "draw"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "card"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "that",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "pay_life",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         },
+         "faceDown": true
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "your_next"
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "exile",
+           "to": "hand"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].kind",
+     "equals": "delayed",
+     "says": "The return to hand is a delayed trigger that outlives the enchantment",
+     "ruling": "2017-11-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.zone",
+     "equals": "graveyard",
+     "says": "Only exiled if the discarded card is in the graveyard",
+     "ruling": "2017-11-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].faceDown",
+     "equals": true,
+     "says": "Cards exiled by the last ability are face down",
+     "ruling": "2023-09-01"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "15dca6a7-8367-4b86-a86c-e44f10fb3c53": {
+   "name": "Nervous Gardener",
+   "typeLine": "Creature — Dryad",
+   "faces": [
+    {
+     "name": "Nervous Gardener",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{G}",
+       "rule": "702.168"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "subtypes": [
+           "Plains",
+           "Island",
+           "Swamp",
+           "Mountain",
+           "Forest"
+          ]
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": null
+     },
+     "expect": false,
+     "says": "Turning face up is not entering, so enter events do not set this off",
+     "ruling": "2024-02-02"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "turned_face_up",
+     "says": "The search happens on being turned face up",
+     "ruling": "2024-02-02"
+    }
+   ],
+   "notes": "Identical records. Land with a basic land type written as the five basic subtypes."
+  },
+  "6f16c3ac-a9b8-47e6-b18b-ae37c74d44a0": {
+   "name": "Nether Traitor",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Nether Traitor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "keyword",
+       "name": "shadow",
+       "rule": "702.28"
+      },
+      {
+       "kind": "triggered",
+       "zone": "graveyard",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "zone": "graveyard",
+         "controller": "you"
+        },
+        "from": "battlefield"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{B}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "this",
+            "zone": "graveyard",
+            "controller": "you"
+           },
+           "to": "battlefield"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].zone",
+     "equals": "graveyard",
+     "says": "It must already be in the graveyard to trigger",
+     "ruling": "2021-03-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.what.quantifier",
+     "equals": "another",
+     "says": "Its own death does not trigger it; triggers per other creature",
+     "ruling": "2021-03-19"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "may",
+     "says": "Payment is chosen on resolution",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "Kept A: 'your graveyard' as zone + controller you (convention 15); B used owner. Same meaning."
+  },
+  "4d67357c-5939-45c8-a656-aaf76728a5a6": {
+   "name": "Nightpack Ambusher",
+   "typeLine": "Creature — Wolf",
+   "faces": [
+    {
+     "name": "Nightpack Ambusher",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "subtypes": [
+          "Wolf",
+          "Werewolf"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "this_turn",
+         "event": {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell"
+          },
+          "who": "you"
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Wolf",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Wolf"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].condition.kind",
+     "equals": "not",
+     "says": "No token if you cast any spell this turn, even a countered one or this card",
+     "ruling": "2019-07-12"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.subtypes",
+     "equals": [
+      "Wolf",
+      "Werewolf"
+     ],
+     "says": "One bonus for a creature that is either or both types",
+     "ruling": "2019-07-12"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "d9f1dc61-831e-4244-a2da-aa9da6fd5b50": {
+   "name": "Niv-Mizzet, Visionary",
+   "typeLine": "Legendary Creature — Dragon Wizard",
+   "faces": [
+    {
+     "name": "Niv-Mizzet, Visionary",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "no_max_hand_size",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "a",
+         "noun": "object",
+         "controller": "you"
+        },
+        "to": "opponent",
+        "combat": false
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; source you control written as noun object."
+  },
+  "b8b51a29-a2be-4b97-a73c-ea512d3d5622": {
+   "name": "Norin the Wary",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Norin the Wary",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell"
+          },
+          "who": "any"
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ]
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "exile",
+           "to": "battlefield",
+           "underControlOf": "its_owner"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.events[1].what.quantifier",
+     "equals": "a",
+     "says": "Any attacking creature counts, including itself",
+     "ruling": "2006-09-25"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "dc31a6f8-6228-4a25-b937-5d8d78514333": {
+   "name": "Obscura Storefront",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Obscura Storefront",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "supertypes": [
+             "basic"
+            ],
+            "subtypes": [
+             "Plains",
+             "Island",
+             "Swamp"
+            ]
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true
+          },
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Records differ only in key order."
+  },
+  "b99ada26-9a61-4175-9fb8-15a106960220": {
+   "name": "Ohran Frostfang",
+   "typeLine": "Snow Creature — Snake",
+   "faces": [
+    {
+     "name": "Ohran Frostfang",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "attacking"
+         ]
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "a",
+     "says": "Triggers separately for each creature that connects",
+     "ruling": "2019-08-23"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "486bb9a5-73f1-4cec-b097-fb07ac80b72e": {
+   "name": "Ojer Taq, Deepest Foundation // Temple of Civilization",
+   "typeLine": "Legendary Creature — God // Land",
+   "faces": [
+    {
+     "name": "Ojer Taq, Deepest Foundation",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "tokens",
+        "factor": 3,
+        "who": "you",
+        "filter": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "noun": "token"
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "transformed": true,
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Temple of Civilization",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{W}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "thisTurn": {
+          "on": "attacks",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        "op": ">=",
+        "right": 3
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].transformed",
+     "equals": true,
+     "says": "Returns transformed, so only a double-faced card comes back",
+     "ruling": "2023-11-10"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.factor",
+     "equals": 3,
+     "says": "Token creation is tripled by a replacement",
+     "ruling": "2023-11-10"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "dff3f4c7-f792-4ca3-9b0a-0738e70664d9": {
+   "name": "Old Gnawbone",
+   "typeLine": "Legendary Creature — Dragon",
+   "faces": [
+    {
+     "name": "Old Gnawbone",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         },
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "620ff5f2-7d3f-467f-943d-3b62c2135023": {
+   "name": "Oloro, Ageless Ascetic",
+   "typeLine": "Legendary Creature — Giant Soldier",
+   "faces": [
+    {
+     "name": "Oloro, Ageless Ascetic",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{1}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          },
+          {
+           "kind": "lose_life",
+           "who": "each_opponent",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "zone": "command"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].zone",
+     "equals": "command",
+     "says": "Last ability works from the command zone",
+     "ruling": "2013-10-17"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "gains_life",
+      "types": null
+     },
+     "expect": true,
+     "says": "Each life gain event sets off the second ability",
+     "ruling": "2013-10-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "may",
+     "says": "Paying is decided on resolution",
+     "ruling": "2013-10-17"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "gains_life",
+     "expect": true,
+     "says": "The upkeep ability gains life",
+     "ruling": "2013-10-17"
+    }
+   ],
+   "notes": "Records differ only in key order. Command-zone condition expressed as zone command."
+  },
+  "1816eede-c5bd-49df-958f-a3af64cb2932": {
+   "name": "Omnath, Locus of Rage",
+   "typeLine": "Legendary Creature — Elemental",
+   "faces": [
+    {
+     "name": "Omnath, Locus of Rage",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elemental",
+          "power": "5",
+          "toughness": "5",
+          "colors": [
+           "red",
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Elemental"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this_or_another",
+         "subtypes": [
+          "Elemental"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "this_or_another",
+     "says": "Triggers for itself and for each other Elemental dying at once",
+     "ruling": "2015-08-25"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "says": "A creature dying can set off the last ability",
+     "ruling": "2015-08-25"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "55eca80c-dcd8-4c2f-aa0f-fb0aec7b80f7": {
+   "name": "Ophiomancer",
+   "typeLine": "Creature — Human Shaman",
+   "faces": [
+    {
+     "name": "Ophiomancer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Snake"
+         ]
+        },
+        "fewerThan": 1
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Snake",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Snake"
+          ],
+          "keywords": [
+           "deathtouch"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition.fewerThan",
+     "equals": 1,
+     "says": "Only when you control no Snake, checked on trigger and resolution",
+     "ruling": "2013-10-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition.what.subtypes",
+     "equals": [
+      "Snake"
+     ],
+     "says": "Any Snake you control counts, not only its tokens",
+     "ruling": "2013-10-17"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "31895957-5fa8-46dc-a76e-37bbdc6072ad": {
+   "name": "Orthion, Hero of Lavabrink",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Orthion, Hero of Lavabrink",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "another_target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{6}{R}{R}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 5,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "another_target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true,
+     "says": "Makes a token copy, whose enter abilities work",
+     "ruling": "2023-04-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.copyOf.quantifier",
+     "equals": "another_target",
+     "says": "Copies another creature you control",
+     "ruling": "2023-04-14"
+    }
+   ],
+   "notes": "Identical records. Haste is a separate permanent grant, not a copy exception."
+  },
+  "add020f8-a6ae-4ce1-8d4e-f48f3fd14767": {
+   "name": "Osgir, the Reconstructor",
+   "typeLine": "Legendary Creature — Giant Artificer",
+   "faces": [
+    {
+     "name": "Osgir, the Reconstructor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "artifact"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 2,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "artifact"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": "X"
+          }
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "585f62dc-4461-42f1-a3a4-b19a1e550d2d": {
+   "name": "Overgrown Battlement",
+   "typeLine": "Creature — Wall",
+   "faces": [
+    {
+     "name": "Overgrown Battlement",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasKeyword": "defender"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true,
+     "says": "The count ability is a mana ability",
+     "ruling": "2017-11-17"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "e1e96802-fd0c-41f1-aa21-3287d75a0e88": {
+   "name": "Overwhelming Stampede",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Overwhelming Stampede",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].power.aggregate",
+     "equals": "greatest",
+     "says": "X is the greatest power among your creatures on resolution",
+     "ruling": "2010-08-15"
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  }
+ }
+}

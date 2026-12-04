@@ -1,0 +1,924 @@
+{
+ "batch": "app-010",
+ "createdAt": "2026-12-03T04:00:32.866Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "b01d61cc-9844-4191-86a0-f2db6d42d6e5": {
+   "name": "Damn",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Damn",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "noRegenerate": true
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "overload",
+       "param": "{2}{W}{W}",
+       "rule": "702.96"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-01-12",
+     "says": "Cast normally it has exactly one target.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "target"
+    }
+   ],
+   "notes": "Writers identical; matches text. Overload kept as a keyword."
+  },
+  "5ba482e9-fbb0-4d9f-a3a9-414892bcdfed": {
+   "name": "Dancing from Dark to Dawn",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Dancing from Dark to Dawn",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Bear",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Bear"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-06-29",
+     "says": "A land entering under your control for any reason sets off the landfall ability.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2026-06-29",
+     "says": "The counter count is the cast spell's mana value, X included.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.stat",
+     "equals": "mana_value"
+    }
+   ],
+   "notes": "Writers identical; matches text."
+  },
+  "0a746c49-cc44-467a-85b7-3c498559aea7": {
+   "name": "Daring Fiendbonder",
+   "typeLine": "Creature — Human Warlock",
+   "faces": [
+    {
+     "name": "Daring Fiendbonder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "must",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "indestructible",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "It is an attack requirement, which yields when it cannot attack.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.kind",
+     "equals": "must"
+    },
+    {
+     "says": "The last ability is used from the graveyard.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].zone",
+     "equals": "graveyard"
+    }
+   ],
+   "notes": "Writers identical; matches text."
+  },
+  "ae74efc6-4649-4783-a3a5-7a34d4667f64": {
+   "name": "Daring Piracy",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Daring Piracy",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Pirate",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Pirate"
+          ],
+          "keywords": [
+           "menace",
+           "haste"
+          ]
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical; matches text. No rulings."
+  },
+  "c3ea6af5-48b9-45d2-9576-46cacb2db5b0": {
+   "name": "Dark Leo & Shredder",
+   "typeLine": "Legendary Creature — Mutant Ninja Turtle Human",
+   "faces": [
+    {
+     "name": "Dark Leo & Shredder",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "sneak",
+       "param": "{W}{B}",
+       "rule": "702.190"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Ninja"
+         ],
+         "controller": "you",
+         "is": [
+          "attacking"
+         ]
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Ninja",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Ninja"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "subtypes": [
+            "Ninja"
+           ],
+           "controller": "you"
+          },
+          "atLeast": 5
+         },
+         "then": [
+          {
+           "kind": "lose_life",
+           "who": "that_player",
+           "amount": {
+            "multiply": {
+             "ref": "life_total",
+             "of": "that_player"
+            },
+            "by": 0.5,
+            "round": "up"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Only difference was the quantifier inside the controls condition; kept \"a\" as in earlier accepted records. Rulings are all about sneak, which stays a keyword."
+  },
+  "f1c2dbe2-fbe0-4058-bdf1-91d1b1832786": {
+   "name": "Dauthi Voidwalker",
+   "typeLine": "Creature — Dauthi Rogue",
+   "faces": [
+    {
+     "name": "Dauthi Voidwalker",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "shadow",
+       "rule": "702.28"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "put_into_graveyard",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "owner": "opponent"
+         },
+         "from": "anywhere"
+        },
+        "effects": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         {
+          "kind": "add_counters",
+          "what": {
+           "quantifier": "that"
+          },
+          "counter": "void",
+          "amount": 1
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "chosen",
+          "noun": "card",
+          "zone": "exile",
+          "owner": "opponent",
+          "hasCounter": "void"
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "that"
+         },
+         "mode": "play",
+         "until": "end_of_turn",
+         "free": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-06-18",
+     "says": "Only cards are replaced; tokens still die.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.event.what.noun",
+     "equals": "card"
+    },
+    {
+     "ruling": "2021-06-18",
+     "says": "The chosen card is played without paying its mana cost.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].free",
+     "equals": true
+    },
+    {
+     "ruling": "2021-06-18",
+     "says": "It is played, so lands are allowed and normal timing applies.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].mode",
+     "equals": "play"
+    }
+   ],
+   "notes": "Writers identical; matches text."
+  },
+  "e4ed7935-0263-4cde-8118-ac18fffce3ef": {
+   "name": "Determined Iteration",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Determined Iteration",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "populate",
+         "who": "you",
+         "rule": "701.36"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-01-12",
+     "says": "Populate is a keyword action chosen on resolution, not a target.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].name",
+     "equals": "populate"
+    }
+   ],
+   "notes": "Writers identical; matches text. Haste has no stated end, so permanent."
+  },
+  "2699005b-a471-429f-a9d8-fbf2077ee2fd": {
+   "name": "Disciple of Freyalise // Garden of Freyalise",
+   "typeLine": "Creature — Elf Druid // Land",
+   "faces": [
+    {
+     "name": "Disciple of Freyalise",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "another",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": {
+            "stat": "power",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          },
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": {
+            "stat": "power",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Garden of Freyalise",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "X is the sacrificed creature's power.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].ifDo[0].amount.stat",
+     "equals": "power"
+    }
+   ],
+   "notes": "Writers differed only in whether the sacrificed creature carries controller \"you\"; a player can only sacrifice their own, so same meaning. Kept the form closest to the text."
+  },
+  "5232fcc0-5dba-4569-8e99-c0b2c230e9f0": {
+   "name": "Dogmeat, Ever Loyal",
+   "typeLine": "Legendary Creature — Dog",
+   "faces": [
+    {
+     "name": "Dogmeat, Ever Loyal",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 5
+        },
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "subtypes": [
+           "Aura",
+           "Equipment"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "is": [
+            "enchanted"
+           ]
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "is": [
+            "equipped"
+           ]
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Junk",
+          "types": [
+           "artifact",
+           "Junk"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-03-08",
+     "says": "The returned card is any Aura or Equipment card in the graveyard, not tied to the milled cards.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].what.quantifier",
+     "equals": "a"
+    },
+    {
+     "says": "The enter trigger mills.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "mills",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical; matches text. Junk is a predefined token (rule 111.10)."
+  },
+  "2cef4171-8151-4ee9-83a7-bcb5116451bf": {
+   "name": "Dorothea, Vengeful Victim // Dorothea's Retribution",
+   "typeLine": "Legendary Creature — Spirit // Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Dorothea, Vengeful Victim",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "blocks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end_combat",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "disturb",
+       "param": "{1}{W}{U}",
+       "rule": "702.146"
+      }
+     ]
+    },
+    {
+     "name": "Dorothea's Retribution",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "attacks",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Spirit",
+             "power": "4",
+             "toughness": "4",
+             "colors": [
+              "white"
+             ],
+             "types": [
+              "creature",
+              "Spirit"
+             ],
+             "keywords": [
+              "flying"
+             ],
+             "tapped": true,
+             "attacking": true
+            }
+           },
+           {
+            "kind": "delayed",
+            "event": {
+             "on": "step",
+             "step": "end_combat",
+             "whose": "next"
+            },
+            "effects": [
+             {
+              "kind": "sacrifice",
+              "who": "you",
+              "what": {
+               "quantifier": "that"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "put_into_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "from": "anywhere"
+        },
+        "effects": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-11-19",
+     "says": "The Spirit token enters already attacking (never declared).",
+     "kind": "field",
+     "path": "faces[1].abilities[1].effect.abilities[0].effects[0].token.attacking",
+     "equals": true
+    }
+   ],
+   "notes": "Writers identical; matches text."
+  }
+ }
+}

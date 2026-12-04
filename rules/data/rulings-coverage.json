@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-04",
+  "records": 1344,
+  "cardsWithChecks": 1019,
+  "tally": {
+    "field": {
+      "pass": 1550,
+      "fail": 0,
+      "cannot": 0
+    },
+    "triggers": {
+      "pass": 151,
+      "fail": 0,
+      "cannot": 9
+    },
+    "causes": {
+      "pass": 191,
+      "fail": 0,
+      "cannot": 27
+    }
+  },
+  "cannot": {
+    "causes: part of it is still done by hand": 18,
+    "triggers: the trigger filter uses something the engine can't check yet": 8,
+    "causes: its cost can't be paid on the test board": 5,
+    "causes: its \"if\" condition doesn't hold on the test board": 3,
+    "causes: targets a spell": 1,
+    "triggers: the engine doesn't see \"turned_face_up\" events yet": 1
+  },
+  "fails": []
+}

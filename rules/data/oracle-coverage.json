@@ -1,0 +1,909 @@
+{
+ "generatedAt": "2026-12-03",
+ "bulkFile": "oracle-cards-20261202220203.jsonl.gz",
+ "note": "Heuristic line classification (rules/oracle/analyze.ts). Templates replace the card name, numbers and mana symbols. \"Top N templates\" are ranked over all Commander-legal cards in both reports.",
+ "commanderLegal": {
+  "cards": 32652,
+  "vanilla": 365,
+  "keywordsOnly": 1347,
+  "lines": 61568,
+  "lineKinds": {
+   "keyword": 14789,
+   "triggered": 15286,
+   "activated": 10653,
+   "replacement": 1783,
+   "static": 9154,
+   "spell": 9903
+  },
+  "distinctTemplates": 31937,
+  "lineCoverageByTopTemplates": {
+   "100": 0.346,
+   "500": 0.411,
+   "1000": 0.45,
+   "2000": 0.493,
+   "5000": 0.562
+  },
+  "cardCoverageByTopTemplates": {
+   "100": 0.105,
+   "500": 0.164,
+   "1000": 0.204,
+   "2000": 0.254,
+   "5000": 0.344
+  },
+  "hardMarkers": {
+   "replacement (… instead)": 1009,
+   "copy effect (layer 1)": 451,
+   "control change (layer 2)": 288,
+   "type/colour change (layers 4–5)": 599,
+   "ability add/remove (layer 6)": 3051,
+   "P/T change (layer 7)": 5290,
+   "extra turns / combats": 100,
+   "choices hidden or random": 321
+  },
+  "topTemplates": [
+   {
+    "template": "{M}: Add {M}.",
+    "lines": 837
+   },
+   {
+    "template": "This land enters tapped.",
+    "lines": 455
+   },
+   {
+    "template": "Choose one —",
+    "lines": 343
+   },
+   {
+    "template": "{M}: Add {M} or {M}.",
+    "lines": 316
+   },
+   {
+    "template": "{M}: This creature gets N/N until end of turn.",
+    "lines": 274
+   },
+   {
+    "template": "Draw a card.",
+    "lines": 264
+   },
+   {
+    "template": "Equipped creature gets N/N.",
+    "lines": 178
+   },
+   {
+    "template": "Enchanted creature gets N/N.",
+    "lines": 175
+   },
+   {
+    "template": "{M}: Add one mana of any color.",
+    "lines": 144
+   },
+   {
+    "template": "Target creature gets N/N until end of turn.",
+    "lines": 136
+   },
+   {
+    "template": "{M}: Regenerate this creature.",
+    "lines": 111
+   },
+   {
+    "template": "~ deals N damage to any target.",
+    "lines": 101
+   },
+   {
+    "template": "{M} — N/N",
+    "lines": 96
+   },
+   {
+    "template": "This spell can't be countered.",
+    "lines": 88
+   },
+   {
+    "template": "This creature can't block.",
+    "lines": 87
+   },
+   {
+    "template": "When this creature enters, you gain N life.",
+    "lines": 70
+   },
+   {
+    "template": "{M}: Level N",
+    "lines": 68
+   },
+   {
+    "template": "When this creature enters, choose one —",
+    "lines": 68
+   },
+   {
+    "template": "As an additional cost to cast this spell, sacrifice a creature.",
+    "lines": 59
+   },
+   {
+    "template": "This creature attacks each combat if able.",
+    "lines": 56
+   },
+   {
+    "template": "This creature can't be blocked.",
+    "lines": 51
+   },
+   {
+    "template": "Choose one or both —",
+    "lines": 50
+   },
+   {
+    "template": "~ deals N damage to target creature.",
+    "lines": 50
+   },
+   {
+    "template": "N/N",
+    "lines": 50
+   },
+   {
+    "template": "Enchanted creature doesn't untap during its controller's untap step.",
+    "lines": 48
+   },
+   {
+    "template": "When this creature enters, draw a card.",
+    "lines": 47
+   },
+   {
+    "template": "You may look at the top card of your library any time.",
+    "lines": 47
+   },
+   {
+    "template": "This artifact enters tapped.",
+    "lines": 46
+   },
+   {
+    "template": "• Destroy target artifact.",
+    "lines": 46
+   },
+   {
+    "template": "This creature enters with X N/N counters on it.",
+    "lines": 45
+   },
+   {
+    "template": "When this land enters, you gain N life.",
+    "lines": 45
+   },
+   {
+    "template": "When this creature enters, you get {M}.",
+    "lines": 44
+   },
+   {
+    "template": "• Target creature gets N/N until end of turn.",
+    "lines": 43
+   },
+   {
+    "template": "Start your engines!",
+    "lines": 41
+   },
+   {
+    "template": "This creature enters tapped.",
+    "lines": 41
+   },
+   {
+    "template": "Creatures you control get N/N until end of turn.",
+    "lines": 41
+   },
+   {
+    "template": "Counter target spell.",
+    "lines": 41
+   },
+   {
+    "template": "Draw a card at the beginning of the next turn's upkeep.",
+    "lines": 40
+   },
+   {
+    "template": "{M}, {M}: Tap target creature.",
+    "lines": 39
+   },
+   {
+    "template": "Draw two cards.",
+    "lines": 38
+   }
+  ]
+ },
+ "edhrecTop500": {
+  "cards": 500,
+  "vanilla": 10,
+  "keywordsOnly": 0,
+  "lines": 879,
+  "lineKinds": {
+   "keyword": 68,
+   "triggered": 116,
+   "activated": 299,
+   "replacement": 117,
+   "static": 88,
+   "spell": 191
+  },
+  "distinctTemplates": 482,
+  "lineCoverageByTopTemplates": {
+   "100": 0.375,
+   "500": 0.504,
+   "1000": 0.56,
+   "2000": 0.612,
+   "5000": 0.702
+  },
+  "cardCoverageByTopTemplates": {
+   "100": 0.136,
+   "500": 0.306,
+   "1000": 0.364,
+   "2000": 0.43,
+   "5000": 0.55
+  },
+  "hardMarkers": {
+   "replacement (… instead)": 17,
+   "copy effect (layer 1)": 6,
+   "control change (layer 2)": 0,
+   "type/colour change (layers 4–5)": 3,
+   "ability add/remove (layer 6)": 25,
+   "P/T change (layer 7)": 17,
+   "extra turns / combats": 0,
+   "choices hidden or random": 1
+  },
+  "topTemplates": [
+   {
+    "template": "{M}: Add {M}.",
+    "lines": 837
+   },
+   {
+    "template": "This land enters tapped.",
+    "lines": 455
+   },
+   {
+    "template": "Choose one —",
+    "lines": 343
+   },
+   {
+    "template": "{M}: Add {M} or {M}.",
+    "lines": 316
+   },
+   {
+    "template": "Draw a card.",
+    "lines": 264
+   },
+   {
+    "template": "Equipped creature gets N/N.",
+    "lines": 178
+   },
+   {
+    "template": "Enchanted creature gets N/N.",
+    "lines": 175
+   },
+   {
+    "template": "{M}: Add one mana of any color.",
+    "lines": 144
+   },
+   {
+    "template": "~ deals N damage to any target.",
+    "lines": 101
+   },
+   {
+    "template": "This spell can't be countered.",
+    "lines": 88
+   },
+   {
+    "template": "As an additional cost to cast this spell, sacrifice a creature.",
+    "lines": 59
+   },
+   {
+    "template": "When this creature enters, draw a card.",
+    "lines": 47
+   },
+   {
+    "template": "You may look at the top card of your library any time.",
+    "lines": 47
+   },
+   {
+    "template": "• Destroy target artifact.",
+    "lines": 46
+   },
+   {
+    "template": "This creature enters with X N/N counters on it.",
+    "lines": 45
+   },
+   {
+    "template": "Counter target spell.",
+    "lines": 41
+   },
+   {
+    "template": "Draw two cards.",
+    "lines": 38
+   },
+   {
+    "template": "{M}: Add {M}, {M}, or {M}.",
+    "lines": 38
+   },
+   {
+    "template": "Choose two —",
+    "lines": 31
+   },
+   {
+    "template": "{M}, {M}: Add {M}.",
+    "lines": 31
+   },
+   {
+    "template": "Exile ~.",
+    "lines": 26
+   },
+   {
+    "template": "As this land enters, you may pay N life. If you don't, it enters tapped.",
+    "lines": 25
+   },
+   {
+    "template": "You have no maximum hand size.",
+    "lines": 23
+   },
+   {
+    "template": "{M}, {M}, Sacrifice this artifact: Draw a card.",
+    "lines": 22
+   },
+   {
+    "template": "As this enchantment enters, choose a creature type.",
+    "lines": 21
+   },
+   {
+    "template": "Draw three cards.",
+    "lines": 20
+   },
+   {
+    "template": "You may play an additional land on each of your turns.",
+    "lines": 19
+   },
+   {
+    "template": "{M}: Put a N/N counter on this creature.",
+    "lines": 18
+   },
+   {
+    "template": "As an additional cost to cast this spell, discard a card.",
+    "lines": 17
+   },
+   {
+    "template": "Destroy target creature or planeswalker.",
+    "lines": 16
+   },
+   {
+    "template": "Choose one or more —",
+    "lines": 16
+   },
+   {
+    "template": "• ~ deals N damage to target creature.",
+    "lines": 16
+   },
+   {
+    "template": "{M}: Add {M} or {M}. This land deals N damage to you.",
+    "lines": 16
+   },
+   {
+    "template": "As this artifact enters, choose a creature type.",
+    "lines": 16
+   },
+   {
+    "template": "Surveil N.",
+    "lines": 15
+   },
+   {
+    "template": "This land enters tapped unless you control two or more other lands.",
+    "lines": 15
+   },
+   {
+    "template": "As an additional cost to cast this spell, sacrifice an artifact or creature.",
+    "lines": 14
+   },
+   {
+    "template": "Choose one. If you control a commander as you cast this spell, you may choose both instead.",
+    "lines": 14
+   },
+   {
+    "template": "When this land enters, scry N.",
+    "lines": 14
+   },
+   {
+    "template": "Exile target creature.",
+    "lines": 13
+   }
+  ],
+  "cardNames": [
+   "Sol Ring",
+   "Command Tower",
+   "Arcane Signet",
+   "Exotic Orchard",
+   "Reliquary Tower",
+   "Swords to Plowshares",
+   "Swiftfoot Boots",
+   "Lightning Greaves",
+   "Path to Exile",
+   "Path of Ancestry",
+   "Counterspell",
+   "Fellwar Stone",
+   "Rogue's Passage",
+   "Evolving Wilds",
+   "Cultivate",
+   "Thought Vessel",
+   "Blasphemous Act",
+   "Farseek",
+   "Bojuka Bog",
+   "Beast Within",
+   "Nature's Lore",
+   "Heroic Intervention",
+   "Chaos Warp",
+   "Rampant Growth",
+   "Terramorphic Expanse",
+   "Myriad Landscape",
+   "Mind Stone",
+   "An Offer You Can't Refuse",
+   "Dark Ritual",
+   "Birds of Paradise",
+   "Polluted Delta",
+   "Fabled Passage",
+   "Flooded Strand",
+   "Skullclamp",
+   "Three Visits",
+   "Misty Rainforest",
+   "Kodama's Reach",
+   "Bloodstained Mire",
+   "Solemn Simulacrum",
+   "Windswept Heath",
+   "Rhystic Study",
+   "Wooded Foothills",
+   "Verdant Catacombs",
+   "Watery Grave",
+   "Scalding Tarn",
+   "Marsh Flats",
+   "Arcane Denial",
+   "Reanimate",
+   "Llanowar Elves",
+   "Arid Mesa",
+   "Negate",
+   "Commander's Sphere",
+   "Cyclonic Rift",
+   "Hallowed Fountain",
+   "Godless Shrine",
+   "Breeding Pool",
+   "Steam Vents",
+   "Swan Song",
+   "Toxic Deluge",
+   "Generous Gift",
+   "Demonic Tutor",
+   "Blood Crypt",
+   "Smothering Tithe",
+   "Stomping Ground",
+   "Ancient Tomb",
+   "Overgrown Tomb",
+   "Sacred Foundry",
+   "Brainstorm",
+   "Deflecting Swat",
+   "Sulfur Falls",
+   "Urborg, Tomb of Yawgmoth",
+   "Clifftop Retreat",
+   "Boseiju, Who Endures",
+   "Esper Sentinel",
+   "Temple Garden",
+   "Yavimaya, Cradle of Growth",
+   "Dragonskull Summit",
+   "Fierce Guardianship",
+   "Glacial Fortress",
+   "Chromatic Lantern",
+   "Temple of the False God",
+   "Sunken Hollow",
+   "Isolated Chapel",
+   "Otawara, Soaring City",
+   "Talisman of Dominance",
+   "Cinder Glade",
+   "Garruk's Uprising",
+   "City of Brass",
+   "Feed the Swarm",
+   "Smoldering Marsh",
+   "The One Ring",
+   "Frantic Search",
+   "Hinterland Harbor",
+   "Drowned Catacomb",
+   "Faithless Looting",
+   "Prairie Stream",
+   "Vandalblast",
+   "Mystic Remora",
+   "Elvish Mystic",
+   "Deadly Rollick",
+   "Phyrexian Arena",
+   "Canopy Vista",
+   "Jeska's Will",
+   "Propaganda",
+   "Teferi's Protection",
+   "Shivan Reef",
+   "Woodland Cemetery",
+   "Cavern of Souls",
+   "Mana Confluence",
+   "Battlefield Forge",
+   "Urza's Saga",
+   "Vampiric Tutor",
+   "Lotus Petal",
+   "Sakura-Tribe Elder",
+   "Mana Drain",
+   "Assassin's Trophy",
+   "Eternal Witness",
+   "Caves of Koilos",
+   "Talisman of Creativity",
+   "Enlightened Tutor",
+   "Talisman of Indulgence",
+   "Black Market Connections",
+   "Rootbound Crag",
+   "Wayfarer's Bauble",
+   "Victimize",
+   "Deadly Dispute",
+   "Sunpetal Grove",
+   "Roaming Throne",
+   "Talisman of Hierarchy",
+   "Talisman of Progress",
+   "Ashnod's Altar",
+   "War Room",
+   "Big Score",
+   "Underground River",
+   "Yavimaya Coast",
+   "Sulfurous Springs",
+   "Llanowar Wastes",
+   "Adarkar Wastes",
+   "Abrade",
+   "Delighted Halfling",
+   "Morphic Pool",
+   "Blood Artist",
+   "Ponder",
+   "Rejuvenating Springs",
+   "Anguished Unmaking",
+   "Talisman of Conviction",
+   "Pongify",
+   "Mana Vault",
+   "Training Center",
+   "Reflecting Pool",
+   "Herald's Horn",
+   "Chrome Mox",
+   "Dimir Signet",
+   "Ghostly Prison",
+   "Lightning Bolt",
+   "Luxury Suite",
+   "Windfall",
+   "Nykthos, Shrine to Nyx",
+   "Sea of Clouds",
+   "Flawless Maneuver",
+   "Mystical Tutor",
+   "Sink into Stupor // Soporific Springs",
+   "Spectator Seating",
+   "Vault of Champions",
+   "Austere Command",
+   "Rakdos Signet",
+   "Dreamroot Cascade",
+   "Izzet Signet",
+   "Night's Whisper",
+   "Worldly Tutor",
+   "Mystic Sanctuary",
+   "Undergrowth Stadium",
+   "Gemstone Caverns",
+   "Return of the Wildspeaker",
+   "Three Tree City",
+   "Boros Charm",
+   "Stormcarved Coast",
+   "Command Beacon",
+   "Farewell",
+   "Akroma's Will",
+   "Spire Garden",
+   "Doubling Season",
+   "Hardened Scales",
+   "Tireless Provisioner",
+   "Idol of Oblivion",
+   "Prismatic Vista",
+   "Buried Ruin",
+   "Orzhov Signet",
+   "Phyrexian Tower",
+   "Thran Dynamo",
+   "Storm-Kiln Artist",
+   "Stroke of Midnight",
+   "Fell the Profane // Fell Mire",
+   "Mox Amber",
+   "Mosswort Bridge",
+   "Village Rites",
+   "Professional Face-Breaker",
+   "Cabal Coffers",
+   "Force of Will",
+   "Patchwork Banner",
+   "Impact Tremors",
+   "Bountiful Promenade",
+   "Rapid Hybridization",
+   "Karn's Bastion",
+   "Azorius Signet",
+   "Karplusan Forest",
+   "Preordain",
+   "Ash Barrens",
+   "Shipwreck Marsh",
+   "Fyndhorn Elves",
+   "Beast Whisperer",
+   "Thrill of Possibility",
+   "Ornithopter of Paradise",
+   "Animate Dead",
+   "Opt",
+   "Wild Growth",
+   "Crop Rotation",
+   "Rockfall Vale",
+   "Secluded Courtyard",
+   "Dovin's Veto",
+   "Pitiless Plunderer",
+   "Brushland",
+   "Terminate",
+   "Rhythm of the Wild",
+   "Sensei's Divining Top",
+   "The Great Henge",
+   "Malakir Rebirth // Malakir Mire",
+   "Mirkwood Bats",
+   "Sign in Blood",
+   "Zulaport Cutthroat",
+   "Sword of the Animist",
+   "Mithril Coat",
+   "Rishkar's Expertise",
+   "Explore",
+   "Gray Merchant of Asphodel",
+   "Morbid Opportunist",
+   "Scute Swarm",
+   "Growth Spiral",
+   "Gamble",
+   "Takenuma, Abandoned Mire",
+   "Mox Opal",
+   "Bloom Tender",
+   "Foundry Inspector",
+   "Mox Diamond",
+   "Deserted Beach",
+   "Everflowing Chalice",
+   "Unclaimed Territory",
+   "Shattered Sanctum",
+   "Archmage Emeritus",
+   "Grand Abolisher",
+   "Sundown Pass",
+   "Harrow",
+   "Viscera Seer",
+   "Basilisk Collar",
+   "Boros Signet",
+   "Haunted Ridge",
+   "Sylvan Library",
+   "Infernal Grasp",
+   "Inventors' Fair",
+   "Academy Manufactor",
+   "Untimely Malfunction",
+   "Withering Torment",
+   "Orcish Bowmasters",
+   "Syr Konrad, the Grim",
+   "Unexpected Windfall",
+   "Exsanguinate",
+   "Overgrown Farmland",
+   "Jet Medallion",
+   "Panharmonicon",
+   "Force of Negation",
+   "Diabolic Intent",
+   "Rugged Prairie",
+   "Hullbreaker Horror",
+   "Snap",
+   "Bolas's Citadel",
+   "Darksteel Citadel",
+   "Inspiring Call",
+   "Etali, Primal Storm",
+   "Faerie Mastermind",
+   "Ragavan, Nimble Pilferer",
+   "Aetherize",
+   "Reality Shift",
+   "Witch Enchanter // Witch-Blessed Meadow",
+   "Mana Geyser",
+   "Seedborn Muse",
+   "Cascade Bluffs",
+   "Scavenger Grounds",
+   "Choked Estuary",
+   "Craterhoof Behemoth",
+   "Ruby Medallion",
+   "Underground Sea",
+   "Finale of Devastation",
+   "Authority of the Consuls",
+   "Seething Song",
+   "Seat of the Synod",
+   "Braids, Arisen Nightmare",
+   "Exploration",
+   "Avenger of Zendikar",
+   "Flooded Grove",
+   "Shadowspear",
+   "Phyrexian Altar",
+   "Temple of Epiphany",
+   "Fetid Heath",
+   "The Ozolith",
+   "Flusterstorm",
+   "Urza's Incubator",
+   "Phyrexian Metamorph",
+   "Skyshroud Claim",
+   "Dryad of the Ilysian Grove",
+   "Temple of Silence",
+   "Sun Titan",
+   "Foreboding Ruins",
+   "Bala Ged Recovery // Bala Ged Sanctuary",
+   "Entomb",
+   "Guardian Project",
+   "Lotus Cobra",
+   "Rakdos Charm",
+   "Temple of Enlightenment",
+   "Bastion of Remembrance",
+   "Harmonize",
+   "Temple of Triumph",
+   "Jungle Shrine",
+   "Simic Growth Chamber",
+   "Darkwater Catacombs",
+   "Azusa, Lost but Seeking",
+   "Port Town",
+   "Frostboil Snarl",
+   "Deathcap Glade",
+   "Volcanic Island",
+   "Decanter of Endless Water",
+   "Whispersilk Cloak",
+   "Loran of the Third Path",
+   "Kindred Discovery",
+   "Reclamation Sage",
+   "Sevinne's Reclamation",
+   "Skycloud Expanse",
+   "Fortified Village",
+   "Furycalm Snarl",
+   "Tundra",
+   "Anger",
+   "Temple of Mystery",
+   "Golgari Rot Farm",
+   "Putrefy",
+   "Arcane Sanctum",
+   "Damn",
+   "Tropical Island",
+   "Sapphire Medallion",
+   "Utopia Sprawl",
+   "Buried Alive",
+   "Land Tax",
+   "Twilight Mire",
+   "Mistrise Village",
+   "Consider",
+   "Great Furnace",
+   "Goldspan Dragon",
+   "Ketria Triome",
+   "Spark Double",
+   "Aetherflux Reservoir",
+   "Shifting Woodland",
+   "Anointed Procession",
+   "Dawn's Truce",
+   "Blackblade Reforged",
+   "Baleful Strix",
+   "Mystic Monastery",
+   "Eiganjo, Seat of the Empire",
+   "Arena of Glory",
+   "Shamanic Revelation",
+   "Jetmir's Garden",
+   "Pact of Negation",
+   "Scrubland",
+   "Crumbling Necropolis",
+   "Badlands",
+   "Temple of Deceit",
+   "Spire of Industry",
+   "Branching Evolution",
+   "Go for the Throat",
+   "Nomad Outpost",
+   "Opulent Palace",
+   "Nature's Claim",
+   "Rampaging Baloths",
+   "Underworld Breach",
+   "Temple of Malady",
+   "Vanquisher's Banner",
+   "Silence",
+   "Helm of the Host",
+   "Forgotten Ancient",
+   "Demolition Field",
+   "Toski, Bearer of Secrets",
+   "Damnation",
+   "Dimir Aqueduct",
+   "Dauthi Voidwalker",
+   "Spara's Headquarters",
+   "Kutzil, Malamet Exemplar",
+   "Selvala, Heart of the Wilds",
+   "Despark",
+   "Evolution Sage",
+   "Etherium Sculptor",
+   "Zagoth Triome",
+   "Game Trail",
+   "Kami of Whispered Hopes",
+   "Fanatic of Rhonas",
+   "Frontier Bivouac",
+   "High Market",
+   "Lotho, Corrupt Shirriff",
+   "Parallel Lives",
+   "Seaside Citadel",
+   "Warren Soultrader",
+   "Walking Ballista",
+   "Guttersnipe",
+   "Kessig Wolf Run",
+   "Mystic Forge",
+   "Raffine's Tower",
+   "Gilded Lotus",
+   "Cursed Mirror",
+   "Shineshadow Snarl",
+   "Demand Answers",
+   "Minas Tirith",
+   "Undercity Sewers",
+   "Bayou",
+   "Ephemerate",
+   "Dispatch",
+   "Snakeskin Veil",
+   "Pearl Medallion",
+   "Psychosis Crawler",
+   "Academy Ruins",
+   "Welcoming Vampire",
+   "Cabal Ritual",
+   "Plateau",
+   "Taiga",
+   "Enduring Vitality",
+   "Urza's Cave",
+   "Orzhov Basilica",
+   "Sungrass Prairie",
+   "Unnatural Growth",
+   "Simian Spirit Guide",
+   "Mondrak, Glory Dominus",
+   "Gaea's Cradle",
+   "Living Death",
+   "Sram, Senior Edificer",
+   "Geier Reach Sanitarium",
+   "Shadowblood Ridge",
+   "Hall of Heliod's Generosity",
+   "Soul Warden",
+   "Tamiyo's Safekeeping",
+   "Bident of Thassa",
+   "Disciple of Freyalise // Garden of Freyalise",
+   "Ohran Frostfang",
+   "Savannah",
+   "Conjurer's Closet",
+   "Expedition Map",
+   "Ghalta, Primal Hunger",
+   "Tainted Wood",
+   "Plaza of Heroes",
+   "Sheoldred, the Apocalypse",
+   "Izzet Boilerworks",
+   "Red Elemental Blast",
+   "Treasure Vault",
+   "Tainted Field",
+   "Thassa's Oracle",
+   "Fabricate",
+   "Goblin Bombardment",
+   "Entish Restoration",
+   "Supreme Verdict",
+   "Vault of the Archangel",
+   "Ancient Den",
+   "Chandra's Ignition",
+   "Raugrin Triome",
+   "Xander's Lounge",
+   "Commander's Plate",
+   "Accursed Marauder",
+   "Mental Misstep",
+   "Gruul Turf",
+   "Rise of the Dark Realms",
+   "Temple of Malice",
+   "Voice of Victory",
+   "Redirect Lightning",
+   "Indatha Triome",
+   "Bender's Waterskin",
+   "Pyroblast",
+   "Tatyova, Benthic Druid",
+   "Azorius Chancery",
+   "Underground Mortuary",
+   "Culling the Weak",
+   "Faeburrow Elder",
+   "Adeline, Resplendent Cathar",
+   "Vito, Thorn of the Dusk Rose",
+   "Talisman of Curiosity",
+   "Maskwood Nexus",
+   "Bedevil",
+   "Diabolic Tutor",
+   "Avacyn's Pilgrim",
+   "Savai Triome",
+   "Blazemire Verge",
+   "Field of the Dead",
+   "Bolt Bend",
+   "Read the Bones",
+   "Mother of Runes",
+   "Tainted Peak",
+   "Ramunap Excavator",
+   "Blasphemous Edict"
+  ]
+ }
+}

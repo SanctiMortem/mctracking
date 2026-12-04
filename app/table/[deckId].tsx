@@ -15,7 +15,9 @@ import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
 import type { TableDeck } from '@/game';
+import { buildCatalog, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
 import { apiFetch } from '@/services/api';
+import { isRulesEngineEnabled } from '@/services/labs/aiKeys';
 
 type Loaded = TableDeck & { unresolved: string[] };
 
@@ -39,6 +41,8 @@ export default function GoldfishScreen() {
   getTokenRef.current = getToken;
 
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
+  // Labs "Rules engine": the cards' records, built once the deck is here. Off = null, as before.
+  const [catalog, setCatalog] = useState<TableCatalog | null>(null);
 
   const exit = useCallback(() => {
     if (router.canDismiss()) router.dismiss();
@@ -53,6 +57,19 @@ export default function GoldfishScreen() {
         const token = await getTokenRef.current();
         const res = await apiFetch<{ data: Loaded }>(`/api/decks/${deckId}/table-deck`, 'GET', undefined, token ?? undefined);
         if (cancelled) return;
+        if (await isRulesEngineEnabled()) {
+          const defs = [...res.data.library.map((c) => c.def), ...res.data.commanders];
+          let records: CouncilRecords = {};
+          try {
+            const r = await apiFetch<{ data: CouncilRecords }>('/api/table/records', 'POST', { oracle_ids: oracleIdsOf(defs) }, token ?? undefined);
+            records = r.data;
+          } catch (e) {
+            // No records: the engine reads every card from its text instead.
+            console.warn('[table] rules records', e);
+          }
+          if (cancelled) return;
+          setCatalog(buildCatalog([{ seat: 0, defs }], records));
+        }
         setStatus(res.data.unresolved.length > 0 ? { kind: 'check', deck: res.data } : { kind: 'ready', deck: res.data });
       } catch (e) {
         if (cancelled) return;
@@ -78,7 +95,7 @@ export default function GoldfishScreen() {
   }, []);
 
   if (status.kind === 'ready') {
-    return <GoldfishTable deck={status.deck} playerName="You" onExit={exit} searchTokens={searchTokens} />;
+    return <GoldfishTable deck={status.deck} playerName="You" onExit={exit} searchTokens={searchTokens} catalog={catalog} />;
   }
 
   return (

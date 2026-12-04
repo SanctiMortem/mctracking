@@ -1,0 +1,1419 @@
+{
+ "batch": "top-012",
+ "createdAt": "2026-12-03T05:44:17.465Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "34b90d3e-f48c-41ff-b3e4-5cab7a9cd597": {
+   "name": "Secret Rendezvous",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Secret Rendezvous",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "draw",
+         "who": "target_opponent",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-04-16",
+     "says": "The opponent is a target, so the whole spell fails without one.",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "target_opponent"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "68418069-f615-40ef-ae0d-764192acae00": {
+   "name": "Krenko, Mob Boss",
+   "typeLine": "Legendary Creature — Goblin Warrior",
+   "faces": [
+    {
+     "name": "Krenko, Mob Boss",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "subtypes": [
+            "Goblin"
+           ],
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Goblin",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Goblin"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2012-07-01",
+     "says": "Counts every Goblin you control, Krenko included.",
+     "path": "faces[0].abilities[0].effects[0].amount.countOf.quantifier",
+     "equals": "each"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2012-07-01",
+     "says": "Makes Goblin tokens.",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "03efb4f3-b8e2-4441-824f-886dc40712c4": {
+   "name": "Mesmeric Orb",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Mesmeric Orb",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "untaps",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "its_controller",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2020-08-07",
+     "says": "Triggers once for each permanent that untaps.",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "untaps",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2020-08-07",
+     "says": "The controller of the untapped permanent mills.",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "its_controller"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "660f370a-b25b-4ea5-b765-7abf96899c1c": {
+   "name": "The Darkness Crystal",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Darkness Crystal",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "colors": [
+          "black"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "dies",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "nontoken"
+          ],
+          "controller": "opponent"
+         }
+        },
+        "effects": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         {
+          "kind": "gain_life",
+          "who": "you",
+          "amount": 2
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{B}{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "tapped": true,
+         "underControlOf": "you",
+         "withCounters": {
+          "counter": "+1/+1",
+          "amount": 2
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-06-06",
+     "says": "Only nontoken creatures are exiled; tokens die normally.",
+     "path": "faces[0].abilities[1].effect.event.what.is",
+     "equals": [
+      "nontoken"
+     ]
+    },
+    {
+     "kind": "field",
+     "ruling": "2025-06-06",
+     "says": "The death is replaced, so dies-triggers do not fire.",
+     "path": "faces[0].abilities[1].effect.kind",
+     "equals": "instead"
+    },
+    {
+     "kind": "field",
+     "ruling": "2025-06-06",
+     "says": "Reduction is one generic mana.",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{1}"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "0eb11b2d-a397-48da-a0f3-9f0f83f42282": {
+   "name": "Tezzeret, Cruel Captain",
+   "typeLine": "Legendary Planeswalker — Tezzeret",
+   "faces": [
+    {
+     "name": "Tezzeret, Cruel Captain",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "artifact"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "loyalty",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "types": [
+            "artifact",
+            "creature"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "that"
+           },
+           "counter": "+1/+1",
+           "amount": 1
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "artifact"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 1
+          }
+         },
+         "to": "hand",
+         "reveal": true,
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -7
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "step",
+            "step": "combat",
+            "whose": "your"
+           },
+           "effects": [
+            {
+             "kind": "add_counters",
+             "what": {
+              "quantifier": "target",
+              "types": [
+               "artifact"
+              ],
+              "controller": "you"
+             },
+             "counter": "+1/+1",
+             "amount": 3
+            },
+            {
+             "kind": "if",
+             "condition": {
+              "kind": "that_is",
+              "what": {
+               "quantifier": "that",
+               "notTypes": [
+                "creature"
+               ]
+              }
+             },
+             "then": [
+              {
+               "kind": "becomes",
+               "what": {
+                "quantifier": "that"
+               },
+               "power": 0,
+               "toughness": 0,
+               "addTypes": [
+                "artifact",
+                "creature",
+                "Robot"
+               ],
+               "duration": "permanent"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2025-07-25",
+     "says": "Emblem adds types and sets 0/0; nothing is removed.",
+     "path": "faces[0].abilities[3].effects[0].abilities[0].effects[1].then[0].addTypes",
+     "equals": [
+      "artifact",
+      "creature",
+      "Robot"
+     ]
+    },
+    {
+     "kind": "field",
+     "ruling": "2025-07-25",
+     "says": "Base power becomes 0.",
+     "path": "faces[0].abilities[3].effects[0].abilities[0].effects[1].then[0].power",
+     "equals": 0
+    },
+    {
+     "kind": "field",
+     "ruling": "2025-07-25",
+     "says": "Search looks at mana value 1 or less.",
+     "path": "faces[0].abilities[2].effects[0].what.stat.value",
+     "equals": 1
+    }
+   ],
+   "notes": "Only difference was how \"not a creature\" is written; kept the plain notTypes filter (B). Same meaning."
+  },
+  "63afc3d1-7653-476e-838f-fc18d4a62a21": {
+   "name": "Mishra's Bauble",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Mishra's Bauble",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": "top_of_library",
+         "of": "target_player"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "upkeep",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "18bdc181-9592-4147-81fb-7f83ce137f70": {
+   "name": "Ugin, the Ineffable",
+   "typeLine": "Legendary Planeswalker — Ugin",
+   "faces": [
+    {
+     "name": "Ugin, the Ineffable",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "colors": [
+          "colorless"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{2}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         },
+         "faceDown": true
+        },
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spirit",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ]
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "leaves",
+          "what": {
+           "quantifier": "that",
+           "noun": "token"
+          }
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that",
+            "noun": "card",
+            "zone": "exile"
+           },
+           "from": "exile",
+           "to": "hand"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notColors": [
+           "colorless"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2019-05-03",
+     "says": "Any way the Spirit leaves the battlefield returns the card, not only dying.",
+     "path": "faces[0].abilities[1].effects[3].event.on",
+     "equals": "leaves"
+    },
+    {
+     "kind": "field",
+     "ruling": "2019-05-03",
+     "says": "Colorless spells cost two less.",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{2}"
+    },
+    {
+     "kind": "field",
+     "ruling": "2019-05-03",
+     "says": "Colorless permanents such as most lands are not legal targets.",
+     "path": "faces[0].abilities[2].effects[0].what.notColors",
+     "equals": [
+      "colorless"
+     ]
+    }
+   ],
+   "notes": "Kept A for the +1 (the card tied to that token, per the 2019 ruling on tracking each token's card; \"exiled with this\" would cover every card Ugin exiled) and B's shorter not-colorless filter for the -3. Same game meaning otherwise."
+  },
+  "cf14d4e5-5965-45ad-97f7-26facf2884b5": {
+   "name": "Fertile Ground",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Fertile Ground",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "land",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "land"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "who": "its_controller"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "7b8528b0-71eb-4c9e-bed9-aa2d2e84038f": {
+   "name": "Kozilek, Butcher of Truth",
+   "typeLine": "Legendary Creature — Eldrazi",
+   "faces": [
+    {
+     "name": "Kozilek, Butcher of Truth",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "this"
+        },
+        "who": "you"
+       },
+       "zone": "stack",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 4
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "annihilator",
+       "param": "4",
+       "rule": "702.86"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "this"
+        },
+        "from": "anywhere"
+       },
+       "effects": [
+        {
+         "kind": "shuffle",
+         "who": "its_owner",
+         "zones": [
+          "graveyard"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2018-12-07",
+     "says": "The draw triggers on casting, independent of the spell resolving.",
+     "path": "faces[0].abilities[0].event.on",
+     "equals": "cast"
+    },
+    {
+     "kind": "causes",
+     "ruling": "2018-12-07",
+     "says": "The cast trigger draws cards.",
+     "face": 0,
+     "ability": 0,
+     "event": "draws",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2251e34e-4ce8-4452-9dc6-d8cce8583996": {
+   "name": "Stock Up",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Stock Up",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 5,
+         "take": {
+          "upTo": 2,
+          "all": true,
+          "to": "hand"
+         },
+         "rest": "bottom_any_order"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings. Exactly two cards are taken (upTo 2 with all)."
+  },
+  "97a84e9d-bfc4-4ca2-b1e8-908dba56ccdb": {
+   "name": "Lumra, Bellow of the Woods",
+   "typeLine": "Legendary Creature — Elemental Bear",
+   "faces": [
+    {
+     "name": "Lumra, Bellow of the Woods",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7a"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 4
+        },
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2024-07-26",
+     "says": "Power/toughness ability is characteristic-defining, working in every zone.",
+     "path": "faces[0].abilities[2].effect.layer",
+     "equals": "7a"
+    },
+    {
+     "kind": "causes",
+     "says": "Returning lands makes lands enter.",
+     "face": 0,
+     "ability": 3,
+     "event": "enters",
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "20053847-6623-493c-8cdb-a69cda3b1577": {
+   "name": "Skrelv, Defector Mite",
+   "typeLine": "Legendary Artifact Creature — Phyrexian Mite",
+   "faces": [
+    {
+     "name": "Skrelv, Defector Mite",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "toxic",
+       "param": "1",
+       "rule": "702.164"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W/P}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "color"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "toxic 1",
+          "hexproof from the chosen color"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "that"
+          },
+          "action": "be_blocked",
+          "by": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "ofChosen": "color"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Rulings are about toxic in general, which the keyword rule covers."
+  },
+  "a0c47ab6-dfb4-46ee-a3f7-9e1521b4bb4b": {
+   "name": "Shalai, Voice of Plenty",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Shalai, Voice of Plenty",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_player",
+        "who": "you",
+        "keywords": [
+         "hexproof"
+        ]
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "types": [
+            "planeswalker"
+           ],
+           "controller": "you"
+          },
+          {
+           "quantifier": "another_each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         ]
+        },
+        "keywords": [
+         "hexproof"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Kept B: each alternative inside anyOf carries its own controller, as the schema describes. Same meaning as A. No rulings."
+  },
+  "f161111d-9747-47b3-bb10-3c8bded32e21": {
+   "name": "City of Traitors",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "City of Traitors",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "land_played",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2004-10-04",
+     "says": "A land put onto the battlefield without being played does not trigger it.",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false
+    },
+    {
+     "kind": "triggers",
+     "ruling": "2004-10-04",
+     "says": "Playing a land triggers it.",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "land_played",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers identical. It cannot see itself being played since it only works on the battlefield."
+  },
+  "dbba75f5-2404-4bd5-982b-f6c4effa5316": {
+   "name": "Ethereal Armor",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Ethereal Armor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "first strike"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "ruling": "2021-03-19",
+     "says": "Counts every enchantment you control, itself included.",
+     "path": "faces[0].abilities[1].effect.power.countOf.quantifier",
+     "equals": "each"
+    },
+    {
+     "kind": "field",
+     "ruling": "2021-03-19",
+     "says": "Counts by who controls the enchantment, not what it is attached to.",
+     "path": "faces[0].abilities[1].effect.power.countOf.controller",
+     "equals": "you"
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "217062f5-96f1-454c-9507-17f34ef37070": {
+   "name": "Sheoldred's Edict",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Sheoldred's Edict",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "sacrifice",
+            "who": "each_opponent",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "creature"
+             ],
+             "is": [
+              "nontoken"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "sacrifice",
+            "who": "each_opponent",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "creature"
+             ],
+             "is": [
+              "token"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "sacrifice",
+            "who": "each_opponent",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "planeswalker"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings."
+  },
+  "c45e96cb-2539-4e00-9fff-782a182c2f4b": {
+   "name": "Nezahal, Primal Tide",
+   "typeLine": "Legendary Creature — Elder Dinosaur",
+   "faces": [
+    {
+     "name": "Nezahal, Primal Tide",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "no_max_hand_size",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": 3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "exile",
+           "to": "battlefield",
+           "tapped": true,
+           "underControlOf": "its_owner"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "ruling": "2018-01-19",
+     "says": "Triggers on a spell being cast.",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "instant"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "kind": "field",
+     "ruling": "2018-01-19",
+     "says": "Returns at the next end step.",
+     "path": "faces[0].abilities[3].effects[1].event.step",
+     "equals": "end"
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}

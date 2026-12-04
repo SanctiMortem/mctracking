@@ -1,0 +1,1340 @@
+{
+ "batch": "top-004",
+ "createdAt": "2026-12-03T05:38:43.613Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "6c85271c-c711-49b0-a72e-9e576c33714d": {
+   "name": "Sculpting Steel",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Sculpting Steel",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_as_copy",
+        "of": {
+         "quantifier": "chosen",
+         "types": [
+          "artifact"
+         ],
+         "zone": "battlefield"
+        },
+        "optional": true
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2007-07-15",
+     "says": "Copying is optional; it may enter as itself",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.optional",
+     "equals": true
+    }
+   ],
+   "notes": "A kept: the artifact is an untargeted choice (chosen), not \"a\"."
+  },
+  "d21c3c8f-d105-4ba9-bf69-e5f26f0f8ec5": {
+   "name": "Intangible Virtue",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Intangible Virtue",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "token"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "token"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "vigilance"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "acfe7ec0-0606-4d5e-b1fa-25f0c7aeec47": {
+   "name": "Sanctum Weaver",
+   "typeLine": "Enchantment Creature — Dryad",
+   "faces": [
+    {
+     "name": "Sanctum Weaver",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "enchantment"
+           ],
+           "controller": "you"
+          }
+         },
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-06-18",
+     "says": "It is a mana ability and cannot be responded to",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Identical in meaning."
+  },
+  "b9f4f96b-6e54-4fe6-8df7-623e0fc72409": {
+   "name": "Mentor of the Meek",
+   "typeLine": "Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Mentor of the Meek",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "stat": {
+          "stat": "power",
+          "op": "<=",
+          "value": 2
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{1}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-01-24",
+     "says": "Power is checked as the other creature enters",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2025-01-24",
+     "says": "One optional payment per resolution, one card",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Identical in meaning."
+  },
+  "a27445db-33f2-4571-98b5-83206b797484": {
+   "name": "Shared Animosity",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Shared Animosity",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "is": [
+            "attacking"
+           ],
+           "notThat": true,
+           "sharesCreatureTypeWith": "that"
+          }
+         },
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2008-04-01",
+     "says": "Counts the other attacking creatures sharing a type, one per creature",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].power.countOf.notThat",
+     "equals": true
+    }
+   ],
+   "notes": "Identical. Count has no controller, so a teammate's attackers count (2008 ruling)."
+  },
+  "ccaa44f2-96be-44e2-884f-c31baa3908d5": {
+   "name": "Kindred Dominance",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Kindred Dominance",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "creature_type"
+        },
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "notOfChosen": "creature_type"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-08-25",
+     "says": "One existing creature type is chosen on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].choice",
+     "equals": "creature_type"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "8eb7c0a5-6190-40de-b473-2d1daa3bbe28": {
+   "name": "Dualcaster Mage",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Dualcaster Mage",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "newTargets": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2016-06-08",
+     "says": "Copy keeps targets unless new ones are chosen",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].newTargets",
+     "equals": true
+    },
+    {
+     "ruling": "2016-06-08",
+     "says": "Any instant or sorcery spell, whoever controls it",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.anyTypes",
+     "equals": [
+      "instant",
+      "sorcery"
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "086b2564-9114-4ba2-94fd-b490f98f38a7": {
+   "name": "Chain Reaction",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Chain Reaction",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "zone": "battlefield"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2010-03-01",
+     "says": "Damage equal to the creature count on resolution can kill creatures",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "dies",
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "69facbc7-3859-4716-b627-5199571fb3cf": {
+   "name": "Chasm Skulker",
+   "typeLine": "Creature — Squid Horror",
+   "faces": [
+    {
+     "name": "Chasm Skulker",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "counters": "+1/+1",
+          "on": {
+           "quantifier": "this"
+          }
+         },
+         "token": {
+          "name": "Squid",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "creature",
+           "Squid"
+          ],
+          "keywords": [
+           "islandwalk"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2014-07-18",
+     "says": "Triggers once per card drawn",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "draws",
+      "types": null
+     },
+     "expect": true
+    },
+    {
+     "ruling": "2014-07-18",
+     "says": "Squids are made from the counters it had",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "4fdbbec2-e921-4b63-958d-f9ba1e417197": {
+   "name": "Purphoros, God of the Forge",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Purphoros, God of the Forge",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "red"
+         ]
+        },
+        "op": "<",
+        "right": 5
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-01-24",
+     "says": "Below the devotion threshold it stops being a creature",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.removeTypes",
+     "equals": [
+      "creature"
+     ]
+    },
+    {
+     "ruling": "2020-01-24",
+     "says": "Its abilities work whether or not it is a creature",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "8a3ad2ef-8bcb-40c0-85de-f03328c2b644": {
+   "name": "Springheart Nantuko",
+   "typeLine": "Enchantment Creature — Insect Monk",
+   "faces": [
+    {
+     "name": "Springheart Nantuko",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "bestow",
+       "param": "{1}{G}",
+       "rule": "702.103"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "enchanted",
+           "types": [
+            "creature"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "pay",
+             "who": "you",
+             "costs": [
+              {
+               "kind": "mana",
+               "mana": "{1}{G}"
+              }
+             ]
+            }
+           ],
+           "ifDo": [
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "copy",
+              "types": [],
+              "copyOf": {
+               "quantifier": "enchanted",
+               "types": [
+                "creature"
+               ]
+              }
+             }
+            }
+           ],
+           "ifNot": [
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "Insect",
+              "power": "1",
+              "toughness": "1",
+              "colors": [
+               "green"
+              ],
+              "types": [
+               "creature",
+               "Insect"
+              ]
+             }
+            }
+           ]
+          }
+         ],
+         "else": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Insect",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+             "green"
+            ],
+            "types": [
+             "creature",
+             "Insect"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "Not attached to your creature: still get the Insect",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].else[0].token.name",
+     "equals": "Insect"
+    },
+    {
+     "ruling": "2024-06-07",
+     "says": "Choosing not to pay still gives the Insect",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].then[0].ifNot[0].token.name",
+     "equals": "Insect"
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "Triggers on any land entering under your control",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "c3fdfb94-2d10-4743-864c-a59fdd57d8b7": {
+   "name": "Reflections of Littjara",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Reflections of Littjara",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "ofChosen": "creature_type"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Any spell of the chosen type, kindred ones included",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.noun",
+     "equals": "spell"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "A creature type is chosen, not a card type",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.choice",
+     "equals": "creature_type"
+    }
+   ],
+   "notes": "Identical in meaning."
+  },
+  "d55f6c70-321f-4fb4-bd33-0850ae1a7c36": {
+   "name": "Narset's Reversal",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Narset's Reversal",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "newTargets": true
+        },
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-05-03",
+     "says": "The original is returned to hand, not countered",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "bounce"
+    },
+    {
+     "ruling": "2019-05-03",
+     "says": "Copy keeps targets unless new ones are chosen",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].newTargets",
+     "equals": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "5548ff43-e5f6-4a63-8562-a2b1de06d6f5": {
+   "name": "Riveteers Overlook",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Riveteers Overlook",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "supertypes": [
+             "basic"
+            ],
+            "subtypes": [
+             "Swamp",
+             "Mountain",
+             "Forest"
+            ]
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "shuffle": true
+          },
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "d26b27db-a567-4631-b4b6-7294222fbdd1": {
+   "name": "Howling Mine",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Howling Mine",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "draw",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "untapped"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "that_player",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "Every player's draw step",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.whose",
+     "equals": "each"
+    },
+    {
+     "ruling": "2004-10-04",
+     "says": "Untapped is checked on trigger and on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition.what.is",
+     "equals": [
+      "untapped"
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "4ac94586-3ac7-4ade-af31-ad0d0e3ffc4a": {
+   "name": "Terrasymbiosis",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Terrasymbiosis",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "counter_placed",
+        "counter": "+1/+1",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "by": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": {
+            "ref": "that_much"
+           }
+          }
+         ],
+         "oncePerTurn": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical."
+  },
+  "e3955573-3db5-490e-903e-65e0172a9202": {
+   "name": "Hammer of Nazahn",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Hammer of Nazahn",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this_or_another",
+         "controller": "you",
+         "subtypes": [
+          "Equipment"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{4}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-08-07",
+     "says": "Triggers for itself and for each other Equipment entering",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.quantifier",
+     "equals": "this_or_another"
+    }
+   ],
+   "notes": "Identical."
+  },
+  "119d9671-61ba-4629-89b1-f94bdec5cb74": {
+   "name": "Chimil, the Inner Sun",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "Chimil, the Inner Sun",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "discover",
+         "param": "5",
+         "amount": 5,
+         "who": "you",
+         "rule": "701.57"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-10",
+     "says": "Protects your spells while on the battlefield; not itself as a spell",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.noun",
+     "equals": "spell"
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "Discovering is mandatory, value 5",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": 5
+    }
+   ],
+   "notes": "Identical. No zone \"stack\": the static is about other spells."
+  },
+  "d57a6b19-bd06-4b07-8ee1-0b45612ba9e4": {
+   "name": "Veyran, Voice of Duality",
+   "typeLine": "Legendary Creature — Efreet Wizard",
+   "faces": [
+    {
+     "name": "Veyran, Voice of Duality",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "anyTypes": [
+          "instant",
+          "sorcery"
+         ]
+        },
+        "who": "you",
+        "orCopy": true
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "cause": {
+         "on": "cast",
+         "what": {
+          "quantifier": "a",
+          "noun": "spell",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "who": "you",
+         "orCopy": true
+        },
+        "filter": {
+         "quantifier": "each",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-04-16",
+     "says": "One additional trigger per Veyran",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.plus",
+     "equals": 1
+    },
+    {
+     "ruling": "2021-04-16",
+     "says": "Copies of instants and sorceries count",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.orCopy",
+     "equals": true
+    }
+   ],
+   "notes": "Identical."
+  },
+  "c01aafb8-3da5-4eb1-8731-2a223e747d63": {
+   "name": "Champion's Helm",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Champion's Helm",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "hexproof"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "equipped",
+         "supertypes": [
+          "legendary"
+         ]
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{1}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-09-22",
+     "says": "Hexproof is relative to the equipped creature's controller",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.keywords",
+     "equals": [
+      "hexproof"
+     ]
+    }
+   ],
+   "notes": "Identical."
+  }
+ }
+}

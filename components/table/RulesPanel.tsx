@@ -1,0 +1,244 @@
+/**
+ * Virtual table — the rules engine's part of the board (Labs "Rules engine", docs/STACK_DESIGN.md §5):
+ *
+ *   RulesBar        the step, who has priority, the stack badge, Pass / Next step / Next turn
+ *   StackSheet      the stack, top first, with Remove; what the engine left to you; recent history
+ *   QuestionPrompt  the choice a card gives you (may, pay, choose, scry, search, look at the top…)
+ *
+ * Plain lists in the app theme, no animation.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useTheme } from '@/contexts/ThemeContext';
+import type { Step, TableState } from '@/game';
+import type { RulesControls } from '@/hooks/useRulesEngine';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import type { Answer, Question } from '@/rules/stack/resolve';
+import type { AppTheme } from '@/styles/themes/types';
+
+const SEAT = 0;
+
+const STEP_LABEL: Record<Step, string> = {
+  untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', beginning_of_combat: 'Beginning of combat',
+  declare_attackers: 'Attackers', declare_blockers: 'Blockers', combat_damage: 'Combat damage', end_of_combat: 'End of combat',
+  main2: 'Main 2', end: 'End step', cleanup: 'Cleanup',
+};
+
+const nameOf = (state: TableState, iid: string) => state.defs[state.cards[iid]?.defId]?.name ?? 'a card';
+
+// ─── Bar ──────────────────────────────────────────────────────────────────────
+
+export function RulesBar({ state, rules, onStack }: { state: TableState; rules: RulesControls; onStack: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const { snap } = rules;
+  const items = snap.stack.items.length;
+  const asking = snap.pending?.seat === SEAT;
+  const step = state.step ? STEP_LABEL[state.step] : '—';
+  const myPriority = snap.stack.priority === SEAT;
+  return (
+    <View style={styles.bar}>
+      <View style={styles.barText}>
+        <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
+        <Text style={styles.sub} numberOfLines={1}>
+          {asking ? 'The engine is asking you' : items ? `${items} on the stack${myPriority ? ' · your priority' : ''}` : 'Stack empty'}
+        </Text>
+      </View>
+      <BarButton label={`Stack · ${items}`} onPress={onStack} />
+      {items ? (
+        <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+      ) : (
+        <BarButton primary label="Next step" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+      )}
+      <BarButton label="Next turn" onPress={() => rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' })} disabled={!!items || !!snap.pending} />
+    </View>
+  );
+}
+
+function BarButton({ label, onPress, primary, disabled }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
+      style={({ pressed }) => [styles.btn, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.btnText, primary && styles.btnTextPrimary]} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// ─── A plain themed sheet ─────────────────────────────────────────────────────
+
+function Panel({ visible, title, subtitle, onClose, children }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode }) {
+  const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <View style={styles.wrap}>
+        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={styles.header}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title} numberOfLines={2}>{title}</Text>
+              {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
+            </View>
+            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Text style={styles.close}>✕</Text></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function Row({ label, hint, onPress, selected, danger, primary, disabled }: { label: string; hint?: string; onPress?: () => void; selected?: boolean; danger?: boolean; primary?: boolean; disabled?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable onPress={onPress} disabled={disabled || !onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }}
+      style={({ pressed }) => [styles.row, selected && styles.rowSelected, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.rowText, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</Text>
+      {hint ? <Text style={[styles.hint, primary && styles.btnTextPrimary]}>{hint}</Text> : null}
+    </Pressable>
+  );
+}
+
+// ─── Stack ────────────────────────────────────────────────────────────────────
+
+export function StackSheet({ visible, state, rules, onClose }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const { snap } = rules;
+  const items = [...snap.stack.items].reverse();
+  const history = snap.stack.history.slice(-6).reverse();
+  return (
+    <Panel visible={visible} title="The stack" subtitle={items.length ? 'Top first: it resolves first' : 'Nothing on the stack'} onClose={onClose}>
+      {items.map((it) => (
+        <View key={it.id} style={styles.item}>
+          <Text style={styles.rowText}>{it.text}</Text>
+          <Text style={styles.hint}>
+            {[it.kind === 'triggered' ? 'trigger' : it.kind, state.players[it.controller]?.name, it.edited ? 'edited' : null, ...(it.caveats ?? [])].filter(Boolean).join(' · ')}
+          </Text>
+          <Row label="Remove" hint="it shouldn't be there" danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
+        </View>
+      ))}
+      {snap.notes.length ? (
+        <>
+          <Text style={styles.section}>Left to you</Text>
+          {snap.notes.slice(-8).reverse().map((n, i) => <Text key={i} style={styles.note}>{n}</Text>)}
+        </>
+      ) : null}
+      {history.length ? (
+        <>
+          <Text style={styles.section}>Just happened</Text>
+          {history.map((h) => <Text key={h.item.id} style={styles.note}>{`${h.item.text} — ${h.outcome}`}</Text>)}
+        </>
+      ) : null}
+    </Panel>
+  );
+}
+
+// ─── Questions ────────────────────────────────────────────────────────────────
+
+export function QuestionPrompt({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const pending = rules.snap.pending;
+  const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => setHidden(false), [pending]);
+  if (!q) return null;
+  const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
+  return (
+    <Panel visible={!hidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : 'A card gives you a choice'} onClose={() => setHidden(true)}>
+      <QuestionBody q={q} state={state} answer={answer} />
+    </Panel>
+  );
+}
+
+function QuestionBody({ q, state, answer }: { q: Question; state: TableState; answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [away, setAway] = useState<string[]>([]);
+  const [num, setNum] = useState('0');
+  const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
+  const label = useMemo(() => (id: string) => (/^p\d+$/.test(id) ? state.players[Number(id.slice(1))]?.name ?? id : nameOf(state, id)), [state]);
+
+  switch (q.kind) {
+    case 'may':
+      return (<><Row primary label="Yes" onPress={() => answer(true)} /><Row label="No" onPress={() => answer(false)} /></>);
+    case 'pay':
+      return (<><Row primary label={`Pay ${q.costs}`} onPress={() => answer(true)} /><Row label="Don't pay" onPress={() => answer(false)} /></>);
+    case 'choose_option':
+      return <>{q.options.map((o, i) => <Row key={o} label={o} onPress={() => answer(i)} />)}</>;
+    case 'roll':
+      return <Row primary label={`Roll a d${q.sides}`} onPress={() => answer(1 + Math.floor(Math.random() * q.sides))} />;
+    case 'number':
+      return (
+        <>
+          <TextInput style={styles.input} keyboardType="number-pad" value={num} onChangeText={setNum} accessibilityLabel="Number" />
+          <Row primary label="OK" onPress={() => answer(Math.max(0, parseInt(num, 10) || 0))} />
+        </>
+      );
+    case 'choose_objects':
+    case 'search': {
+      const among = q.kind === 'search' ? [...q.among, ...q.unsure] : q.among;
+      const max = q.max;
+      const min = q.kind === 'search' ? 0 : q.min;
+      return (
+        <>
+          <Text style={styles.hint}>{min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
+          {among.map((id) => <Row key={id} label={label(id)} hint={q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined} selected={picked.includes(id)} onPress={() => toggle(id, max)} />)}
+          <Row primary label={picked.length ? `Confirm (${picked.length})` : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
+        </>
+      );
+    }
+    case 'order_library': {
+      // Tap a card to send it away (bottom / graveyard); the rest stay on top in this order.
+      const top = q.cards.filter((c) => !away.includes(c));
+      return (
+        <>
+          <Text style={styles.hint}>{`Tap a card to put it ${q.away === 'bottom' ? 'on the bottom' : 'into your graveyard'}; the others stay on top, first = top.`}</Text>
+          {q.cards.map((id) => <Row key={id} label={label(id)} hint={away.includes(id) ? (q.away === 'bottom' ? 'bottom' : 'graveyard') : 'top'} selected={away.includes(id)} onPress={() => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} />)}
+          <Row primary label="Done" onPress={() => answer({ top, away })} />
+        </>
+      );
+    }
+    case 'dig': {
+      const rest = q.cards.filter((c) => !picked.includes(c));
+      return (
+        <>
+          <Text style={styles.hint}>{`Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
+          {q.cards.map((id) => <Row key={id} label={label(id)} hint={q.fit.includes(id) ? undefined : "doesn't fit"} disabled={!q.fit.includes(id)} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
+          <Row primary label="Done" disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} />
+        </>
+      );
+    }
+  }
+}
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
+const createStyles = (t: AppTheme) => ({
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: t.colors.background.secondary, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
+  barText: { flex: 1, minWidth: 0 },
+  step: { color: t.colors.text.primary, fontSize: 14, fontWeight: '700' as const },
+  sub: { color: t.colors.text.muted, fontSize: 12 },
+  btn: { minHeight: 36, paddingHorizontal: 10, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
+  btnPrimary: { backgroundColor: t.colors.accent.primary, borderColor: t.colors.accent.primary },
+  btnText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '600' as const },
+  btnTextPrimary: { color: t.colors.accent.onPrimary },
+  pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.4 },
+  wrap: { flex: 1, justifyContent: 'flex-end' as const, alignItems: 'center' as const },
+  scrim: { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.colors.background.overlay },
+  panel: { width: '100%' as const, maxWidth: 640, maxHeight: '80%' as const, backgroundColor: t.colors.background.surface, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 12 },
+  header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
+  title: { color: t.colors.text.primary, fontSize: 17, fontWeight: '700' as const },
+  close: { color: t.colors.text.muted, fontSize: 18 },
+  body: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
+  row: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
+  rowSelected: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.accent.primaryContainer },
+  rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
+  hint: { color: t.colors.text.muted, fontSize: 12 },
+  danger: { color: t.colors.status.error },
+  item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
+  section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },
+  note: { color: t.colors.text.secondary, fontSize: 13 },
+  input: { minHeight: 44, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.default, color: t.colors.text.primary, paddingHorizontal: 12, fontSize: 16 },
+});

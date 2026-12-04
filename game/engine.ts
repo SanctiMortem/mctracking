@@ -30,7 +30,26 @@ export type ClientAction =
   /** Look at the top N, search the whole library, or stop looking (null). */
   | { kind: 'peek'; what: { top: number } | 'all' | null }
   /** Undo my last step, if the newest step at the table is mine. */
-  | { kind: 'undo' };
+  | { kind: 'undo' }
+  /** Rules engine (when the table has it): a cast, a pass, an answer, moves by hand… (rules/engine/live.ts). */
+  | { kind: 'rules'; action: unknown };
+
+/**
+ * The rules engine, plugged in by the table server (game/ doesn't depend on rules/). It turns a
+ * seat's rules action into table events, made by the server and trusted like the deal. Moves by
+ * hand inside the action (`manualEvents`) are checked like any phone's events first.
+ */
+export interface RulesPlug {
+  /** `manual`: the action's own moves, checked and with random parts redone by the server. */
+  step(state: TableState, action: unknown, seat: SeatId, manual: TableEvent[]): {
+    events: TableEvent[];
+    error?: string;
+    /** Library cards a seat may now see (the cards of the question it's being asked). */
+    peeks?: Record<number, string[]>;
+  };
+  /** Events typed by the player inside the action, to validate as theirs. */
+  manualEvents(action: unknown): TableEvent[];
+}
 
 export interface SeatInfo {
   seat: SeatId;
@@ -115,7 +134,7 @@ export class TableEngine {
   /** Library cards each seat may see right now. */
   private peeks = new Map<SeatId, Set<string>>();
 
-  constructor(data: EngineData, private rng: Rng) {
+  constructor(data: EngineData, private rng: Rng, private rules?: RulesPlug) {
     this.initial = data.initial;
     this.seats = data.seats;
     this.log = data.log;
@@ -130,6 +149,7 @@ export class TableEngine {
   static create(
     seats: (Omit<SeatInfo, 'seat' | 'commanderDefIds' | 'deckName'> & { deck: TableDeck })[],
     rng: Rng,
+    rules?: RulesPlug,
   ): TableEngine {
     const initial = createTable(seats.map((s) => ({ name: s.name, deck: s.deck })));
     initial.hiddenIds = true;
@@ -139,7 +159,7 @@ export class TableEngine {
       deckName: deck.name,
       commanderDefIds: deck.commanders.map((c) => c.id),
     }));
-    return new TableEngine({ initial, log: [], seats: info }, rng);
+    return new TableEngine({ initial, log: [], seats: info }, rng, rules);
   }
 
   get logSeq(): number {
@@ -208,6 +228,7 @@ export class TableEngine {
       if (!this.state.players[seat]) return reject('No such seat');
       if (action.kind === 'undo') return this.undo(seat, ack, now) ?? reject('Only your own last action can be undone');
       if (action.kind === 'peek') return this.peek(seat, action.what, ack, now);
+      if (action.kind === 'rules') return this.rulesAction(seat, action.action, ack, now) ?? reject('The rules engine is off at this table');
       if (!Array.isArray(action.events) || action.events.length === 0 || action.events.length > 20) {
         return reject('Nothing to do');
       }
@@ -250,7 +271,7 @@ export class TableEngine {
     requested: TableEvent[],
     now: Date,
     ack?: string,
-    extra: { seen?: string[] } = {},
+    extra: { seen?: string[]; trusted?: boolean; peeks?: Record<number, string[]> } = {},
   ): { messages: Map<Viewer, ServerMessage>; entries: LogEntry[] } {
     const before = this.state;
     const peeksBefore = this.clonePeeks();
@@ -259,8 +280,9 @@ export class TableEngine {
     const group = this.logSeq + 1;
     const viewers = this.viewers();
     for (const raw of requested) {
-      const event = this.normalize(state, actor, raw);
-      if (actor !== 'server') {
+      // Events the rules engine made on the server are taken as they are.
+      const event = extra.trusted ? raw : this.normalize(state, actor, raw);
+      if (actor !== 'server' && !extra.trusted) {
         const why = validate(state, event, actor);
         if (why) throw new TableError(why);
       }
@@ -290,7 +312,27 @@ export class TableEngine {
     }
     this.state = state;
     this.log = [...this.log, ...entries];
+    // The rules engine is asking a seat about library cards: that seat sees them now.
+    for (const [s, ids] of Object.entries(extra.peeks ?? {})) this.peeks.set(Number(s), new Set(ids));
     return { messages: this.updates(before, peeksBefore, entries, { ack, ackSeat: actor }), entries };
+  }
+
+  /** A rules engine step: the seat's own moves are checked, then the engine's events are applied as one step. */
+  private rulesAction(seat: SeatId, action: unknown, ack: string | undefined, now: Date) {
+    if (!this.rules) return null;
+    let check = this.state;
+    const manual: TableEvent[] = [];
+    for (const raw of this.rules.manualEvents(action)) {
+      const e = this.normalize(check, seat, raw);
+      const why = validate(check, e, seat);
+      if (why) throw new TableError(why);
+      check = apply(check, e);
+      manual.push(e);
+    }
+    const r = this.rules.step(this.state, action, seat, manual);
+    if (r.error) throw new TableError(r.error);
+    if (!r.events.length) throw new TableError('Nothing to do');
+    return this.commit(seat, r.events, now, ack, { trusted: true, peeks: r.peeks });
   }
 
   private afterEvent(event: TableEvent, next: TableState) {

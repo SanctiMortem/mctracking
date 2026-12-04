@@ -1,0 +1,806 @@
+{
+ "batch": "app-009",
+ "createdAt": "2026-12-03T04:00:47.679Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "a61ef0cc-1da9-49f9-b0dc-01cf9f6205be": {
+   "name": "Changeling Outcast",
+   "typeLine": "Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Changeling Outcast",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. One printed line holds two restrictions; kept as two statics. No rulings."
+  },
+  "07a0cba9-8768-4fd9-a3d5-b0f83b4bf8e8": {
+   "name": "Chaos Warp",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Chaos Warp",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "shuffle",
+         "who": "owner_of_target",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent"
+         }
+        },
+        {
+         "kind": "reveal",
+         "who": "owner_of_target",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "anyTypes": [
+            "artifact",
+            "battle",
+            "creature",
+            "enchantment",
+            "land",
+            "planeswalker"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "library",
+           "to": "battlefield",
+           "underControlOf": "owner_of_target"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-09-22",
+     "says": "The owner shuffles the permanent in before anything is revealed.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "owner_of_target"
+    },
+    {
+     "ruling": "2011-09-22",
+     "says": "Only a card with a permanent type is put onto the battlefield (battle added per rule 110.4).",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[2].condition.what.anyTypes",
+     "equals": [
+      "artifact",
+      "battle",
+      "creature",
+      "enchantment",
+      "land",
+      "planeswalker"
+     ]
+    },
+    {
+     "ruling": "2011-09-22",
+     "says": "The revealed card enters under the control of the shuffled permanent's owner.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[2].then[0].underControlOf",
+     "equals": "owner_of_target"
+    }
+   ],
+   "notes": "Took B: permanent card spelled out as card types (rule 110.4) rather than noun \"permanent\" on a library card. No else branch: a non-permanent card stays on top."
+  },
+  "3dcc35f3-74dc-46a8-8aa9-3411189f0547": {
+   "name": "Charismatic Conqueror",
+   "typeLine": "Creature — Vampire Soldier",
+   "faces": [
+    {
+     "name": "Charismatic Conqueror",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "anyTypes": [
+          "artifact",
+          "creature"
+         ],
+         "controller": "opponent"
+        },
+        "untapped": true
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "its_controller",
+         "effects": [
+          {
+           "kind": "tap",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Vampire",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+             "white"
+            ],
+            "types": [
+             "creature",
+             "Vampire"
+            ],
+            "keywords": [
+             "lifelink"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-10",
+     "says": "If the opponent does not (or cannot) tap it, you get the Vampire token.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].ifNot[0].kind",
+     "equals": "create_token"
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "The choice to tap belongs to the permanent's controller.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].who",
+     "equals": "its_controller"
+    },
+    {
+     "says": "A creature entering sets it off.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "says": "A land entering does not.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical; verified against text and ruling."
+  },
+  "7522f7fd-6fda-4ed3-9131-21bf91616a73": {
+   "name": "Chocobo Racetrack",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Chocobo Racetrack",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Bird",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Bird"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "landfall",
+             "who": "you"
+            },
+            "effects": [
+             {
+              "kind": "pump",
+              "what": {
+               "quantifier": "this"
+              },
+              "power": 1,
+              "toughness": 0,
+              "duration": "end_of_turn"
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-07-25",
+     "says": "Triggers whenever a land enters under your control, for any reason.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "says": "Makes a token.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "token_created",
+     "expect": true
+    },
+    {
+     "ruling": "2025-07-25",
+     "says": "The Bird has its own landfall trigger.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.abilities[0].event.on",
+     "equals": "landfall"
+    }
+   ],
+   "notes": "Writers identical; verified against text."
+  },
+  "7132b0ad-7bab-4379-ad82-a9af289f835e": {
+   "name": "Command Chair",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Command Chair",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 3,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "mana_value",
+          "among": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "is": [
+            "commander"
+           ],
+           "controller": "you"
+          }
+         },
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "The last ability is a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].isManaAbility",
+     "equals": true
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "It looks at every commander you control, not only your own.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount.among",
+     "equals": {
+      "quantifier": "each",
+      "noun": "permanent",
+      "is": [
+       "commander"
+      ],
+      "controller": "you"
+     }
+    }
+   ],
+   "notes": "Writers differ only in noun \"permanent\" on the commander filter; same meaning, kept A."
+  },
+  "add60aad-2532-4f59-bfb9-f0168c2adda6": {
+   "name": "Cosmic Rebirth",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Cosmic Rebirth",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "battle",
+           "creature",
+           "enchantment",
+           "land",
+           "planeswalker"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "stat": {
+            "stat": "mana_value",
+            "op": "<=",
+            "value": 3
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "that"
+             },
+             "to": "battlefield"
+            }
+           ],
+           "ifNot": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "that"
+             },
+             "to": "hand"
+            }
+           ]
+          }
+         ],
+         "else": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "that"
+           },
+           "to": "hand"
+          }
+         ]
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-05-12",
+     "says": "Declining to put it onto the battlefield puts it into your hand.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then[0].ifNot[0].to",
+     "equals": "hand"
+    },
+    {
+     "ruling": "2023-05-12",
+     "says": "A card with mana value 4 or more goes to your hand.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].else[0].to",
+     "equals": "hand"
+    },
+    {
+     "says": "Can put a permanent onto the battlefield.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "enters",
+     "expect": true
+    }
+   ],
+   "notes": "Same meaning in both. Took B: the target is named once in a choose step, then tested with that_is; permanent card spelled out as card types (rule 110.4)."
+  },
+  "d5314006-afe0-4cdc-88f0-ff1f7d85fba9": {
+   "name": "Cracked Earth Technique",
+   "typeLine": "Sorcery — Lesson",
+   "faces": [
+    {
+     "name": "Cracked Earth Technique",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "3",
+         "who": "you",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        },
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "3",
+         "who": "you",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "Each earthbend has its own target, which may be the same land or different lands.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].what",
+     "equals": {
+      "quantifier": "target",
+      "types": [
+       "land"
+      ],
+      "controller": "you"
+     }
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Earthbend is the keyword action of rule 701.66; the engine supplies its meaning.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rule",
+     "equals": "701.66"
+    }
+   ],
+   "notes": "Same meaning. Took A: it names each earthbend's target (land you control, rule 701.66a) so the two separate targets are visible; the action itself is not expanded."
+  },
+  "dfe1a112-97aa-4e81-8431-81552ba2cdcf": {
+   "name": "Crawling Barrens",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Crawling Barrens",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 2
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "becomes",
+           "what": {
+            "quantifier": "this"
+           },
+           "power": 0,
+           "toughness": 0,
+           "addTypes": [
+            "creature",
+            "Elemental"
+           ],
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "Only the creature status ends at end of turn; the counters stay.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].effects[0].duration",
+     "equals": "end_of_turn"
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "The counters are put on the land itself.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "counter_placed",
+     "expect": true
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "Becoming a creature is a separate optional step after the counters.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Writers identical; verified. addTypes keeps it a land."
+  },
+  "db961314-fe78-4362-902f-aa0dbf6c487d": {
+   "name": "Crown of Skemfar",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Crown of Skemfar",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "subtypes": [
+           "Elf"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "subtypes": [
+           "Elf"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "reach"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "The bonus is a live count of Elves you control.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.power",
+     "equals": {
+      "countOf": {
+       "quantifier": "each",
+       "noun": "permanent",
+       "subtypes": [
+        "Elf"
+       ],
+       "controller": "you"
+      }
+     }
+    },
+    {
+     "says": "The return ability works from the graveyard.",
+     "kind": "field",
+     "path": "faces[0].abilities[3].zone",
+     "equals": "graveyard"
+    }
+   ],
+   "notes": "Writers differ only in noun \"permanent\" on the Elf count; same meaning, kept A."
+  }
+ }
+}

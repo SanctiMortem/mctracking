@@ -1,0 +1,2277 @@
+{
+ "generatedAt": "2026-12-03",
+ "sources": {
+  "scryfall": "api.scryfall.com/catalog/{keyword-abilities,keyword-actions,ability-words} + oracle_cards bulk",
+  "comprehensiveRules": "2026-11-06"
+ },
+ "keywords": [
+  {
+   "name": "Flying",
+   "kind": "ability",
+   "rule": "702.9",
+   "commanderCards": 3184
+  },
+  {
+   "name": "Enchant",
+   "kind": "ability",
+   "rule": "702.5",
+   "commanderCards": 1244
+  },
+  {
+   "name": "Trample",
+   "kind": "ability",
+   "rule": "702.19",
+   "commanderCards": 1011
+  },
+  {
+   "name": "Vigilance",
+   "kind": "ability",
+   "rule": "702.20",
+   "commanderCards": 748
+  },
+  {
+   "name": "Haste",
+   "kind": "ability",
+   "rule": "702.10",
+   "commanderCards": 648
+  },
+  {
+   "name": "Flash",
+   "kind": "ability",
+   "rule": "702.8",
+   "commanderCards": 619
+  },
+  {
+   "name": "Equip",
+   "kind": "ability",
+   "rule": "702.6",
+   "commanderCards": 609
+  },
+  {
+   "name": "Reach",
+   "kind": "ability",
+   "rule": "702.17",
+   "commanderCards": 429
+  },
+  {
+   "name": "Cycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 399
+  },
+  {
+   "name": "Menace",
+   "kind": "ability",
+   "rule": "702.111",
+   "commanderCards": 397
+  },
+  {
+   "name": "First strike",
+   "kind": "ability",
+   "rule": "702.7",
+   "commanderCards": 379
+  },
+  {
+   "name": "Lifelink",
+   "kind": "ability",
+   "rule": "702.15",
+   "commanderCards": 370
+  },
+  {
+   "name": "Deathtouch",
+   "kind": "ability",
+   "rule": "702.2",
+   "commanderCards": 333
+  },
+  {
+   "name": "Defender",
+   "kind": "ability",
+   "rule": "702.3",
+   "commanderCards": 310
+  },
+  {
+   "name": "Kicker",
+   "kind": "ability",
+   "rule": "702.33",
+   "commanderCards": 230
+  },
+  {
+   "name": "Flashback",
+   "kind": "ability",
+   "rule": "702.34",
+   "commanderCards": 216
+  },
+  {
+   "name": "Ward",
+   "kind": "ability",
+   "rule": "702.21",
+   "commanderCards": 198
+  },
+  {
+   "name": "Protection",
+   "kind": "ability",
+   "rule": "702.16",
+   "commanderCards": 195
+  },
+  {
+   "name": "Crew",
+   "kind": "ability",
+   "rule": "702.122",
+   "commanderCards": 182
+  },
+  {
+   "name": "Morph",
+   "kind": "ability",
+   "rule": "702.37",
+   "commanderCards": 153
+  },
+  {
+   "name": "Devoid",
+   "kind": "ability",
+   "rule": "702.114",
+   "commanderCards": 132
+  },
+  {
+   "name": "Partner",
+   "kind": "ability",
+   "rule": "702.124",
+   "commanderCards": 129
+  },
+  {
+   "name": "Landwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 128
+  },
+  {
+   "name": "Double strike",
+   "kind": "ability",
+   "rule": "702.4",
+   "commanderCards": 123
+  },
+  {
+   "name": "Indestructible",
+   "kind": "ability",
+   "rule": "702.12",
+   "commanderCards": 115
+  },
+  {
+   "name": "Convoke",
+   "kind": "ability",
+   "rule": "702.51",
+   "commanderCards": 104
+  },
+  {
+   "name": "Typecycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 99
+  },
+  {
+   "name": "Landcycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 96
+  },
+  {
+   "name": "Prowess",
+   "kind": "ability",
+   "rule": "702.108",
+   "commanderCards": 95
+  },
+  {
+   "name": "Hexproof",
+   "kind": "ability",
+   "rule": "702.11",
+   "commanderCards": 94
+  },
+  {
+   "name": "Cumulative upkeep",
+   "kind": "ability",
+   "rule": "702.24",
+   "commanderCards": 80
+  },
+  {
+   "name": "Affinity",
+   "kind": "ability",
+   "rule": "702.41",
+   "commanderCards": 76
+  },
+  {
+   "name": "Suspend",
+   "kind": "ability",
+   "rule": "702.62",
+   "commanderCards": 70
+  },
+  {
+   "name": "Station",
+   "kind": "ability",
+   "rule": "702.184",
+   "commanderCards": 66
+  },
+  {
+   "name": "Changeling",
+   "kind": "ability",
+   "rule": "702.73",
+   "commanderCards": 62
+  },
+  {
+   "name": "Madness",
+   "kind": "ability",
+   "rule": "702.35",
+   "commanderCards": 61
+  },
+  {
+   "name": "Unearth",
+   "kind": "ability",
+   "rule": "702.84",
+   "commanderCards": 56
+  },
+  {
+   "name": "Partner with",
+   "kind": "ability",
+   "rule": "702.124",
+   "commanderCards": 52
+  },
+  {
+   "name": "Foretell",
+   "kind": "ability",
+   "rule": "702.143",
+   "commanderCards": 51
+  },
+  {
+   "name": "Echo",
+   "kind": "ability",
+   "rule": "702.30",
+   "commanderCards": 50
+  },
+  {
+   "name": "Infect",
+   "kind": "ability",
+   "rule": "702.90",
+   "commanderCards": 46
+  },
+  {
+   "name": "Bestow",
+   "kind": "ability",
+   "rule": "702.103",
+   "commanderCards": 43
+  },
+  {
+   "name": "Disguise",
+   "kind": "ability",
+   "rule": "702.168",
+   "commanderCards": 43
+  },
+  {
+   "name": "Basic landcycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 41
+  },
+  {
+   "name": "Swampwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 41
+  },
+  {
+   "name": "Fear",
+   "kind": "ability",
+   "rule": "702.36",
+   "commanderCards": 40
+  },
+  {
+   "name": "Shadow",
+   "kind": "ability",
+   "rule": "702.28",
+   "commanderCards": 40
+  },
+  {
+   "name": "Buyback",
+   "kind": "ability",
+   "rule": "702.27",
+   "commanderCards": 39
+  },
+  {
+   "name": "Bushido",
+   "kind": "ability",
+   "rule": "702.45",
+   "commanderCards": 37
+  },
+  {
+   "name": "Cascade",
+   "kind": "ability",
+   "rule": "702.85",
+   "commanderCards": 37
+  },
+  {
+   "name": "Power-up",
+   "kind": "ability",
+   "rule": "702.193",
+   "commanderCards": 37
+  },
+  {
+   "name": "Toxic",
+   "kind": "ability",
+   "rule": "702.164",
+   "commanderCards": 37
+  },
+  {
+   "name": "Exhaust",
+   "kind": "ability",
+   "rule": "702.177",
+   "commanderCards": 36
+  },
+  {
+   "name": "Daybound",
+   "kind": "ability",
+   "rule": "702.145",
+   "commanderCards": 35
+  },
+  {
+   "name": "Evoke",
+   "kind": "ability",
+   "rule": "702.74",
+   "commanderCards": 35
+  },
+  {
+   "name": "Exalted",
+   "kind": "ability",
+   "rule": "702.83",
+   "commanderCards": 35
+  },
+  {
+   "name": "Max speed",
+   "kind": "ability",
+   "rule": "702.178",
+   "commanderCards": 35
+  },
+  {
+   "name": "Nightbound",
+   "kind": "ability",
+   "rule": "702.145",
+   "commanderCards": 35
+  },
+  {
+   "name": "Ninjutsu",
+   "kind": "ability",
+   "rule": "702.49",
+   "commanderCards": 35
+  },
+  {
+   "name": "Shroud",
+   "kind": "ability",
+   "rule": "702.18",
+   "commanderCards": 35
+  },
+  {
+   "name": "Islandwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 34
+  },
+  {
+   "name": "Mutate",
+   "kind": "ability",
+   "rule": "702.140",
+   "commanderCards": 34
+  },
+  {
+   "name": "Rebound",
+   "kind": "ability",
+   "rule": "702.88",
+   "commanderCards": 34
+  },
+  {
+   "name": "Storm",
+   "kind": "ability",
+   "rule": "702.40",
+   "commanderCards": 33
+  },
+  {
+   "name": "Choose a background",
+   "kind": "ability",
+   "rule": "702.124",
+   "commanderCards": 32
+  },
+  {
+   "name": "Entwine",
+   "kind": "ability",
+   "rule": "702.42",
+   "commanderCards": 32
+  },
+  {
+   "name": "Escape",
+   "kind": "ability",
+   "rule": "702.138",
+   "commanderCards": 32
+  },
+  {
+   "name": "Warp",
+   "kind": "ability",
+   "rule": "702.185",
+   "commanderCards": 32
+  },
+  {
+   "name": "Megamorph",
+   "kind": "ability",
+   "rule": "702.37",
+   "commanderCards": 31
+  },
+  {
+   "name": "Saddle",
+   "kind": "ability",
+   "rule": "702.171",
+   "commanderCards": 30
+  },
+  {
+   "name": "Splice",
+   "kind": "ability",
+   "rule": "702.47",
+   "commanderCards": 30
+  },
+  {
+   "name": "Flanking",
+   "kind": "ability",
+   "rule": "702.25",
+   "commanderCards": 29
+  },
+  {
+   "name": "Delve",
+   "kind": "ability",
+   "rule": "702.66",
+   "commanderCards": 28
+  },
+  {
+   "name": "Forestwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 28
+  },
+  {
+   "name": "Horsemanship",
+   "kind": "ability",
+   "rule": "702.31",
+   "commanderCards": 28
+  },
+  {
+   "name": "Aftermath",
+   "kind": "ability",
+   "rule": "702.127",
+   "commanderCards": 27
+  },
+  {
+   "name": "Ascend",
+   "kind": "ability",
+   "rule": "702.131",
+   "commanderCards": 27
+  },
+  {
+   "name": "Doctor's companion",
+   "kind": "ability",
+   "rule": "702.139",
+   "commanderCards": 27
+  },
+  {
+   "name": "Overload",
+   "kind": "ability",
+   "rule": "702.96",
+   "commanderCards": 27
+  },
+  {
+   "name": "Sneak",
+   "kind": "ability",
+   "rule": "702.190",
+   "commanderCards": 27
+  },
+  {
+   "name": "Encore",
+   "kind": "ability",
+   "rule": "702.141",
+   "commanderCards": 26
+  },
+  {
+   "name": "Firebending",
+   "kind": "ability",
+   "rule": "702.189",
+   "commanderCards": 26
+  },
+  {
+   "name": "Soulshift",
+   "kind": "ability",
+   "rule": "702.46",
+   "commanderCards": 26
+  },
+  {
+   "name": "Wither",
+   "kind": "ability",
+   "rule": "702.80",
+   "commanderCards": 26
+  },
+  {
+   "name": "Backup",
+   "kind": "ability",
+   "rule": "702.165",
+   "commanderCards": 25
+  },
+  {
+   "name": "Disturb",
+   "kind": "ability",
+   "rule": "702.146",
+   "commanderCards": 25
+  },
+  {
+   "name": "Gift",
+   "kind": "ability",
+   "rule": "702.174",
+   "commanderCards": 25
+  },
+  {
+   "name": "Level Up",
+   "kind": "ability",
+   "rule": "702.87",
+   "commanderCards": 25
+  },
+  {
+   "name": "Persist",
+   "kind": "ability",
+   "rule": "702.79",
+   "commanderCards": 25
+  },
+  {
+   "name": "Soulbond",
+   "kind": "ability",
+   "rule": "702.95",
+   "commanderCards": 25
+  },
+  {
+   "name": "Banding",
+   "kind": "ability",
+   "rule": "702.22",
+   "commanderCards": 24
+  },
+  {
+   "name": "Craft",
+   "kind": "ability",
+   "rule": "702.167",
+   "commanderCards": 24
+  },
+  {
+   "name": "Modular",
+   "kind": "ability",
+   "rule": "702.43",
+   "commanderCards": 24
+  },
+  {
+   "name": "Bloodthirst",
+   "kind": "ability",
+   "rule": "702.54",
+   "commanderCards": 23
+  },
+  {
+   "name": "Devour",
+   "kind": "ability",
+   "rule": "702.82",
+   "commanderCards": 23
+  },
+  {
+   "name": "Exploit",
+   "kind": "ability",
+   "rule": "702.110",
+   "commanderCards": 23
+  },
+  {
+   "name": "Improvise",
+   "kind": "ability",
+   "rule": "702.126",
+   "commanderCards": 23
+  },
+  {
+   "name": "Intimidate",
+   "kind": "ability",
+   "rule": "702.13",
+   "commanderCards": 23
+  },
+  {
+   "name": "Myriad",
+   "kind": "ability",
+   "rule": "702.116",
+   "commanderCards": 23
+  },
+  {
+   "name": "Undying",
+   "kind": "ability",
+   "rule": "702.93",
+   "commanderCards": 23
+  },
+  {
+   "name": "Dash",
+   "kind": "ability",
+   "rule": "702.109",
+   "commanderCards": 22
+  },
+  {
+   "name": "Evolve",
+   "kind": "ability",
+   "rule": "702.100",
+   "commanderCards": 22
+  },
+  {
+   "name": "Split second",
+   "kind": "ability",
+   "rule": "702.61",
+   "commanderCards": 21
+  },
+  {
+   "name": "Spree",
+   "kind": "ability",
+   "rule": "702.172",
+   "commanderCards": 21
+  },
+  {
+   "name": "Bargain",
+   "kind": "ability",
+   "rule": "702.166",
+   "commanderCards": 20
+  },
+  {
+   "name": "Mentor",
+   "kind": "ability",
+   "rule": "702.134",
+   "commanderCards": 20
+  },
+  {
+   "name": "Offspring",
+   "kind": "ability",
+   "rule": "702.175",
+   "commanderCards": 20
+  },
+  {
+   "name": "Renown",
+   "kind": "ability",
+   "rule": "702.112",
+   "commanderCards": 20
+  },
+  {
+   "name": "Vanishing",
+   "kind": "ability",
+   "rule": "702.63",
+   "commanderCards": 20
+  },
+  {
+   "name": "Job select",
+   "kind": "ability",
+   "rule": "702.182",
+   "commanderCards": 19
+  },
+  {
+   "name": "Living weapon",
+   "kind": "ability",
+   "rule": "702.92",
+   "commanderCards": 19
+  },
+  {
+   "name": "Multikicker",
+   "kind": "ability",
+   "rule": "702.33",
+   "commanderCards": 19
+  },
+  {
+   "name": "Prototype",
+   "kind": "ability",
+   "rule": "702.160",
+   "commanderCards": 19
+  },
+  {
+   "name": "Replicate",
+   "kind": "ability",
+   "rule": "702.56",
+   "commanderCards": 19
+  },
+  {
+   "name": "Boast",
+   "kind": "ability",
+   "rule": "702.142",
+   "commanderCards": 18
+  },
+  {
+   "name": "Blitz",
+   "kind": "ability",
+   "rule": "702.152",
+   "commanderCards": 17
+  },
+  {
+   "name": "Extort",
+   "kind": "ability",
+   "rule": "702.101",
+   "commanderCards": 17
+  },
+  {
+   "name": "Fading",
+   "kind": "ability",
+   "rule": "702.32",
+   "commanderCards": 17
+  },
+  {
+   "name": "Fuse",
+   "kind": "ability",
+   "rule": "702.102",
+   "commanderCards": 17
+  },
+  {
+   "name": "Miracle",
+   "kind": "ability",
+   "rule": "702.94",
+   "commanderCards": 17
+  },
+  {
+   "name": "Mountainwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 17
+  },
+  {
+   "name": "Reconfigure",
+   "kind": "ability",
+   "rule": "702.151",
+   "commanderCards": 17
+  },
+  {
+   "name": "Retrace",
+   "kind": "ability",
+   "rule": "702.81",
+   "commanderCards": 17
+  },
+  {
+   "name": "Teamwork",
+   "kind": "ability",
+   "rule": "702.194",
+   "commanderCards": 17
+  },
+  {
+   "name": "Assist",
+   "kind": "ability",
+   "rule": "702.132",
+   "commanderCards": 16
+  },
+  {
+   "name": "Fabricate",
+   "kind": "ability",
+   "rule": "702.123",
+   "commanderCards": 16
+  },
+  {
+   "name": "Mayhem",
+   "kind": "ability",
+   "rule": "702.187",
+   "commanderCards": 16
+  },
+  {
+   "name": "Skulk",
+   "kind": "ability",
+   "rule": "702.118",
+   "commanderCards": 16
+  },
+  {
+   "name": "Squad",
+   "kind": "ability",
+   "rule": "702.157",
+   "commanderCards": 16
+  },
+  {
+   "name": "Sunburst",
+   "kind": "ability",
+   "rule": "702.44",
+   "commanderCards": 16
+  },
+  {
+   "name": "Awaken",
+   "kind": "ability",
+   "rule": "702.113",
+   "commanderCards": 15
+  },
+  {
+   "name": "Battle Cry",
+   "kind": "ability",
+   "rule": "702.91",
+   "commanderCards": 15
+  },
+  {
+   "name": "Casualty",
+   "kind": "ability",
+   "rule": "702.153",
+   "commanderCards": 15
+  },
+  {
+   "name": "Cipher",
+   "kind": "ability",
+   "rule": "702.99",
+   "commanderCards": 15
+  },
+  {
+   "name": "Embalm",
+   "kind": "ability",
+   "rule": "702.128",
+   "commanderCards": 15
+  },
+  {
+   "name": "Emerge",
+   "kind": "ability",
+   "rule": "702.119",
+   "commanderCards": 15
+  },
+  {
+   "name": "Hideaway",
+   "kind": "ability",
+   "rule": "702.75",
+   "commanderCards": 15
+  },
+  {
+   "name": "More Than Meets the Eye",
+   "kind": "ability",
+   "rule": "702.162",
+   "commanderCards": 15
+  },
+  {
+   "name": "Umbra armor",
+   "kind": "ability",
+   "rule": "702.89",
+   "commanderCards": 15
+  },
+  {
+   "name": "Dredge",
+   "kind": "ability",
+   "rule": "702.52",
+   "commanderCards": 14
+  },
+  {
+   "name": "Scavenge",
+   "kind": "ability",
+   "rule": "702.97",
+   "commanderCards": 14
+  },
+  {
+   "name": "Transmute",
+   "kind": "ability",
+   "rule": "702.53",
+   "commanderCards": 14
+  },
+  {
+   "name": "Unleash",
+   "kind": "ability",
+   "rule": "702.98",
+   "commanderCards": 14
+  },
+  {
+   "name": "Annihilator",
+   "kind": "ability",
+   "rule": "702.86",
+   "commanderCards": 13
+  },
+  {
+   "name": "For Mirrodin!",
+   "kind": "ability",
+   "rule": "702.163",
+   "commanderCards": 13
+  },
+  {
+   "name": "Graft",
+   "kind": "ability",
+   "rule": "702.58",
+   "commanderCards": 13
+  },
+  {
+   "name": "Hexproof from",
+   "kind": "ability",
+   "rule": "702.11",
+   "commanderCards": 13
+  },
+  {
+   "name": "Living metal",
+   "kind": "ability",
+   "rule": "702.161",
+   "commanderCards": 13
+  },
+  {
+   "name": "Melee",
+   "kind": "ability",
+   "rule": "702.121",
+   "commanderCards": 13
+  },
+  {
+   "name": "Mobilize",
+   "kind": "ability",
+   "rule": "702.181",
+   "commanderCards": 13
+  },
+  {
+   "name": "Mountaincycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 13
+  },
+  {
+   "name": "Outlast",
+   "kind": "ability",
+   "rule": "702.107",
+   "commanderCards": 13
+  },
+  {
+   "name": "Plainscycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 13
+  },
+  {
+   "name": "Riot",
+   "kind": "ability",
+   "rule": "702.136",
+   "commanderCards": 13
+  },
+  {
+   "name": "Solved",
+   "kind": "ability",
+   "rule": "702.169",
+   "commanderCards": 13
+  },
+  {
+   "name": "Champion",
+   "kind": "ability",
+   "rule": "702.72",
+   "commanderCards": 12
+  },
+  {
+   "name": "Cleave",
+   "kind": "ability",
+   "rule": "702.148",
+   "commanderCards": 12
+  },
+  {
+   "name": "Enlist",
+   "kind": "ability",
+   "rule": "702.154",
+   "commanderCards": 12
+  },
+  {
+   "name": "Eternalize",
+   "kind": "ability",
+   "rule": "702.129",
+   "commanderCards": 12
+  },
+  {
+   "name": "Freerunning",
+   "kind": "ability",
+   "rule": "702.173",
+   "commanderCards": 12
+  },
+  {
+   "name": "Jump-start",
+   "kind": "ability",
+   "rule": "702.133",
+   "commanderCards": 12
+  },
+  {
+   "name": "Phasing",
+   "kind": "ability",
+   "rule": "702.26",
+   "commanderCards": 12
+  },
+  {
+   "name": "Rampage",
+   "kind": "ability",
+   "rule": "702.23",
+   "commanderCards": 12
+  },
+  {
+   "name": "Ravenous",
+   "kind": "ability",
+   "rule": "702.156",
+   "commanderCards": 12
+  },
+  {
+   "name": "Training",
+   "kind": "ability",
+   "rule": "702.149",
+   "commanderCards": 12
+  },
+  {
+   "name": "Afflict",
+   "kind": "ability",
+   "rule": "702.130",
+   "commanderCards": 11
+  },
+  {
+   "name": "Afterlife",
+   "kind": "ability",
+   "rule": "702.135",
+   "commanderCards": 11
+  },
+  {
+   "name": "Conspire",
+   "kind": "ability",
+   "rule": "702.78",
+   "commanderCards": 11
+  },
+  {
+   "name": "Forecast",
+   "kind": "ability",
+   "rule": "702.57",
+   "commanderCards": 11
+  },
+  {
+   "name": "Forestcycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 11
+  },
+  {
+   "name": "Harmonize",
+   "kind": "ability",
+   "rule": "702.180",
+   "commanderCards": 11
+  },
+  {
+   "name": "Islandcycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 11
+  },
+  {
+   "name": "Reinforce",
+   "kind": "ability",
+   "rule": "702.77",
+   "commanderCards": 11
+  },
+  {
+   "name": "Spectacle",
+   "kind": "ability",
+   "rule": "702.137",
+   "commanderCards": 11
+  },
+  {
+   "name": "Surge",
+   "kind": "ability",
+   "rule": "702.117",
+   "commanderCards": 11
+  },
+  {
+   "name": "Swampcycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 11
+  },
+  {
+   "name": "Tribute",
+   "kind": "ability",
+   "rule": "702.104",
+   "commanderCards": 11
+  },
+  {
+   "name": "Beam me up",
+   "kind": "ability",
+   "rule": "702.196",
+   "commanderCards": 10
+  },
+  {
+   "name": "Companion",
+   "kind": "ability",
+   "rule": "702.139",
+   "commanderCards": 10
+  },
+  {
+   "name": "Haunt",
+   "kind": "ability",
+   "rule": "702.55",
+   "commanderCards": 10
+  },
+  {
+   "name": "Prowl",
+   "kind": "ability",
+   "rule": "702.76",
+   "commanderCards": 10
+  },
+  {
+   "name": "Read Ahead",
+   "kind": "ability",
+   "rule": "702.155",
+   "commanderCards": 10
+  },
+  {
+   "name": "Web-slinging",
+   "kind": "ability",
+   "rule": "702.188",
+   "commanderCards": 10
+  },
+  {
+   "name": "Amplify",
+   "kind": "ability",
+   "rule": "702.38",
+   "commanderCards": 9
+  },
+  {
+   "name": "Dethrone",
+   "kind": "ability",
+   "rule": "702.105",
+   "commanderCards": 9
+  },
+  {
+   "name": "Escalate",
+   "kind": "ability",
+   "rule": "702.120",
+   "commanderCards": 9
+  },
+  {
+   "name": "Increment",
+   "kind": "ability",
+   "rule": "702.191",
+   "commanderCards": 9
+  },
+  {
+   "name": "Ingest",
+   "kind": "ability",
+   "rule": "702.115",
+   "commanderCards": 9
+  },
+  {
+   "name": "Provoke",
+   "kind": "ability",
+   "rule": "702.39",
+   "commanderCards": 9
+  },
+  {
+   "name": "Storied",
+   "kind": "ability",
+   "rule": "702.195",
+   "commanderCards": 9
+  },
+  {
+   "name": "Compleated",
+   "kind": "ability",
+   "rule": "702.150",
+   "commanderCards": 7
+  },
+  {
+   "name": "Recover",
+   "kind": "ability",
+   "rule": "702.59",
+   "commanderCards": 7
+  },
+  {
+   "name": "Tiered",
+   "kind": "ability",
+   "rule": "702.183",
+   "commanderCards": 7
+  },
+  {
+   "name": "Demonstrate",
+   "kind": "ability",
+   "rule": "702.144",
+   "commanderCards": 6
+  },
+  {
+   "name": "Offering",
+   "kind": "ability",
+   "rule": "702.48",
+   "commanderCards": 6
+  },
+  {
+   "name": "Epic",
+   "kind": "ability",
+   "rule": "702.50",
+   "commanderCards": 5
+  },
+  {
+   "name": "Impending",
+   "kind": "ability",
+   "rule": "702.176",
+   "commanderCards": 5
+  },
+  {
+   "name": "Paradigm",
+   "kind": "ability",
+   "rule": "702.192",
+   "commanderCards": 5
+  },
+  {
+   "name": "Ripple",
+   "kind": "ability",
+   "rule": "702.60",
+   "commanderCards": 5
+  },
+  {
+   "name": "Undaunted",
+   "kind": "ability",
+   "rule": "702.125",
+   "commanderCards": 5
+  },
+  {
+   "name": "Plainswalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 4
+  },
+  {
+   "name": "Gravestorm",
+   "kind": "ability",
+   "rule": "702.69",
+   "commanderCards": 3
+  },
+  {
+   "name": "Desertwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 2
+  },
+  {
+   "name": "Fortify",
+   "kind": "ability",
+   "rule": "702.67",
+   "commanderCards": 2
+  },
+  {
+   "name": "Legendary landwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 2
+  },
+  {
+   "name": "Wizardcycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 2
+  },
+  {
+   "name": "Aura Swap",
+   "kind": "ability",
+   "rule": "702.65",
+   "commanderCards": 1
+  },
+  {
+   "name": "Commander ninjutsu",
+   "kind": "ability",
+   "rule": "702.49",
+   "commanderCards": 1
+  },
+  {
+   "name": "Decayed",
+   "kind": "ability",
+   "rule": "702.147",
+   "commanderCards": 1
+  },
+  {
+   "name": "Halflingcycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 1
+  },
+  {
+   "name": "Nonbasic landwalk",
+   "kind": "ability",
+   "rule": "702.14",
+   "commanderCards": 1
+  },
+  {
+   "name": "Slivercycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 1
+  },
+  {
+   "name": "Transfigure",
+   "kind": "ability",
+   "rule": "702.71",
+   "commanderCards": 1
+  },
+  {
+   "name": "Absorb",
+   "kind": "ability",
+   "rule": "702.64",
+   "commanderCards": 0
+  },
+  {
+   "name": "Affinitycycling",
+   "kind": "ability",
+   "rule": "702.29",
+   "commanderCards": 0
+  },
+  {
+   "name": "Augment",
+   "kind": "ability",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Double agenda",
+   "kind": "ability",
+   "rule": "702.106",
+   "commanderCards": 0
+  },
+  {
+   "name": "Double team",
+   "kind": "ability",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Frenzy",
+   "kind": "ability",
+   "rule": "702.68",
+   "commanderCards": 0
+  },
+  {
+   "name": "Friends forever",
+   "kind": "ability",
+   "rule": "702.124",
+   "commanderCards": 0
+  },
+  {
+   "name": "Hidden agenda",
+   "kind": "ability",
+   "rule": "702.106",
+   "commanderCards": 0
+  },
+  {
+   "name": "Intensity",
+   "kind": "ability",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Poisonous",
+   "kind": "ability",
+   "rule": "702.70",
+   "commanderCards": 0
+  },
+  {
+   "name": "Specialize",
+   "kind": "ability",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Mill",
+   "kind": "action",
+   "rule": "701.17",
+   "commanderCards": 590
+  },
+  {
+   "name": "Scry",
+   "kind": "action",
+   "rule": "701.22",
+   "commanderCards": 425
+  },
+  {
+   "name": "Transform",
+   "kind": "action",
+   "rule": "701.27",
+   "commanderCards": 424
+  },
+  {
+   "name": "Treasure",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 359
+  },
+  {
+   "name": "Surveil",
+   "kind": "action",
+   "rule": "701.25",
+   "commanderCards": 275
+  },
+  {
+   "name": "Regenerate",
+   "kind": "action",
+   "rule": "701.19",
+   "commanderCards": 271
+  },
+  {
+   "name": "Food",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 155
+  },
+  {
+   "name": "Fight",
+   "kind": "action",
+   "rule": "701.14",
+   "commanderCards": 145
+  },
+  {
+   "name": "Investigate",
+   "kind": "action",
+   "rule": "701.16",
+   "commanderCards": 141
+  },
+  {
+   "name": "Double",
+   "kind": "action",
+   "rule": "701.10",
+   "commanderCards": 135
+  },
+  {
+   "name": "Proliferate",
+   "kind": "action",
+   "rule": "701.34",
+   "commanderCards": 96
+  },
+  {
+   "name": "Goad",
+   "kind": "action",
+   "rule": "701.15",
+   "commanderCards": 86
+  },
+  {
+   "name": "Prepared",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 72
+  },
+  {
+   "name": "Amass",
+   "kind": "action",
+   "rule": "701.47",
+   "commanderCards": 71
+  },
+  {
+   "name": "Manifest",
+   "kind": "action",
+   "rule": "701.40",
+   "commanderCards": 59
+  },
+  {
+   "name": "Explore",
+   "kind": "action",
+   "rule": "701.44",
+   "commanderCards": 55
+  },
+  {
+   "name": "Connive",
+   "kind": "action",
+   "rule": "701.50",
+   "commanderCards": 50
+  },
+  {
+   "name": "Plot",
+   "kind": "action",
+   "rule": "702.170",
+   "commanderCards": 40
+  },
+  {
+   "name": "Role token",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 38
+  },
+  {
+   "name": "Venture into the dungeon",
+   "kind": "action",
+   "rule": "701.49",
+   "commanderCards": 38
+  },
+  {
+   "name": "Monstrosity",
+   "kind": "action",
+   "rule": "701.37",
+   "commanderCards": 37
+  },
+  {
+   "name": "Earthbend",
+   "kind": "action",
+   "rule": "701.66",
+   "commanderCards": 36
+  },
+  {
+   "name": "Exert",
+   "kind": "action",
+   "rule": "701.43",
+   "commanderCards": 36
+  },
+  {
+   "name": "Empower Jace",
+   "kind": "action",
+   "rule": "701.71",
+   "commanderCards": 35
+  },
+  {
+   "name": "Heal",
+   "kind": "action",
+   "rule": "701.69",
+   "commanderCards": 34
+  },
+  {
+   "name": "Discover",
+   "kind": "action",
+   "rule": "701.57",
+   "commanderCards": 33
+  },
+  {
+   "name": "Incubate",
+   "kind": "action",
+   "rule": "701.53",
+   "commanderCards": 33
+  },
+  {
+   "name": "Manifest dread",
+   "kind": "action",
+   "rule": "701.62",
+   "commanderCards": 30
+  },
+  {
+   "name": "Clash",
+   "kind": "action",
+   "rule": "701.30",
+   "commanderCards": 29
+  },
+  {
+   "name": "Waterbend",
+   "kind": "action",
+   "rule": "701.67",
+   "commanderCards": 28
+  },
+  {
+   "name": "Blight",
+   "kind": "action",
+   "rule": "701.68",
+   "commanderCards": 26
+  },
+  {
+   "name": "Populate",
+   "kind": "action",
+   "rule": "701.36",
+   "commanderCards": 26
+  },
+  {
+   "name": "Adapt",
+   "kind": "action",
+   "rule": "701.46",
+   "commanderCards": 25
+  },
+  {
+   "name": "Bolster",
+   "kind": "action",
+   "rule": "701.39",
+   "commanderCards": 24
+  },
+  {
+   "name": "Behold",
+   "kind": "action",
+   "rule": "701.4",
+   "commanderCards": 23
+  },
+  {
+   "name": "Collect evidence",
+   "kind": "action",
+   "rule": "701.59",
+   "commanderCards": 22
+  },
+  {
+   "name": "Learn",
+   "kind": "action",
+   "rule": "701.48",
+   "commanderCards": 21
+  },
+  {
+   "name": "Open an Attraction",
+   "kind": "action",
+   "rule": "701.51",
+   "commanderCards": 21
+  },
+  {
+   "name": "Support",
+   "kind": "action",
+   "rule": "701.41",
+   "commanderCards": 19
+  },
+  {
+   "name": "Suspect",
+   "kind": "action",
+   "rule": "701.60",
+   "commanderCards": 19
+  },
+  {
+   "name": "Convert",
+   "kind": "action",
+   "rule": "701.28",
+   "commanderCards": 15
+  },
+  {
+   "name": "Airbend",
+   "kind": "action",
+   "rule": "701.65",
+   "commanderCards": 13
+  },
+  {
+   "name": "Seek",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 13
+  },
+  {
+   "name": "Detain",
+   "kind": "action",
+   "rule": "701.35",
+   "commanderCards": 12
+  },
+  {
+   "name": "Endure",
+   "kind": "action",
+   "rule": "701.63",
+   "commanderCards": 10
+  },
+  {
+   "name": "Recruit",
+   "kind": "action",
+   "rule": "701.70",
+   "commanderCards": 10
+  },
+  {
+   "name": "Cloak",
+   "kind": "action",
+   "rule": "701.58",
+   "commanderCards": 9
+  },
+  {
+   "name": "Face a dilemma",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Time Travel",
+   "kind": "action",
+   "rule": "701.56",
+   "commanderCards": 9
+  },
+  {
+   "name": "Assimilate",
+   "kind": "action",
+   "rule": "701.72",
+   "commanderCards": 8
+  },
+  {
+   "name": "Forage",
+   "kind": "action",
+   "rule": "701.61",
+   "commanderCards": 7
+  },
+  {
+   "name": "Meld",
+   "kind": "action",
+   "rule": "701.42",
+   "commanderCards": 7
+  },
+  {
+   "name": "Triple",
+   "kind": "action",
+   "rule": "701.11",
+   "commanderCards": 6
+  },
+  {
+   "name": "Roll to Visit Your Attractions",
+   "kind": "action",
+   "rule": "701.52",
+   "commanderCards": 3
+  },
+  {
+   "name": "Fateseal",
+   "kind": "action",
+   "rule": "701.29",
+   "commanderCards": 2
+  },
+  {
+   "name": "Assemble",
+   "kind": "action",
+   "rule": "701.45",
+   "commanderCards": 1
+  },
+  {
+   "name": "Abandon",
+   "kind": "action",
+   "rule": "701.33",
+   "commanderCards": 0
+  },
+  {
+   "name": "Activate",
+   "kind": "action",
+   "rule": "701.2",
+   "commanderCards": 0
+  },
+  {
+   "name": "Attach",
+   "kind": "action",
+   "rule": "701.3",
+   "commanderCards": 0
+  },
+  {
+   "name": "Cast",
+   "kind": "action",
+   "rule": "701.5",
+   "commanderCards": 0
+  },
+  {
+   "name": "Conjure",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Counter",
+   "kind": "action",
+   "rule": "701.6",
+   "commanderCards": 0
+  },
+  {
+   "name": "Create",
+   "kind": "action",
+   "rule": "701.7",
+   "commanderCards": 0
+  },
+  {
+   "name": "Destroy",
+   "kind": "action",
+   "rule": "701.8",
+   "commanderCards": 0
+  },
+  {
+   "name": "Discard",
+   "kind": "action",
+   "rule": "701.9",
+   "commanderCards": 0
+  },
+  {
+   "name": "Draft from a spellbook",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Exchange",
+   "kind": "action",
+   "rule": "701.12",
+   "commanderCards": 0
+  },
+  {
+   "name": "Exile",
+   "kind": "action",
+   "rule": "701.13",
+   "commanderCards": 0
+  },
+  {
+   "name": "Harness",
+   "kind": "action",
+   "rule": "701.64",
+   "commanderCards": 0
+  },
+  {
+   "name": "Heist",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Incorporate",
+   "kind": "action",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Planeswalk",
+   "kind": "action",
+   "rule": "701.31",
+   "commanderCards": 0
+  },
+  {
+   "name": "Play",
+   "kind": "action",
+   "rule": "701.18",
+   "commanderCards": 0
+  },
+  {
+   "name": "Reveal",
+   "kind": "action",
+   "rule": "701.20",
+   "commanderCards": 0
+  },
+  {
+   "name": "Sacrifice",
+   "kind": "action",
+   "rule": "701.21",
+   "commanderCards": 0
+  },
+  {
+   "name": "Set in motion",
+   "kind": "action",
+   "rule": "701.32",
+   "commanderCards": 0
+  },
+  {
+   "name": "Shuffle",
+   "kind": "action",
+   "rule": "701.24",
+   "commanderCards": 0
+  },
+  {
+   "name": "Tap",
+   "kind": "action",
+   "rule": "701.26",
+   "commanderCards": 0
+  },
+  {
+   "name": "Untap",
+   "kind": "action",
+   "rule": "701.26",
+   "commanderCards": 0
+  },
+  {
+   "name": "Vote",
+   "kind": "action",
+   "rule": "701.38",
+   "commanderCards": 0
+  },
+  {
+   "name": "Landfall",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 203
+  },
+  {
+   "name": "Threshold",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 105
+  },
+  {
+   "name": "Delirium",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 74
+  },
+  {
+   "name": "Domain",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 56
+  },
+  {
+   "name": "Raid",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 45
+  },
+  {
+   "name": "Heroic",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 44
+  },
+  {
+   "name": "Start your engines!",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 41
+  },
+  {
+   "name": "Channel",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 37
+  },
+  {
+   "name": "Constellation",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 35
+  },
+  {
+   "name": "Metalcraft",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 35
+  },
+  {
+   "name": "Magecraft",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 29
+  },
+  {
+   "name": "Morbid",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 29
+  },
+  {
+   "name": "Converge",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 28
+  },
+  {
+   "name": "Imprint",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 28
+  },
+  {
+   "name": "Ferocious",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 26
+  },
+  {
+   "name": "Corrupted",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 24
+  },
+  {
+   "name": "Enrage",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 24
+  },
+  {
+   "name": "Alliance",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 23
+  },
+  {
+   "name": "Hellbent",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 22
+  },
+  {
+   "name": "Battalion",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 21
+  },
+  {
+   "name": "Coven",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 20
+  },
+  {
+   "name": "Strive",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 20
+  },
+  {
+   "name": "Inspired",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 19
+  },
+  {
+   "name": "Strange new worlds",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 19
+  },
+  {
+   "name": "Adamant",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 18
+  },
+  {
+   "name": "Revolt",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 18
+  },
+  {
+   "name": "Spell mastery",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 18
+  },
+  {
+   "name": "Descend",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 17
+  },
+  {
+   "name": "Eerie",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 16
+  },
+  {
+   "name": "Vivid",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 15
+  },
+  {
+   "name": "Formidable",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 14
+  },
+  {
+   "name": "Rally",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 14
+  },
+  {
+   "name": "Void",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 14
+  },
+  {
+   "name": "Bloodrush",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 13
+  },
+  {
+   "name": "Lieutenant",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 13
+  },
+  {
+   "name": "Seek out",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 13
+  },
+  {
+   "name": "Survival",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 13
+  },
+  {
+   "name": "Undergrowth",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 13
+  },
+  {
+   "name": "Infusion",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 12
+  },
+  {
+   "name": "Kinship",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 12
+  },
+  {
+   "name": "Renew",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 12
+  },
+  {
+   "name": "Repartee",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 12
+  },
+  {
+   "name": "Celebration",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 11
+  },
+  {
+   "name": "Flurry",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 11
+  },
+  {
+   "name": "Will of the council",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 11
+  },
+  {
+   "name": "Addendum",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 10
+  },
+  {
+   "name": "Opus",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 10
+  },
+  {
+   "name": "Parley",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 10
+  },
+  {
+   "name": "Radiance",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 10
+  },
+  {
+   "name": "Chroma",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Cohort",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Council's dilemma",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Disappear",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Fateful hour",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Paradox",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Valiant",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 9
+  },
+  {
+   "name": "Battlefront",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 8
+  },
+  {
+   "name": "Pack tactics",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 8
+  },
+  {
+   "name": "Eminence",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 7
+  },
+  {
+   "name": "Federation",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 7
+  },
+  {
+   "name": "Grandeur",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 7
+  },
+  {
+   "name": "Tempting offer",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 7
+  },
+  {
+   "name": "Fathomless descent",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 6
+  },
+  {
+   "name": "Join forces",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 5
+  },
+  {
+   "name": "Secret council",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 5
+  },
+  {
+   "name": "Will of the Planeswalkers",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 5
+  },
+  {
+   "name": "Sweep",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 4
+  },
+  {
+   "name": "Actualize",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Covercast",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Hero's Reward",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Kinfall",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Landship",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Legacy",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 0
+  },
+  {
+   "name": "Underdog",
+   "kind": "ability_word",
+   "rule": null,
+   "commanderCards": 0
+  }
+ ]
+}

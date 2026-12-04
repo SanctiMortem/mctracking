@@ -1,0 +1,1272 @@
+{
+ "batch": "top-003",
+ "createdAt": "2026-12-03T05:38:42.768Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "8c220dbd-6572-4715-aae6-dd09a4252d68": {
+   "name": "Banner of Kinship",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Banner of Kinship",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "fellowship",
+        "amount": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you",
+          "ofChosen": "creature_type"
+         }
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "ofChosen": "creature_type"
+        },
+        "power": {
+         "counters": "fellowship",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "toughness": {
+         "counters": "fellowship",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "374e54d8-8e73-4268-9dde-c28c77bbbf32": {
+   "name": "Aftermath Analyst",
+   "typeLine": "Creature — Elf Detective",
+   "faces": [
+    {
+     "name": "Aftermath Analyst",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 3
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "mills",
+     "expect": true,
+     "says": "Entering mills its controller."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "008f2698-1721-45a3-8353-10f2f400dc8f": {
+   "name": "Shizo, Death's Storehouse",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Shizo, Death's Storehouse",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ]
+         },
+         "keywords": [
+          "fear"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "72deedab-7c17-4505-aeca-4bc8596d80a5": {
+   "name": "Tribute to the World Tree",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Tribute to the World Tree",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "stat": "power",
+           "of": {
+            "quantifier": "that"
+           }
+          },
+          "op": ">=",
+          "right": 3
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "that"
+           },
+           "counter": "+1/+1",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2e2ace5b-4018-43af-8e72-ebafec1a7739": {
+   "name": "Harmonic Prodigy",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Harmonic Prodigy",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "prowess",
+       "rule": "702.108"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "filter": {
+         "quantifier": "each",
+         "anyOf": [
+          {
+           "quantifier": "each",
+           "subtypes": [
+            "Shaman"
+           ],
+           "controller": "you"
+          },
+          {
+           "quantifier": "each",
+           "subtypes": [
+            "Wizard"
+           ],
+           "controller": "you",
+           "notThis": true
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "A kept: each anyOf alternative carries its own controller; 'another' applies to Wizards only. filter names the permanents whose triggers fire once more."
+  },
+  "f8b17b89-26ce-4208-874a-9e1d66514640": {
+   "name": "Dig Through Time",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Dig Through Time",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "delve",
+       "rule": "702.66"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 7,
+         "take": {
+          "upTo": 2,
+          "all": true,
+          "to": "hand"
+         },
+         "rest": "bottom_any_order"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].take.all",
+     "equals": true,
+     "says": "Exactly two cards are taken, not up to two (card text)."
+    }
+   ],
+   "notes": "A kept: two cards must be taken (all: true); B allowed fewer."
+  },
+  "30ec73ad-c7a1-4527-8dc6-44bdd65b9ba6": {
+   "name": "Imp's Mischief",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Imp's Mischief",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "change_targets",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "singleTarget": true
+         }
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.singleTarget",
+     "equals": true,
+     "ruling": "2024-04-12",
+     "says": "Only a spell with exactly one target can be chosen."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "target",
+     "ruling": "2004-10-04",
+     "says": "It targets only the spell whose target changes."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "36f68aa3-9955-46f1-bc87-497f16ef5222": {
+   "name": "Wizard Class",
+   "typeLine": "Enchantment — Class",
+   "faces": [
+    {
+     "name": "Wizard Class",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "no_max_hand_size",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 2
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "level_reached",
+        "level": 2
+       },
+       "level": 2,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 3
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "draws",
+        "who": "you"
+       },
+       "level": 3,
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].timing",
+     "equals": "sorcery",
+     "ruling": "2021-07-23",
+     "says": "Gaining a level is an ordinary activated ability, at sorcery speed."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[4].level",
+     "equals": 3,
+     "ruling": "2021-07-23",
+     "says": "The third class ability exists only at level 3."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "27e9db49-7af7-4bef-ad4c-bf5dfb92030d": {
+   "name": "Fog",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Fog",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "prevent_damage",
+         "amount": "all",
+         "combatOnly": true,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "2e3ee458-fa3f-4452-ab95-5a7fb5a0483b": {
+   "name": "Plaguecrafter",
+   "typeLine": "Creature — Human Shaman",
+   "faces": [
+    {
+     "name": "Plaguecrafter",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_player",
+         "what": {
+          "quantifier": "a",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ]
+         }
+        },
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "did_not"
+           },
+           "then": [
+            {
+             "kind": "discard",
+             "who": "that_player",
+             "amount": 1
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true,
+     "ruling": "2018-10-05",
+     "says": "Each player sacrifices a creature or planeswalker they pick."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.anyTypes",
+     "equals": [
+      "creature",
+      "planeswalker"
+     ],
+     "ruling": "2018-10-05",
+     "says": "The player picks among both creatures and planeswalkers."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "discards",
+     "expect": true,
+     "ruling": "2018-10-05",
+     "says": "Players who could not sacrifice discard."
+    }
+   ],
+   "notes": "Writers identical. It may be sacrificed to its own trigger (no notThis)."
+  },
+  "8a2e53f9-8100-488f-8504-b59e9bd1cc29": {
+   "name": "Rite of Flame",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rite of Flame",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{R}"
+         ]
+        },
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "card",
+           "named": [
+            "Rite of Flame"
+           ],
+           "zone": "graveyard",
+           "controller": "any"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "ce19962d-94f9-4b2b-b668-963c0acce308": {
+   "name": "Borne Upon a Wind",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Borne Upon a Wind",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cast_as_though_flash",
+          "who": "you",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell"
+          }
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rule.what.noun",
+     "equals": "spell",
+     "ruling": "2023-06-16",
+     "says": "Only spell casting gets flash timing, not abilities."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "34428f42-03ac-4795-8286-6cbea796df2b": {
+   "name": "Incubation Druid",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Incubation Druid",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "+1/+1",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 1
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [],
+           "amount": 3,
+           "choice": "your_lands_could_produce"
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [],
+           "amount": 1,
+           "choice": "your_lands_could_produce"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "adapt",
+         "param": "3",
+         "rule": "701.46"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].then[0].choice",
+     "equals": "your_lands_could_produce",
+     "ruling": "2019-01-25",
+     "says": "Mana type comes from what your lands could produce."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true,
+     "says": "Tapping for mana is a mana ability."
+    }
+   ],
+   "notes": "A kept for adapt: number in param only, per convention 2 style; B repeated it in amount/what."
+  },
+  "a4d751e0-41c1-4e90-853d-512f385acd81": {
+   "name": "All That Glitters",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "All That Glitters",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.power.countOf.anyTypes",
+     "equals": [
+      "artifact",
+      "enchantment"
+     ],
+     "ruling": "2019-10-04",
+     "says": "One count over artifacts or enchantments, so an artifact enchantment counts once."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "ef833546-f755-4ac5-867a-3926984e68a0": {
+   "name": "Archaeomancer's Map",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Archaeomancer's Map",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "subtypes": [
+           "Plains"
+          ]
+         },
+         "to": "hand",
+         "reveal": true,
+         "upTo": true,
+         "shuffle": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "opponent",
+         "types": [
+          "land"
+         ]
+        }
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "that_player"
+         }
+        },
+        "op": ">",
+        "right": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.op",
+     "equals": ">",
+     "ruling": "2021-04-16",
+     "says": "Intervening if: that opponent must control more lands than you."
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false,
+     "says": "Only lands entering set it off."
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "landfall",
+     "expect": true,
+     "says": "It puts a land onto the battlefield."
+    }
+   ],
+   "notes": "A kept: text says basic Plains card without the word land."
+  },
+  "634d5009-cbf3-44cb-8c15-7057f501a210": {
+   "name": "Trailblazer's Boots",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Trailblazer's Boots",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "nonbasic landwalk"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{2}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "324824cb-f938-401c-b9b5-d8908b431ef0": {
+   "name": "Snuff Out",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Snuff Out",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "pay_life",
+          "amount": 4
+         }
+        ],
+        "condition": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Swamp"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "notColors": [
+           "black"
+          ]
+         },
+         "noRegenerate": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Same meaning; A kept with explicit atLeast 1."
+  },
+  "4a8d41fe-e04d-484b-a7d1-19be311e6ca7": {
+   "name": "Sea Gate Restoration // Sea Gate, Reborn",
+   "typeLine": "Sorcery // Land",
+   "faces": [
+    {
+     "name": "Sea Gate Restoration",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "sum": [
+           {
+            "ref": "cards_in_hand",
+            "of": "you"
+           },
+           1
+          ]
+         }
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "no_max_hand_size",
+          "who": "you"
+         },
+         "duration": "rest_of_game"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sea Gate, Reborn",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.sum[1]",
+     "equals": 1,
+     "ruling": "2020-09-25",
+     "says": "With an empty hand you still draw one."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "ac6c5852-71c7-4f19-8c87-ccb345052862": {
+   "name": "Distant Melody",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Distant Melody",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "creature_type"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "controller": "you",
+           "ofChosen": "creature_type"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount.countOf.noun",
+     "equals": "permanent",
+     "ruling": "2008-04-01",
+     "says": "Counts permanents of the type, not only creatures."
+    }
+   ],
+   "notes": "Writers identical."
+  },
+  "9d581188-ce80-494e-bd38-f411e1f4efb5": {
+   "name": "Bridgeworks Battle // Tanglespan Bridgeworks",
+   "typeLine": "Sorcery // Land",
+   "faces": [
+    {
+     "name": "Bridgeworks Battle",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 2,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "fight",
+         "a": {
+          "quantifier": "that"
+         },
+         "b": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tanglespan Bridgeworks",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].b.quantifier",
+     "equals": "up_to_target",
+     "ruling": "2024-06-07",
+     "says": "The second target is optional."
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.controller",
+     "equals": "you",
+     "ruling": "2024-06-07",
+     "says": "The boost goes to your own creature, the first target."
+    }
+   ],
+   "notes": "Writers identical."
+  }
+ }
+}

@@ -1,0 +1,301 @@
+/**
+ * The loop between "something happened" and "players get priority again":
+ *
+ *   apply the events (table + rules overlay)
+ *   → state-based actions, repeated until none apply (704.3)
+ *   → every ability that triggered along the way, ready for the stack (603.3)
+ *
+ * Leaves-the-battlefield triggers look back (603.10a): each batch of events is
+ * checked against the permanents just before that batch, so creatures dying
+ * to state-based actions see each other die. Every batch is added to the
+ * turn's memory (once each turn, first time each turn, "this turn").
+ */
+import { apply } from '@/game/core';
+import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
+import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
+import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
+import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { charsFor } from './characteristics';
+import { castsThisTurn, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { evalCondition } from './conditions';
+import { handOverDesignations, inherentTriggers } from './designations';
+import { entryEvents, replaceEvents } from './replace';
+import type { Answer, Question } from '../stack/resolve';
+import { objInfo, type ObjInfo } from './objects';
+
+export interface EngineView {
+  table: TableState;
+  overlay: RulesOverlay;
+}
+
+export type BehaviourOf = (defId: string) => CardBehaviour | null;
+
+/** Keywords a permanent has now (printed, granted, lost: layer 6). Pass the overlay for granted ones. */
+export function keywordsOf(table: TableState, behaviourOf: BehaviourOf, overlay: RulesOverlay = emptyOverlay()) {
+  const chars = charsFor({ table, overlay }, behaviourOf);
+  return (iid: string): string[] => chars(iid)?.keywords ?? [];
+}
+
+export interface Settled extends EngineView {
+  /** Everything that triggered, in the order it happened. */
+  triggered: Triggered[];
+  /** State-based actions carried out, for the log. */
+  sba: SbaProposal[];
+  /** SBAs that need a person (a player losing, the legend rule, a commander to the command zone). */
+  pendingSba: SbaProposal[];
+  /** Listeners the detector couldn't check. */
+  unsure: string[];
+  /** Players who lost during this settle, for the stack (`player_left`). */
+  lost: SeatId[];
+  /** Replacement effects the engine assumed or left to the players. */
+  notes: string[];
+  /** Everything that happened, as game events, in order. */
+  happened: GameEvent[];
+}
+
+function zones(t: TableState): Map<string, ZoneId> {
+  const m = new Map<string, ZoneId>();
+  for (const p of t.players) for (const z of Object.keys(p.zones) as ZoneId[]) for (const iid of p.zones[z]) m.set(iid, z);
+  return m;
+}
+
+const isCreature = (o: ObjInfo) => /\bcreature\b/i.test(o.typeLine.split(' — ')[0]);
+
+/**
+ * Apply table events one at a time and report what happened as game events:
+ * enters, leaves, dies, put into a graveyard, cards drawn, life changes,
+ * tokens created. Objects leaving are described as they last were.
+ */
+/**
+ * Every table event the engine applies, while `recording` runs (the live table turns an engine
+ * step into the same events, so it syncs and undoes like a player's step).
+ */
+let recorder: TableEvent[] | null = null;
+function applyRecorded(t: TableState, e: TableEvent): TableState {
+  const next = apply(t, e);
+  recorder?.push(e);
+  return next;
+}
+export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
+  const outer = recorder;
+  const mine: TableEvent[] = [];
+  recorder = mine;
+  try {
+    return { result: fn(), events: mine };
+  } finally {
+    recorder = outer;
+    outer?.push(...mine);
+  }
+}
+
+export function applyTableEvents(
+  table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf,
+): { table: TableState; happened: GameEvent[] } {
+  const happened: GameEvent[] = [];
+  const info = (t: TableState, iid: string): ObjInfo | null => {
+    const c = t.cards[iid];
+    if (!c) return null;
+    if (behaviourOf && overlay && t.players.some((p) => p.zones.battlefield.includes(iid))) return charsFor({ table: t, overlay }, behaviourOf)(iid);
+    return objInfo(t, iid, { pt: currentPT(c, t.defs[c.defId], overlay) });
+  };
+  const priorDraws = (seat: SeatId) => [...(memory?.turn === table.turn ? memory.events : []), ...happened].filter((e) => e.kind === 'draws' && e.seat === seat).length;
+  const drewThisDrawStep = (seat: SeatId) => {
+    const evs = [...(memory?.turn === table.turn ? memory.events : []), ...happened];
+    const start = evs.map((e) => e.kind === 'step' && e.step === 'draw').lastIndexOf(true);
+    return evs.slice(start + 1).some((e) => e.kind === 'draws' && e.seat === seat);
+  };
+  let t = table;
+  for (const e of events) {
+    const before = t;
+    t = applyRecorded(t, e);
+    const zb = zones(before), za = zones(t);
+    for (const iid of new Set([...zb.keys(), ...za.keys()])) {
+      const from = zb.get(iid) ?? null, to = za.get(iid) ?? null;
+      if (from === to) continue;
+      const gone = to === null; // a token that stopped existing
+      const toZone: ZoneId | null = gone && e.type === 'move' ? e.to : to;
+      // A spell cast at the table (601): reported before it lands, with how it was cast.
+      if (e.type === 'move' && e.cast && from !== null && from !== 'battlefield') {
+        const o = info(before, iid) ?? { iid, controller: e.seat, typeLine: '' };
+        const seat = e.seat;
+        happened.push({ kind: 'cast', seat, iid, obj: { ...o, controller: seat }, priorCasts: [...castsThisTurn(memory, table.turn, seat), ...happened.flatMap((h) => (h.kind === 'cast' && h.seat === seat ? [h.obj.typeLine] : []))], info: e.cast });
+      }
+      if (to === 'battlefield') {
+        const o = info(t, iid)!;
+        happened.push({ kind: 'enters', obj: o, from });
+        if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
+        if (from === null && e.type === 'token_create') happened.push({ kind: 'token_created', seat: e.seat, obj: o });
+      }
+      if (from === 'battlefield') {
+        const o = info(before, iid)!;
+        happened.push({ kind: 'leaves', obj: o, to: toZone });
+        if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
+        if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
+      }
+      if (toZone === 'graveyard' && from === 'hand') happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
+      if (toZone === 'graveyard' && from !== null) {
+        happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
+      }
+    }
+    if (e.type === 'draw') {
+      const drawn = t.players[e.seat].zones.hand.length - before.players[e.seat].zones.hand.length;
+      for (let k = 0; k < drawn; k++) {
+        const first = t.step === 'draw' && e.seat === t.activeSeat && !drewThisDrawStep(e.seat);
+        happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first });
+      }
+    }
+    if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
+    if (e.type === 'tap') {
+      for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
+    }
+    if (e.type === 'counter' && e.delta > 0 && t.cards[e.iid]) happened.push({ kind: 'counter_placed', obj: info(t, e.iid)!, counter: e.kind, amount: e.delta, by: e.seat });
+  }
+  return { table: t, happened };
+}
+
+export interface Detected {
+  overlay: RulesOverlay;
+  triggered: Triggered[];
+  unsure: string[];
+}
+
+const STEP_ORDER = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat', 'main2', 'end', 'cleanup'];
+
+/** Is this event the moment a delayed trigger waits for? "The next end step" is never the one it was made in. */
+function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean {
+  const te = dl.event;
+  if (te.on === 'step') {
+    if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
+    const later = table.turn > dl.turn || (table.turn === dl.turn && STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? ''));
+    if (!later) return false;
+    switch (te.whose) {
+      case 'next': case 'each': return true;
+      case 'your': case 'your_next': return ev.activeSeat === dl.controller;
+      case 'opponent': return ev.activeSeat !== dl.controller;
+      default: return false;
+    }
+  }
+  if (!dl.source) return false;
+  return matches(te, ev, { iid: dl.source, controller: dl.controller }) === true;
+}
+
+/** Detect triggers for one batch of events and add the batch to the turn's memory. */
+export function detectAndRemember(
+  view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
+): Detected {
+  const { table, overlay } = view;
+  const spell = typeof spellOrBehaviour === 'function' ? undefined : spellOrBehaviour;
+  const bOf = typeof spellOrBehaviour === 'function' ? spellOrBehaviour : behaviourOf;
+  const infoOf = bOf ? charsFor(view, bOf) : undefined;
+  const memory = overlay.memory?.turn === table.turn ? overlay.memory : emptyMemory(table.turn);
+  const d = detectTriggers(events, lookBack, lookForward, {
+    memory,
+    spell,
+    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf }),
+  });
+  let next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
+  // Delayed triggers (603.7): made earlier by an effect; each triggers once at its moment.
+  const fired: Triggered[] = [];
+  for (const dl of overlay.delayed ?? []) {
+    if (dl.bindCreated) continue;
+    const ev = events.find((e) => delayedMatches(dl, e, table));
+    if (!ev) continue;
+    const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (delayed)`, source: 'reader', version: 1, schema: 1,
+      faces: [{ name: `${dl.sourceName} (delayed)`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
+    fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
+      context: { player: dl.controller, ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) }, caveats: [] });
+    if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
+  }
+  // The monarch, the initiative and dungeon rooms (724, 725, 309.4c): triggers no card carries.
+  fired.push(...inherentTriggers(table, events));
+  return { overlay: next, triggered: [...d.triggered, ...fired], unsure: d.unsure };
+}
+
+/**
+ * Apply what a resolution (or a cost, or a player's action) produced, then
+ * settle the game: SBAs until none apply, collecting triggers throughout.
+ */
+export function settle(
+  view: EngineView, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], behaviourOf: BehaviourOf,
+  options: { eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer; copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[] } = {},
+): Settled {
+  const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
+  const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
+    const before = out.table;
+    let overlay = out.overlay;
+    for (const e of overlayEv) overlay = applyOverlay(overlay, e);
+    // 614: replacement effects rewrite the events before they happen.
+    const overlayOut: OverlayEvent[] = [];
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
+    const replaced = replaceEvents(events, rctx);
+    const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
+    // How things entered (tapped, with counters): part of the same event (614.1c).
+    const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
+    const entry = entered.length ? entryEvents(entered, { ...rctx, view: { table: first.table, overlay } }) : [];
+    for (const e of overlayOut) overlay = applyOverlay(overlay, e);
+    // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
+    for (const dl of overlay.delayed ?? []) {
+      if (!dl.bindCreated) continue;
+      const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && e.obj.controller === dl.controller ? [e.obj.iid] : []));
+      overlay = applyOverlay(overlay, { type: 'delayed_bind', id: dl.id, iids: made });
+    }
+    // Token copies (707.2): the copy's "except …" values, for tokens of that card this batch made.
+    for (const m of options.copies ?? []) {
+      const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && first.table.cards[e.obj.iid]?.defId === m.defId && first.table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));
+      for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
+    }
+    const second = entry.length
+      ? applyTableEvents(first.table, replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }), overlay, overlay.memory, behaviourOf)
+      : { table: first.table, happened: [] };
+    const table = second.table;
+    const happened = [...first.happened, ...second.happened.filter((e) => e.kind === 'life')];
+    overlay = pruneOverlay(overlay, table);
+    // Layer 2: put the table's controllers in line with control effects (613.1b).
+    let synced = table;
+    const chars = charsFor({ table, overlay }, behaviourOf);
+    const moved: string[] = [];
+    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
+      const want = chars(iid)?.controller;
+      if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
+    }
+    if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
+    for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
+    const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
+    if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
+    const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(synced, behaviourOf), behaviourOf);
+    out.table = synced;
+    out.overlay = d.overlay;
+    out.triggered.push(...d.triggered);
+    out.unsure.push(...d.unsure);
+    out.happened.push(...extra, ...happened);
+  };
+
+  batch(tableEvents, overlayEvents, options.extraEvents);
+  // 704.3: check, perform all at once, repeat until none apply.
+  for (let guard = 0; guard < 50; guard++) {
+    const chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
+    const proposals = checkCommanderStateBasedActions(out.table, {
+      overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
+      toughnessOf: (iid) => chars(iid)?.toughness ?? null,
+      commanderDamage: out.overlay.commanderDamage as never,
+    });
+    // Losing is a state-based action too (704.5a-c, 704.6c): carried out at once; the table can undo it.
+    const automatic = proposals.filter((p) => p.events && !p.optional);
+    out.pendingSba = proposals.filter((p) => !automatic.includes(p));
+    if (!automatic.length) break;
+    out.sba.push(...automatic);
+    const beforeLoss = out.table;
+    batch(automatic.flatMap((p) => p.events!), []);
+    // 724.4 / 725.4: a monarch who left hands it to the active player (or the next one).
+    const handed = handOverDesignations(beforeLoss, out.table);
+    if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
+  }
+  out.unsure = [...new Set(out.unsure)];
+  out.lost = out.table.players.filter((p) => p.lost && !view.table.players[p.seat].lost).map((p) => p.seat);
+  // 800.4a: a player who left takes no more part; their triggers don't go on the stack.
+  out.triggered = out.triggered.filter((t) => !out.table.players[t.controller]?.lost);
+  // 104.2a: one player left means the game is over; nothing more goes on the stack.
+  // (A solo goldfish table has one player from the start and goes on.)
+  if (out.table.players.length > 1 && out.table.players.filter((p) => !p.lost).length <= 1) out.triggered = [];
+  return out;
+}

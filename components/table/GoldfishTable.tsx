@@ -27,10 +27,13 @@ import {
   type ZoneId,
 } from '@/game';
 import { useGoldfish, type LogLine } from '@/hooks/useGoldfish';
+import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
+import type { TableCatalog } from '@/rules/engine/catalog';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
+import { QuestionPrompt, RulesBar, StackSheet } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -65,6 +68,7 @@ type SheetState =
   | { kind: 'dice' }
   | { kind: 'log' }
   | { kind: 'shuffle-prompt' }
+  | { kind: 'stack' }
   | { kind: 'menu' }
   | { kind: 'life' };
 
@@ -73,6 +77,8 @@ interface Props {
   playerName: string;
   onExit: () => void;
   searchTokens: (q: string) => Promise<TokenResult[]>;
+  /** Labs "Rules engine": the cards' records for this game; null/absent = no engine (the table as before). */
+  catalog?: TableCatalog | null;
 }
 
 /** Where the board's game comes from: this phone (solo) or the table server (Phase 2). */
@@ -88,11 +94,16 @@ export interface BoardGame {
   peek?: (what: { top: number } | 'all' | null) => Promise<void>;
   /** Table games: the server's last roll for this seat. */
   lastRoll?: string | null;
+  /** Table games with the rules engine: send a rules action (seat 0 = this phone); the server runs the engine. */
+  rules?: (action: import('@/rules/engine/live').RulesAction) => boolean;
+  /** Table games: this phone holds the server's seat 0, which switches the rules engine on. */
+  rulesHost?: boolean;
 }
 
-export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props) {
-  const game = useGoldfish(deck, playerName);
-  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} />;
+export function GoldfishTable({ deck, playerName, onExit, searchTokens, catalog }: Props) {
+  const solo = useGoldfish(deck, playerName);
+  const { game, rules } = useRulesEngine(solo, catalog ?? null);
+  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} rules={rules} />;
 }
 
 interface BoardProps {
@@ -104,10 +115,12 @@ interface BoardProps {
   header?: ReactNode;
   /** A table game: pick the winner (or a draw) and close the match for everyone. */
   onEnd?: () => void;
+  /** The rules engine, when it's on for this game. */
+  rules?: RulesControls | null;
 }
 
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
-export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd }: BoardProps) {
+export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, rules }: BoardProps) {
   const styles = useThemedStyles(createStyles);
   const { state, dispatch } = game;
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
@@ -286,6 +299,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd }: 
           onLife={() => setSheet({ kind: 'life' })}
         />
         {header}
+        {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
+        {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
 
         {attachFrom ? (
           <Banner
@@ -373,7 +388,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd }: 
         onClose={close}
         onCounters={(iid) => setSheet({ kind: 'counters', iid })}
         onAttachPick={setAttachFrom}
+        engineActions={rules?.cardActions}
       />
+      {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
+      {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
       <ZoneBrowser
         state={state}
         zone={sheet.kind === 'zone' ? sheet.zone : null}

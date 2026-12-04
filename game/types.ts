@@ -41,9 +41,15 @@ export interface CardDef {
   imageSmall: string | null;
   /** Set only for cards with a separate back image (transform, modal DFC). */
   faces: CardFace[] | null;
+  /** Mana value (202.3), when known; the rules engine needs it for "mana value 3 or less". */
+  manaValue?: number | null;
   /** Shown on tokens without an image ("2/2"). */
   power?: string | null;
   toughness?: string | null;
+  /** Starting loyalty of a planeswalker, when known (rules engine). */
+  loyalty?: string | null;
+  /** Scryfall oracle id: the key of the card's rules record (rules engine). */
+  oracleId?: string | null;
   colors: string[];
 }
 
@@ -68,6 +74,17 @@ export interface CardInstance {
   /** Battlefield position as fractions (0–1) of the battlefield, so it fits any screen. */
   pos: { x: number; y: number } | null;
   isToken: boolean;
+  /** Set on a player's commanders when the table is created (903.3); stays through zone changes. */
+  commander?: boolean;
+  /**
+   * It's a copy of this card definition (707.2): it looks like and is that card. Set by
+   * `become_copy` (Clone) or when a token copies a copy; cleared when it changes zones.
+   */
+  copyOf?: string;
+  /** Rules engine: it became monstrous (701.37b); stays until it leaves the battlefield. */
+  monstrous?: true;
+  /** Goaded by these seats (701.15): until each one's next turn, it attacks each combat if able, and not them if able. */
+  goadedBy?: SeatId[];
 }
 
 export interface PlayerState {
@@ -75,6 +92,14 @@ export interface PlayerState {
   name: string;
   life: number;
   poison: number;
+  /** Rules engine: this player lost or conceded (104.3, 800.4); they take no more part. */
+  lost?: LossReason;
+  /** How many times this player tried to draw from an empty library, over the game (for 704.5b). */
+  failedDraws?: number;
+  /** Venturing (701.49): the dungeon this player is in and the room they are on. */
+  dungeon?: { name: string; room: string };
+  /** Dungeons this player completed (309.7), for "if you've completed a dungeon". */
+  dungeonsDone?: string[];
   /** Card ids per zone. Library: index 0 is the top card. */
   zones: Record<ZoneId, string[]>;
   /** How many times each commander left the command zone to be cast (tax = 2 × this). */
@@ -89,6 +114,51 @@ export interface PlayerState {
 
 export type Phase = 'mulligan' | 'playing';
 
+/**
+ * Steps of a turn, in order (500.1). The combat steps are placeholders until
+ * combat is modelled (rules engine phase E4); main1/main2 are the main phases.
+ */
+export type Step =
+  | 'untap' | 'upkeep' | 'draw'
+  | 'main1'
+  | 'beginning_of_combat' | 'declare_attackers' | 'declare_blockers' | 'combat_damage' | 'end_of_combat'
+  | 'main2'
+  | 'end' | 'cleanup';
+
+export const STEPS: readonly Step[] = [
+  'untap', 'upkeep', 'draw', 'main1',
+  'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat',
+  'main2', 'end', 'cleanup',
+];
+
+/**
+ * How a spell was cast (601.2), as the player tells the table. Every field is optional:
+ * casting stays one tap, and the rules engine asks for what it needs and wasn't given.
+ * Public once the spell is cast.
+ */
+export interface CastInfo {
+  /** Zone it was cast from (default: hand). 'library' = from the top of the library. */
+  from?: ZoneId;
+  /** The value chosen for X (107.3). */
+  x?: number;
+  /** Times kicked: 1 for kicker, more for multikicker (702.33). */
+  kicked?: number;
+  /** An alternative or additional cost it was cast with. */
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'other';
+  /** Without paying its mana cost (118.9). */
+  free?: boolean;
+  /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
+  manaSpent?: number;
+  manaColors?: string[];
+  /** Commander tax paid (903.8). */
+  commanderTax?: number;
+}
+
+export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
+
+/** The rules engine's own state, as plain JSON (rules/engine/live.ts). */
+export type EngineSnapshot = { readonly [key: string]: unknown };
+
 export interface TableState {
   defs: Record<string, CardDef>;
   cards: Record<string, CardInstance>;
@@ -96,6 +166,19 @@ export interface TableState {
   phase: Phase;
   turn: number;
   activeSeat: SeatId;
+  /**
+   * Rules engine only: the current step. Undefined when the engine is off
+   * (solo goldfish play), where "Next turn" untaps and draws in one go.
+   */
+  step?: Step;
+  /** The monarch (724) and who has the initiative (725), when someone does. */
+  monarch?: SeatId;
+  initiative?: SeatId;
+  /**
+   * Rules engine state (the stack, effects beside the table, the question being asked), set
+   * whole by `rules` events so it syncs and undoes like the table. Opaque here: rules/ owns it.
+   */
+  rules?: EngineSnapshot;
   /** Next number used to mint a card id. */
   nextIid: number;
   /** Number of events applied so far. */
@@ -126,9 +209,24 @@ export type TableEvent =
       where?: 'top' | 'bottom';
       /** Battlefield only, one per card. */
       positions?: ({ x: number; y: number } | null)[];
+      /** Rules engine: these permanents were sacrificed (701.21), not just put there. */
+      sacrifice?: boolean;
+      /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
+      played?: boolean;
+      /** This move is a spell being cast (601), with how it was cast. All of it optional. */
+      cast?: CastInfo;
+      /**
+       * Battlefield only: the cards enter face down as 2/2 creatures (manifest 701.40, cloak 701.58).
+       * Phase 2: only their controller may see what they are (708.5).
+       */
+      faceDown?: boolean;
     }
   | { type: 'mill'; seat: SeatId; count: number }
-  | { type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean }
+  | {
+      type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean;
+      /** Rules engine: tapped to pay mana (a mana ability, 605), so "whenever … is tapped for mana" triggers. */
+      forMana?: boolean;
+    }
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string }
@@ -145,6 +243,42 @@ export type TableEvent =
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
   | { type: 'top_revealed'; seat: SeatId; on: boolean }
   | { type: 'life'; seat: SeatId; delta: number }
+  // Rules engine: turn structure. `seat` is the active player. The untap and draw
+  // of a turn are their own events (untap_all, draw), made by the engine in those steps.
+  | { type: 'begin_turn'; seat: SeatId }
+  | { type: 'step'; seat: SeatId; step: Step }
+  | { type: 'player_lost'; seat: SeatId; reason: LossReason }
+  /**
+   * A seat searched its own library (701.19) and took these cards out: each goes to `to`
+   * (tapped onto the battlefield when the card says so). An empty list means it found
+   * nothing, which is always allowed. A shuffle is its own event, after this one.
+   * Phase 2: only the searching seat sees the library; others see the found cards only
+   * when `reveal` is set or they go somewhere public.
+   */
+  | { type: 'search_library'; seat: SeatId; found: { iid: string; to: ZoneId; tapped?: boolean }[]; reveal?: boolean }
+  /**
+   * A seat shows cards from its hand or library to everyone (701.20). Nothing moves; it's
+   * the record that these cards were seen. Phase 2: every seat may see these ids now.
+   */
+  | { type: 'reveal'; seat: SeatId; iids: string[] }
+  /** A permanent becomes a copy of a card definition (Clone, 707.2); `of: null` stops it being one. */
+  | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
+  /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
+  | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
+  /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
+  | { type: 'goad'; seat: SeatId; iids: string[] }
+  /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
+  | { type: 'monstrous'; seat: SeatId; iid: string }
+  /** `seat` becomes the monarch (724) or takes the initiative (725). */
+  | { type: 'designation'; seat: SeatId; which: 'monarch' | 'initiative' }
+  /**
+   * Venture (701.49): `seat` moves to `room` of `dungeon` (entering it when starting a new one).
+   * `completed`: the dungeon is finished and leaves the game (309.7, 704.5t).
+   */
+  | { type: 'venture'; seat: SeatId; dungeon: string; room: string }
+  | { type: 'dungeon_completed'; seat: SeatId }
+  /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
+  | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
   | { type: 'poison'; seat: SeatId; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }

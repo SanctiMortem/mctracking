@@ -1,0 +1,119 @@
+/**
+ * useRulesEngine — the rules engine on a board game (Labs "Rules engine").
+ *
+ * Wraps a `BoardGame` (solo on this phone, or a table game whose server runs the engine): moves made by hand still go through, but the engine
+ * settles what follows (state-based actions, triggers); casting, activating, passing and
+ * answering questions become engine steps. Every step is ordinary table events applied with the
+ * game's own `dispatch`, so undo and the log work as before. Without a catalog (engine off or
+ * still loading) the game passes through untouched.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import type { BoardGame } from '@/components/table/GoldfishTable';
+import type { TableEvent } from '@/game';
+import type { TableCatalog } from '@/rules/engine/catalog';
+import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+
+export interface CardAction {
+  label: string;
+  hint?: string;
+  onPress: () => void;
+}
+
+export interface RulesControls {
+  snap: RulesSnapshot;
+  catalog: TableCatalog;
+  /** The last thing the engine refused, in words (cleared by the next step). */
+  error: string | null;
+  clearError: () => void;
+  act: (action: RulesAction) => boolean;
+  /** What the engine can do with this card from where it is (Cast, Activate …). */
+  cardActions: (iid: string) => CardAction[];
+}
+
+const SEAT = 0;
+
+/** Activated abilities' lines in the card's text, in order ("{T}: Add {G}."). */
+function activatedLines(text: string | null | undefined): string[] {
+  return (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim()).filter((l) => /^[^"“]*?:\s/.test(l) && !/^(Whenever|When|At)\b/.test(l));
+}
+
+export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): { game: BoardGame; rules: RulesControls | null } {
+  const [error, setError] = useState<string | null>(null);
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  // A table game has no state until it connects.
+  const state = game.state as typeof game.state | null;
+  const snap = catalog && state ? snapshotOf(state) : null;
+
+  const act = useCallback((action: RulesAction) => {
+    if (!catalog) return false;
+    // A table game: the server runs the engine; refusals come back as the table's message.
+    const remote = gameRef.current.rules;
+    if (remote) return remote(action);
+    const r = rulesStep(gameRef.current.state, action, catalog.behaviourOf);
+    if (r.error) { setError(r.error); return false; }
+    setError(null);
+    return gameRef.current.dispatch(r.events);
+  }, [catalog]);
+
+  // Switch the engine on once the game is under way (after the mulligans).
+  const started = useRef(false);
+  useEffect(() => {
+    if (!catalog || started.current || state?.phase !== 'playing' || state.rules) return;
+    // At a table game only the host's phone switches it on, for everyone.
+    if (game.rules && !game.rulesHost) return;
+    started.current = true;
+    act({ kind: 'start' });
+  }, [catalog, state?.phase, state?.rules, game.rules, game.rulesHost, act]);
+
+  // Moves made by hand: applied as they are; the engine settles what follows.
+  const dispatch = useCallback((input: TableEvent | TableEvent[] | null) => {
+    const g = gameRef.current;
+    if (!catalog || !snapshotOf(g.state) || !input) return g.dispatch(input);
+    const events = Array.isArray(input) ? input : [input];
+    // "Next turn" by hand: the engine walks through the turn's steps instead.
+    if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
+    if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
+    const r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
+    if (r.error) return g.dispatch(input); // the engine can't follow: the move still happens
+    return g.dispatch(r.events);
+  }, [catalog, act]);
+
+  const cardActions = useCallback((iid: string): CardAction[] => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    if (!catalog || !s) return [];
+    const card = g.state.cards[iid];
+    if (!card || card.controller !== SEAT) return [];
+    const me = g.state.players[SEAT];
+    const zone = (Object.keys(me.zones) as (keyof typeof me.zones)[]).find((z) => me.zones[z].includes(iid));
+    const def = g.state.defs[card.defId];
+    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const out: CardAction[] = [];
+    const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
+    const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
+    if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
+      if (isLand && zone === 'hand') out.push({ label: 'Play land', hint: 'your land for the turn', onPress: () => { dispatch({ type: 'move', seat: SEAT, iids: [iid], to: 'battlefield', played: true }); } });
+      else if (!isLand) out.push({ label: 'Cast', hint: 'onto the stack', onPress: () => { act({ kind: 'cast', seat: SEAT, iid }); } });
+    }
+    if (zone === 'battlefield' && b) {
+      const face = b.faces[card.faceIndex] ?? b.faces[0];
+      const lines = activatedLines(def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
+      let n = 0;
+      face.abilities.forEach((a, index) => {
+        if (a.kind !== 'activated') return;
+        const text = lines[n++] ?? `Ability ${n}`;
+        out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
+      });
+    }
+    return out;
+  }, [catalog, act, dispatch]);
+
+  const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
+  const rules = useMemo<RulesControls | null>(
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions } : null),
+    [catalog, snap, error, act, cardActions],
+  );
+  return { game: catalog ? wrapped : game, rules };
+}

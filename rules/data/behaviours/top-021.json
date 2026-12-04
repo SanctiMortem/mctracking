@@ -1,0 +1,342 @@
+{
+ "batch": "top-021",
+ "createdAt": "2026-12-03T05:51:02.873Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "5825d718-6a32-4f4c-9b56-1a50051cfe28": {
+   "name": "Wall of Tears",
+   "typeLine": "Creature — Wall",
+   "faces": [
+    {
+     "name": "Wall of Tears",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "blocks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end_combat",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "bounce",
+           "what": {
+            "quantifier": "that"
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. No rulings. The bounce is a delayed trigger at end of combat; 'that' is the blocked creature."
+  },
+  "3268251a-8292-44f9-9267-c961b182f739": {
+   "name": "Y'shtola, Night's Blessed",
+   "typeLine": "Legendary Creature — Cat Warlock",
+   "faces": [
+    {
+     "name": "Y'shtola, Night's Blessed",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "or",
+        "of": [
+         {
+          "kind": "compare",
+          "left": {
+           "ref": "life_lost_this_turn",
+           "of": "you"
+          },
+          "op": ">=",
+          "right": 4
+         },
+         {
+          "kind": "compare",
+          "left": {
+           "ref": "life_lost_this_turn",
+           "of": "any_opponent"
+          },
+          "op": ">=",
+          "right": 4
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "mana_value",
+          "op": ">=",
+          "value": 3
+         }
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 2
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-06-06",
+     "says": "The life-loss test is an intervening condition on the end-step trigger: no player at 4+ lost life, no trigger.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.kind",
+     "equals": "or"
+    },
+    {
+     "ruling": "2025-06-06",
+     "says": "The cast trigger looks at the spell's mana value (X counted as chosen), 3 or more.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.what.stat",
+     "equals": {
+      "stat": "mana_value",
+      "op": ">=",
+      "value": 3
+     }
+    },
+    {
+     "ruling": "2025-06-06",
+     "says": "Casting your own spell sets off the last ability, which resolves on its own.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "instant"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "says": "The last ability gains you life.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "gains_life",
+     "expect": true
+    }
+   ],
+   "notes": "Writers same apart from key order. 'A player lost 4 or more life' is written as you or any single opponent."
+  },
+  "1fa20b05-cc06-4fb7-ae76-677a29e2185a": {
+   "name": "Yedora, Grave Gardener",
+   "typeLine": "Legendary Creature — Treefolk Druid",
+   "faces": [
+    {
+     "name": "Yedora, Grave Gardener",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "nontoken"
+         ],
+         "controller": "you"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": "battlefield",
+         "faceDown": true,
+         "underControlOf": "its_owner"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "setTypes": [
+          "land",
+          "Forest"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-04-16",
+     "says": "The card comes back face down.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].faceDown",
+     "equals": true
+    },
+    {
+     "ruling": "2021-04-16",
+     "says": "Its only type is land and its only subtype Forest.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].setTypes",
+     "equals": [
+      "land",
+      "Forest"
+     ]
+    },
+    {
+     "says": "Another creature of yours dying sets it off.",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Writers same apart from key order. Per the 2021 ruling the Forest effect ends if the card is turned face up; the record relies on the face-down rules for that rather than a field."
+  },
+  "37c06f89-db36-4937-9404-2b07cd22e1a6": {
+   "name": "Dawn's Truce",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Dawn's Truce",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "gift",
+       "param": "a card",
+       "rule": "702.174"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant_player",
+         "who": "you",
+         "keywords": [
+          "hexproof"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "controller": "you"
+         },
+         "keywords": [
+          "hexproof"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "gift_promised"
+         },
+         "then": [
+          {
+           "kind": "grant",
+           "what": {
+            "quantifier": "each",
+            "noun": "permanent",
+            "controller": "you"
+           },
+           "keywords": [
+            "indestructible"
+           ],
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-07-26",
+     "says": "Indestructible is given only when the gift was promised on casting.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[2].condition.kind",
+     "equals": "gift_promised"
+    },
+    {
+     "ruling": "2024-07-26",
+     "says": "Gift stays a keyword; the opponent's draw comes from its rule, before the spell's other effects.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].name",
+     "equals": "gift"
+    }
+   ],
+   "notes": "Writers identical. The gifted draw is left to the gift keyword (702.174), not repeated in the spell."
+  }
+ }
+}

@@ -28,6 +28,7 @@ import {
 } from '@/game';
 import type { ClientAction, LogLine as ServerLogLine, SeatInfo, ServerMessage } from '@/game/engine';
 import type { BoardGame } from '@/components/table/GoldfishTable';
+import { snapshotOf, swapActionSeats, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
 
 export type TableStatus = 'connecting' | 'live' | 'reconnecting' | 'replaced' | 'ended' | 'error';
 
@@ -264,10 +265,13 @@ export function useSharedTable(url: string | null): SharedTable {
   const serverStateRef = useRef(serverState);
   serverStateRef.current = serverState;
 
-  const state = useMemo(
-    () => (serverState ? swapSeats(serverState, mySeat.current, 0) : null),
-    [serverState],
-  );
+  const state = useMemo(() => {
+    if (!serverState) return null;
+    const s = swapSeats(serverState, mySeat.current, 0);
+    // The rules engine's state, in the board's numbering too.
+    const snap = snapshotOf(s);
+    return snap ? { ...s, rules: swapSnapshotSeats(snap, mySeat.current, 0) as unknown as TableState['rules'] } : s;
+  }, [serverState]);
 
   const request = useCallback(
     (action: ClientAction, predicted: TableEvent[] | null): Promise<void> => {
@@ -311,6 +315,14 @@ export function useSharedTable(url: string | null): SharedTable {
 
   const peek = useCallback((what: { top: number } | 'all' | null) => request({ kind: 'peek', what }, null), [request]);
 
+  // Rules engine: the server runs it; the phone sends what its player did.
+  const rules = useCallback((action: RulesAction) => {
+    if (!serverStateRef.current) return false;
+    setMessage(null);
+    void request({ kind: 'rules', action: swapActionSeats(action, 0, mySeat.current) }, null);
+    return true;
+  }, [request]);
+
   const boardLog = useMemo(() => {
     const names = new Map(seats.map((s) => [s.seat, s.name]));
     return log
@@ -331,6 +343,8 @@ export function useSharedTable(url: string | null): SharedTable {
     dispatch,
     undo,
     peek,
+    rules,
+    rulesHost: mySeat.current === 0,
     lastRoll,
     status,
     message,

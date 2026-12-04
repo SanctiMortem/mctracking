@@ -131,6 +131,22 @@ export async function setVirtualTableEnabled(enabled: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(VIRTUAL_TABLE);
 }
 
+const RULES_ENGINE = 'labs_rules_engine';
+
+/** Virtual table: the rules engine proposes what cards do (stack, triggers, questions). Off by default. */
+export async function isRulesEngineEnabled(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(RULES_ENGINE)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function setRulesEngineEnabled(enabled: boolean): Promise<void> {
+  if (enabled) await SecureStore.setItemAsync(RULES_ENGINE, '1');
+  else await SecureStore.deleteItemAsync(RULES_ENGINE);
+}
+
 export type KeyTestResult = { ok: true } | { ok: false; message: string };
 
 const TEST_TIMEOUT_MS = 15_000;

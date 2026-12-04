@@ -1,0 +1,1432 @@
+{
+ "batch": "app-028",
+ "createdAt": "2026-12-03T05:11:59.993Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "cd796e12-c422-4869-8d59-794600425381": {
+   "name": "Packsong Pup",
+   "typeLine": "Creature — Wolf",
+   "faces": [
+    {
+     "name": "Packsong Pup",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "another",
+         "subtypes": [
+          "Wolf",
+          "Werewolf"
+         ],
+         "controller": "you"
+        },
+        "atLeast": 1
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": 1,
+     "says": "One counter however many other Wolves or Werewolves you control",
+     "ruling": "2021-11-19"
+    }
+   ],
+   "notes": "Kept B: 'its power' in its own dies trigger is the card itself (convention 3); A wrote 'that'. Same meaning."
+  },
+  "6299d18e-a6a7-414c-85c0-d57a8e7d2627": {
+   "name": "Passionate Archaeologist",
+   "typeLine": "Legendary Enchantment — Background",
+   "faces": [
+    {
+     "name": "Passionate Archaeologist",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "cast",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "spell",
+            "castFrom": [
+             "exile"
+            ]
+           }
+          },
+          "effects": [
+           {
+            "kind": "damage",
+            "to": "target_opponent",
+            "amount": {
+             "stat": "mana_value",
+             "of": {
+              "quantifier": "that"
+             }
+            }
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.types",
+     "equals": [
+      "creature"
+     ],
+     "says": "Only commanders that are creatures get the ability; a Background normally does not",
+     "ruling": "2022-06-10"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.quantifier",
+     "equals": "each",
+     "says": "Every commander creature you own gets it",
+     "ruling": "2022-06-10"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "7e52e91b-70e6-4f26-a5d4-b8e33d1debbf": {
+   "name": "Pathbreaker Ibex",
+   "typeLine": "Creature — Goat",
+   "faces": [
+    {
+     "name": "Pathbreaker Ibex",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].power.aggregate",
+     "equals": "greatest",
+     "says": "X is the greatest power among your creatures, read on resolution",
+     "ruling": "2025-02-07"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "25fc3bc2-d852-4f52-9adb-c7e35c06f3af": {
+   "name": "Patriarch's Bidding",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Patriarch's Bidding",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "each_player",
+         "choice": "creature_type"
+        },
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "ofChosen": "creature_type"
+         },
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "each_player",
+     "says": "Every player names a creature type",
+     "ruling": "2021-06-18"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "return_from_graveyard",
+     "says": "One simultaneous return of every card with any chosen type, not a per-player loop",
+     "ruling": "2021-06-18"
+    }
+   ],
+   "notes": "Kept B: ruling says all cards of any chosen type come back at the same time, so one return under owners' control; A looped per player, which reads as each player's own choice only."
+  },
+  "473aba5a-5c87-4294-a556-f8aca0e5fe39": {
+   "name": "Pavel Chekov, First Posting",
+   "typeLine": "Legendary Creature — Human Pilot",
+   "faces": [
+    {
+     "name": "Pavel Chekov, First Posting",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "draws",
+         "who": "you"
+        },
+        "optional": true,
+        "effects": [
+         {
+          "kind": "choose_one",
+          "who": "you",
+          "options": [
+           [
+            {
+             "kind": "reveal_until",
+             "who": "you",
+             "until": {
+              "quantifier": "a",
+              "types": [
+               "land"
+              ],
+              "noun": "card"
+             },
+             "to": "hand",
+             "rest": "bottom_random"
+            }
+           ],
+           [
+            {
+             "kind": "reveal_until",
+             "who": "you",
+             "until": {
+              "quantifier": "a",
+              "notTypes": [
+               "land"
+              ],
+              "noun": "card"
+             },
+             "to": "hand",
+             "rest": "bottom_random"
+            }
+           ]
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.optional",
+     "equals": true,
+     "says": "Each single draw may or may not be replaced",
+     "ruling": "2026-10-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.effects[0].options[0][0].rest",
+     "equals": "bottom_random",
+     "says": "Revealed cards that miss are put back in random order",
+     "ruling": "2026-10-07"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "05608055-d97a-4c8f-833d-47b3dd1ea255": {
+   "name": "Perimeter Captain",
+   "typeLine": "Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Perimeter Captain",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "defender",
+       "rule": "702.3"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "blocks",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasKeyword": "defender"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "8682266c-2b0f-496e-b1c6-1fb338feac24": {
+   "name": "Perplexing Test",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Perplexing Test",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "is": [
+              "token"
+             ]
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "is": [
+              "nontoken"
+             ]
+            },
+            "to": "hand"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "leaves",
+     "expect": true,
+     "says": "Creatures, tokens included, leave the battlefield for the hand",
+     "ruling": "2021-04-16"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "1b704798-0c69-4c18-ac7e-42933ce90028": {
+   "name": "Pest Infestation",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Pest Infestation",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": "X",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "multiply": "X",
+          "by": 2
+         },
+         "token": {
+          "name": "Pest",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black",
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Pest"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "gain_life",
+              "who": "you",
+              "amount": 1
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount",
+     "equals": {
+      "multiply": "X",
+      "by": 2
+     },
+     "says": "Pests number twice X whatever was destroyed",
+     "ruling": "2021-04-16"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "up_to_target",
+     "says": "The artifacts and enchantments are targets, up to X of them",
+     "ruling": "2021-04-16"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "40bb7b6b-a75d-4b59-ba45-a5801dcd59a1": {
+   "name": "Phoenix Chick",
+   "typeLine": "Creature — Phoenix",
+   "faces": [
+    {
+     "name": "Phoenix Chick",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you",
+        "min": 3
+       },
+       "zone": "graveyard",
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{R}{R}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "this"
+           },
+           "from": "graveyard",
+           "to": "battlefield",
+           "tapped": true,
+           "attacking": "chosen",
+           "withCounters": {
+            "counter": "+1/+1",
+            "amount": 1
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0].ifDo[0].attacking",
+     "equals": "chosen",
+     "says": "You pick whom it attacks as it returns",
+     "ruling": "2022-09-09"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 3,
+     "event": {
+      "kind": "attacks",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false,
+     "says": "It returns already attacking; it is not a creature-attacks trigger",
+     "ruling": "2022-09-09"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "4c2c8cc6-bb90-468a-867b-db56f4eb7e59": {
+   "name": "Planet Killer",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Planet Killer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "must",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ],
+           "controller": "that_player"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.kind",
+     "equals": "must",
+     "says": "Attacks only if able; no forced payment",
+     "ruling": "2026-10-07"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "02090581-61aa-4348-ad57-451be8ee91c2": {
+   "name": "Ponder",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Ponder",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 3,
+         "rest": "top_any_order"
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "shuffle",
+           "who": "you"
+          }
+         ]
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "may",
+     "says": "The optional shuffle comes after the three cards are put back, so it includes them",
+     "ruling": "2021-03-19"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "fa3e28b1-131c-4223-81e0-18dfbab22c26": {
+   "name": "Prismari Command",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Prismari Command",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 2,
+         "max": 2,
+         "modes": [
+          [
+           {
+            "kind": "damage",
+            "to": "any_target",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "target_player",
+            "amount": 2
+           },
+           {
+            "kind": "discard",
+            "who": "target_player",
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "target_player",
+            "amount": 1,
+            "token": {
+             "name": "Treasure",
+             "types": [
+              "artifact",
+              "Treasure"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "artifact"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "d90882ae-6572-4214-8d9c-0bdfb75f9be2": {
+   "name": "Prismatic Omen",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Prismatic Omen",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "controller": "you"
+        },
+        "subtypes": "every_basic_land_type",
+        "layer": "4"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.subtypes",
+     "equals": "every_basic_land_type",
+     "says": "Your lands gain all five basic land types and keep their own",
+     "ruling": "2008-05-01"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "04152e7a-969c-4858-841b-0a569a9fc1bf": {
+   "name": "Professional Face-Breaker",
+   "typeLine": "Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Professional Face-Breaker",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Treasure"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "78f9ec0f-6015-4024-aca6-9a14cba373fa": {
+   "name": "Pyrotechnic Performer",
+   "typeLine": "Creature — Lizard Assassin",
+   "faces": [
+    {
+     "name": "Pyrotechnic Performer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{R}",
+       "rule": "702.168"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this_or_another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         },
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].amount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "that"
+      }
+     },
+     "says": "Damage equals the power of the creature turned face up (last known if it left)",
+     "ruling": "2024-02-02"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false,
+     "says": "Turning face up is not entering",
+     "ruling": "2024-02-02"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "cba4ab80-09e8-4868-a082-a9a3bade9571": {
+   "name": "Quest for Renewal",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Quest for Renewal",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_tapped",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "quest",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "untap_during",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "when": "each_other_untap_step"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "quest",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.when",
+     "equals": "each_other_untap_step",
+     "says": "Your creatures untap in other players' untap steps once four counters are there",
+     "ruling": "2010-03-01"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 4,
+     "says": "Needs four or more quest counters",
+     "ruling": "2010-03-01"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": false,
+     "says": "A creature entering tapped does not count as becoming tapped",
+     "ruling": "2010-03-01"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "84d648c7-655e-4590-a3e0-366a8a4a4cb3": {
+   "name": "Radagast of Rhosgobel",
+   "typeLine": "Legendary Creature — Avatar Wizard",
+   "faces": [
+    {
+     "name": "Radagast of Rhosgobel",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{2}",
+        "who": "you",
+        "condition": {
+         "kind": "compare",
+         "left": {
+          "thisTurn": {
+           "on": "cast",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ],
+            "noun": "spell"
+           },
+           "who": "you"
+          }
+         },
+         "op": "==",
+         "right": 0
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "noun": "spell"
+        }
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "thisTurn": {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "noun": "spell"
+          },
+          "who": "you"
+         }
+        },
+        "op": "==",
+        "right": 0
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.condition.left.thisTurn.on",
+     "equals": "cast",
+     "says": "Counts creature spells cast over the whole turn, even before it arrived",
+     "ruling": "2026-06-29"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.types",
+     "equals": [
+      "creature"
+     ],
+     "says": "First creature spell, not first spell of any kind",
+     "ruling": "2026-06-29"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.delta",
+     "equals": "-{2}",
+     "says": "Reduces generic cost by two",
+     "ruling": "2026-06-29"
+    }
+   ],
+   "notes": "Kept B: 'first creature spell each turn' is 'no creature spell cast by you yet this turn', which the turn-count amount expresses; one printed ability written as two statics (discount, flash timing). A left it unparsed."
+  },
+  "37108cd4-bbab-4ce3-9ed6-f60e8422e703": {
+   "name": "Ragavan, Nimble Pilferer",
+   "typeLine": "Legendary Creature — Monkey Pirate",
+   "faces": [
+    {
+     "name": "Ragavan, Nimble Pilferer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        },
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "that_player",
+         "amount": 1,
+         "mode": "cast",
+         "until": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "dash",
+       "param": "{1}{R}",
+       "rule": "702.109"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].mode",
+     "equals": "cast",
+     "says": "The exiled card may be cast, not played as a land",
+     "ruling": "2021-06-18"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "create_token",
+     "says": "Treasure comes first and does not depend on a card being exiled",
+     "ruling": "2021-06-18"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings."
+  },
+  "76f5445a-5193-4794-8593-b44f961334b6": {
+   "name": "Ragost, Deft Gastronaut",
+   "typeLine": "Legendary Creature — Lobster Citizen",
+   "faces": [
+    {
+     "name": "Ragost, Deft Gastronaut",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "artifact"
+         ],
+         "controller": "you"
+        },
+        "subtypes": [
+         "Food"
+        ],
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "artifact"
+         ],
+         "controller": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "mana",
+            "mana": "{2}"
+           },
+           {
+            "kind": "tap"
+           },
+           {
+            "kind": "sacrifice",
+            "what": {
+             "quantifier": "this"
+            }
+           }
+          ],
+          "effects": [
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 3
+           }
+          ],
+          "isManaAbility": false
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Food"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "this_turn",
+        "event": {
+         "on": "gains_life",
+         "who": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.types",
+     "equals": [
+      "artifact"
+     ],
+     "says": "Any artifact you control is a Food, Ragost too if it becomes one",
+     "ruling": "2025-07-25"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].costs[2].what.subtypes",
+     "equals": [
+      "Food"
+     ],
+     "says": "Any Food pays, not only Food tokens",
+     "ruling": "2025-07-25"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].condition.kind",
+     "equals": "this_turn",
+     "says": "Life gain is checked as the end step begins",
+     "ruling": "2025-07-25"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "The Food is sacrificed as a cost",
+     "ruling": "2025-07-25"
+    }
+   ],
+   "notes": "Identical records; verified against text and rulings. First printed ability written as two statics (type, granted ability)."
+  }
+ }
+}

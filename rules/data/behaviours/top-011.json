@@ -1,0 +1,1121 @@
+{
+ "batch": "top-011",
+ "createdAt": "2026-12-03T05:44:16.631Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "366a218e-84d3-4cf9-bbc8-f2f8ecce92a3": {
+   "name": "Herald of Secret Streams",
+   "typeLine": "Creature — Merfolk Warrior",
+   "faces": [
+    {
+     "name": "Herald of Secret Streams",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "+1/+1"
+        },
+        "action": "be_blocked"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.hasCounter",
+     "equals": "+1/+1",
+     "ruling": "2017-09-29",
+     "says": "Evasion depends on having a +1/+1 counter when blockers are declared"
+    }
+   ],
+   "notes": "Identical records; matches text."
+  },
+  "e0aa6ce0-ca31-433b-ac6c-32b8675cdb71": {
+   "name": "Spellskite",
+   "typeLine": "Artifact Creature — Phyrexian Horror",
+   "faces": [
+    {
+     "name": "Spellskite",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{U/P}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "change_targets",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell_or_ability"
+         },
+         "to": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.noun",
+     "equals": "spell_or_ability",
+     "ruling": "2020-08-07",
+     "says": "Can be aimed at any spell or ability, even one this is not a legal target for"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].to.quantifier",
+     "equals": "this",
+     "ruling": "2020-08-07",
+     "says": "The one changed target becomes this creature"
+    }
+   ],
+   "notes": "Identical records. Phyrexian mana kept as printed in the cost."
+  },
+  "282dfeaa-6243-4f92-838a-5cb54fa85184": {
+   "name": "Three Steps Ahead",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Three Steps Ahead",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 3,
+         "modeCosts": [
+          "{1}{U}",
+          "{3}",
+          "{2}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "counter_spell",
+            "what": {
+             "quantifier": "target",
+             "noun": "spell"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "copy",
+             "types": [],
+             "copyOf": {
+              "quantifier": "target",
+              "anyTypes": [
+               "artifact",
+               "creature"
+              ],
+              "controller": "you"
+             }
+            }
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 2
+           },
+           {
+            "kind": "discard",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].min",
+     "equals": 1,
+     "ruling": "2024-04-12",
+     "says": "At least one mode must be chosen"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].max",
+     "equals": 3,
+     "ruling": "2024-04-12",
+     "says": "Each mode can be chosen only once"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "token_created",
+     "expect": true,
+     "ruling": "2024-04-12",
+     "says": "The copy mode creates a token, which enters and can set off enter abilities"
+    }
+   ],
+   "notes": "Identical records; spree as keyword plus mode costs."
+  },
+  "0452be2a-e97a-4269-a9e3-b616265ecb2e": {
+   "name": "Vivi Ornitier",
+   "typeLine": "Legendary Creature — Wizard",
+   "faces": [
+    {
+     "name": "Vivi Ornitier",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{0}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}",
+          "{R}"
+         ],
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         },
+         "choice": "any_combination"
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "turn",
+        "whose": "your"
+       },
+       "oncePerTurn": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true,
+     "ruling": "2025-06-06",
+     "says": "The first ability is a mana ability"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "instant"
+      ]
+     },
+     "expect": true,
+     "ruling": "2025-06-06",
+     "says": "Casting a noncreature spell sets off the last ability"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d9a10971-f32b-4978-952d-fed0a5bc9e36": {
+   "name": "Krosan Verge",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Krosan Verge",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Forest"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true
+        },
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Plains"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records. Two searches, the second shuffling: one Forest card and one Plains card (not necessarily basic)."
+  },
+  "65d63518-3261-40b5-87b8-19c152b29ee3": {
+   "name": "Roiling Regrowth",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Roiling Regrowth",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "upTo": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records. The sacrifice is an effect on resolution, not a cost."
+  },
+  "c803b788-4213-4fab-b841-7e5bbf66088e": {
+   "name": "Jhoira, Weatherlight Captain",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Jhoira, Weatherlight Captain",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "is": [
+          "historic"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.what.is",
+     "equals": [
+      "historic"
+     ],
+     "ruling": "2020-08-07",
+     "says": "Any historic spell counts, once, however many historic qualities it has"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "cast",
+      "types": [
+       "artifact"
+      ]
+     },
+     "expect": true,
+     "ruling": "2020-08-07",
+     "says": "Casting an artifact spell sets it off"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "2b0afb89-0944-4861-b9c3-e909e2ac215e": {
+   "name": "Badgermole Cub",
+   "typeLine": "Creature — Badger Mole",
+   "faces": [
+    {
+     "name": "Badgermole Cub",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "1",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "tapped_for_mana",
+     "ruling": "2025-10-02",
+     "says": "Triggers when a creature is tapped for mana by its own mana ability"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.types",
+     "equals": [
+      "land"
+     ],
+     "ruling": "2025-10-02",
+     "says": "Earthbend targets a land you control, even one that is already a creature"
+    }
+   ],
+   "notes": "Identical records. Earthbend kept as a keyword action (701.66)."
+  },
+  "301d1d8e-d3fc-4010-8b29-4724fa0b31cd": {
+   "name": "Portal to Phyrexia",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Portal to Phyrexia",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_opponent",
+         "what": {
+          "quantifier": "a",
+          "count": 3,
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard"
+         },
+         "to": "battlefield",
+         "underControlOf": "you"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "addTypes": [
+          "Phyrexian"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records. The graveyard is any player's; the Phyrexian type lasts indefinitely."
+  },
+  "e38b8ecb-e7ae-474d-b6a4-29cc1aa8ccd9": {
+   "name": "Unwind",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Unwind",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "notTypes": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "up_to",
+          "count": 3,
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "7dd189f8-a23f-4b43-b0ef-fb174a9664ba": {
+   "name": "Destiny Spinner",
+   "typeLine": "Enchantment Creature — Human",
+   "faces": [
+    {
+     "name": "Destiny Spinner",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "anyTypes": [
+          "creature",
+          "enchantment"
+         ],
+         "controller": "you"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "power": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "enchantment"
+           ],
+           "controller": "you"
+          }
+         },
+         "toughness": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "enchantment"
+           ],
+           "controller": "you"
+          }
+         },
+         "addTypes": [
+          "creature",
+          "Elemental"
+         ],
+         "keywords": [
+          "trample",
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].duration",
+     "equals": "end_of_turn",
+     "ruling": "2020-01-24",
+     "says": "The land is a creature only until end of turn; X is fixed on resolution"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "be_countered",
+     "ruling": "2020-01-24",
+     "says": "Protects creature and enchantment spells from being countered while on the battlefield"
+    }
+   ],
+   "notes": "Identical records. The static works only from the battlefield (no zone), per ruling."
+  },
+  "df4b5f7b-9d83-49b1-bd5e-77d0652eb34c": {
+   "name": "Jhoira's Familiar",
+   "typeLine": "Artifact Creature — Bird",
+   "faces": [
+    {
+     "name": "Jhoira's Familiar",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "is": [
+          "historic"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.delta",
+     "equals": "-{1}",
+     "ruling": "2020-08-07",
+     "says": "Historic spells cost one less, once per spell"
+    }
+   ],
+   "notes": "Identical records. No stack zone: it does not reduce its own cost (ruling)."
+  },
+  "9ad730b5-8950-4215-9319-387e2970dd22": {
+   "name": "Exemplar of Light",
+   "typeLine": "Creature — Angel",
+   "faces": [
+    {
+     "name": "Exemplar of Light",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "counter_placed",
+        "counter": "+1/+1",
+        "what": {
+         "quantifier": "this"
+        },
+        "by": "you"
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "gains_life",
+      "types": null
+     },
+     "expect": true,
+     "ruling": "2024-11-08",
+     "says": "Each life-gaining event sets off the counter ability once"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "counter_placed",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true,
+     "ruling": "2024-11-08",
+     "says": "Counters put on it for any reason set off the draw ability"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].oncePerTurn",
+     "equals": true,
+     "ruling": "2024-11-08",
+     "says": "The draw happens at most once each turn"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "82506e51-3fe1-446f-83c9-69e67583cefc": {
+   "name": "Slip Out the Back",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Slip Out the Back",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "phase_out",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].kind",
+     "equals": "phase_out",
+     "ruling": "2022-04-29",
+     "says": "The creature phases out and keeps its counter when it returns"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "d1a60f44-7696-49ee-91fb-cab5b3102962": {
+   "name": "Wurmcoil Engine",
+   "typeLine": "Artifact Creature — Phyrexian Wurm",
+   "faces": [
+    {
+     "name": "Wurmcoil Engine",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Phyrexian Wurm",
+          "power": "3",
+          "toughness": "3",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Phyrexian",
+           "Wurm"
+          ],
+          "keywords": [
+           "deathtouch"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Phyrexian Wurm",
+          "power": "3",
+          "toughness": "3",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Phyrexian",
+           "Wurm"
+          ],
+          "keywords": [
+           "lifelink"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "token_created",
+     "expect": true,
+     "ruling": "2011-01-01",
+     "says": "Dying makes two tokens that enter together"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].token.keywords",
+     "equals": [
+      "deathtouch"
+     ],
+     "ruling": "2011-01-01",
+     "says": "One token has deathtouch"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].token.keywords",
+     "equals": [
+      "lifelink"
+     ],
+     "ruling": "2011-01-01",
+     "says": "The other token has lifelink"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "358789f9-7d87-411d-919e-d597da665cbd": {
+   "name": "Stoneforge Mystic",
+   "typeLine": "Creature — Kor Artificer",
+   "faces": [
+    {
+     "name": "Stoneforge Mystic",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Equipment"
+          ]
+         },
+         "shuffle": true,
+         "to": "hand",
+         "reveal": true
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{W}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you",
+          "subtypes": [
+           "Equipment"
+          ]
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "optional": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.subtypes",
+     "equals": [
+      "Equipment"
+     ],
+     "ruling": "2010-03-01",
+     "says": "Any Equipment card in hand may be put onto the battlefield, not only the one searched for"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].optional",
+     "equals": true,
+     "ruling": "2010-03-01",
+     "says": "Putting the Equipment onto the battlefield is optional"
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}

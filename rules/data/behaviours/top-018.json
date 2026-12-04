@@ -1,0 +1,445 @@
+{
+ "batch": "top-018",
+ "createdAt": "2026-12-03T05:51:00.468Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "bf418a2f-e639-4e52-9cad-5a0713a1829b": {
+   "name": "Morophon, the Boundless",
+   "typeLine": "Legendary Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Morophon, the Boundless",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "ofChosen": "creature_type"
+        },
+        "delta": "-{W}{U}{B}{R}{G}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "ofChosen": "creature_type",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.delta",
+     "equals": "-{W}{U}{B}{R}{G}",
+     "says": "Reduction is at most one mana of each colour, never generic.",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.choice",
+     "equals": "creature_type",
+     "says": "The choice must be a creature type, not a card type or supertype.",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.what.quantifier",
+     "equals": "another_each",
+     "says": "Bonus covers only other creatures of the type, and ends when this leaves.",
+     "ruling": "2019-06-14"
+    }
+   ],
+   "notes": "Writers identical. Coloured-only reduction is carried by the coloured symbols in delta; applies to spells you cast of the chosen type."
+  },
+  "66290104-ac65-4eb5-bf00-89b944249e07": {
+   "name": "Neriv, Heart of the Storm",
+   "typeLine": "Legendary Creature — Spirit Dragon",
+   "faces": [
+    {
+     "name": "Neriv, Heart of the Storm",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "factor": 2,
+        "source": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "enteredThisTurn": true
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.source.enteredThisTurn",
+     "equals": true,
+     "says": "The doubled damage still comes from the creature that entered this turn, not from this card.",
+     "ruling": "2025-04-04"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.factor",
+     "equals": 2,
+     "says": "Each assigned portion of damage is doubled after it is divided.",
+     "ruling": "2025-04-04"
+    }
+   ],
+   "notes": "Writers identical. Doubling covers combat and noncombat damage from the entered-this-turn creature itself."
+  },
+  "b4ce2c8f-a19c-461e-8a2e-0ec2bd3ebca3": {
+   "name": "Ocelot Pride",
+   "typeLine": "Creature — Cat",
+   "faces": [
+    {
+     "name": "Ocelot Pride",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "keyword",
+       "name": "ascend",
+       "rule": "702.131"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "this_turn",
+        "event": {
+         "on": "gains_life",
+         "who": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Cat",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Cat"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "city_blessing"
+         },
+         "then": [
+          {
+           "kind": "for_each",
+           "of": {
+            "quantifier": "each",
+            "noun": "token",
+            "controller": "you",
+            "enteredThisTurn": true
+           },
+           "effects": [
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "copy",
+              "types": [],
+              "copyOf": {
+               "quantifier": "that"
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].condition",
+     "equals": {
+      "kind": "this_turn",
+      "event": {
+       "on": "gains_life",
+       "who": "you"
+      }
+     },
+     "says": "Only asks whether you gained life this turn; this card need not have been out then.",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[1].then[0].of.quantifier",
+     "equals": "each",
+     "says": "The tokens being copied are not targeted.",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[1].condition.kind",
+     "equals": "city_blessing",
+     "says": "Blessing is checked after the Cat token is created, so a tenth permanent counts.",
+     "ruling": "2024-06-07"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 3,
+     "event": "token_created",
+     "expect": true,
+     "says": "Tokens made here enter normally and set off enter/token triggers.",
+     "ruling": "2024-06-07"
+    }
+   ],
+   "notes": "Writers identical. Blessing is checked after the Cat is made (sequenced if); copies are untargeted."
+  },
+  "1c95b7cf-be4d-4961-9073-3e39487492c8": {
+   "name": "Plagon, Lord of the Beach",
+   "typeLine": "Legendary Creature — Starfish Wizard",
+   "faces": [
+    {
+     "name": "Plagon, Lord of the Beach",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "stat": {
+            "stat": "toughness",
+            "op": ">",
+            "value": {
+             "stat": "power",
+             "of": {
+              "quantifier": "that"
+             }
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W/U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "damage_by_toughness",
+          "what": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.kind",
+     "equals": "damage_by_toughness",
+     "says": "Changes only combat damage assignment; power itself is unchanged.",
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "Writers identical. \"that\" inside the count filter is each counted creature's own power."
+  },
+  "c450f6b7-bb2a-4b8c-aec7-d27555137b63": {
+   "name": "Retreat to Coralhelm",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Retreat to Coralhelm",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "may",
+            "who": "you",
+            "effects": [
+             {
+              "kind": "choose_one",
+              "who": "you",
+              "options": [
+               [
+                {
+                 "kind": "tap",
+                 "what": {
+                  "quantifier": "target",
+                  "types": [
+                   "creature"
+                  ]
+                 }
+                }
+               ],
+               [
+                {
+                 "kind": "untap",
+                 "what": {
+                  "quantifier": "target",
+                  "types": [
+                   "creature"
+                  ]
+                 }
+                }
+               ]
+              ]
+             }
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "scry",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true,
+     "says": "Triggers for any land entering under your control, played or put there by an effect.",
+     "ruling": "2024-11-08"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "becomes_tapped",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false,
+     "says": "Only a land entering triggers it; other things happening to permanents already out do not.",
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "Writers identical. Mode 1 is one target chosen when the trigger goes on the stack; tap or untap (or nothing) is decided on resolution, hence may + choose_one over the same single target."
+  }
+ }
+}

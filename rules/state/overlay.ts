@@ -1,0 +1,271 @@
+/**
+ * What the rules engine tracks next to the table, without touching game/:
+ * damage marked on permanents (120.3e, removed at cleanup 514.2) and power/
+ * toughness changes with a duration (613.4c). `game/core` keeps zones, counters,
+ * tapping and life; this keeps the rest, event-sourced the same way.
+ *
+ * A permanent that leaves the battlefield is a new object (400.7), so its
+ * entries are dropped by `pruneOverlay` after each table change.
+ */
+import type { CardDef, CardInstance, CastInfo, SeatId, TableState } from '@/game/types';
+import type { CopyExceptions, Duration, Effect, TriggerEvent } from '../behaviour/types';
+import type { TurnMemory } from '../stack/triggers';
+
+export interface Pump {
+  iid: string;
+  power: number;
+  toughness: number;
+  until: Duration;
+  /** Who controlled the effect, for "until your next turn" (611.2b). */
+  by?: SeatId;
+  /** Turn it was made, for "until the end of your next turn". */
+  turn?: number;
+  /** Event number that made it, so "last applied" order is kept (613.7). */
+  seq: number;
+}
+
+export interface RulesOverlay {
+  /** Damage marked on each permanent this turn. */
+  damage: Record<string, number>;
+  /** Permanents dealt damage by a source with deathtouch since the last check (704.5h). */
+  deathtouch: Record<string, true>;
+  pumps: Pump[];
+  /** What happened this turn (rules/stack/triggers.ts), for once-each-turn and "this turn" conditions. */
+  memory?: TurnMemory;
+  /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
+  entered?: Record<string, { turn: number; seq: number }>;
+  /** The current combat (rules/engine/combat.ts). */
+  combat?: CombatState | null;
+  /** Combat damage each player took from each commander, over the game (903.10a, 704.6c). */
+  commanderDamage?: Record<SeatId, Record<string, number>>;
+  /** The player who last dealt damage to or took life from each player ("Killed by"). */
+  hurtBy?: Record<SeatId, SeatId>;
+  /** One-shot effects that change a permanent for a while: keywords, control, "becomes" (layers 2-7). */
+  effects?: Continuous[];
+  /** Turn a permanent last changed controller (summoning sickness, 302.6). */
+  controlSince?: Record<string, number>;
+  /** Who controlled a permanent before any control effect (the table's controller is the layered result). */
+  baseController?: Record<string, SeatId>;
+  /** "Except …" parts of copy effects (707.9), part of the copy's copiable values (layer 1). */
+  copyExceptions?: Record<string, CopyExceptions>;
+  /** Delayed triggered abilities waiting for their moment (603.7). */
+  delayed?: Delayed[];
+  /** How each permanent on the battlefield was cast, if it was ("if it was kicked", "if you cast it"). */
+  castOf?: Record<string, CastInfo>;
+  /** Cards a player may play from where they are (impulse draw, "you may cast it this turn"), until a time. */
+  mayPlay?: MayPlay[];
+  seq: number;
+}
+
+export type OverlayEvent =
+  | { type: 'damage'; iid: string; amount: number; deathtouch?: boolean }
+  | { type: 'pump'; iid: string; power: number; toughness: number; until: Duration; by?: SeatId; turn?: number }
+  /** Cleanup step (514.2) of `seat`'s turn `turn`: damage is removed and "until end of turn" effects end. */
+  | { type: 'cleanup'; seat?: SeatId; turn?: number }
+  /** End of combat step (511.3): "this combat" effects end. */
+  | { type: 'end_combat' }
+  /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
+  | { type: 'turn_started'; seat?: SeatId }
+  /** Replace the turn's memory. */
+  | { type: 'memory'; memory: TurnMemory }
+  | { type: 'entered'; iids: string[]; turn: number }
+  | { type: 'combat'; combat: CombatState | null }
+  | { type: 'commander_damage'; to: SeatId; commander: string; amount: number }
+  | { type: 'hurt'; seat: SeatId; by: SeatId }
+  | { type: 'effect'; effect: DistributiveOmit<Continuous, 'seq'> }
+  | { type: 'control_changed'; iids: string[]; turn: number; base?: Record<string, SeatId> }
+  | { type: 'copy_exceptions'; iid: string; exceptions: CopyExceptions | null }
+  | { type: 'delayed_add'; delayed: Delayed }
+  /** The tokens a delayed trigger is about, once they exist ("sacrifice it at the next end step"). */
+  | { type: 'delayed_bind'; id: string; iids: string[] }
+  | { type: 'delayed_remove'; id: string }
+  | { type: 'cast_info'; iid: string; info: CastInfo }
+  | { type: 'may_play'; grant: MayPlay }
+  | { type: 'may_play_used'; iid: string };
+
+/** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
+export interface MayPlay {
+  iids: string[];
+  seat: SeatId;
+  mode: 'play' | 'cast';
+  until: Duration;
+  by?: SeatId;
+  turn?: number;
+  free?: boolean;
+}
+
+/** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
+export interface Delayed {
+  id: string;
+  controller: SeatId;
+  /** The card whose effect made it (for its name; "until this leaves" watches it). */
+  source: string | null;
+  sourceName: string;
+  event: TriggerEvent;
+  effects: Effect[];
+  /** What "it" / "them" means: the objects the creating effect was about. */
+  objects: string[];
+  /** Waiting for the tokens the same resolution created. */
+  bindCreated?: boolean;
+  /** When it was made, so "the next end step" isn't the current one. */
+  turn: number;
+  step?: string;
+  /** Triggers every time until then instead of once. */
+  repeats?: boolean;
+}
+
+/** A one-shot effect that lasts (611.2): what it changes on one permanent. */
+export type Continuous = {
+  iid: string;
+  until: Duration;
+  by?: SeatId;
+  turn?: number;
+  /** For "for as long as …" durations: the source that must stay. */
+  source?: string | null;
+  seq: number;
+} & (
+  | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean }
+  | { kind: 'control'; controller: SeatId }
+  | { kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean }
+  /** Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent. */
+  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean }
+);
+
+type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
+
+/** Who attacks whom, who blocks whom, and what has dealt damage (506-511). */
+export interface CombatState {
+  attackingSeat: SeatId;
+  attackers: { iid: string; defender: SeatId; planeswalker?: string; blockedBy: string[]; blocked: boolean }[];
+  /** Blocker → the attackers it blocks. */
+  blockers: Record<string, string[]>;
+  /** Creatures that dealt damage in the first-strike step (510.4). */
+  struckFirst: string[];
+  /** Combat damage steps done this combat (0, 1 or 2). */
+  damageSteps: number;
+}
+
+/** Does an effect with this duration end at this moment? */
+function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'end_combat' } | { type: 'turn_started'; seat?: SeatId }): boolean {
+  switch (at.type) {
+    case 'cleanup':
+      if (p.until === 'end_of_turn' || p.until === 'this_combat') return true;
+      // "until the end of your next turn": the cleanup of a later turn of the same player.
+      return p.until === 'until_end_of_your_next_turn' && at.seat !== undefined && at.seat === p.by && (at.turn ?? 0) > (p.turn ?? 0);
+    case 'end_combat':
+      return p.until === 'this_combat';
+    case 'turn_started':
+      return p.until === 'until_your_next_turn' && (at.seat === undefined || p.by === undefined || p.by === at.seat);
+  }
+}
+
+export function emptyOverlay(): RulesOverlay {
+  return { damage: {}, deathtouch: {}, pumps: [], seq: 0 };
+}
+
+export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
+  const seq = o.seq + 1;
+  switch (e.type) {
+    case 'damage':
+      if (e.amount <= 0 && !e.deathtouch) return { ...o, seq };
+      return {
+        ...o, seq,
+        damage: e.amount > 0 ? { ...o.damage, [e.iid]: (o.damage[e.iid] ?? 0) + e.amount } : o.damage,
+        deathtouch: e.deathtouch ? { ...o.deathtouch, [e.iid]: true } : o.deathtouch,
+      };
+    case 'pump':
+      return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq }] };
+    case 'cleanup':
+      return {
+        ...o, seq, damage: {}, deathtouch: {},
+        pumps: o.pumps.filter((p) => !ends(p, e)),
+        ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
+        ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+      };
+    case 'turn_started':
+      return { ...o, seq, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+    case 'effect':
+      return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
+    case 'control_changed': {
+      const cs = { ...(o.controlSince ?? {}) };
+      for (const iid of e.iids) cs[iid] = e.turn;
+      return { ...o, seq, controlSince: cs, baseController: { ...(e.base ?? {}), ...(o.baseController ?? {}) } };
+    }
+    case 'memory':
+      return { ...o, seq, memory: e.memory };
+    case 'may_play':
+      return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), e.grant] };
+    case 'may_play_used':
+      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid) })).filter((m) => m.iids.length) };
+    case 'cast_info':
+      return { ...o, seq, castOf: { ...(o.castOf ?? {}), [e.iid]: e.info } };
+    case 'delayed_add':
+      return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };
+    case 'delayed_bind':
+      return { ...o, seq, delayed: (o.delayed ?? []).map((d) => (d.id === e.id ? { ...d, objects: [...d.objects, ...e.iids], bindCreated: false } : d)) };
+    case 'delayed_remove':
+      return { ...o, seq, delayed: (o.delayed ?? []).filter((d) => d.id !== e.id) };
+    case 'copy_exceptions': {
+      const ce = { ...(o.copyExceptions ?? {}) };
+      if (e.exceptions) ce[e.iid] = e.exceptions; else delete ce[e.iid];
+      return { ...o, seq, copyExceptions: ce };
+    }
+    case 'entered': {
+      const entered = { ...(o.entered ?? {}) };
+      e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k }; });
+      return { ...o, seq, entered };
+    }
+    case 'combat':
+      return { ...o, seq, combat: e.combat };
+    case 'commander_damage': {
+      const cd = { ...(o.commanderDamage ?? {}) };
+      cd[e.to] = { ...(cd[e.to] ?? {}), [e.commander]: (cd[e.to]?.[e.commander] ?? 0) + e.amount };
+      return { ...o, seq, commanderDamage: cd };
+    }
+    case 'hurt':
+      return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
+    case 'end_combat':
+      return { ...o, seq, combat: null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+  }
+}
+
+/** Drop entries for objects no longer on the battlefield (they became new objects, 400.7). */
+export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
+  const here = new Set(table.players.flatMap((p) => p.zones.battlefield));
+  const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => here.has(k)));
+  const combat = o.combat && {
+    ...o.combat,
+    // 506.4: a permanent that leaves the battlefield is removed from combat.
+    attackers: o.combat.attackers.filter((a) => here.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => here.has(b)) })),
+    blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => here.has(b))),
+  };
+  return {
+    ...o, damage: keep(o.damage), deathtouch: keep(o.deathtouch), pumps: o.pumps.filter((p) => here.has(p.iid)),
+    ...(o.entered ? { entered: keep(o.entered) } : {}),
+    ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
+    ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
+    ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
+    ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
+    // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
+    ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
+    ...(o.combat !== undefined ? { combat } : {}),
+  };
+}
+
+function printed(v: string | null | undefined): number | null {
+  return v != null && /^-?\d+$/.test(v.trim()) ? Number(v) : null;
+}
+
+/**
+ * Power and toughness now: printed value, then counters (613.4c), then
+ * pumps. Null when the printed value isn't a plain number ("*", back faces).
+ */
+export function currentPT(card: CardInstance, def: CardDef, o?: RulesOverlay): { power: number; toughness: number } | null {
+  if (card.faceIndex !== 0) return null;
+  const p = printed(def.power), t = printed(def.toughness);
+  if (p === null || t === null) return null;
+  const c = (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
+  let power = p + c, toughness = t + c;
+  for (const x of o?.pumps ?? []) if (x.iid === card.iid) { power += x.power; toughness += x.toughness; }
+  return { power, toughness };
+}

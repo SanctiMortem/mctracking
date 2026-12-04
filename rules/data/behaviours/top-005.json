@@ -1,0 +1,1336 @@
+{
+ "batch": "top-005",
+ "createdAt": "2026-12-03T05:38:44.504Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "9218b56d-aaec-482f-99e9-d95d227bfe25": {
+   "name": "Sheoldred, Whispering One",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Sheoldred, Whispering One",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "swampwalk",
+       "rule": "702.14"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "that_player",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-11-17",
+     "says": "The opponent whose upkeep it is does the sacrificing",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].who",
+     "equals": "that_player"
+    },
+    {
+     "ruling": "2017-11-17",
+     "says": "That opponent picks the creature as the ability resolves",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what.quantifier",
+     "equals": "chosen"
+    },
+    {
+     "ruling": "2017-11-17",
+     "says": "The graveyard creature is targeted when the trigger goes on the stack",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].what.quantifier",
+     "equals": "target"
+    }
+   ],
+   "notes": "Sacrifice is the opponent's own untargeted choice on resolution ('chosen', as B wrote); otherwise identical."
+  },
+  "ee6099b0-fb1f-42f1-b862-7708c6e36d05": {
+   "name": "Lion's Eye Diamond",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Lion's Eye Diamond",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": {
+          "ref": "cards_in_hand",
+          "of": "you"
+         }
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 3,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true,
+       "timing": "instant"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "It is a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    },
+    {
+     "ruling": "2004-10-04",
+     "says": "Only usable when an instant could be cast",
+     "kind": "field",
+     "path": "faces[0].abilities[0].timing",
+     "equals": "instant"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "98a389f4-2905-47f3-b60e-3d4afb3e5cb0": {
+   "name": "Enduring Innocence",
+   "typeLine": "Enchantment Creature — Sheep Glimmer",
+   "faces": [
+    {
+     "name": "Enduring Innocence",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "notThis": true,
+         "stat": {
+          "stat": "power",
+          "op": "<=",
+          "value": 2
+         }
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "setTypes": [
+          "enchantment"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-09-20",
+     "says": "Comes back as an enchantment only, no other card types",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].setTypes",
+     "equals": [
+      "enchantment"
+     ]
+    },
+    {
+     "ruling": "2024-09-20",
+     "says": "Power of the entering creatures is what is checked, 2 or less",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.stat.value",
+     "equals": 2
+    },
+    {
+     "ruling": "2024-09-20",
+     "says": "Dying while a creature sets off the return",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "dies",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Convention 3: the card itself is 'this' (A); B's 'that' means the same."
+  },
+  "4ff07b7c-e97a-4b57-bcf1-2f22c37a8bd6": {
+   "name": "Flare of Fortitude",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Flare of Fortitude",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": [
+         {
+          "kind": "sacrifice",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "colors": [
+            "white"
+           ],
+           "is": [
+            "nontoken"
+           ]
+          }
+         }
+        ]
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "you",
+          "action": "life_change"
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "controller": "you"
+         },
+         "keywords": [
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "Neither life gain nor life loss changes your total; damage is not prevented",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.action",
+     "equals": "life_change"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "6879f5ce-7a1b-4606-bad1-885779b0d456": {
+   "name": "Cloudshift",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Cloudshift",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-03-16",
+     "says": "Returns under your control, indefinitely",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].underControlOf",
+     "equals": "you"
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "cfd60d1f-9832-4408-b84e-0fd3018b015b": {
+   "name": "Forbidden Orchard",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Forbidden Orchard",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "target_opponent",
+         "amount": 1,
+         "token": {
+          "name": "Spirit",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "434a20f8-3f87-4004-9155-0f196fc2257e": {
+   "name": "Rising of the Day",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Rising of the Day",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "supertypes": [
+          "legendary"
+         ],
+         "controller": "you"
+        },
+        "power": 1,
+        "toughness": 0,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "339a7418-9a29-4eae-a3c2-ea590d175936": {
+   "name": "Imprisoned in the Moon",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Imprisoned in the Moon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature, land, or planeswalker",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "enchanted",
+         "noun": "permanent"
+        },
+        "addTypes": [
+         "land"
+        ],
+        "removeTypes": [
+         "artifact",
+         "creature",
+         "enchantment",
+         "planeswalker",
+         "battle"
+        ],
+        "colors": [
+         "colorless"
+        ],
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "removeAll": true,
+        "what": {
+         "quantifier": "enchanted",
+         "noun": "permanent"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [
+             "{C}"
+            ]
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2016-07-13",
+     "says": "Loses every ability except the granted mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.removeAll",
+     "equals": true
+    },
+    {
+     "ruling": "2016-07-13",
+     "says": "An enchanted land taps only for colourless",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.abilities[0].effects[0].produces",
+     "equals": [
+      "{C}"
+     ]
+    }
+   ],
+   "notes": "A names the noun (enchanted permanent); otherwise the same."
+  },
+  "05e6b243-48a6-4a42-bc5f-413441de9c33": {
+   "name": "Elspeth, Sun's Champion",
+   "typeLine": "Legendary Planeswalker — Elspeth",
+   "faces": [
+    {
+     "name": "Elspeth, Sun's Champion",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 3,
+         "token": {
+          "name": "Soldier",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Soldier"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "stat": {
+           "stat": "power",
+           "op": ">=",
+           "value": 4
+          }
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -7
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "pump_all",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "power": 2,
+            "toughness": 2,
+            "layer": "7c"
+           }
+          },
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "grant_all",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "keywords": [
+             "flying"
+            ],
+            "layer": "6"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "4879c8f0-8832-4290-bc71-9838940f75cd": {
+   "name": "Valley Floodcaller",
+   "typeLine": "Creature — Otter Wizard",
+   "faces": [
+    {
+     "name": "Valley Floodcaller",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Bird",
+           "Frog",
+           "Otter",
+           "Rat"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-07-26",
+     "says": "Only casting spells gets the timing permission, not sorcery-speed abilities",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.kind",
+     "equals": "cast_as_though_flash"
+    },
+    {
+     "ruling": "2024-07-26",
+     "says": "Applies to any noncreature spell, whatever zone it is cast from",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what.notTypes",
+     "equals": [
+      "creature"
+     ]
+    }
+   ],
+   "notes": "Convention 3: 'them' is 'that' (A); B repeats the filter, same meaning."
+  },
+  "9dbc3530-b278-4c8d-b2cc-a09dfac9d5e5": {
+   "name": "Reassembling Skeleton",
+   "typeLine": "Creature — Skeleton Warrior",
+   "faces": [
+    {
+     "name": "Reassembling Skeleton",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "0f77c0c9-4dc4-489a-b547-e93287c4d1a5": {
+   "name": "Eldritch Evolution",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Eldritch Evolution",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": {
+            "sum": [
+             2,
+             {
+              "stat": "mana_value",
+              "of": {
+               "quantifier": "that"
+              }
+             }
+            ]
+           }
+          }
+         },
+         "to": "battlefield",
+         "shuffle": true
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2016-07-13",
+     "says": "The sacrifice is part of the cost of casting",
+     "kind": "causes",
+     "face": 0,
+     "ability": 0,
+     "event": "sacrifices",
+     "expect": true
+    },
+    {
+     "ruling": "2016-07-13",
+     "says": "Exactly one creature is sacrificed, for one search",
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts[0].what.quantifier",
+     "equals": "a"
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "aadd10d0-6dd0-4bdc-8d93-ff08e29a5863": {
+   "name": "Drannith Magistrate",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Drannith Magistrate",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "action": "cast_spells",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "notCastFrom": [
+          "hand"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "Only casting is stopped; lands and abilities from other zones are fine",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.action",
+     "equals": "cast_spells"
+    },
+    {
+     "ruling": "2020-04-17",
+     "says": "Overrides permissions to cast from zones other than hand",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.notCastFrom",
+     "equals": [
+      "hand"
+     ]
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "4b1bf05e-753e-4350-a913-894cf3cecc0c": {
+   "name": "Fleshbag Marauder",
+   "typeLine": "Creature — Zombie Warrior",
+   "faces": [
+    {
+     "name": "Fleshbag Marauder",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "each_player",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "Every player sacrifices, you included (possibly this creature)",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "each_player"
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "Players choose as the ability resolves",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "chosen"
+    }
+   ],
+   "notes": "Each player picks their own creature on resolution: 'chosen' (B)."
+  },
+  "52241b9c-7a69-4176-9234-8bdab09d8e64": {
+   "name": "Sai, Master Thopterist",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Sai, Master Thopterist",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "artifact"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Thopter",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Thopter"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{U}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "types": [
+           "artifact"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-07-13",
+     "says": "Triggers on casting, so it resolves even if the spell is countered",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.on",
+     "equals": "cast"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "98e698ae-1a69-469c-9cfb-0e3fedeb71d4": {
+   "name": "Enduring Tenacity",
+   "typeLine": "Enchantment Creature — Snake Glimmer",
+   "faces": [
+    {
+     "name": "Enduring Tenacity",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "gains_life",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "target_opponent",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "setTypes": [
+          "enchantment"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-09-20",
+     "says": "Comes back as an enchantment only",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].setTypes",
+     "equals": [
+      "enchantment"
+     ]
+    },
+    {
+     "ruling": "2024-09-20",
+     "says": "Only your own life gain counts",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.who",
+     "equals": "you"
+    },
+    {
+     "ruling": "2024-09-20",
+     "says": "Each trigger picks its own opponent",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].who",
+     "equals": "target_opponent"
+    }
+   ],
+   "notes": "Convention 3: the card itself is 'this' (A); B's 'that' means the same."
+  },
+  "788a4896-3414-40bf-b391-d2efea2fb5f9": {
+   "name": "Springbloom Druid",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Springbloom Druid",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "land"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "count": 2,
+            "types": [
+             "land"
+            ],
+            "supertypes": [
+             "basic"
+            ],
+            "noun": "card"
+           },
+           "to": "battlefield",
+           "tapped": true,
+           "upTo": true,
+           "shuffle": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-06-14",
+     "says": "One land sacrificed, at most two basics found",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].ifDo[0].what.count",
+     "equals": 2
+    },
+    {
+     "ruling": "2019-06-14",
+     "says": "At most two basics",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].ifDo[0].upTo",
+     "equals": true
+    }
+   ],
+   "notes": "Same record, key order only."
+  },
+  "25c983e0-a8c9-4784-91a4-8fe04c6df882": {
+   "name": "Tocasia's Welcome",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Tocasia's Welcome",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "stat": {
+          "stat": "mana_value",
+          "op": "<=",
+          "value": 3
+         }
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "dc671205-f2fa-454f-9957-921a6069ad53": {
+   "name": "High Tide",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "High Tide",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "tapped_for_mana",
+          "what": {
+           "quantifier": "a",
+           "subtypes": [
+            "Island"
+           ]
+          }
+         },
+         "effects": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{U}"
+           ],
+           "who": "that_player"
+          }
+         ],
+         "repeatsUntil": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-12-08",
+     "says": "Any land with the Island type counts, not only cards named Island",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].event.what.subtypes",
+     "equals": [
+      "Island"
+     ]
+    },
+    {
+     "ruling": "2022-12-08",
+     "says": "Applies to Islands that arrive later in the turn too",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].repeatsUntil",
+     "equals": "end_of_turn"
+    }
+   ],
+   "notes": "Identical records."
+  }
+ }
+}
