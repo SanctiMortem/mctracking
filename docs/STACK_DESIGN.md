@@ -121,10 +121,6 @@ The table plan says no flashy UI, so this is a plain list:
   - draws, life gained or lost, tokens created, landfall
 
   What the engine can't evaluate (a condition still in words; a fact it doesn't record, such as kicked, cast from hand or exerted) is passed along as a caveat for the players.
-- **Auto-pass.** Four remote players can't be asked "respond?" at every step. It needs:
-  - per-player auto-pass settings ("stop only when something targets me or my stuff", "stop at my opponents' end step")
-  - a short response window before passing on your behalf
-
-  This decides whether games feel fast. It needs its own design pass with play-testing.
+- **Auto-pass.** Four remote players can't be asked "respond?" at every step. The design is in `docs/AUTO_PASS_DESIGN.md`: per-player stops, one shared response window, shortcuts, and no timing leaks. It's not built: it needs the table server and play-testing.
 - **The stack on the table server (Phase 2):** stack events go through the Durable Object like table events. Targets in hidden zones need the same redaction as cards.
 - **Mana.** Payment is the player's word ("pays {1}": yes or no); mana pools aren't tracked.
