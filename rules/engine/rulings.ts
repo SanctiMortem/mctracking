@@ -232,7 +232,12 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     for (const dl of s.overlay.delayed ?? []) {
       const b = { oracleId: 'delayed', name: dl.sourceName, source: 'reader', version: 1, schema: 1, faces: [{ name: dl.sourceName, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
       const di = { ...stackItemFrom({ behaviour: b, index: 0, sourceIid: dl.source, controller: dl.controller, context: { player: dl.controller, ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) } }), id: 'd', edited: false };
-      const dr = resolveItem(s.table, di, { answers: [], overlay: s.overlay });
+      const dAnswers: Answer[] = [];
+      let dr = resolveItem(s.table, di, { answers: dAnswers, overlay: s.overlay });
+      for (let guard = 0; dr.outcome === 'needs_answer' && guard < 10; guard++) {
+        dAnswers.push(answer(dr.question!));
+        dr = resolveItem(s.table, di, { answers: dAnswers, overlay: s.overlay });
+      }
       if (dr.outcome === 'resolved') {
         const after = settle({ table: s.table, overlay: s.overlay }, dr.tableEvents, dr.overlayEvents, behaviourOf, { choose: answer });
         s = { ...after, happened: [...s.happened, ...after.happened] };

@@ -45,6 +45,8 @@ const TARGETED_OBJECT = new Set(['target', 'up_to_target', 'another_target']);
 type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 
 function objectOf(e: Effect): ObjectSpec | null {
+  // "Create a token that's a copy of target creature" (Kiki-Jiki): the target is the copied object.
+  if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
   return null;
@@ -590,7 +592,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who) return manual('sacrifice (choose who)');
         for (const seat of who) {
-          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: e.what.quantifier === 'this' ? 'this' : 'a' };
+          // "Sacrifice it / this": that object; otherwise the player chooses one of theirs.
+          const keep = e.what.quantifier === 'this' || e.what.quantifier === 'that';
+          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : 'a' };
           const iids = objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${table.players[seat].name} sacrifices ${describeSpec(e.what)}`); continue; }
           moveEach(iids.filter((iid) => table.cards[iid].controller === seat), 'graveyard');

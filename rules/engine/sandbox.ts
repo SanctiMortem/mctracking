@@ -171,6 +171,22 @@ export class Sandbox {
     this.pushTriggers(d.triggered);
   }
 
+  /** Activate a permanent's ability (the `nth` activated one): tap and sacrifice costs are paid; mana is the player's word. */
+  activate(seat: SeatId, name: string, targets: Record<string, Target[]> = {}, nth = 0) {
+    this.givePriority(seat);
+    const source = this.find(seat, name, 'battlefield');
+    const b = this.behaviourOf(this.table.cards[source].copyOf ?? this.table.cards[source].defId)!;
+    const idx = b.faces[0].abilities.map((a, i) => (a.kind === 'activated' && !a.isManaAbility ? i : -1)).filter((i) => i >= 0)[nth];
+    const a = b.faces[0].abilities[idx];
+    if (a.kind !== 'activated') throw new Error(`${name} has no such ability`);
+    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat, targets });
+    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    const costs: Parameters<typeof settle>[1] = [];
+    if (a.costs.some((c) => c.kind === 'tap')) costs.push({ type: 'tap', seat, iids: [source], tapped: true });
+    if (a.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this')) costs.push({ type: 'move', seat, iids: [source], to: 'graveyard' });
+    if (costs.length) this.settleWith(costs, []);
+  }
+
   /** Activate an ability whose cost is sacrificing a permanent; triggers from the cost go on top of it (603.3). */
   activateSacrificing(seat: SeatId, name: string, sacrificed: string) {
     this.givePriority(seat);

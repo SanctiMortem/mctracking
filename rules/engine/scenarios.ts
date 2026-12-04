@@ -742,6 +742,25 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S39', title: 'Kiki-Jiki: a hasty token copy of Chupacabra (its ability triggers), sacrificed at the next end step',
+    play(card) {
+      const g = table(card, [['Gabo', ['Kiki-Jiki, Mirror Breaker', 'Ravenous Chupacabra']], ['Ana', ['Grizzly Bears', 'Grizzly Bears']]]);
+      g.put(0, 'Kiki-Jiki, Mirror Breaker', 'Ravenous Chupacabra');
+      g.put(1, 'Grizzly Bears', 'Grizzly Bears');
+      g.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [{ iid: g.table.players[1].zones.battlefield[0] }] : []);
+      g.goTo('main1', 1);
+      g.activate(0, 'Kiki-Jiki, Mirror Breaker', { t0: [{ iid: g.find(0, 'Ravenous Chupacabra', 'battlefield') }] }); g.run();
+      const token = g.table.players[0].zones.battlefield.find((i) => g.table.cards[i].isToken);
+      const hasty = token ? charsFor(g.view, g.behaviourOf)(token)?.keywords.includes('haste') : false;
+      const bearsLeft = g.table.players[1].zones.battlefield.length;
+      g.goTo('end', 1); g.run();
+      return { sandbox: g, checks: [
+        c('a token Chupacabra with haste; its ability destroyed a Bear', [true, true, 1], [!!token, hasty, bearsLeft]),
+        c('at the end step the token is sacrificed', 0, g.tokens(0)),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */
