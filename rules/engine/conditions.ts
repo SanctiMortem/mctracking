@@ -93,6 +93,35 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const o = iid ? info(env, iid) : null;
     return o?.[a.stat] ?? null;
   }
+  const each = (spec: ObjectSpec) => env.table.players.flatMap((p) => p.zones.battlefield).flatMap((iid) => {
+    const o = info(env, iid);
+    if (!o) return [];
+    const m = fitsObject({ ...spec, quantifier: spec.quantifier === 'this' || spec.quantifier === 'that' ? spec.quantifier : 'a' }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+    return m === true ? [o] : m === null ? [null] : [];
+  });
+  if ('aggregate' in a) {
+    const objs = each(a.among);
+    if (objs.includes(null)) return null;
+    const vals = (objs as ObjInfo[]).map((o) => (a.stat === 'power' ? o.power : a.stat === 'toughness' ? o.toughness : o.manaValue));
+    if (vals.some((v) => v === undefined)) return null;
+    const nums = vals as number[];
+    return a.aggregate === 'greatest' ? (nums.length ? Math.max(...nums) : 0) : nums.reduce((x, y) => x + y, 0);
+  }
+  if ('counters' in a && 'on' in a) {
+    const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : null;
+    const o = iid ? info(env, iid) : null;
+    return o?.counters ? o.counters[a.counters] ?? 0 : null;
+  }
+  if ('distinct' in a) {
+    const objs = each(a.among);
+    if (objs.includes(null)) return null;
+    const key = (o: ObjInfo) => (a.distinct === 'name' ? o.name : a.distinct === 'power' ? o.power : a.distinct === 'color' ? undefined : o.typeLine.split(' — ')[0]);
+    if (a.distinct === 'color') return new Set((objs as ObjInfo[]).flatMap((o) => o.colors ?? [])).size;
+    if (a.distinct === 'card_type') return new Set((objs as ObjInfo[]).flatMap((o) => o.typeLine.split(' — ')[0].split(' ').filter((t) => !['Legendary', 'Basic', 'Snow', 'World'].includes(t)))).size;
+    return new Set((objs as ObjInfo[]).map(key)).size;
+  }
+  if ('multiply' in a) { const v = evalAmount(a.multiply, env, pick); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
+  if ('sum' in a) { const vs = a.sum.map((x) => evalAmount(x, env, pick)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
   if ('thisTurn' in a && !a.total) {
     if (!env.memory) return null;
     return env.memory.events.filter((e) => matches(a.thisTurn, e, { iid: env.sourceIid ?? '', controller: env.controller }) === true).length;

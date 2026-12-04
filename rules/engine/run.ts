@@ -14,9 +14,9 @@ import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
-import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
-import { detectTriggers, emptyMemory, listenersOf, remember, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalCondition } from './conditions';
 import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
@@ -94,11 +94,13 @@ export function applyTableEvents(
       if (to === 'battlefield') {
         const o = info(t, iid)!;
         happened.push({ kind: 'enters', obj: o, from });
+        if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
         if (from === null && e.type === 'token_create') happened.push({ kind: 'token_created', seat: e.seat, obj: o });
       }
       if (from === 'battlefield') {
         const o = info(before, iid)!;
         happened.push({ kind: 'leaves', obj: o, to: toZone });
+        if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
       }
       if (toZone === 'graveyard' && from === 'hand') happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
@@ -115,7 +117,7 @@ export function applyTableEvents(
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
     if (e.type === 'tap') {
-      for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped });
+      for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
     }
     if (e.type === 'counter' && e.delta > 0 && t.cards[e.iid]) happened.push({ kind: 'counter_placed', obj: info(t, e.iid)!, counter: e.kind, amount: e.delta, by: e.seat });
   }
@@ -126,6 +128,26 @@ export interface Detected {
   overlay: RulesOverlay;
   triggered: Triggered[];
   unsure: string[];
+}
+
+const STEP_ORDER = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat', 'main2', 'end', 'cleanup'];
+
+/** Is this event the moment a delayed trigger waits for? "The next end step" is never the one it was made in. */
+function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean {
+  const te = dl.event;
+  if (te.on === 'step') {
+    if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
+    const later = table.turn > dl.turn || (table.turn === dl.turn && STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? ''));
+    if (!later) return false;
+    switch (te.whose) {
+      case 'next': case 'each': return true;
+      case 'your': case 'your_next': return ev.activeSeat === dl.controller;
+      case 'opponent': return ev.activeSeat !== dl.controller;
+      default: return false;
+    }
+  }
+  if (!dl.source) return false;
+  return matches(te, ev, { iid: dl.source, controller: dl.controller }) === true;
 }
 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
@@ -142,8 +164,20 @@ export function detectAndRemember(
     spell,
     condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf }),
   });
-  const next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
-  return { overlay: next, triggered: d.triggered, unsure: d.unsure };
+  let next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
+  // Delayed triggers (603.7): made earlier by an effect; each triggers once at its moment.
+  const fired: Triggered[] = [];
+  for (const dl of overlay.delayed ?? []) {
+    if (dl.bindCreated) continue;
+    const ev = events.find((e) => delayedMatches(dl, e, table));
+    if (!ev) continue;
+    const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (delayed)`, source: 'reader', version: 1, schema: 1,
+      faces: [{ name: `${dl.sourceName} (delayed)`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
+    fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
+      context: { player: dl.controller, ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) }, caveats: [] });
+    if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
+  }
+  return { overlay: next, triggered: [...d.triggered, ...fired], unsure: d.unsure };
 }
 
 /**
@@ -168,6 +202,12 @@ export function settle(
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     const entry = entered.length ? entryEvents(entered, { ...rctx, view: { table: first.table, overlay } }) : [];
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
+    // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
+    for (const dl of overlay.delayed ?? []) {
+      if (!dl.bindCreated) continue;
+      const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && e.obj.controller === dl.controller ? [e.obj.iid] : []));
+      overlay = applyOverlay(overlay, { type: 'delayed_bind', id: dl.id, iids: made });
+    }
     // Token copies (707.2): the copy's "except …" values, for tokens of that card this batch made.
     for (const m of options.copies ?? []) {
       const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && first.table.cards[e.obj.iid]?.defId === m.defId && first.table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));

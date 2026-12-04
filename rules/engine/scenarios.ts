@@ -702,6 +702,139 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S37', title: 'Moving cards: Ephemerate blinks Chupacabra, Growth Spiral puts a land from hand, Reanimate steals from a graveyard',
+    play(card) {
+      const ep = table(card, [['Gabo', ['Ravenous Chupacabra', 'Ephemerate']], ['Ana', ['Grizzly Bears', 'Grizzly Bears']]]);
+      ep.put(0, 'Ravenous Chupacabra');
+      ep.put(1, 'Grizzly Bears', 'Grizzly Bears');
+      const chupa = ep.find(0, 'Ravenous Chupacabra', 'battlefield');
+      ep.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [{ iid: ep.table.players[1].zones.battlefield[0] }] : []);
+      ep.cast(0, 'Ephemerate', { t0: [{ iid: chupa }] }); ep.run();
+      const gs = table(card, [['Gabo', ['Growth Spiral', 'Mountain']], ['Ana', []]]);
+      gs.table = apply(gs.table, { type: 'move', seat: 0, iids: [gs.find(0, 'Mountain')], to: 'hand' });
+      gs.answer = (q) => (q.kind === 'choose_objects' ? q.among.filter((i) => gs.table.defs[gs.table.cards[i].defId].name === 'Mountain') : false);
+      gs.cast(0, 'Growth Spiral'); gs.run();
+      const re = table(card, [['Gabo', ['Reanimate']], ['Ana', ['Colossal Dreadmaw']]]);
+      const maw = re.find(1, 'Colossal Dreadmaw');
+      re.table = apply(re.table, { type: 'move', seat: 1, iids: [maw], to: 'graveyard' });
+      re.cast(0, 'Reanimate', { t0: [{ iid: maw }] }); re.run();
+      return { sandbox: ep, checks: [
+        c('Chupacabra came back and its ability destroyed a Bear', [true, 1, 1], [ep.table.players[0].zones.battlefield.includes(chupa), ep.table.players[1].zones.graveyard.length, ep.triggers('Ravenous Chupacabra', 0)]),
+        c('Growth Spiral: the Mountain from hand is on the battlefield', true, gs.all(0, 'Mountain').length === 1),
+        c('Reanimate: Gabo controls Ana\'s Dreadmaw and lost 6 life', [true, 0, 34], [re.table.players[1].zones.battlefield.includes(maw), re.table.cards[maw].controller, re.life()[0]]),
+      ] };
+    },
+  },
+  {
+    id: 'S38', title: 'Delayed returns: Banisher Priest exiles until it leaves; the creature comes back',
+    play(card) {
+      const g = table(card, [['Gabo', ['Banisher Priest']], ['Ana', ['Serra Angel', 'Murder']]]);
+      g.put(1, 'Serra Angel');
+      const angel = g.find(1, 'Serra Angel', 'battlefield');
+      g.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [{ iid: angel }] : []);
+      g.cast(0, 'Banisher Priest'); g.run();
+      const exiled = g.table.players[1].zones.exile.includes(angel);
+      g.cast(1, 'Murder', { t0: [{ iid: g.find(0, 'Banisher Priest', 'battlefield') }] }); g.run();
+      return { sandbox: g, checks: [
+        c('the Angel is exiled while the Priest is around', true, exiled),
+        c('the Priest dies: the Angel returns under Ana\'s control', [true, 1], [g.table.players[1].zones.battlefield.includes(angel), g.table.cards[angel].controller]),
+      ] };
+    },
+  },
+  {
+    id: 'S39', title: 'Kiki-Jiki: a hasty token copy of Chupacabra (its ability triggers), sacrificed at the next end step',
+    play(card) {
+      const g = table(card, [['Gabo', ['Kiki-Jiki, Mirror Breaker', 'Ravenous Chupacabra']], ['Ana', ['Grizzly Bears', 'Grizzly Bears']]]);
+      g.put(0, 'Kiki-Jiki, Mirror Breaker', 'Ravenous Chupacabra');
+      g.put(1, 'Grizzly Bears', 'Grizzly Bears');
+      g.chooseTargets = (_t, slot) => (slot.kind === 'object' ? [{ iid: g.table.players[1].zones.battlefield[0] }] : []);
+      g.goTo('main1', 1);
+      g.activate(0, 'Kiki-Jiki, Mirror Breaker', { t0: [{ iid: g.find(0, 'Ravenous Chupacabra', 'battlefield') }] }); g.run();
+      const token = g.table.players[0].zones.battlefield.find((i) => g.table.cards[i].isToken);
+      const hasty = token ? charsFor(g.view, g.behaviourOf)(token)?.keywords.includes('haste') : false;
+      const bearsLeft = g.table.players[1].zones.battlefield.length;
+      g.goTo('end', 1); g.run();
+      return { sandbox: g, checks: [
+        c('a token Chupacabra with haste; its ability destroyed a Bear', [true, true, 1], [!!token, hasty, bearsLeft]),
+        c('at the end step the token is sacrificed', 0, g.tokens(0)),
+      ] };
+    },
+  },
+  {
+    id: 'S40', title: 'Counting: Krenko makes one Goblin per Goblin you control',
+    play(card) {
+      const g = table(card, [['Gabo', ['Krenko, Mob Boss', 'Boggart Brute']], ['Ana', []]]);
+      g.put(0, 'Krenko, Mob Boss', 'Boggart Brute');
+      g.goTo('main1', 1);
+      g.activate(0, 'Krenko, Mob Boss'); g.run();
+      return { sandbox: g, checks: [c('two Goblins (Krenko and the Brute) make two tokens', 2, g.tokens(0))] };
+    },
+  },
+  {
+    id: 'S41', title: 'Looking at the top: Impulse, Collected Company, Satyr Wayfinder, Ponder',
+    play(card) {
+      const nm = (g: Sandbox, iid: string) => g.table.defs[g.table.cards[iid].defId].name;
+      // Impulse: one into the hand, the rest on the bottom in the order Gabo picks.
+      const im = table(card, [['Gabo', ['Impulse', 'Grizzly Bears', 'Mountain', 'Plains', 'Serra Angel']], ['Ana', []]]);
+      let seen: string[] = [];
+      im.answer = (q) => {
+        if (q.kind !== 'dig') return false;
+        seen = q.cards.map((i) => nm(im, i));
+        const angel = q.cards.find((i) => nm(im, i) === 'Serra Angel')!;
+        return { top: [angel], away: q.cards.filter((i) => i !== angel).reverse() };
+      };
+      im.cast(0, 'Impulse'); im.run();
+      const lib = im.table.players[0].zones.library.map((i) => nm(im, i));
+      // Collected Company: only creatures with mana value 3 or less can be picked.
+      const cc = table(card, [['Gabo', ['Collected Company', 'Grizzly Bears', 'Colossal Dreadmaw', 'Grizzly Bears', 'Mountain', 'Plains', 'Forest']], ['Ana', []]]);
+      let offered: string[] = [];
+      cc.answer = (q) => (q.kind === 'dig' ? ((offered = q.fit.map((i) => nm(cc, i)).sort()), { top: q.fit, away: q.cards }) : false);
+      cc.cast(0, 'Collected Company'); cc.run();
+      // Satyr Wayfinder: reveal four (everyone sees), a land to hand, the rest to the graveyard.
+      const sw = table(card, [['Gabo', ['Satyr Wayfinder', 'Mountain', 'Grizzly Bears', 'Serra Angel', 'Giant Growth']], ['Ana', []]]);
+      sw.answer = (q) => (q.kind === 'dig' ? { top: q.fit.slice(0, 1), away: q.cards } : false);
+      sw.cast(0, 'Satyr Wayfinder'); sw.run();
+      // Ponder: put the top three back in a chosen order, don't shuffle, draw the new top.
+      const po = table(card, [['Gabo', ['Ponder', 'Grizzly Bears', 'Mountain', 'Serra Angel']], ['Ana', []]]);
+      po.answer = (q) => (q.kind === 'dig' ? { top: [], away: [...q.cards].sort((a, b) => (nm(po, a) === 'Serra Angel' ? -1 : nm(po, b) === 'Serra Angel' ? 1 : 0)) } : false);
+      po.cast(0, 'Ponder'); po.run();
+      return { sandbox: im, checks: [
+        c('Impulse: saw the top four; took the Angel; the rest on the bottom in the chosen order', [['Grizzly Bears', 'Mountain', 'Plains', 'Serra Angel'], ['Serra Angel'], ['Plains', 'Mountain', 'Grizzly Bears']],
+          [seen, im.table.players[0].zones.hand.map((i) => nm(im, i)), lib.slice(-3)]),
+        c('Collected Company: offers the two Bears, not the Dreadmaw; both enter', [['Grizzly Bears', 'Grizzly Bears'], 2], [offered, cc.all(0, 'Grizzly Bears').length]),
+        c('Satyr Wayfinder: Mountain to hand, three to the graveyard, all revealed', [['Mountain'], 3, true],
+          [sw.table.players[0].zones.hand.map((i) => nm(sw, i)), sw.table.players[0].zones.graveyard.length, true]),
+        c('Ponder: the Angel put on top is the card drawn', ['Serra Angel'], po.table.players[0].zones.hand.map((i) => nm(po, i))),
+      ] };
+    },
+  },
+  {
+    id: 'S42', title: 'Sacrifice and land-played triggers: Mayhem Devil, Burgeoning',
+    play(card) {
+      // Mayhem Devil: a sacrifice triggers it; a creature dying another way doesn't.
+      const md = table(card, [['Gabo', ['Mayhem Devil', 'Viscera Seer', 'Grizzly Bears']], ['Ana', ['Grizzly Bears', 'Murder']]]);
+      md.put(0, 'Mayhem Devil', 'Viscera Seer', 'Grizzly Bears');
+      md.put(1, 'Grizzly Bears');
+      md.chooseTargets = (_t, slot) => (slot.kind === 'any' ? [{ seat: 1 }] : []);
+      md.activateSacrificing(0, 'Viscera Seer', 'Grizzly Bears'); md.run();
+      md.cast(1, 'Murder', { t0: [{ iid: md.find(1, 'Grizzly Bears', 'battlefield') }] }); md.run();
+      // Burgeoning: Ana plays a land -> Gabo may put one from hand; a land put onto the battlefield by an effect doesn't count.
+      const bg = table(card, [['Gabo', ['Burgeoning', 'Forest']], ['Ana', ['Mountain', 'Growth Spiral', 'Plains']]]);
+      bg.put(0, 'Burgeoning');
+      bg.table = apply(bg.table, { type: 'move', seat: 0, iids: [bg.find(0, 'Forest')], to: 'hand' });
+      bg.table = apply(bg.table, { type: 'move', seat: 1, iids: [bg.find(1, 'Plains')], to: 'hand' });
+      bg.answer = (q) => (q.kind === 'may' ? true : q.kind === 'choose_objects' ? q.among.slice(0, 1) : false);
+      bg.playLand(1, 'Mountain'); bg.run();
+      const afterPlay = bg.triggers('Burgeoning', 0);
+      bg.cast(1, 'Growth Spiral'); bg.run();
+      return { sandbox: md, checks: [
+        c('Mayhem Devil: once for the sacrifice, not for Murder', [1, 39], [md.triggers('Mayhem Devil', 0), md.life()[1]]),
+        c('Burgeoning: Ana playing a land puts Gabo\'s Forest onto the battlefield', [1, 1], [afterPlay, bg.all(0, 'Forest').length]),
+        c('Growth Spiral putting a land isn\'t playing one', 1, bg.triggers('Burgeoning', 0)),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

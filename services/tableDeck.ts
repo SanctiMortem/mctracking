@@ -37,6 +37,8 @@ function toDef(card: NonNullable<DecklistCard['card']>, faces: ScryfallFaceData[
     imageSmall: smallImageUrl(card.image_url),
     faces: faces ?? null,
     colors: card.colors,
+    // For "mana value 3 or less" searches; the table ignores it with the rules engine off.
+    manaValue: card.cmc ?? null,
   };
 }
 

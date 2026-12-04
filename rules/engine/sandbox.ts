@@ -141,7 +141,12 @@ export class Sandbox {
   /** Play a land from the library (the sandbox skips the hand). */
   playLand(seat: SeatId, name: string) {
     this.givePriority(seat);
-    this.settleWith([{ type: 'move', seat, iids: [this.find(seat, name)], to: 'battlefield' }], []);
+    this.settleWith([{ type: 'move', seat, iids: [this.find(seat, name)], to: 'battlefield', played: true }], []);
+  }
+
+  /** Tap a permanent for mana (its mana ability; mana itself isn't tracked). */
+  tapForMana(seat: SeatId, name: string) {
+    this.settleWith([{ type: 'tap', seat, iids: [this.find(seat, name, 'battlefield')], tapped: true, forMana: true }], []);
   }
 
   /** Cast a spell from the library (the sandbox skips the hand). */
@@ -158,6 +163,8 @@ export class Sandbox {
       item = { kind: 'spell', controller: seat, source: { iid, oracleId: b?.oracleId ?? null, name }, ability: null, effects: [], targets: {}, text: `${name} (permanent spell)`, origin: 'engine' };
       this.permanentSpells[name] = iid;
     }
+    // The sandbox casts from the library; tuck the spell under it so "look at the top N" doesn't see it.
+    if (b && idx >= 0 && this.table.players[seat].zones.library.includes(iid)) this.table = apply(this.table, { type: 'move', seat, iids: [iid], to: 'library', where: 'bottom' });
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     const prior = this.casts[seat] ?? [];
     this.casts[seat] = [...prior, def.typeLine ?? ''];
@@ -171,6 +178,22 @@ export class Sandbox {
     this.pushTriggers(d.triggered);
   }
 
+  /** Activate a permanent's ability (the `nth` activated one): tap and sacrifice costs are paid; mana is the player's word. */
+  activate(seat: SeatId, name: string, targets: Record<string, Target[]> = {}, nth = 0) {
+    this.givePriority(seat);
+    const source = this.find(seat, name, 'battlefield');
+    const b = this.behaviourOf(this.table.cards[source].copyOf ?? this.table.cards[source].defId)!;
+    const idx = b.faces[0].abilities.map((a, i) => (a.kind === 'activated' && !a.isManaAbility ? i : -1)).filter((i) => i >= 0)[nth];
+    const a = b.faces[0].abilities[idx];
+    if (a.kind !== 'activated') throw new Error(`${name} has no such ability`);
+    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat, targets });
+    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    const costs: Parameters<typeof settle>[1] = [];
+    if (a.costs.some((c) => c.kind === 'tap')) costs.push({ type: 'tap', seat, iids: [source], tapped: true });
+    if (a.costs.some((c) => c.kind === 'sacrifice' && c.what.quantifier === 'this')) costs.push({ type: 'move', seat, iids: [source], to: 'graveyard', sacrifice: true });
+    if (costs.length) this.settleWith(costs, []);
+  }
+
   /** Activate an ability whose cost is sacrificing a permanent; triggers from the cost go on top of it (603.3). */
   activateSacrificing(seat: SeatId, name: string, sacrificed: string) {
     this.givePriority(seat);
@@ -178,9 +201,10 @@ export class Sandbox {
     const idx = b.faces[0].abilities.findIndex((a) => a.kind === 'activated');
     const source = this.find(seat, name, 'battlefield');
     const victim = this.find(seat, sacrificed, 'battlefield');
-    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat });
+    // "That creature" in the effect is the one sacrificed to pay for it.
+    const item = stackItemFrom({ behaviour: b, index: idx, sourceIid: source, controller: seat, context: { player: seat, iid: victim } });
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
-    this.settleWith([{ type: 'move', seat, iids: [victim], to: 'graveyard' }], []);
+    this.settleWith([{ type: 'move', seat, iids: [victim], to: 'graveyard', sacrifice: true }], []);
   }
 
   /** Everyone passes and the top item resolves, once. */
@@ -288,5 +312,8 @@ export function defaultAnswer(q: Question): Answer {
     case 'order_library': return { top: [], away: q.cards };
     case 'choose_option': return 0;
     case 'search': return q.among.slice(0, q.max);
+    case 'number': return 0;
+    case 'dig': return { top: q.fit.slice(0, q.min), away: q.cards };
+    case 'roll': return 1 + Math.floor(Math.random() * q.sides);
   }
 }

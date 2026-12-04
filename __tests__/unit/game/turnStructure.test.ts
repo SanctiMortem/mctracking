@@ -99,3 +99,27 @@ describe('copies (707)', () => {
     expect(() => apply(t, { type: 'become_copy', seat: 0, iid: b, of: 'Nope' })).toThrow(/unknown card/);
   });
 });
+
+describe('reveal (701.20)', () => {
+  it('records cards shown from hand or library; nothing moves; only your own', () => {
+    const t = playing(3);
+    const [a] = t.players[0].zones.library;
+    const after = apply(t, { type: 'reveal', seat: 0, iids: [a] });
+    expect(after.players[0].zones.library).toEqual(t.players[0].zones.library);
+    expect(() => apply(t, { type: 'reveal', seat: 0, iids: [t.players[1].zones.library[0]] })).toThrow(/not in your hand or library/);
+    expect(describeEvent(t, { type: 'reveal', seat: 0, iids: [a] })).toBe('Revealed Forest');
+  });
+});
+
+describe('engine flags on move and tap', () => {
+  it('sacrifice / played / forMana are recorded on the event only; the reducer behaves the same', () => {
+    let t = playing(3);
+    const [a] = t.players[0].zones.library;
+    const plain = apply(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield' });
+    const played = apply(t, { type: 'move', seat: 0, iids: [a], to: 'battlefield', played: true });
+    expect(played.players).toEqual(plain.players);
+    t = plain;
+    expect(apply(t, { type: 'tap', seat: 0, iids: [a], tapped: true, forMana: true }).cards[a].tapped).toBe(true);
+    expect(apply(t, { type: 'move', seat: 0, iids: [a], to: 'graveyard', sacrifice: true }).players[0].zones.graveyard).toEqual([a]);
+  });
+});

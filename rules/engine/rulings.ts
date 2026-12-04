@@ -27,7 +27,7 @@ import { fitsObject, type ObjInfo } from './objects';
 import { settle } from './run';
 import { shuffleEvents } from './search';
 
-export type Verdict = { result: 'pass' | 'fail' | 'cannot'; why?: string };
+export type Verdict = { result: 'pass' | 'fail' | 'cannot'; why?: string; /** What the engine left to players, when that's why. */ manual?: string[] };
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const typeLineOf = (types: string[]) => types.map(cap).join(' ');
@@ -58,6 +58,9 @@ function variants(kind: string, types: string[] | null, me: ObjInfo & { iid: str
     case 'token_created': return others.map((o) => ({ kind: 'token_created', seat: o.controller, obj: { ...o, isToken: true } }));
     case 'attacks': return objs.map((obj) => ({ kind: 'attacks', obj, defender: obj.controller === 0 ? 1 : 0, alone: false }));
     case 'deals_combat_damage_to_player': return objs.map((source) => ({ kind: 'damage', source, combat: true, amount: 2, toSeat: source.controller === 0 ? 1 : 0 }));
+    case 'sacrifices': return objs.map((obj) => ({ kind: 'sacrificed' as const, seat: obj.controller, obj }));
+    case 'tapped_for_mana': return objs.map((obj) => ({ kind: 'tapped' as const, obj: { ...obj, typeLine: types?.length ? obj.typeLine : 'Land' }, tapped: true, forMana: true }));
+    case 'land_played': return others.map((o) => ({ kind: 'land_played' as const, seat: o.controller, obj: { ...o, typeLine: 'Land' } }));
     case 'becomes_tapped': case 'untaps': return objs.map((obj) => ({ kind: 'tapped' as const, obj, tapped: kind === 'becomes_tapped' }));
     case 'counter_placed': return objs.flatMap((obj) => [0, 1].map((by) => ({ kind: 'counter_placed' as const, obj, counter: counter ?? '+1/+1', amount: 1, by })));
     case 'discards': return others.map((o) => ({ kind: 'discards' as const, seat: o.controller, obj: o }));
@@ -99,7 +102,10 @@ const def = (id: string, typeLine: string, pt?: [string, string]): CardDef =>
 /** The kinds of game event a "causes" check names, read off what happened. */
 function observed(kind: string, happened: GameEvent[], table: TableState, events: { type: string; delta?: number; tapped?: boolean }[], sacrificed: boolean): boolean | null {
   switch (kind) {
-    case 'token_created': case 'enters': case 'dies': case 'leaves': case 'draws': case 'attacks': case 'discards': case 'counter_placed':
+    case 'counter_placed':
+      // Counters on a permanent, or poison counters on a player.
+      return happened.some((e) => e.kind === kind) || events.some((e) => e.type === 'poison' && (e.delta ?? 0) > 0);
+    case 'token_created': case 'enters': case 'dies': case 'leaves': case 'draws': case 'attacks': case 'discards':
       return happened.some((e) => e.kind === kind);
     case 'landfall': return happened.some((e) => e.kind === 'enters' && /\bland\b/i.test(e.obj.typeLine));
     case 'mills': return happened.some((e) => e.kind === 'to_graveyard' && e.from === 'library');
@@ -127,7 +133,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     { def: mv(def('Big Beast', 'Creature — Beast', ['6', '6']), 6), quantity: 2 }, { def: mv(def('Myr', 'Artifact Creature — Myr', ['1', '1']), 2), quantity: 2 },
   ];
   let table = createTable([
-    { name: 'Gabo', deck: { deckId: 'g', name: 'g', commanders: [], library: [{ def: def(rec.name, rec.typeLine, pt), quantity: 1 }, ...lib] } },
+    { name: 'Gabo', deck: { deckId: 'g', name: 'g', commanders: [def('Commander', 'Legendary Creature — Elf', ['2', '2'])], library: [{ def: def(rec.name, rec.typeLine, pt), quantity: 1 }, ...lib] } },
     { name: 'Ana', deck: { deckId: 'a', name: 'a', commanders: [], library: lib } },
   ]);
   table = { ...table, phase: 'playing', turn: 2, step: 'main1' };
@@ -144,6 +150,8 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     take(seat, 'Mind Stone', 'battlefield'); take(seat, 'Oath', 'battlefield');
     take(seat, 'Grizzly Bears', 'hand'); take(seat, 'Forest', 'hand', 2); take(seat, 'Grizzly Bears', 'graveyard'); take(seat, 'Forest', 'graveyard');
   }
+  // A token on each side ("for each token you control").
+  for (const seat of [0, 1] as SeatId[]) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier' }, count: 1 }], [], () => null).table;
   const me = table.players[0].zones.library.find((i) => table.cards[i].defId === rec.name)!;
   take(0, rec.name, isPermanent ? 'battlefield' : 'hand');
   const view = { table, overlay: emptyOverlay() };
@@ -159,29 +167,47 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     const pool = [1, 0].flatMap((s) => table.players[s].zones[zone as 'battlefield']);
     const fit = pool.filter((iid) => {
       const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
-      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me }) === true;
+      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
     });
     targets[slot.slot] = slot.kind === 'any' ? [{ seat: 1 }] : fit.slice(0, slot.max).map((iid) => ({ iid }));
   }
   // Modes: try each one on its own (700.2).
   const modal = effects.find((e): e is Extract<Effect, { kind: 'choose_modes' }> => e.kind === 'choose_modes');
   const modeSets = modal ? modal.modes.map((_, k) => [k]) : [undefined];
-  const items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), context: { player: 1, iid: table.players[1].zones.battlefield[0] } }), id: 'x', edited: false }));
+  // Only triggers have an event to point back to. A "when this dies / leaves" trigger resolves with the card gone.
+  const leavesSelf = a.kind === 'triggered' && (a.event.on === 'dies' || a.event.on === 'leaves' || a.event.on === 'put_into_graveyard') && 'what' in a.event && (a.event.what as ObjectSpec)?.quantifier === 'this';
+  if (leavesSelf) {
+    table = settle({ table, overlay: emptyOverlay() }, [{ type: 'move', seat: 0, iids: [me], to: 'graveyard' }], [], () => null).table;
+    view.table = table;
+  }
+  // The event the trigger is about: an object on the battlefield, a card that went to a graveyard, or just a player.
+  const on = a.kind === 'triggered' ? (a.event.on === 'any_of' ? a.event.events[0].on : a.event.on) : null;
+  const toYard = on === 'dies' || on === 'sacrifices' || on === 'put_into_graveyard' || on === 'discards' || on === 'mills';
+  const objectEvent = toYard || ['enters', 'leaves', 'attacks', 'blocks', 'becomes_blocked', 'deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'becomes_tapped', 'untaps', 'counter_placed', 'becomes_target', 'token_created', 'landfall', 'turned_face_up'].includes(on ?? '');
+  const context = a.kind !== 'triggered' ? undefined
+    : leavesSelf ? { player: 0, iid: me }
+    : !objectEvent ? { player: 1, amount: 2 }
+    : toYard ? { player: 1, iid: table.players[1].zones.graveyard[0], amount: 2 }
+    : { player: 1, iid: table.players[1].zones.battlefield[0], amount: 2 };
+  let items = modeSets.map((modes) => ({ ...stackItemFrom({ behaviour, face: c.face, index: c.ability, sourceIid: me, controller: 0, targets, ...(modes ? { modes } : {}), ...(context ? { context } : {}) }), id: 'x', edited: false }));
   if (items[0].condition !== undefined && evalCondition(items[0].condition, { table, overlay: view.overlay, controller: 0, sourceIid: me, context: items[0].context, infoOf: chars }) !== true) {
     return { result: 'cannot', why: 'its "if" condition doesn\'t hold on the test board' };
   }
 
   // Costs paid on casting or activating (601.2h): sacrifices happen before it resolves.
   const costs = a.kind === 'activated' ? a.costs : a.kind === 'spell' ? a.additionalCosts ?? [] : [];
-  const costEvents: { type: 'move'; seat: SeatId; iids: string[]; to: 'graveyard' }[] = [];
+  const costEvents: { type: 'move'; seat: SeatId; iids: string[]; to: 'graveyard'; sacrifice: true }[] = [];
   for (const k of costs) {
     if (k.kind !== 'sacrifice') continue;
-    if (k.what.quantifier === 'this') { costEvents.push({ type: 'move', seat: 0, iids: [me], to: 'graveyard' }); continue; }
+    if (k.what.quantifier === 'this') { costEvents.push({ type: 'move', seat: 0, iids: [me], to: 'graveyard', sacrifice: true }); continue; }
     const pick = table.players.flatMap((p) => p.zones.battlefield).find((iid) => iid !== me && table.cards[iid].controller === 0 && fitsObject({ ...k.what, quantifier: 'a', count: undefined }, chars(iid)!, { controller: 0, sourceIid: me }) === true);
-    if (pick) costEvents.push({ type: 'move', seat: 0, iids: [pick], to: 'graveyard' });
+    if (pick) costEvents.push({ type: 'move', seat: 0, iids: [pick], to: 'graveyard', sacrifice: true });
     else return { result: 'cannot', why: 'its cost can\'t be paid on the test board' };
   }
   const sacrificed = costEvents.length > 0;
+  // "Sacrifice a creature: … equal to that creature's power": "that creature" is the one paid (sacrificed as a cost).
+  const paidWith = costEvents.find((x) => x.iids[0] !== me)?.iids[0];
+  if (paidWith) items = items.map((it) => ({ ...it, context: { ...(it.context ?? {}), player: 0, iid: paidWith } }));
   // Try "yes" and "no" to each "may", and the first three options of each choice.
   const tries: ((q: Question) => Answer)[] = [0, 1, 2, 3].map((opt) => (q: Question) => {
     switch (q.kind) {
@@ -191,9 +217,13 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       case 'order_library': return { top: [], away: q.cards };
       case 'choose_option': return Math.min(opt, q.options.length - 1);
       case 'search': return q.among.slice(0, q.max);
+      case 'number': return [3, 7, 1, 10][opt];
+      case 'dig': return { top: q.fit.slice(0, Math.max(q.min, Math.min(1, q.max))), away: q.cards };
+      case 'roll': return Math.ceil(q.sides / 2);
     }
   });
   let sawManual = false;
+  let lastManual: string[] = [];
   let got = false;
   for (const item of items) for (const answer of tries) {
     const answers: Answer[] = [];
@@ -202,7 +232,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
       answers.push(answer(r.question!));
       r = resolveItem(table, item, { answers, overlay: view.overlay, keywordsOf: (iid) => chars(iid)?.keywords ?? [], charsOf: chars });
     }
-    if (r.manual.length) sawManual = true;
+    if (r.manual.length) { sawManual = true; lastManual = r.manual; }
     let s;
     try {
       const paid = costEvents.length ? settle(view, costEvents, [], behaviourOf) : null;
@@ -212,13 +242,28 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     } catch (e) {
       return { result: 'cannot', why: `the sandbox couldn't apply it: ${String(e).slice(0, 80)}` };
     }
-    const sac = sacrificed || (JSON.stringify(effects).includes('"sacrifice"') && s.happened.some((e) => e.kind === 'leaves' && e.to === 'graveyard'));
+    // Delayed triggers it made ("at end of combat, return it", "until this leaves"): let their moment come now.
+    for (const dl of s.overlay.delayed ?? []) {
+      const b = { oracleId: 'delayed', name: dl.sourceName, source: 'reader', version: 1, schema: 1, faces: [{ name: dl.sourceName, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
+      const di = { ...stackItemFrom({ behaviour: b, index: 0, sourceIid: dl.source, controller: dl.controller, context: { player: dl.controller, ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) } }), id: 'd', edited: false };
+      const dAnswers: Answer[] = [];
+      let dr = resolveItem(s.table, di, { answers: dAnswers, overlay: s.overlay });
+      for (let guard = 0; dr.outcome === 'needs_answer' && guard < 10; guard++) {
+        dAnswers.push(answer(dr.question!));
+        dr = resolveItem(s.table, di, { answers: dAnswers, overlay: s.overlay });
+      }
+      if (dr.outcome === 'resolved') {
+        const after = settle({ table: s.table, overlay: s.overlay }, dr.tableEvents, dr.overlayEvents, behaviourOf, { choose: answer });
+        s = { ...after, happened: [...s.happened, ...after.happened] };
+      }
+    }
+    const sac = sacrificed || s.happened.some((e) => e.kind === 'sacrificed');
     const o = observed(c.event, s.happened, s.table, r.tableEvents as never, sac);
     if (o === null) return { result: 'cannot', why: `the engine doesn't report "${c.event}" yet` };
     if (o) { got = true; break; }
   }
   void 0;
   if (got === c.expect) return { result: 'pass' };
-  if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand' };
+  if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand', manual: lastManual };
   return { result: 'fail', why: `the engine ${got ? 'did' : 'did not'} cause "${c.event}"` };
 }

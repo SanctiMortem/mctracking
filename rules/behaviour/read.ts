@@ -296,6 +296,9 @@ const EFFECT_READERS: Reader[] = [
     return o ? { kind: 'destroy', what: o, ...(/regenerated/i.test(s) ? { noRegenerate: true } : {}) } : null;
   },
   (s) => {
+    // "exile target creature an opponent controls until this leaves the battlefield" (Banisher Priest, Oblivion Ring-style).
+    const u = s.match(/^exile (.+?) until (?:this|it) leaves the battlefield$/i);
+    if (u) { const o = readObject(u[1]); return o ? { kind: 'exile', what: o, until: 'source_leaves' } : null; }
     const m = s.match(/^exile (.+)$/i);
     const o = m && readObject(m[1]);
     return o ? { kind: 'exile', what: o } : null;
@@ -523,7 +526,49 @@ export function readEffect(sentence: string): Effect | null {
  * Effect text, possibly several sentences ("Draw two cards. Then discard a card."),
  * "and"/"then" joins, and a leading "you may".
  */
+/**
+ * "Look at / Reveal the top N cards of your library. [You may] put <some> [from among them | of them]
+ * into your hand / onto the battlefield [tapped] [and] the rest on the bottom in any (random) order /
+ * into your graveyard / back in any order." (Impulse, Collected Company, Commune with the Gods.)
+ */
+function readDig(text: string): Effect | null {
+  const t = text.trim().replace(/\.$/, '');
+  const m = t.match(/^(look at|reveal) the top (\w+) cards of your library(?:\. |, then )(.+)$/i);
+  if (!m) return null;
+  const n = readNumber(m[2]);
+  if (n === null) return null;
+  let rest = m[3];
+  let take: Extract<Effect, { kind: 'dig' }>['take'];
+  const tk = rest.match(/^(you may put|put) (.+?) (?:from among them |of them )?(into your hand|onto the battlefield(?: tapped)?)(?:,? and | ?\. ?|$)(.*)$/i);
+  if (tk) {
+    let phrase = tk[2].replace(/ (?:from among them|of them)$/i, '');
+    let upTo: number | 'any' = 1;
+    const u = phrase.match(/^up to (\w+) (.+)$/i);
+    if (u) { const k = readNumber(u[1]); if (k === null || typeof k !== 'number') return null; upTo = k; phrase = `a ${u[2]}`; }
+    else if (/^any number of /i.test(phrase)) { upTo = 'any'; phrase = `a ${phrase.replace(/^any number of /i, '')}`; }
+    else if (/^(one|a|an)$/i.test(phrase)) phrase = '';
+    else if (/^(one|a|an) /i.test(phrase)) phrase = `a ${phrase.replace(/^(one|a|an) /i, '')}`;
+    // Plurals after "up to two": "creature cards" -> "creature card".
+    phrase = phrase.replace(/\bcards\b/i, 'card').replace(/\bcreatures\b/i, 'creature');
+    const what = phrase ? readObject(phrase) : null;
+    if (phrase && !what) return null;
+    const to = /hand/i.test(tk[3]) ? 'hand' : 'battlefield';
+    take = { upTo, to, ...(what ? { what: { ...what, quantifier: 'a', count: undefined } } : {}), ...(/^you may/i.test(tk[1]) ? { optional: true } : {}), ...(/tapped/i.test(tk[3]) ? { tapped: true } : {}) };
+    rest = tk[4].trim();
+  }
+  rest = rest.replace(/^(?:put )?the rest /i, '').replace(/\.$/, '');
+  const restKind = /^on the bottom of your library in any order$/i.test(rest) ? 'bottom_any_order'
+    : /^on the bottom of your library in a random order$/i.test(rest) ? 'bottom_random'
+    : /^into your graveyard$/i.test(rest) ? 'graveyard'
+    : /^back (?:on top )?in any order$/i.test(rest) || /^put them back in any order$/i.test(rest) ? 'top_any_order'
+    : rest === '' && !take ? null : null;
+  if (!restKind) return null;
+  return { kind: 'dig', who: 'you', amount: n, ...(/^reveal/i.test(m[1]) ? { reveal: true } : {}), ...(take ? { take } : {}), rest: restKind };
+}
+
 export function readEffects(text: string): { effects: Effect[]; optional: boolean } {
+  const dig = readDig(text);
+  if (dig) return { effects: [dig], optional: false };
   let t = text.trim();
   let optional = false;
   if (/^you may /i.test(t)) {

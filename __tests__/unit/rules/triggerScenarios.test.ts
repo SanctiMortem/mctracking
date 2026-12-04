@@ -87,10 +87,22 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Phyrexian Metamorph": { type: "Artifact Creature — Phyrexian Shapeshifter", council: true, pt: ["0", "0"] },
   "Vaultborn Tyrant": { type: "Creature — Dinosaur", council: true, pt: ["6", "6"] },
   "Helm of the Host": { type: "Legendary Artifact — Equipment", council: true },
+  "Ephemerate": { type: "Instant", council: true },
+  "Growth Spiral": { type: "Instant", council: true, mv: 2 },
+  "Reanimate": { type: "Sorcery", council: true, mv: 1 },
+  "Banisher Priest": { type: "Creature \u2014 Human Cleric", text: "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.", pt: ["2", "2"] },
+  "Kiki-Jiki, Mirror Breaker": { type: "Legendary Creature \u2014 Goblin Shaman", council: true, pt: ["2", "2"] },
+  "Krenko, Mob Boss": { type: "Legendary Creature \u2014 Goblin Warrior", council: true, pt: ["3", "3"] },
+  "Impulse": { type: "Instant", text: "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.", mv: 2 },
+  "Collected Company": { type: "Instant", text: "Look at the top six cards of your library. Put up to two creature cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in any order.", mv: 4 },
+  "Satyr Wayfinder": { type: "Creature \u2014 Satyr", council: true, pt: ["1", "1"], mv: 4 },
+  "Ponder": { type: "Sorcery", council: true, mv: 1 },
+  "Mayhem Devil": { type: "Creature \u2014 Devil", council: true, pt: ["3", "3"] },
+  "Burgeoning": { type: "Enchantment", council: true },
 };
 
 /** Mana values of cards used in search filters. */
-const MV: Record<string, number> = { 'Colossal Dreadmaw': 6, 'Grizzly Bears': 2, Forest: 0, 'Watery Grave': 0 };
+const MV: Record<string, number> = { 'Colossal Dreadmaw': 6, 'Grizzly Bears': 2, Forest: 0, 'Watery Grave': 0, Mountain: 0, Plains: 0, 'Serra Angel': 5, 'Giant Growth': 1 };
 
 const council = new Map<string, CardBehaviour>();
 for (const f of loadCouncilFiles()) {

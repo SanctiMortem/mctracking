@@ -157,9 +157,17 @@ export type TableEvent =
       where?: 'top' | 'bottom';
       /** Battlefield only, one per card. */
       positions?: ({ x: number; y: number } | null)[];
+      /** Rules engine: these permanents were sacrificed (701.21), not just put there. */
+      sacrifice?: boolean;
+      /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
+      played?: boolean;
     }
   | { type: 'mill'; seat: SeatId; count: number }
-  | { type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean }
+  | {
+      type: 'tap'; seat: SeatId; iids: string[]; tapped: boolean;
+      /** Rules engine: tapped to pay mana (a mana ability, 605), so "whenever … is tapped for mana" triggers. */
+      forMana?: boolean;
+    }
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string }
@@ -189,6 +197,11 @@ export type TableEvent =
    * when `reveal` is set or they go somewhere public.
    */
   | { type: 'search_library'; seat: SeatId; found: { iid: string; to: ZoneId; tapped?: boolean }[]; reveal?: boolean }
+  /**
+   * A seat shows cards from its hand or library to everyone (701.20). Nothing moves; it's
+   * the record that these cards were seen. Phase 2: every seat may see these ids now.
+   */
+  | { type: 'reveal'; seat: SeatId; iids: string[] }
   /** A permanent becomes a copy of a card definition (Clone, 707.2); `of: null` stops it being one. */
   | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
