@@ -47,7 +47,9 @@ export type GameEvent =
   | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
-  | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo };
+  | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
+  /** A keyword action was done (701: investigate, proliferate, connive, explore, …; also 'monarch', 'initiative'). */
+  | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo };
 
 /** What happened this turn, for "once each turn", "first time each turn" and "if … this turn". */
 export interface TurnMemory {
@@ -266,6 +268,10 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (typeof te.what === 'string') return te.what === 'you' ? ev.toSeat === listener.controller : null;
       return ev.toObj ? fits(te.what, ev.toObj) : false;
     }
+    case 'keyword_action':
+      if (ev.kind !== 'keyword_action' || ev.name !== te.name.toLowerCase()) return false;
+      if (te.what) return ev.obj ? fits(te.what, ev.obj) : false;
+      return whoMatches(te.who, ev.seat, listener);
     default:
       // Kinds this detector doesn't see happen yet (cycling, sacrifices, counters placed…): no match, no guess.
       return false;
@@ -289,6 +295,7 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
+    case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
     default: return { player: ev.obj.controller, iid: ev.obj.iid };
   }
 }

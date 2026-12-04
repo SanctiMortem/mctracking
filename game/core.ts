@@ -227,6 +227,8 @@ function assertSameCards(current: string[], order: string[], what: string) {
 function resetForZoneChange(card: CardInstance) {
   // 400.7: a new object; a copy effect doesn't follow it (707.2).
   delete card.copyOf;
+  delete card.monstrous;
+  delete card.goadedBy;
   card.tapped = false;
   card.faceDown = false;
   card.faceIndex = 0;
@@ -423,6 +425,49 @@ export function apply(state: TableState, event: TableEvent): TableState {
       s.turn += 1;
       s.activeSeat = event.seat;
       s.step = 'untap';
+      // Goad lasts until the goading player's next turn (701.15a).
+      for (const [iid, c] of Object.entries(state.cards)) {
+        if (!c.goadedBy?.includes(event.seat)) continue;
+        const left = c.goadedBy.filter((x) => x !== event.seat);
+        const card = d.card(iid);
+        if (left.length) card.goadedBy = left; else delete card.goadedBy;
+      }
+      break;
+    }
+
+    case 'goad': {
+      for (const iid of event.iids) requireOnBattlefield(state, iid);
+      for (const iid of event.iids) {
+        const card = d.card(iid);
+        if (!card.goadedBy?.includes(event.seat)) card.goadedBy = [...(card.goadedBy ?? []), event.seat];
+      }
+      break;
+    }
+
+    case 'monstrous': {
+      requireOnBattlefield(state, event.iid);
+      d.card(event.iid).monstrous = true;
+      break;
+    }
+
+    case 'designation': {
+      if (!state.players[event.seat]) throw new TableError('No such seat');
+      s[event.which] = event.seat;
+      break;
+    }
+
+    case 'venture': {
+      if (!state.players[event.seat]) throw new TableError('No such seat');
+      d.player(event.seat).dungeon = { name: event.dungeon, room: event.room };
+      break;
+    }
+
+    case 'dungeon_completed': {
+      const p = state.players[event.seat];
+      if (!p?.dungeon) throw new TableError('Not in a dungeon');
+      const me = d.player(event.seat);
+      me.dungeonsDone = [...(p.dungeonsDone ?? []), p.dungeon.name];
+      delete me.dungeon;
       break;
     }
 

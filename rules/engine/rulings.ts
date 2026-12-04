@@ -33,7 +33,7 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const typeLineOf = (types: string[]) => types.map(cap).join(' ');
 
 /** Synthetic events of `kind` involving an object of `types`, from every side the ruling could mean. */
-function variants(kind: string, types: string[] | null, me: ObjInfo & { iid: string }, selfOk: boolean, spec?: ObjectSpec, counter?: string): GameEvent[] | null {
+function variants(kind: string, types: string[] | null, me: ObjInfo & { iid: string }, selfOk: boolean, spec?: ObjectSpec, counter?: string, action?: string): GameEvent[] | null {
   // The ruling names the card types; the other details come from what the ability looks for (an Elf, a creature with flying).
   const subs = spec?.subtypes?.length ? ` — ${spec.subtypes.join(' ')}` : '';
   const supers = spec?.supertypes?.length ? `${spec.supertypes.map(cap).join(' ')} ` : '';
@@ -64,6 +64,8 @@ function variants(kind: string, types: string[] | null, me: ObjInfo & { iid: str
     case 'becomes_tapped': case 'untaps': return objs.map((obj) => ({ kind: 'tapped' as const, obj, tapped: kind === 'becomes_tapped' }));
     case 'counter_placed': return objs.flatMap((obj) => [0, 1].map((by) => ({ kind: 'counter_placed' as const, obj, counter: counter ?? '+1/+1', amount: 1, by })));
     case 'discards': return others.map((o) => ({ kind: 'discards' as const, seat: o.controller, obj: o }));
+    // A keyword action (701) by either player, done by one of their objects or by the player.
+    case 'keyword_action': return action ? objs.flatMap((obj) => [{ kind: 'keyword_action' as const, seat: obj.controller, name: action, obj }, { kind: 'keyword_action' as const, seat: obj.controller, name: action }]) : null;
     case 'step': return (['upkeep', 'draw', 'beginning_of_combat', 'end'] as const).flatMap((step) => [0, 1].map((activeSeat) => ({ kind: 'step' as const, step, activeSeat })));
     default: return null;
   }
@@ -80,7 +82,8 @@ export function runTriggersCheck(rec: CouncilRecord, c: Extract<RulingCheck, { k
   const specs = parts.flatMap((e) => ('what' in e && e.what && typeof e.what === 'object' ? [e.what as ObjectSpec] : []));
   const spec = specs.find((x) => x.quantifier !== 'this') ?? specs[0];
   const counter = parts.map((e) => (e.on === 'counter_placed' ? e.counter : undefined)).find(Boolean);
-  const evs = variants(c.event.kind, c.event.types, me, selfOk, spec, counter);
+  const action = parts.map((e) => (e.on === 'keyword_action' ? e.name.toLowerCase() : undefined)).find(Boolean);
+  const evs = variants(c.event.kind, c.event.types, me, selfOk, spec, counter, action);
   if (!evs) return { result: 'cannot', why: `the engine doesn't see "${c.event.kind}" events yet` };
   let unsure = false;
   let any = false;

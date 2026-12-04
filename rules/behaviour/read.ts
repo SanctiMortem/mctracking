@@ -214,6 +214,73 @@ function who(phrase: string): Who | null {
 
 type Reader = (s: string) => Effect | null;
 
+/** "twice", "three times", "X times" → a number of times. */
+function timesWord(w: string | undefined): Amount | null {
+  if (!w) return 1;
+  if (/^twice$/i.test(w)) return 2;
+  if (/^once$/i.test(w)) return 1;
+  const m = w.match(/^(\w+) times$/i);
+  return m ? readNumber(m[1]) : null;
+}
+
+/** The object doing a keyword action: "it", "this", "target creature you control", "up to one target creature". */
+const actor = (p: string): ObjectSpec | null => (/^(it|this)$/i.test(p) ? { quantifier: 'this' } : /^that creature$/i.test(p) ? { quantifier: 'that', types: ['creature'] } : readObject(p));
+
+/**
+ * Keyword actions (701): investigate, proliferate, populate, adapt, monstrosity, amass, connive,
+ * explore, goad, fight, the monarch, the initiative, venture, manifest. The engine does them
+ * (rules/stack/resolve.ts); `rule` is the CR number.
+ */
+const KEYWORD_ACTION_READERS: Reader[] = [
+  (s) => {
+    const m = s.match(/^(investigate|proliferate|populate)(?: (twice|once|\w+ times))?$/i);
+    const n = m && timesWord(m[2]);
+    if (!m || n === null) return null;
+    const rule = { investigate: '701.16', proliferate: '701.34', populate: '701.36' }[m[1].toLowerCase()]!;
+    return { kind: 'keyword_action', name: m[1].toLowerCase(), who: 'you', rule, ...(n !== 1 ? { amount: n } : {}) };
+  },
+  (s) => {
+    const m = s.match(/^(adapt|monstrosity) (\w+)$/i);
+    const n = m && readNumber(m[2]);
+    if (!m || n === null) return null;
+    return { kind: 'keyword_action', name: m[1].toLowerCase(), amount: n, what: { quantifier: 'this' }, rule: m[1].toLowerCase() === 'adapt' ? '701.46' : '701.37' };
+  },
+  (s) => {
+    // "Amass Zombies 2" (and the older "Amass 2", which means Zombies).
+    const m = s.match(/^amass (?:([A-Z]\w+) )?(\w+)$/);
+    const n = m && readNumber(m[2]);
+    if (!m || n === null) return null;
+    return { kind: 'keyword_action', name: 'amass', param: m[1] ?? 'Zombies', amount: n, who: 'you', rule: '701.47' };
+  },
+  (s) => {
+    const m = s.match(/^(.+?) (connives|explores)(?: (twice|\w+ times))?$/i);
+    const what = m && actor(m[1]);
+    const n = m && timesWord(m[3]);
+    if (!m || !what || n === null) return null;
+    const name = m[2].toLowerCase() === 'connives' ? 'connive' : 'explore';
+    return { kind: 'keyword_action', name, what, rule: name === 'connive' ? '701.50' : '701.44', ...(n !== 1 ? { amount: n } : {}) };
+  },
+  (s) => {
+    const m = s.match(/^goad (.+)$/i);
+    const what = m && actor(m[1]);
+    return what ? { kind: 'keyword_action', name: 'goad', what, rule: '701.15' } : null;
+  },
+  (s) => {
+    const m = s.match(/^(.+?) fights? (.+)$/i);
+    const a = m && actor(m[1]);
+    const b = m && actor(m[2]);
+    return a && b ? { kind: 'fight', a, b } : null;
+  },
+  (s) => (/^you become the monarch$/i.test(s) ? { kind: 'keyword_action', name: 'monarch', who: 'you', rule: '724' } : null),
+  (s) => (/^you take the initiative$/i.test(s) ? { kind: 'keyword_action', name: 'initiative', who: 'you', rule: '725' } : null),
+  (s) => (/^venture into the dungeon$/i.test(s) ? { kind: 'keyword_action', name: 'venture', who: 'you', rule: '701.49' } : null),
+  (s) => {
+    const m = s.match(/^manifest (?:the top card of your library|(dread))(?: (twice))?$/i);
+    if (!m) return null;
+    return { kind: 'keyword_action', name: m[1] ? 'manifest dread' : 'manifest', who: 'you', rule: m[1] ? '701.62' : '701.40', ...(m[2] ? { amount: 2 } : {}) };
+  },
+];
+
 const KEYWORDS_GRANTABLE =
   'flying|first strike|double strike|deathtouch|haste|hexproof|indestructible|lifelink|menace|reach|trample|vigilance|shroud|ward \\{\\d+\\}';
 
@@ -275,7 +342,7 @@ const EFFECT_READERS: Reader[] = [
     return null;
   },
   (s): Effect | null => (/^shuffle$/i.test(s) ? { kind: 'shuffle', who: 'you' } : null),
-  (s): Effect | null => (/^(proliferate|investigate)$/i.test(s) ? { kind: 'keyword_action', name: s.toLowerCase(), who: 'you' } : null),
+  ...KEYWORD_ACTION_READERS,
   (s): Effect | null => {
     const m = s.match(/^(?:you may )?play (an|two|three) additional lands? this turn$/i);
     return m ? { kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number, duration: 'end_of_turn' } : null;
@@ -641,6 +708,16 @@ function readTrigger(head: string): TriggerEvent | null {
     return o ? { on: 'tapped_for_mana', what: o } : null;
   }
   if (h === 'Whenever you attack') return { on: 'attack_declared', who: 'you' };
+  // Keyword actions: "Whenever you proliferate", "Whenever a creature you control explores", "When this becomes monstrous".
+  if ((m = h.match(/^Whenever (you|an opponent|a player) (investigates?|proliferates?|populates?|ventures? into the dungeon|becomes? the monarch|takes? the initiative)$/))) {
+    const name = m[2].replace(/s?( into the dungeon| the monarch| the initiative)?$/, '').replace(/^become$/, 'monarch').replace(/^take$/, 'initiative').replace(/^venture$/, 'venture');
+    return { on: 'keyword_action', name, who: m[1] === 'you' ? 'you' : m[1] === 'a player' ? 'any' : 'opponent' };
+  }
+  if ((m = h.match(/^(?:When|Whenever) (.+?) (explores|connives|becomes monstrous|adapts)$/))) {
+    const o = /^this$/i.test(m[1]) ? { quantifier: 'this' as const } : readObject(m[1]);
+    const name = { explores: 'explore', connives: 'connive', 'becomes monstrous': 'monstrosity', adapts: 'adapt' }[m[2]]!;
+    return o ? { on: 'keyword_action', name, who: 'any', what: o } : null;
+  }
   if ((m = h.match(/^Whenever you cast or copy (an? .+?)$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'cast', what: o, who: 'you', orCopy: true } : null;

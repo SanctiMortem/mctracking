@@ -1,0 +1,243 @@
+/**
+ * Keyword actions (701) while a stack item resolves: the engine works out what happens and
+ * asks the player for the choices the rules give them (which permanents to proliferate,
+ * what to discard when conniving, whether an explored card goes to the graveyard).
+ *
+ * Each action produces ordinary table events (tokens, counters, draws, moves) plus a
+ * `keyword_action` game event, for "whenever you proliferate / a creature you control
+ * explores". Anything it can't do exactly goes to `manual`.
+ */
+import type { SeatId } from '@/game/types';
+import type { Effect, ObjectSpec } from '../behaviour/types';
+import type { KeywordHelpers } from '../stack/resolve';
+import { defIdOf } from './objects';
+import { armyTokenDef, predefinedTokenDef } from './tokens';
+
+type KeywordEffect = Extract<Effect, { kind: 'keyword_action' }>;
+
+const isLandCard = (h: KeywordHelpers, iid: string) => {
+  const c = h.table.cards[iid];
+  const d = c && h.table.defs[defIdOf(c)];
+  // A card's characteristics in the library are its front face's (711.4a / 712.8a).
+  const tl = d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '';
+  return /\bland\b/i.test(tl.split(' — ')[0]);
+};
+/** Has this subtype now (after layers when the caller gave them; the resolver's own matcher ignores subtypes). */
+const hasSubtype = (h: KeywordHelpers, iid: string, sub: string) => {
+  const c = h.table.cards[iid];
+  const tl = h.ctx.charsOf?.(iid)?.typeLine ?? (c && h.table.defs[defIdOf(c)]?.typeLine) ?? '';
+  return (tl.split(' — ')[1] ?? '').split(' ').some((x) => x.toLowerCase() === sub.toLowerCase());
+};
+const nameOf = (h: KeywordHelpers, iid: string) => h.table.defs[defIdOf(h.table.cards[iid])]?.name ?? 'that card';
+const seatName = (h: KeywordHelpers, seat: SeatId) => h.table.players[seat]?.name ?? 'A player';
+
+/** "Elves" → "Elf", "Zombies" → "Zombie" (the Army's creature type, 701.47a). */
+export function singularType(plural: string): string {
+  const special: Record<string, string> = { Elves: 'Elf', Dwarves: 'Dwarf', Wolves: 'Wolf', Sphinxes: 'Sphinx', Foxes: 'Fox' };
+  return special[plural] ?? plural.replace(/s$/, '');
+}
+
+export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): void {
+  const name = e.name.toLowerCase();
+  const times = e.amount !== undefined ? h.amount(e.amount) : e.param && /^\d+$/.test(e.param) ? Number(e.param) : 1;
+  if (times === null) return h.manual(`${name} (how many?)`);
+  const who = h.players(e.who ?? 'you', i);
+  const self: ObjectSpec = { quantifier: 'this' };
+
+  switch (name) {
+    // 701.16: create a Clue token. "Investigate twice" is two investigations.
+    case 'investigate': {
+      if (!who) return h.manual('investigate (who?)');
+      for (const seat of who) {
+        h.mintTokens(seat, predefinedTokenDef('Clue')!, times);
+        for (let k = 0; k < times; k++) h.keywordEvent(seat, 'investigate');
+      }
+      return;
+    }
+
+    // 701.34: choose any number of permanents and/or players that have a counter; give each one
+    // more of each kind already there.
+    case 'proliferate': {
+      for (let k = 0; k < times; k++) proliferate(h);
+      return;
+    }
+
+    // 701.36: create a token that's a copy of a creature token you control.
+    case 'populate': {
+      for (let k = 0; k < times; k++) {
+        const tokens = h.table.players[h.me].zones.battlefield.filter((iid) =>
+          h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].isToken && h.table.cards[iid].controller === h.me
+          && h.fits(iid, { quantifier: 'a', types: ['creature'] }, h.me));
+        if (!tokens.length) return; // 701.36b: nothing to copy, nothing happens
+        let pick = tokens[0];
+        if (tokens.length > 1) {
+          const a = h.ask({ kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text: `${seatName(h, h.me)}: populate — choose a creature token to copy` });
+          if (a === undefined) return h.manual('populate: choose a creature token you control and copy it');
+          pick = (a as string[]).find((x) => tokens.includes(x)) ?? tokens[0];
+        }
+        h.out.tableEvents.push({ type: 'copy', seat: h.me, iid: pick });
+        h.keywordEvent(h.me, 'populate');
+      }
+      return;
+    }
+
+    // 701.46: if it has no +1/+1 counters, put N on it.
+    case 'adapt': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual(`adapt ${times}`);
+      for (const iid of iids) {
+        if (h.countersNow(iid, '+1/+1') === 0) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid, kind: '+1/+1', delta: times });
+        h.keywordEvent(h.me, 'adapt', iid);
+      }
+      return;
+    }
+
+    // 701.37: if it isn't monstrous, put N +1/+1 counters on it and it becomes monstrous.
+    case 'monstrosity': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual(`monstrosity ${times}`);
+      for (const iid of iids) {
+        if (h.table.cards[iid].monstrous || h.out.tableEvents.some((ev) => ev.type === 'monstrous' && ev.iid === iid)) continue;
+        h.out.tableEvents.push({ type: 'counter', seat: h.me, iid, kind: '+1/+1', delta: times });
+        h.out.tableEvents.push({ type: 'monstrous', seat: h.me, iid });
+        h.keywordEvent(h.me, 'monstrosity', iid);
+      }
+      return;
+    }
+
+    // 701.47: if you don't control an Army, create a 0/0 black <Type> Army; then put N +1/+1
+    // counters on an Army you control. If it isn't a <Type>, it becomes one as well.
+    case 'amass': {
+      if (!who) return h.manual(`amass ${e.param ?? ''} ${times}`);
+      const type = singularType(e.param ?? 'Zombies');
+      for (const seat of who) {
+        const armies = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) =>
+          h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat) && hasSubtype(h, iid, 'Army'));
+        let army: string;
+        if (!armies.length) army = h.mintTokens(seat, armyTokenDef(type), 1)[0];
+        else if (armies.length === 1) army = armies[0];
+        else {
+          const a = h.ask({ kind: 'choose_objects', seat, among: armies, min: 1, max: 1, text: `${seatName(h, seat)}: amass — choose an Army` });
+          if (a === undefined) { h.manual(`amass ${type}s ${times}: put the counters on an Army you control`); continue; }
+          army = (a as string[]).find((x) => armies.includes(x)) ?? armies[0];
+        }
+        h.out.tableEvents.push({ type: 'counter', seat, iid: army, kind: '+1/+1', delta: times });
+        if (armies.includes(army) && !hasSubtype(h, army, type)) {
+          h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid: army, until: 'permanent', by: seat, turn: h.table.turn, source: h.item.source.iid, addSubtypes: [type] } });
+        }
+        h.keywordEvent(seat, 'amass', armies.includes(army) ? army : undefined);
+      }
+      return;
+    }
+
+    // 701.50: its controller draws N, then discards N; for each nonland card discarded, put a
+    // +1/+1 counter on it. A permanent that left the battlefield still connives (701.50c).
+    case 'connive': {
+      let iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual('connive (choose which creature)');
+      if (!iids.length && (e.what ?? self).quantifier === 'this' && h.item.source.iid) iids = [h.item.source.iid];
+      for (const iid of iids) connive(h, iid, times);
+      return;
+    }
+
+    // 701.44: reveal the top card; a land goes to your hand; otherwise put a +1/+1 counter on the
+    // creature, and you may put the card into your graveyard.
+    case 'explore': {
+      let iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual('explore (choose which creature)');
+      if (!iids.length && (e.what ?? self).quantifier === 'this' && h.item.source.iid) iids = [h.item.source.iid];
+      for (const iid of iids) for (let k = 0; k < times; k++) explore(h, iid);
+      return;
+    }
+
+    // 701.15: goaded until your next turn; it attacks each combat if able, and a player other than you if able.
+    case 'goad': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual('goad (choose which creatures)');
+      if (e.duration && e.duration !== 'until_your_next_turn') h.manual(`goaded ${e.duration.replace(/_/g, ' ')}: the table ends it at your next turn; keep it by hand after that`);
+      const on = iids.filter((x) => h.zoneNow(x) === 'battlefield');
+      if (on.length) h.out.tableEvents.push({ type: 'goad', seat: h.me, iids: on });
+      for (const x of on) h.keywordEvent(h.me, 'goad', x);
+      return;
+    }
+
+    // 724: the monarch draws at their end step; combat damage to them takes it (rules/engine/designations.ts).
+    case 'monarch':
+    case 'initiative': {
+      if (!who || who.length !== 1) return h.manual(`${name === 'monarch' ? 'become the monarch' : 'take the initiative'} (who?)`);
+      const seat = who[0];
+      // You can't become the monarch while you are (724.4); taking the initiative again still ventures (725.2).
+      if (name === 'monarch' && h.table.monarch === seat) return;
+      h.out.tableEvents.push({ type: 'designation', seat, which: name });
+      h.keywordEvent(seat, name);
+      return;
+    }
+
+    default:
+      return h.manual(`${e.name}${e.param ? ` ${e.param}` : ''}${e.amount !== undefined && times !== 1 ? ` ${times}` : ''}${e.rule ? ` (${e.rule})` : ''}`);
+  }
+}
+
+function proliferate(h: KeywordHelpers) {
+  const kinds = (iid: string): string[] => {
+    const all = new Set<string>(Object.keys(h.table.cards[iid].counters));
+    for (const ev of h.out.tableEvents) if (ev.type === 'counter' && ev.iid === iid) all.add(ev.kind);
+    return [...all].filter((k) => h.countersNow(iid, k) > 0);
+  };
+  const permanents = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && kinds(iid).length);
+  const poisoned = h.table.players.filter((p) => !p.lost && p.poison + h.out.tableEvents.reduce((k, ev) => k + (ev.type === 'poison' && ev.seat === p.seat ? ev.delta : 0), 0) > 0).map((p) => `p${p.seat}`);
+  const among = [...permanents, ...poisoned];
+  h.keywordEvent(h.me, 'proliferate');
+  if (!among.length) return;
+  const a = h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: among.length, text: `${seatName(h, h.me)}: proliferate — choose any number of permanents and players with counters (players are p0, p1, …)` });
+  if (a === undefined) return h.manual('proliferate: choose permanents and players with counters; each gets one more of each kind');
+  for (const x of a as string[]) {
+    if (!among.includes(x)) continue;
+    if (/^p\d+$/.test(x)) { h.out.tableEvents.push({ type: 'poison', seat: Number(x.slice(1)), delta: 1 }); continue; }
+    for (const kind of kinds(x)) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: x, kind, delta: 1 });
+  }
+}
+
+function connive(h: KeywordHelpers, iid: string, n: number) {
+  const seat = h.table.cards[iid]?.controller ?? h.me;
+  const drawn = h.library[seat].slice(0, n);
+  h.out.tableEvents.push({ type: 'draw', seat, count: n });
+  for (const x of drawn) h.moved[x] = 'hand';
+  h.library[seat] = h.library[seat].slice(n);
+  const hand = [...h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand'), ...drawn.filter((x) => !h.table.players[seat].zones.hand.includes(x))];
+  let gone: string[];
+  if (hand.length <= n) gone = hand;
+  else {
+    const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, text: `${seatName(h, seat)}: connive — discard ${n}` });
+    if (a === undefined) {
+      h.manual(`${seatName(h, seat)} connives: discard ${n}, then put a +1/+1 counter on ${nameOf(h, iid)} for each nonland card discarded`);
+      h.keywordEvent(seat, 'connive', iid);
+      return;
+    }
+    gone = (a as string[]).filter((x) => hand.includes(x)).slice(0, n);
+  }
+  h.moveEach(gone, 'graveyard');
+  const nonland = gone.filter((x) => !isLandCard(h, x)).length;
+  if (nonland && h.zoneNow(iid) === 'battlefield') h.out.tableEvents.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: nonland });
+  h.keywordEvent(seat, 'connive', iid);
+}
+
+function explore(h: KeywordHelpers, iid: string) {
+  const seat = h.table.cards[iid]?.controller ?? h.me;
+  const top = h.library[seat][0];
+  const onField = () => h.zoneNow(iid) === 'battlefield';
+  if (top) h.out.tableEvents.push({ type: 'reveal', seat, iids: [top] });
+  if (top && isLandCard(h, top)) {
+    h.moveEach([top], 'hand');
+    h.library[seat] = h.library[seat].slice(1);
+  } else {
+    // Nothing revealed (empty library) counts as "not a land" (701.44a).
+    if (onField()) h.out.tableEvents.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
+    if (top) {
+      const a = h.ask({ kind: 'may', seat, text: `${seatName(h, seat)}: explore — put ${nameOf(h, top)} into your graveyard?` });
+      if (a === undefined) h.manual(`explore: you may put ${nameOf(h, top)} into your graveyard`);
+      else if (a) { h.moveEach([top], 'graveyard'); h.library[seat] = h.library[seat].slice(1); }
+    }
+  }
+  h.keywordEvent(seat, 'explore', iid);
+}

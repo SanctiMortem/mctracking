@@ -1,0 +1,67 @@
+/**
+ * Predefined tokens (111.10): Treasure, Food, Clue, Blood, Map, Gold, Powerstone, Junk, Shard.
+ * Records name them only ("create a Treasure token"); their abilities come from here, read
+ * by the same reader as any card, so a Clue's "{2}, Sacrifice this artifact: Draw a card."
+ * works like any activated ability.
+ *
+ * Also the other tokens keyword actions make: the Army (amass, 701.47).
+ */
+import type { CardDef } from '../../game/types';
+import { readCard } from '../behaviour/read';
+import type { CardBehaviour } from '../behaviour/types';
+import type { BehaviourOf } from './run';
+
+const PREDEFINED: Record<string, { type: string; text: string }> = {
+  Treasure: { type: 'Artifact', text: '{T}, Sacrifice this artifact: Add one mana of any color.' },
+  Food: { type: 'Artifact', text: '{2}, {T}, Sacrifice this artifact: You gain 3 life.' },
+  Clue: { type: 'Artifact', text: '{2}, Sacrifice this artifact: Draw a card.' },
+  Blood: { type: 'Artifact', text: '{1}, {T}, Discard a card, Sacrifice this artifact: Draw a card.' },
+  Map: { type: 'Artifact', text: '{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery.' },
+  Gold: { type: 'Artifact', text: 'Sacrifice this artifact: Add one mana of any color.' },
+  Powerstone: { type: 'Artifact', text: "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell." },
+  Junk: { type: 'Artifact', text: '{T}, Sacrifice this artifact: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.' },
+  Shard: { type: 'Enchantment', text: '{2}, Sacrifice this enchantment: Scry 1, then draw a card.' },
+};
+
+export const PREDEFINED_TOKENS = Object.keys(PREDEFINED);
+
+const defId = (name: string) => `token:${name.toLowerCase()}`;
+
+/** The card definition of a predefined token, or null when `name` isn't one. */
+export function predefinedTokenDef(name: string): CardDef | null {
+  const key = PREDEFINED_TOKENS.find((n) => n.toLowerCase() === name.toLowerCase());
+  if (!key) return null;
+  const p = PREDEFINED[key];
+  return {
+    id: defId(key), name: key, typeLine: `Token ${p.type} — ${key}`, oracleText: p.text,
+    imageNormal: null, imageSmall: null, faces: null, power: null, toughness: null, colors: [], manaValue: 0,
+  };
+}
+
+/** A 0/0 black <Type> Army creature token (amass, 701.47a). */
+export function armyTokenDef(type: string): CardDef {
+  return {
+    id: `token:army:${type.toLowerCase()}`, name: `${type} Army`, typeLine: `Token Creature — ${type} Army`, oracleText: null,
+    imageNormal: null, imageSmall: null, faces: null, power: '0', toughness: '0', colors: ['B'], manaValue: 0,
+  };
+}
+
+const cache = new Map<string, CardBehaviour>();
+
+/** The behaviour of a token this module defines; null for anything else. */
+export function tokenBehaviour(id: string): CardBehaviour | null {
+  if (!id.startsWith('token:')) return null;
+  const hit = cache.get(id);
+  if (hit) return hit;
+  const key = PREDEFINED_TOKENS.find((n) => defId(n) === id);
+  if (!key) return null;
+  const def = predefinedTokenDef(key)!;
+  const b = readCard({ oracle_id: id, name: key, oracle_text: def.oracleText ?? '', type_line: def.typeLine ?? '' }, { keywords: [] });
+  cache.set(id, b);
+  return b;
+}
+
+/** `behaviourOf` that also knows the predefined tokens. */
+export function withTokens(behaviourOf: BehaviourOf): BehaviourOf {
+  return (id) => behaviourOf(id) ?? tokenBehaviour(id);
+}

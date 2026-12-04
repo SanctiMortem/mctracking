@@ -77,6 +77,10 @@ export interface CardInstance {
    * `become_copy` (Clone) or when a token copies a copy; cleared when it changes zones.
    */
   copyOf?: string;
+  /** Rules engine: it became monstrous (701.37b); stays until it leaves the battlefield. */
+  monstrous?: true;
+  /** Goaded by these seats (701.15): until each one's next turn, it attacks each combat if able, and not them if able. */
+  goadedBy?: SeatId[];
 }
 
 export interface PlayerState {
@@ -88,6 +92,10 @@ export interface PlayerState {
   lost?: LossReason;
   /** How many times this player tried to draw from an empty library, over the game (for 704.5b). */
   failedDraws?: number;
+  /** Venturing (701.49): the dungeon this player is in and the room they are on. */
+  dungeon?: { name: string; room: string };
+  /** Dungeons this player completed (309.7), for "if you've completed a dungeon". */
+  dungeonsDone?: string[];
   /** Card ids per zone. Library: index 0 is the top card. */
   zones: Record<ZoneId, string[]>;
   /** How many times each commander left the command zone to be cast (tax = 2 × this). */
@@ -156,6 +164,9 @@ export interface TableState {
    * (solo goldfish play), where "Next turn" untaps and draws in one go.
    */
   step?: Step;
+  /** The monarch (724) and who has the initiative (725), when someone does. */
+  monarch?: SeatId;
+  initiative?: SeatId;
   /** Next number used to mint a card id. */
   nextIid: number;
   /** Number of events applied so far. */
@@ -231,6 +242,18 @@ export type TableEvent =
   | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
   | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
+  /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
+  | { type: 'goad'; seat: SeatId; iids: string[] }
+  /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
+  | { type: 'monstrous'; seat: SeatId; iid: string }
+  /** `seat` becomes the monarch (724) or takes the initiative (725). */
+  | { type: 'designation'; seat: SeatId; which: 'monarch' | 'initiative' }
+  /**
+   * Venture (701.49): `seat` moves to `room` of `dungeon` (entering it when starting a new one).
+   * `completed`: the dungeon is finished and leaves the game (309.7, 704.5t).
+   */
+  | { type: 'venture'; seat: SeatId; dungeon: string; room: string }
+  | { type: 'dungeon_completed'; seat: SeatId }
   | { type: 'poison'; seat: SeatId; delta: number }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }

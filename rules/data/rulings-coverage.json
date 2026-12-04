@@ -9,9 +9,9 @@
       "cannot": 0
     },
     "triggers": {
-      "pass": 150,
+      "pass": 151,
       "fail": 0,
-      "cannot": 10
+      "cannot": 9
     },
     "causes": {
       "pass": 191,
@@ -25,8 +25,7 @@
     "causes: its cost can't be paid on the test board": 5,
     "causes: its \"if\" condition doesn't hold on the test board": 3,
     "causes: targets a spell": 1,
-    "triggers: the engine doesn't see \"turned_face_up\" events yet": 1,
-    "triggers: the engine doesn't see \"keyword_action\" events yet": 1
+    "triggers: the engine doesn't see \"turned_face_up\" events yet": 1
   },
   "fails": []
 }
