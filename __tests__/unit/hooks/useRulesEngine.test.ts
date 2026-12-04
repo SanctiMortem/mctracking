@@ -61,7 +61,7 @@ describe('useRulesEngine', () => {
     const stone = lib.find((i) => result.current.game.state.cards[i].defId === 'Mind Stone')!;
     act(() => { result.current.game.dispatch({ type: 'move', seat: 0, iids: [stone], to: 'battlefield' }); });
     const actions = result.current.rules!.cardActions(stone);
-    expect(actions.map((a) => a.label)).toEqual(['Mana', 'Activate']);
+    expect(actions.map((a) => a.label)).toEqual(['Mana', 'Activate', 'Put a trigger on the stack']);
     expect(actions[1].hint).toMatch(/Sacrifice/);
     act(() => actions[1].onPress());
     expect(result.current.rules!.snap.stack.items).toHaveLength(1);

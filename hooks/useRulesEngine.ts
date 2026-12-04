@@ -32,12 +32,22 @@ export interface RulesControls {
   act: (action: RulesAction) => boolean;
   /** What the engine can do with this card from where it is (Cast, Activate …). */
   cardActions: (iid: string) => CardAction[];
+  /** "Put a trigger on the stack": the card whose abilities are being picked, or null. */
+  abilityPicker: string | null;
+  pickAbility: (iid: string | null) => void;
+  /** A card's triggered and activated abilities, as its text says them, for the picker. */
+  abilitiesOf: (iid: string) => { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[];
   /** The question sheet was closed without answering; the bar reopens it. */
   promptHidden: boolean;
   showPrompt: (show: boolean) => void;
 }
 
 const SEAT = 0;
+
+/** Triggered abilities' lines in the card's text, in order ("When … / Whenever … / At …"). */
+function triggeredLines(text: string | null | undefined): string[] {
+  return (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim()).filter((l) => /^(When|Whenever|At)\b/.test(l) || /—\s*(When|Whenever|At)\b/.test(l));
+}
 
 /** Activated abilities' lines in the card's text, in order ("{T}: Add {G}."). */
 function activatedLines(text: string | null | undefined): string[] {
@@ -47,6 +57,7 @@ function activatedLines(text: string | null | undefined): string[] {
 export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): { game: BoardGame; rules: RulesControls | null } {
   const [error, setError] = useState<string | null>(null);
   const [promptHidden, setPromptHidden] = useState(false);
+  const [abilityPicker, setAbilityPicker] = useState<string | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
   // A table game has no state until it connects.
@@ -89,6 +100,25 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     return g.dispatch(r.events);
   }, [catalog, act]);
 
+  const abilitiesOf = useCallback((iid: string) => {
+    const g = gameRef.current;
+    const card = g.state.cards[iid];
+    if (!catalog || !card) return [];
+    const def = g.state.defs[card.defId];
+    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
+    const text = def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText;
+    const tl = triggeredLines(text), al = activatedLines(text);
+    let t = 0, a = 0;
+    const out: { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[] = [];
+    (b?.faces[face]?.abilities ?? []).forEach((ab, index) => {
+      if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? `Triggered ability ${t}`, index, face, kind: 'triggered' });
+      else if (ab.kind === 'activated' && !ab.isManaAbility) { a++; out.push({ label: al[a - 1] ?? `Activated ability ${a}`, index, face, kind: 'activated' }); }
+      else if (ab.kind === 'activated') a++;
+    });
+    return out;
+  }, [catalog]);
+
   const cardActions = useCallback((iid: string): CardAction[] => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
@@ -118,13 +148,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { act({ kind: 'activate', seat: SEAT, iid, index, face: card.faceIndex }); } });
       });
     }
+    // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
+    if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
   }, [catalog, act, dispatch]);
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
-    [catalog, snap, error, act, cardActions, promptHidden],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, act, cardActions, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }

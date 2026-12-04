@@ -86,6 +86,11 @@ export type RulesAction =
   | { kind: 'fix'; seat: SeatId; event: StackEvent }
   /** Play a land from hand (305.1): the engine asks what the card lets you choose (shock lands). */
   | { kind: 'play_land'; seat: SeatId; iid: string }
+  /**
+   * Put an ability on the stack by hand, for anything the engine missed: the `index`th ability of
+   * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
+   */
+  | { kind: 'put_ability'; seat: SeatId; iid: string; index?: number; face?: number; text?: string }
   /** Drop the choice being asked mid-action: the action doesn't happen (a move made by hand happens as it was made). */
   | { kind: 'cancel'; seat: SeatId };
 
@@ -331,6 +336,29 @@ class Live {
     this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }], []);
   }
 
+  /** "Put a trigger on the stack" from a card's menu: the escape hatch for what the engine missed. */
+  putAbility(seat: SeatId, iid: string, index?: number, face?: number, text?: string) {
+    const card = this.table.cards[iid];
+    if (!card) throw new Error('That card is not at the table');
+    const def = this.table.defs[card.defId];
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    const f = face ?? card.faceIndex;
+    const a = index === undefined ? undefined : b?.faces[f]?.abilities[index];
+    const item: NewItem = b && a && (a.kind === 'triggered' || a.kind === 'activated')
+      ? { ...stackItemFrom({ behaviour: b, face: f, index: index!, sourceIid: iid, controller: seat, targets: {} }), origin: 'player' }
+      : { kind: 'manual', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: `${def.name}: ${text?.trim() || 'a trigger'}`, origin: 'player' };
+    this.stack = applyStack(this.stack, { type: 'fix_add', seat, item, reason: 'put on the stack by hand' });
+    const top = topItem(this.stack);
+    if (top && !this.snap.pending) {
+      const slot = targetSlots(top.effects).find((s) => s.kind !== 'player' && s.min > 0 && !(top.targets[s.slot]?.length));
+      if (slot) this.askTargets(top.id, slot);
+      else {
+        const p = targetSlots(top.effects).find((s) => s.kind === 'player' && !(top.targets[s.slot]?.length));
+        if (p) this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: top.id, targets: { ...top.targets, [p.slot]: this.choosePlayer(seat, `${def.name}: which opponent?`) }, reason: 'player chosen' });
+      }
+    }
+  }
+
   pass(seat: SeatId) {
     if (this.stack.priority !== seat) throw new Error('You don\'t have priority');
     this.stack = applyStack(this.stack, { type: 'pass', seat });
@@ -373,6 +401,7 @@ class Live {
       return;
     }
     this.note(...r.manual);
+    if (top.kind === 'manual' && !top.effects.length) this.note(`${top.text} — do it by hand`);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
     const src = top.source.iid;
@@ -576,6 +605,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'fix': live.fix(action.event); break;
         case 'play_land': live.playLand(action.seat, action.iid); break;
         case 'cancel': break;
+        case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
     });
     const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...live.snap.notes].slice(-MAX_NOTES) };
@@ -660,6 +690,6 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': return { ...action, seat: sw(action.seat) };
   }
 }

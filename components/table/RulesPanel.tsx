@@ -116,13 +116,21 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
   const history = snap.stack.history.slice(-6).reverse();
   return (
     <Panel visible={visible} title="The stack" subtitle={items.length ? 'Top first: it resolves first' : 'Nothing on the stack'} onClose={onClose}>
-      {items.map((it) => (
+      {items.map((it, k) => (
         <View key={it.id} style={styles.item}>
           <Text style={styles.rowText}>{it.text}</Text>
           <Text style={styles.hint}>
             {[it.kind === 'triggered' ? 'trigger' : it.kind, state.players[it.controller]?.name, it.edited ? 'edited' : null, ...(it.caveats ?? [])].filter(Boolean).join(' · ')}
           </Text>
-          <Row label="Remove" hint="it shouldn't be there" danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
+          <View style={styles.rowPair}>
+            {items.length > 1 ? (
+              <>
+                <Row label="Move up" disabled={k === 0} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k, reason: 'moved up by hand' } })} />
+                <Row label="Move down" disabled={k === items.length - 1} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k - 2, reason: 'moved down by hand' } })} />
+              </>
+            ) : null}
+            <Row label="Remove" hint="it shouldn't be there" danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
+          </View>
         </View>
       ))}
       {snap.notes.length ? (
@@ -137,6 +145,27 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
           {history.map((h) => <Text key={h.item.id} style={styles.note}>{`${h.item.text} — ${h.outcome}`}</Text>)}
         </>
       ) : null}
+    </Panel>
+  );
+}
+
+// ─── Put a trigger on the stack by hand ───────────────────────────────────────
+
+export function AbilityPicker({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const iid = rules.abilityPicker;
+  const [text, setText] = useState('');
+  useEffect(() => setText(''), [iid]);
+  if (!iid || !state.cards[iid]) return null;
+  const close = () => rules.pickAbility(null);
+  const put = (a: { index?: number; face?: number; text?: string }) => { rules.act({ kind: 'put_ability', seat: SEAT, iid, ...a }); close(); };
+  const list = rules.abilitiesOf(iid);
+  return (
+    <Panel visible title={`${nameOf(state, iid)}: put on the stack`} subtitle="For a trigger or ability the engine missed. No costs are paid." onClose={close}>
+      {list.map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint={a.kind === 'triggered' ? 'trigger · the engine resolves it' : 'ability · the engine resolves it'} onPress={() => put({ index: a.index, face: a.face })} />)}
+      <Text style={styles.section}>{list.length ? 'Something else' : 'Say what it does'}</Text>
+      <TextInput style={styles.input} value={text} onChangeText={setText} placeholder="e.g. draw a card" placeholderTextColor={styles.hint.color} accessibilityLabel="What the trigger does" />
+      <Row primary label="Put it on the stack" hint="you resolve it by hand" disabled={!text.trim()} onPress={() => put({ text })} />
     </Panel>
   );
 }
@@ -266,6 +295,7 @@ const createStyles = (t: AppTheme) => ({
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   hint: { color: t.colors.text.muted, fontSize: 12 },
   danger: { color: t.colors.status.error },
+  rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },
   note: { color: t.colors.text.secondary, fontSize: 13 },
