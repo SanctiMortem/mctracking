@@ -128,11 +128,11 @@ function Button({ label, onPress, primary }: { label: string; onPress: () => voi
 
 const createStyles = tableStyles((T) => ({
   center: { flex: 1, backgroundColor: T.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 },
-  title: { color: T.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  muted: { color: T.muted, fontSize: 15, textAlign: 'center', maxWidth: 420 },
-  list: { color: T.text, fontSize: 14, textAlign: 'center', maxWidth: 420 },
+  title: { fontFamily: T.fontTitle, color: T.text, fontSize: 20, textAlign: 'center' },
+  muted: { fontFamily: T.font, color: T.muted, fontSize: 15, textAlign: 'center', maxWidth: 420 },
+  list: { fontFamily: T.font, color: T.text, fontSize: 14, textAlign: 'center', maxWidth: 420 },
   button: { minHeight: 46, paddingHorizontal: 20, borderRadius: 8, justifyContent: 'center', backgroundColor: T.raised, minWidth: 220, alignItems: 'center' },
   primary: { backgroundColor: T.accent },
-  buttonText: { color: T.text, fontSize: 15, fontWeight: '700' },
+  buttonText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   primaryText: { color: T.onAccent },
 }));

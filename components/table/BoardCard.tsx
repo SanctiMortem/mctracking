@@ -147,9 +147,9 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.accentDeep,
     justifyContent: 'flex-start',
   },
-  textName: { color: T.bg, fontWeight: '700' },
+  textName: { fontFamily: T.fontMedium, color: T.bg },
   textType: { color: T.raised, marginTop: 2 },
-  textPT: { color: T.bg, fontWeight: '700', position: 'absolute', right: 4, bottom: 2 },
+  textPT: { fontFamily: T.fontMedium, color: T.bg, position: 'absolute', right: 4, bottom: 2 },
   dimmed: { opacity: 0.35 },
   selected: {
     ...StyleSheet.absoluteFillObject,
@@ -181,5 +181,5 @@ const createStyles = tableStyles((T) => ({
     borderRadius: 8,
     paddingHorizontal: 4,
   },
-  badgeText: { color: T.text, fontSize: 10, fontWeight: '700' },
+  badgeText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },
 }));

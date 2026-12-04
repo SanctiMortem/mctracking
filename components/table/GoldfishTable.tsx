@@ -63,7 +63,8 @@ type SheetState =
   | { kind: 'dice' }
   | { kind: 'log' }
   | { kind: 'shuffle-prompt' }
-  | { kind: 'menu' };
+  | { kind: 'menu' }
+  | { kind: 'life' };
 
 interface Props {
   deck: TableDeck;
@@ -210,19 +211,9 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
           state={state}
           deckName={deck.name}
           canUndo={game.canUndo}
-          dispatch={dispatch}
           onUndo={game.undo}
           onExit={onExit}
-          onMenu={() => setSheet({ kind: 'menu' })}
-        />
-        <ToolRow
-          disabled={mulligan}
-          onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })}
-          onUntap={() => dispatch({ type: 'untap_all', seat: SEAT })}
-          onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })}
-          onTokens={() => setSheet({ kind: 'tokens' })}
-          onDice={() => setSheet({ kind: 'dice' })}
-          onLog={() => setSheet({ kind: 'log' })}
+          onLife={() => setSheet({ kind: 'life' })}
         />
 
         {attachFrom ? (
@@ -250,12 +241,15 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
           ) : null}
         </View>
 
-        <PileRow
+        <Dock
           state={state}
-          commanderDefIds={commanderDefIds}
+          locked={mulligan}
           onLibrary={() => setSheet({ kind: 'library' })}
           onZone={(zone) => setSheet({ kind: 'zone', zone })}
           onCommander={focusCard}
+          onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })}
+          onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })}
+          onMore={() => setSheet({ kind: 'menu' })}
         />
 
         {mulligan ? (
@@ -321,12 +315,25 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens }: Props)
         />
       </Sheet>
 
+      <LifeSheet
+        visible={sheet.kind === 'life'}
+        life={me.life}
+        poison={me.poison}
+        onLife={(d) => dispatch({ type: 'life', seat: SEAT, delta: d })}
+        onPoison={(d) => dispatch({ type: 'poison', seat: SEAT, delta: d })}
+        onClose={close}
+      />
+
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
         <SheetAction label="Not now" onPress={close} />
       </Sheet>
 
-      <Sheet visible={sheet.kind === 'menu'} title="Game" onClose={close}>
+      <Sheet visible={sheet.kind === 'menu'} title="More" onClose={close}>
+        <SheetAction label="Untap all" disabled={mulligan} onPress={() => { dispatch({ type: 'untap_all', seat: SEAT }); close(); }} />
+        <SheetAction label="Create a token…" disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />
+        <SheetAction label="Roll a die or flip a coin…" onPress={() => setSheet({ kind: 'dice' })} />
+        <SheetAction label="Game log" onPress={() => setSheet({ kind: 'log' })} />
         <SheetAction label="Discard at random" disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
         <SheetAction label="New game" hint="reshuffle, new hand" danger onPress={() => { game.restart(); setBottomPicks([]); close(); }} />
         <SheetAction label="Leave the table" onPress={() => { close(); onExit(); }} />
@@ -341,13 +348,13 @@ interface TopBarProps {
   state: TableState;
   deckName: string;
   canUndo: boolean;
-  dispatch: (e: TableEvent) => boolean;
   onUndo: () => void;
   onExit: () => void;
-  onMenu: () => void;
+  onLife: () => void;
 }
 
-function TopBar({ state, deckName, canUndo, dispatch, onUndo, onExit, onMenu }: TopBarProps) {
+function TopBar({ state, deckName, canUndo, onUndo, onExit, onLife }: TopBarProps) {
+  const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const me = state.players[SEAT];
@@ -358,28 +365,72 @@ function TopBar({ state, deckName, canUndo, dispatch, onUndo, onExit, onMenu }: 
         <Text style={styles.deckName} numberOfLines={1}>{deckName || 'Goldfish'}</Text>
         <Text style={styles.turn}>{state.phase === 'mulligan' ? 'Mulligan' : `Turn ${state.turn}`}</Text>
       </View>
-      <Counter label="Life" value={me.life} onChange={(d) => dispatch({ type: 'life', seat: SEAT, delta: d })} big />
-      <Counter label="Poison" value={me.poison} onChange={(d) => dispatch({ type: 'poison', seat: SEAT, delta: d })} />
+      <Pressable
+        onPress={onLife}
+        accessibilityRole="button"
+        accessibilityLabel={`Life ${me.life}, poison ${me.poison}. Change`}
+        style={({ pressed }) => [styles.lifeChip, pressed && styles.pressed]}
+      >
+        <Feather name="heart" size={14} color={T.accent} />
+        <Text style={styles.lifeValue}>{me.life}</Text>
+        {me.poison > 0 ? (
+          <>
+            <Feather name="droplet" size={13} color={T.danger} />
+            <Text style={[styles.poisonValue]}>{me.poison}</Text>
+          </>
+        ) : null}
+      </Pressable>
       <IconButton icon="rotate-ccw" label="Undo" onPress={onUndo} disabled={!canUndo} />
-      <IconButton icon="more-vertical" label="Game menu" onPress={onMenu} />
     </View>
   );
 }
 
-function Counter({ label, value, onChange, big }: { label: string; value: number; onChange: (d: number) => void; big?: boolean }) {
-  const styles = useThemedStyles(createStyles);
+function LifeSheet({
+  visible,
+  life,
+  poison,
+  onLife,
+  onPoison,
+  onClose,
+}: {
+  visible: boolean;
+  life: number;
+  poison: number;
+  onLife: (d: number) => void;
+  onPoison: (d: number) => void;
+  onClose: () => void;
+}) {
   return (
-    <View style={styles.counter}>
-      <Pressable onPress={() => onChange(-1)} onLongPress={() => onChange(-5)} hitSlop={6} style={styles.counterBtn} accessibilityLabel={`${label} minus one`}>
-        <Text style={styles.counterSign}>−</Text>
-      </Pressable>
-      <View style={styles.counterMid}>
-        <Text style={[styles.counterValue, big && styles.counterValueBig]}>{value}</Text>
-        <Text style={styles.counterLabel}>{label}</Text>
+    <Sheet visible={visible} title="Life and poison" onClose={onClose}>
+      <Stepper label="Life" value={life} steps={[-5, -1, 1, 5]} onChange={onLife} big />
+      <Stepper label="Poison" value={poison} steps={[-1, 1]} onChange={onPoison} />
+    </Sheet>
+  );
+}
+
+function Stepper({ label, value, steps, onChange, big }: { label: string; value: number; steps: number[]; onChange: (d: number) => void; big?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const down = steps.filter((d) => d < 0);
+  const up = steps.filter((d) => d > 0);
+  const btn = (d: number) => (
+    <Pressable
+      key={d}
+      onPress={() => onChange(d)}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} ${d > 0 ? 'plus' : 'minus'} ${Math.abs(d)}`}
+      style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}
+    >
+      <Text style={styles.stepBtnText}>{d > 0 ? `+${d}` : `−${-d}`}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={styles.stepper}>
+      {down.map(btn)}
+      <View style={styles.stepMid}>
+        <Text style={[styles.stepValue, big && styles.stepValueBig]}>{value}</Text>
+        <Text style={styles.stepLabel}>{label}</Text>
       </View>
-      <Pressable onPress={() => onChange(1)} onLongPress={() => onChange(5)} hitSlop={6} style={styles.counterBtn} accessibilityLabel={`${label} plus one`}>
-        <Text style={styles.counterSign}>+</Text>
-      </Pressable>
+      {up.map(btn)}
     </View>
   );
 }
@@ -391,48 +442,6 @@ function IconButton({ icon, label, onPress, disabled }: { icon: keyof typeof Fea
     <Pressable onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={[styles.iconBtn, disabled && styles.disabled]}>
       <Feather name={icon} size={20} color={T.text} />
     </Pressable>
-  );
-}
-
-// ─── Tools ────────────────────────────────────────────────────────────────────
-
-interface ToolRowProps {
-  disabled: boolean;
-  onNextTurn: () => void;
-  onUntap: () => void;
-  onDraw: () => void;
-  onTokens: () => void;
-  onDice: () => void;
-  onLog: () => void;
-}
-
-function ToolRow({ disabled, onNextTurn, onUntap, onDraw, onTokens, onDice, onLog }: ToolRowProps) {
-  const T = useTableColors();
-  const styles = useThemedStyles(createStyles);
-  const tools: { icon: keyof typeof Feather.glyphMap; label: string; onPress: () => void; off?: boolean }[] = [
-    { icon: 'skip-forward', label: 'Next turn', onPress: onNextTurn, off: disabled },
-    { icon: 'refresh-cw', label: 'Untap all', onPress: onUntap, off: disabled },
-    { icon: 'download', label: 'Draw', onPress: onDraw, off: disabled },
-    { icon: 'plus-square', label: 'Token', onPress: onTokens, off: disabled },
-    { icon: 'hexagon', label: 'Dice', onPress: onDice },
-    { icon: 'list', label: 'Log', onPress: onLog },
-  ];
-  return (
-    <View style={styles.toolRow}>
-      {tools.map((t) => (
-        <Pressable
-          key={t.label}
-          onPress={t.onPress}
-          disabled={t.off}
-          accessibilityRole="button"
-          accessibilityLabel={t.label}
-          style={({ pressed }) => [styles.tool, pressed && styles.pressed, t.off && styles.disabled]}
-        >
-          <Feather name={t.icon} size={16} color={T.accent} />
-          <Text style={styles.toolText} numberOfLines={1}>{t.label}</Text>
-        </Pressable>
-      ))}
-    </View>
   );
 }
 
@@ -608,54 +617,125 @@ const FieldCard = memo(function FieldCard({
   );
 });
 
-// ─── Piles ────────────────────────────────────────────────────────────────────
+// ─── Dock: piles and the turn's actions ──────────────────────────────────────
 
-interface PileRowProps {
+interface DockProps {
   state: TableState;
-  commanderDefIds: Set<string>;
+  locked: boolean;
   onLibrary: () => void;
   onZone: (zone: ZoneId) => void;
   onCommander: (iid: string) => void;
+  onNextTurn: () => void;
+  onDraw: () => void;
+  onMore: () => void;
 }
 
-function PileRow({ state, onLibrary, onZone, onCommander }: PileRowProps) {
+/**
+ * One row above the hand. Left: your piles, small, still drop targets.
+ * Right: the three things you press every turn. Everything rarer is in More.
+ */
+function Dock({ state, locked, onLibrary, onZone, onCommander, onNextTurn, onDraw, onMore }: DockProps) {
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
-  const pileW = Math.min(84, Math.max(46, width * 0.11));
+  const pileW = Math.min(64, Math.max(32, width * 0.09));
   const me = state.players[SEAT];
   const top = (zone: ZoneId) => {
     const list = me.zones[zone];
     return list.length ? list[list.length - 1] : null;
   };
   const libTop = me.zones.library[0];
+  const gy = top('graveyard');
+  const ex = top('exile');
 
   return (
-    <View style={styles.pileRow}>
-      <Pile zone="library" label="Library" count={me.zones.library.length} width={pileW} onPress={onLibrary}>
-        {me.topRevealed && libTop ? (
-          <BoardCard def={state.defs[state.cards[libTop].defId]} card={state.cards[libTop]} width={pileW} />
-        ) : me.zones.library.length ? (
-          <CardBack width={pileW} />
-        ) : null}
-      </Pile>
-      <Pile zone="graveyard" label="Graveyard" count={me.zones.graveyard.length} width={pileW} onPress={() => onZone('graveyard')}>
-        {top('graveyard') ? <BoardCard def={state.defs[state.cards[top('graveyard')!].defId]} card={state.cards[top('graveyard')!]} width={pileW} /> : null}
-      </Pile>
-      <Pile zone="exile" label="Exile" count={me.zones.exile.length} width={pileW} onPress={() => onZone('exile')}>
-        {top('exile') ? <BoardCard def={state.defs[state.cards[top('exile')!].defId]} card={state.cards[top('exile')!]} width={pileW} /> : null}
-      </Pile>
-      <CommandPile state={state} width={pileW} onOpen={onCommander} />
+    <View style={styles.dock}>
+      <View style={styles.dockPiles}>
+        <Pile zone="library" label="Library" count={me.zones.library.length} width={pileW} onPress={onLibrary}>
+          {me.topRevealed && libTop ? (
+            <BoardCard def={state.defs[state.cards[libTop].defId]} card={state.cards[libTop]} width={pileW} />
+          ) : me.zones.library.length ? (
+            <CardBack width={pileW} />
+          ) : null}
+        </Pile>
+        <Pile zone="graveyard" label="Graveyard" count={me.zones.graveyard.length} width={pileW} onPress={() => onZone('graveyard')} emptyIcon="trash-2">
+          {gy ? <BoardCard def={state.defs[state.cards[gy].defId]} card={state.cards[gy]} width={pileW} /> : null}
+        </Pile>
+        <Pile zone="exile" label="Exile" count={me.zones.exile.length} width={pileW} onPress={() => onZone('exile')} emptyIcon="slash">
+          {ex ? <BoardCard def={state.defs[state.cards[ex].defId]} card={state.cards[ex]} width={pileW} /> : null}
+        </Pile>
+        <CommandPile state={state} width={pileW} onOpen={onCommander} />
+      </View>
+      <View style={styles.dockActions}>
+        <DockButton icon="skip-forward" label="Next turn" hint="untap, draw" primary disabled={locked} onPress={onNextTurn} />
+        <DockButton icon="download" label="Draw" disabled={locked || me.zones.library.length === 0} onPress={onDraw} />
+        <DockButton icon="more-horizontal" label="More" onPress={onMore} />
+      </View>
     </View>
   );
 }
 
-function Pile({ zone, label, count, width, onPress, children }: { zone: DropZone; label: string; count: number; width: number; onPress: () => void; children: ReactNode }) {
+function DockButton({
+  icon,
+  label,
+  hint,
+  primary,
+  disabled,
+  onPress,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  hint?: string;
+  primary?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={hint ? `${label}: ${hint}` : label}
+      style={({ pressed }) => [styles.dockBtn, primary && styles.dockBtnPrimary, pressed && styles.pressed, disabled && styles.disabled]}
+    >
+      <Feather name={icon} size={18} color={primary ? T.onAccent : T.text} />
+      <Text style={[styles.dockBtnText, primary && styles.dockBtnTextPrimary]} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Pile({
+  zone,
+  label,
+  count,
+  width,
+  onPress,
+  emptyIcon,
+  children,
+}: {
+  zone: DropZone;
+  label: string;
+  count: number;
+  width: number;
+  onPress: () => void;
+  emptyIcon?: keyof typeof Feather.glyphMap;
+  children: ReactNode;
+}) {
+  const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef(zone);
   return (
     <Pressable ref={z.ref} onLayout={z.onLayout} onPress={onPress} style={styles.pile} accessibilityRole="button" accessibilityLabel={`${label}, ${count} cards`}>
-      <View style={[styles.pileSlot, { width, height: width * CARD_RATIO }]}>{children}</View>
-      <Text style={styles.pileLabel} numberOfLines={1}>{label} · {count}</Text>
+      <View style={[styles.pileSlot, { width, height: width * CARD_RATIO }]}>
+        {children ?? (emptyIcon ? <Feather name={emptyIcon} size={Math.round(width * 0.38)} color={T.muted} /> : null)}
+        {count > 0 ? (
+          <View style={styles.pileCount}>
+            <Text style={styles.pileCountText}>{count}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={styles.pileLabel} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -670,14 +750,17 @@ function CommandPile({ state, width, onOpen }: { state: TableState; width: numbe
     <View ref={z.ref} onLayout={z.onLayout} style={styles.pile}>
       <View style={[styles.pileSlot, styles.commandSlot, { minWidth: width, height: width * CARD_RATIO }]}>
         {ids.map((id) => (
-          <DraggableCard key={id} iid={id} width={w * 1.6} onTap={onOpen} onLongPress={onOpen}>
+          <DraggableCard key={id} iid={id} width={Math.max(w * 1.6, 64)} onTap={onOpen} onLongPress={onOpen}>
             <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={w} />
           </DraggableCard>
         ))}
+        {tax > 0 ? (
+          <View style={styles.pileCount}>
+            <Text style={styles.pileCountText}>+{tax}</Text>
+          </View>
+        ) : null}
       </View>
-      <Text style={styles.pileLabel} numberOfLines={1}>
-        Command{tax > 0 ? ` · tax ${tax}` : ''}
-      </Text>
+      <Text style={styles.pileLabel} numberOfLines={1}>Command</Text>
     </View>
   );
 }
@@ -769,36 +852,11 @@ const createStyles = tableStyles((T) => ({
     borderBottomColor: T.line,
   },
   titleBlock: { flex: 1, minWidth: 0 },
-  deckName: { color: T.text, fontSize: 14, fontWeight: '700' },
-  turn: { color: T.accent, fontSize: 12, fontWeight: '700' },
-  counter: { flexDirection: 'row', alignItems: 'center' },
-  counterBtn: { width: 28, height: 36, alignItems: 'center', justifyContent: 'center' },
-  counterSign: { color: T.text, fontSize: 20, fontWeight: '700' },
-  counterMid: { alignItems: 'center', minWidth: 30 },
-  counterValue: { color: T.text, fontSize: 18, fontWeight: '700' },
-  counterValueBig: { fontSize: 24 },
-  counterLabel: { color: T.muted, fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5 },
+  deckName: { fontFamily: T.fontTitle, color: T.text, fontSize: 14 },
+  turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
   iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
-  toolRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 6,
-    paddingVertical: 6,
-    gap: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: T.line,
-  },
-  tool: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: 8,
-    backgroundColor: T.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  toolText: { color: T.text, fontSize: 11, fontWeight: '600' },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -807,13 +865,13 @@ const createStyles = tableStyles((T) => ({
     paddingVertical: 8,
     backgroundColor: T.accent,
   },
-  bannerText: { color: T.onAccent, flex: 1, fontSize: 14, fontWeight: '600' },
-  bannerAction: { color: T.onAccent, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
+  bannerText: { fontFamily: T.fontMedium, color: T.onAccent, flex: 1, fontSize: 14 },
+  bannerAction: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 14, textDecorationLine: 'underline' },
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.felt },
   mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
-  matName: { position: 'absolute', left: 28, color: T.muted, fontSize: 44, fontWeight: '700' },
-  emptyField: { color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
+  matName: { fontFamily: T.fontMedium, position: 'absolute', left: 28, color: T.muted, fontSize: 44 },
+  emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
   seatChips: { position: 'absolute', top: 8, left: 8, right: 56, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   seatChip: {
     flexDirection: 'row',
@@ -826,8 +884,8 @@ const createStyles = tableStyles((T) => ({
     borderWidth: 1,
     borderColor: T.line,
   },
-  seatChipName: { color: T.text, fontSize: 12, fontWeight: '600', maxWidth: 90 },
-  seatChipLife: { color: T.accent, fontSize: 14, fontWeight: '800' },
+  seatChipName: { fontFamily: T.fontMedium, color: T.text, fontSize: 12, maxWidth: 90 },
+  seatChipLife: { fontFamily: T.fontMedium, color: T.accent, fontSize: 14 },
   cameraButtons: { position: 'absolute', right: 8, bottom: 8, gap: 8 },
   cameraButton: {
     width: 40,
@@ -842,8 +900,46 @@ const createStyles = tableStyles((T) => ({
   slot: { position: 'absolute' },
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
-  pileRow: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 6, paddingVertical: 4 },
-  pile: { alignItems: 'center', gap: 3 },
+  dock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    backgroundColor: T.panel,
+    borderTopWidth: 1,
+    borderTopColor: T.line,
+  },
+  dockPiles: { flexDirection: 'row', gap: 4 },
+  dockActions: { flex: 1, flexDirection: 'row', gap: 6 },
+  dockBtn: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    backgroundColor: T.raised,
+  },
+  dockBtnPrimary: { flex: 1.3, backgroundColor: T.accent },
+  dockBtnText: { fontFamily: T.fontMedium, color: T.text, fontSize: 11 },
+  dockBtnTextPrimary: { color: T.onAccent },
+  pile: { alignItems: 'center', gap: 2, minWidth: 44 },
+  pileCount: {
+    position: 'absolute',
+    top: -6,
+    right: -8,
+    minWidth: 20,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: T.raised,
+    borderWidth: 1,
+    borderColor: T.line,
+  },
+  pileCountText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },
   pileSlot: {
     borderRadius: 6,
     borderWidth: 1,
@@ -853,7 +949,34 @@ const createStyles = tableStyles((T) => ({
     justifyContent: 'center',
   },
   commandSlot: { flexDirection: 'row', gap: 4, borderColor: T.accent },
-  pileLabel: { color: T.muted, fontSize: 11, fontWeight: '600' },
+  pileLabel: { fontFamily: T.fontMedium, color: T.muted, fontSize: 9 },
+  lifeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    minHeight: 38,
+    borderRadius: 19,
+    backgroundColor: T.raised,
+    borderWidth: 1,
+    borderColor: T.line,
+  },
+  lifeValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 20 },
+  poisonValue: { fontFamily: T.fontNumber, color: T.danger, fontSize: 15 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  stepBtn: {
+    width: 56,
+    height: 52,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: T.raised,
+  },
+  stepBtnText: { fontFamily: T.fontMedium, color: T.text, fontSize: 18 },
+  stepMid: { flex: 1, alignItems: 'center' },
+  stepValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 30 },
+  stepValueBig: { fontSize: 44 },
+  stepLabel: { fontFamily: T.font, color: T.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 },
   mulligan: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -864,12 +987,12 @@ const createStyles = tableStyles((T) => ({
     borderTopWidth: 1,
     borderTopColor: T.accent,
   },
-  mulliganText: { color: T.text, flex: 1, fontSize: 13 },
+  mulliganText: { fontFamily: T.font, color: T.text, flex: 1, fontSize: 13 },
   mulliganBtn: { paddingHorizontal: 14, minHeight: 38, borderRadius: 8, justifyContent: 'center', backgroundColor: T.raised },
-  mulliganBtnText: { color: T.text, fontWeight: '700' },
+  mulliganBtnText: { fontFamily: T.fontMedium, color: T.text },
   mulliganPrimary: { backgroundColor: T.accent },
-  mulliganPrimaryText: { color: T.onAccent, fontWeight: '800' },
+  mulliganPrimaryText: { fontFamily: T.fontMedium, color: T.onAccent },
   hand: { backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
-  handLabel: { color: T.muted, fontSize: 11, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 4 },
+  handLabel: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, paddingHorizontal: 12, paddingVertical: 4 },
   handCard: { position: 'absolute', top: 0 },
 }));

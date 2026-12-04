@@ -28,6 +28,11 @@ export interface TableColors {
   /** One player's battlefield. */
   mat: string;
   overlay: string;
+  /** Theme fonts: body text, buttons and labels, titles, big numbers. */
+  font: string;
+  fontMedium: string;
+  fontTitle: string;
+  fontNumber: string;
 }
 
 export function tableColors(t: AppTheme): TableColors {
@@ -47,6 +52,10 @@ export function tableColors(t: AppTheme): TableColors {
     felt: c.background.primary,
     mat: c.background.secondary,
     overlay: c.background.overlay,
+    font: t.typography.fontFamily.body,
+    fontMedium: t.typography.fontFamily.bodyMedium,
+    fontTitle: t.typography.fontFamily.headline,
+    fontNumber: t.typography.fontFamily.lifeTotal,
   };
 }
 
@@ -180,10 +189,10 @@ const createStyles = tableStyles((T) => ({
     borderBottomWidth: 1,
     borderBottomColor: T.line,
   },
-  title: { color: T.text, fontSize: 17, fontWeight: '700' },
-  subtitle: { color: T.muted, fontSize: 13, marginTop: 2 },
+  title: { fontFamily: T.fontTitle, color: T.text, fontSize: 17 },
+  subtitle: { fontFamily: T.font, color: T.muted, fontSize: 13, marginTop: 2 },
   close: { padding: 4, marginLeft: 8 },
-  closeText: { color: T.muted, fontSize: 18 },
+  closeText: { fontFamily: T.font, color: T.muted, fontSize: 18 },
   body: { flexGrow: 0 },
   bodyContent: { padding: 16, gap: 8 },
   action: {
@@ -198,10 +207,10 @@ const createStyles = tableStyles((T) => ({
   actionPrimary: { backgroundColor: T.accent },
   actionPressed: { opacity: 0.7 },
   actionDisabled: { opacity: 0.4 },
-  actionText: { color: T.text, fontSize: 15, fontWeight: '600' },
+  actionText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   actionTextPrimary: { color: T.onAccent },
   actionTextDanger: { color: T.danger },
-  actionHint: { color: T.muted, fontSize: 13 },
+  actionHint: { fontFamily: T.font, color: T.muted, fontSize: 13 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     paddingHorizontal: 12,
@@ -213,6 +222,6 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.line,
   },
   chipActive: { backgroundColor: T.accent, borderColor: T.accent },
-  chipText: { color: T.text, fontSize: 14, fontWeight: '600' },
-  section: { color: T.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: 6, textTransform: 'uppercase' },
+  chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
+  section: { fontFamily: T.fontMedium, color: T.muted, fontSize: 12, letterSpacing: 1, marginTop: 6, textTransform: 'uppercase' },
 }));

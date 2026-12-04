@@ -43,6 +43,8 @@ export interface Camera {
   vw: SharedValue<number>;
   vh: SharedValue<number>;
   minScale: SharedValue<number>;
+  /** The player has moved the camera; until then a resize re-fits their board. */
+  touched: SharedValue<boolean>;
   /** Move so `box` (world units) fills the view. */
   fit: (box: Box, animated?: boolean) => void;
   /** A point in the view (not the window) → world units. */
@@ -62,12 +64,14 @@ export function useCamera(world: { width: number; height: number }): Camera {
   const vw = useSharedValue(0);
   const vh = useSharedValue(0);
   const minScale = useSharedValue(0.05);
+  const touched = useSharedValue(false);
   const worldRef = useRef(world);
   worldRef.current = world;
 
   const fit = useCallback(
     (box: Box, animated = true) => {
       if (vw.value <= 0 || vh.value <= 0) return;
+      if (animated) touched.value = true;
       const s = Math.min(MAX_SCALE, vw.value / box.width, vh.value / box.height);
       const x = vw.value / 2 - (box.x + box.width / 2) * s;
       const y = vh.value / 2 - (box.y + box.height / 2) * s;
@@ -81,7 +85,7 @@ export function useCamera(world: { width: number; height: number }): Camera {
         ty.value = y;
       }
     },
-    [scale, tx, ty, vw, vh],
+    [scale, tx, ty, vw, vh, touched],
   );
 
   const toWorld = useCallback(
@@ -93,6 +97,7 @@ export function useCamera(world: { width: number; height: number }): Camera {
     (factor: number) => {
       const cx = vw.value / 2;
       const cy = vh.value / 2;
+      touched.value = true;
       const s0 = scale.value;
       const s = clampWorklet(s0 * factor, minScale.value, MAX_SCALE);
       // Instant: a second press mid-animation would read a half-way value.
@@ -100,12 +105,12 @@ export function useCamera(world: { width: number; height: number }): Camera {
       tx.value = cx - ((cx - tx.value) * s) / s0;
       ty.value = cy - ((cy - ty.value) * s) / s0;
     },
-    [scale, tx, ty, vw, vh, minScale],
+    [scale, tx, ty, vw, vh, minScale, touched],
   );
 
   return useMemo(
-    () => ({ tx, ty, scale, vw, vh, minScale, fit, toWorld, zoomBy }),
-    [tx, ty, scale, vw, vh, minScale, fit, toWorld, zoomBy],
+    () => ({ tx, ty, scale, vw, vh, minScale, touched, fit, toWorld, zoomBy }),
+    [tx, ty, scale, vw, vh, minScale, touched, fit, toWorld, zoomBy],
   );
 }
 
@@ -122,7 +127,7 @@ interface ViewportProps {
 }
 
 export function TableViewport({ camera, world, home, viewRef, onLayout, children, overlay }: ViewportProps) {
-  const { tx, ty, scale, vw, vh, minScale, fit } = camera;
+  const { tx, ty, scale, vw, vh, minScale, touched, fit } = camera;
   const ww = world.width;
   const wh = world.height;
   const homeRef = useRef(home);
@@ -131,7 +136,6 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
   useEffect(() => {
     homeSV.value = home;
   }, [home, homeSV]);
-  const placed = useRef(false);
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
   const startS = useSharedValue(1);
@@ -141,9 +145,18 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
   const handleLayout = useCallback(
     (e: LayoutChangeEvent) => {
       const { width, height } = e.nativeEvent.layout;
+      if (width <= 0 || height <= 0) return;
       const oldW = vw.value;
       const oldH = vh.value;
-      if (placed.current && oldW > 0 && width > 0 && (oldW !== width || oldH !== height)) {
+      vw.value = width;
+      vh.value = height;
+      // Zoomed all the way out, the whole table fits with room to spare.
+      minScale.value = Math.min(width / ww, height / wh) * 0.8;
+      if (!touched.value) {
+        // Not moved by the player yet: always show their board, whatever
+        // size the view settles at (first layouts can be transient).
+        fit(homeRef.current, false);
+      } else if (oldW > 0 && oldH > 0 && (oldW !== width || oldH !== height)) {
         // The view changed size (rotation, split view, a bar appearing):
         // keep the same spot in the middle, and zoom with the width.
         const s0 = scale.value;
@@ -154,17 +167,9 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         tx.value = width / 2 - cx * s;
         ty.value = height / 2 - cy * s;
       }
-      vw.value = width;
-      vh.value = height;
-      // Zoomed all the way out, the whole table fits with room to spare.
-      minScale.value = Math.min(width / ww, height / wh) * 0.8;
-      if (!placed.current && width > 0) {
-        placed.current = true;
-        fit(homeRef.current, false);
-      }
       onLayout?.();
     },
-    [vw, vh, minScale, ww, wh, fit, onLayout, scale, tx, ty],
+    [vw, vh, minScale, ww, wh, fit, onLayout, scale, tx, ty, touched],
   );
 
   // Keep part of the table on screen, however far it is dragged.
@@ -182,6 +187,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       .minDistance(12)
       .maxPointers(1)
       .onStart(() => {
+        touched.value = true;
         startX.value = tx.value;
         startY.value = ty.value;
       })
@@ -193,6 +199,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
 
     const pinch = Gesture.Pinch()
       .onStart((e) => {
+        touched.value = true;
         startS.value = scale.value;
         // The world point under the fingers stays under the fingers.
         startWX.value = (e.focalX - tx.value) / scale.value;
@@ -210,6 +217,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       .numberOfTaps(2)
       .onEnd((e, success) => {
         if (!success) return;
+        touched.value = true;
         const h = homeSV.value;
         const homeScale = Math.min(MAX_SCALE, vw.value / h.width, vh.value / h.height);
         if (scale.value > homeScale * 1.3) {
@@ -240,6 +248,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
     if (!node?.addEventListener) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      touched.value = true;
       const r = node.getBoundingClientRect();
       const px = e.clientX - r.left;
       const py = e.clientY - r.top;
