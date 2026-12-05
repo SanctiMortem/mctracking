@@ -63,7 +63,8 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     const o = info(env, iid);
     if (!o) continue;
     if (controller !== undefined && o.controller !== controller) continue;
-    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' ? s.quantifier : 'a' }, o, {
+    // "another creature" doesn't count the source itself.
+    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'another' ? s.quantifier : 'a' }, o, {
       controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
     });
     if (m === null) return null;

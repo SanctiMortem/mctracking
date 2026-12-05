@@ -8,6 +8,7 @@
 import { charsFor } from '@/rules/engine/characteristics';
 import { canAct } from '@/rules/engine/autopass';
 import type { RulesSnapshot } from '@/rules/engine/live';
+import { predefinedTokenDef } from '@/rules/engine/tokens';
 import { JudgeTable, type Spec } from './judgeSimTable';
 
 const CARDS: Record<string, Spec> = {
@@ -374,7 +375,17 @@ describe('judge sim findings', () => {
   it.todo('S2-8 / H-F14: extra combat phases happen (Karlach, Aurelia, Great Train Heist); Karlach untaps only attacking creatures you control (500.8, 506.1) — probe s2-karlach.ts');
   it.todo("S2-9: Untimely Malfunction: mode 2 targets a spell or ability, mode 3 targets creatures that can't block — probe s2-sorceries.ts, s2-malfunction-3.ts");
   it.todo("S2-11: Treasures gain Goldspan Dragon's granted mana ability (613.1f) — probe s2-push-revolt.ts");
-  it.todo('S2-12: revolt counts a token leaving the battlefield (Fatal Push) — probe s2-goldspan-treasure-push.ts, s2-push-revolt.ts');
+  // (The probe's Serra Angel has mana value 5, past Fatal Push's 4 even with revolt; with a 4-drop it works.)
+  it('S2-12: revolt counts a Treasure token sacrificed for mana: Fatal Push (council record) destroys a mana value 4 creature', () => {
+    const cards = { ...CARDS, 'Fatal Push': ['Instant', '{B}', null] as Spec, Angel: ['Creature — Angel', '{2}{W}{W}', ['4', '4'], 'Flying'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Fatal Push'], battlefield: ['Swamp'] }, { battlefield: ['Angel'] }]);
+    g.manual(0, [{ type: 'token_create', seat: 0, def: predefinedTokenDef('Treasure')!, count: 1 }]);
+    const treasure = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)!;
+    g.act(0, { kind: 'activate', seat: 0, iid: treasure, index: 0 });
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Fatal Push'), pay: { sources: [{ iid: g.field(0, 'Swamp'), index: 0 }] } });
+    g.answer([g.field(1, 'Angel')]).passAll();
+    expect(g.field(1, 'Angel')).toBeUndefined();
+  });
   it.todo('S2-14: Dauthi Voidwalker: exiled cards get void counters (614.1a) — probe seed-2 record #765');
   it('S3-1: Ohran Frostfang (council record): attacking creatures you control have deathtouch, the others don\'t', () => {
     const cards = { ...CARDS, 'Ohran Frostfang': ['Legendary Creature — Snake', '{3}{G}{G}', ['2', '6']] as Spec };
@@ -385,7 +396,15 @@ describe('judge sim findings', () => {
     expect([chars(g.field(0, 'Bear'))?.keywords.includes('deathtouch'), chars(g.field(0, 'Elf'))?.keywords.includes('deathtouch')]).toEqual([true, false]);
   });
   it.todo("S3-3: Questing Beast: can't be blocked by power 2 or less; combat damage can't be prevented; planeswalker damage trigger (509.1b) — probe s3-questing-beast.ts");
-  it.todo("S3-4: Rhonas the Indomitable can't attack or block without another creature with power 4+ — probe s3-rhonas-2.ts");
+  it("S3-4: Rhonas the Indomitable (council record) can't attack without another creature with power 4 or greater", () => {
+    const cards = { ...CARDS, 'Rhonas the Indomitable': ['Legendary Creature — God', '{2}{G}', ['5', '5']] as Spec, Wurm: ['Creature — Wurm', '{4}{G}{G}', ['6', '4'], ''] as Spec };
+    const alone = new JudgeTable(cards, [{ battlefield: ['Rhonas the Indomitable', 'Bear'] }, {}]);
+    for (let i = 0; i < 8 && !alone.snap.pending; i++) alone.act(alone.snap.stack.priority!, { kind: 'pass', seat: alone.snap.stack.priority! });
+    expect((alone.question as { among: string[] }).among).toEqual([alone.field(0, 'Bear')]);
+    const big = new JudgeTable(cards, [{ battlefield: ['Rhonas the Indomitable', 'Wurm'] }, {}]);
+    for (let i = 0; i < 8 && !big.snap.pending; i++) big.act(big.snap.stack.priority!, { kind: 'pass', seat: big.snap.stack.priority! });
+    expect((big.question as { among: string[] }).among).toContain(big.field(0, 'Rhonas the Indomitable'));
+  });
   it.todo('S3-6: a modal double-faced card played as a land enters back face up when that face is chosen (712.8, 305.1) — probe s3-mdfc-land.ts');
   it('S3-8: an additional "sacrifice a green creature" cost: not castable with only a red creature (601.2b)', () => {
     const cards = { ...CARDS, Order: ['Sorcery', '{G}', null, 'As an additional cost to cast this spell, sacrifice a green creature.\nDraw a card.'] as Spec, Goblin: ['Creature — Goblin', '{R}', ['1', '1'], ''] as Spec };
