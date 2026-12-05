@@ -819,7 +819,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who) return manual('discard (choose who)');
         for (const seat of who) {
-          const hand = zonesOf(seat).hand;
+          // 608.2c: in printed order. "Draw two cards, then discard two cards": the hand includes the
+          // cards this item just drew (still on top of the library until its events are applied).
+          const drawnNow = Object.entries(moved).filter(([iid, z]) => z === 'hand' && table.cards[iid]?.owner === seat && !zonesOf(seat).hand.includes(iid)).map(([iid]) => iid);
+          // A spell's card waits in its owner's hand while it's on the stack (this one too): not in the hand (601.2a).
+          const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
+          const hand = [...zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand' && !onStackCards.has(x)), ...drawnNow];
           if (e.amount === 'hand') { moveEach(hand, 'graveyard'); continue; }
           const n = amount(e.amount);
           if (n === null || e.random) { manual(`discard ${e.random ? 'at random' : amountWords(e.amount)}`); continue; }

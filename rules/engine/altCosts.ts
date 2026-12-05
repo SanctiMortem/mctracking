@@ -38,6 +38,8 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       const k = a.name.toLowerCase();
       if (k === 'overload') out.push({ alt: 'overload', label: `Overload ${a.param}`, mana: a.param, costs: [] });
       if (k === 'dash') out.push({ alt: 'dash', label: `Dash ${a.param}`, mana: a.param, costs: [] });
+      // 702.34a: flashback, cast from the graveyard for this cost; exiled as it leaves the stack.
+      if (k === 'flashback' && view.table.players[seat]?.zones.graveyard.includes(iid)) out.push({ alt: 'flashback', label: `Flashback ${a.param}`, mana: a.param, costs: [] });
     }
     if (a.kind === 'static' && a.effect.kind === 'alt_cost' && (a.zone ?? 'stack') === 'stack' && !a.effect.what) {
       const e = a.effect;

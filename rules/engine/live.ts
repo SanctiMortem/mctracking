@@ -575,7 +575,7 @@ class Live {
         : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
     }
     // 118.9: an alternative cost chosen as it's cast (overload, dash, "rather than pay its mana cost").
-    const ALT = ['overload', 'dash', 'other'];
+    const ALT = ['overload', 'dash', 'other', 'flashback'];
     const halfCost = isSplit && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] } : undefined;
@@ -649,8 +649,11 @@ class Live {
       return Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: ${name}, how much ${what}?` })) || 0);
     };
     /** Cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */
+    // Spells on the stack wait in their owner's hand (601.2a): they aren't in the hand to pay with.
+    const onStackCards = new Set(this.stack.items.flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : [])));
     const fitting = (spec: ObjectSpec, zone: ZoneId) => (this.table.players[seat].zones[zone] ?? []).filter((x) => {
       if (spec.quantifier === 'another' && x === iid) return false;
+      if (zone === 'hand' && (x === iid || onStackCards.has(x))) return false;
       const o = zone === 'battlefield' ? chars(x) : objInfo(this.table, x);
       if (!o || (zone === 'battlefield' && this.table.cards[x].controller !== seat)) return false;
       return fitsObject({ ...spec, quantifier: 'a', count: undefined, zone: undefined, controller: undefined, noun: spec.noun === 'card' ? undefined : spec.noun }, o, { controller: seat, sourceIid: iid }) !== false;
@@ -877,7 +880,8 @@ class Live {
         if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
       }
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
-      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }];
+      // Flashback (702.34a): exiled instead.
+      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: top.cast?.alt === 'flashback' ? 'exile' : 'graveyard', resolved: true }];
     }
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
     // What a resolution changed that the table log can't show (pumps, granted keywords, one-shot rules): said in words.

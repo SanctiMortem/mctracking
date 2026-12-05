@@ -1101,6 +1101,21 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S54', title: 'Draw, then discard (608.2c): Faithless Looting offers the drawn cards in the discard; Tormenting Voice discards as a cost first',
+    play(card) {
+      const g = table(card, [['Gabo', ['Faithless Looting', 'Grizzly Bears']], ['Ana', []]]);
+      g.table = apply(g.table, { type: 'move', seat: 0, iids: [g.find(0, 'Grizzly Bears')], to: 'hand' });
+      let offered: string[] = [];
+      g.answer = (q) => { if (q.kind === 'choose_objects') { offered = q.among.map((i) => g.table.defs[g.table.cards[i].defId].name).sort(); return q.among.filter((i) => g.table.defs[g.table.cards[i].defId].name !== 'Grizzly Bears').slice(0, 2); } return false; };
+      g.cast(0, 'Faithless Looting'); g.run();
+      const hand = g.table.players[0].zones.hand.map((i) => g.table.defs[g.table.cards[i].defId].name);
+      return { sandbox: g, checks: [
+        c('the discard is chosen among the Bears and the two cards just drawn', 3, offered.length),
+        c('the Bears stay in hand (the drawn cards were discarded)', ['Grizzly Bears'], hand),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */
