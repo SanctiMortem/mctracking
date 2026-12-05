@@ -49,6 +49,8 @@ type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 function objectOf(e: Effect): ObjectSpec | null {
   // "Create a token that's a copy of target creature" (Kiki-Jiki): the target is the copied object.
   if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
+  // Equip, "attach it to target creature": the target is where it goes.
+  if (e.kind === 'attach' && TARGETED_OBJECT.has(e.to.quantifier)) return e.to;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
   // "Double target creature's power" (Bulk Up): the doubled object.
@@ -372,12 +374,49 @@ const FITS_KEYS = new Set([
  * identity in Phase 2, and here it's simply not where it was). A player must
  * still be in the game.
  */
+/** Target nouns that name something on the stack ("counter target spell", "… activated ability"). */
+const STACK_NOUNS = new Set(['spell', 'spell_or_ability', 'ability']);
+
+/**
+ * Whether a permanent can't be targeted by `by`'s spells and abilities: shroud (702.18a), hexproof
+ * when `by` is an opponent (702.11b). Keywords as they are now (granted ones included) when known.
+ */
+export function shielded(table: TableState, iid: string, by: SeatId, charsOf?: (iid: string) => ObjInfo | null): boolean {
+  const c = table.cards[iid];
+  if (!c || !table.players.some((p) => p.zones.battlefield.includes(iid))) return false;
+  const kws = (charsOf?.(iid)?.keywords ?? []).map((k) => k.toLowerCase());
+  if (kws.includes('shroud')) return true;
+  return c.controller !== by && kws.includes('hexproof');
+}
+
+/**
+ * Does a stack item fit a spell target's words ("target instant or sorcery spell", "target creature
+ * spell", "target noncreature spell", "target spell an opponent controls", "activated ability")?
+ */
+export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec, controller: SeatId): boolean {
+  const isSpell = it.kind === 'spell';
+  if (spec.noun === 'spell' && !isSpell) return false;
+  if (spec.noun === 'ability' && isSpell) return false;
+  if (spec.controller === 'you' && it.controller !== controller) return false;
+  if (spec.controller === 'opponent' && it.controller === controller) return false;
+  if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length;
+  const card = it.source.iid ? table.cards[it.source.iid] : undefined;
+  const front = (card ? typeLineOf(table, it.source.iid!) : '').split(' — ')[0].toLowerCase();
+  const has = (x: string) => new RegExp(`\\b${x.toLowerCase()}\\b`).test(front);
+  if (spec.types && !spec.types.every(has)) return false;
+  if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
+  if (spec.notTypes && spec.notTypes.some(has)) return false;
+  return true;
+}
+
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
   extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
 ): boolean {
-  if ('stackId' in t) return slot.kind === 'object' && slot.spec?.noun === 'spell' && onStack.includes(t.stackId);
-  if (slot.spec?.noun === 'spell') return false;
+  if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
+  if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
+  // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
+  if ('iid' in t && shielded(table, t.iid, item.controller, extra.charsOf)) return false;
   const e = item.effects[slot.effectIndex];
   if ('seat' in t) {
     if (!live.includes(t.seat)) return false;
@@ -842,6 +881,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         if (iids === null || n === null) return manual(`put ${JSON.stringify(e.amount)} ${e.counter} counter(s)`);
         for (const iid of iids) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n });
+        return;
+      }
+      case 'attach': {
+        // 701.3a: attach the source (or what `what` names) to the target, if it's still legal.
+        const what = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
+        const to = TARGETED_OBJECT.has(e.to.quantifier) ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : [])) : objects(e.to, i);
+        if (!what || !to) return manual('attach it by hand');
+        const dest = to[0];
+        for (const iid of what) {
+          if (!dest || !table.cards[iid] || zoneOf(table, iid)?.zone !== 'battlefield') continue;
+          if (dest === iid) continue; // 701.3c: it can't be attached to itself
+          out.tableEvents.push({ type: 'attach', seat: me, iid, to: dest });
+        }
         return;
       }
       case 'create_token': {

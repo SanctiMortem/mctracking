@@ -77,9 +77,10 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F02 · player blocked · 702.6a: Equip is an activated ability.
-  it.skip('F02: Equip can be activated (sorcery speed) and attaches to the chosen creature', () => {
+  it('F02: Equip can be activated (sorcery speed) and attaches to the chosen creature', () => {
     const g = new JudgeTable(CARDS, [{ battlefield: ['Greaves', 'Bear', 'Forest'] }, {}]);
-    const equip = g.abilityIndex('Greaves', (a) => a.kind === 'keyword' && a.name === 'equip');
+    // The catalog spells Equip out as an activated ability at the keyword's own index.
+    const equip = g.abilityIndex('Greaves', (a) => (a.kind === 'keyword' && a.name === 'equip') || (a as { keyword?: string }).keyword === 'equip');
     expect(g.refusal(0, { kind: 'activate', seat: 0, iid: g.field(0, 'Greaves'), index: equip })).toBeNull();
     expect(g.question).toMatchObject({ kind: 'choose_objects', among: [g.field(0, 'Bear')] });
     g.answer([g.field(0, 'Bear')]).passAll();
@@ -159,7 +160,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F11 · player blocked · 115.4: "any target" means a creature, player, planeswalker or battle.
-  it.skip('F11: "any target" offers the players as well as creatures', () => {
+  it('F11: "any target" offers the players as well as creatures', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Bolt'], battlefield: ['Mountain'] }, { battlefield: ['Bear'] }]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Bolt'), pay: { sources: [{ iid: g.field(0, 'Mountain'), index: 0 }] } });
     expect(g.question).toMatchObject({ kind: 'choose_objects' });
@@ -167,7 +168,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F12 · player blocked · 115.1, 701.6a: a counterspell targets a spell on the stack.
-  it.skip('F12: "counter target spell" offers the spell on the stack and counters it', () => {
+  it('F12: "counter target spell" offers the spell on the stack and counters it', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Bear'], battlefield: ['Forest', 'Forest'] }, { hand: ['Hush'], battlefield: ['Island'] }]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Bear'), pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
     g.act(0, { kind: 'pass', seat: 0 });
@@ -181,7 +182,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F13 · rules wrong · 702.11b: hexproof — not a legal target for spells or abilities an opponent controls.
-  it.skip("F13: an opponent's removal can't target a creature with hexproof", () => {
+  it("F13: an opponent's removal can't target a creature with hexproof", () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Murder'], battlefield: ['Swamp', 'Swamp', 'Swamp'] }, { battlefield: ['Ward', 'Bear'] }]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Murder'), pay: { sources: g.find(0, 'Swamp').map((iid) => ({ iid, index: 0 })) } });
     expect(g.question).toMatchObject({ kind: 'choose_objects' });
@@ -225,7 +226,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F18 · rules wrong · "target commander" (Witch's Clinic): only a commander is a legal target.
-  it.skip("F18: Witch's Clinic's target offers only commanders", () => {
+  it("F18: Witch's Clinic's target offers only commanders", () => {
     const g = new JudgeTable(CARDS, [{ battlefield: ["Witch's Clinic", 'Forest', 'Forest', 'Bear'], commander: 'Skullbriar, the Walking Grave' }, {}]);
     const sk = g.find(0, 'Skullbriar, the Walking Grave', 'command')[0];
     g.manual(0, [{ type: 'move', seat: 0, iids: [sk], to: 'battlefield' }]);

@@ -18,7 +18,7 @@ import { apply, commanderTax } from '@/game/core';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, type CombatState, type RulesOverlay } from '../state/overlay';
 import {
-  resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
+  resolveItem, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type StackState, type Target } from '../stack/stack';
@@ -143,6 +143,18 @@ export interface RulesStepResult {
 }
 
 const MAX_NOTES = 40;
+
+/** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
+export function wardCost(table: TableState, behaviourOf: BehaviourOf, iid: string, keywords: string[]): string | null {
+  const kws = keywords.map((k) => k.toLowerCase());
+  if (!kws.some((k) => k === 'ward' || k.startsWith('ward '))) return null;
+  const c = table.cards[iid];
+  const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
+  const printed = (b?.faces[c!.faceIndex]?.abilities ?? []).find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'ward');
+  const param = printed && printed.kind === 'keyword' ? printed.param : undefined;
+  const granted = kws.find((k) => k.startsWith('ward '))?.slice(5);
+  return (param ?? granted ?? '').trim() || '{0}';
+}
 
 export function snapshotOf(table: TableState): RulesSnapshot | null {
   const r = table.rules as unknown as RulesSnapshot | undefined;
@@ -310,14 +322,65 @@ class Live {
     return [{ seat: opps.includes(seat) ? seat : opps[0] }];
   }
 
-  /** Candidates for a target slot: everything on the battlefield (or in the zone it names) that's legal. */
+  /**
+   * Candidates for a target slot, as answer ids: permanents on the battlefield (or cards in the zone
+   * it names) by card id; players as `p<seat>` ("any target", 115.4); spells and abilities on the
+   * stack by stack item id ("counter target spell", 115.1). Only legal ones (hexproof, shroud, the words).
+   */
   candidates(itemId: string, slot: TargetSlot): string[] {
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item) return [];
+    const live = liveSeats(this.table);
+    const onStack = this.stack.items.map((i) => i.id);
+    if (slot.kind === 'object' && slot.spec && ['spell', 'spell_or_ability', 'ability'].includes(slot.spec.noun ?? '')) {
+      return this.stack.items.filter((it) => it.id !== item.id && stackItemFits(this.table, it, slot.spec!, item.controller) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id);
+    }
     const zone = slot.spec?.zone ?? 'battlefield';
     const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
     const chars = charsFor(this.view, this.behaviourOf);
-    return pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, liveSeats(this.table), [], { overlay: this.snap.overlay, charsOf: chars }));
+    const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars }));
+    if (slot.kind !== 'any') return objects;
+    // "Any target": players too (the goldfish at a solo table).
+    const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])];
+    return [...seats.map((s) => `p${s}`), ...objects];
+  }
+
+  /**
+   * Ward (702.21a): a permanent with ward that an opponent's spell or ability targets counters it
+   * unless that player pays the ward cost. Asked at once (the ward trigger would resolve before the
+   * spell anyway); "no" counters the item. Returns false when it was countered.
+   */
+  private ward(itemId: string, targetIds: string[]): boolean {
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item) return false;
+    const chars = charsFor(this.view, this.behaviourOf);
+    for (const iid of targetIds) {
+      const c = this.table.cards[iid];
+      if (!c || c.controller === item.controller || !this.table.players.some((p) => p.zones.battlefield.includes(iid))) continue;
+      const cost = wardCost(this.table, this.behaviourOf, iid, chars(iid)?.keywords ?? []);
+      if (cost === null) continue;
+      const who = this.table.players[item.controller]?.name;
+      const paid = this.choose({ kind: 'pay', seat: item.controller, costs: cost, text: `${who}: ${nameOfCard(this.table, iid)} has ward. Pay ${cost}, or ${item.source.name} is countered (702.21a)` });
+      if (paid === true) {
+        const mana = /^(\{[^}]+\})+$/.test(cost) ? cost : null;
+        if (mana) this.payMana(item.controller, mana, manaCostValue(mana), `Ward (${nameOfCard(this.table, iid)})`);
+        else this.note(`${who} pays ward (${cost}) for ${item.source.name}: do it by hand`);
+        continue;
+      }
+      this.stack = applyStack(this.stack, { type: 'counter', id: item.id, by: c.controller });
+      const src = item.kind === 'spell' ? item.source.iid : null;
+      if (src && this.zoneOf(src) && this.zoneOf(src) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }], []);
+      this.note(`${item.source.name}: countered by ward (${nameOfCard(this.table, iid)})`);
+      return false;
+    }
+    return true;
+  }
+
+  /** An answer id back to a target: `p<seat>` a player, a stack item id, else a card. */
+  private targetOf(id: string): Target {
+    if (/^p-?\d+$/.test(id)) return { seat: Number(id.slice(1)) };
+    if (this.stack.items.some((i) => i.id === id)) return { stackId: id };
+    return { iid: id };
   }
 
   private askTargets(itemId: string, slot: TargetSlot) {
@@ -643,7 +706,8 @@ class Live {
       const item = this.stack.items.find((i) => i.id === p.itemId);
       if (!item) return;
       const ids = (answer as string[]) ?? [];
-      this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: item.id, targets: { ...item.targets, [p.slot]: ids.map((iid) => ({ iid })) }, reason: 'targets chosen' });
+      this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: item.id, targets: { ...item.targets, [p.slot]: ids.map((x) => this.targetOf(x)) }, reason: 'targets chosen' });
+      if (!this.ward(item.id, ids)) return;
       // Any other slot (of this item or another new one) still to choose?
       this.askNextTargets();
       return;
