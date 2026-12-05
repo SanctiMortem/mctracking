@@ -1,0 +1,222 @@
+/**
+ * Judge simulation: the floor judge that never blinks. Mechanical checks run after every step
+ * on the full table (the judges see everything): hidden information in each seat's view and log
+ * lines, state-based actions left undone, turn-based actions, land drops, summoning sickness,
+ * mana that was never paid, and the replay rebuilding the same table. What it flags goes into the
+ * game record for the human-style judges to rule on; it decides nothing by itself.
+ */
+import { apply, replay } from '@/game/core';
+import type { LogEntry, TableEngine } from '@/game/engine';
+import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
+import { isPlaceholder, viewFor } from '@/game/view';
+import { charsFor } from '@/rules/engine/characteristics';
+import { canAct } from '@/rules/engine/autopass';
+import { timingProblem } from '@/rules/engine/timing';
+import type { RulesSnapshot } from '@/rules/engine/live';
+import type { BehaviourOf } from '@/rules/engine/run';
+
+export interface Flag {
+  seq: number;
+  turn: number;
+  step?: string;
+  check: string;
+  text: string;
+}
+
+const snapOf = (t: TableState) => {
+  const r = t.rules as unknown as RulesSnapshot | undefined;
+  return r && r.v === 1 ? r : null;
+};
+
+const HIDDEN: ZoneId[] = ['hand', 'library'];
+
+export class Referee {
+  flags: Flag[] = [];
+  /** Card ids revealed to everyone at some point (701.20), and so no longer secret by name. */
+  private revealed = new Set<string>();
+  private landsThisTurn = new Map<SeatId, number>();
+  private turnSeen = -1;
+  private drewThisTurn = new Set<SeatId>();
+  private handAtTurnStart = new Map<SeatId, number>();
+
+  constructor(private readonly engine: TableEngine, private readonly behaviourOf: BehaviourOf) {}
+
+  private flag(state: TableState, check: string, text: string) {
+    const f = { seq: state.seq, turn: state.turn, step: state.step, check, text };
+    // Crashes are reported once per game; the rest once per turn.
+    if (this.flags.some((x) => x.check === f.check && x.text === f.text && (x.turn === f.turn || check === 'phone-crash'))) return;
+    this.flags.push(f);
+  }
+
+  private nameOf(t: TableState, iid: string) { return t.defs[t.cards[iid]?.defId]?.name ?? iid; }
+
+  /** After a committed step: `before` the table before it, `entries` what it logged. */
+  afterStep(before: TableState, entries: LogEntry[]) {
+    const after = this.engine.state;
+    // Each event against the table as it was just then (a step can run from cleanup to the next main phase).
+    let mid = before;
+    for (const e of entries) { const next = apply(mid, e.event); this.event(mid, e.event, next); mid = next; }
+    this.hiddenInfo(after, entries, before);
+    this.sba(after);
+  }
+
+  private event(before: TableState, e: TableEvent, after: TableState) {
+    if (after.turn !== this.turnSeen) {
+      this.turnSeen = after.turn;
+      this.landsThisTurn.clear();
+      this.drewThisTurn.clear();
+      for (const p of after.players) this.handAtTurnStart.set(p.seat, p.zones.hand.length);
+    }
+    if (e.type === 'reveal') e.iids.forEach((i) => this.revealed.add(i));
+    if (e.type === 'search_library' && e.reveal) e.found.forEach((f) => this.revealed.add(f.iid));
+    if (e.type === 'move' && e.played) {
+      const n = (this.landsThisTurn.get(e.seat) ?? 0) + 1;
+      this.landsThisTurn.set(e.seat, n);
+      if (n > 1) this.flag(after, 'land-drop', `${after.players[e.seat].name} played land #${n} this turn (305.2): ${e.iids.map((i) => this.nameOf(before, i)).join(', ')}`);
+      if (e.seat !== after.activeSeat) this.flag(after, 'land-drop', `${after.players[e.seat].name} played a land on another player's turn (305.1)`);
+    }
+    if (e.type === 'draw' && after.step === 'draw' && e.seat === after.activeSeat) this.drewThisTurn.add(e.seat);
+    if (e.type === 'step' && e.step === 'main1' && after.turn > 0) {
+      // 504.1: the active player draws in their draw step (no first-turn skip in multiplayer, 103.8c).
+      if (!this.drewThisTurn.has(after.activeSeat)) this.flag(after, 'turn-draw', `${after.players[after.activeSeat].name} reached main 1 of turn ${after.turn} without a draw-step draw (504.1, 103.8)`);
+    }
+    if (e.type === 'step' && e.step === 'upkeep') {
+      // 502.3: every permanent of the active player untapped (save "doesn't untap" cards).
+      const tapped = after.players.flatMap((p) => p.zones.battlefield).filter((i) => after.cards[i].controller === after.activeSeat && after.cards[i].tapped);
+      if (tapped.length) this.flag(after, 'untap-step', `${after.players[after.activeSeat].name}'s upkeep with tapped permanents: ${tapped.map((i) => this.nameOf(after, i)).join(', ')} (502.3)`);
+    }
+    if (e.type === 'rules') {
+      const s = e.state as unknown as RulesSnapshot | null;
+      const prior = snapOf(before);
+      const fresh = newNotes(prior?.notes ?? [], s?.notes ?? []);
+      for (const n of fresh) {
+        if (/pay it by hand|doesn't cover/i.test(n)) this.flag(after, 'mana-unpaid', n);
+        if (/by hand|do it by hand|engine (can't|cannot|doesn't)|not understood|left to the players/i.test(n)) this.flag(after, 'engine-gap', n);
+        if (/table changed since you were asked/i.test(n)) this.flag(after, 'replay-mismatch', n);
+      }
+      // Summoning sickness: an attacker that came under its controller's control this turn, without haste.
+      const combat = s?.overlay.combat;
+      const priorCombat = prior?.overlay.combat;
+      if (combat && combat.attackers.length && !(priorCombat?.attackers.length)) {
+        const view = { table: after, overlay: s!.overlay };
+        const chars = charsFor(view, this.behaviourOf);
+        for (const a of combat.attackers) {
+          const entered = s!.overlay.entered?.[a.iid];
+          if (entered && entered.turn === after.turn && !chars(a.iid)?.keywords.includes('haste')) {
+            this.flag(after, 'summoning-sick', `${this.nameOf(after, a.iid)} attacked the turn it came under ${after.players[after.cards[a.iid].controller].name}'s control without haste (302.6)`);
+          }
+        }
+      }
+    }
+  }
+
+  /** Each seat's view and log lines must not name cards hidden from it. */
+  private hiddenInfo(after: TableState, entries: LogEntry[], before: TableState) {
+    const s = snapOf(after);
+    for (const viewer of after.players.map((p) => p.seat)) {
+      const view = this.engine.view(viewer);
+      const vs = snapOf(view);
+      // What the phone itself runs on this view (useRulesEngine, RulesPanel, combatMarks).
+      if (vs) {
+        const pv = { table: view, overlay: vs.overlay };
+        for (const [what, run] of [
+          ['charsFor', () => charsFor(pv, this.behaviourOf)(view.players[viewer].zones.battlefield[0] ?? 'x')],
+          ['canAct', () => canAct(pv, this.behaviourOf, viewer)],
+          ['timingProblem(cast)', () => view.players[viewer].zones.hand.forEach((iid) => timingProblem(pv, { stack: vs.stack, pending: vs.pending, cleanupAgain: vs.cleanupAgain }, this.behaviourOf, viewer, iid, { kind: 'cast' }))],
+        ] as const) {
+          try { run(); } catch (err) { this.flag(after, 'phone-crash', `${what} on ${after.players[viewer].name}'s phone view throws: ${(err as Error).message}`); }
+        }
+      }
+      // The rules snapshot keeps only this seat's private question.
+      const keys = Object.keys(vs?.private ?? {});
+      if (keys.some((k) => k !== String(viewer))) this.flag(after, 'hidden-info', `${after.players[viewer].name}'s view carries another seat's private question (${keys.join(',')})`);
+      // Other players' hands and libraries are placeholders.
+      for (const p of view.players) {
+        if (p.seat === viewer) continue;
+        for (const z of HIDDEN) {
+          p.zones[z].forEach((iid, i) => {
+            if (isPlaceholder(iid)) return;
+            if (z === 'library' && p.topRevealed && i === 0) return;
+            if (s?.stack.items.some((it) => it.kind === 'spell' && it.source.iid === iid)) return; // a spell on the stack is public
+            this.flag(after, 'hidden-info', `${after.players[viewer].name} can see ${this.nameOf(after, iid)} in ${p.name}'s ${z}`);
+          });
+        }
+      }
+      // Names of cards secret from this viewer, mentioned in what its phone shows.
+      const secret = this.secretNames(after, view, viewer, this.engine.view(viewer) === view ? before : before);
+      if (!secret.size) continue;
+      const shown: string[] = [];
+      for (const e of entries) shown.push(e.text[String(viewer)] ?? '');
+      if (vs) shown.push(...(vs.recent ?? []), vs.pending?.text ?? '', ...vs.stack.items.map((i) => `${i.source.name} ${i.text}`));
+      const blob = shown.join('\n');
+      for (const name of secret) {
+        if (name.length > 3 && blob.includes(name)) this.flag(after, 'hidden-info', `${after.players[viewer].name}'s phone names "${name}", which is in a hidden zone it can't see: ${shown.find((l) => l.includes(name))?.slice(0, 160)}`);
+      }
+    }
+  }
+
+  /** Card names that are only in zones hidden from `viewer` (not also somewhere it can see). */
+  private secretNames(t: TableState, view: TableState, viewer: SeatId, before: TableState): Set<string> {
+    // Names the viewer can see now, or could see before the step (a card returned from the battlefield to a hand).
+    const visible = new Set([...Object.values(view.defs), ...Object.values(viewFor(before, viewer).defs)].map((d) => d.name));
+    const out = new Set<string>();
+    for (const p of t.players) {
+      if (p.seat === viewer) continue;
+      for (const z of HIDDEN) for (const iid of p.zones[z]) {
+        if (this.revealed.has(iid)) continue;
+        const n = this.nameOf(t, iid);
+        if (!visible.has(n)) out.add(n);
+      }
+    }
+    return out;
+  }
+
+  /** 704.5: state-based actions the engine should have done by now (checked when nothing is pending). */
+  private sba(t: TableState) {
+    const s = snapOf(t);
+    if (!s || s.pending) return;
+    const view = { table: t, overlay: s.overlay };
+    const chars = charsFor(view, this.behaviourOf);
+    for (const p of t.players) {
+      if (p.lost) continue;
+      if (p.life <= 0) this.flag(t, 'sba', `${p.name} is at ${p.life} life and still in the game (704.5a)`);
+      if (p.poison >= 10) this.flag(t, 'sba', `${p.name} has ${p.poison} poison and is still in the game (704.5c)`);
+      for (const [k, n] of Object.entries(p.commanderDamage ?? {})) if (n >= 21) this.flag(t, 'sba', `${p.name} took ${n} from commander ${k} and is still in the game (704.6c)`);
+      const legends = new Map<string, string[]>();
+      for (const iid of p.zones.battlefield) {
+        const c = t.cards[iid];
+        const ch = chars(iid);
+        if (!c || !ch) continue;
+        if (/\bCreature\b/.test(ch.typeLine ?? '')) {
+          const tough = ch.toughness ?? 0;
+          if (tough <= 0 && ch.toughness !== undefined) this.flag(t, 'sba', `${ch.name ?? this.nameOf(t, iid)} has toughness ${tough} and is still on the battlefield (704.5f)`);
+          const dmg = s.overlay.damage[iid] ?? 0;
+          if (dmg > 0 && dmg >= tough && tough > 0 && !ch.keywords.includes('indestructible')) this.flag(t, 'sba', `${this.nameOf(t, iid)} has ${dmg} damage on toughness ${tough} and is still on the battlefield (704.5g)`);
+          if (s.overlay.deathtouch[iid] && !ch.keywords.includes('indestructible')) this.flag(t, 'sba', `${this.nameOf(t, iid)} was dealt deathtouch damage and is still on the battlefield (704.5h)`);
+        }
+        if (/\bLegendary\b/.test(ch.typeLine ?? '') && c.controller === p.seat) {
+          const n = this.nameOf(t, iid);
+          legends.set(n, [...(legends.get(n) ?? []), iid]);
+        }
+        if (/\bAura\b/.test(ch.typeLine ?? '') && !c.attachedTo) this.flag(t, 'sba', `Aura ${this.nameOf(t, iid)} is on the battlefield attached to nothing (704.5m)`);
+        if (/\bPlaneswalker\b/.test(ch.typeLine ?? '') && (c.counters.loyalty ?? 0) <= 0) this.flag(t, 'sba', `${this.nameOf(t, iid)} has 0 loyalty and is still on the battlefield (704.5i)`);
+      }
+      for (const [n, ids] of legends) if (ids.length > 1) this.flag(t, 'sba', `${p.name} controls ${ids.length} legendary permanents named ${n} (704.5j)`);
+    }
+  }
+
+  /** Replaying the log from the start rebuilds the same table (sync, reconnect and undo rely on it). */
+  replayCheck() {
+    const rebuilt = replay(this.engine.initial, this.engine.log.filter((e) => !e.undone).map((e) => e.event));
+    if (JSON.stringify(rebuilt) !== JSON.stringify(this.engine.state)) this.flag(this.engine.state, 'replay', 'Replaying the log does not rebuild the table');
+  }
+}
+
+/** Notes added by a step: the snapshot keeps the last 40, so find where the old list ends in the new. */
+export function newNotes(prior: string[], next: string[]): string[] {
+  for (let k = Math.min(prior.length, next.length); k > 0; k--) {
+    const tail = prior.slice(prior.length - k);
+    if (tail.every((n, i) => next[i] === n)) return next.slice(k);
+  }
+  return next;
+}
