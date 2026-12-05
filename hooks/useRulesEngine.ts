@@ -346,7 +346,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
     if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
       if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
-      else if (!isLand) {
+      // 712.12: a modal double-faced card with a land back face can be played as that land.
+      const back = def?.faces?.[1];
+      if (!isLand && zone === 'hand' && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
+        const d = why({ kind: 'land' });
+        out.push({ label: `Play ${back.name} (land)`, hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
+      }
+      if (!isLand) {
         const d = why({ kind: 'cast' });
         // 709.3: a split card offers each half, and both when it has fuse and is in your hand.
         const halves = splitHalves(def);

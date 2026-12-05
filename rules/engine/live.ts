@@ -112,7 +112,8 @@ export type RulesAction =
   /** Fix the stack by hand (STACK_DESIGN §4). */
   | { kind: 'fix'; seat: SeatId; event: StackEvent }
   /** Play a land from hand (305.1): the engine asks what the card lets you choose (shock lands). */
-  | { kind: 'play_land'; seat: SeatId; iid: string }
+  /** `face`: play a modal double-faced card's land face (712.12: its back face, 1). */
+  | { kind: 'play_land'; seat: SeatId; iid: string; face?: number }
   /** The same ability of several identical permanents at once (Treasures: tap, sacrifice, add mana ×N). */
   | { kind: 'activate_many'; seat: SeatId; iids: string[]; index: number; face?: number }
   /**
@@ -769,11 +770,17 @@ class Live {
   }
 
   /** Play a land (305.1): a special action; it enters as its replacement effects say, asking the player when they choose. */
-  playLand(seat: SeatId, iid: string) {
+  playLand(seat: SeatId, iid: string, face?: number) {
     const card = this.table.cards[iid];
     if (!card || !this.table.players[seat].zones.hand.includes(iid)) throw new Error('Play a land from your hand');
+    // 712.12 / 305: a modal double-faced card is played as a land with its land face up (the back one).
+    const faces = this.table.defs[card.defId]?.faces;
+    const land = (k: number) => /\bLand\b/.test((faces?.[k]?.typeLine ?? (k === 0 ? this.table.defs[card.defId]?.typeLine : '') ?? '').split(' — ')[0]);
+    const want = face ?? (!land(0) && faces && faces.length > 1 && land(1) ? 1 : 0);
+    if (!land(want)) throw new Error("That face isn't a land");
     this.checkTiming(seat, iid, { kind: 'land' });
-    this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }], []);
+    const turn = want !== card.faceIndex ? [{ type: 'transform', seat, iid } as TableEvent] : [];
+    this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }, ...turn], []);
   }
 
   /** "Put a trigger on the stack" from a card's menu: the escape hatch for what the engine missed. */
@@ -1224,7 +1231,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           break;
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
-        case 'play_land': live.playLand(action.seat, action.iid); break;
+        case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
         case 'cancel': break;
         case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;

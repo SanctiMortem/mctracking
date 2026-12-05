@@ -506,7 +506,22 @@ describe('judge sim findings', () => {
     for (let i = 0; i < 8 && !big.snap.pending; i++) big.act(big.snap.stack.priority!, { kind: 'pass', seat: big.snap.stack.priority! });
     expect((big.question as { among: string[] }).among).toContain(big.field(0, 'Rhonas the Indomitable'));
   });
-  it.todo('S3-6: a modal double-faced card played as a land enters back face up when that face is chosen (712.8, 305.1) — probe s3-mdfc-land.ts');
+  it("S3-6: a modal double-faced card (Disciple of Freyalise // Garden of Freyalise, council record) played as a land: back face up, its 'pay 3 life or tapped' applies, it's no creature (712.12)", () => {
+    const name = 'Disciple of Freyalise // Garden of Freyalise';
+    const cards = { ...CARDS, [name]: ['Creature — Elf Druid // Land', '{3}{G}{G}{G}', ['3', '3']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: [name] }, {}]);
+    const iid = g.hand(0, name);
+    const def = g.t.defs[g.t.cards[iid].defId];
+    def.faces = [{ name: 'Disciple of Freyalise', typeLine: 'Creature — Elf Druid', oracleText: null, imageNormal: null, imageSmall: null }, { name: 'Garden of Freyalise', typeLine: 'Land', oracleText: null, imageNormal: null, imageSmall: null }];
+    g.act(0, { kind: 'play_land', seat: 0, iid });
+    expect(g.question).toMatchObject({ kind: 'pay', seat: 0 });
+    g.answer(true);
+    const land = g.field(0, name);
+    expect(g.t.cards[land].faceIndex).toBe(1);
+    expect(g.t.cards[land].tapped).toBe(false);
+    expect(g.t.players[0].life).toBe(37);
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(land)?.typeLine).toMatch(/^Land/);
+  });
   it('S3-8: an additional "sacrifice a green creature" cost: not castable with only a red creature (601.2b)', () => {
     const cards = { ...CARDS, Order: ['Sorcery', '{G}', null, 'As an additional cost to cast this spell, sacrifice a green creature.\nDraw a card.'] as Spec, Goblin: ['Creature — Goblin', '{R}', ['1', '1'], ''] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Order'], battlefield: ['Forest', 'Goblin'] }, {}]);
