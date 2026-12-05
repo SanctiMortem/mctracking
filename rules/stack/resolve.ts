@@ -267,6 +267,11 @@ export interface ResolveContext {
   keywordsOf?: (iid: string) => string[];
   /** Ids of items still on the stack, for counterspell targets. */
   onStack?: string[];
+  /**
+   * Characteristics with this item's own effects so far applied (608.2c: "it becomes a Bear … then
+   * if you control three or more Bears" counts it). Without it, conditions see the board as it was.
+   */
+  charsAfter?: (overlayEvents: OverlayEvent[]) => { overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** The items on the stack themselves, for "change the target of target spell" (115.7). */
   stackItems?: StackItem[];
   /** Damage and P/T changes so far (for "its power" and the like). */
@@ -727,7 +732,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (local !== undefined) return local;
     // "if it …" in a spell: "it" is the spell's target.
     const ctxForIf = context.iid === undefined && firstTargetIid() ? { ...context, iid: firstTargetIid()! } : context;
-    return evalCondition(c, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: ctxForIf, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    const now = ctx.charsAfter && out.overlayEvents.length ? ctx.charsAfter(out.overlayEvents) : null;
+    const infoOf = now?.charsOf ?? ctx.charsOf;
+    return evalCondition(c, { table, overlay: now?.overlay ?? ctx.overlay, controller: me, sourceIid: item.source.iid, context: ctxForIf, memory: ctx.memory, ...(infoOf ? { infoOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   };
   /** Conditions about this resolution itself ("if you do"); undefined = ask the condition engine. */
   const localCondition = (c: Condition): boolean | null | undefined => {
@@ -741,7 +748,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (c.kind === 'controls') {
       const who = players(c.who, -1);
       if (!who || who.length !== 1) return null;
-      const n = table.players[who[0]].zones.battlefield.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0])).length;
+      // As things are now, this item's own changes so far included (608.2c).
+      const now = ctx.charsAfter && out.overlayEvents.length ? ctx.charsAfter(out.overlayEvents) : null;
+      const n = table.players[who[0]].zones.battlefield.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], undefined, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length;
       if (c.atLeast !== undefined) return n >= c.atLeast;
       if (c.exactly !== undefined) return n === c.exactly;
       if (c.fewerThan !== undefined) return n < c.fewerThan;

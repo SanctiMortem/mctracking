@@ -525,7 +525,19 @@ describe('judge sim findings', () => {
     g.passAll();
     expect(g.find(0, "Green Sun's Zenith", 'library')).toHaveLength(1);
   });
-  it.todo('S3-10: Beorn the Fierce: the target becomes a Bear in addition (+2/+2 as printed by the card) and the three-Bears draw counts it — probe s3-beorn-trigger.ts');
+  it('S3-10: Beorn the Fierce (council record): the target becomes a Bear (and gets +2/+2 from Beorn), and the three-Bears draw counts it', () => {
+    const cards = { ...CARDS, 'Beorn the Fierce': ['Legendary Creature — Human Bear Warrior', '{3}{G}{G}', ['4', '4']] as Spec, Ogre: ['Creature — Ogre', '{2}{R}', ['3', '3'], ''] as Spec };
+    // Beorn and one Bear are Bears; the Ogre becomes the third.
+    const g = new JudgeTable(cards, [{ battlefield: ['Beorn the Fierce', 'Bear', 'Ogre'] }, {}]);
+    const hand = g.t.players[0].zones.hand.length;
+    for (let i = 0; i < 6 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Ogre')]);
+    g.passAll();
+    const chars = charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(g.field(0, 'Ogre'));
+    expect(chars?.typeLine).toMatch(/Bear/);
+    expect([chars?.power, chars?.toughness]).toEqual([5, 5]);
+    expect(g.t.players[0].zones.hand.length - hand).toBe(2);
+  });
   it('S3-11: a modal trigger (Ayula, council record) shows what each mode does, not "Mode 1 / Mode 2"', () => {
     const cards = { ...CARDS, 'Ayula, Queen Among Bears': ['Legendary Creature — Bear', '{1}{G}', ['2', '2']] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Bear'], battlefield: ['Ayula, Queen Among Bears', 'Forest', 'Forest'] }, { battlefield: ['Elf'] }]);
