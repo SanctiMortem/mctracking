@@ -1296,7 +1296,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     }));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
-    const warning = (n: string) => /check whether|— check it|can't tell whether/.test(n);
+    const warning = (n: string) => /check whether|— check it|can't tell whether|the order best for/.test(n);
     const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
     const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
     // What this step revealed is public now, and only now (701.20).

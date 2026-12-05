@@ -33,6 +33,8 @@ const catalog = buildCatalog([{ seat: 0, defs: [...sim.deck.commanders, ...sim.d
 const all: { seed: number; turns: number; steps: number; maxMs: number; slow: string[]; refusals: number; stuck: string | null; errors: string[] }[] = [];
 for (let seed = from; seed <= to; seed++) {
   const rng = rngOf(seed);
+  // The engine's own shuffles and dice use Math.random: seeded too, so a seed replays the same game.
+  Math.random = rngOf(seed * 7919);
   let t: TableState = createTable([{ name: 'Gabo', deck: sim.deck }]);
   for (const e of startEvents(t, rng)) t = apply(t, e);
   t = apply(t, { type: 'keep', seat: 0 });
@@ -42,6 +44,8 @@ for (let seed = from; seed <= to; seed++) {
   let maxMs = 0, steps = 0, refusals = 0, idle = 0;
   const kinds = new Map<string, number>();
   let engineStuck: string | null = null;
+  let shown = 0;
+  let lastRefusal = '';
   const run = (a: RulesAction): boolean => {
     const t0 = performance.now();
     let r;
@@ -52,7 +56,7 @@ for (let seed = from; seed <= to; seed++) {
     kinds.set(k, (kinds.get(k) ?? 0) + 1);
     maxMs = Math.max(maxMs, ms);
     if (ms > 250) slow.push(`${Math.round(ms)}ms turn ${t.turn} ${t.step} ${a.kind}${'iid' in a ? ` ${t.defs[t.cards[a.iid]?.defId]?.name}` : ''}`);
-    if (r.error) { refusals++; return false; }
+    if (r.error) { refusals++; lastRefusal = `${a.kind}: ${r.error}`; return false; }
     for (const e of r.events as TableEvent[]) t = apply(t, e);
     return true;
   };
@@ -64,6 +68,7 @@ for (let seed = from; seed <= to; seed++) {
     const seq = t.seq;
     if (!s.pending && s.stack.priority === null) { run({ kind: 'advance', seat: 0, until: 'next_turn' }); }
     else {
+      if (process.env.SHOW_Q && s.pending && new RegExp(process.env.SHOW_Q).test(s.pending.text) && !shown++) console.log('QUESTION', JSON.stringify(s.private['0']?.question).slice(0, 800));
       const a = player.decide(t);
       if (!a) { if (!run({ kind: 'pass', seat: 0 })) run({ kind: 'advance', seat: 0, until: 'next_turn' }); }
       else if (!run(a)) {
@@ -76,7 +81,7 @@ for (let seed = from; seed <= to; seed++) {
       }
     }
     idle = t.seq === seq ? idle + 1 : 0;
-    if (idle > 12) { errors.push(`no progress at turn ${t.turn} ${t.step}: ${s.pending ? `asked ${s.pending.text}` : `priority ${s.stack.priority}, stack ${s.stack.items.length}`}`); break; }
+    if (idle > 12) { errors.push(`no progress at turn ${t.turn} ${t.step}: ${s.pending ? `asked ${s.pending.text}` : `priority ${s.stack.priority}, stack ${s.stack.items.length}`} (last refusal: ${lastRefusal})`); break; }
   }
   const top = [...kinds].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => `${n}× ${k}`);
   const out = { seed, turns: t.turn, steps, ...(steps > 1500 ? { top } : {}), maxMs: Math.round(maxMs), slow: slow.slice(0, 5), refusals, stuck: engineStuck, errors: errors.slice(0, 3) };

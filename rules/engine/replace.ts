@@ -90,12 +90,12 @@ function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: '
   const results = orders.map((o) => o.reduce((v, s) => s.apply(v), n));
   if (new Set(results).size <= 1) return results[0];
   const labels = orders.map((o) => o.map((s) => s.label).join(' then '));
-  if (ctx.choose) {
-    const a = ctx.choose({ kind: 'choose_option', seat, options: labels, text: `${ctx.view.table.players[seat]?.name}: order the effects on ${what} (616.1)` });
-    if (typeof a === 'number' && results[a] !== undefined) return results[a];
-  }
+  // 616.1: the affected player orders them. Asked on every counter or token (Hardened Scales with
+  // Branching Evolution: thousands of times in a game), so the engine applies the order that's best
+  // for them, as they'd choose, and says so once; they can fix it by hand on the rare time they wouldn't.
+  void what;
   const best = prefer === 'max' ? Math.max(...results) : Math.min(...results);
-  ctx.notes.push(`${what}: ${labels[results.indexOf(best)]} (the order best for ${ctx.view.table.players[seat]?.name}; they may choose another, 616.1)`);
+  ctx.notes.push(`${labels[results.indexOf(best)]}: the order best for ${ctx.view.table.players[seat]?.name} (616.1)`);
   return best;
 }
 

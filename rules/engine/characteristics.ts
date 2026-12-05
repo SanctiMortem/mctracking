@@ -190,12 +190,19 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // Combat and "modified" (700.9: counters, or equipped / enchanted by its controller's permanent), for filters.
   const attacking = new Set((overlay.combat?.attackers ?? []).map((a) => a.iid));
   const blocking = new Set(Object.keys(overlay.combat?.blockers ?? {}));
-  const modified = (iid: string) => Object.values(table.cards[iid].counters).some((n) => n > 0)
-    || iids.some((x) => table.cards[x].attachedTo === iid && table.cards[x].controller === table.cards[iid].controller && /\b(Equipment|Aura)\b/.test(table.defs[defIdOf(table.cards[x])]?.typeLine ?? ''));
+  // Worked out once per computation, not once per static per permanent (a board of 100 tokens and a
+  // few anthems made this quadratic on every table change: whole seconds on a phone).
+  const equippedByOwn = new Set<string>();
+  for (const x of iids) {
+    const att = table.cards[x].attachedTo;
+    if (att && table.cards[att] && table.cards[x].controller === table.cards[att].controller && /\b(Equipment|Aura)\b/.test(table.defs[defIdOf(table.cards[x])]?.typeLine ?? '')) equippedByOwn.add(att);
+  }
+  const modifiedSet = new Set(iids.filter((iid) => equippedByOwn.has(iid) || Object.values(table.cards[iid].counters).some((n) => n > 0)));
+  const bases = new Map<string, ObjInfo>();
+  const baseOf = (iid: string) => { let b = bases.get(iid); if (!b) { b = objInfo(table, iid)!; bases.set(iid, b); } return b; };
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
-    const base = objInfo(table, iid)!;
-    return { ...base, controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modified(iid) };
+    return { ...baseOf(iid), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid) };
   };
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid)).sort((a, b) => a.seq - b.seq);
 
