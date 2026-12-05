@@ -25,6 +25,7 @@ import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, covers, type ActiveReplacement } from './statics';
+import { enchantSpec } from './catalog';
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -300,6 +301,22 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (Object.keys(ex).length) ctx.overlayOut?.push({ type: 'copy_exceptions', iid, exceptions: ex });
         if (e.except && !e.exceptions) ctx.notes.push(`${nameOf(table, iid)}: copy "except ${e.except}" — apply that by hand`);
         if (e.duration && e.duration !== 'permanent') ctx.notes.push(`${nameOf(table, iid)}: a copy that ends ${e.duration.replace(/_/g, ' ')} — undo it then`);
+      }
+    }
+    // 303.4f: an Aura put onto the battlefield without being cast: its controller chooses what it
+    // enchants as it enters (not a target: hexproof doesn't stop it). With nothing legal it stays
+    // unattached, and 704.5m puts it into the graveyard.
+    const aura = !c.attachedTo ? enchantSpec(ctx.behaviourOf(defIdOf(c)), c.faceIndex) : null;
+    if (aura) {
+      const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
+        const o = x !== iid ? chars(x) : null;
+        return !!o && covers({ ...aura, quantifier: 'a', zone: undefined }, o, { controller: c.controller, sourceIid: iid }) === true;
+      });
+      if (among.length) {
+        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: 0, max: 1, none: 'Attach it to nothing (it goes to the graveyard)', text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters; attach it to … (303.4f)` });
+        if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: attach it to what it enchants (303.4f)`);
+        const pick = ((a as string[] | undefined) ?? []).find((x) => among.includes(x));
+        if (pick) out.push({ type: 'attach', seat: c.controller, iid, to: pick });
       }
     }
     if (tapped && !c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });

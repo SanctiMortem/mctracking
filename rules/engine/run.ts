@@ -340,6 +340,7 @@ export function settle(
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,
       typeLineOf: (iid) => chars(iid)?.typeLine ?? null,
+      auras: true,
       // The table keeps commander damage (a 'commander_damage' event per hit; it also marks 21 → lost).
       commanderDamage: Object.fromEntries(out.table.players.map((p) => [p.seat, p.commanderDamage ?? {}])) as never,
       // 704.6d: only commanders that got to a graveyard or exile in this step (asked once, not every step).

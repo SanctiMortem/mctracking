@@ -468,9 +468,9 @@ export const SCENARIOS: Scenario[] = [
     play(card) {
       const g = table(card, [['Gabo', ['Control Magic']], ['Ana', ['Serra Angel', 'Beast Within']]]);
       g.put(1, 'Serra Angel');
-      g.put(0, 'Control Magic');
       const angel = g.find(1, 'Serra Angel', 'battlefield');
       g.goTo('main1', 1);
+      g.put(0, 'Control Magic'); // and attached at once (an unattached Aura would go, 704.5m)
       g.act([{ type: 'attach', seat: 0, iid: g.find(0, 'Control Magic', 'battlefield'), to: angel }]);
       const after = g.table.cards[angel].controller;
       const turnOne = declareAttackers(g.view, g.behaviourOf, [{ iid: angel, defender: 1 }]).problems.length > 0;

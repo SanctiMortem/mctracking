@@ -4,8 +4,8 @@
  * the phone (solo) or the table server; plain TypeScript, no network.
  */
 import type { CardDef } from '@/game/types';
-import { readCard } from '../behaviour/read';
-import type { CardBehaviour } from '../behaviour/types';
+import { readCard, readObject } from '../behaviour/read';
+import type { CardBehaviour, ObjectSpec } from '../behaviour/types';
 import KEYWORDS from '../data/keywords.json';
 import { compileMatch, type MatchIndex } from '../match/compile';
 import { keywordMatcher } from '../oracle/analyze';
@@ -59,6 +59,16 @@ function withKeywordAbilities(b: CardBehaviour): CardBehaviour {
     }),
   }));
   return changed ? ({ ...b, faces } as CardBehaviour) : b;
+}
+
+/**
+ * What an Aura can enchant (702.5a "Enchant creature", "Enchant land you control"), as a target
+ * description; null when it isn't an Aura with an object to enchant ("Enchant player" is by hand).
+ */
+export function enchantSpec(b: CardBehaviour | null, face = 0): ObjectSpec | null {
+  const k = b?.faces[face]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'enchant');
+  if (!k || k.kind !== 'keyword' || !k.param || /\bplayer|opponent\b/i.test(k.param)) return null;
+  return readObject(`target ${k.param}`);
 }
 
 /** A card's behaviour: its council record, else the reader's draft of its text. */

@@ -25,6 +25,7 @@ import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type St
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
+import { enchantSpec } from './catalog';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
@@ -386,6 +387,10 @@ class Live {
   private askTargets(itemId: string, slot: TargetSlot) {
     const item = this.stack.items.find((i) => i.id === itemId)!;
     const among = this.candidates(itemId, slot);
+    // 601.2c / 602.2b: a spell or activated ability that needs a target can't be cast or activated without a legal one.
+    if (!among.length && slot.min > 0 && (item.kind === 'spell' || item.kind === 'activated') && item.origin !== 'player') {
+      throw new Error(`${item.source.name}: no legal target for it (601.2c)`);
+    }
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
       if (slot.min > 0 && item.kind === 'triggered') {
@@ -496,9 +501,11 @@ class Live {
         ? Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: how many times is ${def.name} kicked?` })) || 0)
         : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
     }
+    // An Aura spell targets what it will enchant (303.4a, 601.2c).
+    const enchant = idx < 0 ? enchantSpec(b) : null;
     const item: NewItem = b && idx >= 0
       ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) })
-      : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: def.name, origin: 'engine', cast };
+      : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [], targets, text: def.name, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
@@ -742,7 +749,12 @@ class Live {
     if (top.kind === 'spell' && src && where && where !== 'battlefield') {
       // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
       const permanent = this.isPermanentCard(src);
-      if (permanent && r.outcome === 'resolved') tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}) }];
+      if (permanent && r.outcome === 'resolved') {
+        tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}) }];
+        // An Aura spell enters attached to its target (303.4b).
+        const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
+        if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+      }
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }];
     }
