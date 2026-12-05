@@ -136,7 +136,19 @@ export function applyTableEvents(
     return evs.slice(start + 1).some((e) => e.kind === 'draws' && e.seat === seat);
   };
   let t = table;
-  for (const e of events) {
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    // A run of counters (Voja putting X on each of 150 creatures): applied together and the cards
+    // worked out once for the run, not once per counter (each recompute is the whole board).
+    if (e.type === 'counter') {
+      let j = i;
+      while (j < events.length && events[j].type === 'counter') j++;
+      const run = events.slice(i, j) as Extract<TableEvent, { type: 'counter' }>[];
+      for (const c of run) t = applyRecorded(t, c);
+      for (const c of run) if (c.delta > 0 && t.cards[c.iid]) happened.push({ kind: 'counter_placed', obj: info(t, c.iid)!, counter: c.kind, amount: c.delta, by: c.seat });
+      i = j - 1;
+      continue;
+    }
     const before = t;
     t = applyRecorded(t, e);
     const zb = zones(before), za = zones(t);
@@ -186,7 +198,6 @@ export function applyTableEvents(
     if (e.type === 'tap') {
       for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
     }
-    if (e.type === 'counter' && e.delta > 0 && t.cards[e.iid]) happened.push({ kind: 'counter_placed', obj: info(t, e.iid)!, counter: e.kind, amount: e.delta, by: e.seat });
   }
   return { table: t, happened };
 }

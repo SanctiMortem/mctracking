@@ -13,6 +13,7 @@ const CARDS: Record<string, CardSpec> = {
   Loop: ['Sorcery', 'You gain 1 life.', undefined, 0, '{0}'],
   Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
   Loot: ['Sorcery', 'Draw two cards, then discard a card.', undefined, 0, '{0}'],
+  Healer: ['Creature — Cleric', 'Whenever another creature you control enters, you gain 1 life.', ['1', '1'], 1, '{W}'],
   Smasher: ['Creature — Giant', 'At the beginning of combat on your turn, destroy target artifact.', ['3', '3'], 3, '{2}{R}'],
   Crusher: ['Creature — Giant', 'At the beginning of combat on your turn, destroy target enchantment.', ['3', '3'], 3, '{2}{R}'],
 };
@@ -78,5 +79,17 @@ describe('the engine never locks up the table', () => {
     expect(g.snap.stack.items).toHaveLength(0);
     expect(g.snap.notes.filter((n) => /no legal target, so the trigger is removed/.test(n))).toHaveLength(2);
     expect(g.snap.stuck).toBeUndefined();
+  });
+
+  it('solo: Resolve all clears a pile of triggers in one step, stopping at nothing to ask; at a table it is refused', () => {
+    const g = new LiveTable(CARDS, [['Healer', 'Bear']]).put(0, 'Healer').act({ kind: 'start' });
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'token_create', seat: 0, def: { ...g.t.defs.Bear, id: 'token:bear' }, count: 6 }] });
+    expect(g.snap.stack.items.length).toBe(6);
+    const life = g.t.players[0].life;
+    g.act({ kind: 'resolve_all', seat: 0 });
+    expect(g.snap.stack.items).toHaveLength(0);
+    expect(g.t.players[0].life).toBe(life + 6);
+    const two = new LiveTable(CARDS, [['Healer'], ['Bear']]).act({ kind: 'start' });
+    expect(two.refusal({ kind: 'resolve_all', seat: 0 })).toMatch(/solo table/);
   });
 });

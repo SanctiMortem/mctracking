@@ -73,7 +73,13 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
       {asking ? (
         <BarButton primary label="Answer" onPress={() => rules.showPrompt(true)} />
       ) : items ? (
-        <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+        <>
+          <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+          {/* Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question. */}
+          {state.players.length === 1 && items > 1 ? (
+            <BarButton label={`All ${items}`} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+          ) : null}
+        </>
       ) : (
         <BarButton primary label={notMyTurn ? 'Pass' : 'Next step'} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
       )}

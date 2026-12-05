@@ -10,7 +10,7 @@ import type { Question } from '../stack/resolve';
 import type { TableCatalog } from './catalog';
 import { rulesStep, snapshotOf, type RulesAction } from './live';
 
-const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume']);
+const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all']);
 
 function isAction(a: unknown): a is RulesAction {
   return !!a && typeof a === 'object' && typeof (a as { kind?: unknown }).kind === 'string';

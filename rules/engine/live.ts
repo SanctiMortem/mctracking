@@ -125,6 +125,8 @@ export type RulesAction =
    * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
    */
   | { kind: 'put_ability'; seat: SeatId; iid: string; index?: number; face?: number; text?: string }
+  /** Solo: resolve the whole stack (every item and what it triggers), stopping at the first question. */
+  | { kind: 'resolve_all'; seat: SeatId }
   /** After the engine got stuck: let it run again (from the table as it is now). */
   | { kind: 'resume'; seat: SeatId }
   /** Drop the choice being asked mid-action: the action doesn't happen (a move made by hand happens as it was made). */
@@ -1289,6 +1291,16 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
         case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay); break;
         case 'pass': live.pass(action.seat); live.skipIdle(); break;
+        case 'resolve_all': {
+          // At a table every player gets priority for each item (117.3d): solo only.
+          if (live.table.players.length > 1) throw new Error('Resolve all is for a solo table: everyone gets priority for each item');
+          for (let guard = 0; guard < 5000 && live.stack.items.length && !live.snap.pending && live.stack.priority === action.seat; guard++) {
+            tick('resolving the whole stack');
+            live.pass(action.seat);
+          }
+          live.skipIdle();
+          break;
+        }
         case 'answer':
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
@@ -1439,6 +1451,6 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': return { ...action, seat: sw(action.seat) };
   }
 }

@@ -30,6 +30,7 @@ if (!d) throw new Error(`No app deck ${deckName}`);
 const sim = tableDeckOf(d);
 const catalog = buildCatalog([{ seat: 0, defs: [...sim.deck.commanders, ...sim.deck.library.map((l) => l.def)] }], RECORDS as unknown as CouncilRecords);
 
+let savedSlow = false;
 const all: { seed: number; turns: number; steps: number; maxMs: number; slow: string[]; refusals: number; stuck: string | null; errors: string[] }[] = [];
 for (let seed = from; seed <= to; seed++) {
   const rng = rngOf(seed);
@@ -55,17 +56,23 @@ for (let seed = from; seed <= to; seed++) {
     const k = `${a.kind}${'iid' in a ? ` ${t.defs[t.cards[a.iid]?.defId]?.name}` : ''}${a.kind === 'answer' ? ` ${snapshotOf(t)?.pending?.text?.slice(0, 60)}` : ''}`;
     kinds.set(k, (kinds.get(k) ?? 0) + 1);
     maxMs = Math.max(maxMs, ms);
+    if (process.env.SAVESLOW && ms > 700 && !savedSlow) { savedSlow = true; require('node:fs').writeFileSync(process.env.SAVESLOW, JSON.stringify({ table: t, action: a, ms })); console.log('SAVED slow step', Math.round(ms), 'ms'); }
     if (ms > 250) slow.push(`${Math.round(ms)}ms turn ${t.turn} ${t.step} ${a.kind}${'iid' in a ? ` ${t.defs[t.cards[a.iid]?.defId]?.name}` : ''}`);
     if (r.error) { refusals++; lastRefusal = `${a.kind}: ${r.error}`; return false; }
+    const was = snapshotOf(t);
     for (const e of r.events as TableEvent[]) t = apply(t, e);
+    const now = snapshotOf(t);
+    const dead = (x: typeof now) => !!x && x.stack.priority === null && !x.stack.items.length && !x.stack.pendingTriggers.length && !x.stack.stepEnded && !x.pending && t.step !== undefined;
+    if (process.env.DUMP && dead(now) && !dead(was)) console.log('DEAD after', a.kind, JSON.stringify(a).slice(0, 200), 'step', was?.stack && t.step, 'events', (r.events as TableEvent[]).map((e) => e.type).join(','), 'mustOrder', JSON.stringify(now!.stack.mustOrder), 'notes', JSON.stringify(now!.recent));
     return true;
   };
   run({ kind: 'start' });
-  for (let n = 0; n < 6000 && t.turn <= TURNS; n++) {
+  for (let n = 0; n < Number(process.env.MAXN ?? 6000) && t.turn <= TURNS; n++) {
     const s = snapshotOf(t);
     if (!s) break;
     if (s.stuck) { engineStuck = s.stuck.what; break; }
     const seq = t.seq;
+    if (process.env.PEEK && n > 0 && n % 300 === 0) console.log('PEEK', n, 'turn', t.turn, t.step, 'stack', s.stack.items.length, JSON.stringify(s.stack.items.slice(-3).map((i) => i.text)).slice(0, 300), 'bf', t.players[0].zones.battlefield.length, 'lib', t.players[0].zones.library.length, 'effects', s.overlay.effects?.length, 'pumps', s.overlay.pumps.length, 'snapKB', Math.round(JSON.stringify(s).length / 1024), 'top', JSON.stringify(Object.fromEntries(Object.entries(s).map(([k, v]) => [k, Math.round(JSON.stringify(v ?? null).length / 1024)]))), 'mem', JSON.stringify(Object.entries((s.overlay.memory?.events ?? []).reduce((m: Record<string, number>, e) => { m[e.kind] = (m[e.kind] ?? 0) + JSON.stringify(e).length; return m; }, {})).map(([k, v]) => `${k}:${Math.round(v / 1024)}`)), 'overlayKeys', JSON.stringify(Object.fromEntries(Object.entries(s.overlay).map(([k, v]) => [k, Math.round(JSON.stringify(v ?? null).length / 1024)]))));
     if (!s.pending && s.stack.priority === null) { run({ kind: 'advance', seat: 0, until: 'next_turn' }); }
     else {
       if (process.env.SHOW_Q && s.pending && new RegExp(process.env.SHOW_Q).test(s.pending.text) && !shown++) console.log('QUESTION', JSON.stringify(s.private['0']?.question).slice(0, 800));
@@ -81,6 +88,7 @@ for (let seed = from; seed <= to; seed++) {
       }
     }
     idle = t.seq === seq ? idle + 1 : 0;
+    if (idle > 12 && process.env.DUMP) console.log('DUMP', JSON.stringify({ step: t.step, priority: s.stack.priority, items: s.stack.items.length, pendingTriggers: s.stack.pendingTriggers.map((x) => x.text ?? x), stepEnded: s.stack.stepEnded, pending: s.pending, held: s.held?.length, notes: s.notes.slice(-6) }).slice(0, 2500));
     if (idle > 12) { errors.push(`no progress at turn ${t.turn} ${t.step}: ${s.pending ? `asked ${s.pending.text}` : `priority ${s.stack.priority}, stack ${s.stack.items.length}`} (last refusal: ${lastRefusal})`); break; }
   }
   const top = [...kinds].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => `${n}× ${k}`);
