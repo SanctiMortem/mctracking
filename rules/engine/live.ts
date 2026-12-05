@@ -872,6 +872,16 @@ class Live {
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }];
     }
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    // What a resolution changed that the table log can't show (pumps, granted keywords, one-shot rules): said in words.
+    const said: string[] = [];
+    const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
+    const until = (d: unknown) => (d === 'end_of_turn' ? ' until end of turn' : d === 'permanent' ? '' : ` (${String(d).replace(/_/g, ' ')})`);
+    for (const ev of r.overlayEvents) {
+      if (ev.type === 'pump') said.push(`${nameOfCard(this.table, ev.iid)} gets ${sign(ev.power)}/${sign(ev.toughness)}${until(ev.until)}`);
+      if (ev.type === 'effect' && ev.effect.kind === 'grant' && ev.effect.keywords.length) said.push(`${nameOfCard(this.table, ev.effect.iid)} gains ${ev.effect.keywords.join(', ')}${until(ev.effect.until)}`);
+      if (ev.type === 'effect' && ev.effect.kind === 'rule' && ev.effect.rule.kind === 'cant') said.push(`${nameOfCard(this.table, ev.effect.iid)} can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}`);
+    }
+    if (said.length) this.note(`${top.source.name}: ${said.join('; ')}`);
     // 702.109a: dashed, it has haste and returns to its owner's hand at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'dash' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
@@ -1248,7 +1258,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const said = new Set((prior.notes ?? []).slice(-30));
     const warning = (n: string) => /check whether|— check it|can't tell whether/.test(n);
     const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
-    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-4) };
+    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
     // What this step revealed is public now, and only now (701.20).
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };

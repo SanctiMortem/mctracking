@@ -31,7 +31,7 @@ import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef } from '../engine/tokens';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
-import { amountWords, conditionWords } from './words';
+import { amountWords, conditionWords, effectWords, specWords } from './words';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -636,7 +636,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
       if (among.length <= n && min === among.length && zone !== 'hand' && zone !== 'library') return among;
       if (!among.length) return [];
-      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${table.players[chooser]?.name}: ${verb} ${min === 0 ? 'up to ' : ''}${n}` });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${table.players[chooser]?.name}: ${item.source.name} — ${verb} ${min === 0 ? 'up to ' : ''}${n === 1 ? specWords({ ...spec, quantifier: 'a', controller: undefined }) : `${n} ${specWords({ ...spec, quantifier: 'a', controller: undefined }, true)}`}` });
       if (a === undefined) return null;
       return (a as string[]).filter((x) => among.includes(x)).slice(0, n);
     }
@@ -646,7 +646,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom') => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     for (const iid of iids) {
-      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}) });
+      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}) });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
     }
@@ -1171,7 +1171,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual(`${e.who.replace(/_/g, ' ')} may …`);
         if (e.oncePerTurn) return manual('may (once each turn: check whether it was used)');
-        const a = ask({ kind: 'may', seat: who[0], text: `${table.players[who[0]].name}: ${item.source.name}, do it?` });
+        const a = ask({ kind: 'may', seat: who[0], text: `${table.players[who[0]].name}: ${item.source.name} — ${e.effects.map(effectWords).join(', then ')}?` });
         if (a === undefined) return manual(`${table.players[who[0]].name} may: ${e.effects.map((x) => x.kind.replace(/_/g, ' ')).join(', ')}`);
         tally.did = a === true;
         if (a) { run(e.effects, false); if (e.ifDo) run(e.ifDo, false); }
@@ -1467,7 +1467,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   try {
     if (item.optional) {
-      const a = ask({ kind: 'may', seat: me, text: `${table.players[me]?.name}: ${item.source.name}, do it?` });
+      const a = ask({ kind: 'may', seat: me, text: `${table.players[me]?.name}: ${item.source.name} — ${item.effects.map(effectWords).join(', then ')}?` });
       if (a === undefined) manual('optional ("you may"): the controller decides');
       else if (!a) optionalDeclined = true;
     }

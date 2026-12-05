@@ -281,7 +281,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           }
           const life = e.unlessPays.find((x) => x.kind === 'pay_life');
           if (!life && shown) { tapped = true; continue; }
-          const a = ctx.choose?.({ kind: 'pay', seat: c.controller, costs: life && life.kind === 'pay_life' ? `${life.amount} life` : 'the cost', text: `${table.players[c.controller]?.name}: pay to have ${nameOf(table, iid)} enter untapped?` });
+          const cost = life && life.kind === 'pay_life' ? `${life.amount} life` : 'the cost';
+          const a = ctx.choose?.({ kind: 'pay', seat: c.controller, costs: cost, text: `${table.players[c.controller]?.name}: pay ${cost} to have ${nameOf(table, iid)} enter untapped?` });
           if (a === true && life && life.kind === 'pay_life' && typeof life.amount === 'number') { out.push({ type: 'life', seat: c.controller, delta: -life.amount }); continue; }
           if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: entered tapped; its controller could have paid instead`);
         }

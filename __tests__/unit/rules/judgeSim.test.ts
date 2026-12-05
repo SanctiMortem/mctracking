@@ -220,6 +220,40 @@ describe('judge sim findings', () => {
     expect(g.t.players[0].zones.battlefield).not.toContain(horror);
   });
 
+  it('J48: a resolution that only pumps says so on every phone; a shock land asks "pay 2 life"; a put-in reads "Put … onto the battlefield"', () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Growth'], battlefield: ['Bear', 'Forest'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Growth'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } });
+    if (g.question) g.answer([g.field(0, 'Bear')]);
+    g.passAll();
+    expect((g.view(1).rules as unknown as RulesSnapshot).notes.join(' | ')).toMatch(/Growth: Bear gets \+3\/\+3 until end of turn/);
+    const cards = { ...CARDS, Foundry: ['Land — Mountain Plains', null, null, "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."] as Spec };
+    const s = new JudgeTable(cards, [{ hand: ['Foundry'] }, {}]);
+    s.act(0, { kind: 'play_land', seat: 0, iid: s.hand(0, 'Foundry') });
+    expect(s.question?.text).toMatch(/pay 2 life/);
+  });
+  it('J49: Kaalia (council record) asks in words what it does, then which card to put in', () => {
+    const cards = { ...CARDS, Seraph: ['Creature — Angel', '{3}{W}{W}', ['4', '4'], 'Flying'] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Kaalia of the Vast'], hand: ['Seraph'] }, {}]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Kaalia of the Vast')]);
+    for (let i = 0; i < 6 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    expect(g.question?.text).toMatch(/put an Angel or Demon or Dragon creature card from your hand onto the battlefield tapped and attacking\?/);
+    g.answer(true);
+    expect(g.question?.text).toMatch(/Angel or Demon or Dragon/);
+    const from = g.engine.log.length;
+    g.answer([g.hand(0, 'Seraph')]);
+    expect(g.engine.log.slice(from).map((e) => e.text['1']).join(' | ')).toMatch(/Put Seraph onto the battlefield/);
+  });
+  it('J50: a dropped menace block is said on the blocking player\'s phone', () => {
+    const cards = { ...CARDS, Brute: ['Creature — Ogre', '{2}{R}', ['3', '3'], 'Menace'] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Brute'] }, { battlefield: ['Bear'] }]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Brute')]);
+    for (let k = 0; k < 4 && g.question?.seat === 1; k++) g.answer(g.question.kind === 'choose_objects' ? [g.field(1, 'Bear')] : 0);
+    const ana = g.view(1).rules as unknown as RulesSnapshot;
+    expect([...(ana.recent ?? []), ...ana.notes].join(' | ')).toMatch(/that block was dropped/);
+  });
+
   // F15 · rules wrong · 122.1b: a keyword counter gives its permanent that keyword.
   it('F15: a deathtouch counter gives the creature deathtouch', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Fangs'], battlefield: ['Bear', 'Swamp'] }, {}]);

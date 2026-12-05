@@ -67,6 +67,7 @@ export function describe(before: TableState, event: TableEvent): string {
         return `Cast ${what}${bits.length ? ` (${bits.join(', ')})` : ''}`;
       }
       if (event.to === 'battlefield' && from === 'battlefield') return `Moved ${what}`;
+      if (event.to === 'battlefield' && event.put) return `Put ${what} onto the battlefield${from && from !== 'hand' ? ` from the ${ZONE_NAMES[from]}` : ''}`;
       if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
       if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;
       if (event.to === 'library') {
