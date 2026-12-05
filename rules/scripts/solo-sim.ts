@@ -89,6 +89,7 @@ for (let seed = from; seed <= to; seed++) {
     }
     idle = t.seq === seq ? idle + 1 : 0;
     if (idle > 12 && process.env.DUMP) console.log('DUMP', JSON.stringify({ step: t.step, priority: s.stack.priority, items: s.stack.items.length, pendingTriggers: s.stack.pendingTriggers.map((x) => x.text ?? x), stepEnded: s.stack.stepEnded, pending: s.pending, held: s.held?.length, notes: s.notes.slice(-6) }).slice(0, 2500));
+    if (idle > 12 && t.players[0].lost) { errors.push(`lost at turn ${t.turn} ${t.step}: ${t.players[0].lost} (life ${t.players[0].life}, library ${t.players[0].zones.library.length}, hand ${t.players[0].zones.hand.length})`); break; }
     if (idle > 12) { errors.push(`no progress at turn ${t.turn} ${t.step}: ${s.pending ? `asked ${s.pending.text}` : `priority ${s.stack.priority}, stack ${s.stack.items.length}`} (last refusal: ${lastRefusal})`); break; }
   }
   const top = [...kinds].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => `${n}× ${k}`);
