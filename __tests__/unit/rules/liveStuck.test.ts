@@ -13,6 +13,8 @@ const CARDS: Record<string, CardSpec> = {
   Loop: ['Sorcery', 'You gain 1 life.', undefined, 0, '{0}'],
   Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
   Loot: ['Sorcery', 'Draw two cards, then discard a card.', undefined, 0, '{0}'],
+  Smasher: ['Creature — Giant', 'At the beginning of combat on your turn, destroy target artifact.', ['3', '3'], 3, '{2}{R}'],
+  Crusher: ['Creature — Giant', 'At the beginning of combat on your turn, destroy target enchantment.', ['3', '3'], 3, '{2}{R}'],
 };
 
 function forever(): CardBehaviour {
@@ -63,6 +65,18 @@ describe('the engine never locks up the table', () => {
     expect(g.snap.stuck?.what).toBe(`the question "${text}"`);
     expect(g.snap.pending).toBeUndefined();
     g.act({ kind: 'resume', seat: 0 });
+    expect(g.snap.stuck).toBeUndefined();
+  });
+
+  it('two triggers at once, neither with a legal target: both are removed and the game goes on (it used to crash on every answer)', () => {
+    const g = new LiveTable(CARDS, [['Smasher', 'Crusher']]).put(0, 'Smasher', 'Crusher').act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' });
+    // Gabo orders the two triggers; then each needs a target and has none.
+    const q = g.question as { kind: string; items: { id: string }[] };
+    expect(q.kind).toBe('order_items');
+    g.act({ kind: 'answer', seat: 0, answer: q.items.map((i) => i.id) });
+    expect(g.snap.stack.items).toHaveLength(0);
+    expect(g.snap.notes.filter((n) => /no legal target, so the trigger is removed/.test(n))).toHaveLength(2);
     expect(g.snap.stuck).toBeUndefined();
   });
 });

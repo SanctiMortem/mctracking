@@ -300,8 +300,11 @@ class Live {
    * not "chose none") gets asked. A required target with no legal choice removes a trigger.
    */
   askNextTargets() {
-    for (const item of [...this.stack.items].reverse()) {
+    for (const was of [...this.stack.items].reverse()) {
       if (this.snap.pending) return;
+      // Asking (or removing) an earlier one may have taken this one off the stack already.
+      const item = this.stack.items.find((i) => i.id === was.id);
+      if (!item) continue;
       const slot = targetSlots(item.effects).find((s) => s.kind !== 'player' && item.targets[s.slot] === undefined);
       if (slot) { this.askTargets(item.id, slot); if (this.snap.pending) return; }
     }
@@ -453,7 +456,8 @@ class Live {
   }
 
   private askTargets(itemId: string, slot: TargetSlot) {
-    const item = this.stack.items.find((i) => i.id === itemId)!;
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item) return;
     const among = this.candidates(itemId, slot);
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
@@ -1314,6 +1318,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
     if (err instanceof EngineStuck) return stuckStep(table, prior, action, err.what);
+    if (process.env.ENGINE_DEBUG) console.error((err as Error).stack);
     return { events: [], error: (err as Error).message };
   }
 }
