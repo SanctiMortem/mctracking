@@ -21,12 +21,18 @@ const CARDS: Record<string, Spec> = {
   Charm: ['Instant', '{G}', null, 'Choose one —\n• Target creature gets +1/+1 until end of turn.\n• Draw a card.'],
   Bolt: ['Instant', '{R}', null, 'Bolt deals 3 damage to any target.'],
   Hush: ['Instant', '{U}', null, 'Counter target spell.'],
+  Ward: ['Creature — Bear', '{2}{G}', ['3', '3'], 'Hexproof'],
+  Murder: ['Instant', '{1}{B}{B}', null, 'Destroy target creature.'],
+  Thopterist: ['Sorcery', '{G}', null, 'Create a 1/1 colorless Thopter artifact creature token with flying.'],
+  Fangs: ['Instant', '{B}', null, 'Put a deathtouch counter on target creature.'],
   Hero: ['Legendary Creature — Human Soldier', '{1}{W}', ['2', '2'], ''],
   // Council records (rules/data/records.json), by name.
   Rancor: ['Enchantment — Aura', '{G}', null],
   'Skullbriar, the Walking Grave': ['Legendary Creature — Zombie Elemental', '{B}{G}', ['1', '1']],
   'Kaalia of the Vast': ['Legendary Creature — Human Cleric', '{1}{R}{W}{B}', ['2', '2']],
   'Aurelia, the Warleader': ['Legendary Creature — Angel', '{2}{R}{R}{W}{W}', ['3', '4']],
+  'Winding Constrictor': ['Creature — Snake', '{B}{G}', ['2', '3']],
+  "Witch's Clinic": ['Land', null],
   'Gix, Yawgmoth Praetor': ['Legendary Creature — Phyrexian Praetor', '{1}{B}{B}', ['3', '3']],
 };
 
@@ -172,5 +178,59 @@ describe('judge sim findings (skipped until fixed)', () => {
     g.passAll();
     expect(g.find(0, 'Bear')).toHaveLength(0);
     expect(g.find(0, 'Bear', 'graveyard')).toHaveLength(1);
+  });
+
+  // F13 · rules wrong · 702.11b: hexproof — not a legal target for spells or abilities an opponent controls.
+  it.skip("F13: an opponent's removal can't target a creature with hexproof", () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Murder'], battlefield: ['Swamp', 'Swamp', 'Swamp'] }, { battlefield: ['Ward', 'Bear'] }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Murder'), pay: { sources: g.find(0, 'Swamp').map((iid) => ({ iid, index: 0 })) } });
+    expect(g.question).toMatchObject({ kind: 'choose_objects' });
+    expect((g.question as { among: string[] }).among).not.toContain(g.field(1, 'Ward'));
+  });
+
+  // F14 · rules wrong · 111.4: a token created "with flying" has flying.
+  it.skip('F14: a token created with flying has flying', () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Thopterist'], battlefield: ['Forest'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Thopterist'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } }).passAll();
+    const token = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)!;
+    expect(token).toBeDefined();
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(token)?.keywords).toContain('flying');
+  });
+
+  // F15 · rules wrong · 122.1b: a keyword counter gives its permanent that keyword.
+  it.skip('F15: a deathtouch counter gives the creature deathtouch', () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Fangs'], battlefield: ['Bear', 'Swamp'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Fangs'), pay: { sources: [{ iid: g.field(0, 'Swamp'), index: 0 }] } });
+    if (g.question) g.answer([g.field(0, 'Bear')]);
+    g.passAll();
+    expect(g.t.cards[g.field(0, 'Bear')].counters.deathtouch).toBe(1);
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(g.field(0, 'Bear'))?.keywords).toContain('deathtouch');
+  });
+
+  // F16 · rules wrong · Winding Constrictor: one more counter, on artifacts and creatures you control only.
+  it.skip("F16: Winding Constrictor adds exactly one extra counter to Skullbriar's combat-damage counter", () => {
+    const g = new JudgeTable(CARDS, [{ battlefield: ['Skullbriar, the Walking Grave', 'Winding Constrictor'] }, {}]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Skullbriar, the Walking Grave')]);
+    for (let i = 0; i < 10 && g.t.step !== 'main2'; i++) { if (g.question) g.answer(g.question.kind === 'may' ? true : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.t.cards[g.field(0, 'Skullbriar, the Walking Grave')].counters['+1/+1']).toBe(2);
+  });
+
+  // F17 · rules wrong · 800.4a: when a player leaves the game, all objects they own leave too.
+  it.skip('F17: a player who lost: their permanents leave the game', () => {
+    const g = new JudgeTable(CARDS, [{ battlefield: ['Forest'] }, { battlefield: ['Bear', 'Forest'] }, {}]);
+    g.manual(1, [{ type: 'life', seat: 1, delta: -40 }]);
+    expect(g.t.players[1].lost).toBeTruthy();
+    expect(g.t.players.flatMap((p) => p.zones.battlefield).filter((i) => g.t.cards[i].owner === 1)).toHaveLength(0);
+  });
+
+  // F18 · rules wrong · "target commander" (Witch's Clinic): only a commander is a legal target.
+  it.skip("F18: Witch's Clinic's target offers only commanders", () => {
+    const g = new JudgeTable(CARDS, [{ battlefield: ["Witch's Clinic", 'Forest', 'Forest', 'Bear'], commander: 'Skullbriar, the Walking Grave' }, {}]);
+    const sk = g.find(0, 'Skullbriar, the Walking Grave', 'command')[0];
+    g.manual(0, [{ type: 'move', seat: 0, iids: [sk], to: 'battlefield' }]);
+    const idx = g.abilityIndex("Witch's Clinic", (a) => a.kind === 'activated' && !(a as { isManaAbility?: boolean }).isManaAbility);
+    g.act(0, { kind: 'activate', seat: 0, iid: g.field(0, "Witch's Clinic"), index: idx, pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
+    expect((g.question as { among?: string[] } | undefined)?.among).toEqual([sk]);
   });
 });
