@@ -343,8 +343,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         />
         {typeof header === 'function' ? header({ watch, home: () => watch(SEAT), openZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }) }) : header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
-        {rules?.error ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
-        {rules && !rules.error && rules.recent.length ? <Banner text={`Do by hand: ${rules.recent.join(' · ')}`} action="OK" onAction={rules.dismissRecent} /> : null}
+        {/* The engine gave up on a step: the table carries on by hand until "Try again". */}
+        {rules?.stuck ? <Banner text={rules.stuck} action="Try again" onAction={() => { rules.clearError(); rules.resume(); }} /> : null}
+        {rules?.error && rules.error !== rules.stuck ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
+        {rules && !rules.stuck && !rules.error && rules.recent.length ? <Banner text={`Do by hand: ${rules.recent.join(' · ')}`} action="OK" onAction={rules.dismissRecent} /> : null}
 
         {attachFrom ? (
           <Banner

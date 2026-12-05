@@ -23,6 +23,7 @@ import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
+import { tick } from '../engine/budget';
 
 export type GameEvent =
   | { kind: 'enters'; obj: ObjInfo; from: ZoneId | null }
@@ -401,6 +402,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         firedNow.add(key);
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
+          tick('triggered abilities');
           const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1 } : {}) }, caveats };
           if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(batchKey, t);
           out.triggered.push(t);

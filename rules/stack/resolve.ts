@@ -32,6 +32,7 @@ import { predefinedTokenDef } from '../engine/tokens';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, effectWords, specWords } from './words';
+import { tick } from '../engine/budget';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -771,6 +772,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
+    tick(`resolving ${item.text || 'an ability'}`);
     const saved = parent;
     if (top) parent = i;
     one(e, top ? i : parent);

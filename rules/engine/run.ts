@@ -22,6 +22,7 @@ import { handOverDesignations, inherentTriggers } from './designations';
 import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
 import { objInfo, type ObjInfo } from './objects';
+import { tick } from './budget';
 
 export interface EngineView {
   table: TableState;
@@ -172,6 +173,7 @@ export function applyTableEvents(
     if (e.type === 'draw') {
       const drawn = t.players[e.seat].zones.hand.length - before.players[e.seat].zones.hand.length;
       for (let k = 0; k < drawn; k++) {
+        tick('drawing cards');
         const first = t.step === 'draw' && e.seat === t.activeSeat && !drewThisDrawStep(e.seat);
         happened.push({ kind: 'draws', seat: e.seat, index: priorDraws(e.seat) + 1, firstInDrawStep: first });
       }
@@ -336,6 +338,7 @@ export function settle(
   // 704.3: check, perform all at once, repeat until none apply.
   const declined = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {
+    tick('state-based actions');
     const chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
     const proposals = checkCommanderStateBasedActions(out.table, {
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,

@@ -18,6 +18,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
+import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard } from './BoardCard';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
@@ -423,7 +424,13 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
   return (
     <Panel visible={!rules.promptHidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
       <QuestionBody key={pending?.text} q={q} state={state} answer={answer} />
-      {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : null}
+      {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : (
+        <>
+          {/* Never trapped by a question: the usual answer, or leave it to the players. */}
+          <Row label="Let the engine choose" hint="the usual answer" onPress={() => answer(defaultAnswer(q))} />
+          <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} />
+        </>
+      )}
     </Panel>
   );
 }

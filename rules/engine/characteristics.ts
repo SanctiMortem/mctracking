@@ -25,6 +25,7 @@ import { evalAmount } from './conditions';
 import { defIdOf, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
+import { tick } from './budget';
 
 export interface Chars extends ObjInfo {
   iid: string;
@@ -147,6 +148,7 @@ export function computeChars(view: EngineView, behaviourOf: BehaviourOf): Comput
 }
 
 function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
+  tick('working out the cards (layers)');
   const { table, overlay } = view;
   const nameOf = (iid: string | null | undefined) => (iid ? table.defs[table.cards[iid]?.defId]?.name ?? undefined : undefined);
   const warnings: string[] = [];

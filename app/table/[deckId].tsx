@@ -11,6 +11,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldfishTable } from '@/components/table/GoldfishTable';
+import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
@@ -43,6 +44,8 @@ export default function GoldfishScreen() {
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   // Labs "Rules engine": the cards' records, built once the deck is here. Off = null, as before.
   const [catalog, setCatalog] = useState<TableCatalog | null>(null);
+  // Bumped by the error boundary's "Back to the table": the table is drawn afresh.
+  const [mount, setMount] = useState(0);
 
   const exit = useCallback(() => {
     if (router.canDismiss()) router.dismiss();
@@ -96,7 +99,11 @@ export default function GoldfishScreen() {
   }, []);
 
   if (status.kind === 'ready') {
-    return <GoldfishTable deck={status.deck} playerName="You" onExit={exit} searchTokens={searchTokens} catalog={catalog} />;
+    return (
+      <TableErrorBoundary onExit={exit} onReset={() => setMount((n) => n + 1)}>
+        <GoldfishTable key={mount} deck={status.deck} playerName="You" onExit={exit} searchTokens={searchTokens} catalog={catalog} />
+      </TableErrorBoundary>
+    );
   }
 
   return (

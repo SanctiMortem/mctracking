@@ -42,6 +42,7 @@ import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type Man
 import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
+import { EngineStuck, tick, withBudget } from './budget';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -94,6 +95,8 @@ export interface RulesSnapshot {
    * every phone sees them for that moment only (game/view.ts), until the next engine step.
    */
   revealed?: { n: number; seat: SeatId; iids: string[] };
+  /** The engine got stuck on a step (rules/engine/budget.ts): it proposes nothing until resumed; moves by hand go through. */
+  stuck?: { what: string; action: string };
 }
 
 export type RulesAction =
@@ -121,6 +124,8 @@ export type RulesAction =
    * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
    */
   | { kind: 'put_ability'; seat: SeatId; iid: string; index?: number; face?: number; text?: string }
+  /** After the engine got stuck: let it run again (from the table as it is now). */
+  | { kind: 'resume'; seat: SeatId }
   /** Drop the choice being asked mid-action: the action doesn't happen (a move made by hand happens as it was made). */
   | { kind: 'cancel'; seat: SeatId };
 
@@ -967,6 +972,7 @@ class Live {
    */
   skipIdle() {
     for (let guard = 0; guard < 80; guard++) {
+      tick('passing priority');
       if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
       const seat = this.stack.priority;
       const step = this.table.step;
@@ -994,6 +1000,7 @@ class Live {
 
   /** Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. */
   private autoPass() {
+    tick('passing through empty steps');
     if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length || this.stack.priority === null) return;
     for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
     if (this.stack.stepEnded) this.nextStep([]);
@@ -1093,6 +1100,7 @@ class Live {
     let asked = false;
     const tries: Record<string, number> = {};
     for (let guard = 0; guard < 24; guard++) {
+      tick('dividing combat damage');
       const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
       const next = plan.choices.find((c) => !(c.iid in assign));
       if (!next) break;
@@ -1133,6 +1141,7 @@ class Live {
       // anyone who could act still gets their real stop (then the turn carries on by itself).
       this.snap = { ...this.snap, endingTurn: startTurn };
       for (let guard = 0; guard < 80; guard++) {
+        tick('moving to the next turn');
         if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
         if (this.table.turn > startTurn) { this.skipIdle(); return; }
         const p = this.stack.priority;
@@ -1143,6 +1152,7 @@ class Live {
       return;
     }
     for (let guard = 0; guard < 30; guard++) {
+      tick('moving to the next step');
       if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
       const step = this.table.step;
       if (step !== undefined && (hasPriority(step) || this.snap.cleanupAgain) && !this.stack.stepEnded) {
@@ -1190,8 +1200,22 @@ class Live {
 export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const current = snapshotOf(table);
+  if (current?.stuck) {
+    if (action.kind === 'resume' || action.kind === 'start') {
+      const { stuck: _s, ...rest } = current;
+      void _s;
+      return { events: [{ type: 'rules', seat: action.kind === 'resume' ? action.seat : table.activeSeat, state: { ...rest, recent: [] } as unknown as NonNullable<TableState['rules']> }] };
+    }
+    // Moves by hand happen as they are; the engine doesn't follow them while it's stuck.
+    if (action.kind === 'manual') return { events: action.events };
+    return { events: [], error: stuckWords(current.stuck.what) };
+  }
+  if (action.kind === 'resume') return { events: [], error: 'The rules engine is running' };
   if (action.kind === 'cancel') {
     const p = current?.pending;
+    // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
+    // it pauses the engine, and the players carry on by hand.
+    if (current && p && p.kind !== 'replay') return stuckStep(table, current, action, `the question "${p.text}"`);
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
     const { pending: _p, ...rest } = current;
     void _p;
@@ -1220,7 +1244,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   const live = new Live(table, prior, behaviourOf, [...answers]);
   const lead: TableEvent[] = [];
   try {
-    const { events } = recording(() => {
+    const { events } = withBudget(() => recording(() => {
       switch (action.kind) {
         case 'start':
           // The engine takes over in the current turn's first main phase.
@@ -1265,7 +1289,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
-    });
+    }));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
     const warning = (n: string) => /check whether|— check it|can't tell whether/.test(n);
@@ -1289,8 +1313,25 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const snap: RulesSnapshot = { ...kept, pending, private: { [String(q.seat)]: { question: q } } };
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
+    if (err instanceof EngineStuck) return stuckStep(table, prior, action, err.what);
     return { events: [], error: (err as Error).message };
   }
+}
+
+/** What the phone says when the engine gave up on a step. */
+export const stuckWords = (what: string) => `The rules engine got stuck on ${what}: continue by hand`;
+
+/**
+ * The engine got stuck (a loop it can't get out of, or a step far too long): nothing of the action
+ * happens, the question being asked is dropped, and the engine stops proposing until a player
+ * taps "Try the engine again" (`resume`). Moves by hand still go through, as they are.
+ */
+function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string): RulesStepResult {
+  const { pending: _p, revealed: _r, ...rest } = prior;
+  void _p; void _r;
+  const words = stuckWords(what);
+  const snap: RulesSnapshot = { ...rest, private: {}, stuck: { what, action: action.kind }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
+  return { events: [{ type: 'rules', seat: 'seat' in action ? action.seat : table.activeSeat, state: snap as unknown as NonNullable<TableState['rules']> }] };
 }
 
 // Manual moves: applied as they are, then the engine settles what follows.
@@ -1380,6 +1421,6 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': return { ...action, seat: sw(action.seat) };
   }
 }

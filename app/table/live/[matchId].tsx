@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
+import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
@@ -120,6 +121,8 @@ export default function LiveTableScreen() {
   if (table.ready && !stopped) {
     return (
       <View style={styles.fill}>
+        {/* The game lives on the table server: after a crash the board is simply drawn again. */}
+        <TableErrorBoundary onExit={exit}>
         <TableBoard
           game={game}
           rules={rules}
@@ -135,6 +138,7 @@ export default function LiveTableScreen() {
             </>
           )}
         />
+        </TableErrorBoundary>
       </View>
     );
   }

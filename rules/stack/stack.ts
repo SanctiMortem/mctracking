@@ -21,6 +21,7 @@
 import type { Condition } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
+import { tick } from '../engine/budget';
 
 export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 
@@ -327,6 +328,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       const original = event.item ?? (event.id ? s.items.find((x) => x.id === event.id) : undefined);
       if (!original) throw new StackError('Nothing to copy');
       for (let k = 0; k < event.times; k++) {
+        tick('copying a spell');
         s.items.push(mint(s, {
           ...original, controller: event.by, origin: 'engine', edited: false,
           text: `${original.text} (copy)`, cast: undefined, source: { ...original.source },
