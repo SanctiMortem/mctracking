@@ -267,7 +267,13 @@ class Live {
       return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
     };
     // Object targets are left unset here: they're asked once the trigger is on the stack (603.3d).
-    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: which opponent?`) : undefined), modesOf) });
+    // "Target player" may be you; "target opponent" may not (115.1).
+    const anyPlayer = (t: Triggered, slot: TargetSlot) => {
+      const ab = t.behaviour.faces[t.face]?.abilities[t.index];
+      const eff = ab && 'effects' in ab ? (ab.effects as unknown[])[slot.effectIndex] : undefined;
+      return !JSON.stringify(eff ?? {}).includes('target_opponent');
+    };
+    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot)) : undefined), modesOf) });
     // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
@@ -329,8 +335,8 @@ class Live {
   }
 
   /** "Target opponent / player" on a trigger: the only opponent without asking, else the controller picks. */
-  private choosePlayer(controller: SeatId, text: string): Target[] {
-    const opps = opponentsOf(this.table, controller);
+  private choosePlayer(controller: SeatId, text: string, includeSelf = false): Target[] {
+    const opps = [...(includeSelf ? [controller] : []), ...opponentsOf(this.table, controller)];
     if (opps.length <= 1) return opps.map((seat) => ({ seat }));
     const a = this.choose({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[controller]?.name} — ${text}` }) as string[];
     const seat = Number((a[0] ?? `p${opps[0]}`).slice(1));
