@@ -291,7 +291,17 @@ describe('judge sim findings', () => {
     expect(g.t.cards[g.field(0, 'Grove')].tapped).toBe(false);
     expect(g.view(1).cards[g.hand(0, 'Swamp')]).toBeDefined();
   });
-  it.todo("S1-7: Life's Legacy: the additional sacrifice cost is asked and draws its power; not castable without a creature (601.2b) — probe s1-mana-and-legacy.ts");
+  it("S1-7: Life's Legacy (council record): the sacrifice is asked as it's cast, it draws that creature's power; without a creature it can't be cast (601.2b)", () => {
+    const cards = { ...CARDS, "Life's Legacy": ['Sorcery', '{1}{G}', null] as Spec, Wurm: ['Creature — Wurm', '{4}{G}{G}', ['6', '4'], ''] as Spec };
+    const none = new JudgeTable(cards, [{ hand: ["Life's Legacy"], battlefield: ['Forest', 'Forest'] }, {}]);
+    expect(none.refusal(0, { kind: 'cast', seat: 0, iid: none.hand(0, "Life's Legacy"), pay: { sources: none.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } })).toMatch(/sacrifice/);
+    const g = new JudgeTable(cards, [{ hand: ["Life's Legacy"], battlefield: ['Forest', 'Forest', 'Wurm', 'Bear'] }, {}]);
+    const before = g.t.players[0].zones.hand.length;
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, "Life's Legacy"), pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
+    expect((g.question as { among: string[] }).among.sort()).toEqual([g.field(0, 'Bear'), g.field(0, 'Wurm')].sort());
+    g.answer([g.field(0, 'Wurm')]).passAll();
+    expect(g.t.players[0].zones.hand.length - before).toBe(-1 + 6);
+  });
   it('S1-9 / S3-7: "another" excludes the source: a target ("another target creature") and a sacrifice ("sacrifice another creature")', () => {
     const cards = { ...CARDS,
       Pumper: ['Creature — Beast', '{G}', ['4', '4'], '{2}{G}: Another target creature gets +2/+0 until end of turn.'] as Spec,
@@ -361,8 +371,24 @@ describe('judge sim findings', () => {
   it.todo("S3-3: Questing Beast: can't be blocked by power 2 or less; combat damage can't be prevented; planeswalker damage trigger (509.1b) — probe s3-questing-beast.ts");
   it.todo("S3-4: Rhonas the Indomitable can't attack or block without another creature with power 4+ — probe s3-rhonas-2.ts");
   it.todo('S3-6: a modal double-faced card played as a land enters back face up when that face is chosen (712.8, 305.1) — probe s3-mdfc-land.ts');
-  it.todo('S3-8: Natural Order: the sacrifice of a green creature is asked; not castable without one (601.2b) — probe s3-tutors.ts');
-  it.todo("S3-9: Green Sun's Zenith: green creature with mana value <= X; shuffled into its owner's library — probe s3-tutors.ts");
+  it('S3-8: an additional "sacrifice a green creature" cost: not castable with only a red creature (601.2b)', () => {
+    const cards = { ...CARDS, Order: ['Sorcery', '{G}', null, 'As an additional cost to cast this spell, sacrifice a green creature.\nDraw a card.'] as Spec, Goblin: ['Creature — Goblin', '{R}', ['1', '1'], ''] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Order'], battlefield: ['Forest', 'Goblin'] }, {}]);
+    expect(g.refusal(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Order'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } })).toMatch(/sacrifice/);
+  });
+  it("S3-9: Green Sun's Zenith (council record): only green creatures with mana value <= X; then it's shuffled into its owner's library", () => {
+    const green = (spec: Spec): Spec => spec;
+    const cards = { ...CARDS, "Green Sun's Zenith": ['Sorcery', '{X}{G}', null] as Spec, Wurm: green(['Creature — Wurm', '{4}{G}{G}', ['6', '4'], '']) };
+    const g = new JudgeTable(cards, [{ hand: ["Green Sun's Zenith"], battlefield: ['Forest', 'Forest', 'Forest'], library: ['Bear', 'Wurm'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, "Green Sun's Zenith"), info: { x: 2 }, pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
+    for (let i = 0; i < 4 && g.question?.kind !== 'search'; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    const q = g.question as { kind: string; among: string[]; unsure: string[] };
+    expect(q.kind).toBe('search');
+    expect(q.among.map((i) => g.t.defs[g.t.cards[i].defId].name).filter((n) => n !== 'Forest').sort()).toEqual(['Bear']); // green, mana value 2; the Wurm is 6
+    g.answer(q.among.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Bear').slice(0, 1));
+    g.passAll();
+    expect(g.find(0, "Green Sun's Zenith", 'library')).toHaveLength(1);
+  });
   it.todo('S3-10: Beorn the Fierce: the target becomes a Bear in addition (+2/+2 as printed by the card) and the three-Bears draw counts it — probe s3-beorn-trigger.ts');
   it('S3-11: a modal trigger (Ayula, council record) shows what each mode does, not "Mode 1 / Mode 2"', () => {
     const cards = { ...CARDS, 'Ayula, Queen Among Bears': ['Legendary Creature — Bear', '{1}{G}', ['2', '2']] as Spec };

@@ -560,6 +560,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const c = iid ? table.cards[iid] : null;
         return c ? [c.controller] : null;
       }
+      // "its owner": of the object this is about, else of the source itself ("shuffle it into its owner's library").
+      case 'its_owner': {
+        const iid = context.iid ?? firstTargetIid() ?? item.source.iid;
+        const c = iid ? table.cards[iid] : null;
+        return c ? [c.owner] : null;
+      }
       case 'controller_of_target':
       case 'owner_of_target': {
         const iid = firstTargetIid();
@@ -1028,13 +1034,30 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const f of from) for (const to of tos) out.overlayEvents.push({ type: 'effect', effect: { kind: 'prevent', iid: '', ...base, ...to, ...(f ? { fromIid: f } : {}) } });
         return;
       }
+      case 'shuffle': {
+        // "Shuffle it into its owner's library" (Green Sun's Zenith), "shuffle your graveyard into your library".
+        const who = players(e.who, i);
+        if (!who) return manual('shuffle (whose library?)');
+        const into: string[] = [];
+        if (e.what) {
+          const objs = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
+          if (objs === null) return manual(`shuffle ${describeSpec(e.what)} into the library`);
+          into.push(...objs.filter((x) => table.cards[x]));
+        }
+        for (const seat of who) for (const z of e.zones ?? []) into.push(...(table.players[seat].zones[z as ZoneId] ?? []).filter((x) => zoneNow(x) === z));
+        if (into.length) moveEach(into, 'library');
+        for (const seat of new Set([...who, ...into.map((x) => table.cards[x].owner)])) (out.shuffles ??= []).push({ seat });
+        return;
+      }
       case 'search_library': {
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual('search a library (whose?)');
         const seat = who[0];
         const n = e.countAmount !== undefined ? amount(e.countAmount) : typeof e.what.count === 'number' ? e.what.count : 1;
         if (n === null || e.alsoFrom?.length) return manual(`search for ${describeSpec(e.what)}${e.alsoFrom?.length ? ' (also another zone)' : ''}`);
-        const all = searchCandidates(table, seat, e.what);
+        // "with mana value X or less" (Green Sun's Zenith): X is the number chosen as it was cast.
+        const st = e.what.stat && typeof e.what.stat.value !== 'number' ? amount(e.what.stat.value) : undefined;
+        const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what);
         // Cards an earlier part of this item already took aren't in the library any more.
         const still = (x: string) => zoneNow(x) === 'library';
         const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };

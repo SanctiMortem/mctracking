@@ -521,10 +521,15 @@ class Live {
       if (cast.free) cast.manaSpent = 0;
       else if (!pay?.self) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0); if (t) cast.manaSpent = costTotal(t.parts); }
     }
+    // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
+    // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
+    // is "that creature" for the spell (Life's Legacy draws its power).
+    const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name) : [];
+    const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     const enchant = idx < 0 ? enchantSpec(b) : null;
     const item: NewItem = b && idx >= 0
-      ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) })
+      ? { ...stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }), ...(paidWith ? { context: { iid: paidWith, player: seat } } : {}) }
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [], targets, text: def.name, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     if (!cast.free && !duringResolution) {
@@ -534,6 +539,7 @@ class Live {
       this.payMana(seat, def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(total ? { parts: total.parts } : {}), short: pay?.short });
     }
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    if (additional.length) this.settleWith(additional, []);
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
       if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
