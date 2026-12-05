@@ -936,12 +936,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           toughness: e.token.toughness ?? null,
           colors: (e.token.colors ?? []).map((c) => ({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' })[c] ?? '').filter(Boolean),
           typeLine: `Token ${types.map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${e.token.name}`,
+          ...(e.token.keywords?.length ? { keywords: e.token.keywords } : {}),
         });
-        for (const seat of who) mintTokens(seat, def, n);
+        for (const seat of who) {
+          const made = mintTokens(seat, def, n);
+          if (e.token.tapped) out.tableEvents.push({ type: 'tap', seat, iids: made, tapped: true });
+        }
         const extras = [
-          e.token.tapped && 'enter tapped',
           e.token.attacking && 'enter attacking',
-          e.token.keywords?.length && `have ${e.token.keywords.join(', ')}`,
           e.token.abilities?.length && 'have abilities (see the card)',
         ].filter(Boolean);
         if (extras.length) manual(`the ${e.token.name} token${n > 1 ? 's' : ''}: ${extras.join('; ')}`);

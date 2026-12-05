@@ -91,6 +91,9 @@ export interface PtStep {
 
 const SUPERS = ['legendary', 'basic', 'snow', 'world'];
 
+/** 122.1b: counters that are keywords. */
+const KEYWORD_COUNTERS = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'decayed', 'exalted', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'shadow', 'trample', 'vigilance']);
+
 function split(typeLine: string): Pick<Work, 'types' | 'subtypes' | 'supers'> {
   const [front, back = ''] = typeLine.split(/ — | - /);
   const words = front.split(/\s+/).filter(Boolean);
@@ -251,6 +254,17 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
       for (const k of s.effect.keywords) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     });
+  }
+  // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword.
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (w.noAbilities) continue;
+    for (const [kind, n] of Object.entries(table.cards[iid].counters)) {
+      const k = kind.toLowerCase();
+      if (!n || n < 1 || !KEYWORD_COUNTERS.has(k)) continue;
+      w.keywords.add(k);
+      w.kw.set(k, { source: `a ${k} counter` });
+    }
   }
   for (const e of effects) {
     const w = work.get(e.iid)!;

@@ -190,7 +190,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F14 · rules wrong · 111.4: a token created "with flying" has flying.
-  it.skip('F14: a token created with flying has flying', () => {
+  it('F14: a token created with flying has flying', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Thopterist'], battlefield: ['Forest'] }, {}]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Thopterist'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } }).passAll();
     const token = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)!;
@@ -199,7 +199,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F15 · rules wrong · 122.1b: a keyword counter gives its permanent that keyword.
-  it.skip('F15: a deathtouch counter gives the creature deathtouch', () => {
+  it('F15: a deathtouch counter gives the creature deathtouch', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Fangs'], battlefield: ['Bear', 'Swamp'] }, {}]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Fangs'), pay: { sources: [{ iid: g.field(0, 'Swamp'), index: 0 }] } });
     if (g.question) g.answer([g.field(0, 'Bear')]);
