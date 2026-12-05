@@ -93,7 +93,18 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
       await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: [] } });
       await new Promise((r) => setTimeout(r, 200));
     } else check(!g.view.rules?.pending, `${label}nobody is asked to block`);
-    check(g.view.step === 'combat_damage' && n.view.step === 'combat_damage', `${label}straight to combat damage (${g.view.step} / ${n.view.step})`);
+    // 508.2 / 509.2: whoever could respond (Ana holds an instant) gets priority after attackers and after blocks: pass it.
+    for (let k = 0; k < 6 && (g.view.step === 'declare_attackers' || g.view.step === 'declare_blockers'); k++) {
+      const who = g.view.rules?.stack?.priority;
+      if (who === null || who === undefined || g.view.rules?.pending) {
+        const q = n.view.rules?.private?.['1']?.question;
+        if (q?.kind === 'choose_objects') { await n.act({ kind: 'rules', action: { kind: 'answer', seat: 1, answer: [] } }); await new Promise((r) => setTimeout(r, 100)); continue; }
+        break;
+      }
+      await (who === 0 ? g : n).act({ kind: 'rules', action: { kind: 'pass', seat: who } });
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    check(g.view.step === 'combat_damage' && n.view.step === 'combat_damage', `${label}on to combat damage (${g.view.step} / ${n.view.step})`);
     check(g.view.players[1].life === 38 && n.view.players[1].life === 38, `${label}Ana took 2 on both phones (${g.view.players[1].life} / ${n.view.players[1].life})`);
     check(n.view.rules?.stack?.items?.[0]?.source?.name === 'Cobra', `${label}Cobra's damage trigger is on the stack on both phones`);
     for (let k = 0; k < 4 && g.view.step !== 'main2'; k++) {
