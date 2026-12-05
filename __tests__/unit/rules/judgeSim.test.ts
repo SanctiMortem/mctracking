@@ -471,7 +471,15 @@ describe('judge sim findings', () => {
     g.answer([g.field(1, 'Angel')]).passAll();
     expect(g.field(1, 'Angel')).toBeUndefined();
   });
-  it.todo('S2-14: Dauthi Voidwalker: exiled cards get void counters (614.1a) — probe seed-2 record #765');
+  it("S2-14: Dauthi Voidwalker (council record): an opponent's dying creature is exiled with a void counter (614.1a)", () => {
+    const cards = { ...CARDS, 'Dauthi Voidwalker': ['Creature — Dauthi Minion', '{B}{B}', ['3', '2']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Murder'], battlefield: ['Dauthi Voidwalker', 'Swamp', 'Swamp', 'Swamp'] }, { battlefield: ['Bear'] }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Murder'), pay: { sources: g.find(0, 'Swamp').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([g.field(1, 'Bear')]).passAll();
+    const exiled = g.find(1, 'Bear', 'exile');
+    expect(exiled).toHaveLength(1);
+    expect(g.t.cards[exiled[0]].counters.void).toBe(1);
+  });
   it('S3-1: Ohran Frostfang (council record): attacking creatures you control have deathtouch, the others don\'t', () => {
     const cards = { ...CARDS, 'Ohran Frostfang': ['Legendary Creature — Snake', '{3}{G}{G}', ['2', '6']] as Spec };
     const g = new JudgeTable(cards, [{ battlefield: ['Ohran Frostfang', 'Bear', 'Elf'] }, {}]);

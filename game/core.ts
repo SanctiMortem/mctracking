@@ -432,7 +432,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
     }
 
     case 'counter': {
-      requireOnBattlefield(state, event.iid);
+      // On a permanent, or on a card in exile (void counters, time counters: 122.1).
+      const where = requireLocation(state, event.iid);
+      if (where.zone !== 'battlefield' && where.zone !== 'exile') throw new TableError(`Card ${event.iid} is not on the battlefield`);
       const card = d.card(event.iid);
       const value = (card.counters[event.kind] ?? 0) + event.delta;
       // With the rules engine on, a counter at 0 stays, so "0 loyalty" (704.5i) is visible.

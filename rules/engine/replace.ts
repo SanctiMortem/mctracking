@@ -156,13 +156,15 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       }
       case 'move': {
         const moved: TableEvent[] = [];
+        const after: TableEvent[] = [];
         for (const iid of e.iids) {
-          const to = destination(iid, e.to, ctx, reps);
+          const to = destination(iid, e.to, ctx, reps, after);
           moved.push({ ...e, iids: [iid], to, ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
         }
         // Keep one event when nothing changed, so the log reads the same.
         if (moved.every((m) => m.type === 'move' && m.to === e.to)) out.push(e);
         else out.push(...moved);
+        out.push(...after);
         break;
       }
       case 'mill': {
@@ -196,7 +198,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
 }
 
 /** Where a card that would move to `to` actually goes (graveyard "exile instead", the commander's choice). */
-function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[]): typeof to {
+function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[]): typeof to {
   const { table } = ctx.view;
   const card = table.cards[iid];
   if (!card) return to;
@@ -227,7 +229,12 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     if (!applies) continue;
     const first = x.effects[0];
     if (first?.kind === 'exile' && first.what.quantifier === 'that') {
-      if (x.effects.length > 1) ctx.notes.push(`${nameOf(table, r.sourceIid)}: also ${x.effects.slice(1).map((y) => y.kind.replace(/_/g, ' ')).join(', ')}`);
+      // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
+      const rest = x.effects.slice(1);
+      for (const y of rest) {
+        if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
+        else ctx.notes.push(`${nameOf(table, r.sourceIid)}: also ${y.kind.replace(/_/g, ' ')}`);
+      }
       return 'exile';
     }
     ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
