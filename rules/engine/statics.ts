@@ -5,7 +5,8 @@
  * restrictions and replacement effects all read from here.
  */
 import type { SeatId } from '@/game/types';
-import type { ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
+import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
+import { charsFor } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
 import { defIdOf, fitsObject, type ObjInfo } from './objects';
@@ -59,6 +60,11 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
       }
     }
   }
+  // One-shot rules on a permanent ("can't block this turn"): as a static of that permanent, about itself.
+  for (const e of overlay.effects ?? []) {
+    if (e.kind !== 'rule' || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
+    out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: e.seq, certain: true });
+  }
   return out.sort((x, y) => x.timestamp - y.timestamp);
 }
 
@@ -87,4 +93,24 @@ export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIi
   }
   const q = spec.quantifier === 'each' || spec.quantifier === 'a' || spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier;
   return fitsObject({ ...spec, quantifier: q }, obj, { controller: s.controller, sourceIid: s.sourceIid });
+}
+
+/**
+ * A permanent's behaviour with the activated and triggered abilities other permanents grant it
+ * (613.1f, layer 6: Goldspan Dragon's "Treasures you control have '{T}, Sacrifice this: Add two
+ * mana …'"), appended after its own so its own keep their numbers.
+ */
+export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf, iid: string, b: CardBehaviour | null): CardBehaviour | null {
+  const c = view.table.cards[iid];
+  if (!c || !view.table.players.some((p) => p.zones.battlefield.includes(iid))) return b;
+  const chars = charsFor(view, behaviourOf)(iid);
+  if (!chars || chars.noAbilities) return b;
+  const extra: Ability[] = [];
+  for (const s of activeStatics(view, behaviourOf)) {
+    if (s.effect.kind !== 'grant_all' || !s.effect.abilities?.length) continue;
+    if (covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
+  }
+  if (!extra.length) return b;
+  const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: view.table.defs[c.defId]?.name ?? 'a permanent', faces: [{ name: view.table.defs[c.defId]?.name ?? '', abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
+  return { ...base, faces: base.faces.map((f, k) => (k === c.faceIndex ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour;
 }

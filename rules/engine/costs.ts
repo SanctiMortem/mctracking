@@ -28,12 +28,13 @@ const deltaOf = (d: string): number | null => {
   return m ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : null;
 };
 
-export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0): SpellCost | null {
+export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null): SpellCost | null {
   const { table, overlay } = view;
   const card = table.cards[iid];
   const def = card ? table.defs[card.defId] : undefined;
   if (!card || !def) return null;
-  const printed = def.manaCost ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
+  // 118.9: an alternative cost replaces the mana cost (commander tax and changes still apply, 118.9d, 903.8).
+  const printed = alt ? alt.mana : def.manaCost ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
   const parts = parseCost(printed, x);
   const lines = [printed];
   // 903.8: commander tax.

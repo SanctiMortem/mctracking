@@ -90,6 +90,7 @@ export interface PtStep {
 }
 
 const SUPERS = ['legendary', 'basic', 'snow', 'world'];
+const CARD_TYPES = new Set(['artifact', 'battle', 'creature', 'enchantment', 'instant', 'kindred', 'land', 'planeswalker', 'sorcery', 'tribal']);
 
 /** 122.1b: counters that are keywords. */
 const KEYWORD_COUNTERS = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'decayed', 'exalted', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'shadow', 'trample', 'vigilance']);
@@ -242,7 +243,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (e.kind !== 'becomes') continue;
     const w = work.get(e.iid)!;
     if (e.setTypes) w.types = e.setTypes.map(cap);
-    for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+    // "It becomes a Bear in addition to its other types": a creature type is a subtype (205.3).
+    for (const t of e.addTypes ?? []) {
+      if (!CARD_TYPES.has(t.toLowerCase())) { if (!w.subtypes.includes(cap(t))) w.subtypes.push(cap(t)); continue; }
+      if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+    }
     if (e.addSubtypes) w.subtypes = e.loseAbilities ? [...e.addSubtypes] : [...w.subtypes, ...e.addSubtypes];
   }
 

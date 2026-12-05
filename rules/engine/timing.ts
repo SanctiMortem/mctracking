@@ -11,6 +11,7 @@
  *
  * The engine only proposes: moving a card by hand is never checked here.
  */
+import { withGrantedAbilities } from './statics';
 import type { SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import type { StackState } from '../stack/stack';
@@ -68,7 +69,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   if (step === undefined) return null; // the engine isn't running the turn
   const card = table.cards[iid];
   if (!card) return null;
-  const b = behaviourOf(card.copyOf ?? card.defId);
+  const b = what.kind === 'activate' ? withGrantedAbilities(view, behaviourOf, iid, behaviourOf(card.copyOf ?? card.defId)) : behaviourOf(card.copyOf ?? card.defId);
   const face = what.kind === 'activate' ? what.face ?? card.faceIndex : 0;
   const ability = what.kind === 'activate' ? b?.faces[face]?.abilities[what.index] : undefined;
   if (ability?.kind === 'activated' && ability.isManaAbility) return null; // 605.3a: the player's word

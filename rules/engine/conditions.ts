@@ -80,6 +80,8 @@ function lifeThisTurn(env: CondEnv, seat: SeatId, sign: 1 | -1): number | null {
 
 export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | null {
   if (typeof a === 'number') return a;
+  // X: the value chosen as the spell was cast (107.3), for the spell or the permanent it became.
+  if (a === 'X') return castInfo(env)?.x ?? null;
   if (typeof a !== 'object') return null;
   if ('countOf' in a) return count(a.countOf, env, pick);
   if ('countPlayers' in a) return a.countPlayers === 'opponents' ? live(env).length - 1 : live(env).length;

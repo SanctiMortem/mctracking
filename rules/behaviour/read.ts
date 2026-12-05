@@ -394,6 +394,21 @@ const EFFECT_READERS: Reader[] = [
     const o = m && readObject(m[1]);
     return o ? { kind: 'copy_spell', what: o } : null;
   },
+  // Fog: "Prevent all combat damage that would be dealt this turn."
+  (s): Effect | null => (/^prevent all combat damage that would be dealt this turn$/i.test(s) ? { kind: 'prevent_damage', amount: 'all', combatOnly: true, duration: 'end_of_turn' } : null),
+  // "it deals that much damage to target planeswalker that player controls" (Questing Beast).
+  (s): Effect | null => {
+    const m = s.match(/^(?:it|this) deals that much damage to (target .+)$/i);
+    const o = m ? readObject(m[1].replace(/ that player controls$/i, '')) : null;
+    return m && o ? { kind: 'damage', amount: { ref: 'that_much' }, to: { ...o, ...(/that player controls$/i.test(m[1]) ? { controller: 'that_player' as const } : {}) } } : null;
+  },
+  // 500.7: "Take an extra turn after this one." / "Target player takes an extra turn after this one."
+  (s): Effect | null => {
+    const m = s.replace(/^take /i, 'you take ').match(/^(you|target player|target opponent) takes? an extra turn after this one$/i);
+    return m ? { kind: 'extra_turn', who: m[1].toLowerCase() === 'you' ? 'you' : m[1].toLowerCase() === 'target player' ? 'target_player' : 'target_opponent' } : null;
+  },
+  // 500.8: "There is an additional combat phase after this phase."
+  (s): Effect | null => (/^(?:there is an|after this phase, there is an) additional combat phase(?: after this (?:phase|one))?$/i.test(s) ? { kind: 'extra_combat' } : null),
   // "You may choose new targets for the copy/copies": the players change targets on the stack.
   (s): Effect | null => (/^you may choose new targets for the cop(?:y|ies)$/i.test(s) ? { kind: 'change_targets', what: { quantifier: 'that' } } : null),
   (s) => {
@@ -659,6 +674,12 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   }
   const whole = readEffect(t);
   if (whole) return { effects: [whole], optional };
+  // "Choose any number of target creatures. Double the number of +1/+1 counters on each of them." (Solidarity of Heroes)
+  const dbl = t.replace(/\.$/, '').match(/^Choose any number of target (.+?)\. Double the number of (\S+) counters on each of them$/i);
+  if (dbl) {
+    const o = readObject(`target ${dbl[1]}`);
+    if (o) return { effects: [{ kind: 'double', what: 'counters', counter: dbl[2], of: { ...o, quantifier: 'any_number_target' } }], optional };
+  }
   // "Target creature gets +2/+2 and gains trample until end of turn": a pump, then the same object gains.
   const pg = t.replace(/\.$/, '').match(new RegExp(`^(.+?) gets? ([+-]\\w+)/([+-]\\w+) and gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
   if (pg) {
@@ -986,6 +1007,12 @@ function readStatic(line: string): StaticEffect | null {
     const by = readObject(/^(an?|each|all) /.test(m[2]) ? m[2] : `each ${m[2]}`);
     if (o && by) return { kind: 'cant', what: o, action: 'be_blocked', by: { ...by, quantifier: 'a' } };
   }
+  // "Combat damage that would be dealt by creatures you control can't be prevented." (Questing Beast)
+  m = line.match(/^combat damage that would be dealt by (.+?) can't be prevented$/i);
+  if (m) {
+    const o = readObject(m[1]);
+    if (o) return { kind: 'cant', what: { ...o, quantifier: 'each' }, action: 'have_combat_damage_prevented' };
+  }
   m = line.match(/^(.+?) can't (block|attack|be blocked|be countered)$/);
   if (m) {
     const o = readObject(m[1]);
@@ -1075,6 +1102,9 @@ function groupModes(lines: string[]): string[] {
 
 export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext): Ability[] {
   const line = dropAbilityWord(rawLine);
+  // Strive (207.2c): "this spell costs {1}{G} more to cast for each target beyond the first".
+  const strive = line.match(/^this (?:spell )?costs ((?:\{[^}]+\})+) more to cast for each target beyond the first\.?$/i);
+  if (strive) return [{ kind: 'keyword', name: 'strive', param: strive[1] }];
   const kw = readKeywordLine(line, ctx.keywords, ctx.keywordRules ?? new Map());
   if (kw) return kw;
 

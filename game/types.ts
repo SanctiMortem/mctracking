@@ -159,6 +159,8 @@ export interface CastInfo {
   manaColors?: string[];
   /** Commander tax paid (903.8). */
   commanderTax?: number;
+  /** A split card (709.3): the half cast (0 or 1), or 'fuse' for both (702.102). */
+  half?: 0 | 1 | 'fuse';
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
@@ -220,6 +222,8 @@ export type TableEvent =
       sacrifice?: boolean;
       /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
       played?: boolean;
+      /** Rules engine: put there by a spell's or ability's effect (Kaalia), not played or cast. */
+      put?: boolean;
       /** This move is a spell being cast (601), with how it was cast. All of it optional. */
       cast?: CastInfo;
       /** Rules engine: a spell leaving the stack (it resolved, fizzled or was countered); its cast was already reported. */

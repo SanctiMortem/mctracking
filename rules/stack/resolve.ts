@@ -31,6 +31,7 @@ import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef } from '../engine/tokens';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
+import { amountWords, conditionWords, effectWords, specWords } from './words';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ export interface TargetSlot {
   max: number;
 }
 
-const TARGETED_OBJECT = new Set(['target', 'up_to_target', 'another_target']);
+const TARGETED_OBJECT = new Set(['target', 'up_to_target', 'another_target', 'any_number_target']);
 type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 
 function objectOf(e: Effect): ObjectSpec | null {
@@ -53,6 +54,8 @@ function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'attach' && TARGETED_OBJECT.has(e.to.quantifier)) return e.to;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
+  // "Target creature can't block this turn": the object the one-shot rule is about.
+  if (e.kind === 'rule' && 'what' in e.rule && e.rule.what && typeof e.rule.what === 'object') return e.rule.what as ObjectSpec;
   // "Double target creature's power" (Bulk Up): the doubled object.
   if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
@@ -78,7 +81,8 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
   const out: TargetSlot[] = [];
   effects.forEach((top, i) => {
     // A target inside a branch ("if it was kicked, … target creature") is the parent's slot.
-    const e = objectOf(top) || whoOf(top) ? top : branches(top).find((b) => objectOf(b) || whoOf(b)) ?? top;
+    // (An object target inside "you may …" counts, though the "may" itself names a player.)
+    const e = objectOf(top) ? top : branches(top).find((b) => objectOf(b)) ?? (whoOf(top) ? top : branches(top).find((b) => whoOf(b)) ?? top);
     const found = objectOf(e);
     // "return target creature card from your graveyard", "put target card from exile …": the zone is implied.
     const implied = e.kind === 'return_from_graveyard' ? 'graveyard' : e.kind === 'move' && e.from ? e.from : undefined;
@@ -89,8 +93,8 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
       return;
     }
     if (o && TARGETED_OBJECT.has(o.quantifier)) {
-      const n = typeof o.count === 'number' ? o.count : 1;
-      out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' ? 0 : n, max: n });
+      const n = o.quantifier === 'any_number_target' ? 99 : typeof o.count === 'number' ? o.count : 1;
+      out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' || o.quantifier === 'any_number_target' ? 0 : n, max: n });
     }
     // "Target creature you control fights target creature you don't control": a second slot.
     if (e.kind === 'fight' && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
@@ -264,6 +268,13 @@ export interface ResolveContext {
   keywordsOf?: (iid: string) => string[];
   /** Ids of items still on the stack, for counterspell targets. */
   onStack?: string[];
+  /**
+   * Characteristics with this item's own effects so far applied (608.2c: "it becomes a Bear … then
+   * if you control three or more Bears" counts it). Without it, conditions see the board as it was.
+   */
+  charsAfter?: (overlayEvents: OverlayEvent[]) => { overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
+  /** The items on the stack themselves, for "change the target of target spell" (115.7). */
+  stackItems?: StackItem[];
   /** Damage and P/T changes so far (for "its power" and the like). */
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
@@ -481,7 +492,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   if (item.condition !== undefined) {
     const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
     if (ok === false) return out;
-    if (ok === null) out.manual.push(`${item.source.name}: only if ${typeof item.condition === 'string' ? item.condition : JSON.stringify(item.condition)} — check it`);
+    if (ok === null) out.manual.push(`${item.source.name}: only if ${conditionWords(item.condition)} — check it`);
   }
   let optionalDeclined = false;
   const opponents = live.filter((x) => x !== me);
@@ -511,6 +522,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let xValue: number | null | undefined;
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
+    // "the number of oil counters on this", counting the ones this item already put there (608.2c).
+    if (typeof a === 'object' && 'counters' in a && a.on.quantifier === 'this' && item.source.iid && table.cards[item.source.iid]) return countersNow(item.source.iid, a.counters);
     if (a === 'X') {
       // Recorded when it was cast; otherwise ask.
       if (xValue === undefined && item.cast?.x !== undefined) xValue = item.cast.x;
@@ -623,7 +636,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
       if (among.length <= n && min === among.length && zone !== 'hand' && zone !== 'library') return among;
       if (!among.length) return [];
-      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${table.players[chooser]?.name}: ${verb} ${min === 0 ? 'up to ' : ''}${n}` });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${table.players[chooser]?.name}: ${item.source.name} — ${verb} ${min === 0 ? 'up to ' : ''}${n === 1 ? specWords({ ...spec, quantifier: 'a', controller: undefined }) : `${n} ${specWords({ ...spec, quantifier: 'a', controller: undefined }, true)}`}` });
       if (a === undefined) return null;
       return (a as string[]).filter((x) => among.includes(x)).slice(0, n);
     }
@@ -633,7 +646,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom') => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     for (const iid of iids) {
-      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}) });
+      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}) });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
     }
@@ -655,7 +668,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const n = amount(e.withCounters.amount);
       for (const iid of iids) {
         if (e.withCounters.if && !fitsSpec(table, iid, { ...e.withCounters.if, zone: zoneOf(table, iid)?.zone as never }, me)) continue;
-        if (n === null) manual(`it enters with ${JSON.stringify(e.withCounters.amount)} ${e.withCounters.counter} counters`);
+        if (n === null) manual(`it enters with ${amountWords(e.withCounters.amount)} ${e.withCounters.counter} counters`);
         else out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.withCounters.counter, delta: n });
       }
     }
@@ -722,7 +735,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (local !== undefined) return local;
     // "if it …" in a spell: "it" is the spell's target.
     const ctxForIf = context.iid === undefined && firstTargetIid() ? { ...context, iid: firstTargetIid()! } : context;
-    return evalCondition(c, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: ctxForIf, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    const now = ctx.charsAfter && out.overlayEvents.length ? ctx.charsAfter(out.overlayEvents) : null;
+    const infoOf = now?.charsOf ?? ctx.charsOf;
+    return evalCondition(c, { table, overlay: now?.overlay ?? ctx.overlay, controller: me, sourceIid: item.source.iid, context: ctxForIf, memory: ctx.memory, ...(infoOf ? { infoOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   };
   /** Conditions about this resolution itself ("if you do"); undefined = ask the condition engine. */
   const localCondition = (c: Condition): boolean | null | undefined => {
@@ -736,7 +751,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (c.kind === 'controls') {
       const who = players(c.who, -1);
       if (!who || who.length !== 1) return null;
-      const n = table.players[who[0]].zones.battlefield.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0])).length;
+      // As things are now, this item's own changes so far included (608.2c).
+      const now = ctx.charsAfter && out.overlayEvents.length ? ctx.charsAfter(out.overlayEvents) : null;
+      const n = table.players[who[0]].zones.battlefield.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], undefined, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length;
       if (c.atLeast !== undefined) return n >= c.atLeast;
       if (c.exactly !== undefined) return n === c.exactly;
       if (c.fewerThan !== undefined) return n < c.fewerThan;
@@ -781,7 +798,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'mill': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || n === null) return manual(`${e.kind} ${JSON.stringify(e.amount)} (choose who / how many)`);
+        if (!who || n === null) return manual(`${e.kind} ${amountWords(e.amount)} (choose who / how many)`);
         for (const seat of who) {
           out.tableEvents.push({ type: e.kind, seat, count: n });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
@@ -798,7 +815,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const hand = table.players[seat].zones.hand;
           if (e.amount === 'hand') { moveEach(hand, 'graveyard'); continue; }
           const n = amount(e.amount);
-          if (n === null || e.random) { manual(`discard ${e.random ? 'at random' : JSON.stringify(e.amount)}`); continue; }
+          if (n === null || e.random) { manual(`discard ${e.random ? 'at random' : amountWords(e.amount)}`); continue; }
           if (hand.length <= n) { moveEach(hand, 'graveyard'); continue; }
           const a = ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, text: `${table.players[seat].name}: discard ${n}` });
           if (a === undefined) { manual(`${table.players[seat].name} discards ${n}`); continue; }
@@ -810,13 +827,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'lose_life': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || n === null) return manual(`${e.kind.replace('_', ' ')} ${JSON.stringify(e.amount)}`);
+        if (!who || n === null) return manual(`${e.kind.replace('_', ' ')} ${amountWords(e.amount)}`);
         for (const seat of who) life(seat, e.kind === 'gain_life' ? n : -n);
         return;
       }
       case 'damage': {
         const n = amount(e.amount);
-        if (n === null) return manual(`deal ${JSON.stringify(e.amount)} damage`);
+        if (n === null) return manual(`deal ${amountWords(e.amount)} damage`);
         if (e.source && e.source.quantifier !== 'this') return manual(`deal ${n} damage (from another source)`);
         let targets: Target[];
         if (typeof e.to === 'object') {
@@ -894,12 +911,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const n = amount(e.amount);
         if (typeof e.what === 'string') {
           const who = players(e.what, i);
-          if (!who || n === null || e.counter !== 'poison') return manual(`give ${JSON.stringify(e.amount)} ${e.counter} counter(s)`);
+          if (!who || n === null || e.counter !== 'poison') return manual(`give ${amountWords(e.amount)} ${e.counter} counter(s)`);
           for (const seat of who) out.tableEvents.push({ type: 'poison', seat, delta: n });
           return;
         }
         const iids = objects(e.what, i);
-        if (iids === null || n === null) return manual(`put ${JSON.stringify(e.amount)} ${e.counter} counter(s)`);
+        if (iids === null || n === null) return manual(`put ${amountWords(e.amount)} ${e.counter} counter(s)`);
         for (const iid of iids) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n });
         return;
       }
@@ -941,7 +958,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
           return;
         }
-        if (!who || n === null || e.token.copyOf || e.token.sizeAmount) return manual(`create ${JSON.stringify(e.amount)} ${e.token.name} token(s)`);
+        // "an X/1 … where X is the number of oil counters on this" (Urabrask's Forge): the size counted now.
+        const size = e.token.sizeAmount !== undefined ? amount(e.token.sizeAmount) : undefined;
+        if (!who || n === null || e.token.copyOf || size === null) return manual(`create ${amountWords(e.amount)} ${e.token.name} token(s)`);
         // Treasure, Food, Clue… (111.10): the engine knows their abilities.
         const pre = !e.token.power && predefinedTokenDef(e.token.name);
         if (pre) {
@@ -950,10 +969,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         const types = e.token.types.filter((t) => t !== e.token.name);
+        const sized = (v: string | undefined) => (v === 'X' && size !== undefined ? String(size) : v ?? null);
         const def = customTokenDef({
           name: e.token.name,
-          power: e.token.power ?? null,
-          toughness: e.token.toughness ?? null,
+          power: sized(e.token.power),
+          toughness: sized(e.token.toughness),
+          ...(e.token.abilities?.length ? { abilities: e.token.abilities } : {}),
           colors: (e.token.colors ?? []).map((c) => ({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' })[c] ?? '').filter(Boolean),
           typeLine: `Token ${types.map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${e.token.name}`,
           ...(e.token.keywords?.length ? { keywords: e.token.keywords } : {}),
@@ -964,7 +985,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         const extras = [
           e.token.attacking && 'enter attacking',
-          e.token.abilities?.length && 'have abilities (see the card)',
+
         ].filter(Boolean);
         if (extras.length) manual(`the ${e.token.name} token${n > 1 ? 's' : ''}: ${extras.join('; ')}`);
         return;
@@ -977,13 +998,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         const p = amount(e.power), t = amount(e.toughness);
         if (iids === null || p === null || t === null) {
-          return manual(`${JSON.stringify(e.power)}/${JSON.stringify(e.toughness)} ${e.duration.replace(/_/g, ' ')}`);
+          return manual(`${amountWords(e.power)}/${amountWords(e.toughness)} ${e.duration.replace(/_/g, ' ')}`);
         }
         // 611.2c: an "each" pump affects only what's there now; one overlay entry per object.
         for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn, source: item.source.name });
         return;
       }
       case 'double': {
+        // 701.10f: doubling the counters on a permanent puts that many more on it.
+        if (e.what === 'counters' && typeof e.of !== 'string') {
+          const iids = objects(e.of, i);
+          if (iids === null || !e.counter) return manual(`double the ${e.counter ?? ''} counters`);
+          for (const iid of iids) { const n = countersNow(iid, e.counter); if (n > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n }); }
+          return;
+        }
         // 701.10d-e: doubling a creature's power gives it +X/+0, X its power (as it is now); the same for toughness.
         if (e.what !== 'power' && e.what !== 'power_and_toughness') return manual(`double ${e.what.replace(/_/g, ' ')}`);
         const iids = typeof e.of === 'string' ? null : objects(e.of, i);
@@ -1100,7 +1128,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'surveil': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || who.length !== 1 || n === null) return manual(`${e.kind} ${JSON.stringify(e.amount)}`);
+        if (!who || who.length !== 1 || n === null) return manual(`${e.kind} ${amountWords(e.amount)}`);
         const seat = who[0];
         const cards = library[seat].slice(0, n);
         if (!cards.length) return;
@@ -1143,7 +1171,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual(`${e.who.replace(/_/g, ' ')} may …`);
         if (e.oncePerTurn) return manual('may (once each turn: check whether it was used)');
-        const a = ask({ kind: 'may', seat: who[0], text: `${table.players[who[0]].name}: ${item.source.name}, do it?` });
+        const a = ask({ kind: 'may', seat: who[0], text: `${table.players[who[0]].name}: ${item.source.name} — ${e.effects.map(effectWords).join(', then ')}?` });
         if (a === undefined) return manual(`${table.players[who[0]].name} may: ${e.effects.map((x) => x.kind.replace(/_/g, ' ')).join(', ')}`);
         tally.did = a === true;
         if (a) { run(e.effects, false); if (e.ifDo) run(e.ifDo, false); }
@@ -1152,7 +1180,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'if': {
         const c = condition(e.condition);
-        if (c === null) return manual(`if ${typeof e.condition === 'string' ? e.condition : JSON.stringify(e.condition)}: …`);
+        if (c === null) return manual(`if ${conditionWords(e.condition)}: …`);
         run(c ? e.then : e.else ?? [], false);
         return;
       }
@@ -1192,7 +1220,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'dig': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || who.length !== 1 || n === null || e.take?.faceDown || e.take?.as) return manual(`look at the top ${JSON.stringify(e.amount)} cards`);
+        if (!who || who.length !== 1 || n === null || e.take?.faceDown || e.take?.as) return manual(`look at the top ${amountWords(e.amount)} cards`);
         const seat = who[0];
         const cards = library[seat].slice(0, n);
         if (!cards.length) return;
@@ -1380,6 +1408,58 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (let k = 0; k < n; k++) run(e.effects, false);
         return;
       }
+      case 'extra_combat': {
+        // 500.8: "there's an additional combat phase after this one" (Aurelia, Karlach).
+        if (e.untap) { const iids = objects(e.untap, i); if (iids?.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: false }); }
+        out.overlayEvents.push({ type: 'extra_combat' });
+        if (e.thenMainPhase) manual('an additional main phase after it: play it by hand');
+        return;
+      }
+      case 'extra_turn': {
+        const who = players(e.who, i);
+        if (!who) return manual('an extra turn (whose?)');
+        for (const seat of who) out.overlayEvents.push({ type: 'extra_turn', seat });
+        return;
+      }
+      case 'rule': {
+        // A one-shot rule on objects for a while (611.2): "target creature can't block this turn".
+        const what = 'what' in e.rule ? (e.rule as { what?: ObjectSpec }).what : undefined;
+        if (!what || typeof what !== 'object') return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
+        const iids = objects(what, i);
+        if (iids === null) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'rule', iid, rule: e.rule, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        return;
+      }
+      case 'change_targets': {
+        // 115.7: the controller of this effect may choose new legal targets for the targeted spell or
+        // ability (one at a time, each staying legal). Choosing nothing keeps a target as it is.
+        for (const t of legal[`t${i}`] ?? []) {
+          if (!('stackId' in t)) continue;
+          const target = ctx.stackItems?.find((x) => x.id === t.stackId);
+          if (!target) continue;
+          const slots = targetSlots(target.effects);
+          if (e.what.singleTarget && slots.reduce((n, sl) => n + (target.targets[sl.slot]?.length ?? 0), 0) !== 1) { manual(`${target.source.name} has more than one target`); continue; }
+          let changed = false;
+          const next: Record<string, Target[]> = { ...target.targets };
+          for (const sl of slots) {
+            const pool: Target[] = [
+              ...(sl.kind !== 'object' ? live.map((seat) => ({ seat })) : []),
+              ...(sl.kind !== 'player' ? table.players.flatMap((p) => p.zones[(sl.spec?.zone ?? 'battlefield') as ZoneId] ?? []).map((iid) => ({ iid })) : []),
+            ];
+            const ok = pool.filter((x) => targetLegal(table, target, sl, x, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf }));
+            if (!ok.length) continue;
+            const ids = ok.map((x) => ('seat' in x ? `p${x.seat}` : (x as { iid: string }).iid));
+            const a = ask({ kind: 'choose_objects', seat: me, among: ids, min: 0, max: sl.max, none: 'Keep the target', text: `${table.players[me]?.name}: new target for ${target.source.name}? (115.7)` });
+            if (a === undefined) return manual(`change the target of ${target.source.name}`);
+            const pick = (a as string[]).filter((x) => ids.includes(x));
+            if (!pick.length) continue;
+            next[sl.slot] = pick.map((x) => (/^p-?\d+$/.test(x) ? { seat: Number(x.slice(1)) } : { iid: x }));
+            changed = true;
+          }
+          if (changed) out.stackEvents.push({ type: 'fix_targets', seat: me, id: target.id, targets: next, reason: `new targets from ${item.source.name} (115.7)` });
+        }
+        return;
+      }
       default:
         return manual(e.kind === 'unparsed' ? e.text : e.kind.replace(/_/g, ' '));
     }
@@ -1387,7 +1467,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   try {
     if (item.optional) {
-      const a = ask({ kind: 'may', seat: me, text: `${table.players[me]?.name}: ${item.source.name}, do it?` });
+      const a = ask({ kind: 'may', seat: me, text: `${table.players[me]?.name}: ${item.source.name} — ${item.effects.map(effectWords).join(', then ')}?` });
       if (a === undefined) manual('optional ("you may"): the controller decides');
       else if (!a) optionalDeclined = true;
     }

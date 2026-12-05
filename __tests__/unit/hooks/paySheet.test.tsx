@@ -72,3 +72,19 @@ it("short: asks before paying less than the engine's total", () => {
   expect(screen.getByText('Paid 1 of 4. Continue anyway?')).toBeTruthy();
   expect(pay).not.toHaveBeenCalled();
 });
+
+it('a spell with {X}: the sheet has an X stepper; Tap pays with that X', () => {
+  const g = new LiveTable({ Forest: ['Basic Land — Forest', ''], Hydra: ['Creature — Hydra', '', ['0', '0'], 1, '{X}{G}'] } as never, [['Hydra', 'Forest', 'Forest']]).put(0, 'Forest', 'Forest').act({ kind: 'start' });
+  const pay = jest.fn();
+  const setPayX = jest.fn();
+  const forests = g.field('Forest');
+  const ask = { kind: 'cast' as const, iid: g.hand('Hydra'), cost: '{X}{G}', parts: parseCost('{X}{G}', 1), x: 1,
+    sources: forests.map((iid) => ({ iid, index: 0, makes: { G: 1 }, rank: 0 })), suggested: forests, total: 2, lines: ['{X}{G}'] };
+  const rules = { snap: g.snap, payAsk: ask, pay, setPayX, closePay: jest.fn() } as unknown as RulesControls;
+  render(<PaySheet state={g.t} rules={rules} />);
+  expect(screen.getByLabelText('X is 1')).toBeTruthy();
+  fireEvent.press(screen.getByText('+'));
+  expect(setPayX).toHaveBeenCalledWith(2);
+  fireEvent.press(screen.getByText('Tap 2 and cast'));
+  expect(pay).toHaveBeenCalledWith(ask, { sources: forests, colors: {} });
+});

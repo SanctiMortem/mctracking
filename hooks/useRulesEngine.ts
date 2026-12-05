@@ -16,7 +16,10 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
-import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
+import { altCosts, type AltCost } from '@/rules/engine/altCosts';
+import { withGrantedAbilities } from '@/rules/engine/statics';
+import { splitHalves } from '@/rules/engine/catalog';
+import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 
@@ -52,8 +55,10 @@ export interface RulesControls {
   closePay: () => void;
   /** Pay with these sources (tapped first, then the pool pays), or `self` (paid by hand), and go. */
   pay: (ask: PayAsk, how: PayHow) => void;
+  /** A spell with {X}: set X on the pay sheet. */
+  setPayX: (x: number) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
-  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void;
+  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse' }) => void;
   /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
   peek: { iid: string; caption?: string; ability?: string } | null;
   showPeek: (p: { iid: string; caption?: string; ability?: string } | null) => void;
@@ -96,6 +101,12 @@ export interface PayAsk {
   /** The engine's total (after commander tax and the reductions it knows), and how it got there. */
   total: number;
   lines: string[];
+  /** A spell with {X}: the X chosen on the sheet (the cost above counts it). */
+  x?: number;
+  /** Cast with an alternative cost (118.9): which one. */
+  alt?: AltCost;
+  /** A split card: the half cast, or both fused (709.3, 702.102). */
+  half?: 0 | 1 | 'fuse';
 }
 
 export interface CountAsk {
@@ -245,36 +256,55 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
       // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
       if (view && chars && summoningSick(view, chars, iid)) continue;
-      const b = catalog.behaviourOf(c.copyOf ?? c.defId);
+      // Its own mana abilities and granted ones (Goldspan's Treasures make two): the one that makes the most.
+      const b = view ? withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId)) : catalog.behaviourOf(c.copyOf ?? c.defId);
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
-        if (out.some((s) => s.iid === iid)) return;
         const makes = manaFromEffects(a.effects);
         if (!makes) return;
+        const had = out.findIndex((s) => s.iid === iid);
+        if (had >= 0 && poolTotal(out[had].makes) >= poolTotal(makes)) return;
         const tl = g.state.defs[c.defId]?.typeLine ?? '';
         const options = manaOptions(a.effects);
-        out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+        const src = { iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 };
+        if (had >= 0) out[had] = src; else out.push(src);
       });
     }
     return out;
   }, [catalog]);
 
-  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => {
+  /** The pay sheet for a spell with {X}: X changed on the sheet, the cost worked out again. */
+  const setPayX = useCallback((x: number) => {
+    setPayAsk((ask) => {
+      const g = gameRef.current;
+      const s = snapshotOf(g.state);
+      if (!ask || ask.x === undefined || !catalog || !s) return ask;
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, Math.max(0, x), ask.alt);
+      if (!sc) return ask;
+      const suggested = suggestSources(s.pool?.[String(SEAT)], sc.parts, ask.sources);
+      return { ...ask, x: Math.max(0, x), parts: sc.parts, lines: sc.lines, total: costTotal(sc.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
+    });
+  }, [catalog]);
+
+  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse' }) => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     const card = g.state.cards[a.iid];
     if (!catalog || !s || !card) return;
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
-      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}) })
+      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}), ...(a.alt || a.half !== undefined ? { info: { ...(a.alt ? { alt: a.alt.alt } : {}), ...(a.half !== undefined ? { half: a.half } : {}) } } : {}) })
       : act({ kind: 'activate', seat: SEAT, iid: a.iid, index: a.index!, face: a.face, ...(pay ? { pay } : {}) }));
     const def = g.state.defs[card.defId];
     let cost: string | null = null;
     let lines: string[] = [];
     let parts = parseCost('');
+    // {X}: the sheet has an X stepper (107.3); the cost follows it.
+    const hasX = a.kind === 'cast' && !a.alt && /\{X\}/.test(def?.manaCost ?? '');
     if (a.kind === 'cast') {
-      if (/\{X\}/.test(def?.manaCost ?? '')) { go(); return; } // X is chosen as it's cast: pay it by hand
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid);
+      const halves = a.half !== undefined ? splitHalves(def) : null;
+      const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : null));
       if (!sc) { go(); return; }
       cost = sc.printed;
       parts = sc.parts;
@@ -286,17 +316,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     if (a.kind === 'activate') parts = parseCost(cost ?? '');
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
-    if (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
+    if (!hasX && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
     const sources = manaSources(a.kind === 'activate' ? a.iid : undefined);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ ...a, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines });
+    setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: 0 } : {}) });
   }, [catalog, act, manaSources]);
 
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
-    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p });
+    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p });
   }, [act]);
 
@@ -316,7 +346,27 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
     if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
       if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
-      else if (!isLand) { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
+      // 712.12: a modal double-faced card with a land back face can be played as that land.
+      const back = def?.faces?.[1];
+      if (!isLand && zone === 'hand' && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
+        const d = why({ kind: 'land' });
+        out.push({ label: `Play ${back.name} (land)`, hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
+      }
+      if (!isLand) {
+        const d = why({ kind: 'cast' });
+        // 709.3: a split card offers each half, and both when it has fuse and is in your hand.
+        const halves = splitHalves(def);
+        if (halves && b && b.faces.length === 2) {
+          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: d ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
+          if (zone === 'hand' && b.faces.some((f) => f.abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'fuse'))) {
+            out.push({ label: 'Cast fused', hint: d ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
+          }
+        } else out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
+        for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
+          out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
+        }
+      }
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
     if (zone === 'hand' && b && !onStack) {
@@ -373,8 +423,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
-    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };
 }

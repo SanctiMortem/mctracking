@@ -9,6 +9,9 @@ import { charsFor } from '@/rules/engine/characteristics';
 import { canAct } from '@/rules/engine/autopass';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { predefinedTokenDef } from '@/rules/engine/tokens';
+import { altCosts } from '@/rules/engine/altCosts';
+import { withGrantedAbilities } from '@/rules/engine/statics';
+import { declareBlockers } from '@/rules/engine/combat';
 import { JudgeTable, type Spec } from './judgeSimTable';
 
 const CARDS: Record<string, Spec> = {
@@ -156,13 +159,23 @@ describe('judge sim findings', () => {
     expect(g.find(0, 'Hero', 'graveyard')).toHaveLength(1);
   });
 
-  // F10 · DISPUTED (judges split: A display/low, B rejected — 601.2a makes the card public as casting begins). Kept for the record.
-  it.skip("F10 (disputed): the question asked while casting from hand doesn't name the card to the other phones", () => {
-    const g = new JudgeTable(CARDS, [{ hand: ['Charm'], battlefield: ['Bear', 'Forest'] }, {}]);
+  // F10 · ruled (601.2a): the card being cast is public as casting begins, so a cast-time question may
+  // name it. What must stay hidden: the rest of the hand — the question's choices are on the asker's phone only.
+  it('F10: a cast-time question names the card being cast, never another hidden card; its choices reach only the asker', () => {
+    const cards = { ...CARDS, Grove: ['Land', null, null, "As this land enters, you may reveal a Forest or Swamp card from your hand. If you don't, this land enters tapped."] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Charm', 'Grove', 'Swamp', 'Murder'], battlefield: ['Bear', 'Forest'] }, {}]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Charm') });
-    expect(g.question).toMatchObject({ kind: 'choose_modes', seat: 0 }); // nothing is cast yet: the modes come first
+    expect(g.question).toMatchObject({ kind: 'choose_modes', seat: 0 });
     const other = snapOf(g.view(1));
-    expect(JSON.stringify(other.pending ?? {})).not.toContain('Charm');
+    expect(other.pending?.text).toMatch(/Charm/); // public as casting begins (601.2a)
+    expect(other.private).toEqual({});
+    expect(JSON.stringify(other)).not.toMatch(/Swamp|Murder|Grove/);
+    g.act(0, { kind: 'cancel', seat: 0 });
+    // A reveal land's prompt: before the reveal, nothing names the hand's cards to the others.
+    g.act(0, { kind: 'play_land', seat: 0, iid: g.hand(0, 'Grove') });
+    const ana = snapOf(g.view(1));
+    expect(JSON.stringify(ana)).not.toMatch(/"Swamp"|Murder/);
+    expect(JSON.stringify(ana.pending ?? {})).not.toMatch(new RegExp(g.hand(0, 'Swamp')));
   });
 
   // F11 · player blocked · 115.4: "any target" means a creature, player, planeswalker or battle.
@@ -204,6 +217,53 @@ describe('judge sim findings', () => {
     expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(token)?.keywords).toContain('flying');
   });
 
+  it("J16 (rest): Urabrask's Forge (council record): the Horror is X/1 (X = oil counters), with trample and haste, and is sacrificed at the end step", () => {
+    const cards = { ...CARDS, "Urabrask's Forge": ['Artifact', '{2}{R}', null] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ["Urabrask's Forge"] }, {}]);
+    g.manual(0, [{ type: 'counter', seat: 0, iid: g.field(0, "Urabrask's Forge"), kind: 'oil', delta: 2 }]);
+    for (let i = 0; i < 10 && !g.t.players[0].zones.battlefield.some((x) => g.t.cards[x].isToken); i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    const horror = g.t.players[0].zones.battlefield.find((x) => g.t.cards[x].isToken)!;
+    const ch = charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(horror);
+    expect([ch?.power, ch?.toughness]).toEqual([3, 1]);
+    expect(ch?.keywords).toEqual(expect.arrayContaining(['trample', 'haste']));
+    for (let i = 0; i < 40 && g.t.turn === 2; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.t.players[0].zones.battlefield).not.toContain(horror);
+  });
+
+  it('J48: a resolution that only pumps says so on every phone; a shock land asks "pay 2 life"; a put-in reads "Put … onto the battlefield"', () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Growth'], battlefield: ['Bear', 'Forest'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Growth'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } });
+    if (g.question) g.answer([g.field(0, 'Bear')]);
+    g.passAll();
+    expect((g.view(1).rules as unknown as RulesSnapshot).notes.join(' | ')).toMatch(/Growth: Bear gets \+3\/\+3 until end of turn/);
+    const cards = { ...CARDS, Foundry: ['Land — Mountain Plains', null, null, "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."] as Spec };
+    const s = new JudgeTable(cards, [{ hand: ['Foundry'] }, {}]);
+    s.act(0, { kind: 'play_land', seat: 0, iid: s.hand(0, 'Foundry') });
+    expect(s.question?.text).toMatch(/pay 2 life/);
+  });
+  it('J49: Kaalia (council record) asks in words what it does, then which card to put in', () => {
+    const cards = { ...CARDS, Seraph: ['Creature — Angel', '{3}{W}{W}', ['4', '4'], 'Flying'] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Kaalia of the Vast'], hand: ['Seraph'] }, {}]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Kaalia of the Vast')]);
+    for (let i = 0; i < 6 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    expect(g.question?.text).toMatch(/put an Angel or Demon or Dragon creature card from your hand onto the battlefield tapped and attacking\?/);
+    g.answer(true);
+    expect(g.question?.text).toMatch(/Angel or Demon or Dragon/);
+    const from = g.engine.log.length;
+    g.answer([g.hand(0, 'Seraph')]);
+    expect(g.engine.log.slice(from).map((e) => e.text['1']).join(' | ')).toMatch(/Put Seraph onto the battlefield/);
+  });
+  it('J50: a dropped menace block is said on the blocking player\'s phone', () => {
+    const cards = { ...CARDS, Brute: ['Creature — Ogre', '{2}{R}', ['3', '3'], 'Menace'] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Brute'] }, { battlefield: ['Bear'] }]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Brute')]);
+    for (let k = 0; k < 4 && g.question?.seat === 1; k++) g.answer(g.question.kind === 'choose_objects' ? [g.field(1, 'Bear')] : 0);
+    const ana = g.view(1).rules as unknown as RulesSnapshot;
+    expect([...(ana.recent ?? []), ...ana.notes].join(' | ')).toMatch(/that block was dropped/);
+  });
+
   // F15 · rules wrong · 122.1b: a keyword counter gives its permanent that keyword.
   it('F15: a deathtouch counter gives the creature deathtouch', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Fangs'], battlefield: ['Bear', 'Swamp'] }, {}]);
@@ -242,9 +302,51 @@ describe('judge sim findings', () => {
   });
 
   // Confirmed by both judges, reproduced by a probe (rules/scripts/judge-sim/probes/, needs the local Scryfall file): tests to write with the fix.
-  it.todo('S0-1: Deflecting Swat targets a spell or ability on cast and changes its targets on resolution (115.7) — probe s0-swat-tax.ts');
-  it.todo("S0-2: alternative costs are offered: Deflecting Swat free with a commander, Sephara's tap-four-flyers cost (118.9) — probe s0-swat-tax.ts, s0-beacon-sephara.ts");
-  it.todo('S0-3 / S2-6: overload (Damn, Cyclonic Rift, Vandalblast) and dash are chosen and applied: no targets, each, dash haste + return (702.96, 702.109) — probe s0-removal.ts, s2-sorceries.ts, s2-ragavan-dash.ts');
+  it("S0-1: Deflecting Swat (council record) targets Ana's Murder and changes its target to her own Elf (115.7)", () => {
+    const cards = { ...CARDS, 'Deflecting Swat': ['Instant', '{2}{R}', null] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Deflecting Swat'], battlefield: ['Bear', 'Mountain', 'Mountain', 'Mountain'] }, { hand: ['Murder'], battlefield: ['Elf', 'Swamp', 'Swamp', 'Swamp'] }]);
+    for (let i = 0; i < 3 && g.snap.stack.priority !== 1; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.act(1, { kind: 'cast', seat: 1, iid: g.hand(1, 'Murder'), pay: { sources: g.find(1, 'Swamp').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([g.field(0, 'Bear')]);
+    const murder = g.snap.stack.items.find((x) => x.source.name === 'Murder')!;
+    g.act(1, { kind: 'pass', seat: 1 });
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Deflecting Swat'), pay: { sources: g.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([murder.id]);
+    for (let i = 0; i < 4 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    if (g.question?.kind === 'may') g.answer(true);
+    expect((g.question as { among: string[] }).among).toContain(g.field(1, 'Elf'));
+    g.answer([g.field(1, 'Elf')]);
+    g.passAll();
+    expect([g.field(0, 'Bear') !== undefined, g.field(1, 'Elf')]).toEqual([true, undefined]);
+  });
+  it("S0-2: an alternative cost (Deflecting Swat, council record): free while you control a commander, not otherwise (118.9)", () => {
+    const cards = { ...CARDS, 'Deflecting Swat': ['Instant', '{2}{R}', null] as Spec };
+    const without = new JudgeTable(cards, [{ hand: ['Deflecting Swat'] }, {}]);
+    expect(altCosts({ table: without.t, overlay: without.snap.overlay }, without.catalog.behaviourOf, 0, without.hand(0, 'Deflecting Swat'))).toEqual([]);
+    const g = new JudgeTable(cards, [{ hand: ['Deflecting Swat', 'Bolt'], battlefield: ['Mountain'], commander: 'Skullbriar, the Walking Grave' }, {}]);
+    g.manual(0, [{ type: 'move', seat: 0, iids: [g.find(0, 'Skullbriar, the Walking Grave', 'command')[0]], to: 'battlefield' }]);
+    const alts = altCosts({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf, 0, g.hand(0, 'Deflecting Swat'));
+    expect(alts.map((a) => [a.alt, a.mana])).toEqual([['other', '{0}']]);
+  });
+  it('S0-3: overload (Damn, council record): no target, it destroys each creature, and costs the overload cost (702.96)', () => {
+    const cards = { ...CARDS, Damn: ['Sorcery', '{B}{B}', null] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Damn'], battlefield: ['Bear', 'Plains', 'Plains', 'Swamp', 'Swamp'] }, { battlefield: ['Elf', 'Bear'] }]);
+    const lands = [...g.find(0, 'Plains'), ...g.find(0, 'Swamp')];
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Damn'), info: { alt: 'overload' }, pay: { sources: lands.map((iid) => ({ iid, index: 0 })) } });
+    expect(g.question).toBeUndefined(); // no target asked
+    g.passAll();
+    expect([g.find(0, 'Bear'), g.find(1, 'Elf'), g.find(1, 'Bear')].map((x) => x.length)).toEqual([0, 0, 0]);
+    expect(g.snap.notes.join(' ')).not.toMatch(/doesn't cover/);
+  });
+  it('S2-6: dash (Ragavan, council record): it has haste, and returns to its owner\'s hand at the next end step (702.109)', () => {
+    const cards = { ...CARDS, 'Ragavan, Nimble Pilferer': ['Legendary Creature — Monkey Pirate', '{R}', ['2', '1']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Ragavan, Nimble Pilferer'], battlefield: ['Mountain', 'Mountain'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Ragavan, Nimble Pilferer'), info: { alt: 'dash' }, pay: { sources: g.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } }).passAll();
+    const rag = g.field(0, 'Ragavan, Nimble Pilferer');
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(rag)?.keywords).toContain('haste');
+    for (let i = 0; i < 40 && g.t.turn === 2; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.find(0, 'Ragavan, Nimble Pilferer', 'hand')).toHaveLength(1);
+  });
   it("S0-4 / S1-11: a modal spell's answer with fewer than the minimum valid modes is refused (700.2a)", () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Charm'], battlefield: ['Bear', 'Forest'] }, {}]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Charm'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } });
@@ -327,7 +429,17 @@ describe('judge sim findings', () => {
     g.act(0, { kind: 'activate', seat: 0, iid: g.field(0, 'Duskfang Mentor'), index: idx, pay: { sources: [{ iid: s2, index: 0 }, { iid: s3, index: 0 }] } }).passAll();
     expect([g.t.cards[g.field(0, 'Bear')].counters['+1/+1'], g.t.cards[g.field(0, 'Elf')].counters['+1/+1'] ?? 0]).toEqual([1, 0]);
   });
-  it.todo('S1-12: Solidarity of Heroes: strive targets and cost, counters doubled — probe s1-solidarity.ts');
+  it('S1-12: strive (a Solidarity-style spell): any number of targets, {1}{G} more for each beyond the first, +1/+1 counters doubled on each', () => {
+    const cards = { ...CARDS, Unity: ['Instant', '{1}{G}', null, 'Strive — This spell costs {1}{G} more to cast for each target beyond the first.\nChoose any number of target creatures. Double the number of +1/+1 counters on each of them.'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Unity'], battlefield: ['Bear', 'Elf', 'Forest', 'Forest', 'Forest', 'Forest'] }, {}]);
+    g.manual(0, [{ type: 'counter', seat: 0, iid: g.field(0, 'Bear'), kind: '+1/+1', delta: 2 }, { type: 'counter', seat: 0, iid: g.field(0, 'Elf'), kind: '+1/+1', delta: 1 }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Unity'), pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([g.field(0, 'Bear'), g.field(0, 'Elf')]);
+    expect(g.snap.notes.join(' ')).toMatch(/strive/);
+    expect(g.snap.notes.join(' ')).not.toMatch(/doesn't cover/); // 4 Forests: {1}{G} + {1}{G}
+    g.passAll();
+    expect([g.t.cards[g.field(0, 'Bear')].counters['+1/+1'], g.t.cards[g.field(0, 'Elf')].counters['+1/+1']]).toEqual([4, 2]);
+  });
   it("S2-3: Satoru, the Infiltrator (council record): a creature cast with mana doesn't draw; one put onto the battlefield does (603.4)", () => {
     const cards = { ...CARDS, 'Satoru, the Infiltrator': ['Legendary Creature — Human Ninja', '{U}{B}', ['2', '3']] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Bear', 'Elf'], battlefield: ['Satoru, the Infiltrator', 'Forest', 'Forest'] }, {}]);
@@ -372,9 +484,49 @@ describe('judge sim findings', () => {
     expect(g.t.step).toBe('declare_attackers');
     expect(g.snap.stack.priority).toBe(1);
   });
-  it.todo('S2-8 / H-F14: extra combat phases happen (Karlach, Aurelia, Great Train Heist); Karlach untaps only attacking creatures you control (500.8, 506.1) — probe s2-karlach.ts');
-  it.todo("S2-9: Untimely Malfunction: mode 2 targets a spell or ability, mode 3 targets creatures that can't block — probe s2-sorceries.ts, s2-malfunction-3.ts");
-  it.todo("S2-11: Treasures gain Goldspan Dragon's granted mana ability (613.1f) — probe s2-push-revolt.ts");
+  it('S2-8 / H-F14: Aurelia (council record) attacking for the first time: an additional combat phase follows; the second attack has no extra one (500.8)', () => {
+    const cards = { ...CARDS, 'Aurelia, the Warleader': ['Legendary Creature — Angel', '{2}{R}{R}{W}{W}', ['3', '4']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Aurelia, the Warleader'] }, {}]);
+    let attacks = 0;
+    for (let i = 0; i < 60 && g.t.step !== 'main2'; i++) {
+      if (g.question?.kind === 'choose_objects' && g.question.seat === 0 && /attack/.test(g.question.text)) { attacks++; g.answer([g.field(0, 'Aurelia, the Warleader')]); continue; }
+      if (g.question) { g.answer(g.question.kind === 'choose_objects' ? [] : 0); continue; }
+      g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    }
+    expect(attacks).toBe(2);
+    expect(g.t.players[1].life).toBe(34);
+  });
+  it('an extra turn: the same player takes the next turn (500.7)', () => {
+    const cards = { ...CARDS, Again: ['Sorcery', '{U}', null, 'Take an extra turn after this one.'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Again'], battlefield: ['Island'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Again'), pay: { sources: [{ iid: g.field(0, 'Island'), index: 0 }] } }).passAll();
+    for (let i = 0; i < 40 && g.t.turn === 2; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect([g.t.turn, g.t.activeSeat]).toEqual([3, 0]);
+    for (let i = 0; i < 60 && g.t.turn === 3; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect([g.t.turn, g.t.activeSeat]).toEqual([4, 1]);
+  });
+  it("S2-9: Untimely Malfunction (council record), mode 3: up to two target creatures can't block this turn", () => {
+    const cards = { ...CARDS, 'Untimely Malfunction': ['Instant', '{1}{R}', null] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Untimely Malfunction'], battlefield: ['Bear', 'Mountain', 'Mountain'] }, { battlefield: ['Elf', 'Bear'] }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Untimely Malfunction'), pay: { sources: g.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } });
+    g.answer(['2']);
+    g.answer([g.field(1, 'Elf'), g.field(1, 'Bear')]);
+    g.passAll();
+    const combat = { attackingSeat: 0, attackers: [{ iid: g.field(0, 'Bear'), defender: 1, blocked: false, blockedBy: [] }], blockers: {}, damageSteps: 0, struckFirst: [] };
+    const view = { table: g.t, overlay: { ...g.snap.overlay, combat } };
+    for (const b of [g.field(1, 'Elf'), g.field(1, 'Bear')]) expect(declareBlockers(view, g.catalog.behaviourOf, [{ blocker: b, attacker: g.field(0, 'Bear') }]).problems.join(' ')).toMatch(/can't block/);
+  });
+  it("S2-11: with Goldspan Dragon (council record), a Treasure has the granted '{T}, sacrifice: two mana' ability, and it makes two (613.1f)", () => {
+    const cards = { ...CARDS, 'Goldspan Dragon': ['Creature — Dragon', '{3}{R}{R}', ['4', '4']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Goldspan Dragon'] }, {}]);
+    g.manual(0, [{ type: 'token_create', seat: 0, def: predefinedTokenDef('Treasure')!, count: 1 }]);
+    const t = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)!;
+    const b = withGrantedAbilities({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf, t, g.catalog.behaviourOf(g.t.cards[t].defId))!;
+    const idx = b.faces[0].abilities.length - 1;
+    g.act(0, { kind: 'activate', seat: 0, iid: t, index: idx });
+    if (g.question) g.answer(0);
+    expect(Object.values(g.snap.pool?.['0'] ?? {}).reduce((n, v) => n + (v ?? 0), 0)).toBe(2);
+  });
   // (The probe's Serra Angel has mana value 5, past Fatal Push's 4 even with revolt; with a 4-drop it works.)
   it('S2-12: revolt counts a Treasure token sacrificed for mana: Fatal Push (council record) destroys a mana value 4 creature', () => {
     const cards = { ...CARDS, 'Fatal Push': ['Instant', '{B}', null] as Spec, Angel: ['Creature — Angel', '{2}{W}{W}', ['4', '4'], 'Flying'] as Spec };
@@ -386,7 +538,15 @@ describe('judge sim findings', () => {
     g.answer([g.field(1, 'Angel')]).passAll();
     expect(g.field(1, 'Angel')).toBeUndefined();
   });
-  it.todo('S2-14: Dauthi Voidwalker: exiled cards get void counters (614.1a) — probe seed-2 record #765');
+  it("S2-14: Dauthi Voidwalker (council record): an opponent's dying creature is exiled with a void counter (614.1a)", () => {
+    const cards = { ...CARDS, 'Dauthi Voidwalker': ['Creature — Dauthi Minion', '{B}{B}', ['3', '2']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Murder'], battlefield: ['Dauthi Voidwalker', 'Swamp', 'Swamp', 'Swamp'] }, { battlefield: ['Bear'] }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Murder'), pay: { sources: g.find(0, 'Swamp').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([g.field(1, 'Bear')]).passAll();
+    const exiled = g.find(1, 'Bear', 'exile');
+    expect(exiled).toHaveLength(1);
+    expect(g.t.cards[exiled[0]].counters.void).toBe(1);
+  });
   it('S3-1: Ohran Frostfang (council record): attacking creatures you control have deathtouch, the others don\'t', () => {
     const cards = { ...CARDS, 'Ohran Frostfang': ['Legendary Creature — Snake', '{3}{G}{G}', ['2', '6']] as Spec };
     const g = new JudgeTable(cards, [{ battlefield: ['Ohran Frostfang', 'Bear', 'Elf'] }, {}]);
@@ -403,7 +563,30 @@ describe('judge sim findings', () => {
     for (let i = 0; i < 4 && g.question?.seat !== 1; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
     expect((g.question as { among: string[] }).among).toEqual([g.field(1, 'Ogre')]);
   });
-  it.todo("S3-3 (rest): Questing Beast: combat damage can't be prevented; the planeswalker damage trigger — probe s3-questing-beast.ts");
+  it("S3-3 (rest): Questing Beast's lines: its combat damage can't be prevented, and it deals that much to a planeswalker that player controls", () => {
+    const cards = { ...CARDS, Quester: ['Creature — Beast', '{2}{G}{G}', ['4', '4'], "Combat damage that would be dealt by creatures you control can't be prevented.\nWhenever this creature deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls."] as Spec,
+      Fog: ['Instant', '{G}', null, 'Prevent all combat damage that would be dealt this turn.'] as Spec, Walker: ['Legendary Planeswalker — Test', '{3}', null, ''] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Quester'] }, { hand: ['Fog'], battlefield: ['Forest', 'Walker'] }]);
+    g.manual(1, [{ type: 'counter', seat: 1, iid: g.field(1, 'Walker'), kind: 'loyalty', delta: 6 }]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Quester')]);
+    // Ana casts her Fog after attackers are declared.
+    g.act(1, { kind: 'cast', seat: 1, iid: g.hand(1, 'Fog'), pay: { sources: [{ iid: g.field(1, 'Forest'), index: 0 }] } });
+    for (let i = 0; i < 20 && g.t.step !== 'main2'; i++) {
+      const q = g.question;
+      if (q) g.answer(q.kind === 'choose_objects' ? (q.seat === 0 && q.among.includes(g.field(1, 'Walker')) ? [g.field(1, 'Walker')] : []) : 0);
+      else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    }
+    expect(g.t.players[1].life).toBe(36);
+    expect(g.t.cards[g.field(1, 'Walker')]?.counters.loyalty ?? 0).toBe(2);
+    // Control: Fog does stop a plain Bear's damage.
+    const c = new JudgeTable(cards, [{ battlefield: ['Bear'] }, { hand: ['Fog'], battlefield: ['Forest'] }]);
+    for (let i = 0; i < 8 && !c.snap.pending; i++) c.act(c.snap.stack.priority!, { kind: 'pass', seat: c.snap.stack.priority! });
+    c.answer([c.field(0, 'Bear')]);
+    c.act(1, { kind: 'cast', seat: 1, iid: c.hand(1, 'Fog'), pay: { sources: [{ iid: c.field(1, 'Forest'), index: 0 }] } });
+    for (let i = 0; i < 20 && c.t.step !== 'main2'; i++) { if (c.question) c.answer(c.question.kind === 'choose_objects' ? [] : 0); else c.act(c.snap.stack.priority!, { kind: 'pass', seat: c.snap.stack.priority! }); }
+    expect(c.t.players[1].life).toBe(40);
+  });
   it("S3-4: Rhonas the Indomitable (council record) can't attack without another creature with power 4 or greater", () => {
     const cards = { ...CARDS, 'Rhonas the Indomitable': ['Legendary Creature — God', '{2}{G}', ['5', '5']] as Spec, Wurm: ['Creature — Wurm', '{4}{G}{G}', ['6', '4'], ''] as Spec };
     const alone = new JudgeTable(cards, [{ battlefield: ['Rhonas the Indomitable', 'Bear'] }, {}]);
@@ -413,7 +596,26 @@ describe('judge sim findings', () => {
     for (let i = 0; i < 8 && !big.snap.pending; i++) big.act(big.snap.stack.priority!, { kind: 'pass', seat: big.snap.stack.priority! });
     expect((big.question as { among: string[] }).among).toContain(big.field(0, 'Rhonas the Indomitable'));
   });
-  it.todo('S3-6: a modal double-faced card played as a land enters back face up when that face is chosen (712.8, 305.1) — probe s3-mdfc-land.ts');
+  it("S3-6: a modal double-faced card (Disciple of Freyalise // Garden of Freyalise, council record) played as a land: back face up, its 'pay 3 life or tapped' applies, it's no creature (712.12)", () => {
+    const name = 'Disciple of Freyalise // Garden of Freyalise';
+    const cards = { ...CARDS, [name]: ['Creature — Elf Druid // Land', '{3}{G}{G}{G}', ['3', '3']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: [name] }, {}]);
+    const iid = g.hand(0, name);
+    const def = g.t.defs[g.t.cards[iid].defId];
+    def.faces = [{ name: 'Disciple of Freyalise', typeLine: 'Creature — Elf Druid', oracleText: null, imageNormal: null, imageSmall: null }, { name: 'Garden of Freyalise', typeLine: 'Land', oracleText: null, imageNormal: null, imageSmall: null }];
+    g.act(0, { kind: 'play_land', seat: 0, iid });
+    expect(g.question).toMatchObject({ kind: 'pay', seat: 0 });
+    g.answer(true);
+    const land = g.field(0, name);
+    expect(g.t.cards[land].faceIndex).toBe(1);
+    expect(g.t.cards[land].tapped).toBe(false);
+    expect(g.t.players[0].life).toBe(37);
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(land)?.typeLine).toMatch(/^Land/);
+    // It taps for mana as the land it is (its back face's ability, found without naming the face).
+    const mana = g.catalog.behaviourOf(g.t.cards[land].defId)!.faces[1].abilities.findIndex((a) => a.kind === 'activated');
+    g.act(0, { kind: 'activate', seat: 0, iid: land, index: mana });
+    expect(g.snap.pool?.['0']).toMatchObject({ G: 1 });
+  });
   it('S3-8: an additional "sacrifice a green creature" cost: not castable with only a red creature (601.2b)', () => {
     const cards = { ...CARDS, Order: ['Sorcery', '{G}', null, 'As an additional cost to cast this spell, sacrifice a green creature.\nDraw a card.'] as Spec, Goblin: ['Creature — Goblin', '{R}', ['1', '1'], ''] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Order'], battlefield: ['Forest', 'Goblin'] }, {}]);
@@ -432,7 +634,19 @@ describe('judge sim findings', () => {
     g.passAll();
     expect(g.find(0, "Green Sun's Zenith", 'library')).toHaveLength(1);
   });
-  it.todo('S3-10: Beorn the Fierce: the target becomes a Bear in addition (+2/+2 as printed by the card) and the three-Bears draw counts it — probe s3-beorn-trigger.ts');
+  it('S3-10: Beorn the Fierce (council record): the target becomes a Bear (and gets +2/+2 from Beorn), and the three-Bears draw counts it', () => {
+    const cards = { ...CARDS, 'Beorn the Fierce': ['Legendary Creature — Human Bear Warrior', '{3}{G}{G}', ['4', '4']] as Spec, Ogre: ['Creature — Ogre', '{2}{R}', ['3', '3'], ''] as Spec };
+    // Beorn and one Bear are Bears; the Ogre becomes the third.
+    const g = new JudgeTable(cards, [{ battlefield: ['Beorn the Fierce', 'Bear', 'Ogre'] }, {}]);
+    const hand = g.t.players[0].zones.hand.length;
+    for (let i = 0; i < 6 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Ogre')]);
+    g.passAll();
+    const chars = charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(g.field(0, 'Ogre'));
+    expect(chars?.typeLine).toMatch(/Bear/);
+    expect([chars?.power, chars?.toughness]).toEqual([5, 5]);
+    expect(g.t.players[0].zones.hand.length - hand).toBe(2);
+  });
   it('S3-11: a modal trigger (Ayula, council record) shows what each mode does, not "Mode 1 / Mode 2"', () => {
     const cards = { ...CARDS, 'Ayula, Queen Among Bears': ['Legendary Creature — Bear', '{1}{G}', ['2', '2']] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Bear'], battlefield: ['Ayula, Queen Among Bears', 'Forest', 'Forest'] }, { battlefield: ['Elf'] }]);
@@ -442,7 +656,27 @@ describe('judge sim findings', () => {
     expect(q.kind).toBe('choose_modes');
     expect(q.options.some((o) => /^Mode \d/.test(o))).toBe(false);
   });
-  it.todo('H-F16: split cards: choose a half (or both with fuse), pay that cost, only its targets (709.3, 702.102) — probe seed-3 record (Wear // Tear)');
+  it('H-F16: a split card: cast one half (its own target and cost), or both fused from the hand (709.3, 702.102)', () => {
+    const cards = { ...CARDS, 'Rip // Mend': ['Instant // Instant', '{1}{R} // {W}', null, 'Destroy target artifact.\nFuse\n//\nDestroy target enchantment.\nFuse'] as Spec,
+      Relic: ['Artifact', '{2}', null, ''] as Spec, Totem: ['Enchantment', '{1}', null, ''] as Spec };
+    // Only an artifact out: the Rip half can be cast (the Mend half has no target, and isn't needed).
+    const one = new JudgeTable(cards, [{ hand: ['Rip // Mend'], battlefield: ['Mountain', 'Mountain'] }, { battlefield: ['Relic'] }]);
+    one.act(0, { kind: 'cast', seat: 0, iid: one.hand(0, 'Rip // Mend'), pay: { sources: one.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } });
+    expect(one.question).toMatchObject({ kind: 'choose_option' });
+    expect((one.question as { options: string[] }).options).toEqual(['Rip {1}{R}', 'Mend {W}', 'Both (fused) {1}{R}{W}']);
+    one.answer(0);
+    one.answer([one.field(1, 'Relic')]);
+    one.passAll();
+    expect(one.field(1, 'Relic')).toBeUndefined();
+    expect(one.snap.notes.join(' ')).not.toMatch(/doesn't cover/);
+    // Fused: both targets, both destroyed.
+    const both = new JudgeTable(cards, [{ hand: ['Rip // Mend'], battlefield: ['Mountain', 'Mountain', 'Plains'] }, { battlefield: ['Relic', 'Totem'] }]);
+    both.act(0, { kind: 'cast', seat: 0, iid: both.hand(0, 'Rip // Mend'), info: { half: 'fuse' }, pay: { sources: [...both.find(0, 'Mountain'), ...both.find(0, 'Plains')].map((iid) => ({ iid, index: 0 })) } });
+    both.answer([both.field(1, 'Relic')]);
+    both.answer([both.field(1, 'Totem')]);
+    both.passAll();
+    expect([both.field(1, 'Relic'), both.field(1, 'Totem')]).toEqual([undefined, undefined]);
+  });
   it("H-F12: the log names public plays on every phone (a land played, a spell cast) and says whose life changed", () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Forest', 'Bolt'], battlefield: ['Mountain'] }, {}]);
     const from = g.engine.log.length;
