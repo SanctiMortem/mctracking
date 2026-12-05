@@ -267,6 +267,8 @@ export type Effect =
       who?: Who;
       choice?:
         | 'one_of' | 'any_color' | 'commander_identity' | 'any_combination' | 'chosen_color' | 'any_type'
+        /** "One mana of any type that land produced" (Mirari's Wake, Heartbeat of Spring): a triggered mana ability's extra. */
+        | 'that_land_produced'
         /** Colours/types that lands (or `among`) could produce or have. */
         | 'opponent_lands_could_produce' | 'your_lands_could_produce' | 'colors_among'
         /** One mana of each colour found among `among`. */

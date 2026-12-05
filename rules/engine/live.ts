@@ -43,6 +43,7 @@ import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecond
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
+import { manaFromTapping } from './manaBoost';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -776,9 +777,13 @@ class Live {
     const costs = this.payCosts(seat, iid, a.costs, b.name, pay);
     // A mana ability doesn't use the stack (605.3): it just happens.
     if (a.isManaAbility) {
-      this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
       const made = manaFromEffects(a.effects);
-      if (made) this.addMana(seat, made);
+      // Tapped for mana: Mana Reflection / Nyxbloom multiply it, Mirari's Wake & co. add to it (605.1b,
+      // no stack). Worked out before the costs are paid (a Treasure is gone after).
+      const boosted = made && a.costs.some((c) => c.kind === 'tap') ? manaFromTapping(this.view, this.behaviourOf, seat, iid, made) : null;
+      this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
+      if (boosted) for (const [k, pool] of Object.entries(boosted.pools)) this.addMana(Number(k), pool);
+      else if (made) this.addMana(seat, made);
       else this.note(`${b.name}: add the mana by hand`);
       return;
     }

@@ -514,6 +514,9 @@ const EFFECT_READERS: Reader[] = [
     if (/^add one mana of any type that a land you control could produce$/i.test(s)) {
       return { kind: 'add_mana', produces: [], amount: 1, choice: 'your_lands_could_produce' };
     }
+    // A triggered mana ability's extra (Mirari's Wake, Zendikar Resurgent; Heartbeat of Spring's "that player adds").
+    m = s.match(/^(?:(that player|its controller) adds|add) one (?:additional )?mana of any type that land produced$/i);
+    if (m) return { kind: 'add_mana', produces: [], amount: 1, choice: 'that_land_produced', ...(m[1] ? { who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' } : {}) };
     m = s.match(/^(its controller|that player) adds an additional ((?:\{[WUBRGC]\})+)$/i);
     if (m) return { kind: 'add_mana', produces: m[2].match(/\{[WUBRGC]\}/gi)!, who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' };
     m = s.match(/^add (\w+) mana of any (?:one )?color( in your commander's color identity)?$/i);
@@ -764,6 +767,11 @@ function readTrigger(head: string): TriggerEvent | null {
     const o = readObject(m[1]);
     return o ? { on: 'becomes_tapped', what: o } : null;
   }
+  // "Whenever you tap a land for mana" (Mirari's Wake), "Whenever a player taps a land for mana" (Heartbeat of Spring).
+  if ((m = h.match(/^Whenever (you|a player) taps? (an? .+?) for mana$/))) {
+    const o = readObject(m[2]);
+    return o ? { on: 'tapped_for_mana', what: m[1] === 'you' ? { ...o, controller: 'you' } : o } : null;
+  }
   if ((m = h.match(/^Whenever (.+?) is tapped for mana$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'tapped_for_mana', what: o } : null;
@@ -1005,6 +1013,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     /^If one or more tokens would be created under your control, twice that many of those tokens are created instead$/.test(l)
   ) {
     return rp({ kind: 'multiply', what: 'tokens', factor: 2, who: 'you' });
+  }
+  // Mana Reflection, Nyxbloom Ancient (106.12b): "If you tap a permanent for mana, it produces twice / three times as much of that mana instead".
+  if ((m = l.match(/^If you tap (a permanent|a land) for mana, it produces (twice|three times) as much of (?:that|the) mana instead$/))) {
+    return rp({ kind: 'multiply', what: 'mana', factor: m[2] === 'twice' ? 2 : 3, who: 'you', filter: m[1] === 'a land' ? { quantifier: 'a', types: ['land'] } : { quantifier: 'a', noun: 'permanent' } });
   }
   if (/^If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead$/.test(l)) {
     return rp({ kind: 'multiply', what: 'counters', factor: 2, filter: { quantifier: 'a', noun: 'permanent', controller: 'you' } });

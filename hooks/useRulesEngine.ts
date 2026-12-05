@@ -22,6 +22,7 @@ import { splitHalves } from '@/rules/engine/catalog';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
+import { manaFromTapping } from '@/rules/engine/manaBoost';
 
 export interface CardAction {
   label: string;
@@ -278,8 +279,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
-        const makes = manaFromEffects(a.effects);
-        if (!makes) return;
+        const printed = manaFromEffects(a.effects);
+        if (!printed) return;
+        // What it really makes for this seat (Mirari's Wake +1 for a land, Nyxbloom ×3), so the sheet counts it.
+        const makes = view ? manaFromTapping(view, catalog.behaviourOf, SEAT, iid, printed).pools[String(SEAT)] ?? printed : printed;
         const had = out.findIndex((s) => s.iid === iid);
         if (had >= 0 && poolTotal(out[had].makes) >= poolTotal(makes)) return;
         const tl = g.state.defs[c.defId]?.typeLine ?? '';

@@ -363,6 +363,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       if (!l.behaviour) continue;
       l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability, index) => {
         if (a.kind !== 'triggered') return;
+        // A triggered mana ability (605.1b: on tapping for mana, only adds mana) doesn't use the stack:
+        // the engine adds its mana as the mana ability resolves (rules/engine/manaBoost.ts).
+        if (a.event.on === 'tapped_for_mana' && a.effects.length && a.effects.every((e) => e.kind === 'add_mana')) return;
         if ((a.zone ?? 'battlefield') !== l.zone) return;
         const m = matches(a.event, ev, l, memory);
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
