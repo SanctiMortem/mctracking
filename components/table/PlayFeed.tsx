@@ -3,7 +3,8 @@
  * about 2.5 s — "Ana cast", "Ana played", "Ana's trigger", "Ana: a token". It fades on its own,
  * doesn't block the board (only the card itself takes a tap: it opens the card large), and plays
  * in a row queue up (up to three at once). Only public things: a face-down card shows as
- * "Ana played a face-down card". Seat 0 is this phone; solo shows nothing.
+ * "Ana played a face-down card". A card revealed from a hand shows for that moment too: "Ana
+ * revealed Forest". Seat 0 is this phone; solo shows nothing.
  */
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
@@ -38,6 +39,15 @@ export function playsBetween(before: TableState, after: TableState, opts: { skip
     const who = name(it.controller);
     const caption = it.kind === 'spell' ? `${who} cast ${it.source.name}` : it.kind === 'triggered' ? `${who}'s trigger: ${it.source.name}` : `${who} activated ${it.source.name}`;
     out.push({ id: `s:${it.id}`, iid: it.source.iid && after.cards[it.source.iid] && !after.cards[it.source.iid].faceDown ? it.source.iid : null, caption });
+  }
+  // A card another player revealed (701.20: "reveal a Forest card from your hand"): public for this moment.
+  const shown = snapshotOf(after)?.revealed;
+  if (shown && shown.n !== snapshotOf(before)?.revealed?.n && shown.seat !== 0) {
+    for (const iid of shown.iids) {
+      const c = after.cards[iid];
+      const n = c ? after.defs[c.defId]?.name : undefined;
+      out.push({ id: `r:${shown.n}:${iid}`, iid: c && n ? iid : null, caption: `${name(shown.seat)} revealed ${n ?? 'a card'}` });
+    }
   }
   const was = new Set(before.players.flatMap((p) => p.zones.battlefield));
   for (const p of after.players) {

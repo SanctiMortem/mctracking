@@ -8,8 +8,8 @@ import { apply, commanderTax, createTable } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay';
-import { resolveItem, stackItemFrom, stormTrigger, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
-import { applyStack, emptyStack, topItem, type NewItem, type StackState, type Target } from '../stack/stack';
+import { resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
+import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
 import { charsFor } from './characteristics';
@@ -82,6 +82,21 @@ export class Sandbox {
     const iid = pick(zone) ?? (zone === 'library' ? pick('hand') : undefined);
     if (!iid) throw new Error(`${name} is not in seat ${seat}'s ${zone}`);
     return iid;
+  }
+
+  /**
+   * The legal targets of a card's ability (its `index`-th ability: the spell, an activated or a
+   * triggered one), per target slot, among the permanents on the battlefield: what the target
+   * picker offers.
+   */
+  legalTargets(seat: SeatId, iid: string, index: number): Record<string, string[]> {
+    const card = this.table.cards[iid];
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    if (!b) return {};
+    const item = { ...stackItemFrom({ behaviour: b, index, sourceIid: iid, controller: seat, targets: {} }), id: 'probe', origin: 'engine' } as StackItem;
+    const chars = charsFor(this.view, this.behaviourOf);
+    const pool = this.table.players.flatMap((p) => p.zones.battlefield);
+    return Object.fromEntries(targetSlots(item.effects).map((sl) => [sl.slot, pool.filter((x) => targetLegal(this.table, item, sl, { iid: x }, this.seats, [], { overlay: this.overlay, charsOf: chars }))]));
   }
 
   /** Put cards onto the battlefield as setup (no triggers). */

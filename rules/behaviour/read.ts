@@ -182,6 +182,9 @@ export function readObject(phrase: string): ObjectSpec | null {
       spec.noun = w as ObjectSpec['noun'];
     } else if (w === 'token') {
       (spec.is ??= []).push('token');
+    } else if (w === 'commander') {
+      // "target commander", "a commander you control", "commander creature" (903.3).
+      (spec.is ??= []).push('commander');
     } else if (words.length > 1 && (w === 'legendary' || w === 'basic')) {
       (spec.supertypes ??= []).push(w);
     } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking')) {
@@ -197,7 +200,7 @@ export function readObject(phrase: string): ObjectSpec | null {
     spec.types = all;
   }
   if (not.length) spec.notTypes = not;
-  if (!spec.types && !spec.anyTypes && !spec.noun && !spec.subtypes && !spec.is?.includes('token')) return null;
+  if (!spec.types && !spec.anyTypes && !spec.noun && !spec.subtypes && !spec.is?.includes('token') && !spec.is?.includes('commander')) return null;
   return spec;
 }
 
@@ -429,7 +432,7 @@ const EFFECT_READERS: Reader[] = [
     return o ? { kind: 'becomes', what: o, loseAbilities: true, addSubtypes: [m[3]], ...(colors ? { colors } : {}), power: Number(m[4]), toughness: Number(m[5]), duration: 'end_of_turn' } : null;
   },
   (s) => {
-    const m = s.match(new RegExp(`^(.+?) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, | and | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
+    const m = s.match(new RegExp(`^(.+?) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
     if (!m) return null;
     const o = readObject(m[1]);
     return o ? { kind: 'grant', what: o, keywords: m[2].toLowerCase().split(/, and |, | and /), duration: 'end_of_turn' } : null;
@@ -656,6 +659,16 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   }
   const whole = readEffect(t);
   if (whole) return { effects: [whole], optional };
+  // "Target creature gets +2/+2 and gains trample until end of turn": a pump, then the same object gains.
+  const pg = t.replace(/\.$/, '').match(new RegExp(`^(.+?) gets? ([+-]\\w+)/([+-]\\w+) and gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
+  if (pg) {
+    const o = readObject(pg[1]);
+    const pw = signed(pg[2]), tg = signed(pg[3]);
+    if (o && pw !== null && tg !== null) {
+      const same: ObjectSpec = o.quantifier === 'target' || o.quantifier === 'this' ? (o.quantifier === 'this' ? o : { quantifier: 'that' }) : o;
+      return { effects: [{ kind: 'pump', what: o, power: pw, toughness: tg, duration: 'end_of_turn' }, { kind: 'grant', what: same, keywords: pg[4].toLowerCase().split(/, and |, | and /), duration: 'end_of_turn' }], optional };
+    }
+  }
   const effects: Effect[] = [];
   let subject: string | null = null;
   const JOIN = /, then | and (?=(?:you |each |target |its controller |that player |draws? |creates? |put |exile |destroy |return |scry |gains? |loses? |tap |untap |add |discards? |mills? |sacrifices? |shuffles?\b))/i;
@@ -791,6 +804,17 @@ function readTrigger(head: string): TriggerEvent | null {
   return null;
 }
 
+/**
+ * "a Forest or Swamp card from your hand", "an Elf card", "a green card": what a reveal asks for
+ * (a cost, or "as this enters, you may reveal"). Creature types aren't in the reader's word list,
+ * so a capitalised "Elf"/"Dragon" is read as a subtype.
+ */
+function readRevealed(phrase: string): ObjectSpec | null {
+  const p = phrase.replace(/ from your hand$/, '');
+  const typed = p.match(/^an? ([A-Z][a-z]+(?: or [A-Z][a-z]+)*) card$/);
+  return readObject(`${p} from your hand`) ?? (typed ? { quantifier: 'a', noun: 'card', subtypes: typed[1].split(' or '), zone: 'hand', controller: 'you' } : null);
+}
+
 function readCosts(text: string): Cost[] {
   return text.split(/, /).map((part): Cost => {
     const p = part.trim();
@@ -807,6 +831,11 @@ function readCosts(text: string): Cost[] {
     if (m && readNumber(m[1]) !== null) return { kind: 'pay_life', amount: readNumber(m[1])! };
     m = p.match(/^Discard (\w+) cards?$/i);
     if (m && readNumber(m[1]) !== null) return { kind: 'discard', amount: readNumber(m[1])! };
+    m = p.match(/^Reveal (an? .+? card) from your hand$/);
+    if (m) {
+      const o = readRevealed(m[1]);
+      if (o) return { kind: 'reveal', what: o };
+    }
     if (/^Discard this$/i.test(p)) return { kind: 'discard', amount: 1, what: { quantifier: 'this' } };
     if (/^Exile this(?: from your (?:hand|graveyard))?$/i.test(p)) return { kind: 'exile', what: { quantifier: 'this' } };
     m = p.match(/^Remove (\w+) ([+-]1\/[+-]1|\w+) counters? from this$/i);
@@ -894,7 +923,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     return rp({ kind: 'enters_tapped', unlessPays: [{ kind: 'pay_life', amount: readNumber(m[1])! }] });
   }
   if ((m = l.match(/^As this enters, you may reveal (an? .+? card) from your hand\. If you don't, (?:it|this) enters tapped$/))) {
-    const o = readObject(`${m[1]} from your hand`);
+    const o = readRevealed(m[1]);
     if (o) return rp({ kind: 'enters_tapped', unlessPays: [{ kind: 'reveal', what: o }] });
   }
   if ((m = l.match(/^As this enters, choose a (creature type|color)$/))) {

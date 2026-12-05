@@ -9,6 +9,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
+import { counterIcons, type KeywordIcon } from './cardIcons';
+import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
 
 export const CARD_RATIO = 680 / 488;
@@ -22,18 +24,6 @@ export function faceOf(def: CardDef | undefined, faceIndex: number) {
     imageNormal: face?.imageNormal ?? def?.imageNormal ?? null,
     imageSmall: face?.imageSmall ?? def?.imageSmall ?? null,
   };
-}
-
-const COUNTER_SHORT: Record<string, string> = {
-  '+1/+1': '+1',
-  '-1/-1': '−1',
-  loyalty: 'L',
-  charge: 'C',
-};
-
-function counterLabel(kind: string, n: number) {
-  const short = COUNTER_SHORT[kind] ?? kind.slice(0, 3);
-  return `${short}×${n}`;
 }
 
 export const CardBack = memo(function CardBack({ width }: { width: number }) {
@@ -69,9 +59,11 @@ interface Props {
   combat?: { role: 'attacker' | 'blocker'; label: string } | null;
   /** Summoning sick (302.6): it can't attack or use {T} abilities yet. A small mark, not a counter. */
   sick?: boolean;
+  /** Its keywords as small icons (rules engine), temporary ones included. */
+  keywords?: KeywordIcon[];
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt, combat, sick }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords }: Props) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
@@ -85,10 +77,13 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   }
 
   const face = faceOf(def, card?.faceIndex ?? 0);
+  // On the battlefield the board passes the layered total; elsewhere (hand, command zone) counters still count.
+  const pt = given !== undefined ? given : card ? cardPt(def, card) : null;
   const uri = large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
   const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
-  // With a P/T total shown, +1/+1 and -1/-1 counters are in it; other counters stay chips.
-  const counters = card ? Object.entries(card.counters).filter(([k]) => !(pt && (k === '+1/+1' || k === '-1/-1'))) : [];
+  // +1/+1 and -1/-1 counters as one "+2/+2" chip; other counters with a glyph and a count.
+  const counters = card ? counterIcons(card) : [];
+  const iconSize = Math.max(8, Math.min(13, width * 0.15));
   const radius = width * 0.05;
 
   return (
@@ -115,7 +110,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
               {face.oracleText}
             </Text>
           ) : null}
-          {def?.power || def?.toughness ? (
+          {!pt && (def?.power || def?.toughness) ? (
             <Text style={[styles.textPT, { fontSize: Math.max(8, width * 0.14) }]}>
               {def.power ?? '0'}/{def.toughness ?? '0'}
             </Text>
@@ -127,21 +122,31 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           <Text style={styles.badgeText}>T</Text>
         </View>
       ) : null}
+      {keywords?.length ? (
+        <View style={[styles.keywords, { top: width * 0.16 }]} pointerEvents="none" accessibilityLabel={`${face.name}: ${keywords.map((k) => k.name).join(', ')}`}>
+          {keywords.slice(0, width < 70 ? 4 : 8).map((k) => (
+            <View key={k.key} style={[styles.kwIcon, k.until ? styles.kwTemp : null, { minWidth: iconSize * 1.6, height: iconSize * 1.6, borderRadius: iconSize * 0.8 }]}>
+              <Text style={[styles.kwText, { fontSize: iconSize }]}>{k.glyph}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {counters.length > 0 ? (
-        <View style={styles.counters}>
-          {counters.map(([kind, n]) => (
-            <View key={kind} style={styles.counterPill}>
+        <View style={[styles.counters, pt ? { right: width * 0.3 } : null]} pointerEvents="none">
+          {counters.map((c) => (
+            <View key={c.kind} style={[styles.counterPill, c.kind === '+1/+1' && (c.text.startsWith('+') ? styles.counterUp : styles.counterDown)]} accessibilityLabel={c.line}>
               <Text style={[styles.badgeText, { fontSize: Math.max(8, Math.min(12, width * 0.16)) }]}>
-                {counterLabel(kind, n)}
+                {c.glyph ? `${c.glyph}${c.text}` : c.text}
               </Text>
             </View>
           ))}
         </View>
       ) : null}
       {pt ? (
-        <View style={styles.ptWrap} pointerEvents="none">
+        <View style={[styles.ptWrap, { right: width * 0.035, bottom: width * 0.035 }]} pointerEvents="none">
           {pt.damage ? <Text style={[styles.ptDamage, { fontSize: Math.max(8, Math.min(12, width * 0.15)) }]}>{`${pt.damage} dmg`}</Text> : null}
-          <View style={[styles.ptBadge, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
+          {/* Over the printed P/T box (bottom right), in another colour when it's higher or lower than printed. */}
+          <View style={[styles.ptBadge, { minWidth: width * 0.24 }, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
             <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
           </View>
         </View>
@@ -175,7 +180,7 @@ function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Prop
 
 const createStyles = tableStyles((T) => ({
   ptWrap: { position: 'absolute', right: 2, bottom: 2, alignItems: 'flex-end', gap: 1 },
-  ptBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line },
+  ptBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, alignItems: 'center' },
   ptUp: { backgroundColor: T.online, borderColor: T.online },
   ptDown: { backgroundColor: T.danger, borderColor: T.danger },
   ptMixed: { backgroundColor: T.accent, borderColor: T.accent },
@@ -247,4 +252,10 @@ const createStyles = tableStyles((T) => ({
     paddingHorizontal: 4,
   },
   badgeText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },
+  counterUp: { borderColor: T.online },
+  counterDown: { borderColor: T.danger },
+  keywords: { position: 'absolute', left: 2, gap: 2, alignItems: 'flex-start' },
+  kwIcon: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  kwTemp: { borderColor: T.accent },
+  kwText: { fontFamily: T.fontMedium, color: T.text, textAlign: 'center' },
 }));

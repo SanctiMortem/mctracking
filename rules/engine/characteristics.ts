@@ -64,6 +64,16 @@ interface Work {
   noAbilities: boolean;
   /** How power/toughness got where it is, step by step (for the breakdown). */
   pt: PtStep[];
+  /** Where each keyword it has came from (the last effect that gave it). */
+  kw: Map<string, KeywordSource>;
+}
+
+/** Where a permanent's keyword comes from, for the card's icons: printed, or a card's effect and how long. */
+export interface KeywordSource {
+  /** 'printed': its own; else the card whose effect or static ability grants it. */
+  source: string;
+  /** "until end of turn" and the like; none for printed keywords and static abilities. */
+  until?: string;
 }
 
 /** One step of a permanent's power/toughness (layers 7a–7c), with what caused it. */
@@ -96,11 +106,19 @@ const TYPE_ORDER = ['kindred', 'tribal', 'enchantment', 'artifact', 'land', 'cre
 const typeRank = (t: string) => { const i = TYPE_ORDER.indexOf(t.toLowerCase()); return i < 0 ? TYPE_ORDER.length : i; };
 const typeLineOf = (w: Work) => `${[...w.supers, ...[...w.types].sort((a, b) => typeRank(a) - typeRank(b))].join(' ')}${w.subtypes.length ? ` — ${w.subtypes.join(' ')}` : ''}`;
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+const UNTIL: Record<string, string> = {
+  end_of_turn: 'until end of turn', until_your_next_turn: 'until your next turn', until_end_of_your_next_turn: 'until the end of your next turn',
+  this_combat: 'this combat', while_source_on_battlefield: 'while its source stays', until_your_next_end_step: 'until your next end step', rest_of_game: 'for the rest of the game',
+};
+/** "until end of turn", "this combat": a duration in words. */
+const untilWords = (d: unknown) => UNTIL[String(d)] ?? String(d).replace(/_/g, ' ');
 
 export interface Computed {
   of: CharsOf;
   /** The power/toughness steps of each permanent (empty when it has none). */
   ptSteps: (iid: string) => PtStep[];
+  /** Each keyword a permanent has now, with where it came from. */
+  keywordSources: (iid: string) => { keyword: string; from: KeywordSource }[];
   /** Statics the engine couldn't be sure about, for the players. */
   warnings: string[];
 }
@@ -144,6 +162,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       controller: overlay.baseController?.[iid] ?? c.controller,
       noAbilities: false,
       pt: [],
+      kw: new Map((c.faceDown ? [] : printedKeywords(table, behaviourOf, iid)).map((k) => [k, { source: 'printed' }])),
     });
     const w0 = work.get(iid)!;
     if (w0.power !== undefined && w0.toughness !== undefined) w0.pt.push({ kind: 'printed', power: w0.power, toughness: w0.toughness, ...(c.faceDown ? { source: 'face down' } : {}) });
@@ -158,7 +177,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     for (const t of ex.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
     if (typeof ex.power === 'number') w.power = ex.power;
     if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
-    for (const k of ex.keywords ?? []) w.keywords.add(k.toLowerCase());
+    for (const k of ex.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
     if (ex.abilities?.length) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with extra abilities — those are played by hand`);
   }
 
@@ -230,7 +249,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (s.effect.kind !== 'grant_all') return;
       if (s.effect.removeAll) w.keywords.clear();
       for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
-      for (const k of s.effect.keywords) w.keywords.add(k.toLowerCase());
+      for (const k of s.effect.keywords) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     });
   }
   for (const e of effects) {
@@ -238,9 +257,10 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (e.kind === 'grant') {
       if (e.removeAll) w.keywords.clear();
       for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
-      for (const k of e.keywords) w.keywords.add(k.toLowerCase());
+      const from: KeywordSource = { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) };
+      for (const k of e.keywords) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), from); }
     }
-    if (e.kind === 'becomes') for (const k of e.keywords ?? []) w.keywords.add(k.toLowerCase());
+    if (e.kind === 'becomes') for (const k of e.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) }); }
   }
 
   // Layer 7a: characteristic-defining P/T; 7b: setting base P/T.
@@ -294,7 +314,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (!w) continue;
     if (w.power !== undefined) w.power += p.power;
     if (w.toughness !== undefined) w.toughness += p.toughness;
-    w.pt.push({ kind: 'modify', power: p.power, toughness: p.toughness, until: String(p.until).replace(/_/g, ' ') });
+    w.pt.push({ kind: 'modify', power: p.power, toughness: p.toughness, ...(p.source ? { source: p.source } : {}), until: untilWords(p.until) });
   }
 
   const out = new Map<string, Chars>();
@@ -303,7 +323,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const tm = turnMeta(table, overlay, iid);
     out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true } : {}) });
   }
-  return { of: (iid) => out.get(iid) ?? null, ptSteps: (iid) => work.get(iid)?.pt ?? [], warnings: [...new Set(warnings)] };
+  const keywordSources = (iid: string) => {
+    const w = work.get(iid);
+    return w ? [...w.keywords].map((keyword) => ({ keyword, from: w.kw.get(keyword) ?? { source: 'an effect' } })) : [];
+  };
+  return { of: (iid) => out.get(iid) ?? null, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
 }
 
 /**

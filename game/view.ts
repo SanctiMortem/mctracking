@@ -130,6 +130,16 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
     const def = state.defs[card.defId];
     if (def) defs[def.id] = def;
   }
+  // A card the rules engine just revealed (701.20, "reveal a Forest card from your hand") is public
+  // for that moment: sent by id so every phone can name and show it (its hand still shows a placeholder).
+  const shown = (state.rules as { revealed?: { iids?: string[] } } | undefined)?.revealed?.iids ?? [];
+  for (const iid of shown) {
+    const card = state.cards[iid];
+    if (!card || cards[iid] || card.faceDown) continue;
+    cards[iid] = card;
+    const def = state.defs[card.defId];
+    if (def) defs[def.id] = def;
+  }
   // Commander tax is keyed by card: keep only cards the viewer can see, or a
   // commander cast face down would be named here.
   for (const p of players) {

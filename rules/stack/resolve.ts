@@ -25,7 +25,7 @@ import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, E
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
-import { compare as compareNums, defIdOf, objInfo, type ObjInfo } from '../engine/objects';
+import { compare as compareNums, defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef } from '../engine/tokens';
@@ -51,6 +51,8 @@ function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
+  // "Double target creature's power" (Bulk Up): the doubled object.
+  if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
   return null;
 }
@@ -181,7 +183,7 @@ export function triggerItems(
 export type Question =
   | { kind: 'may'; seat: SeatId; text: string }
   | { kind: 'pay'; seat: SeatId; costs: string; text: string }
-  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string }
+  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
   | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string }
@@ -318,44 +320,51 @@ function rollThen(after: Effect[]): string | null {
   return null;
 }
 
-const COLOR_CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 
+/**
+ * Does the object fit the words ("target commander", "creature you control", "nonland permanent an
+ * opponent controls", "green creature that entered this turn")? The engine's one object matcher
+ * (engine/objects.ts fitsObject) on the object as it is now (layers, when `charsOf` is given), plus
+ * its zone and combat state. A restriction the engine can't check yet leaves the object in: the
+ * players judge those, the engine never drops a legal target.
+ */
 function fitsSpec(
   table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined,
-  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null } = {},
 ): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
   if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
-  const front = typeLineOf(table, iid).split(' — ')[0].toLowerCase();
-  const has = (t: string) => new RegExp(`\\b${t.toLowerCase()}\\b`).test(front);
-  if (spec.types && !spec.types.every(has)) return false;
-  if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
-  if (spec.notTypes && spec.notTypes.some(has)) return false;
-  // Subtypes, any of ("an Angel, Demon, or Dragon creature card").
-  const subs = (typeLineOf(table, iid).split(' — ')[1] ?? '').toLowerCase().split(/\s+/);
-  if (spec.subtypes && !spec.subtypes.some((t) => subs.includes(t.toLowerCase()))) return false;
-  if (spec.notSubtypes && spec.notSubtypes.some((t) => subs.includes(t.toLowerCase()))) return false;
   const card = table.cards[iid];
-  if (spec.is?.includes('token') && !card.isToken) return false;
-  if (spec.is?.includes('nontoken') && card.isToken) return false;
-  if (spec.controller === 'you' && card.controller !== controller) return false;
-  if (spec.controller === 'opponent' && card.controller === controller) return false;
-  // Colour: as it is now (layers), else as printed. "green creature", "nongreen", "colorless".
-  if (spec.colors || spec.notColors) {
-    const colors = (zone === 'battlefield' ? extra.charsOf?.(iid)?.colors : undefined) ?? table.defs[defIdOf(card)]?.colors ?? [];
-    const has = (c: string) => (c === 'colorless' ? colors.length === 0 : c === 'multicolored' ? colors.length > 1 : colors.includes(COLOR_CODE[c] ?? c));
-    if (spec.colors && !spec.colors.some(has)) return false;
-    if (spec.notColors && spec.notColors.some(has)) return false;
-  }
-  // "that entered this turn" (Oran-Rief), "that came under your control this turn": the permanent's turn facts.
-  if (spec.enteredThisTurn || spec.controlledThisTurn) {
-    if (zone !== 'battlefield') return false;
+  if (!card) return false;
+  const here = zone === 'battlefield';
+  const base = (here ? extra.charsOf?.(iid) : null) ?? objInfo(table, iid);
+  if (!base) return false;
+  const info: ObjInfo = { ...base, typeLine: card.faceDown && !here ? '' : base.typeLine };
+  if (here) {
     const tm = turnMeta(table, extra.overlay, iid);
-    if (spec.enteredThisTurn && !tm.enteredThisTurn) return false;
-    if (spec.controlledThisTurn && !tm.controlledThisTurn) return false;
+    info.enteredThisTurn = tm.enteredThisTurn;
+    info.controlledThisTurn = tm.controlledThisTurn;
   }
-  return true;
+  // "attacking", "blocking": from the current combat, when the engine runs it.
+  const combat = extra.overlay?.combat;
+  for (const st of spec.is ?? []) {
+    if ((st === 'attacking' || st === 'blocking') && combat) {
+      const yes = st === 'attacking' ? combat.attackers.some((a) => a.iid === iid) : !!combat.blockers[iid];
+      if (!yes) return false;
+    }
+  }
+  const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
+  const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
+  if (checked.is) checked.is = checked.is.filter((x) => x !== 'attacking' && x !== 'blocking');
+  return fitsObject(checked, info, { controller, sourceIid: extra.sourceIid ?? null }) !== false;
 }
+
+/** The parts of a description fitsObject knows; the others (castFrom, "with X in its cost", …) are left to the players. */
+const FITS_KEYS = new Set([
+  'quantifier', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
+  'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'hasKeyword', 'lacksKeyword', 'anyOf',
+  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
+]);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -365,6 +374,7 @@ function fitsSpec(
  */
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
 ): boolean {
   if ('stackId' in t) return slot.kind === 'object' && slot.spec?.noun === 'spell' && onStack.includes(t.stackId);
   if (slot.spec?.noun === 'spell') return false;
@@ -381,7 +391,7 @@ export function targetLegal(
     const kinds = whoOf(e) === 'target_player_or_planeswalker' ? /\bplaneswalker\b/ : /\b(creature|planeswalker|battle)\b/;
     return zoneOf(table, t.iid)?.zone === 'battlefield' && kinds.test(tl);
   }
-  return 'iid' in t && fitsSpec(table, t.iid, slot.spec!, item.controller);
+  return 'iid' in t && fitsSpec(table, t.iid, slot.spec!, item.controller, undefined, { ...extra, sourceIid: item.source.iid });
 }
 
 function costText(costs: Cost[], amount: (a: Amount) => number | null): string {
@@ -413,7 +423,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const live = ctx.live ?? table.players.map((p) => p.seat);
   const slots = targetSlots(item.effects);
   const legal: Record<string, Target[]> = {};
-  for (const s of slots) legal[s.slot] = (item.targets[s.slot] ?? []).filter((t) => targetLegal(table, item, s, t, live, ctx.onStack ?? []));
+  for (const s of slots) legal[s.slot] = (item.targets[s.slot] ?? []).filter((t) => targetLegal(table, item, s, t, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf }));
 
   // 608.2b: if every target is illegal, the whole thing doesn't resolve ("fizzles").
   const chosen = slots.flatMap((s) => item.targets[s.slot] ?? []);
@@ -896,7 +906,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return manual(`${JSON.stringify(e.power)}/${JSON.stringify(e.toughness)} ${e.duration.replace(/_/g, ' ')}`);
         }
         // 611.2c: an "each" pump affects only what's there now; one overlay entry per object.
-        for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn });
+        for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn, source: item.source.name });
+        return;
+      }
+      case 'double': {
+        // 701.10d-e: doubling a creature's power gives it +X/+0, X its power (as it is now); the same for toughness.
+        if (e.what !== 'power' && e.what !== 'power_and_toughness') return manual(`double ${e.what.replace(/_/g, ' ')}`);
+        const iids = typeof e.of === 'string' ? null : objects(e.of, i);
+        if (iids === null || !ctx.charsOf) return manual(`double ${e.what.replace(/_/g, ' and ')}`);
+        for (const iid of iids) {
+          const ch = ctx.charsOf(iid);
+          if (ch?.power === undefined) continue;
+          const p = ch.power, t = e.what === 'power_and_toughness' ? ch.toughness ?? 0 : 0;
+          if (p || t) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration ?? 'end_of_turn', by: me, turn: table.turn, source: item.source.name });
+        }
         return;
       }
       case 'grant': {

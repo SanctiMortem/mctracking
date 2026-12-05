@@ -293,6 +293,13 @@ export class TableEngine {
         const vb = viewFor(state, v, this.peekFor(v));
         const va = viewFor(next, v, this.peekFor(v));
         const known = { ...vb, cards: { ...va.cards, ...vb.cards }, defs: { ...va.defs, ...vb.defs } };
+        // A revealed card is named to everyone (701.20), though it stays in a hand or library.
+        if (event.type === 'reveal') {
+          for (const iid of event.iids) {
+            const c = state.cards[iid];
+            if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
+          }
+        }
         text[String(v ?? 'spectator')] = describe(known, redact(event, v, state, this.peekFor(v)));
       }
       entries.push({

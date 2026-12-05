@@ -24,7 +24,7 @@ import {
 import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { charsFor, summoningSick } from './characteristics';
-import { modifyDamage } from './replace';
+import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
@@ -35,7 +35,7 @@ import { fitsObject, objInfo } from './objects';
 import type { Cost, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
-import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
+import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
@@ -86,6 +86,11 @@ export interface RulesSnapshot {
   endingTurn?: number;
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
+  /**
+   * The cards revealed by the last step (701.20: "Gabo revealed Forest"), from a hand or library:
+   * every phone sees them for that moment only (game/view.ts), until the next engine step.
+   */
+  revealed?: { n: number; seat: SeatId; iids: string[] };
 }
 
 export type RulesAction =
@@ -121,7 +126,8 @@ export type RulesAction =
  * paid it their own way; the engine takes nothing from the pool.
  */
 export interface Payment {
-  sources?: { iid: string; index: number }[];
+  /** `color`: the colour chosen for a source that makes one of several (a dual land's {B} or {G}). */
+  sources?: { iid: string; index: number; color?: ManaKey }[];
   self?: boolean;
   /**
    * The player paid less than the engine's total and confirmed it (an effect the engine missed):
@@ -310,7 +316,8 @@ class Live {
     if (!item) return [];
     const zone = slot.spec?.zone ?? 'battlefield';
     const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
-    return pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, liveSeats(this.table)));
+    const chars = charsFor(this.view, this.behaviourOf);
+    return pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, liveSeats(this.table), [], { overlay: this.snap.overlay, charsOf: chars }));
   }
 
   private askTargets(itemId: string, slot: TargetSlot) {
@@ -346,7 +353,16 @@ class Live {
   /** Pay `amount` generic-counted mana from the pool when it covers it; otherwise the player paid by hand. */
   /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
   tapSources(seat: SeatId, pay?: Payment) {
-    for (const s of pay?.sources ?? []) this.activate(seat, s.iid, s.index);
+    for (const s of pay?.sources ?? []) {
+      const before = this.snap.pool?.[String(seat)]?.any ?? 0;
+      this.activate(seat, s.iid, s.index);
+      // A colour chosen on the pay sheet: the mana it made is that colour, not "any" (106.4).
+      const pool = this.snap.pool?.[String(seat)];
+      const made = (pool?.any ?? 0) - before;
+      if (s.color && s.color !== 'any' && made > 0 && pool) {
+        this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: { ...pool, any: pool.any! - made, [s.color]: (pool[s.color] ?? 0) + made } } };
+      }
+    }
   }
 
   /** Pay a mana cost ("{2}{G}{G}", or a plain amount when the card's cost isn't known) from the pool, colour by colour. */
@@ -539,6 +555,15 @@ class Live {
           break;
         }
         case 'mill': out.push({ type: 'mill', seat, count: num(c.amount, 'cards to mill') }); break;
+        case 'reveal': {
+          // "Reveal a … card from your hand" as a cost (701.20): only fitting cards; it stays in hand.
+          if (c.what.zone && c.what.zone !== 'hand') { manual.push('reveal the card'); break; }
+          const r = revealFromHand(this.table, seat, iid, c.what, `for ${name}`, "I can't (cancel)", { choose: this.choose });
+          if (r === 'none') throw new Error(`${name}: you have no ${revealWords(c.what)} in hand to reveal`);
+          if (r === 'unasked' || !r.length) throw new Error(`${name}: reveal ${revealWords(c.what, true)} to pay for it`);
+          out.push({ type: 'reveal', seat, iids: r });
+          break;
+        }
         case 'return_to_hand':
           if (c.what.quantifier === 'this') out.push({ type: 'move', seat, iids: [iid], to: 'hand' });
           else manual.push('return a permanent to your hand');
@@ -1018,6 +1043,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       }
     });
     const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...live.snap.notes].slice(-MAX_NOTES), recent: live.snap.notes.slice(-4) };
+    // What this step revealed is public now, and only now (701.20).
+    const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
+    if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };
+    else delete snap.revealed;
     // Keep the private question of a still-pending ask.
     if (!snap.pending) snap.private = {};
     return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' || action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
@@ -1027,7 +1056,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const q = err.question;
       const base = asked ?? prior;
       const pending: Pending = { kind: 'replay', seat: q.seat, text: q.text, action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
-      const snap: RulesSnapshot = { ...base, pending, private: { [String(q.seat)]: { question: q } } };
+      const { revealed: _shown, ...kept } = base;
+      void _shown;
+      const snap: RulesSnapshot = { ...kept, pending, private: { [String(q.seat)]: { question: q } } };
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
     return { events: [], error: (err as Error).message };
@@ -1084,6 +1115,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     private: Object.fromEntries(Object.entries(snap.private).map(([k, v]) => [String(sw(Number(k))), q(v)])),
     casts: Object.fromEntries(Object.entries(snap.casts).map(([k, v]) => [String(sw(Number(k))), v])),
     ...(snap.pool ? { pool: Object.fromEntries(Object.entries(snap.pool).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
+    ...(snap.revealed ? { revealed: { ...snap.revealed, seat: sw(snap.revealed.seat) } } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),
   };
 }

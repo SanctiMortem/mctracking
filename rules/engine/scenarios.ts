@@ -1039,6 +1039,68 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S51', title: 'A reveal land (614.12): reveal a fitting card from hand as it enters, or it enters tapped; not on the stack',
+    play(card) {
+      const game = (hand: string[], pick: boolean) => {
+        const g = table(card, [['Gabo', ['Gilt-Leaf Palace', ...hand]], ['Ana', []]]);
+        for (const n of hand) g.table = apply(g.table, { type: 'move', seat: 0, iids: [g.find(0, n)], to: 'hand' });
+        g.answer = (q) => (q.kind === 'choose_objects' ? (pick ? q.among.slice(0, 1) : []) : false);
+        g.playLand(0, 'Gilt-Leaf Palace');
+        const land = g.find(0, 'Gilt-Leaf Palace', 'battlefield');
+        const reveal = g.asked.find((x) => x.q.kind === 'choose_objects');
+        const among = reveal && reveal.q.kind === 'choose_objects' ? reveal.q.among.map((i) => g.table.defs[g.table.cards[i].defId].name) : null;
+        return { tapped: g.table.cards[land].tapped, among, stack: g.stack.items.length, g };
+      };
+      const shown = game(['Llanowar Elves', 'Grizzly Bears'], true);
+      const declined = game(['Llanowar Elves'], false);
+      const none = game(['Grizzly Bears'], true);
+      return { sandbox: shown.g, checks: [
+        c('asked to reveal, offered only the Elf (the Bears are not an Elf)', ['Llanowar Elves'], shown.among),
+        c('revealed: enters untapped, nothing went on the stack, the Elf stays in hand', [false, 0, true], [shown.tapped, shown.stack, shown.g.table.players[0].zones.hand.includes(shown.g.find(0, 'Llanowar Elves', 'hand'))]),
+        c('declined: enters tapped', true, declined.tapped),
+        c('no Elf in hand: not asked, enters tapped', [null, true], [none.among, none.tapped]),
+      ] };
+    },
+  },
+  {
+    id: 'S52', title: 'Target restrictions follow the exact words: "target commander", "target creature you control", "target nonland permanent an opponent controls"',
+    play(card) {
+      const g = table(card, [['Gabo', ["Witch's Clinic", 'Overprotect', "Hieromancer's Cage", 'Grizzly Bears'], ['Llanowar Elves']], ['Ana', ['Grizzly Bears', 'Forest'], ['Serra Angel']]]);
+      g.put(0, "Witch's Clinic", 'Llanowar Elves', 'Grizzly Bears', "Hieromancer's Cage");
+      g.put(1, 'Serra Angel', 'Grizzly Bears', 'Forest');
+      const names = (ids: string[] | undefined) => (ids ?? []).map((i) => `${g.table.defs[g.table.cards[i].defId].name}@${g.table.cards[i].controller}`).sort();
+      const clinic = g.legalTargets(0, g.find(0, "Witch's Clinic", 'battlefield'), 1).t0;
+      const overprotect = g.legalTargets(0, g.find(0, 'Overprotect'), 0).t0;
+      const cage = g.legalTargets(0, g.find(0, "Hieromancer's Cage", 'battlefield'), 0).t0;
+      return { sandbox: g, checks: [
+        c("Witch's Clinic: only commanders, either player's (not lands, not other creatures)", ['Llanowar Elves@0', 'Serra Angel@1'], names(clinic)),
+        c('Overprotect: only creatures Gabo controls', ['Grizzly Bears@0', 'Llanowar Elves@0'], names(overprotect)),
+        c("Hieromancer's Cage: only Ana's nonland permanents", ['Grizzly Bears@1', 'Serra Angel@1'], names(cage)),
+      ] };
+    },
+  },
+  {
+    id: 'S53', title: 'Lifelink granted until end of turn ("target commander gains lifelink"): combat damage gains life; gone at cleanup',
+    play(card) {
+      const g = table(card, [['Gabo', ["Witch's Clinic"], ['Colossal Dreadmaw']], ['Ana', []]]);
+      g.put(0, "Witch's Clinic", 'Colossal Dreadmaw');
+      g.goTo('main1', 3);
+      const maw = g.find(0, 'Colossal Dreadmaw', 'battlefield');
+      g.activate(0, "Witch's Clinic", { t0: [{ iid: maw }] }); g.run();
+      const kw = () => charsFor(g.view, g.behaviourOf)(maw)?.keywords ?? [];
+      const granted = kw().includes('lifelink');
+      g.plan.attackers = [{ iid: maw, defender: 1 }];
+      g.goTo('end_of_combat', 3);
+      const life = g.life();
+      g.goTo('main1', 4);
+      return { sandbox: g, checks: [
+        c('the commander has lifelink after the ability resolves', true, granted),
+        c('6 combat damage: Ana loses 6, Gabo gains 6 (702.15b)', [46, 34], life),
+        c('the next turn it no longer has lifelink (514.2)', false, kw().includes('lifelink')),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

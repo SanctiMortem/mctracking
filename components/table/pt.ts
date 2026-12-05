@@ -4,7 +4,7 @@
  * With the rules engine on it's the layer-7 result (rules/engine/characteristics.ts); off, it's
  * the printed P/T plus +1/+1 and -1/-1 counters.
  */
-import type { TableState } from '@/game';
+import type { CardDef, CardInstance, TableState } from '@/game';
 import { computeChars, type PtStep } from '@/rules/engine/characteristics';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { RulesOverlay } from '@/rules/state/overlay';
@@ -32,8 +32,21 @@ function lineOf(s: PtStep): string {
     case 'printed': return `printed ${s.power}/${s.toughness}${s.source ? ` (${s.source})` : ''}`;
     case 'set': return `becomes ${s.power}/${s.toughness}${s.source ? ` (${s.source})` : ''}`;
     case 'counters': return `${signed(s.power)}/${signed(s.toughness)} from ${s.counters!.n} ${s.counters!.kind} counter${s.counters!.n === 1 ? '' : 's'}`;
-    case 'modify': return `${signed(s.power)}/${signed(s.toughness)} from ${s.source ?? 'an effect'}${s.until ? `, ${s.until}` : ''}`;
+    case 'modify': return `${signed(s.power)}/${signed(s.toughness)} from ${s.source ?? 'an effect'}${s.until ? ` · ${s.until}` : ''}`;
   }
+}
+
+/**
+ * Off the battlefield (hand, command zone, the play feed), a card's P/T is printed + its +1/+1 and
+ * -1/-1 counters (Skullbriar keeps them): shown only when the counters change it.
+ */
+export function cardPt(def: CardDef | undefined, card: Pick<CardInstance, 'counters' | 'faceDown' | 'faceIndex'>): PtView | null {
+  if (!def || card.faceDown || card.faceIndex !== 0) return null;
+  const p = num(def.power), t = num(def.toughness);
+  const plus = card.counters['+1/+1'] ?? 0, minus = card.counters['-1/-1'] ?? 0;
+  if (p === undefined || t === undefined || plus === minus) return null;
+  const d = plus - minus;
+  return { power: p + d, toughness: t + d, tone: d > 0 ? 'up' : 'down', damage: 0, lines: [`printed ${p}/${t}`, `${signed(d)}/${signed(d)} from counters`, `= ${p + d}/${t + d}`] };
 }
 
 export function ptOf(state: TableState, iid: string, engine?: PtEngine): PtView | null {

@@ -16,10 +16,11 @@ import type { SeatId, Step, TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { poolText, poolTotal } from '@/rules/engine/mana';
+import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard } from './BoardCard';
+import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 
 const SEAT = 0;
 
@@ -59,9 +60,13 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
             : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
             : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
             : myPriority ? 'Your priority' : waitingFor}
-          {mana ? ` · Mana ${mana}` : ''}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
+        {mana ? (
+          <View style={styles.barPool} accessibilityLabel={`Floating mana ${mana}`}>
+            <PoolPips pool={snap.pool?.[String(SEAT)]} size={14} />
+          </View>
+        ) : null}
       </View>
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
       {asking ? (
@@ -224,38 +229,130 @@ export function TapPicker({ state, rules, onJustTap }: { state: TableState; rule
 /** "{2}{G}{G}" → "2 G G" for reading. */
 const costWords = (cost: string) => cost.replace(/\{([^}]+)\}/g, ' $1').trim();
 
+/** Sources grouped by what they make: "3 × Forest-green", "2 × Swamp-black", "1 × B/G" (a dual). */
+export interface PayGroup { key: string; sources: ManaSource[]; makes: ManaPool; options?: ManaKey[]; names: string[] }
+
+export function payGroups(state: TableState, sources: ManaSource[]): PayGroup[] {
+  const by = new Map<string, PayGroup>();
+  for (const s of [...sources].sort((a, b) => a.rank - b.rank)) {
+    const key = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
+    const g = by.get(key) ?? { key, sources: [], makes: s.makes, ...(s.options?.length ? { options: s.options } : {}), names: [] };
+    g.sources.push(s);
+    const n = nameOf(state, s.iid);
+    if (!g.names.includes(n)) g.names.push(n);
+    by.set(key, g);
+  }
+  return [...by.values()];
+}
+
+/** The mana a set of picked sources makes, with chosen colours in place of "any". */
+export function pickedPool(sources: ManaSource[], picked: string[], colors: Record<string, ManaKey>): ManaPool {
+  let pool: ManaPool = {};
+  for (const iid of picked) {
+    const s = sources.find((x) => x.iid === iid);
+    if (!s) continue;
+    const c = colors[iid];
+    pool = addPool(pool, c && s.makes.any ? { ...s.makes, any: undefined, [c]: (s.makes[c] ?? 0) + s.makes.any } : s.makes);
+  }
+  return pool;
+}
+
+/**
+ * The pay sheet: the cost as pips, your untapped sources grouped by what they make (tap a group to
+ * use one more of it; a dual or any-colour source asks which colour), what you're paying as pips,
+ * and the floating pool. Auto-pay picks the engine's suggestion; "I paid it myself" takes nothing.
+ */
 export function PaySheet({ state, rules }: { state: TableState; rules: RulesControls }) {
   const styles = useThemedStyles(createStyles);
   const ask = rules.payAsk;
   const [picked, setPicked] = useState<string[]>([]);
+  const [colors, setColors] = useState<Record<string, ManaKey>>({});
+  const [choosing, setChoosing] = useState<string | null>(null);
   const [confirmShort, setConfirmShort] = useState(false);
-  useEffect(() => { setPicked(ask?.suggested ?? []); setConfirmShort(false); }, [ask]);
+  useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); setConfirmShort(false); }, [ask]);
   if (!ask) return null;
-  const floating = poolText(rules.snap.pool?.[String(SEAT)]);
-  // What the player is about to pay: the floating mana plus the sources picked (paying more just floats).
-  const paid = poolTotal(rules.snap.pool?.[String(SEAT)]) + picked.reduce((n, iid) => n + poolTotal(ask.sources.find((s) => s.iid === iid)?.makes), 0);
+  const floatingPool = rules.snap.pool?.[String(SEAT)];
+  const floating = poolTotal(floatingPool) > 0;
+  const paying = addPool(floatingPool, pickedPool(ask.sources, picked, colors));
+  const paid = poolTotal(paying);
   const short = paid < ask.total;
+  const covers = payFromPool(paying, ask.parts) !== null;
   const name = nameOf(state, ask.iid);
   const verb = ask.kind === 'cast' ? 'cast' : 'activate';
-  const toggle = (iid: string) => setPicked((p) => (p.includes(iid) ? p.filter((x) => x !== iid) : [...p, iid]));
-  const makes = (s: { makes: Record<string, number | undefined> }) => Object.entries(s.makes).filter(([, n]) => n).map(([k, n]) => (k === 'any' ? `${n} of any colour` : `${n} ${k}`)).join(', ');
+  const groups = payGroups(state, ask.sources);
+  const use = (g: PayGroup, color?: ManaKey) => {
+    const next = g.sources.find((s) => !picked.includes(s.iid));
+    if (!next) return;
+    if (g.options?.length && !color) { setChoosing(g.key); return; }
+    setChoosing(null);
+    setPicked((p) => [...p, next.iid]);
+    if (color) setColors((c) => ({ ...c, [next.iid]: color }));
+  };
+  const drop = (g: PayGroup) => {
+    const last = [...picked].reverse().find((iid) => g.sources.some((s) => s.iid === iid));
+    if (last) setPicked((p) => p.filter((x) => x !== last));
+  };
+  const autoPay = ask.suggested;
+  const go = () => rules.pay(ask, { sources: picked, colors });
   return (
-    <Panel visible title={`Pay ${costWords(ask.cost)} to ${verb} ${name}`} subtitle={floating ? `Floating: ${floating} (used first)` : 'Tap your mana sources'} onClose={rules.closePay}>
-      {ask.lines.length > 1 ? <Text style={styles.costMath} accessibilityLabel="How the cost adds up">{ask.lines.join(' ')}</Text> : null}
-      {ask.suggested === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
-      {ask.sources.map((s) => (
-        <Row key={s.iid} label={nameOf(state, s.iid)} hint={`tap: ${makes(s)}`} selected={picked.includes(s.iid)} onPress={() => toggle(s.iid)} />
-      ))}
+    <Panel visible title={`Pay to ${verb} ${name}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
+      <View style={styles.payHead}>
+        <CostPips cost={ask.cost} size={26} />
+        {ask.lines.length > 1 ? <Text style={styles.hint} accessibilityLabel="How the cost adds up">{ask.lines.join(' ')}</Text> : null}
+      </View>
+      {floating ? (
+        <View style={styles.payLine}>
+          <Text style={styles.hint}>Floating</Text>
+          <PoolPips pool={floatingPool} size={18} />
+        </View>
+      ) : null}
+      {autoPay === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
+      {groups.map((g) => {
+        const used = g.sources.filter((s) => picked.includes(s.iid)).length;
+        const left = g.sources.length - used;
+        return (
+          <View key={g.key}>
+            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${g.names.join(', ')}: ${left} of ${g.sources.length} untapped${used ? `, ${used} used` : ''}`}
+              style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && styles.disabled]}>
+              <SourcePips makes={g.makes} options={g.options} size={24} />
+              <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
+              <Text style={styles.payNames} numberOfLines={1}>{g.names.join(', ')}</Text>
+              {used ? (
+                <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Use one less ${g.names[0]}`} style={styles.payUsed}>
+                  <Text style={styles.payUsedText}>{`${used} used  −`}</Text>
+                </Pressable>
+              ) : null}
+            </Pressable>
+            {choosing === g.key ? (
+              <View style={styles.payChoose}>
+                <Text style={styles.hint}>Which colour?</Text>
+                {g.options!.map((k) => (
+                  <Pressable key={k} onPress={() => use(g, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}`} hitSlop={6}>
+                    <Pip k={k} size={30} />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+      <View style={styles.payLine}>
+        <Text style={styles.hint}>{covers ? 'Paying' : short ? `Paying ${paid} of ${ask.total}` : "Paying (colours don't match)"}</Text>
+        <PoolPips pool={paying} size={18} />
+      </View>
       {confirmShort ? (
         <>
           <Text style={styles.warn}>{`Paid ${paid} of ${ask.total}. Continue anyway?`}</Text>
-          <Row primary label="Continue" hint="in case the engine missed a discount" onPress={() => rules.pay(ask, { sources: picked, short: { paid, expected: ask.total } })} />
+          <Row primary label="Continue" hint="in case the engine missed a discount" onPress={() => rules.pay(ask, { sources: picked, colors, short: { paid, expected: ask.total } })} />
         </>
       ) : (
         <Row primary label={picked.length ? `Tap ${picked.length} and ${verb}` : floating ? `Use the floating mana and ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)} anyway`}
           hint={short ? `${paid} of ${ask.total}` : undefined}
-          onPress={() => (short ? setConfirmShort(true) : rules.pay(ask, { sources: picked }))} />
+          onPress={() => (short ? setConfirmShort(true) : go())} />
       )}
+      {autoPay && (autoPay.length !== picked.length || autoPay.some((x) => !picked.includes(x)) || Object.keys(colors).length) ? (
+        <Row label="Auto-pay" hint="the engine picks the sources" onPress={() => { setPicked(autoPay); setColors({}); setChoosing(null); }} />
+      ) : null}
       <Row label="I paid it myself" hint="the engine takes nothing" onPress={() => rules.pay(ask, { self: true })} />
     </Panel>
   );
@@ -322,7 +419,7 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
   );
 }
 
-function QuestionBody({ q, state, answer }: { q: Question; state: TableState; answer: (a: Answer) => void }) {
+export function QuestionBody({ q, state, answer }: { q: Question; state: TableState; answer: (a: Answer) => void }) {
   const styles = useThemedStyles(createStyles);
   const [picked, setPicked] = useState<string[]>([]);
   const [away, setAway] = useState<string[]>([]);
@@ -377,9 +474,9 @@ function QuestionBody({ q, state, answer }: { q: Question; state: TableState; an
       const min = q.kind === 'search' ? 0 : q.min;
       return (
         <>
-          <Text style={styles.hint}>{min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
+          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
           {among.map((id) => <Row key={id} label={label(id)} hint={q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined} selected={picked.includes(id)} onPress={() => toggle(id, max)} />)}
-          <Row primary label={picked.length ? `Confirm (${picked.length})` : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
+          <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
         </>
       );
     }
@@ -673,6 +770,15 @@ const createStyles = (t: AppTheme) => ({
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
   costMath: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
+  barPool: { marginTop: 2 },
+  payHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, flexWrap: 'wrap' as const },
+  payLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexWrap: 'wrap' as const },
+  payGroup: { minHeight: 48, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
+  payCount: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
+  payNames: { flex: 1, color: t.colors.text.muted, fontSize: 12 },
+  payUsed: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: t.colors.background.surface },
+  payUsedText: { color: t.colors.text.primary, fontSize: 12, fontWeight: '700' as const },
+  payChoose: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: 6, paddingHorizontal: 12 },
   warn: { color: t.colors.status.warning, fontSize: 14, fontWeight: '700' as const },
   itemHead: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const },
   itemTop: { borderLeftWidth: 3, borderLeftColor: t.colors.priority, paddingLeft: 8 },

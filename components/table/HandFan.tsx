@@ -36,12 +36,19 @@ interface Props {
   onSelect: (iid: string | null) => void;
   onPick: (iid: string) => void;
   onPlay: (iid: string) => void;
+  /**
+   * Rules engine on: the card's rules action ("Cast", "Play land") is the main button; putting it
+   * onto the battlefield by hand moves into More. Null when the card has none (it's on the stack).
+   */
+  engineMain?: (iid: string) => EngineMain | null;
   onDiscard: (iid: string) => void;
   onMore: (iid: string) => void;
   onClose: () => void;
 }
 
-export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onPlay, onDiscard, onMore, onClose }: Props) {
+export interface EngineMain { label: string; hint?: string; disabled?: string; onPress: () => void }
+
+export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onPlay, engineMain, onDiscard, onMore, onClose }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -124,7 +131,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
 
       {showActions ? (
         <View style={styles.actions}>
-          <ActionButton icon="play" label="Play" primary onPress={() => onPlay(sel!)} />
+          {engineMain ? <EngineButton main={engineMain(sel!)} /> : <ActionButton icon="play" label="Play" primary onPress={() => onPlay(sel!)} />}
           <ActionButton icon="trash-2" label="Discard" onPress={() => onDiscard(sel!)} />
           <ActionButton icon="more-horizontal" label="More" onPress={() => onMore(sel!)} />
         </View>
@@ -134,6 +141,20 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
         </Text>
       )}
     </View>
+  );
+}
+
+/** The rules action as the main button: "Cast", "Play land"; greyed with the reason when it can't be done now. */
+function EngineButton({ main }: { main: EngineMain | null }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  if (!main) return null;
+  const off = !!main.disabled;
+  return (
+    <Pressable onPress={main.onPress} disabled={off} accessibilityRole="button" accessibilityLabel={off ? `${main.label}: ${main.disabled}` : main.label} accessibilityState={{ disabled: off }} style={({ pressed }) => [styles.action, styles.actionPrimary, pressed && styles.pressed, off && styles.off]}>
+      <Feather name="play" size={16} color={T.onAccent} />
+      <Text style={[styles.actionText, styles.actionTextPrimary]} numberOfLines={1}>{main.label}</Text>
+    </Pressable>
   );
 }
 
@@ -169,5 +190,6 @@ const createStyles = tableStyles((T) => ({
   actionText: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
   actionTextPrimary: { color: T.onAccent },
   pressed: { opacity: 0.6 },
+  off: { opacity: 0.4 },
   hint: { fontFamily: T.font, color: T.muted, fontSize: 12, textAlign: 'center' as const, minHeight: 44, lineHeight: 44 },
 }));
