@@ -97,9 +97,18 @@ export function splitHalves(def: CardDef | undefined): { name: string; manaCost:
   return names.map((name, i) => ({ name, manaCost: costs.length === 2 ? costs[i].trim() || null : null, typeLine: types[i].trim(), text: texts[i] ?? '' }));
 }
 
+/** Records by card name, for cards whose oracle id the deck didn't carry (older card rows). */
+const byNameCache = new WeakMap<CouncilRecords, Map<string, [string, CouncilRecords[string]]>>();
+function recordFor(def: CardDef, records: CouncilRecords): [string, CouncilRecords[string]] | null {
+  if (def.oracleId && records[def.oracleId]) return [def.oracleId, records[def.oracleId]];
+  let names = byNameCache.get(records);
+  if (!names) { names = new Map(Object.entries(records).map(([id, r]) => [r.name.toLowerCase(), [id, r] as [string, CouncilRecords[string]]])); byNameCache.set(records, names); }
+  return names.get(def.name.toLowerCase()) ?? null;
+}
+
 function behaviourBase(def: CardDef, records: CouncilRecords): CardBehaviour | null {
-  const rec = def.oracleId ? records[def.oracleId] : undefined;
-  if (rec) return { oracleId: def.oracleId!, name: rec.name, faces: rec.faces, source: 'council', version: 1, schema: 1 } as CardBehaviour;
+  const found = recordFor(def, records);
+  if (found) return { oracleId: found[0], name: found[1].name, faces: found[1].faces, source: 'council', version: 1, schema: 1 } as CardBehaviour;
   // 709.3: each half of a split card is read on its own (its own spell, targets and cost).
   const halves = splitHalves(def);
   if (halves) {
@@ -143,4 +152,9 @@ export function buildCatalog(decks: { seat: number; defs: CardDef[] }[], records
 /** Oracle ids of the cards in these defs, for fetching their records. */
 export function oracleIdsOf(defs: CardDef[]): string[] {
   return [...new Set(defs.flatMap((d) => (d.oracleId ? [d.oracleId] : [])))];
+}
+
+/** Names of the cards without an oracle id (older card rows): their records are looked up by name. */
+export function namesWithoutOracleId(defs: CardDef[]): string[] {
+  return [...new Set(defs.flatMap((d) => (!d.oracleId && !d.id.startsWith('token:') ? [d.name] : [])))];
 }

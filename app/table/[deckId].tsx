@@ -15,7 +15,7 @@ import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
 import type { TableDeck } from '@/game';
-import { buildCatalog, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
+import { buildCatalog, namesWithoutOracleId, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
 import { apiFetch } from '@/services/api';
 import { isRulesEngineEnabled } from '@/services/labs/aiKeys';
 
@@ -61,7 +61,8 @@ export default function GoldfishScreen() {
           const defs = [...res.data.library.map((c) => c.def), ...res.data.commanders];
           let records: CouncilRecords = {};
           try {
-            const r = await apiFetch<{ data: CouncilRecords }>('/api/table/records', 'POST', { oracle_ids: oracleIdsOf(defs) }, token ?? undefined);
+            // Cards without an oracle id (older rows) are looked up by name, so they still get their record.
+            const r = await apiFetch<{ data: CouncilRecords }>('/api/table/records', 'POST', { oracle_ids: oracleIdsOf(defs), names: namesWithoutOracleId(defs) }, token ?? undefined);
             records = r.data;
           } catch (e) {
             // No records: the engine reads every card from its text instead.
