@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { apply } from '@/game/core';
 import { describe } from '@/game/describe';
-import { TableEngine, type LogEntry } from '@/game/engine';
+import { TableEngine, type ClientAction, type LogEntry } from '@/game/engine';
 import type { SeatId, TableEvent, TableState } from '@/game/types';
 import RECORDS from '../data/records.json';
 import { buildCatalog, type CouncilRecords } from '../engine/catalog';
@@ -163,7 +163,7 @@ function linesOf(before: TableState, entries: LogEntry[]): { lines: string[]; no
 function step(seat: SeatId, action: RulesAction | { kind: 'events'; events: TableEvent[] }, why: string): boolean {
   const before = engine.state;
   const client = 'events' in action ? action : { kind: 'rules' as const, action };
-  const { messages, entries } = engine.handle(seat, client);
+  const { messages, entries } = engine.handle(seat, client as ClientAction);
   const rej = [...messages.values()].find((m) => m.t === 'reject') as { reason: string } | undefined;
   const words = 'events' in action ? action.events.map((e) => e.type).join(',') : actionWords(before, action);
   const rec: StepRecord = { n: steps.length + 1, turn: before.turn, step: before.step, active: before.activeSeat, seat, action: words, why, result: rej ? `REFUSED: ${rej.reason}` : 'ok', lines: [], notes: [], life: before.players.map((p) => p.life) };

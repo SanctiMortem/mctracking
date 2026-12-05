@@ -2,7 +2,7 @@ import { Probe } from '../probe';
 import { untilAsked, show, life, q } from './s3-util';
 // Rhonas: can't attack or block unless you control another creature with power 4 or greater. Other creatures unaffected.
 for (const withBig of [false, true]) {
-  const p = new Probe([{ battlefield: ['Rhonas the Indomitable', 'Grizzly Bears', 'Forest', ...(withBig ? ['Hill Giant', 'Giant Growth' === '' ? '' : 'Forest'] : [])], hand: withBig ? [] : ['Giant Growth'] }, { battlefield: ['Llanowar Elves'] }]);
+  const p = new Probe([{ battlefield: ['Rhonas the Indomitable', 'Grizzly Bears', 'Forest', ...(withBig ? ['Hill Giant', 'Forest'] : [])], hand: withBig ? [] : ['Giant Growth'] }, { battlefield: ['Llanowar Elves'] }]);
   untilAsked(p); show(p, `withBig=${withBig}: attackers offered`); console.log(q(p));
 }
 {

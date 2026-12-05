@@ -418,7 +418,7 @@ export class SeatPlayer {
     if (e.kind === 'fight') return slot!.slot.endsWith('b') || JSON.stringify(e.b).includes('target') && !JSON.stringify(e.a).includes('target');
     if (e.kind === 'pump') { const pw = (e as { power?: unknown }).power; return typeof pw === 'number' ? pw < 0 : false; }
     if (e.kind === 'attach' || e.kind === 'grant' || e.kind === 'add_counters' || e.kind === 'untap' || e.kind === 'regenerate' || e.kind === 'return_from_graveyard') return false;
-    return HARMFUL.has(e.kind) || e.kind === 'fight';
+    return HARMFUL.has(e.kind) || (e.kind as string) === 'fight';
   }
 
   answer(view: TableState, q: Question, s: RulesSnapshot): Answer {

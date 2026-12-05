@@ -7,7 +7,7 @@ import { untilAsked, show, life, q, lands } from './s3-util';
   show(p, 'Khalni Ambush cast'); console.log(q(p), (p.ask() as any)?.among?.map((i: string) => p.name(i)));
   if (p.ask()) p.answer([p.field(0, 'Grizzly Bears')]); show(p, 'first target'); console.log((p.ask() as any)?.among?.map((i: string) => p.name(i)));
   if (p.ask()) p.answer([p.field(1, 'Hill Giant')]); p.passAll(); show(p, 'resolved');
-  console.log('hill giant damage', p.state.cards[p.field(1, 'Hill Giant')]?.damage ?? JSON.stringify((p.snap as any).damage ?? null));
+  console.log('hill giant damage', (p.state.cards[p.field(1, 'Hill Giant')] as any)?.damage ?? JSON.stringify((p.snap as any).damage ?? null));
   // Play the back face as a land
   const q2 = new Probe([{ hand: ['Khalni Ambush // Khalni Territory'] }, {}]);
   q2.act(0, { kind: 'play_land', seat: 0, iid: q2.hand(0, 'Khalni Ambush // Khalni Territory') }); show(q2, 'play Khalni Territory as land');

@@ -2,7 +2,7 @@ import { Probe } from '../probe';
 function run(spell: string) {
   const p = new Probe([{ hand: [spell], battlefield: ['Plains'] }, { battlefield: ['Skullbriar, the Walking Grave', 'Forest'], commander: 'Skullbriar, the Walking Grave', library: ['Forest', 'Swamp'] }, {}, {}]);
   const sk = p.field(1, 'Skullbriar, the Walking Grave');
-  console.log(`\n=== ${spell} on Ana's Skullbriar (is commander? ${JSON.stringify(p.state.players[1].commanders ?? (p.state as any).players[1].commander)})`);
+  console.log(`\n=== ${spell} on Ana's Skullbriar (is commander? ${JSON.stringify((p.state.players[1] as any).commanders ?? (p.state as any).players[1].commander)})`);
   console.log('power', JSON.stringify(p.state.cards[sk]));
   p.act(0, { kind: 'cast', seat: 0, iid: p.hand(0, spell), targets: { target: [sk] } as any });
   console.log(p.log()); p.lines = [];

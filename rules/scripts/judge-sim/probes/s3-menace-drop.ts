@@ -2,7 +2,7 @@ import { Probe } from '../probe';
 import { show, q, untilAsked, life } from './s3-util';
 // Dani (seat 1) blocks a menace attacker with one creature three times (record #946-#972). 509.1b: illegal block declaration.
 // After the third try the engine drops that block: is the defender told? Does the attacker then deal its damage to her?
-const p = new Probe([{ battlefield: ['Goblin Heelcutter' === '' ? '' : 'Boggart Brute'] }, { battlefield: ['Grizzly Bears', 'Llanowar Elves'] }], ['Cara', 'Dani', 'Gabo', 'Ana']);
+const p = new Probe([{ battlefield: ['Boggart Brute'] }, { battlefield: ['Grizzly Bears', 'Llanowar Elves'] }], ['Cara', 'Dani', 'Gabo', 'Ana']);
 untilAsked(p); p.answer([p.field(0, 'Boggart Brute')]);
 for (let k = 0; k < 3; k++) { console.log(q(p)); p.answer([p.field(1, 'Grizzly Bears')]); }
 show(p, 'three single blocks on menace');

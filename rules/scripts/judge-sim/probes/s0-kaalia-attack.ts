@@ -14,7 +14,7 @@ while (q && n++ < 8) {
   console.log('Q:', JSON.stringify(q));
   if (q.kind === 'choose_option') p.answer(0);
   else if (q.kind === 'choose_objects') p.answer(q.among.slice(0, Math.max(q.min, 1)));
-  else if (q.kind === 'yes_no' || (q as any).kind === 'confirm') p.answer(true);
+  else if ((q as any).kind === 'yes_no' || (q as any).kind === 'confirm') p.answer(true);
   else p.answer(true);
   console.log(p.log()); p.lines = [];
   if (p.snap.stack.items.length && !p.ask()) { console.log('stack', p.stack()); p.passAll(); console.log(p.log()); p.lines = []; }
