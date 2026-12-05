@@ -611,6 +611,10 @@ describe('judge sim findings', () => {
     expect(g.t.cards[land].tapped).toBe(false);
     expect(g.t.players[0].life).toBe(37);
     expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(land)?.typeLine).toMatch(/^Land/);
+    // It taps for mana as the land it is (its back face's ability, found without naming the face).
+    const mana = g.catalog.behaviourOf(g.t.cards[land].defId)!.faces[1].abilities.findIndex((a) => a.kind === 'activated');
+    g.act(0, { kind: 'activate', seat: 0, iid: land, index: mana });
+    expect(g.snap.pool?.['0']).toMatchObject({ G: 1 });
   });
   it('S3-8: an additional "sacrifice a green creature" cost: not castable with only a red creature (601.2b)', () => {
     const cards = { ...CARDS, Order: ['Sorcery', '{G}', null, 'As an additional cost to cast this spell, sacrifice a green creature.\nDraw a card.'] as Spec, Goblin: ['Creature — Goblin', '{R}', ['1', '1'], ''] as Spec };
