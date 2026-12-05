@@ -22,14 +22,16 @@ export interface Candidates {
   unsure: string[];
 }
 
-export function searchCandidates(table: TableState, seat: SeatId, spec: ObjectSpec, zones: ZoneId[] = ['library']): Candidates {
+/** `everyType`: cards an effect makes every creature type off the battlefield (Maskwood Nexus: a "Wolf card" search finds an Elf). */
+export function searchCandidates(table: TableState, seat: SeatId, spec: ObjectSpec, zones: ZoneId[] = ['library'], everyType?: Set<string>): Candidates {
   const out: Candidates = { fit: [], unsure: [] };
   // The cards are the player's own: "controller you" in a search means "in your library".
   const filter: ObjectSpec = { ...spec, quantifier: 'a', count: undefined, controller: undefined, owner: undefined, zone: undefined, noun: spec.noun === 'card' ? undefined : spec.noun };
   for (const zone of zones) {
     for (const iid of table.players[seat]?.zones[zone] ?? []) {
-      const o = objInfo(table, iid);
-      if (!o) continue;
+      const base = objInfo(table, iid);
+      if (!base) continue;
+      const o = everyType?.has(iid) ? { ...base, allCreatureTypes: true } : base;
       const m = fitsObject(filter, o, { controller: seat });
       if (m === true) out.fit.push(iid);
       else if (m === null) out.unsure.push(iid);

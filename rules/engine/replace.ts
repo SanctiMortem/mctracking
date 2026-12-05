@@ -26,6 +26,7 @@ import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, activeStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
+import { tick } from './budget';
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -66,9 +67,16 @@ function stepOf(r: ActiveReplacement & { effect: Extract<ReplacementEffect, { ki
   };
 }
 
-function permutations<T>(xs: T[]): T[][] {
-  if (xs.length <= 1) return [xs];
-  return xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));
+/** The orders of `xs`, at most `max` of them (never all n! for many effects). */
+function permutations<T>(xs: T[], max = 24): T[][] {
+  const out: T[][] = [];
+  const go = (rest: T[], acc: T[]) => {
+    if (out.length >= max) return;
+    if (!rest.length) { out.push(acc); return; }
+    rest.forEach((x, i) => go([...rest.slice(0, i), ...rest.slice(i + 1)], [...acc, x]));
+  };
+  go(xs, []);
+  return out;
 }
 
 /**
@@ -78,16 +86,16 @@ function permutations<T>(xs: T[]): T[][] {
  */
 function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: 'max' | 'min', ctx: ReplaceCtx): number {
   if (!steps.length) return n;
-  const orders = permutations(steps).slice(0, 24);
+  const orders = permutations(steps, 24);
   const results = orders.map((o) => o.reduce((v, s) => s.apply(v), n));
   if (new Set(results).size <= 1) return results[0];
   const labels = orders.map((o) => o.map((s) => s.label).join(' then '));
-  if (ctx.choose) {
-    const a = ctx.choose({ kind: 'choose_option', seat, options: labels, text: `${ctx.view.table.players[seat]?.name}: order the effects on ${what} (616.1)` });
-    if (typeof a === 'number' && results[a] !== undefined) return results[a];
-  }
+  // 616.1: the affected player orders them. Asked on every counter or token (Hardened Scales with
+  // Branching Evolution: thousands of times in a game), so the engine applies the order that's best
+  // for them, as they'd choose, and says so once; they can fix it by hand on the rare time they wouldn't.
+  void what;
   const best = prefer === 'max' ? Math.max(...results) : Math.min(...results);
-  ctx.notes.push(`${what}: ${labels[results.indexOf(best)]} (the order best for ${ctx.view.table.players[seat]?.name}; they may choose another, 616.1)`);
+  ctx.notes.push(`${labels[results.indexOf(best)]}: the order best for ${ctx.view.table.players[seat]?.name} (616.1)`);
   return best;
 }
 
@@ -100,6 +108,7 @@ function tokenInfo(def: CardDef, seat: SeatId): ObjInfo {
 
 /** Rewrite proposed table events through the replacement effects in play. */
 export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent[] {
+  tick('replacement effects');
   const { table } = ctx.view;
   const reps = activeReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
@@ -184,6 +193,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         const drewInDrawStep = (ctx.view.overlay.memory?.events ?? []).some((m) => m.kind === 'draws' && m.seat === e.seat && m.firstInDrawStep);
         let count = 0;
         for (let k = 0; k < e.count; k++) {
+          tick('replacement effects');
           const exempt = ev.exceptFirstInDrawStep && table.step === 'draw' && e.seat === table.activeSeat && k === 0 && !drewInDrawStep;
           count += exempt ? 1 : instead;
         }

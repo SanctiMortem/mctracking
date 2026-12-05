@@ -160,13 +160,20 @@ function linesOf(before: TableState, entries: LogEntry[]): { lines: string[]; no
 }
 
 // ── Play ──
+/** How long each engine step took (ms), and the slow ones (over 250 ms: a phone would stutter). */
+const timings: number[] = [];
+const slow: { ms: number; turn: number; step?: string; seat: SeatId; action: string }[] = [];
 function step(seat: SeatId, action: RulesAction | { kind: 'events'; events: TableEvent[] }, why: string): boolean {
   const before = engine.state;
   const client = 'events' in action ? action : { kind: 'rules' as const, action };
+  const t0 = performance.now();
   const { messages, entries } = engine.handle(seat, client as ClientAction);
+  const ms = performance.now() - t0;
+  timings.push(ms);
   const rej = [...messages.values()].find((m) => m.t === 'reject') as { reason: string } | undefined;
   const words = 'events' in action ? action.events.map((e) => e.type).join(',') : actionWords(before, action);
   const rec: StepRecord = { n: steps.length + 1, turn: before.turn, step: before.step, active: before.activeSeat, seat, action: words, why, result: rej ? `REFUSED: ${rej.reason}` : 'ok', lines: [], notes: [], life: before.players.map((p) => p.life) };
+  if (ms > 250) slow.push({ ms: Math.round(ms), turn: before.turn, step: before.step, seat, action: words });
   if (rej) {
     refusals.push({ turn: before.turn, step: before.step, seat, action: words, reason: rej.reason });
     steps.push(rec);
@@ -212,6 +219,8 @@ step(0, { kind: 'start' }, 'the host switches the rules engine on');
 
 let stuck = 0;
 let lastSeq = -1;
+/** Each seat's last cast or activation: a question it asked that can't be answered stops it being tried again. */
+const lastTry: Record<number, string> = {};
 for (let n = 0; n < MAX_STEPS; n++) {
   const t = engine.state;
   const alive = t.players.filter((p) => !p.lost);
@@ -228,6 +237,8 @@ for (let n = 0; n < MAX_STEPS; n++) {
   const view = engine.view(seat);
   const action = p.decide(view);
   if (!action) { stuck++; if (stuck > 3) break; continue; }
+  if (action.kind === 'cast') lastTry[seat] = `cast:${action.iid}`;
+  else if (action.kind === 'activate') lastTry[seat] = `act:${action.iid}:${action.index}`;
   const ok = step(seat, action, p.why);
   if (!ok) {
     // Refused: remember it and fall back to the plain choice (answer → engine default, else pass).
@@ -235,7 +246,12 @@ for (let n = 0; n < MAX_STEPS; n++) {
     p.noteRefusal(key, t.turn);
     if (action.kind === 'answer') {
       const q = (snapOf(view)?.private[String(seat)]?.question);
-      if (!(q && step(seat, { kind: 'answer', seat, answer: defaultAnswer(q) }, 'the plain answer after a refusal'))) step(seat, { kind: 'cancel', seat }, 'drop the question');
+      if (!(q && step(seat, { kind: 'answer', seat, answer: defaultAnswer(q) }, 'the plain answer after a refusal'))) {
+        step(seat, { kind: 'cancel', seat }, 'drop the question');
+        // The cast (or activation) that asked it can't go through this turn: don't try it again.
+        const last = lastTry[seat];
+        if (last) p.noteRefusal(last, t.turn);
+      }
     } else if (action.kind === 'pass') {
       if (!step(seat, { kind: 'cancel', seat }, 'pass refused: cancel')) { stuck++; if (stuck > 5) break; }
     }
@@ -257,7 +273,8 @@ const summary = {
   seed: SEED, decks: sim.map((s, i) => ({ seat: i, player: NAMES[i], deck: s.deck.name, commander: s.owner, missing: s.missing })),
   catalog: { understood: catalog.understood, distinct: catalog.distinct, toConfirm: catalog.index.toConfirm.length },
   turns: end.turn, winner, final: end.players.map((p) => ({ name: p.name, life: p.life, lost: p.lost ?? null, poison: p.poison, commanderDamage: p.commanderDamage ?? {} })),
-  steps: steps.length, stats, asked, refusals: refusals.length, flags: Object.fromEntries([...new Set(referee.flags.map((f) => f.check))].map((c) => [c, referee.flags.filter((f) => f.check === c).length])),
+  steps: steps.length, stats, asked,
+  timing: { maxMs: Math.round(Math.max(0, ...timings)), p99Ms: Math.round([...timings].sort((a, b) => a - b)[Math.floor(timings.length * 0.99)] ?? 0), totalS: Math.round(timings.reduce((a, b) => a + b, 0) / 100) / 10, slow: slow.sort((a, b) => b.ms - a.ms).slice(0, 8) }, refusals: refusals.length, flags: Object.fromEntries([...new Set(referee.flags.map((f) => f.check))].map((c) => [c, referee.flags.filter((f) => f.check === c).length])),
 };
 fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(summary, null, 1));
 

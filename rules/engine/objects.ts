@@ -28,6 +28,8 @@ export interface ObjInfo {
   keywords?: string[];
   /** Colour codes: W U B R G. */
   colors?: string[];
+  /** It is every creature type (Maskwood Nexus), like changeling (702.73a). */
+  allCreatureTypes?: boolean;
   manaValue?: number;
   /** It entered the battlefield this turn / came under its controller's control this turn (turnMeta), when known. */
   enteredThisTurn?: boolean;
@@ -108,10 +110,12 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
-  // 702.73a: changeling is every creature type (not land, artifact or other subtypes).
-  const changeling = (obj.keywords ?? []).includes('changeling') && types.includes('creature');
-  if (spec.subtypes && !spec.subtypes.some((t) => subtypes.includes(t.toLowerCase()) || (changeling && !NON_CREATURE_SUBTYPES.has(t.toLowerCase())))) return false;
-  if (spec.notSubtypes && spec.notSubtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
+  // 702.73a: changeling is every creature type (not land, artifact or other subtypes); so is a creature
+  // an effect makes every creature type (Maskwood Nexus, layer 4).
+  const changeling = ((obj.keywords ?? []).includes('changeling') || obj.allCreatureTypes === true) && types.includes('creature');
+  const isSub = (t: string) => subtypes.includes(t.toLowerCase()) || (changeling && !NON_CREATURE_SUBTYPES.has(t.toLowerCase()));
+  if (spec.subtypes && !spec.subtypes.some(isSub)) return false;
+  if (spec.notSubtypes && spec.notSubtypes.some(isSub)) return false;
   if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
   if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;
   const whose = (w: string | undefined, seat: SeatId | undefined): boolean | null => {

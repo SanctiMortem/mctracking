@@ -13,7 +13,7 @@ import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { rulesStep, snapshotOf, stuckWords, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
@@ -22,6 +22,7 @@ import { splitHalves } from '@/rules/engine/catalog';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
+import { manaFromTapping } from '@/rules/engine/manaBoost';
 
 export interface CardAction {
   label: string;
@@ -73,6 +74,10 @@ export interface RulesControls {
   /** The question sheet was closed without answering; the bar reopens it. */
   promptHidden: boolean;
   showPrompt: (show: boolean) => void;
+  /** The engine got stuck on a step ("The rules engine got stuck on …: continue by hand"), or null. */
+  stuck: string | null;
+  /** Let the engine run again from the table as it is now. */
+  resume: () => void;
 }
 
 const SEAT = 0;
@@ -170,10 +175,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // A table game: the server runs the engine; refusals come back as the table's message.
     const remote = gameRef.current.rules;
     if (remote) return remote(action);
-    const r = rulesStep(gameRef.current.state, action, catalog.behaviourOf);
-    if (r.error) { setError(r.error); return false; }
-    setError(null);
-    return gameRef.current.dispatch(r.events);
+    try {
+      const r = rulesStep(gameRef.current.state, action, catalog.behaviourOf);
+      if (r.error) { setError(r.error); return false; }
+      setError(null);
+      return gameRef.current.dispatch(r.events);
+    } catch (e) {
+      // Never let a tap throw (a thrown error in a handler can close the app): say it instead.
+      setError(`The rules engine failed: ${(e as Error).message}. Continue by hand, or undo.`);
+      return false;
+    }
   }, [catalog]);
 
   // Switch the engine on once the game is under way (after the mulligans).
@@ -189,12 +200,19 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   // Moves made by hand: applied as they are; the engine settles what follows.
   const dispatch = useCallback((input: TableEvent | TableEvent[] | null) => {
     const g = gameRef.current;
-    if (!catalog || !snapshotOf(g.state) || !input) return g.dispatch(input);
+    // The engine is stuck: moves by hand (Next turn too) happen as they are.
+    if (!catalog || !snapshotOf(g.state) || snapshotOf(g.state)?.stuck || !input) return g.dispatch(input);
     const events = Array.isArray(input) ? input : [input];
     // "Next turn" by hand: the engine walks through the turn's steps instead.
     if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
-    const r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
+    let r: ReturnType<typeof rulesStep>;
+    try {
+      r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
+    } catch (e) {
+      setError(`The rules engine failed: ${(e as Error).message}. The move was made by hand.`);
+      return g.dispatch(input);
+    }
     if (r.error) {
       // An instant or sorcery dragged onto the battlefield is cast; when it can't be cast now, it doesn't land there.
       const e = events[0];
@@ -261,8 +279,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
-        const makes = manaFromEffects(a.effects);
-        if (!makes) return;
+        const printed = manaFromEffects(a.effects);
+        if (!printed) return;
+        // What it really makes for this seat (Mirari's Wake +1 for a land, Nyxbloom ×3), so the sheet counts it.
+        const makes = view ? manaFromTapping(view, catalog.behaviourOf, SEAT, iid, printed).pools[String(SEAT)] ?? printed : printed;
         const had = out.findIndex((s) => s.iid === iid);
         if (had >= 0 && poolTotal(out[had].makes) >= poolTotal(makes)) return;
         const tl = g.state.defs[c.defId]?.typeLine ?? '';
@@ -335,7 +355,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const s = snapshotOf(g.state);
     if (!catalog || !s) return [];
     const card = g.state.cards[iid];
-    if (!card || card.controller !== SEAT) return [];
+    if (!card || card.controller !== SEAT || s.stuck) return [];
     const me = g.state.players[SEAT];
     const zone = (Object.keys(me.zones) as (keyof typeof me.zones)[]).find((z) => me.zones[z].includes(iid));
     const def = g.state.defs[card.defId];
@@ -423,7 +443,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v) } : null),
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); } } : null),
     [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden],
   );
   return { game: catalog ? wrapped : game, rules };

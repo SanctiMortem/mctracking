@@ -295,7 +295,7 @@ const KEYWORD_ACTION_READERS: Reader[] = [
 ];
 
 const KEYWORDS_GRANTABLE =
-  'flying|first strike|double strike|deathtouch|haste|hexproof|indestructible|lifelink|menace|reach|trample|vigilance|shroud|ward \\{\\d+\\}';
+  'flying|first strike|double strike|deathtouch|haste|hexproof|indestructible|lifelink|menace|reach|trample|vigilance|shroud|infect|wither|fear|intimidate|skulk|ward \\{\\d+\\}';
 
 const EFFECT_READERS: Reader[] = [
   (s) => {
@@ -514,6 +514,9 @@ const EFFECT_READERS: Reader[] = [
     if (/^add one mana of any type that a land you control could produce$/i.test(s)) {
       return { kind: 'add_mana', produces: [], amount: 1, choice: 'your_lands_could_produce' };
     }
+    // A triggered mana ability's extra (Mirari's Wake, Zendikar Resurgent; Heartbeat of Spring's "that player adds").
+    m = s.match(/^(?:(that player|its controller) adds|add) one (?:additional )?mana of any type that land produced$/i);
+    if (m) return { kind: 'add_mana', produces: [], amount: 1, choice: 'that_land_produced', ...(m[1] ? { who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' } : {}) };
     m = s.match(/^(its controller|that player) adds an additional ((?:\{[WUBRGC]\})+)$/i);
     if (m) return { kind: 'add_mana', produces: m[2].match(/\{[WUBRGC]\}/gi)!, who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' };
     m = s.match(/^add (\w+) mana of any (?:one )?color( in your commander's color identity)?$/i);
@@ -592,6 +595,34 @@ function perAmount(phrase: string): Amount | null {
   const loc = phrase.replace(/ on the battlefield$/i, '');
   const o = readObject(`each ${loc}`);
   return o ? { countOf: o } : null;
+}
+
+/** "the number of creatures you control", "the number of Elves you control", "the greatest power among creatures you control". */
+function xAmount(phrase: string): Amount | null {
+  const p = phrase.trim().replace(/\.$/, '');
+  // Read as "each …", so a plural creature type at the start ("Elves you control") reads as a type.
+  let m = p.match(/^the number of (.+)$/i);
+  if (m) {
+    const o = readObject(`each ${m[1]}`);
+    return o ? { countOf: { ...o, quantifier: 'each' } } : null;
+  }
+  m = p.match(/^the (greatest|total) (power|toughness|mana value) among (.+)$/i);
+  if (m) {
+    const o = readObject(`each ${m[3]}`);
+    return o ? { aggregate: m[1].toLowerCase() as 'greatest' | 'total', stat: m[2].toLowerCase().replace(' ', '_') as 'power' | 'toughness' | 'mana_value', among: { ...o, quantifier: 'each' } } : null;
+  }
+  return null;
+}
+
+/** The effects with the amount X ("+X/+X", "X damage") put in. */
+function withX(effects: Effect[], x: Amount): Effect[] {
+  const put = (v: unknown): unknown => {
+    if (v === 'X') return x;
+    if (Array.isArray(v)) return v.map(put);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, w]) => [k, put(w)]));
+    return v;
+  };
+  return effects.map((e) => put(e) as Effect);
 }
 
 /** What a tutor looks for: "a basic land card", "up to two basic land cards", "a Plains, Island, Swamp, or Mountain card". */
@@ -688,6 +719,24 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
     optional = true;
     t = t.replace(/^you may /i, '');
   }
+  // "…, where X is the number of creatures you control" (Craterhoof Behemoth): X is counted once, as it
+  // resolves (608.2h), and stays for the turn: read the rest, then put the count in for X.
+  const wx = t.replace(/\.$/, '').match(/^(.+), where X is (.+)$/i);
+  const xIs = wx ? xAmount(wx[2]) : null;
+  if (wx && xIs) {
+    const inner = readEffects(optional ? `you may ${wx[1]}` : wx[1]);
+    if (!inner.effects.some((e) => e.kind === 'unparsed')) return { ...inner, effects: withX(inner.effects, xIs) };
+  }
+  // Said another way, read the usual way, when that reads whole (else the card's own words stay):
+  // "Until end of turn, creatures you control get +1/+1 and gain trample and infect" (Triumph of the
+  // Hordes) has its duration at the end; "gain trample and get +X/+X" is "get +X/+X and gain trample".
+  const reworded = t
+    .replace(/^Until end of turn, (.+?)\.?$/i, '$1 until end of turn')
+    .replace(new RegExp(`^(.+?) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) and gets? ([+-]\\w+/[+-]\\w+)( until end of turn)?(\\.?)$`, 'i'), '$1 get $3 and gain $2$4$5');
+  if (reworded !== t) {
+    const r = readEffects(optional ? `you may ${reworded}` : reworded);
+    if (r.effects.length && !r.effects.some((e) => e.kind === 'unparsed')) return r;
+  }
   const whole = readEffect(t);
   if (whole) return { effects: [whole], optional };
   // "Choose any number of target creatures. Double the number of +1/+1 counters on each of them." (Solidarity of Heroes)
@@ -763,6 +812,11 @@ function readTrigger(head: string): TriggerEvent | null {
   if ((m = h.match(/^Whenever (.+?) becomes tapped$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'becomes_tapped', what: o } : null;
+  }
+  // "Whenever you tap a land for mana" (Mirari's Wake), "Whenever a player taps a land for mana" (Heartbeat of Spring).
+  if ((m = h.match(/^Whenever (you|a player) taps? (an? .+?) for mana$/))) {
+    const o = readObject(m[2]);
+    return o ? { on: 'tapped_for_mana', what: m[1] === 'you' ? { ...o, controller: 'you' } : o } : null;
   }
   if ((m = h.match(/^Whenever (.+?) is tapped for mana$/))) {
     const o = readObject(m[1]);
@@ -1005,6 +1059,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     /^If one or more tokens would be created under your control, twice that many of those tokens are created instead$/.test(l)
   ) {
     return rp({ kind: 'multiply', what: 'tokens', factor: 2, who: 'you' });
+  }
+  // Mana Reflection, Nyxbloom Ancient (106.12b): "If you tap a permanent for mana, it produces twice / three times as much of that mana instead".
+  if ((m = l.match(/^If you tap (a permanent|a land) for mana, it produces (twice|three times) as much of (?:that|the) mana instead$/))) {
+    return rp({ kind: 'multiply', what: 'mana', factor: m[2] === 'twice' ? 2 : 3, who: 'you', filter: m[1] === 'a land' ? { quantifier: 'a', types: ['land'] } : { quantifier: 'a', noun: 'permanent' } });
   }
   if (/^If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead$/.test(l)) {
     return rp({ kind: 'multiply', what: 'counters', factor: 2, filter: { quantifier: 'a', noun: 'permanent', controller: 'you' } });

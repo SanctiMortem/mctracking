@@ -528,14 +528,17 @@ export const SCENARIOS: Scenario[] = [
         g.run();
         return g;
       };
-      const scalesFirst = run('Hardened Scales'), seasonFirst = run('Doubling Season');
-      const counters = (g: Sandbox) => g.table.cards[g.find(0, "Ajani's Pridemate", 'battlefield')].counters['+1/+1'] ?? 0;
-      const measured = [counters(scalesFirst), counters(seasonFirst)];
-      seasonFirst.cast(0, 'Raise the Alarm'); seasonFirst.run();
-      return { sandbox: seasonFirst, checks: [
-        c('Scales first: (1+1)x2 = 4; Season first: 1x2+1 = 3', [4, 3], measured),
-        c('the controller was asked to order them', ['choose_option'], scalesFirst.asked.map((x) => x.q.kind)),
-        c('Raise the Alarm with Doubling Season: 4 Soldiers', 4, seasonFirst.all(0, 'Soldier').length),
+      // 616.1: the affected player orders them. Asked on every counter (thousands of times a game with
+      // Hardened Scales and Branching Evolution), the engine applies the order best for them, as they'd
+      // choose: Scales first, (1+1)x2 = 4, not Season first, 1x2+1 = 3. Nothing is asked.
+      const g = run('Doubling Season');
+      const counters = g.table.cards[g.find(0, "Ajani's Pridemate", 'battlefield')].counters['+1/+1'] ?? 0;
+      const said = g.notes.some((n) => /Hardened Scales \(\+1\) then Doubling Season \(×2\): the order best for Gabo \(616\.1\)/.test(n));
+      g.cast(0, 'Raise the Alarm'); g.run();
+      return { sandbox: g, checks: [
+        c('the best order for Gabo: Scales first, (1+1)x2 = 4', 4, counters),
+        c('nobody is asked; the order is noted', [[], true], [g.asked.filter((x) => x.q.kind === 'choose_option').map((x) => x.q.text), said]),
+        c('Raise the Alarm with Doubling Season: 4 Soldiers', 4, g.all(0, 'Soldier').length),
       ] };
     },
   },
