@@ -50,6 +50,12 @@ function withKeywordAbilities(b: CardBehaviour): CardBehaviour {
   const faces = b.faces.map((f) => ({
     ...f,
     abilities: f.abilities.map((a) => {
+      if (a.kind === 'keyword' && a.name.toLowerCase() === 'ninjutsu' && /^(\{[^}]+\})+$/.test(a.param ?? '')) {
+        // 702.49a: "{cost}, Return an unblocked attacker you control to hand: Put this card onto the
+        // battlefield from your hand tapped and attacking." Activated from the hand.
+        changed = true;
+        return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: a.param! }], effects: [], isManaAbility: false, zone: 'hand' as const, keyword: 'ninjutsu' };
+      }
       if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'equip') return a;
       const m = (a.param ?? '').match(/^(?:(legendary )?(creature|planeswalker) )?((?:\{[^}]+\})+)$/i);
       if (!m) return a;

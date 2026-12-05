@@ -388,6 +388,35 @@ class Live {
     return true;
   }
 
+  /**
+   * Ninjutsu (702.49a): pay, return an unblocked attacker you control to its owner's hand, and put
+   * this card onto the battlefield tapped and attacking the same player. Simplification: done at
+   * once rather than as an ability on the stack (nobody can respond to it here).
+   */
+  private ninjutsu(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment) {
+    if (!this.table.players[seat].zones.hand.includes(iid)) throw new Error(`${name}: ninjutsu is activated from your hand`);
+    const combat = this.snap.overlay.combat;
+    const unblocked = (combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat);
+    if (!combat || !unblocked.length) throw new Error(`${name}: you need an unblocked attacker to return (702.49a)`);
+    const back = unblocked.length === 1 ? unblocked[0].iid
+      : ((this.choose({ kind: 'choose_objects', seat, among: unblocked.map((a) => a.iid), min: 1, max: 1, text: `${this.table.players[seat]?.name}: ninjutsu, return which unblocked attacker?` }) as string[])[0] ?? unblocked[0].iid);
+    const was = unblocked.find((a) => a.iid === back)!;
+    this.tapSources(seat, pay);
+    for (const c of costs) if (c.kind === 'mana') this.payMana(seat, c.mana, manaCostValue(c.mana), `${name} (ninjutsu)`, { self: pay?.self });
+    const owner = this.table.cards[back].owner;
+    this.settleWith([
+      { type: 'move', seat: owner, iids: [back], to: 'hand' },
+      { type: 'move', seat, iids: [iid], to: 'battlefield' },
+      { type: 'tap', seat, iids: [iid], tapped: true },
+    ], []);
+    const now = this.snap.overlay.combat;
+    if (now) {
+      const attackers = [...now.attackers.filter((a) => a.iid !== back), { iid, defender: was.defender, ...(was.planeswalker ? { planeswalker: was.planeswalker } : {}), blockedBy: [], blocked: false }];
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'combat', combat: { ...now, attackers } }) };
+    }
+    this.note(`${name}: ninjutsu — returned ${nameOfCard(this.table, back)}, it's attacking (702.49a)`);
+  }
+
   /** An answer id back to a target: `p<seat>` a player, a stack item id, else a card. */
   private targetOf(id: string): Target {
     if (/^p-?\d+$/.test(id)) return { seat: Number(id.slice(1)) };
@@ -678,6 +707,7 @@ class Live {
     const a = b?.faces[face]?.abilities[index];
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
+    if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
     const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);

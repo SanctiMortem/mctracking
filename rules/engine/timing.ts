@@ -99,6 +99,13 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
     if (hasFlash(view, behaviourOf, seat, iid)) return null; // 702.8a
     return sorcery(/\bSorcery\b/.test(typeLine) ? '307.1' : '301.1');
   }
+  // 702.49a: ninjutsu, once blockers are declared, with an unblocked attacker of yours.
+  if (ability?.kind === 'activated' && ability.keyword === 'ninjutsu') {
+    if (!['declare_blockers', 'combat_damage', 'end_of_combat'].includes(step)) return 'Only after blockers are declared (702.49a)';
+    const combat = view.overlay.combat;
+    if (!combat?.attackers.some((a) => !a.blocked && table.cards[a.iid]?.controller === seat)) return 'You need an unblocked attacker to return (702.49a)';
+    return null;
+  }
   if (ability?.kind === 'activated') {
     const loyalty = ability.costs.some((c) => c.kind === 'loyalty');
     if (ability.timing === 'sorcery' || loyalty) return sorcery(loyalty ? '606.3' : '602.5d');

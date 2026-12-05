@@ -346,7 +346,23 @@ describe('judge sim findings', () => {
     for (let i = 0; i < 14 && g.t.step !== 'main2'; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
     expect(g.t.players[0].zones.hand.length - before).toBe(2);
   });
-  it.todo('S2-5: ninjutsu can be activated from hand after blockers are declared (702.49a) — probe s2-ninjutsu.ts, s2-ninjutsu-2.ts');
+  it('S2-5: ninjutsu (Ingenious Infiltrator, council record) after no blocks: the attacker goes back to hand, the Ninja attacks and connects (702.49a)', () => {
+    const cards = { ...CARDS, 'Ingenious Infiltrator': ['Creature — Vampire Ninja', '{2}{U}{B}', ['2', '3']] as Spec, 'Changeling Outcast': ['Creature — Shapeshifter', '{B}', ['1', '1']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Changeling Outcast', 'Island', 'Swamp'], hand: ['Ingenious Infiltrator'] }, { battlefield: ['Bear'] }]);
+    const outcast = g.field(0, 'Changeling Outcast');
+    const ninja = g.hand(0, 'Ingenious Infiltrator');
+    const idx = g.abilityIndex('Ingenious Infiltrator', (a) => (a as { keyword?: string }).keyword === 'ninjutsu');
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([outcast]);
+    expect(g.refusal(0, { kind: 'activate', seat: 0, iid: ninja, index: idx })).toMatch(/after blockers/);
+    for (let i = 0; i < 6 && g.t.step !== 'declare_blockers'; i++) { if (g.question) g.answer([]); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.snap.stack.priority).toBe(0); // Gabo can act (ninjutsu in hand): a stop
+    g.act(0, { kind: 'activate', seat: 0, iid: ninja, index: idx, pay: { sources: [{ iid: g.field(0, 'Island'), index: 0 }, { iid: g.field(0, 'Swamp'), index: 0 }] } });
+    expect(g.find(0, 'Changeling Outcast', 'hand')).toHaveLength(1); // a new object in hand (400.7)
+    expect(g.t.cards[g.field(0, 'Ingenious Infiltrator')].tapped).toBe(true);
+    for (let i = 0; i < 10 && g.t.step !== 'main2'; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.t.players[1].life).toBe(38);
+  });
   it('S2-5 / S3-5: a player holding a Fog gets priority after attackers are declared (508.2)', () => {
     const cards = { ...CARDS, Fog: ['Instant', '{G}', null, 'Prevent all combat damage that would be dealt this turn.'] as Spec };
     const g = new JudgeTable(cards, [{ battlefield: ['Bear'] }, { hand: ['Fog'], battlefield: ['Forest'] }]);
