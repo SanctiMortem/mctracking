@@ -443,5 +443,16 @@ describe('judge sim findings', () => {
     expect(q.options.some((o) => /^Mode \d/.test(o))).toBe(false);
   });
   it.todo('H-F16: split cards: choose a half (or both with fuse), pay that cost, only its targets (709.3, 702.102) — probe seed-3 record (Wear // Tear)');
-  it.todo('H-F12: the log names public plays on every phone (lands played, spells cast) and says whose life changed — probe seed-2 seat-0.md');
+  it("H-F12: the log names public plays on every phone (a land played, a spell cast) and says whose life changed", () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Forest', 'Bolt'], battlefield: ['Mountain'] }, {}]);
+    const from = g.engine.log.length;
+    g.act(0, { kind: 'play_land', seat: 0, iid: g.hand(0, 'Forest') });
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Bolt'), pay: { sources: [{ iid: g.field(0, 'Mountain'), index: 0 }] } });
+    g.answer(['p1']).passAll();
+    const ana = g.engine.log.slice(from).map((e) => e.text['1']).join(' | ');
+    expect(ana).toMatch(/Forest/);
+    expect(ana).toMatch(/Bolt/);
+    expect(ana).toMatch(/Life −3 \(Ana\)/);
+    expect(ana).not.toMatch(/a card → battlefield/);
+  });
 });

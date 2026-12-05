@@ -243,10 +243,10 @@ describe('useSharedTable', () => {
     });
     await settle();
     expect(result.current.canUndo).toBe(true);
-    expect(result.current.log.at(-1)?.text).toBe('Life −3');
+    expect(result.current.log.at(-1)?.text).toBe('Life −3 (P1)');
     act(() => result.current.undo());
     await settle();
     expect(result.current.state.players[0].life).toBe(40);
-    expect(result.current.log.some((l) => l.text === 'Life −3')).toBe(false);
+    expect(result.current.log.some((l) => l.text === 'Life −3 (P1)')).toBe(false);
   });
 });
