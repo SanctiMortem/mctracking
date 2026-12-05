@@ -83,9 +83,29 @@ export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehavio
   return b ? withKeywordAbilities(withIntrinsicMana(b, def)) : null;
 }
 
+/**
+ * A split card's halves (709.1: "Wear // Tear"): name, mana cost, type line and text of each, when
+ * the card is one ("Instant // Sorcery", not an adventure or a double-faced card). Null otherwise.
+ */
+export function splitHalves(def: CardDef | undefined): { name: string; manaCost: string | null; typeLine: string; text: string }[] | null {
+  if (!def || !def.name.includes(' // ')) return null;
+  const types = (def.typeLine ?? '').split(' // ');
+  if (types.length !== 2 || !types.every((t) => /^(Instant|Sorcery)\b/.test(t.trim()))) return null;
+  const names = def.name.split(' // ');
+  const costs = (def.manaCost ?? '').split(' // ');
+  const texts = (def.oracleText ?? '').split(/\n\/\/\n/);
+  return names.map((name, i) => ({ name, manaCost: costs.length === 2 ? costs[i].trim() || null : null, typeLine: types[i].trim(), text: texts[i] ?? '' }));
+}
+
 function behaviourBase(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const rec = def.oracleId ? records[def.oracleId] : undefined;
   if (rec) return { oracleId: def.oracleId!, name: rec.name, faces: rec.faces, source: 'council', version: 1, schema: 1 } as CardBehaviour;
+  // 709.3: each half of a split card is read on its own (its own spell, targets and cost).
+  const halves = splitHalves(def);
+  if (halves) {
+    const read = halves.map((h) => readCard({ oracle_id: def.oracleId ?? def.id, name: h.name, oracle_text: h.text, type_line: h.typeLine }, READER));
+    return { ...read[0], name: def.name, faces: read.map((r, i) => ({ ...r.faces[0], name: halves[i].name })) } as CardBehaviour;
+  }
   if (!def.oracleText && !def.faces?.some((f) => f.oracleText)) return null;
   const faces = def.faces?.length && def.faces.some((f) => f.oracleText)
     ? def.faces.map((f) => ({ name: f.name, oracle_text: f.oracleText ?? '', type_line: f.typeLine ?? def.typeLine ?? '' }))

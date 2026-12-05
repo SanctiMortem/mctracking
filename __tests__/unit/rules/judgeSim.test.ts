@@ -469,7 +469,27 @@ describe('judge sim findings', () => {
     expect(q.kind).toBe('choose_modes');
     expect(q.options.some((o) => /^Mode \d/.test(o))).toBe(false);
   });
-  it.todo('H-F16: split cards: choose a half (or both with fuse), pay that cost, only its targets (709.3, 702.102) — probe seed-3 record (Wear // Tear)');
+  it('H-F16: a split card: cast one half (its own target and cost), or both fused from the hand (709.3, 702.102)', () => {
+    const cards = { ...CARDS, 'Rip // Mend': ['Instant // Instant', '{1}{R} // {W}', null, 'Destroy target artifact.\nFuse\n//\nDestroy target enchantment.\nFuse'] as Spec,
+      Relic: ['Artifact', '{2}', null, ''] as Spec, Totem: ['Enchantment', '{1}', null, ''] as Spec };
+    // Only an artifact out: the Rip half can be cast (the Mend half has no target, and isn't needed).
+    const one = new JudgeTable(cards, [{ hand: ['Rip // Mend'], battlefield: ['Mountain', 'Mountain'] }, { battlefield: ['Relic'] }]);
+    one.act(0, { kind: 'cast', seat: 0, iid: one.hand(0, 'Rip // Mend'), pay: { sources: one.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } });
+    expect(one.question).toMatchObject({ kind: 'choose_option' });
+    expect((one.question as { options: string[] }).options).toEqual(['Rip {1}{R}', 'Mend {W}', 'Both (fused) {1}{R}{W}']);
+    one.answer(0);
+    one.answer([one.field(1, 'Relic')]);
+    one.passAll();
+    expect(one.field(1, 'Relic')).toBeUndefined();
+    expect(one.snap.notes.join(' ')).not.toMatch(/doesn't cover/);
+    // Fused: both targets, both destroyed.
+    const both = new JudgeTable(cards, [{ hand: ['Rip // Mend'], battlefield: ['Mountain', 'Mountain', 'Plains'] }, { battlefield: ['Relic', 'Totem'] }]);
+    both.act(0, { kind: 'cast', seat: 0, iid: both.hand(0, 'Rip // Mend'), info: { half: 'fuse' }, pay: { sources: [...both.find(0, 'Mountain'), ...both.find(0, 'Plains')].map((iid) => ({ iid, index: 0 })) } });
+    both.answer([both.field(1, 'Relic')]);
+    both.answer([both.field(1, 'Totem')]);
+    both.passAll();
+    expect([both.field(1, 'Relic'), both.field(1, 'Totem')]).toEqual([undefined, undefined]);
+  });
   it("H-F12: the log names public plays on every phone (a land played, a spell cast) and says whose life changed", () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Forest', 'Bolt'], battlefield: ['Mountain'] }, {}]);
     const from = g.engine.log.length;

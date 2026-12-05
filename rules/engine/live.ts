@@ -25,7 +25,7 @@ import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type St
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
-import { enchantSpec } from './catalog';
+import { enchantSpec, splitHalves } from './catalog';
 import { altCosts, overloaded } from './altCosts';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
@@ -529,10 +529,20 @@ class Live {
     const def = this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
-    const idx = b?.faces[0].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
-    // 601.2b: modes, X and optional costs are chosen as the spell is cast, so ask them now.
-    const spell = b && idx >= 0 ? b.faces[0].abilities[idx] : null;
     const who = this.table.players[seat]?.name;
+    // 709.3: a split card: which half (or both, fused from the hand, 702.102a).
+    const halves = splitHalves(def);
+    const isSplit = !!halves && !!b && b.faces.length === 2 && b.faces.every((f) => f.abilities.some((a) => a.kind === 'spell'));
+    if (isSplit && cast.half === undefined && !duringResolution) {
+      const canFuse = zone === 'hand' && b!.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'fuse'));
+      const options = [...halves!.map((h) => `${h.name}${h.manaCost ? ` ${h.manaCost}` : ''}`), ...(canFuse ? [`Both (fused)${halves!.every((h) => h.manaCost) ? ` ${halves!.map((h) => h.manaCost).join('')}` : ''}`] : [])];
+      const a = Number(this.choose({ kind: 'choose_option', seat, options, text: `${who}: cast which half of ${def.name}? (709.3)` }));
+      cast.half = a === 2 && canFuse ? 'fuse' : a === 1 ? 1 : 0;
+    }
+    const face = isSplit && cast.half !== undefined && cast.half !== 'fuse' ? cast.half : 0;
+    const idx = b?.faces[face].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
+    // 601.2b: modes, X and optional costs are chosen as the spell is cast, so ask them now.
+    const spell = b && idx >= 0 ? b.faces[face].abilities[idx] : null;
     if (spell?.kind === 'spell') {
       const modal = spell.effects.find((e) => e.kind === 'choose_modes');
       if (modal && modal.kind === 'choose_modes' && !modes) {
@@ -558,7 +568,9 @@ class Live {
     }
     // 118.9: an alternative cost chosen as it's cast (overload, dash, "rather than pay its mana cost").
     const ALT = ['overload', 'dash', 'other'];
-    const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt) : undefined;
+    const halfCost = isSplit && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
+    const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
+      : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] } : undefined;
     if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) throw new Error(`${def.name}: it can't be cast that way now`);
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name) : [];
@@ -575,7 +587,12 @@ class Live {
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     const enchant = idx < 0 ? enchantSpec(b) : null;
-    const built = b && idx >= 0 ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }) : null;
+    const built = b && idx >= 0 ? stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }) : null;
+    // 702.102c: fused, both halves' instructions, the left one first (each with its own targets).
+    if (built && isSplit && cast.half === 'fuse') {
+      const other = b!.faces[1].abilities.find((a) => a.kind === 'spell');
+      if (other?.kind === 'spell') { built.effects = [...built.effects, ...other.effects]; built.source = { ...built.source, name: def.name }; }
+    }
     // 702.96b: overloaded, "target" becomes "each" (no targets).
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
     const item: NewItem = built

@@ -17,6 +17,7 @@ import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/r
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
+import { splitHalves } from '@/rules/engine/catalog';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
@@ -56,7 +57,7 @@ export interface RulesControls {
   /** A spell with {X}: set X on the pay sheet. */
   setPayX: (x: number) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
-  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost }) => void;
+  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse' }) => void;
   /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
   peek: { iid: string; caption?: string; ability?: string } | null;
   showPeek: (p: { iid: string; caption?: string; ability?: string } | null) => void;
@@ -103,6 +104,8 @@ export interface PayAsk {
   x?: number;
   /** Cast with an alternative cost (118.9): which one. */
   alt?: AltCost;
+  /** A split card: the half cast, or both fused (709.3, 702.102). */
+  half?: 0 | 1 | 'fuse';
 }
 
 export interface CountAsk {
@@ -280,13 +283,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     });
   }, [catalog]);
 
-  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost }) => {
+  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse' }) => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     const card = g.state.cards[a.iid];
     if (!catalog || !s || !card) return;
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
-      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}), ...(a.alt ? { info: { alt: a.alt.alt } } : {}) })
+      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}), ...(a.alt || a.half !== undefined ? { info: { ...(a.alt ? { alt: a.alt.alt } : {}), ...(a.half !== undefined ? { half: a.half } : {}) } } : {}) })
       : act({ kind: 'activate', seat: SEAT, iid: a.iid, index: a.index!, face: a.face, ...(pay ? { pay } : {}) }));
     const def = g.state.defs[card.defId];
     let cost: string | null = null;
@@ -295,7 +298,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // {X}: the sheet has an X stepper (107.3); the cost follows it.
     const hasX = a.kind === 'cast' && !a.alt && /\{X\}/.test(def?.manaCost ?? '');
     if (a.kind === 'cast') {
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, a.alt);
+      const halves = a.half !== undefined ? splitHalves(def) : null;
+      const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : null));
       if (!sc) { go(); return; }
       cost = sc.printed;
       parts = sc.parts;
@@ -317,7 +322,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
-    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}) } } : {}) });
+    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p });
   }, [act]);
 
@@ -339,7 +344,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       else if (!isLand) {
         const d = why({ kind: 'cast' });
-        out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        // 709.3: a split card offers each half, and both when it has fuse and is in your hand.
+        const halves = splitHalves(def);
+        if (halves && b && b.faces.length === 2) {
+          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: d ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
+          if (zone === 'hand' && b.faces.some((f) => f.abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'fuse'))) {
+            out.push({ label: 'Cast fused', hint: d ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
+          }
+        } else out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });

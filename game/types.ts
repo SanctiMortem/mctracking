@@ -159,6 +159,8 @@ export interface CastInfo {
   manaColors?: string[];
   /** Commander tax paid (903.8). */
   commanderTax?: number;
+  /** A split card (709.3): the half cast (0 or 1), or 'fuse' for both (702.102). */
+  half?: 0 | 1 | 'fuse';
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
