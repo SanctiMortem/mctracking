@@ -262,7 +262,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           const shown = e.unlessPays.find((x) => x.kind === 'reveal');
           if (shown && shown.kind === 'reveal') {
             const r = revealFromHand(table, c.controller, iid, shown.what, `so ${nameOf(table, iid)} enters untapped`, "Don't reveal (it enters tapped)", ctx);
-            if (r === 'none') ctx.notes.push(`${nameOf(table, iid)}: no ${revealWords(shown.what)} in hand, so it entered tapped`);
+            // Said the same way whether or not the hand had one: the hand stays hidden.
+            if (r === 'none') ctx.notes.push(`${nameOf(table, iid)}: nothing revealed, so it entered tapped`);
             else if (r === 'unasked') ctx.notes.push(`${nameOf(table, iid)}: entered tapped; its controller could have revealed ${revealWords(shown.what, true)}`);
             else if (r.length) { out.push({ type: 'reveal', seat: c.controller, iids: r }); continue; }
           }

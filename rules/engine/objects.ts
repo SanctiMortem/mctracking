@@ -9,7 +9,8 @@
 import type { CardInstance, SeatId, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
-export const defIdOf = (c: Pick<CardInstance, 'defId' | 'copyOf'>): string => c.copyOf ?? c.defId;
+/** '' for a card this phone can't see (a placeholder id in another player's hand or library): no behaviour. */
+export const defIdOf = (c: Pick<CardInstance, 'defId' | 'copyOf'> | undefined): string => (c ? c.copyOf ?? c.defId : '');
 import type { Comparison, ObjectSpec } from '../behaviour/types';
 
 export interface ObjInfo {

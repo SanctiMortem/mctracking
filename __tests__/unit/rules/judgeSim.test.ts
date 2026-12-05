@@ -68,7 +68,7 @@ describe('judge sim table (helper)', () => {
 
 describe('judge sim findings (skipped until fixed)', () => {
   // F01 · player blocked · the phone's own helpers on a live table.
-  it.skip('F01: charsFor and canAct work on a seat view with hidden cards (useRulesEngine runs them on the redacted view)', () => {
+  it('F01: charsFor and canAct work on a seat view with hidden cards (useRulesEngine runs them on the redacted view)', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Bear'], battlefield: ['Forest'] }, { hand: ['Elf'] }]);
     const view = g.view(0); // Ana's hand is placeholders here
     const pv = { table: view, overlay: snapOf(view).overlay };
