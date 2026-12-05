@@ -13,6 +13,9 @@ const CARDS: Record<string, Spec> = {
   Veil: ['Creature — Bear', '{2}{G}', ['3', '3'], 'Shroud'],
   Guard: ['Creature — Bear', '{2}{G}', ['3', '3'], 'Ward {2}'],
   Cover: ['Instant', '{G}', null, 'Target creature you control gains hexproof until end of turn.'],
+  Smash: ['Instant', '{R}', null, 'Destroy target artifact. Destroy target enchantment.'],
+  Relic: ['Artifact', '{2}', null, ''],
+  Charm: ['Enchantment', '{1}', null, ''],
 };
 
 const among = (g: JudgeTable) => (g.question as { among: string[] }).among;
@@ -72,5 +75,17 @@ describe('targets', () => {
     expect(g.snap.stack.items.map((i) => i.source.name)).toEqual(['Murder']);
     g.passAll();
     expect(g.field(1, 'Guard')).toBeUndefined();
+  });
+
+  it('two required targets, the second with none legal: refused as it is cast, never stuck on the first question (601.2c)', () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Smash'], battlefield: ['Mountain'] }, { battlefield: ['Relic'] }]);
+    expect(g.refusal(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Smash'), pay: { sources: [{ iid: g.field(0, 'Mountain'), index: 0 }] } })).toMatch(/no legal target/);
+    expect(g.snap.pending).toBeUndefined();
+    const ok = new JudgeTable(CARDS, [{ hand: ['Smash'], battlefield: ['Mountain'] }, { battlefield: ['Relic', 'Charm'] }]);
+    ok.act(0, { kind: 'cast', seat: 0, iid: ok.hand(0, 'Smash'), pay: { sources: [{ iid: ok.field(0, 'Mountain'), index: 0 }] } });
+    ok.answer([ok.field(1, 'Relic')]);
+    ok.answer([ok.field(1, 'Charm')]);
+    ok.passAll();
+    expect([ok.field(1, 'Relic'), ok.field(1, 'Charm')]).toEqual([undefined, undefined]);
   });
 });

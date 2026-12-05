@@ -417,6 +417,20 @@ class Live {
     this.note(`${name}: ninjutsu — returned ${nameOfCard(this.table, back)}, it's attacking (702.49a)`);
   }
 
+  /**
+   * 601.2c / 602.2b: a spell or activated ability that needs a target can't be cast or activated
+   * without a legal one for every required target. Checked once, as it's put on the stack (never
+   * while a player answers a later target, which would leave them stuck on the question).
+   */
+  private requireTargets(itemId: string) {
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item || (item.kind !== 'spell' && item.kind !== 'activated') || item.origin === 'player') return;
+    for (const slot of targetSlots(item.effects)) {
+      if (slot.kind === 'player' || slot.min <= 0 || item.targets[slot.slot]?.length) continue;
+      if (!this.candidates(itemId, slot).length) throw new Error(`${item.source.name}: no legal target for it (601.2c)`);
+    }
+  }
+
   /** An answer id back to a target: `p<seat>` a player, a stack item id, else a card. */
   private targetOf(id: string): Target {
     if (/^p-?\d+$/.test(id)) return { seat: Number(id.slice(1)) };
@@ -427,10 +441,6 @@ class Live {
   private askTargets(itemId: string, slot: TargetSlot) {
     const item = this.stack.items.find((i) => i.id === itemId)!;
     const among = this.candidates(itemId, slot);
-    // 601.2c / 602.2b: a spell or activated ability that needs a target can't be cast or activated without a legal one.
-    if (!among.length && slot.min > 0 && (item.kind === 'spell' || item.kind === 'activated') && item.origin !== 'player') {
-      throw new Error(`${item.source.name}: no legal target for it (601.2c)`);
-    }
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
       if (slot.min > 0 && item.kind === 'triggered') {
@@ -583,6 +593,7 @@ class Live {
     this.pushTriggers(d.triggered);
     // A spell with a target slot left empty: ask now (601.2c).
     const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');
+    if (top && !duringResolution) this.requireTargets(top.id);
     if (top) this.chooseTargets(top.id);
   }
 
@@ -721,8 +732,9 @@ class Live {
       return;
     }
     this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
-    if (costs.length) this.settleWith(costs, []);
     const top = topItem(this.stack);
+    if (top && !byHand) this.requireTargets(top.id);
+    if (costs.length) this.settleWith(costs, []);
     if (top) this.chooseTargets(top.id);
   }
 
