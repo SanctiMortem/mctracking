@@ -9,6 +9,7 @@
 import type { CardInstance, TableState } from '@/game';
 import { computeChars } from '@/rules/engine/characteristics';
 
+import { MANA_GLYPHS } from './manaGlyphs';
 import type { PtEngine } from './pt';
 
 export interface KeywordIcon {
@@ -31,7 +32,44 @@ export interface CounterIcon {
   line: string;
 }
 
-/** Glyphs for evergreen and common keywords; anything else shows its first letters. */
+/**
+ * A glyph from the Mana font (a private-use code point) is drawn in that font; anything else is
+ * ordinary text. See docs/MANA_FONT.md.
+ */
+export const MANA_FONT = 'Mana';
+export const isManaGlyph = (s: string): boolean => {
+  const c = s.codePointAt(0) ?? 0;
+  return c >= 0xe000 && c <= 0xf8ff;
+};
+/** "<glyph> rest of the line" → the glyph (when it's a Mana one) and the rest. */
+export function splitGlyph(line: string): { glyph?: string; rest: string } {
+  const first = String.fromCodePoint(line.codePointAt(0) ?? 32);
+  return isManaGlyph(first) ? { glyph: first, rest: line.slice(first.length) } : { rest: line };
+}
+
+/** The Mana font's ability symbol for a keyword: "first strike" → ms-ability-first-strike, "protection from red" → ms-ability-protection-red. */
+function manaKeyword(k: string): string | undefined {
+  const slug = (t: string) => t.replace(/\{[^}]*\}/g, '').trim().replace(/\s+/g, '-');
+  const colour = k.match(/^(protection|hexproof) from (white|blue|black|red|green)$/);
+  if (colour) return MANA_GLYPHS[`ability-${colour[1]}-${colour[2]}`];
+  const exact = MANA_GLYPHS[`ability-${slug(k)}`];
+  if (exact) return exact;
+  // "ward {2}", "annihilator 2", "toxic 1", "protection from artifacts": the keyword's own symbol.
+  const words = slug(k).split('-');
+  for (let n = words.length - 1; n > 0; n--) {
+    const g = MANA_GLYPHS[`ability-${words.slice(0, n).join('-')}`];
+    if (g) return g;
+  }
+  return undefined;
+}
+
+/** A counter's symbol in the Mana font ("loyalty" → ms-counter-loyalty; a "flying" counter → ms-ability-flying). */
+function manaCounter(kind: string): string | undefined {
+  const k = kind.toLowerCase();
+  return MANA_GLYPHS[`counter-${k.replace(/\s+/g, '-')}`] ?? MANA_GLYPHS[`ability-${k.replace(/\s+/g, '-')}`];
+}
+
+/** Fallback glyphs for keywords the Mana font has no symbol for; anything else shows its first letters. */
 const KEYWORD_GLYPHS: Record<string, string> = {
   flying: '🪶',
   trample: '🦏',
@@ -68,6 +106,7 @@ const KEYWORD_GLYPHS: Record<string, string> = {
   cascade: '🌊',
 };
 
+/** Fallback glyphs for counters the Mana font has no symbol for. */
 const COUNTER_GLYPHS: Record<string, string> = {
   loyalty: '◆',
   charge: '🔋',
@@ -100,9 +139,11 @@ const COUNTER_GLYPHS: Record<string, string> = {
 
 const titleCase = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
 
-/** The glyph for a keyword ("ward {2}" → ward's, "protection from red" → protection's). */
+/** The glyph for a keyword ("ward {2}" → ward's, "protection from red" → protection from red's): the Mana font's symbol, else a fallback. */
 export function keywordGlyph(key: string): string {
   const k = key.toLowerCase();
+  const mana = manaKeyword(k);
+  if (mana) return mana;
   if (KEYWORD_GLYPHS[k]) return KEYWORD_GLYPHS[k];
   const head = Object.keys(KEYWORD_GLYPHS).find((g) => k.startsWith(`${g} `));
   if (head) return KEYWORD_GLYPHS[head];
@@ -128,7 +169,7 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>): CounterIcon[
   }
   for (const [kind, n] of Object.entries(card.counters)) {
     if (kind === '+1/+1' || kind === '-1/-1' || !n) continue;
-    const glyph = COUNTER_GLYPHS[kind.toLowerCase()] ?? titleCase(kind.slice(0, 3));
+    const glyph = manaCounter(kind) ?? COUNTER_GLYPHS[kind.toLowerCase()] ?? titleCase(kind.slice(0, 3));
     out.push({ kind, glyph, text: String(n), line: `${n} ${kind} counter${n === 1 ? '' : 's'}` });
   }
   return out;

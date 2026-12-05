@@ -17,6 +17,7 @@ import { commanderTax, locate, type TableEvent, type TableState, type ZoneId } f
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
+import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
 import { ZONE_LABEL } from './TableSheets';
 
@@ -181,7 +182,10 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         {!hidden && iconLines?.(iid)?.length ? (
           <View style={styles.pt} accessibilityLabel="Keywords and counters">
             <Text style={styles.ptTitle}>Keywords and counters</Text>
-            {iconLines(iid).map((l, i) => <Text key={i} style={styles.ptLine}>{l}</Text>)}
+            {iconLines(iid).map((l, i) => {
+              const { glyph, rest } = splitGlyph(l);
+              return <Text key={i} style={styles.ptLine}>{glyph ? <Text style={{ fontFamily: MANA_FONT }}>{glyph}</Text> : null}{rest}</Text>;
+            })}
           </View>
         ) : null}
 

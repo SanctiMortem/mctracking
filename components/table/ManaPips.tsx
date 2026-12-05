@@ -1,13 +1,16 @@
 /**
- * Mana as pips, drawn here (no network images): a coloured circle per mana, a number for generic
- * mana, a star for "any colour". Used by the pay sheet for the cost, the sources (grouped by what
- * they make) and the floating pool.
+ * Mana as pips, drawn here (no network images): a coloured circle per mana with its symbol from the
+ * Mana font (docs/MANA_FONT.md), the number for generic mana, a star for "any colour". Used by the
+ * pay sheet for the cost, the sources (grouped by what they make) and the floating pool.
  */
 import { memo } from 'react';
 import { Text, View } from 'react-native';
 
 import type { ManaKey, ManaPool } from '@/rules/engine/mana';
 import { MANA_KEYS } from '@/rules/engine/mana';
+
+import { MANA_FONT } from './cardIcons';
+import { MANA_GLYPHS } from './manaGlyphs';
 
 /** The printed pip colours of Magic's mana symbols (content, like card art; not the app theme). */
 const PIP: Record<string, { bg: string; fg: string; name: string }> = {
@@ -27,10 +30,12 @@ export const manaName = (k: string) => PIP[k]?.name ?? k;
 export const Pip = memo(function Pip({ k, size = 22, dim }: { k: string; size?: number; dim?: boolean }) {
   const generic = /^\d+$/.test(k) || k === 'X';
   const p = generic ? PIP.generic : PIP[k] ?? PIP.generic;
-  const glyph = generic ? k : k === 'any' ? '✶' : k;
+  // The Mana font's symbol (sun, drop, skull, fire, tree, diamond, X, 0–20); "any" and odd numbers stay text.
+  const font = k === 'any' ? undefined : MANA_GLYPHS[k.toLowerCase()];
+  const glyph = font ?? (k === 'any' ? '✶' : k);
   return (
     <View accessibilityLabel={generic ? `${k} generic` : p.name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.35 : 1, borderWidth: 1, borderColor: 'rgba(0,0,0,0.25)' }}>
-      <Text style={{ color: p.fg, fontSize: size * 0.55, fontWeight: '700', lineHeight: size * 0.75 }}>{glyph}</Text>
+      <Text style={font ? { color: p.fg, fontFamily: MANA_FONT, fontSize: size * 0.62, lineHeight: size * 0.8 } : { color: p.fg, fontSize: size * 0.55, fontWeight: '700', lineHeight: size * 0.75 }}>{glyph}</Text>
     </View>
   );
 });

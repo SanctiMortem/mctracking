@@ -15,7 +15,9 @@ import { render, screen } from '@testing-library/react-native';
 
 import { BoardCard } from '@/components/table/BoardCard';
 import { FocusPanel } from '@/components/table/FocusPanel';
-import { counterIcons, iconLines, keywordIcons } from '@/components/table/cardIcons';
+import { counterIcons, iconLines, keywordGlyph, keywordIcons } from '@/components/table/cardIcons';
+import { MANA_GLYPHS as M } from '@/components/table/manaGlyphs';
+import { Pip } from '@/components/table/ManaPips';
 import type { TableState } from '@/game';
 import { LiveTable, type CardSpec } from '../rules/liveTable';
 
@@ -47,16 +49,17 @@ describe('keyword icons', () => {
     const { g, boss, engine } = granted();
     const icons = keywordIcons(g.t, boss, engine);
     expect(icons.map((k) => [k.name, k.source, k.until])).toEqual([['Flying', 'printed', undefined], ['Lifelink', 'Clinic', 'until end of turn']]);
-    expect(iconLines(g.t, boss, engine)).toEqual(['🪶 Flying · printed', '♥ Lifelink · from Clinic · until end of turn']);
+    expect(iconLines(g.t, boss, engine)).toEqual([`${M['ability-flying']} Flying · printed`, `${M['ability-lifelink']} Lifelink · from Clinic · until end of turn`]);
     render(<BoardCard def={g.t.defs[g.t.cards[boss].defId]} card={g.t.cards[boss]} width={90} keywords={icons} />);
     expect(screen.getByLabelText('Boss: Flying, Lifelink')).toBeTruthy();
-    expect(screen.getByText('♥')).toBeTruthy();
+    expect(screen.getByText(M['ability-lifelink']).props.style).toEqual(expect.arrayContaining([{ fontFamily: 'Mana' }]));
   });
 
   it('tapping the card lists them (FocusPanel)', () => {
     const { g, boss, engine } = granted();
     render(<FocusPanel state={g.t} iid={boss} mySeat={0} locked={false} maxHeight={600} dispatch={() => true} onFocus={() => {}} onMore={() => {}} onCounters={() => {}} iconLines={(iid) => iconLines(g.t, iid, engine)} />);
-    expect(screen.getByText('♥ Lifelink · from Clinic · until end of turn')).toBeTruthy();
+    expect(screen.getByText(`${M['ability-lifelink']} Lifelink · from Clinic · until end of turn`)).toBeTruthy();
+    expect(screen.getByText(M['ability-lifelink']).props.style).toEqual({ fontFamily: 'Mana' });
   });
 
   it('the grant ends at cleanup', () => {
@@ -76,7 +79,7 @@ describe('counter icons', () => {
   it('+1/+1 counters are one "+2/+2" chip; -1/-1 net them', () => {
     expect(counterIcons(card({ '+1/+1': 2 })).map((c) => c.text)).toEqual(['+2/+2']);
     expect(counterIcons(card({ '-1/-1': 1 })).map((c) => c.text)).toEqual(['−1/−1']);
-    expect(counterIcons(card({ '+1/+1': 3, loyalty: 4, charge: 1 })).map((c) => `${c.glyph}${c.text}`)).toEqual(['+3/+3', '◆4', '🔋1']);
+    expect(counterIcons(card({ '+1/+1': 3, loyalty: 4, charge: 1 })).map((c) => `${c.glyph}${c.text}`)).toEqual(['+3/+3', `${M['counter-loyalty']}4`, `${M['counter-charge']}1`]);
   });
   it('on the card: "+2/+2", never "+1×2"', () => {
     const { g } = granted();
@@ -84,7 +87,34 @@ describe('counter icons', () => {
     const t: TableState = { ...g.t, cards: { ...g.t.cards, [bear]: { ...g.t.cards[bear], counters: { '+1/+1': 2, loyalty: 3 } } } };
     render(<BoardCard def={t.defs[t.cards[bear].defId]} card={t.cards[bear]} width={90} />);
     expect(screen.getByText('+2/+2')).toBeTruthy();
-    expect(screen.getByText('◆3')).toBeTruthy();
+    expect(screen.getByText(`${M['counter-loyalty']}3`)).toBeTruthy();
+    expect(screen.getByText(M['counter-loyalty']).props.style).toEqual({ fontFamily: 'Mana' });
     expect(screen.queryByText(/×/)).toBeNull();
+  });
+});
+
+describe('Mana font symbols', () => {
+  it('keywords map to the font\'s ability symbols, with the old icon only where it has none', () => {
+    expect(keywordGlyph('flying')).toBe(M['ability-flying']);
+    expect(keywordGlyph('first strike')).toBe(M['ability-first-strike']);
+    expect(keywordGlyph('ward {2}')).toBe(M['ability-ward']);
+    expect(keywordGlyph('annihilator 2')).toBe(M['ability-annihilator']);
+    expect(keywordGlyph('protection from red')).toBe(M['ability-protection-red']);
+    expect(keywordGlyph('protection from artifacts')).toBe(M['ability-protection']);
+    expect(keywordGlyph('hexproof from blue')).toBe(M['ability-hexproof-blue']);
+    expect(keywordGlyph('split second')).toBe('⏱');
+    expect(keywordGlyph('banding')).toBe('Ba');
+  });
+  it('counters too: loyalty, shield, a flying counter; poison keeps its icon', () => {
+    const glyphs = counterIcons({ counters: { loyalty: 1, shield: 1, flying: 1, poison: 1 } }).map((c) => c.glyph);
+    expect(glyphs).toEqual([M['counter-loyalty'], M['counter-shield'], M['ability-flying'], '☣']);
+  });
+  it('pay-sheet pips draw the mana symbol in the font and keep their labels', () => {
+    render(<><Pip k="G" /><Pip k="2" /><Pip k="any" /></>);
+    expect(screen.getByLabelText('green')).toBeTruthy();
+    expect(screen.getByText(M.g).props.style).toEqual(expect.objectContaining({ fontFamily: 'Mana' }));
+    expect(screen.getByLabelText('2 generic')).toBeTruthy();
+    expect(screen.getByText(M['2'])).toBeTruthy();
+    expect(screen.getByText('✶')).toBeTruthy();
   });
 });
