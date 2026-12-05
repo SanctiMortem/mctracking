@@ -394,6 +394,13 @@ const EFFECT_READERS: Reader[] = [
     const o = m && readObject(m[1]);
     return o ? { kind: 'copy_spell', what: o } : null;
   },
+  // 500.7: "Take an extra turn after this one." / "Target player takes an extra turn after this one."
+  (s): Effect | null => {
+    const m = s.replace(/^take /i, 'you take ').match(/^(you|target player|target opponent) takes? an extra turn after this one$/i);
+    return m ? { kind: 'extra_turn', who: m[1].toLowerCase() === 'you' ? 'you' : m[1].toLowerCase() === 'target player' ? 'target_player' : 'target_opponent' } : null;
+  },
+  // 500.8: "There is an additional combat phase after this phase."
+  (s): Effect | null => (/^(?:there is an|after this phase, there is an) additional combat phase(?: after this (?:phase|one))?$/i.test(s) ? { kind: 'extra_combat' } : null),
   // "You may choose new targets for the copy/copies": the players change targets on the stack.
   (s): Effect | null => (/^you may choose new targets for the cop(?:y|ies)$/i.test(s) ? { kind: 'change_targets', what: { quantifier: 'that' } } : null),
   (s) => {

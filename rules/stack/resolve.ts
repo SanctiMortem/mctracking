@@ -1385,6 +1385,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (let k = 0; k < n; k++) run(e.effects, false);
         return;
       }
+      case 'extra_combat': {
+        // 500.8: "there's an additional combat phase after this one" (Aurelia, Karlach).
+        if (e.untap) { const iids = objects(e.untap, i); if (iids?.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: false }); }
+        out.overlayEvents.push({ type: 'extra_combat' });
+        if (e.thenMainPhase) manual('an additional main phase after it: play it by hand');
+        return;
+      }
+      case 'extra_turn': {
+        const who = players(e.who, i);
+        if (!who) return manual('an extra turn (whose?)');
+        for (const seat of who) out.overlayEvents.push({ type: 'extra_turn', seat });
+        return;
+      }
       case 'rule': {
         // A one-shot rule on objects for a while (611.2): "target creature can't block this turn".
         const what = 'what' in e.rule ? (e.rule as { what?: ObjectSpec }).what : undefined;

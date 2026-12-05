@@ -65,6 +65,10 @@ export interface RulesOverlay {
    * lifelink and commander damage have somewhere to go. Not a player of the table.
    */
   goldfish?: { life: number; poison: number };
+  /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
+  extraCombats?: number;
+  /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
+  extraTurns?: SeatId[];
   seq: number;
 }
 
@@ -97,7 +101,11 @@ export type OverlayEvent =
   | { type: 'may_play'; grant: MayPlay }
   | { type: 'may_play_used'; iid: string }
   /** Life or poison for the goldfish (solo table). */
-  | { type: 'goldfish'; life?: number; poison?: number };
+  | { type: 'goldfish'; life?: number; poison?: number }
+  /** An additional combat phase after this one (500.8); `used` when it starts. */
+  | { type: 'extra_combat'; used?: boolean }
+  /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean };
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
 export interface MayPlay {
@@ -213,7 +221,13 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+        ...(o.extraCombats ? { extraCombats: 0 } : {}),
       };
+    case 'extra_combat':
+      return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
+    case 'extra_turn':
+      // 500.7: the most recently created extra turn is taken first.
+      return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
     case 'turn_started':
       return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
     case 'effect':

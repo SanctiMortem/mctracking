@@ -416,7 +416,27 @@ describe('judge sim findings', () => {
     expect(g.t.step).toBe('declare_attackers');
     expect(g.snap.stack.priority).toBe(1);
   });
-  it.todo('S2-8 / H-F14: extra combat phases happen (Karlach, Aurelia, Great Train Heist); Karlach untaps only attacking creatures you control (500.8, 506.1) — probe s2-karlach.ts');
+  it('S2-8 / H-F14: Aurelia (council record) attacking for the first time: an additional combat phase follows; the second attack has no extra one (500.8)', () => {
+    const cards = { ...CARDS, 'Aurelia, the Warleader': ['Legendary Creature — Angel', '{2}{R}{R}{W}{W}', ['3', '4']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Aurelia, the Warleader'] }, {}]);
+    let attacks = 0;
+    for (let i = 0; i < 60 && g.t.step !== 'main2'; i++) {
+      if (g.question?.kind === 'choose_objects' && g.question.seat === 0 && /attack/.test(g.question.text)) { attacks++; g.answer([g.field(0, 'Aurelia, the Warleader')]); continue; }
+      if (g.question) { g.answer(g.question.kind === 'choose_objects' ? [] : 0); continue; }
+      g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    }
+    expect(attacks).toBe(2);
+    expect(g.t.players[1].life).toBe(34);
+  });
+  it('an extra turn: the same player takes the next turn (500.7)', () => {
+    const cards = { ...CARDS, Again: ['Sorcery', '{U}', null, 'Take an extra turn after this one.'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Again'], battlefield: ['Island'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Again'), pay: { sources: [{ iid: g.field(0, 'Island'), index: 0 }] } }).passAll();
+    for (let i = 0; i < 40 && g.t.turn === 2; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect([g.t.turn, g.t.activeSeat]).toEqual([3, 0]);
+    for (let i = 0; i < 60 && g.t.turn === 3; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect([g.t.turn, g.t.activeSeat]).toEqual([4, 1]);
+  });
   it("S2-9: Untimely Malfunction (council record), mode 3: up to two target creatures can't block this turn", () => {
     const cards = { ...CARDS, 'Untimely Malfunction': ['Instant', '{1}{R}', null] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Untimely Malfunction'], battlefield: ['Bear', 'Mountain', 'Mountain'] }, { battlefield: ['Elf', 'Bear'] }]);

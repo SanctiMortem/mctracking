@@ -90,7 +90,10 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   if (now === undefined) step = 'untap'; // the engine takes over at the start of the current turn
   else if (now === 'cleanup' && again) step = 'cleanup';
   else if (now === 'cleanup') {
-    seat = nextLiveSeat(table, table.activeSeat);
+    // 500.7: an extra turn comes before the next player's.
+    const extra = (view?.overlay.extraTurns ?? []).find((x) => table.players[x] && !table.players[x].lost);
+    seat = extra !== undefined ? extra : nextLiveSeat(table, table.activeSeat);
+    if (view?.overlay.extraTurns?.length) overlayEvents.push({ type: 'extra_turn', seat: view.overlay.extraTurns[0], used: true });
     newTurn = true;
     step = 'untap';
     tableEvents.push({ type: 'begin_turn', seat });
@@ -98,6 +101,8 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';
+  // 500.8: an additional combat phase straight after this one.
+  else if (now === 'end_of_combat' && (view?.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
   else step = STEPS[STEPS.indexOf(now) + 1];
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 

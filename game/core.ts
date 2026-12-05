@@ -499,7 +499,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const from = s.step === undefined ? -1 : STEPS.indexOf(s.step);
       const to = STEPS.indexOf(event.step);
       // Steps only move forward; cleanup may repeat (514.3a), and so may combat damage after first strike (510.4).
-      const repeats = (event.step === 'cleanup' || event.step === 'combat_damage') && s.step === event.step;
+      const repeats = ((event.step === 'cleanup' || event.step === 'combat_damage') && s.step === event.step)
+        // 500.8: an additional combat phase starts again after the end of combat.
+        || (event.step === 'beginning_of_combat' && s.step === 'end_of_combat');
       if (to < 0 || (to <= from && !repeats)) {
         throw new TableError(`Can't go from ${s.step ?? 'no step'} to ${event.step}`);
       }
