@@ -10,6 +10,7 @@ import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { counterIcons, type KeywordIcon } from './cardIcons';
+import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
 
 export const CARD_RATIO = 680 / 488;
@@ -62,7 +63,7 @@ interface Props {
   keywords?: KeywordIcon[];
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt, combat, sick, keywords }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords }: Props) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
@@ -76,6 +77,8 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   }
 
   const face = faceOf(def, card?.faceIndex ?? 0);
+  // On the battlefield the board passes the layered total; elsewhere (hand, command zone) counters still count.
+  const pt = given !== undefined ? given : card ? cardPt(def, card) : null;
   const uri = large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
   const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
   // +1/+1 and -1/-1 counters as one "+2/+2" chip; other counters with a glyph and a count.
@@ -107,7 +110,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
               {face.oracleText}
             </Text>
           ) : null}
-          {def?.power || def?.toughness ? (
+          {!pt && (def?.power || def?.toughness) ? (
             <Text style={[styles.textPT, { fontSize: Math.max(8, width * 0.14) }]}>
               {def.power ?? '0'}/{def.toughness ?? '0'}
             </Text>
@@ -129,7 +132,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
         </View>
       ) : null}
       {counters.length > 0 ? (
-        <View style={styles.counters} pointerEvents="none">
+        <View style={[styles.counters, pt ? { right: width * 0.3 } : null]} pointerEvents="none">
           {counters.map((c) => (
             <View key={c.kind} style={[styles.counterPill, c.kind === '+1/+1' && (c.text.startsWith('+') ? styles.counterUp : styles.counterDown)]} accessibilityLabel={c.line}>
               <Text style={[styles.badgeText, { fontSize: Math.max(8, Math.min(12, width * 0.16)) }]}>
@@ -140,9 +143,10 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
         </View>
       ) : null}
       {pt ? (
-        <View style={styles.ptWrap} pointerEvents="none">
+        <View style={[styles.ptWrap, { right: width * 0.035, bottom: width * 0.035 }]} pointerEvents="none">
           {pt.damage ? <Text style={[styles.ptDamage, { fontSize: Math.max(8, Math.min(12, width * 0.15)) }]}>{`${pt.damage} dmg`}</Text> : null}
-          <View style={[styles.ptBadge, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
+          {/* Over the printed P/T box (bottom right), in another colour when it's higher or lower than printed. */}
+          <View style={[styles.ptBadge, { minWidth: width * 0.24 }, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
             <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
           </View>
         </View>
@@ -176,7 +180,7 @@ function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Prop
 
 const createStyles = tableStyles((T) => ({
   ptWrap: { position: 'absolute', right: 2, bottom: 2, alignItems: 'flex-end', gap: 1 },
-  ptBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line },
+  ptBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, alignItems: 'center' },
   ptUp: { backgroundColor: T.online, borderColor: T.online },
   ptDown: { backgroundColor: T.danger, borderColor: T.danger },
   ptMixed: { backgroundColor: T.accent, borderColor: T.accent },

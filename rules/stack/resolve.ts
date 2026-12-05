@@ -51,6 +51,8 @@ function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
+  // "Double target creature's power" (Bulk Up): the doubled object.
+  if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
   return null;
 }
@@ -904,7 +906,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return manual(`${JSON.stringify(e.power)}/${JSON.stringify(e.toughness)} ${e.duration.replace(/_/g, ' ')}`);
         }
         // 611.2c: an "each" pump affects only what's there now; one overlay entry per object.
-        for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn });
+        for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn, source: item.source.name });
+        return;
+      }
+      case 'double': {
+        // 701.10d-e: doubling a creature's power gives it +X/+0, X its power (as it is now); the same for toughness.
+        if (e.what !== 'power' && e.what !== 'power_and_toughness') return manual(`double ${e.what.replace(/_/g, ' ')}`);
+        const iids = typeof e.of === 'string' ? null : objects(e.of, i);
+        if (iids === null || !ctx.charsOf) return manual(`double ${e.what.replace(/_/g, ' and ')}`);
+        for (const iid of iids) {
+          const ch = ctx.charsOf(iid);
+          if (ch?.power === undefined) continue;
+          const p = ch.power, t = e.what === 'power_and_toughness' ? ch.toughness ?? 0 : 0;
+          if (p || t) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration ?? 'end_of_turn', by: me, turn: table.turn, source: item.source.name });
+        }
         return;
       }
       case 'grant': {
