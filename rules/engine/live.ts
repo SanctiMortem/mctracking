@@ -33,7 +33,7 @@ import { canAdvance, hasPriority, startNextStep } from './turn';
 import { timingProblem, type TimedAction } from './timing';
 import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
-import type { Cost, ObjectSpec } from '../behaviour/types';
+import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
@@ -145,6 +145,16 @@ export interface RulesStepResult {
 
 const MAX_NOTES = 40;
 
+/**
+ * The words of each mode (700.2): the card's bullet lines when they line up with the modes, else
+ * what each mode does in a few words ("draw · gain life") — never just "Mode 1".
+ */
+export function modeWords(oracleText: string | null | undefined, modes: Effect[][]): string[] {
+  const lines = (oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, '').replace(/^\{[^}]+\}\s*—\s*/, ''));
+  if (lines.length === modes.length) return lines;
+  return modes.map((m, k) => m.map((e) => (e.kind === 'unparsed' ? e.text : e.kind.replace(/_/g, ' '))).join(' · ') || `Mode ${k + 1}`);
+}
+
 /** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
 export function wardCost(table: TableState, behaviourOf: BehaviourOf, iid: string, keywords: string[]): string | null {
   const kws = keywords.map((k) => k.toLowerCase());
@@ -248,7 +258,8 @@ class Live {
       const ab = t.behaviour.faces[t.face]?.abilities[t.index];
       const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
       if (!modal || modal.kind !== 'choose_modes') return undefined;
-      const options = modal.modes.map((_, k) => `Mode ${k + 1}`);
+      const def = t.sourceIid ? this.table.defs[this.table.cards[t.sourceIid]?.defId] : undefined;
+      const options = modeWords(def?.oracleText, modal.modes);
       const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger` }) as string[];
       return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
     };
@@ -485,10 +496,13 @@ class Live {
     if (spell?.kind === 'spell') {
       const modal = spell.effects.find((e) => e.kind === 'choose_modes');
       if (modal && modal.kind === 'choose_modes' && !modes) {
-        const lines = (def.oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, ''));
-        const options = modal.modes.map((_, k) => lines[k] ?? `Mode ${k + 1}`);
+        const options = modeWords(def.oracleText, modal.modes);
         const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${who}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${def.name}` }) as string[];
-        modes = a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
+        modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
+      }
+      // 700.2a: at least the minimum number of modes (and no more than the maximum).
+      if (modal && modal.kind === 'choose_modes' && modes && (modes.length < modal.min || (!modal.allIf && modes.length > modal.max))) {
+        throw new Error(`${def.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} mode${modal.max === 1 ? '' : 's'} (700.2a)`);
       }
       if (cast.x === undefined && (JSON.stringify(spell.effects).includes('"X"'))) {
         cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);

@@ -244,7 +244,14 @@ describe('judge sim findings', () => {
   it.todo('S0-1: Deflecting Swat targets a spell or ability on cast and changes its targets on resolution (115.7) — probe s0-swat-tax.ts');
   it.todo("S0-2: alternative costs are offered: Deflecting Swat free with a commander, Sephara's tap-four-flyers cost (118.9) — probe s0-swat-tax.ts, s0-beacon-sephara.ts");
   it.todo('S0-3 / S2-6: overload (Damn, Cyclonic Rift, Vandalblast) and dash are chosen and applied: no targets, each, dash haste + return (702.96, 702.109) — probe s0-removal.ts, s2-sorceries.ts, s2-ragavan-dash.ts');
-  it.todo("S0-4 / S1-11: a modal spell's answer with fewer than min valid modes is refused (700.2a) — probe s0-boros-gisela.ts, s1-casualties.ts");
+  it("S0-4 / S1-11: a modal spell's answer with fewer than the minimum valid modes is refused (700.2a)", () => {
+    const g = new JudgeTable(CARDS, [{ hand: ['Charm'], battlefield: ['Bear', 'Forest'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Charm'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } });
+    expect(g.question).toMatchObject({ kind: 'choose_modes' });
+    expect(g.refusal(0, { kind: 'answer', seat: 0, answer: ['7'] })).toMatch(/700\.2a/);
+    expect(g.refusal(0, { kind: 'answer', seat: 0, answer: [] })).toMatch(/700\.2a/);
+    expect(g.refusal(0, { kind: 'answer', seat: 0, answer: ['1'] })).toBeNull();
+  });
   it.todo('S1-3: Kodama of the West Tree: modified creatures (counters, equipment, auras) have trample and trigger the land search (700.9) — probe s1-kodama-modified.ts');
   it('S1-4: a "Veil" (counter on target creature you control; it gains hexproof): the hexproof goes on the creature, so Murder fizzles', () => {
     const cards = { ...CARDS, Veil: ['Instant', '{G}', null, 'Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.'] as Spec };
@@ -344,7 +351,15 @@ describe('judge sim findings', () => {
   it.todo('S3-8: Natural Order: the sacrifice of a green creature is asked; not castable without one (601.2b) — probe s3-tutors.ts');
   it.todo("S3-9: Green Sun's Zenith: green creature with mana value <= X; shuffled into its owner's library — probe s3-tutors.ts");
   it.todo('S3-10: Beorn the Fierce: the target becomes a Bear in addition (+2/+2 as printed by the card) and the three-Bears draw counts it — probe s3-beorn-trigger.ts');
-  it.todo('S3-11: modal triggers show their modes\' words, not "Mode 1 / Mode 2" (Ayula) — probe s3-ayula.ts');
+  it('S3-11: a modal trigger (Ayula, council record) shows what each mode does, not "Mode 1 / Mode 2"', () => {
+    const cards = { ...CARDS, 'Ayula, Queen Among Bears': ['Legendary Creature — Bear', '{1}{G}', ['2', '2']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Bear'], battlefield: ['Ayula, Queen Among Bears', 'Forest', 'Forest'] }, { battlefield: ['Elf'] }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Bear'), pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
+    for (let i = 0; i < 6 && g.question?.kind !== 'choose_modes'; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    const q = g.question as { kind: string; options: string[] };
+    expect(q.kind).toBe('choose_modes');
+    expect(q.options.some((o) => /^Mode \d/.test(o))).toBe(false);
+  });
   it.todo('H-F16: split cards: choose a half (or both with fuse), pay that cost, only its targets (709.3, 702.102) — probe seed-3 record (Wear // Tear)');
   it.todo('H-F12: the log names public plays on every phone (lands played, spells cast) and says whose life changed — probe seed-2 seat-0.md');
 });
