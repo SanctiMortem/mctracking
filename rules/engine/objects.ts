@@ -46,6 +46,12 @@ export interface Perspective {
 
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
 
+/** Subtypes that aren't creature types (205.3): what changeling doesn't make a creature. */
+const NON_CREATURE_SUBTYPES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'desert', 'gate', 'cave', 'lair', 'locus', 'mine', 'power-plant', 'tower', 'sphere', 'urza\'s', 'town',
+  'aura', 'cartouche', 'case', 'class', 'curse', 'role', 'room', 'rune', 'saga', 'shard', 'shrine', 'background',
+  'equipment', 'vehicle', 'treasure', 'food', 'clue', 'blood', 'gold', 'map', 'powerstone', 'incubator', 'fortification', 'contraption', 'attraction', 'bobblehead', 'junk', 'lander', 'spacecraft',
+  'adventure', 'arcane', 'chorus', 'lesson', 'omen', 'trap']);
+
 export function splitType(typeLine: string): { types: string[]; subtypes: string[] } {
   const [front, back = ''] = typeLine.split(/ — | - /);
   return {
@@ -98,7 +104,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
-  if (spec.subtypes && !spec.subtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
+  // 702.73a: changeling is every creature type (not land, artifact or other subtypes).
+  const changeling = (obj.keywords ?? []).includes('changeling') && types.includes('creature');
+  if (spec.subtypes && !spec.subtypes.some((t) => subtypes.includes(t.toLowerCase()) || (changeling && !NON_CREATURE_SUBTYPES.has(t.toLowerCase())))) return false;
   if (spec.notSubtypes && spec.notSubtypes.some((t) => subtypes.includes(t.toLowerCase()))) return false;
   if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
   if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;

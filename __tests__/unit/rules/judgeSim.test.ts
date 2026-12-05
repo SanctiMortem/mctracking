@@ -259,7 +259,16 @@ describe('judge sim findings', () => {
     expect(g.field(1, 'Bear')).toBe(bear);
     expect(g.t.cards[bear].counters['+1/+1']).toBe(1);
   });
-  it.todo("S1-5: Bojuka Bog: target player, exile that player's graveyard (not the Bog itself) — probe s1-snarl-bog.ts");
+  it("S1-5: a Bog (exile target player's graveyard): it targets a player and exiles that graveyard, not itself", () => {
+    const cards = { ...CARDS, Bog: ['Land', null, null, "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}."] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Bog'] }, { graveyard: ['Bear', 'Elf'] }]);
+    g.act(0, { kind: 'play_land', seat: 0, iid: g.hand(0, 'Bog') });
+    if (g.question) g.answer(['p1']);
+    g.passAll();
+    expect(g.t.players[1].zones.graveyard).toEqual([]);
+    expect(g.t.players[1].zones.exile).toHaveLength(2);
+    expect(g.field(0, 'Bog')).toBeDefined();
+  });
   it('S1-6 / S2-10: a reveal land: only fitting cards are offered, the land enters untapped, everyone sees the card (701.20, 614.12)', () => {
     const cards = { ...CARDS, Grove: ['Land', null, null, "As this land enters, you may reveal a Forest or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {G}."] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Grove', 'Swamp', 'Island'] }, {}]);
@@ -270,11 +279,50 @@ describe('judge sim findings', () => {
     expect(g.view(1).cards[g.hand(0, 'Swamp')]).toBeDefined();
   });
   it.todo("S1-7: Life's Legacy: the additional sacrifice cost is asked and draws its power; not castable without a creature (601.2b) — probe s1-mana-and-legacy.ts");
-  it.todo('S1-9 / S3-7: "another" excludes the source (Benevolent Hydra target, Disciple of Freyalise sacrifice, Rhonas pump) — probe s1-hydra.ts, s3-disciple-another.ts, s3-rhonas-pump.ts');
-  it.todo('S1-10: Duskfang Mentor: only creatures with lifelink get counters — probe s1-clinic-lifelink.ts');
+  it('S1-9 / S3-7: "another" excludes the source: a target ("another target creature") and a sacrifice ("sacrifice another creature")', () => {
+    const cards = { ...CARDS,
+      Pumper: ['Creature — Beast', '{G}', ['4', '4'], '{2}{G}: Another target creature gets +2/+0 until end of turn.'] as Spec,
+      Eater: ['Creature — Elf', '{G}', ['1', '1'], 'When this creature enters, you may sacrifice another creature. If you do, you gain 3 life.'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Eater'], battlefield: ['Pumper', 'Bear', 'Forest', 'Forest', 'Forest', 'Forest'] }, {}]);
+    const forests = g.find(0, 'Forest');
+    g.act(0, { kind: 'activate', seat: 0, iid: g.field(0, 'Pumper'), index: 0, pay: { sources: forests.slice(0, 3).map((iid) => ({ iid, index: 0 })) } });
+    expect((g.question as { among: string[] }).among).toEqual([g.field(0, 'Bear')]);
+    g.answer([g.field(0, 'Bear')]).passAll();
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Eater'), pay: { sources: [{ iid: forests[3], index: 0 }] } });
+    for (let i = 0; i < 6 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    if (g.question?.kind === 'may') g.answer(true);
+    if (g.question?.kind === 'choose_objects') expect((g.question as { among: string[] }).among).not.toContain(g.field(0, 'Eater'));
+  });
+  it('S1-10: Duskfang Mentor (council record): only creatures with lifelink get the +1/+1 counter (a lifelink counter counts)', () => {
+    const cards = { ...CARDS, 'Duskfang Mentor': ['Creature — Vampire Warrior', '{1}{B}', ['2', '1']] as Spec, Gift: ['Instant', '{B}', null, 'Put a lifelink counter on target creature.'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Gift'], battlefield: ['Duskfang Mentor', 'Bear', 'Elf', 'Swamp', 'Swamp', 'Swamp'] }, {}]);
+    const [s1, s2, s3] = g.find(0, 'Swamp');
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Gift'), pay: { sources: [{ iid: s1, index: 0 }] } });
+    g.answer([g.field(0, 'Bear')]).passAll();
+    const idx = g.abilityIndex('Duskfang Mentor', (a) => a.kind === 'activated');
+    g.act(0, { kind: 'activate', seat: 0, iid: g.field(0, 'Duskfang Mentor'), index: idx, pay: { sources: [{ iid: s2, index: 0 }, { iid: s3, index: 0 }] } }).passAll();
+    expect([g.t.cards[g.field(0, 'Bear')].counters['+1/+1'], g.t.cards[g.field(0, 'Elf')].counters['+1/+1'] ?? 0]).toEqual([1, 0]);
+  });
   it.todo('S1-12: Solidarity of Heroes: strive targets and cost, counters doubled — probe s1-solidarity.ts');
-  it.todo('S2-3: Satoru, the Infiltrator: draws only when no mana was spent to cast the creature (603.4) — probe s2-satoru-mana.ts');
-  it.todo('S2-4: changeling counts as every creature type (Ninja) for Ingenious Infiltrator (702.73a) — probe s2-changeling-ninja.ts');
+  it("S2-3: Satoru, the Infiltrator (council record): a creature cast with mana doesn't draw; one put onto the battlefield does (603.4)", () => {
+    const cards = { ...CARDS, 'Satoru, the Infiltrator': ['Legendary Creature — Human Ninja', '{U}{B}', ['2', '3']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Bear', 'Elf'], battlefield: ['Satoru, the Infiltrator', 'Forest', 'Forest'] }, {}]);
+    const before = g.t.players[0].zones.hand.length;
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Bear'), pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } }).passAll();
+    expect(g.t.players[0].zones.hand.length).toBe(before - 1);
+    g.manual(0, [{ type: 'move', seat: 0, iids: [g.hand(0, 'Elf')], to: 'battlefield' }]);
+    g.passAll();
+    expect(g.t.players[0].zones.hand.length).toBe(before - 1); // the Elf left the hand, one card drawn
+  });
+  it('S2-4: Changeling Outcast is a Ninja for Ingenious Infiltrator (council records): two Ninjas connect, two cards (702.73a)', () => {
+    const cards = { ...CARDS, 'Ingenious Infiltrator': ['Creature — Vampire Ninja', '{2}{U}{B}', ['2', '3']] as Spec, 'Changeling Outcast': ['Creature — Shapeshifter', '{B}', ['1', '1']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Ingenious Infiltrator', 'Changeling Outcast'] }, {}]);
+    const before = g.t.players[0].zones.hand.length;
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Ingenious Infiltrator'), g.field(0, 'Changeling Outcast')]);
+    for (let i = 0; i < 14 && g.t.step !== 'main2'; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.t.players[0].zones.hand.length - before).toBe(2);
+  });
   it.todo('S2-5: ninjutsu can be activated from hand after blockers are declared (702.49a) — probe s2-ninjutsu.ts, s2-ninjutsu-2.ts');
   it('S2-5 / S3-5: a player holding a Fog gets priority after attackers are declared (508.2)', () => {
     const cards = { ...CARDS, Fog: ['Instant', '{G}', null, 'Prevent all combat damage that would be dealt this turn.'] as Spec };

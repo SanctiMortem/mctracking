@@ -501,6 +501,12 @@ class Live {
         ? Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: how many times is ${def.name} kicked?` })) || 0)
         : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
     }
+    // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
+    // engine works out, unless it's free or the player paid their own way (then their word: unknown).
+    if (cast.manaSpent === undefined && !duringResolution) {
+      if (cast.free) cast.manaSpent = 0;
+      else if (!pay?.self) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0); if (t) cast.manaSpent = costTotal(t.parts); }
+    }
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     const enchant = idx < 0 ? enchantSpec(b) : null;
     const item: NewItem = b && idx >= 0

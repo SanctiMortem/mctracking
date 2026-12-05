@@ -83,6 +83,11 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
     // "return target creature card from your graveyard", "put target card from exile …": the zone is implied.
     const implied = e.kind === 'return_from_graveyard' ? 'graveyard' : e.kind === 'move' && e.from ? e.from : undefined;
     const o = found && implied && !found.zone ? { ...found, zone: implied } : found;
+    // "Exile target player's graveyard" (Bojuka Bog): the target is the player (115.1).
+    if (o && o.noun === 'graveyard' && o.owner === 'target_player') {
+      out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', min: 1, max: 1 });
+      return;
+    }
     if (o && TARGETED_OBJECT.has(o.quantifier)) {
       const n = typeof o.count === 'number' ? o.count : 1;
       out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' ? 0 : n, max: n });
@@ -578,7 +583,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     } });
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -834,7 +839,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) {
           // "Sacrifice it / this": that object; otherwise the player chooses one of theirs.
           const keep = e.what.quantifier === 'this' || e.what.quantifier === 'that';
-          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : 'a' };
+          // "Sacrifice another creature": the source isn't one of the choices.
+          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : e.what.quantifier === 'another' ? 'another' : 'a' };
           const iids = objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${table.players[seat].name} sacrifices ${describeSpec(e.what)}`); continue; }
           const mine = iids.filter((iid) => table.cards[iid].controller === seat);
@@ -846,6 +852,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'exile':
       case 'bounce': {
+        // A whole graveyard: "exile target player's graveyard", "exile all graveyards".
+        if (e.kind === 'exile' && e.what.noun === 'graveyard') {
+          const seats = e.what.owner === 'target_player' ? (legal[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []))
+            : e.what.quantifier === 'each' ? live : e.what.owner === 'you' ? [me] : null;
+          if (!seats) return manual('exile a graveyard (choose whose)');
+          for (const seat of seats) moveEach(table.players[seat].zones.graveyard.filter((x) => zoneNow(x) === 'graveyard'), 'exile');
+          return;
+        }
 
         const iids = objects(e.what, i);
         if (iids === null) return manual(`${e.kind} (choose which)`);
