@@ -32,6 +32,10 @@ export interface ObjInfo {
   /** It entered the battlefield this turn / came under its controller's control this turn (turnMeta), when known. */
   enteredThisTurn?: boolean;
   controlledThisTurn?: boolean;
+  /** In combat now / "modified" (700.9), when known (the layered characteristics know). */
+  attacking?: boolean;
+  blocking?: boolean;
+  modified?: boolean;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -128,6 +132,12 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (i === 'tapped' && obj.tapped !== true) return obj.tapped === undefined ? null : false;
     if (i === 'untapped' && obj.tapped !== false) return obj.tapped === undefined ? null : false;
     if (i === 'commander' && !obj.commander) return false;
+    if (i === 'attacking' || i === 'blocking' || i === 'modified') {
+      const v = obj[i];
+      if (v === undefined) return null;
+      if (!v) return false;
+      continue;
+    }
     if (!['token', 'nontoken', 'tapped', 'untapped', 'commander'].includes(i)) return null;
   }
   if (spec.stat) {

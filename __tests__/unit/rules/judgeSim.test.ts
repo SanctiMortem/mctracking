@@ -252,7 +252,13 @@ describe('judge sim findings', () => {
     expect(g.refusal(0, { kind: 'answer', seat: 0, answer: [] })).toMatch(/700\.2a/);
     expect(g.refusal(0, { kind: 'answer', seat: 0, answer: ['1'] })).toBeNull();
   });
-  it.todo('S1-3: Kodama of the West Tree: modified creatures (counters, equipment, auras) have trample and trigger the land search (700.9) — probe s1-kodama-modified.ts');
+  it('S1-3: Kodama of the West Tree (council record): a modified creature (a counter on it) has trample; an unmodified one doesn\'t (700.9)', () => {
+    const cards = { ...CARDS, 'Kodama of the West Tree': ['Legendary Creature — Spirit', '{2}{G}', ['3', '3']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Kodama of the West Tree', 'Bear', 'Elf'] }, {}]);
+    g.manual(0, [{ type: 'counter', seat: 0, iid: g.field(0, 'Bear'), kind: '+1/+1', delta: 1 }]);
+    const chars = charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf);
+    expect([chars(g.field(0, 'Bear'))?.keywords.includes('trample'), chars(g.field(0, 'Elf'))?.keywords.includes('trample')]).toEqual([true, false]);
+  });
   it('S1-4: a "Veil" (counter on target creature you control; it gains hexproof): the hexproof goes on the creature, so Murder fizzles', () => {
     const cards = { ...CARDS, Veil: ['Instant', '{G}', null, 'Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.'] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Murder'], battlefield: ['Swamp', 'Swamp', 'Swamp'] }, { hand: ['Veil'], battlefield: ['Bear', 'Forest'] }]);
@@ -344,7 +350,14 @@ describe('judge sim findings', () => {
   it.todo("S2-11: Treasures gain Goldspan Dragon's granted mana ability (613.1f) — probe s2-push-revolt.ts");
   it.todo('S2-12: revolt counts a token leaving the battlefield (Fatal Push) — probe s2-goldspan-treasure-push.ts, s2-push-revolt.ts');
   it.todo('S2-14: Dauthi Voidwalker: exiled cards get void counters (614.1a) — probe seed-2 record #765');
-  it.todo("S3-1: Ohran Frostfang: attacking creatures you control have deathtouch (static filter on 'attacking') — probe s3-deathtouch-trample.ts");
+  it('S3-1: Ohran Frostfang (council record): attacking creatures you control have deathtouch, the others don\'t', () => {
+    const cards = { ...CARDS, 'Ohran Frostfang': ['Legendary Creature — Snake', '{3}{G}{G}', ['2', '6']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Ohran Frostfang', 'Bear', 'Elf'] }, {}]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Bear')]);
+    const chars = charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf);
+    expect([chars(g.field(0, 'Bear'))?.keywords.includes('deathtouch'), chars(g.field(0, 'Elf'))?.keywords.includes('deathtouch')]).toEqual([true, false]);
+  });
   it.todo("S3-3: Questing Beast: can't be blocked by power 2 or less; combat damage can't be prevented; planeswalker damage trigger (509.1b) — probe s3-questing-beast.ts");
   it.todo("S3-4: Rhonas the Indomitable can't attack or block without another creature with power 4+ — probe s3-rhonas-2.ts");
   it.todo('S3-6: a modal double-faced card played as a land enters back face up when that face is chosen (712.8, 305.1) — probe s3-mdfc-land.ts');
