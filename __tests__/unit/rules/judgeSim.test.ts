@@ -116,7 +116,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F05 · missing prompt · 704.6d / 903.9a: the owner may put a commander from graveyard or exile into the command zone.
-  it.skip('F05: a commander put into the graveyard: its owner is asked whether to move it to the command zone', () => {
+  it('F05: a commander put into the graveyard: its owner is asked whether to move it to the command zone', () => {
     const g = new JudgeTable(CARDS, [{ battlefield: ['Forest'] }, { commander: 'Skullbriar, the Walking Grave' }]);
     const sk = g.find(1, 'Skullbriar, the Walking Grave', 'command')[0];
     g.manual(1, [{ type: 'move', seat: 1, iids: [sk], to: 'battlefield' }]);
@@ -142,7 +142,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F08 · rules wrong · 704.5j: the legend rule is a state-based action; its controller chooses which stays.
-  it.skip('F08: two legendary permanents with the same name: the controller chooses one, the other goes to the graveyard', () => {
+  it('F08: two legendary permanents with the same name: the controller chooses one, the other goes to the graveyard', () => {
     const g = new JudgeTable(CARDS, [{ battlefield: ['Hero', 'Forest'], library: ['Hero'] }, {}]);
     g.manual(0, [{ type: 'move', seat: 0, iids: [g.find(0, 'Hero', 'library')[0]], to: 'battlefield' }]);
     if (g.question) g.answer(g.question.kind === 'choose_objects' ? [g.question.among[0]] : 0);
@@ -218,7 +218,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F17 · rules wrong · 800.4a: when a player leaves the game, all objects they own leave too.
-  it.skip('F17: a player who lost: their permanents leave the game', () => {
+  it('F17: a player who lost: their permanents leave the game', () => {
     const g = new JudgeTable(CARDS, [{ battlefield: ['Forest'] }, { battlefield: ['Bear', 'Forest'] }, {}]);
     g.manual(1, [{ type: 'life', seat: 1, delta: -40 }]);
     expect(g.t.players[1].lost).toBeTruthy();

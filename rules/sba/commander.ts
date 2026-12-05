@@ -67,6 +67,8 @@ export interface SbaOptions {
   keywordsOf?: (iid: string) => string[];
   /** Toughness now, after layers (rules/engine/characteristics.ts). */
   toughnessOf?: (iid: string) => number | null;
+  /** Type line now, after layers (a non-legendary token copy of a legend, 707.9b); printed when omitted. */
+  typeLineOf?: (iid: string) => string | null;
 }
 
 interface Base {
@@ -232,7 +234,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
-      if (isType(face.typeLine, 'Legendary')) {
+      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary')) {
         const k = `${card.controller}\u0000${face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
       }

@@ -71,6 +71,36 @@ const isCreature = (o: ObjInfo) => /\bcreature\b/i.test(o.typeLine.split(' — '
  * step into the same events, so it syncs and undoes like a player's step).
  */
 let recorder: TableEvent[] | null = null;
+/**
+ * 800.4a: a player who leaves the game takes everything they own with them (their permanents leave
+ * the battlefield, out of everyone's reach: put at the bottom of their library, which nobody uses
+ * again), effects giving them control of something end (it goes back to its owner), and anything
+ * else they still control is exiled. Done as one step, with no triggers: they left the game.
+ */
+function leaveGame(out: Settled, seats: SeatId[]) {
+  const gone = new Set(seats);
+  let t = out.table;
+  let overlay = out.overlay;
+  // Control effects that gave a leaving player something end (800.4a).
+  if (overlay.effects?.some((e) => e.kind === 'control' && gone.has(e.controller))) {
+    overlay = { ...overlay, effects: overlay.effects.filter((e) => !(e.kind === 'control' && gone.has(e.controller))) };
+  }
+  for (const p of t.players) {
+    for (const iid of [...p.zones.battlefield]) {
+      const c = t.cards[iid];
+      if (!c) continue;
+      if (gone.has(c.owner)) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'library', where: 'bottom' });
+      else if (gone.has(c.controller)) {
+        if (!t.players[c.owner]?.lost) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: c.owner });
+        else t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'exile' });
+      }
+    }
+  }
+  for (const seat of seats) out.notes.push(`${t.players[seat]?.name} left the game: everything they own left with them (800.4a)`);
+  out.table = t;
+  out.overlay = pruneOverlay(overlay, t);
+}
+
 function applyRecorded(t: TableState, e: TableEvent): TableState {
   const next = apply(t, e);
   recorder?.push(e);
@@ -303,27 +333,53 @@ export function settle(
 
   batch(tableEvents, overlayEvents, options.extraEvents);
   // 704.3: check, perform all at once, repeat until none apply.
+  const declined = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {
     const chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
     const proposals = checkCommanderStateBasedActions(out.table, {
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,
+      typeLineOf: (iid) => chars(iid)?.typeLine ?? null,
       // The table keeps commander damage (a 'commander_damage' event per hit; it also marks 21 → lost).
       commanderDamage: Object.fromEntries(out.table.players.map((p) => [p.seat, p.commanderDamage ?? {}])) as never,
+      // 704.6d: only commanders that got to a graveyard or exile in this step (asked once, not every step).
+      previous: view.table,
     });
+    // The ones a player decides: which legend to keep (704.5j), the commander's zone (903.9a).
+    const decided: TableEvent[] = [];
+    const rest: SbaProposal[] = [];
+    for (const p of proposals) {
+      if (p.kind === 'legend_rule' && options.choose) {
+        const who = out.table.players[p.controller]?.name;
+        const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard` }) as string[];
+        const keep = (a ?? []).find((x) => p.iids.includes(x)) ?? p.iids[p.iids.length - 1];
+        decided.push({ type: 'move', seat: p.controller, iids: p.iids.filter((x) => x !== keep), to: 'graveyard' });
+        out.sba.push(p);
+      } else if (p.kind === 'commander_to_command_zone' && options.choose) {
+        if (declined.has(p.iid)) continue;
+        const who = out.table.players[p.owner]?.name;
+        const name = out.table.defs[out.table.cards[p.iid]?.defId]?.name ?? 'your commander';
+        const a = options.choose({ kind: 'may', seat: p.owner, text: `${who}: move ${name} from your ${p.from} to the command zone? (903.9a)` });
+        if (a === false) { declined.add(p.iid); continue; }
+        decided.push(...(p.events ?? []));
+        out.sba.push(p);
+      } else rest.push(p);
+    }
     // Losing is a state-based action too (704.5a-c, 704.6c): carried out at once; the table can undo it.
-    const automatic = proposals.filter((p) => p.events && !p.optional);
-    out.pendingSba = proposals.filter((p) => !automatic.includes(p));
-    if (!automatic.length) break;
+    const automatic = rest.filter((p) => p.events && !p.optional);
+    out.pendingSba = rest.filter((p) => !automatic.includes(p));
+    if (!automatic.length && !decided.length) break;
     out.sba.push(...automatic);
     const beforeLoss = out.table;
-    batch(automatic.flatMap((p) => p.events!), []);
+    batch([...automatic.flatMap((p) => p.events!), ...decided], []);
     // 724.4 / 725.4: a monarch who left hands it to the active player (or the next one).
     const handed = handOverDesignations(beforeLoss, out.table);
     if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
   }
   out.unsure = [...new Set(out.unsure)];
   out.lost = out.table.players.filter((p) => p.lost && !view.table.players[p.seat].lost).map((p) => p.seat);
+  // (When that ends the game, 104.2a, the board stays as it was.)
+  if (out.lost.length && out.table.players.filter((p) => !p.lost).length > 1) leaveGame(out, out.lost);
   // 800.4a: a player who left takes no more part; their triggers don't go on the stack.
   out.triggered = out.triggered.filter((t) => !out.table.players[t.controller]?.lost);
   // 104.2a: one player left means the game is over; nothing more goes on the stack.
