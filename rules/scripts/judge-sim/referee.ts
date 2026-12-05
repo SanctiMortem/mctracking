@@ -160,13 +160,17 @@ export class Referee {
     // Names the viewer can see now, or could see before the step (a card returned from the battlefield to a hand).
     const visible = new Set([...Object.values(view.defs), ...Object.values(viewFor(before, viewer).defs)].map((d) => d.name));
     const out = new Set<string>();
+    // 601.2a / 305.1: the card being cast or played is public from the moment it's begun (F10 ruling);
+    // its name is public even if another card of that name hides in someone's hand or library.
+    const rules = t.rules as { pending?: { kind?: string; action?: { iid?: string } }; stack?: { items?: { source: { name: string } }[] } } | undefined;
+    const pend = rules?.pending;
+    if (pend?.kind === 'replay' && pend.action?.iid) visible.add(this.nameOf(t, pend.action.iid));
+    // Spells and abilities on the stack are public (their source's name too).
+    for (const it of rules?.stack?.items ?? []) visible.add(it.source.name);
     for (const p of t.players) {
       if (p.seat === viewer) continue;
       for (const z of HIDDEN) for (const iid of p.zones[z]) {
         if (this.revealed.has(iid)) continue;
-        // 601.2a / 305.1: the card being cast or played is public from the moment it's begun (F10 ruling).
-        const pend = (t.rules as { pending?: { kind?: string; action?: { iid?: string } } } | undefined)?.pending;
-        if (pend?.kind === 'replay' && pend.action?.iid === iid) continue;
         const n = this.nameOf(t, iid);
         if (!visible.has(n)) out.add(n);
       }

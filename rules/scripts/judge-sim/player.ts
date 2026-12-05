@@ -279,9 +279,10 @@ export class SeatPlayer {
       } else if (/\b(Aura|Equipment)\b/.test(def.typeLine ?? '') && !this.myCreatures(view, chars).length) continue;
       let x: number | undefined;
       if (/\{X\}/.test(def.manaCost ?? '')) {
-        // The phone has no pay sheet for X: tap mana first (by hand), then cast. Here: choose X from what's untapped.
+        // The pay sheet's X stepper: the largest X the untapped sources can pay, colours included.
         const avail = this.manaSources(view).reduce((n, m) => n + poolTotal(m.makes), 0) + poolTotal(s.pool?.[String(this.seat)]);
         x = Math.max(0, avail - (def.manaValue ?? 0));
+        while (x > 0 && this.payFor(view, iid, x) === null) x--;
         if (x < 2) continue;
         score += x;
       } else if (this.payFor(view, iid) === null) continue;
@@ -291,12 +292,11 @@ export class SeatPlayer {
     const best = cands[0];
     if (!best) return null;
     if (best.x !== undefined) {
-      // Tap everything for mana first (the phone's "Mana" row), then cast with the pool.
-      const src = this.manaSources(view)[0];
-      if (src) { this.lastWhy = `X spell ${this.name_(view, best.iid)}: tapping ${this.name_(view, src.iid)} for mana first`; return { kind: 'activate', seat: this.seat, iid: src.iid, index: src.index }; }
+      // As the phone does: X set on the pay sheet, the sources for that cost tapped as it's cast.
+      const pay = this.payFor(view, best.iid, best.x);
       this.pendingX = best.x;
       this.lastWhy = `cast ${this.name_(view, best.iid)} with X=${best.x} (${best.why})`;
-      return { kind: 'cast', seat: this.seat, iid: best.iid };
+      return { kind: 'cast', seat: this.seat, iid: best.iid, info: { x: best.x }, ...(pay && pay !== 'none' ? { pay } : {}) };
     }
     const pay = this.payFor(view, best.iid);
     this.lastWhy = `cast ${this.name_(view, best.iid)} (${best.why})`;
