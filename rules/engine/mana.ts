@@ -54,6 +54,20 @@ export function manaFromEffects(effects: Effect[]): ManaPool | null {
   return found ? out : null;
 }
 
+/**
+ * The colours a "one of several" mana ability lets you choose ({B} or {G}: ['B','G']; any colour:
+ * all five), for the pay sheet to ask which. Empty when it makes fixed mana.
+ */
+export function manaOptions(effects: Effect[]): ManaKey[] {
+  const out = new Set<ManaKey>();
+  for (const e of effects) {
+    if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color') continue;
+    if (e.choice === 'one_of') for (const sym of e.produces) { const s = sym.replace(/[{}]/g, ''); if ((MANA_KEYS as readonly string[]).includes(s) && s !== 'any') out.add(s as ManaKey); }
+    else for (const c of COLORS) out.add(c);
+  }
+  return [...out];
+}
+
 /** Pay `amount` from the pool if it covers it (colourless first, then colours, then "any"); null when it doesn't. */
 export function spendPool(p: ManaPool | undefined, amount: number): ManaPool | null {
   if (amount <= 0) return p ?? {};
@@ -136,6 +150,8 @@ export interface ManaSource {
   iid: string;
   index: number;
   makes: ManaPool;
+  /** For a source that makes one of several colours (a dual land, any colour): the colours it can make. */
+  options?: ManaKey[];
   /** Lands first, then creatures and artifacts that stay, then ones that go away (Treasures). */
   rank: number;
 }

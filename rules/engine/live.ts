@@ -35,7 +35,7 @@ import { fitsObject, objInfo } from './objects';
 import type { Cost, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
-import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaPool } from './mana';
+import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
@@ -126,7 +126,8 @@ export type RulesAction =
  * paid it their own way; the engine takes nothing from the pool.
  */
 export interface Payment {
-  sources?: { iid: string; index: number }[];
+  /** `color`: the colour chosen for a source that makes one of several (a dual land's {B} or {G}). */
+  sources?: { iid: string; index: number; color?: ManaKey }[];
   self?: boolean;
   /**
    * The player paid less than the engine's total and confirmed it (an effect the engine missed):
@@ -352,7 +353,16 @@ class Live {
   /** Pay `amount` generic-counted mana from the pool when it covers it; otherwise the player paid by hand. */
   /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
   tapSources(seat: SeatId, pay?: Payment) {
-    for (const s of pay?.sources ?? []) this.activate(seat, s.iid, s.index);
+    for (const s of pay?.sources ?? []) {
+      const before = this.snap.pool?.[String(seat)]?.any ?? 0;
+      this.activate(seat, s.iid, s.index);
+      // A colour chosen on the pay sheet: the mana it made is that colour, not "any" (106.4).
+      const pool = this.snap.pool?.[String(seat)];
+      const made = (pool?.any ?? 0) - before;
+      if (s.color && s.color !== 'any' && made > 0 && pool) {
+        this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: { ...pool, any: pool.any! - made, [s.color]: (pool[s.color] ?? 0) + made } } };
+      }
+    }
   }
 
   /** Pay a mana cost ("{2}{G}{G}", or a plain amount when the card's cost isn't known) from the pool, colour by colour. */

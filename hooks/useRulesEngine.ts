@@ -16,7 +16,7 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
-import { costTotal, manaFromEffects, parseCost, payFromPool, suggestSources, type CostParts, type ManaSource } from '@/rules/engine/mana';
+import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 
@@ -51,7 +51,7 @@ export interface RulesControls {
   payAsk: PayAsk | null;
   closePay: () => void;
   /** Pay with these sources (tapped first, then the pool pays), or `self` (paid by hand), and go. */
-  pay: (ask: PayAsk, how: { sources?: string[]; self?: boolean; short?: { paid: number; expected: number } }) => void;
+  pay: (ask: PayAsk, how: PayHow) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
   castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void;
   /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
@@ -71,6 +71,15 @@ export interface RulesControls {
 }
 
 const SEAT = 0;
+
+/** How the pay sheet paid: the sources tapped (with the colour chosen for a dual), or "I paid it myself". */
+export interface PayHow {
+  sources?: string[];
+  /** The colour chosen for each source that makes one of several. */
+  colors?: Record<string, ManaKey>;
+  self?: boolean;
+  short?: { paid: number; expected: number };
+}
 
 /** Cast or activate waiting on its mana (the pay sheet). */
 export interface PayAsk {
@@ -244,7 +253,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const makes = manaFromEffects(a.effects);
         if (!makes) return;
         const tl = g.state.defs[c.defId]?.typeLine ?? '';
-        out.push({ iid, index, makes, rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+        const options = manaOptions(a.effects);
+        out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
       });
     }
     return out;
@@ -282,9 +292,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setPayAsk({ ...a, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines });
   }, [catalog, act, manaSources]);
 
-  const pay = useCallback((ask: PayAsk, how: { sources?: string[]; self?: boolean; short?: { paid: number; expected: number } }) => {
+  const pay = useCallback((ask: PayAsk, how: PayHow) => {
     setPayAsk(null);
-    const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index }] : []; });
+    const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
     if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p });

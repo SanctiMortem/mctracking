@@ -1,4 +1,8 @@
-/** The pay sheet: cost, floating mana, sources preselected by auto-pay; one tap pays; "I paid it myself". */
+/**
+ * The pay sheet as mana: the cost and the floating pool as pips, sources grouped by what they make
+ * ("G × 2 Forest"), tap a group to use one more, a dual asks which colour; auto-pay preselects;
+ * one tap pays; "I paid it myself".
+ */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -7,18 +11,64 @@ import type { RulesControls } from '@/hooks/useRulesEngine';
 import { parseCost } from '@/rules/engine/mana';
 import { LiveTable } from '../rules/liveTable';
 
-it('shows the cost and the floating mana, pays with the suggested sources in one tap', () => {
-  const g = new LiveTable({ Forest: ['Basic Land — Forest', ''], 'Big Beast': ['Creature — Beast', '', ['4', '4'], 4, '{2}{G}{G}'] }, [['Big Beast', 'Forest', 'Forest']]).put(0, 'Forest', 'Forest').act({ kind: 'start' });
-  const [f1, f2] = g.field('Forest');
+const CARDS = {
+  Forest: ['Basic Land — Forest', ''],
+  Swamp: ['Basic Land — Swamp', ''],
+  Grove: ['Land', ''],
+  'Big Beast': ['Creature — Beast', '', ['4', '4'], 4, '{2}{G}{G}'],
+} as const;
+
+function sheet(pool: Record<string, number> | undefined) {
+  const g = new LiveTable(CARDS as never, [['Big Beast', 'Forest', 'Forest', 'Forest', 'Swamp', 'Grove']]).put(0, 'Forest', 'Forest', 'Forest', 'Swamp', 'Grove').act({ kind: 'start' });
+  const forests = g.field('Forest');
+  const [swamp] = g.field('Swamp');
+  const [grove] = g.field('Grove');
   const pay = jest.fn();
   const ask = { kind: 'cast' as const, iid: g.hand('Big Beast'), cost: '{2}{G}{G}', parts: parseCost('{2}{G}{G}'),
-    sources: [{ iid: f1, index: 0, makes: { G: 1 }, rank: 0 }, { iid: f2, index: 0, makes: { G: 1 }, rank: 0 }], suggested: [f1, f2], total: 4, lines: ['{2}{G}{G}'] };
-  const rules = { snap: { ...g.snap, pool: { '0': { any: 2 } } }, payAsk: ask, pay, closePay: jest.fn() } as unknown as RulesControls;
+    sources: [...forests.map((iid) => ({ iid, index: 0, makes: { G: 1 }, rank: 0 })), { iid: swamp, index: 0, makes: { B: 1 }, rank: 0 }, { iid: grove, index: 0, makes: { any: 1 }, options: ['B', 'G'] as ('B' | 'G')[], rank: 0 }],
+    suggested: forests.slice(0, 2), total: 4, lines: ['{2}{G}{G}'] };
+  const rules = { snap: { ...g.snap, pool: pool ? { '0': pool } : undefined }, payAsk: ask, pay, closePay: jest.fn() } as unknown as RulesControls;
   render(<PaySheet state={g.t} rules={rules} />);
-  expect(screen.getByText('Pay 2 G G to cast Big Beast')).toBeTruthy();
-  expect(screen.getByText('Floating: any 2 (used first)')).toBeTruthy();
+  return { g, ask, pay, forests, swamp, grove };
+}
+
+it('the cost and the floating pool as pips; sources grouped with counts; auto-pay pays in one tap', () => {
+  const { ask, pay, forests } = sheet({ any: 2 });
+  expect(screen.getByLabelText('Cost {2}{G}{G}')).toBeTruthy();
+  expect(screen.getByText('Floating')).toBeTruthy();
+  expect(screen.getByText('× 3')).toBeTruthy();
+  expect(screen.getByLabelText('Forest: 1 of 3 untapped, 2 used')).toBeTruthy();
+  expect(screen.getByLabelText('Swamp: 1 of 1 untapped')).toBeTruthy();
+  expect(screen.getByLabelText('Grove: 1 of 1 untapped')).toBeTruthy();
   fireEvent.press(screen.getByText('Tap 2 and cast'));
-  expect(pay).toHaveBeenCalledWith(ask, { sources: [f1, f2] });
+  expect(pay).toHaveBeenCalledWith(ask, { sources: forests.slice(0, 2), colors: {} });
   fireEvent.press(screen.getByText('I paid it myself'));
   expect(pay).toHaveBeenLastCalledWith(ask, { self: true });
+});
+
+it('tap a group to use one more; "−" uses one less', () => {
+  const { forests } = sheet(undefined);
+  fireEvent.press(screen.getByLabelText('Forest: 1 of 3 untapped, 2 used'));
+  expect(screen.getByLabelText('Forest: 0 of 3 untapped, 3 used')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Use one less Forest'));
+  expect(screen.getByLabelText('Forest: 1 of 3 untapped, 2 used')).toBeTruthy();
+  void forests;
+});
+
+it('a dual asks which colour, and the colour goes with the payment', () => {
+  const { ask, pay, forests, grove } = sheet(undefined);
+  fireEvent.press(screen.getByLabelText('Grove: 1 of 1 untapped'));
+  expect(screen.getByText('Which colour?')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Make green'));
+  fireEvent.press(screen.getByLabelText('Swamp: 1 of 1 untapped'));
+  fireEvent.press(screen.getByText('Tap 4 and cast'));
+  expect(pay).toHaveBeenCalledWith(ask, { sources: [...forests.slice(0, 2), grove, expect.any(String)], colors: { [grove]: 'G' } });
+});
+
+it("short: asks before paying less than the engine's total", () => {
+  const { pay } = sheet(undefined);
+  fireEvent.press(screen.getByLabelText('Use one less Forest'));
+  fireEvent.press(screen.getByText('Tap 1 and cast'));
+  expect(screen.getByText('Paid 1 of 4. Continue anyway?')).toBeTruthy();
+  expect(pay).not.toHaveBeenCalled();
 });

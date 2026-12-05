@@ -50,5 +50,5 @@ it('the pay sheet shows the arithmetic and asks before paying short', () => {
   expect(pay).not.toHaveBeenCalled();
   expect(screen.getByText('Paid 1 of 2. Continue anyway?')).toBeTruthy();
   fireEvent.press(screen.getByText('Continue'));
-  expect(pay).toHaveBeenCalledWith(ask, { sources: [], short: { paid: 1, expected: 2 } });
+  expect(pay).toHaveBeenCalledWith(ask, { sources: [], colors: {}, short: { paid: 1, expected: 2 } });
 });

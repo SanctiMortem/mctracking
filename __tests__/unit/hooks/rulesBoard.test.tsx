@@ -106,7 +106,7 @@ describe('tokens and spells through the real board (engine on)', () => {
     fireEvent.press(screen.getByText('Activate ×N'));
     expect(screen.getByText('3')).toBeTruthy();
     fireEvent.press(screen.getByText('Activate 3'));
-    expect(screen.getByText(/Mana any 3/)).toBeTruthy();
+    expect(screen.getByLabelText('Floating mana any 3')).toBeTruthy();
     expect(screen.queryAllByTestId(/^card-/)).toHaveLength(0);
   });
 
@@ -159,7 +159,7 @@ it('engine on: a tap opens the card; a long-press taps it, asking which {T} abil
   fireEvent(land, 'longPress');
   expect(screen.getByText('Just tap')).toBeTruthy();
   fireEvent.press(screen.getByText('{T}: Add {G}'));
-  expect(screen.getByText(/Mana G/)).toBeTruthy();
+  expect(screen.getByLabelText('Floating mana G')).toBeTruthy();
 });
 
 it('auto-pass: with nothing anyone can do, Next step in main 1 skips combat to main 2', () => {
