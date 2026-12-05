@@ -159,13 +159,23 @@ describe('judge sim findings', () => {
     expect(g.find(0, 'Hero', 'graveyard')).toHaveLength(1);
   });
 
-  // F10 · DISPUTED (judges split: A display/low, B rejected — 601.2a makes the card public as casting begins). Kept for the record.
-  it.skip("F10 (disputed): the question asked while casting from hand doesn't name the card to the other phones", () => {
-    const g = new JudgeTable(CARDS, [{ hand: ['Charm'], battlefield: ['Bear', 'Forest'] }, {}]);
+  // F10 · ruled (601.2a): the card being cast is public as casting begins, so a cast-time question may
+  // name it. What must stay hidden: the rest of the hand — the question's choices are on the asker's phone only.
+  it('F10: a cast-time question names the card being cast, never another hidden card; its choices reach only the asker', () => {
+    const cards = { ...CARDS, Grove: ['Land', null, null, "As this land enters, you may reveal a Forest or Swamp card from your hand. If you don't, this land enters tapped."] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Charm', 'Grove', 'Swamp', 'Murder'], battlefield: ['Bear', 'Forest'] }, {}]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Charm') });
-    expect(g.question).toMatchObject({ kind: 'choose_modes', seat: 0 }); // nothing is cast yet: the modes come first
+    expect(g.question).toMatchObject({ kind: 'choose_modes', seat: 0 });
     const other = snapOf(g.view(1));
-    expect(JSON.stringify(other.pending ?? {})).not.toContain('Charm');
+    expect(other.pending?.text).toMatch(/Charm/); // public as casting begins (601.2a)
+    expect(other.private).toEqual({});
+    expect(JSON.stringify(other)).not.toMatch(/Swamp|Murder|Grove/);
+    g.act(0, { kind: 'cancel', seat: 0 });
+    // A reveal land's prompt: before the reveal, nothing names the hand's cards to the others.
+    g.act(0, { kind: 'play_land', seat: 0, iid: g.hand(0, 'Grove') });
+    const ana = snapOf(g.view(1));
+    expect(JSON.stringify(ana)).not.toMatch(/"Swamp"|Murder/);
+    expect(JSON.stringify(ana.pending ?? {})).not.toMatch(new RegExp(g.hand(0, 'Swamp')));
   });
 
   // F11 · player blocked · 115.4: "any target" means a creature, player, planeswalker or battle.

@@ -164,6 +164,9 @@ export class Referee {
       if (p.seat === viewer) continue;
       for (const z of HIDDEN) for (const iid of p.zones[z]) {
         if (this.revealed.has(iid)) continue;
+        // 601.2a / 305.1: the card being cast or played is public from the moment it's begun (F10 ruling).
+        const pend = (t.rules as { pending?: { kind?: string; action?: { iid?: string } } } | undefined)?.pending;
+        if (pend?.kind === 'replay' && pend.action?.iid === iid) continue;
         const n = this.nameOf(t, iid);
         if (!visible.has(n)) out.add(n);
       }
