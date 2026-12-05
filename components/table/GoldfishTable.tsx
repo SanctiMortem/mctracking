@@ -26,7 +26,7 @@ import {
   type TableState,
   type ZoneId,
 } from '@/game';
-import { useGoldfish, type LogLine } from '@/hooks/useGoldfish';
+import { useGoldfish, type LogLine, type SoloPersist } from '@/hooks/useGoldfish';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
@@ -87,6 +87,8 @@ interface Props {
   searchTokens: (q: string) => Promise<TokenResult[]>;
   /** Labs "Rules engine": the cards' records for this game; null/absent = no engine (the table as before). */
   catalog?: TableCatalog | null;
+  /** Keep the game on this phone (saved as it goes), maybe resuming a saved one. */
+  persist?: SoloPersist;
 }
 
 /** Where the board's game comes from: this phone (solo) or the table server (Phase 2). */
@@ -108,8 +110,8 @@ export interface BoardGame {
   rulesHost?: boolean;
 }
 
-export function GoldfishTable({ deck, playerName, onExit, searchTokens, catalog }: Props) {
-  const solo = useGoldfish(deck, playerName);
+export function GoldfishTable({ deck, playerName, onExit, searchTokens, catalog, persist }: Props) {
+  const solo = useGoldfish(deck, playerName, persist);
   const { game, rules } = useRulesEngine(solo, catalog ?? null);
   return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} rules={rules} />;
 }

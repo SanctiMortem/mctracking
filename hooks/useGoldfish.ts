@@ -6,7 +6,8 @@
  * Undo keeps the previous states (cheap: `apply` shares every untouched
  * card), so it can go back any number of steps.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import {
   apply,
@@ -17,6 +18,7 @@ import {
   type TableEvent,
   type TableState,
 } from '@/game';
+import { clearSoloGame, saveSoloGame, type SavedSolo } from '@/components/table/soloSave';
 
 const MAX_UNDO = 300;
 
@@ -49,8 +51,19 @@ export interface UseGoldfishReturn {
   restart: () => void;
 }
 
-export function useGoldfish(deck: TableDeck, playerName: string): UseGoldfishReturn {
-  const [history, setHistoryState] = useState<History>(() => newGame(deck, playerName));
+/** A solo game kept on this phone: saved as it goes under `deckId`, and maybe resumed from `saved`. */
+export interface SoloPersist {
+  deckId: string;
+  saved?: SavedSolo | null;
+}
+
+/** How long after a move the game is written (moves come in bursts); leaving the app writes at once. */
+const SAVE_DELAY_MS = 600;
+
+export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloPersist): UseGoldfishReturn {
+  const [history, setHistoryState] = useState<History>(() => (persist?.saved
+    ? { state: persist.saved.state, past: [], log: [...persist.saved.log, { seq: persist.saved.state.seq, turn: persist.saved.state.turn, text: 'Resumed the saved game' }] }
+    : newGame(deck, playerName)));
   // Latest history, read synchronously so dispatch can report success.
   const ref = useRef(history);
   const setHistory = useCallback((h: History) => {
@@ -95,7 +108,33 @@ export function useGoldfish(deck: TableDeck, playerName: string): UseGoldfishRet
     setHistory({ state: prev, past: h.past.slice(0, -1), log: h.log.filter((l) => l.seq <= prev.seq) });
   }, [setHistory]);
 
-  const restart = useCallback(() => setHistory(newGame(deck, playerName)), [deck, playerName, setHistory]);
+  // Abandoned for a new game: the old one's save goes (the new one saves itself as it's played).
+  const deckId = persist?.deckId;
+  const restart = useCallback(() => {
+    if (deckId) clearSoloGame(deckId);
+    setHistory(newGame(deck, playerName));
+  }, [deck, playerName, setHistory, deckId]);
+
+  // Save as the game goes: shortly after each change, and at once when the app goes to the background.
+  const dirty = useRef(false);
+  const flush = useCallback(() => {
+    if (!deckId || !dirty.current) return;
+    dirty.current = false;
+    saveSoloGame(deckId, ref.current.state, ref.current.log);
+  }, [deckId]);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!deckId) return;
+    if (first.current) { first.current = false; if (persist?.saved) return; }
+    dirty.current = true;
+    const t = setTimeout(flush, SAVE_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [history, deckId, flush]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!deckId) return;
+    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); });
+    return () => { sub.remove(); flush(); };
+  }, [deckId, flush]);
 
   return useMemo(
     () => ({

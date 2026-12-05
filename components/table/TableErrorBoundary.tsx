@@ -13,8 +13,10 @@ import { tableStyles } from './Sheet';
 interface Props {
   children: ReactNode;
   onExit: () => void;
-  /** Before drawing the table again (e.g. bump a key so it remounts). */
-  onReset?: () => void;
+  /** The game is saved as it goes (solo on this phone, or on the table server). */
+  saved?: boolean;
+  /** Before drawing the table again (e.g. reload the save and bump a key so it remounts); may be async. */
+  onReset?: () => void | Promise<void>;
 }
 
 interface State { error: Error | null }
@@ -31,23 +33,24 @@ export class TableErrorBoundary extends Component<Props, State> {
   }
 
   private reset = () => {
-    this.props.onReset?.();
-    this.setState({ error: null });
+    const r = this.props.onReset?.();
+    if (r && typeof (r as Promise<void>).then === 'function') void (r as Promise<void>).then(() => this.setState({ error: null }), () => this.setState({ error: null }));
+    else this.setState({ error: null });
   };
 
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    return <Crashed message={error.message} onReset={this.reset} onExit={this.props.onExit} />;
+    return <Crashed message={error.message} saved={!!this.props.saved} onReset={this.reset} onExit={this.props.onExit} />;
   }
 }
 
-function Crashed({ message, onReset, onExit }: { message: string; onReset: () => void; onExit: () => void }) {
+function Crashed({ message, saved, onReset, onExit }: { message: string; saved: boolean; onReset: () => void; onExit: () => void }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.center} accessibilityRole="alert">
       <Text style={styles.title}>The table hit a problem</Text>
-      <Text style={styles.muted}>Go back to the game, or leave the table.</Text>
+      <Text style={styles.muted}>{saved ? 'Your game is saved as of the last move. Go back to it, or leave the table.' : 'Go back to the game, or leave the table.'}</Text>
       <Text style={styles.detail} numberOfLines={3}>{message}</Text>
       <Pressable onPress={onReset} accessibilityRole="button" style={[styles.button, styles.primary]}>
         <Text style={[styles.buttonText, styles.primaryText]}>Back to the table</Text>

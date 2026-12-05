@@ -122,7 +122,7 @@ export default function LiveTableScreen() {
     return (
       <View style={styles.fill}>
         {/* The game lives on the table server: after a crash the board is simply drawn again. */}
-        <TableErrorBoundary onExit={exit}>
+        <TableErrorBoundary onExit={exit} saved>
         <TableBoard
           game={game}
           rules={rules}
