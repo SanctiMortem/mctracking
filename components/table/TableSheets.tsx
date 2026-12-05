@@ -114,7 +114,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
 
       {zone === 'hand' && (
         <>
-          <SheetAction primary label="Play" onPress={() => move('battlefield')} />
+          {/* Rules engine on: Cast / Play land (above) follow the rules; this is the hand move that skips them. */}
+          {engineActions
+            ? <SheetAction label={/\bLand\b/.test((face.typeLine ?? '').split(' — ')[0]) ? 'Put onto battlefield (ignore rules)' : 'Play'} hint={/\bLand\b/.test((face.typeLine ?? '').split(' — ')[0]) ? "doesn't use your land drop" : 'onto the battlefield by hand, not cast'} onPress={() => move('battlefield')} />
+            : <SheetAction primary label="Play" onPress={() => move('battlefield')} />}
           <SheetAction
             label="Play face down"
             hint="morph, manifest"
@@ -139,7 +142,9 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       )}
 
       {zone === 'command' && (
-        <SheetAction primary label="Cast" hint={tax > 0 ? `tax +${tax}` : 'no tax yet'} onPress={() => move('battlefield')} />
+        engineActions
+          ? <SheetAction label="Put onto battlefield (ignore rules)" hint="not cast, no tax paid" onPress={() => move('battlefield')} />
+          : <SheetAction primary label="Cast" hint={tax > 0 ? `tax +${tax}` : 'no tax yet'} onPress={() => move('battlefield')} />
       )}
 
       {zone === 'exile' && card.faceDown ? (

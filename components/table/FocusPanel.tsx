@@ -38,6 +38,8 @@ interface Props {
   ptLines?: (iid: string) => string[] | null;
   /** Its keywords and counters, each on a line: "♥ Lifelink · from Witch's Clinic · until end of turn". */
   iconLines?: (iid: string) => string[];
+  /** Rules engine on: "Cast" / "Play land" for a card in hand or the command zone, in place of moving it by hand (that's in More). */
+  engineMain?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void } | null;
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -55,7 +57,7 @@ interface Action {
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -104,10 +106,13 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   const actions: Action[] = [];
   if (mine && !locked) {
     switch (loc.zone) {
-      case 'hand':
-        actions.push({ label: 'Play', icon: 'play', primary: true, run: () => move('battlefield') });
+      case 'hand': {
+        const main = engineMain ? engineMain(iid) : undefined;
+        if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
+        else if (main === undefined) actions.push({ label: 'Play', icon: 'play', primary: true, run: () => move('battlefield') });
         actions.push({ label: 'Discard', icon: 'trash-2', run: () => move('graveyard') });
         break;
+      }
       case 'battlefield':
         actions.push({
           label: card.tapped ? 'Untap' : 'Tap',
@@ -119,7 +124,9 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         break;
       case 'command': {
         const tax = commanderTax(state, mySeat, card.defId);
-        actions.push({ label: 'Cast', icon: 'play', primary: true, hint: tax > 0 ? `tax +${tax}` : undefined, run: () => move('battlefield') });
+        const main = engineMain ? engineMain(iid) : undefined;
+        if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled ?? (tax > 0 ? `tax +${tax}` : undefined), run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
+        else if (main === undefined) actions.push({ label: 'Cast', icon: 'play', primary: true, hint: tax > 0 ? `tax +${tax}` : undefined, run: () => move('battlefield') });
         break;
       }
       case 'graveyard':

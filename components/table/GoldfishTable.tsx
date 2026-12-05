@@ -368,6 +368,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
               iconLines={(iid) => iconLines(state, iid, ptEngine)}
+              engineMain={rules ? (iid) => rules.cardActions(iid).find((x) => x.label === 'Cast' || x.label === 'Play land') ?? null : undefined}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} /> : null}
@@ -415,6 +416,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
             onSelect={setHandSel}
             onPick={togglePick}
             onPlay={(iid) => handMove(iid, 'battlefield')}
+            engineMain={rules ? (iid) => {
+              const a = rules.cardActions(iid).find((x) => x.label === 'Cast' || x.label === 'Play land');
+              return a ? { ...a, onPress: () => { a.onPress(); setHandSel(null); } } : null;
+            } : undefined}
             onDiscard={(iid) => handMove(iid, 'graveyard')}
             onMore={openCard}
             onClose={() => setHandOpen(false)}
