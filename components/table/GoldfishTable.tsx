@@ -345,6 +345,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         />
         {typeof header === 'function' ? header({ watch, home: () => watch(SEAT), openZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }) }) : header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
+        {/* Solo: you lost (drew from an empty library, life 0…). Said plainly, so the table doesn't look frozen. */}
+        {state.players.length === 1 && me.lost ? (
+          <Banner text={`You lost: ${LOSS_WORDS[me.lost] ?? me.lost} (turn ${state.turn}).`} action={game.restart ? 'New game' : 'Leave'} onAction={() => (game.restart ? game.restart() : onExit())} />
+        ) : null}
         {/* The engine gave up on a step: the table carries on by hand until "Try again". */}
         {rules?.stuck ? <Banner text={rules.stuck} action="Try again" onAction={() => { rules.clearError(); rules.resume(); }} /> : null}
         {rules?.error && rules.error !== rules.stuck ? <Banner text={rules.error} action="OK" onAction={rules.clearError} /> : null}
@@ -631,6 +635,15 @@ function IconButton({ icon, label, onPress, disabled }: { icon: keyof typeof Fea
     </Pressable>
   );
 }
+
+const LOSS_WORDS: Record<string, string> = {
+  life: 'your life reached 0',
+  poison: 'ten poison counters',
+  commander_damage: '21 damage from one commander',
+  empty_library: 'you had to draw from an empty library',
+  conceded: 'you conceded',
+  card_effect: 'a card says so',
+};
 
 function Banner({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
   const styles = useThemedStyles(createStyles);

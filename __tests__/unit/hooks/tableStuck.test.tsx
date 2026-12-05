@@ -105,3 +105,19 @@ it('a crash while drawing the table shows a way out, and Back to the table draws
   fireEvent.press(screen.getByText('Back to the table'));
   expect(screen.getByText('the table')).toBeTruthy();
 });
+
+it('solo: when you lose (an empty library, life 0), the board says so with New game instead of looking frozen', () => {
+  const catalog = loopingCatalog();
+  const { result } = renderHook(() => useRulesEngine(useGoldfish(deck, 'You'), catalog));
+  const g = () => result.current.game;
+  const r = () => result.current.rules!;
+  act(() => { g().dispatch({ type: 'keep', seat: 0 }); });
+  act(() => { g().dispatch({ type: 'player_lost', seat: 0, reason: 'empty_library' }); });
+  // The engine has nothing left to do, and says why.
+  act(() => { r().act({ kind: 'pass', seat: 0 }); });
+  expect(r().error).toBe('The game is over');
+  const turn = g().state.turn;
+  render(<TableBoard game={g()} deck={deck} onExit={() => {}} searchTokens={async () => []} rules={r()} />);
+  expect(screen.getByText(`You lost: you had to draw from an empty library (turn ${turn}).`)).toBeTruthy();
+  expect(screen.getByText('New game')).toBeTruthy();
+});

@@ -153,6 +153,7 @@ export interface RulesStepResult {
 }
 
 const MAX_NOTES = 40;
+const MAX_HISTORY = 40;
 
 /**
  * The words of each mode (700.2): the card's bullet lines when they line up with the modes, else
@@ -1220,6 +1221,8 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     return { events: [], error: stuckWords(current.stuck.what) };
   }
   if (action.kind === 'resume') return { events: [], error: 'The rules engine is running' };
+  // Everyone is out (a solo game you lost): nothing for the engine to do; moves by hand still go.
+  if (current && table.players.length && table.players.every((p) => p.lost) && action.kind !== 'manual' && action.kind !== 'start') return { events: [], error: 'The game is over' };
   if (action.kind === 'cancel') {
     const p = current?.pending;
     // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
@@ -1303,7 +1306,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const said = new Set((prior.notes ?? []).slice(-30));
     const warning = (n: string) => /check whether|— check it|can't tell whether|the order best for/.test(n);
     const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
-    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
+    // The stack's history and fixes keep the recent ones only (the board shows the last few): a long
+    // turn of triggers otherwise grows the snapshot by hundreds of KB, copied on every step.
+    const st = live.snap.stack;
+    const stack = st.history.length > MAX_HISTORY || st.fixes.length > MAX_HISTORY ? { ...st, history: st.history.slice(-MAX_HISTORY), fixes: st.fixes.slice(-MAX_HISTORY) } : st;
+    const snap: RulesSnapshot = { ...live.snap, stack, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
     // What this step revealed is public now, and only now (701.20).
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };
