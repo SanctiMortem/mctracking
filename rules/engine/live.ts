@@ -1084,9 +1084,13 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'start':
           // The engine takes over in the current turn's first main phase.
           if (live.table.phase === 'playing' && live.table.step === undefined) {
-            const e: TableEvent = { type: 'step', seat: live.table.activeSeat, step: 'main1' };
-            live.table = apply(live.table, e);
-            lead.push(e);
+            // 103.8c: in a multiplayer game nobody skips the draw of their first turn (103.8a: two players, the first does).
+            const firstDraw = live.table.turn <= 1 && live.table.players.filter((p) => !p.lost).length > 2;
+            const evs: TableEvent[] = [
+              ...(firstDraw ? [{ type: 'step', seat: live.table.activeSeat, step: 'draw' } as TableEvent, { type: 'draw', seat: live.table.activeSeat, count: 1 } as TableEvent] : []),
+              { type: 'step', seat: live.table.activeSeat, step: 'main1' },
+            ];
+            for (const e of evs) { live.table = apply(live.table, e); lead.push(e); }
           }
           break;
         case 'manual': {

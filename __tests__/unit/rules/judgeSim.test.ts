@@ -66,7 +66,7 @@ describe('judge sim table (helper)', () => {
   });
 });
 
-describe('judge sim findings (skipped until fixed)', () => {
+describe('judge sim findings', () => {
   // F01 · player blocked · the phone's own helpers on a live table.
   it('F01: charsFor and canAct work on a seat view with hidden cards (useRulesEngine runs them on the redacted view)', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Bear'], battlefield: ['Forest'] }, { hand: ['Elf'] }]);
@@ -128,19 +128,22 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F06 · rules wrong · 103.8c: in a multiplayer game no player skips the draw of their first turn.
-  it.skip('F06: switching the engine on at turn 1 still gives the first player their draw step', () => {
+  it('F06: switching the engine on at turn 1 still gives the first player their draw step', () => {
     const g = new JudgeTable(CARDS, [{}, {}, {}], { turn: 1 });
     expect(g.t.players[0].zones.hand).toHaveLength(1);
   });
 
   // F07 · missing prompt · 603.5 / 117.3: an optional cost in a trigger's effect is asked of the player who pays it.
-  it.skip('F07: Gix, Yawgmoth Praetor: "its controller may pay 1 life; if they do, draw" is asked, not left as a note', () => {
+  it('F07: Gix, Yawgmoth Praetor: "its controller may pay 1 life; if they do, draw" is asked, not left as a note', () => {
     const g = new JudgeTable(CARDS, [{ battlefield: ['Gix, Yawgmoth Praetor'] }, {}]);
     for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
     g.answer([g.field(0, 'Gix, Yawgmoth Praetor')]); // attack Ana: 3 combat damage, Gix triggers
     for (let i = 0; i < 6 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
     expect(g.question).toMatchObject({ seat: 0 });
     expect(['may', 'pay']).toContain(g.question?.kind);
+    const [life, hand] = [g.t.players[0].life, g.t.players[0].zones.hand.length];
+    g.answer(true);
+    expect([g.t.players[0].life, g.t.players[0].zones.hand.length]).toEqual([life - 1, hand + 1]);
   });
 
   // F08 · rules wrong · 704.5j: the legend rule is a state-based action; its controller chooses which stays.
@@ -211,7 +214,7 @@ describe('judge sim findings (skipped until fixed)', () => {
   });
 
   // F16 · rules wrong · Winding Constrictor: one more counter, on artifacts and creatures you control only.
-  it.skip("F16: Winding Constrictor adds exactly one extra counter to Skullbriar's combat-damage counter", () => {
+  it("F16: Winding Constrictor adds exactly one extra counter to Skullbriar's combat-damage counter", () => {
     const g = new JudgeTable(CARDS, [{ battlefield: ['Skullbriar, the Walking Grave', 'Winding Constrictor'] }, {}]);
     for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
     g.answer([g.field(0, 'Skullbriar, the Walking Grave')]);

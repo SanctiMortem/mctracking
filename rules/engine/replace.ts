@@ -131,6 +131,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
           .filter((r) => {
             if (!target) return false;
+            // "… on you" (counters a player gets: poison, energy) is not about permanents.
+            if ((r.effect as { to?: unknown }).to !== undefined && !r.effect.filter) return false;
             const f = r.effect.filter;
             if (f && typeof f !== 'string') return covers(f, target, r) === true;
             return whoCovers(r.effect.who ?? 'you', target.controller, r.controller);

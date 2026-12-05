@@ -301,7 +301,8 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'attacks': return { player: ev.defender, iid: ev.obj.iid };
     case 'blocks': return { player: ev.attacker.controller, iid: ev.attacker.iid };
     case 'becomes_blocked': return { player: ev.obj.controller, iid: ev.obj.iid };
-    case 'damage': return { player: ev.toSeat ?? ev.toObj?.controller, iid: ev.toObj?.iid, amount: ev.amount };
+    // Damage to a player: "that creature" / "its controller" is the creature that dealt it (Gix).
+    case 'damage': return { player: ev.toSeat ?? ev.toObj?.controller, iid: ev.toObj?.iid ?? ev.source.iid, amount: ev.amount };
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
