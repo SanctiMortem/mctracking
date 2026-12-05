@@ -9,7 +9,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { counterIcons, type KeywordIcon, type TypeChip } from './cardIcons';
+import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
 
@@ -137,7 +137,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
         <View style={[styles.keywords, { top: width * 0.16 }]} pointerEvents="none" accessibilityLabel={`${face.name}: ${keywords.map((k) => k.name).join(', ')}`}>
           {keywords.slice(0, width < 70 ? 4 : 8).map((k) => (
             <View key={k.key} style={[styles.kwIcon, k.until ? styles.kwTemp : null, { minWidth: iconSize * 1.6, height: iconSize * 1.6, borderRadius: iconSize * 0.8 }]}>
-              <Text style={[styles.kwText, { fontSize: iconSize }]}>{k.glyph}</Text>
+              <Text style={[styles.kwText, { fontSize: iconSize }, isManaGlyph(k.glyph) && { fontFamily: MANA_FONT }]}>{k.glyph}</Text>
             </View>
           ))}
         </View>
@@ -147,7 +147,8 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           {counters.map((c) => (
             <View key={c.kind} style={[styles.counterPill, c.kind === '+1/+1' && (c.text.startsWith('+') ? styles.counterUp : styles.counterDown)]} accessibilityLabel={c.line}>
               <Text style={[styles.badgeText, { fontSize: Math.max(8, Math.min(12, width * 0.16)) }]}>
-                {c.glyph ? `${c.glyph}${c.text}` : c.text}
+                {c.glyph && isManaGlyph(c.glyph) ? <Text style={{ fontFamily: MANA_FONT }}>{c.glyph}</Text> : c.glyph}
+                {c.text}
               </Text>
             </View>
           ))}

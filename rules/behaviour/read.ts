@@ -52,6 +52,8 @@ export function normaliseSelf(text: string, cardName: string): string {
  * Returns null when any word is left over.
  */
 export function readObject(phrase: string): ObjectSpec | null {
+  // Creature types aren't in the word list: a capitalised word ("Bears", "Elves") is one, as printed.
+  const capitalised = new Set((phrase.match(/\b[A-Z][a-z]+(?:-[a-z]+)?\b/g) ?? []).slice(/^[A-Z]/.test(phrase.trim()) ? 1 : 0).map((w) => w.toLowerCase()));
   let p = phrase.trim().toLowerCase().replace(/\.$/, '');
   if (p === 'this' || p === 'it') return { quantifier: 'this' };
   const that = p.match(/^that (creature|permanent|artifact|land|enchantment|planeswalker)$/);
@@ -189,6 +191,10 @@ export function readObject(phrase: string): ObjectSpec | null {
       (spec.supertypes ??= []).push(w);
     } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking')) {
       (spec.is ??= []).push(w);
+    } else if (capitalised.has(bare) || capitalised.has(w)) {
+      // "Bears" → Bear, "Elves" → Elf, "Wolves" → Wolf.
+      const one = bare.endsWith('ves') ? `${bare.slice(0, -3)}f` : bare.endsWith('s') && !bare.endsWith('ss') ? bare.slice(0, -1) : bare;
+      (spec.subtypes ??= []).push(capitalFirst(one));
     } else {
       return null;
     }
@@ -393,6 +399,16 @@ const EFFECT_READERS: Reader[] = [
     const m = s.match(/^copy (target .+? spell(?: you control)?|target spell)$/i);
     const o = m && readObject(m[1]);
     return o ? { kind: 'copy_spell', what: o } : null;
+  },
+  // "It becomes a Bear in addition to its other types" (Beorn): types (lower case) or subtypes (capitalised), for good.
+  (s): Effect | null => {
+    const m = s.match(/^(?:it|that creature|that permanent) becomes an? (.+?) in addition to its other (?:creature )?types$/);
+    if (!m) return null;
+    const words = m[1].split(/\s+/);
+    const addTypes = words.filter((w) => CARD_TYPES.includes(w));
+    const addSubtypes = words.filter((w) => /^[A-Z]/.test(w));
+    if (addTypes.length + addSubtypes.length !== words.length) return null;
+    return { kind: 'becomes', what: { quantifier: 'that' }, ...(addTypes.length ? { addTypes } : {}), ...(addSubtypes.length ? { addSubtypes } : {}), duration: 'permanent' };
   },
   // Fog: "Prevent all combat damage that would be dealt this turn."
   (s): Effect | null => (/^prevent all combat damage that would be dealt this turn$/i.test(s) ? { kind: 'prevent_damage', amount: 'all', combatOnly: true, duration: 'end_of_turn' } : null),
@@ -705,6 +721,13 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
       if (/^(?:it|they) can't be regenerated$/i.test(part) && last?.kind === 'destroy') {
         last.noRegenerate = true;
         continue;
+      }
+      // "(Then) if you control three or more Bears, draw two cards": a condition checked as it resolves (608.2c).
+      const cond = part.match(/^(?:then )?if (.+?), (.+)$/i);
+      if (cond) {
+        const c = readCondition(cond[1]);
+        const then = readEffects(cond[2]).effects;
+        if (typeof c !== 'string' && then.length && !then.some((x) => x.kind === 'unparsed')) { effects.push({ kind: 'if', condition: c, then }); continue; }
       }
       const spend = part.match(/^Spend this mana only to (.+?)(?:, and (that spell can't be countered))?$/i);
       if (spend && last?.kind === 'add_mana') {

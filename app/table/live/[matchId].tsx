@@ -20,7 +20,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { useSharedTable } from '@/hooks/useSharedTable';
-import { buildCatalog, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
+import { buildCatalog, namesWithoutOracleId, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
 import { apiFetch } from '@/services/api';
 import { isRulesEngineEnabled } from '@/services/labs/aiKeys';
 import type { OpenTable } from '@/services/tables';
@@ -86,12 +86,15 @@ export default function LiveTableScreen() {
   useEffect(() => {
     if (!rulesOn || !defs) return;
     const missing = oracleIdsOf(Object.values(defs)).filter((id) => !asked.current.has(id));
-    if (!missing.length) return;
+    // Cards without an oracle id (older rows) are looked up by name.
+    const byName = namesWithoutOracleId(Object.values(defs)).filter((n) => !asked.current.has(`name:${n}`));
+    if (!missing.length && !byName.length) return;
     for (const id of missing) asked.current.add(id);
+    for (const n of byName) asked.current.add(`name:${n}`);
     (async () => {
       try {
         const token = await getTokenRef.current();
-        const r = await apiFetch<{ data: CouncilRecords }>('/api/table/records', 'POST', { oracle_ids: missing }, token ?? undefined);
+        const r = await apiFetch<{ data: CouncilRecords }>('/api/table/records', 'POST', { oracle_ids: missing, names: byName }, token ?? undefined);
         records.current = { ...records.current, ...r.data };
         setRecordsVersion((v) => v + 1);
       } catch (e) {

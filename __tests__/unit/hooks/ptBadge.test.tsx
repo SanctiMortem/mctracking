@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import { BoardCard } from '@/components/table/BoardCard';
+import { MANA_GLYPHS } from '@/components/table/manaGlyphs';
 import type { CardDef, CardInstance } from '@/game';
 
 const def: CardDef = { id: 'sk', name: 'Skullbriar', typeLine: 'Legendary Creature — Zombie', oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [], power: '1', toughness: '1' };
@@ -11,7 +12,7 @@ it('shows the total and keeps other counters as chips', () => {
   render(<BoardCard def={def} card={card} width={80} pt={{ power: 3, toughness: 3, tone: 'up', damage: 1 }} />);
   expect(screen.getByLabelText('3/3')).toBeTruthy();
   expect(screen.queryByText('+1×2')).toBeNull();
-  expect(screen.getByText('🔋1')).toBeTruthy();
+  expect(screen.getByText(`${MANA_GLYPHS['counter-charge']}1`)).toBeTruthy();
   expect(screen.getByText('+2/+2')).toBeTruthy();
   expect(screen.getByText('1 dmg')).toBeTruthy();
 });

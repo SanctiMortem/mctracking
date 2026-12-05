@@ -420,6 +420,8 @@ export default function RootLayout() {
     CormorantGaramond_600SemiBold_Italic,
     WorkSans_400Regular,
     WorkSans_500Medium,
+    // Magic's keyword, counter and mana symbols (Andrew Gioia's Mana font, SIL OFL 1.1; docs/MANA_FONT.md).
+    Mana: require('../assets/fonts/mana/mana.ttf'),
   });
 
   const onLayoutRootView = useCallback(async () => {
