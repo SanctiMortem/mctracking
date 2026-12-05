@@ -18,6 +18,7 @@
  *   for the controller's own permanents.
  * - A filter the engine can't check is reported in `unsure`, never guessed.
  */
+import { conditionWords } from './words';
 import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
@@ -363,7 +364,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (a.kind !== 'triggered') return;
         if ((a.zone ?? 'battlefield') !== l.zone) return;
         const m = matches(a.event, ev, l, memory);
-        if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't check "${a.event.on}" ${JSON.stringify(a.event)}`); return; }
+        if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;
         const key = `${l.iid}:${face}:${index}`;
         const context = contextOf(ev);
@@ -385,7 +386,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (a.condition !== undefined) {
           const ok = opts.condition ? opts.condition(a.condition, l, context) : null;
           if (ok === false) return;
-          if (ok === null) caveats.push(`only if: ${typeof a.condition === 'string' ? a.condition : JSON.stringify(a.condition)} (603.4)`);
+          if (ok === null) caveats.push(`only if: ${conditionWords(a.condition)} (603.4)`);
         }
         if (a.optional) caveats.push('optional ("may")');
 

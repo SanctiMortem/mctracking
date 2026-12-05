@@ -1244,7 +1244,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
     });
-    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...live.snap.notes].slice(-MAX_NOTES), recent: live.snap.notes.slice(-4) };
+    // A note already said recently isn't said again (a static's "check whether it affects …" every step).
+    const said = new Set((prior.notes ?? []).slice(-30));
+    const warning = (n: string) => /check whether|— check it|can't tell whether/.test(n);
+    const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
+    const snap: RulesSnapshot = { ...live.snap, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-4) };
     // What this step revealed is public now, and only now (701.20).
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };

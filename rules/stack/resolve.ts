@@ -31,6 +31,7 @@ import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef } from '../engine/tokens';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
+import { amountWords, conditionWords } from './words';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -491,7 +492,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   if (item.condition !== undefined) {
     const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
     if (ok === false) return out;
-    if (ok === null) out.manual.push(`${item.source.name}: only if ${typeof item.condition === 'string' ? item.condition : JSON.stringify(item.condition)} — check it`);
+    if (ok === null) out.manual.push(`${item.source.name}: only if ${conditionWords(item.condition)} — check it`);
   }
   let optionalDeclined = false;
   const opponents = live.filter((x) => x !== me);
@@ -667,7 +668,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const n = amount(e.withCounters.amount);
       for (const iid of iids) {
         if (e.withCounters.if && !fitsSpec(table, iid, { ...e.withCounters.if, zone: zoneOf(table, iid)?.zone as never }, me)) continue;
-        if (n === null) manual(`it enters with ${JSON.stringify(e.withCounters.amount)} ${e.withCounters.counter} counters`);
+        if (n === null) manual(`it enters with ${amountWords(e.withCounters.amount)} ${e.withCounters.counter} counters`);
         else out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.withCounters.counter, delta: n });
       }
     }
@@ -797,7 +798,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'mill': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || n === null) return manual(`${e.kind} ${JSON.stringify(e.amount)} (choose who / how many)`);
+        if (!who || n === null) return manual(`${e.kind} ${amountWords(e.amount)} (choose who / how many)`);
         for (const seat of who) {
           out.tableEvents.push({ type: e.kind, seat, count: n });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
@@ -814,7 +815,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const hand = table.players[seat].zones.hand;
           if (e.amount === 'hand') { moveEach(hand, 'graveyard'); continue; }
           const n = amount(e.amount);
-          if (n === null || e.random) { manual(`discard ${e.random ? 'at random' : JSON.stringify(e.amount)}`); continue; }
+          if (n === null || e.random) { manual(`discard ${e.random ? 'at random' : amountWords(e.amount)}`); continue; }
           if (hand.length <= n) { moveEach(hand, 'graveyard'); continue; }
           const a = ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, text: `${table.players[seat].name}: discard ${n}` });
           if (a === undefined) { manual(`${table.players[seat].name} discards ${n}`); continue; }
@@ -826,13 +827,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'lose_life': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || n === null) return manual(`${e.kind.replace('_', ' ')} ${JSON.stringify(e.amount)}`);
+        if (!who || n === null) return manual(`${e.kind.replace('_', ' ')} ${amountWords(e.amount)}`);
         for (const seat of who) life(seat, e.kind === 'gain_life' ? n : -n);
         return;
       }
       case 'damage': {
         const n = amount(e.amount);
-        if (n === null) return manual(`deal ${JSON.stringify(e.amount)} damage`);
+        if (n === null) return manual(`deal ${amountWords(e.amount)} damage`);
         if (e.source && e.source.quantifier !== 'this') return manual(`deal ${n} damage (from another source)`);
         let targets: Target[];
         if (typeof e.to === 'object') {
@@ -910,12 +911,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const n = amount(e.amount);
         if (typeof e.what === 'string') {
           const who = players(e.what, i);
-          if (!who || n === null || e.counter !== 'poison') return manual(`give ${JSON.stringify(e.amount)} ${e.counter} counter(s)`);
+          if (!who || n === null || e.counter !== 'poison') return manual(`give ${amountWords(e.amount)} ${e.counter} counter(s)`);
           for (const seat of who) out.tableEvents.push({ type: 'poison', seat, delta: n });
           return;
         }
         const iids = objects(e.what, i);
-        if (iids === null || n === null) return manual(`put ${JSON.stringify(e.amount)} ${e.counter} counter(s)`);
+        if (iids === null || n === null) return manual(`put ${amountWords(e.amount)} ${e.counter} counter(s)`);
         for (const iid of iids) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n });
         return;
       }
@@ -959,7 +960,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         // "an X/1 … where X is the number of oil counters on this" (Urabrask's Forge): the size counted now.
         const size = e.token.sizeAmount !== undefined ? amount(e.token.sizeAmount) : undefined;
-        if (!who || n === null || e.token.copyOf || size === null) return manual(`create ${JSON.stringify(e.amount)} ${e.token.name} token(s)`);
+        if (!who || n === null || e.token.copyOf || size === null) return manual(`create ${amountWords(e.amount)} ${e.token.name} token(s)`);
         // Treasure, Food, Clue… (111.10): the engine knows their abilities.
         const pre = !e.token.power && predefinedTokenDef(e.token.name);
         if (pre) {
@@ -997,7 +998,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         const p = amount(e.power), t = amount(e.toughness);
         if (iids === null || p === null || t === null) {
-          return manual(`${JSON.stringify(e.power)}/${JSON.stringify(e.toughness)} ${e.duration.replace(/_/g, ' ')}`);
+          return manual(`${amountWords(e.power)}/${amountWords(e.toughness)} ${e.duration.replace(/_/g, ' ')}`);
         }
         // 611.2c: an "each" pump affects only what's there now; one overlay entry per object.
         for (const iid of iids) out.overlayEvents.push({ type: 'pump', iid, power: p, toughness: t, until: e.duration, by: me, turn: table.turn, source: item.source.name });
@@ -1127,7 +1128,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'surveil': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || who.length !== 1 || n === null) return manual(`${e.kind} ${JSON.stringify(e.amount)}`);
+        if (!who || who.length !== 1 || n === null) return manual(`${e.kind} ${amountWords(e.amount)}`);
         const seat = who[0];
         const cards = library[seat].slice(0, n);
         if (!cards.length) return;
@@ -1179,7 +1180,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'if': {
         const c = condition(e.condition);
-        if (c === null) return manual(`if ${typeof e.condition === 'string' ? e.condition : JSON.stringify(e.condition)}: …`);
+        if (c === null) return manual(`if ${conditionWords(e.condition)}: …`);
         run(c ? e.then : e.else ?? [], false);
         return;
       }
@@ -1219,7 +1220,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'dig': {
         const who = players(e.who, i);
         const n = amount(e.amount);
-        if (!who || who.length !== 1 || n === null || e.take?.faceDown || e.take?.as) return manual(`look at the top ${JSON.stringify(e.amount)} cards`);
+        if (!who || who.length !== 1 || n === null || e.take?.faceDown || e.take?.as) return manual(`look at the top ${amountWords(e.amount)} cards`);
         const seat = who[0];
         const cards = library[seat].slice(0, n);
         if (!cards.length) return;
