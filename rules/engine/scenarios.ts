@@ -1063,6 +1063,23 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S52', title: 'Target restrictions follow the exact words: "target commander", "target creature you control", "target nonland permanent an opponent controls"',
+    play(card) {
+      const g = table(card, [['Gabo', ["Witch's Clinic", 'Overprotect', "Hieromancer's Cage", 'Grizzly Bears'], ['Llanowar Elves']], ['Ana', ['Grizzly Bears', 'Forest'], ['Serra Angel']]]);
+      g.put(0, "Witch's Clinic", 'Llanowar Elves', 'Grizzly Bears', "Hieromancer's Cage");
+      g.put(1, 'Serra Angel', 'Grizzly Bears', 'Forest');
+      const names = (ids: string[] | undefined) => (ids ?? []).map((i) => `${g.table.defs[g.table.cards[i].defId].name}@${g.table.cards[i].controller}`).sort();
+      const clinic = g.legalTargets(0, g.find(0, "Witch's Clinic", 'battlefield'), 1).t0;
+      const overprotect = g.legalTargets(0, g.find(0, 'Overprotect'), 0).t0;
+      const cage = g.legalTargets(0, g.find(0, "Hieromancer's Cage", 'battlefield'), 0).t0;
+      return { sandbox: g, checks: [
+        c("Witch's Clinic: only commanders, either player's (not lands, not other creatures)", ['Llanowar Elves@0', 'Serra Angel@1'], names(clinic)),
+        c('Overprotect: only creatures Gabo controls', ['Grizzly Bears@0', 'Llanowar Elves@0'], names(overprotect)),
+        c("Hieromancer's Cage: only Ana's nonland permanents", ['Grizzly Bears@1', 'Serra Angel@1'], names(cage)),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

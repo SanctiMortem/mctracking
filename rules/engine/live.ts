@@ -315,7 +315,8 @@ class Live {
     if (!item) return [];
     const zone = slot.spec?.zone ?? 'battlefield';
     const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
-    return pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, liveSeats(this.table)));
+    const chars = charsFor(this.view, this.behaviourOf);
+    return pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, liveSeats(this.table), [], { overlay: this.snap.overlay, charsOf: chars }));
   }
 
   private askTargets(itemId: string, slot: TargetSlot) {

@@ -182,6 +182,9 @@ export function readObject(phrase: string): ObjectSpec | null {
       spec.noun = w as ObjectSpec['noun'];
     } else if (w === 'token') {
       (spec.is ??= []).push('token');
+    } else if (w === 'commander') {
+      // "target commander", "a commander you control", "commander creature" (903.3).
+      (spec.is ??= []).push('commander');
     } else if (words.length > 1 && (w === 'legendary' || w === 'basic')) {
       (spec.supertypes ??= []).push(w);
     } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking')) {
@@ -197,7 +200,7 @@ export function readObject(phrase: string): ObjectSpec | null {
     spec.types = all;
   }
   if (not.length) spec.notTypes = not;
-  if (!spec.types && !spec.anyTypes && !spec.noun && !spec.subtypes && !spec.is?.includes('token')) return null;
+  if (!spec.types && !spec.anyTypes && !spec.noun && !spec.subtypes && !spec.is?.includes('token') && !spec.is?.includes('commander')) return null;
   return spec;
 }
 
@@ -429,7 +432,7 @@ const EFFECT_READERS: Reader[] = [
     return o ? { kind: 'becomes', what: o, loseAbilities: true, addSubtypes: [m[3]], ...(colors ? { colors } : {}), power: Number(m[4]), toughness: Number(m[5]), duration: 'end_of_turn' } : null;
   },
   (s) => {
-    const m = s.match(new RegExp(`^(.+?) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, | and | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
+    const m = s.match(new RegExp(`^(.+?) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
     if (!m) return null;
     const o = readObject(m[1]);
     return o ? { kind: 'grant', what: o, keywords: m[2].toLowerCase().split(/, and |, | and /), duration: 'end_of_turn' } : null;
