@@ -295,7 +295,7 @@ const KEYWORD_ACTION_READERS: Reader[] = [
 ];
 
 const KEYWORDS_GRANTABLE =
-  'flying|first strike|double strike|deathtouch|haste|hexproof|indestructible|lifelink|menace|reach|trample|vigilance|shroud|ward \\{\\d+\\}';
+  'flying|first strike|double strike|deathtouch|haste|hexproof|indestructible|lifelink|menace|reach|trample|vigilance|shroud|infect|wither|fear|intimidate|skulk|ward \\{\\d+\\}';
 
 const EFFECT_READERS: Reader[] = [
   (s) => {
@@ -597,6 +597,34 @@ function perAmount(phrase: string): Amount | null {
   return o ? { countOf: o } : null;
 }
 
+/** "the number of creatures you control", "the number of Elves you control", "the greatest power among creatures you control". */
+function xAmount(phrase: string): Amount | null {
+  const p = phrase.trim().replace(/\.$/, '');
+  // Read as "each …", so a plural creature type at the start ("Elves you control") reads as a type.
+  let m = p.match(/^the number of (.+)$/i);
+  if (m) {
+    const o = readObject(`each ${m[1]}`);
+    return o ? { countOf: { ...o, quantifier: 'each' } } : null;
+  }
+  m = p.match(/^the (greatest|total) (power|toughness|mana value) among (.+)$/i);
+  if (m) {
+    const o = readObject(`each ${m[3]}`);
+    return o ? { aggregate: m[1].toLowerCase() as 'greatest' | 'total', stat: m[2].toLowerCase().replace(' ', '_') as 'power' | 'toughness' | 'mana_value', among: { ...o, quantifier: 'each' } } : null;
+  }
+  return null;
+}
+
+/** The effects with the amount X ("+X/+X", "X damage") put in. */
+function withX(effects: Effect[], x: Amount): Effect[] {
+  const put = (v: unknown): unknown => {
+    if (v === 'X') return x;
+    if (Array.isArray(v)) return v.map(put);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, w]) => [k, put(w)]));
+    return v;
+  };
+  return effects.map((e) => put(e) as Effect);
+}
+
 /** What a tutor looks for: "a basic land card", "up to two basic land cards", "a Plains, Island, Swamp, or Mountain card". */
 function searchWhat(phrase: string): ObjectSpec | null {
   const m = phrase.match(/^(?:up to (\w+) |(an?) )(.*?) ?cards?(?: with (.+))?$/i);
@@ -690,6 +718,24 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   if (/^you may /i.test(t)) {
     optional = true;
     t = t.replace(/^you may /i, '');
+  }
+  // "…, where X is the number of creatures you control" (Craterhoof Behemoth): X is counted once, as it
+  // resolves (608.2h), and stays for the turn: read the rest, then put the count in for X.
+  const wx = t.replace(/\.$/, '').match(/^(.+), where X is (.+)$/i);
+  const xIs = wx ? xAmount(wx[2]) : null;
+  if (wx && xIs) {
+    const inner = readEffects(optional ? `you may ${wx[1]}` : wx[1]);
+    if (!inner.effects.some((e) => e.kind === 'unparsed')) return { ...inner, effects: withX(inner.effects, xIs) };
+  }
+  // Said another way, read the usual way, when that reads whole (else the card's own words stay):
+  // "Until end of turn, creatures you control get +1/+1 and gain trample and infect" (Triumph of the
+  // Hordes) has its duration at the end; "gain trample and get +X/+X" is "get +X/+X and gain trample".
+  const reworded = t
+    .replace(/^Until end of turn, (.+?)\.?$/i, '$1 until end of turn')
+    .replace(new RegExp(`^(.+?) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) and gets? ([+-]\\w+/[+-]\\w+)( until end of turn)?(\\.?)$`, 'i'), '$1 get $3 and gain $2$4$5');
+  if (reworded !== t) {
+    const r = readEffects(optional ? `you may ${reworded}` : reworded);
+    if (r.effects.length && !r.effects.some((e) => e.kind === 'unparsed')) return r;
   }
   const whole = readEffect(t);
   if (whole) return { effects: [whole], optional };
