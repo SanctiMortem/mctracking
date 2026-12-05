@@ -69,17 +69,21 @@ Every confirmed finding has a reproduction:
 
 Severity order: **rules wrong** > **player blocked** > **missing prompt** > **display**, then impact (how often it bites a real Commander game).
 
-## Status after the fixes (branch `claude/engine-judge-fixes-c91705`, 2026-12-04)
+## Status after the fixes (2026-12-04)
 
-- **Fixed (33):** J01, J02, J03, J04, J05, J06, J07, J09, J13, J14, J15, J17, J18, J19, J20, J21, J22, J23, J24, J29, J31, J32, J33, J36, J37, J38, J39, J40, J41, J43, J44, J45, J46. Each one has a passing test in `__tests__/unit/rules/judgeSim.test.ts` or a `live*.test.ts` file.
-  - J41 (ninjutsu) is simplified: the swap happens at once, not as an ability on the stack.
-  - J46 (log): lands, spells and whose life are now named. Lines are still credited to whoever acted last.
-- **Partly fixed (3):**
-  - J16: tokens keep their keywords; a token's other abilities (Urabrask's Forge's Horror) are still by hand.
-  - J30: Questing Beast's block restriction works; "can't be prevented" and the planeswalker trigger don't.
-  - J47: the Satoru and Life's Legacy JSON notes are gone, because those conditions are now evaluated.
-- **Not a bug (1):** J27. Revolt works: Fatal Push destroys a mana value 4 creature after a Treasure is sacrificed. The probe's Serra Angel has mana value 5.
-- **Open (13):** J08, J10, J11, J12, J25, J26, J28, J34, J35, J42, J48, J49, J50. They are still `it.todo` in the test file.
+Two batches: `claude/engine-judge-fixes-c91705` (merged, develop b0eff02) and `claude/engine-judge-rest-c91705`.
+
+- **All 50 confirmed findings are resolved:** 49 fixed and 1 not a bug. Each has a passing test in `__tests__/unit/rules/judgeSim.test.ts` or a `live*.test.ts` file. No `it.todo` is left.
+- **Not a bug (1):** J27. Revolt works; the probe's Serra Angel has mana value 5.
+- **Simplifications, said out loud:**
+  - J41: ninjutsu swaps at once, not as an ability on the stack.
+  - J08 / J25: the new target is chosen as the effect resolves, one target slot at a time.
+  - Ward is asked when the target is chosen, not as a trigger on the stack.
+- **F10 (disputed)** is ruled by 601.2a: a card being cast or played is public as casting begins, so a cast-time question may name it. A test checks that no other hidden card reaches the other phones, and the referee follows the ruling.
+- **The X-cost gap** (Benevolent Hydra, seeds 1 and 8) is fixed:
+  - X is chosen for any spell with {X} in its cost, and the cost counts it.
+  - "Enters with X counters" uses that X.
+  - The pay sheet has an X stepper.
 
 ## Confirmed findings, ranked
 
