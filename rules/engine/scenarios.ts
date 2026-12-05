@@ -1080,6 +1080,27 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S53', title: 'Lifelink granted until end of turn ("target commander gains lifelink"): combat damage gains life; gone at cleanup',
+    play(card) {
+      const g = table(card, [['Gabo', ["Witch's Clinic"], ['Colossal Dreadmaw']], ['Ana', []]]);
+      g.put(0, "Witch's Clinic", 'Colossal Dreadmaw');
+      g.goTo('main1', 3);
+      const maw = g.find(0, 'Colossal Dreadmaw', 'battlefield');
+      g.activate(0, "Witch's Clinic", { t0: [{ iid: maw }] }); g.run();
+      const kw = () => charsFor(g.view, g.behaviourOf)(maw)?.keywords ?? [];
+      const granted = kw().includes('lifelink');
+      g.plan.attackers = [{ iid: maw, defender: 1 }];
+      g.goTo('end_of_combat', 3);
+      const life = g.life();
+      g.goTo('main1', 4);
+      return { sandbox: g, checks: [
+        c('the commander has lifelink after the ability resolves', true, granted),
+        c('6 combat damage: Ana loses 6, Gabo gains 6 (702.15b)', [46, 34], life),
+        c('the next turn it no longer has lifelink (514.2)', false, kw().includes('lifelink')),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

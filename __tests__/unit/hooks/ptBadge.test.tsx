@@ -11,6 +11,7 @@ it('shows the total and keeps other counters as chips', () => {
   render(<BoardCard def={def} card={card} width={80} pt={{ power: 3, toughness: 3, tone: 'up', damage: 1 }} />);
   expect(screen.getByLabelText('3/3')).toBeTruthy();
   expect(screen.queryByText('+1×2')).toBeNull();
-  expect(screen.getByText('C×1')).toBeTruthy();
+  expect(screen.getByText('🔋1')).toBeTruthy();
+  expect(screen.getByText('+2/+2')).toBeTruthy();
   expect(screen.getByText('1 dmg')).toBeTruthy();
 });

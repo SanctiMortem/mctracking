@@ -659,6 +659,16 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   }
   const whole = readEffect(t);
   if (whole) return { effects: [whole], optional };
+  // "Target creature gets +2/+2 and gains trample until end of turn": a pump, then the same object gains.
+  const pg = t.replace(/\.$/, '').match(new RegExp(`^(.+?) gets? ([+-]\\w+)/([+-]\\w+) and gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
+  if (pg) {
+    const o = readObject(pg[1]);
+    const pw = signed(pg[2]), tg = signed(pg[3]);
+    if (o && pw !== null && tg !== null) {
+      const same: ObjectSpec = o.quantifier === 'target' || o.quantifier === 'this' ? (o.quantifier === 'this' ? o : { quantifier: 'that' }) : o;
+      return { effects: [{ kind: 'pump', what: o, power: pw, toughness: tg, duration: 'end_of_turn' }, { kind: 'grant', what: same, keywords: pg[4].toLowerCase().split(/, and |, | and /), duration: 'end_of_turn' }], optional };
+    }
+  }
   const effects: Effect[] = [];
   let subject: string | null = null;
   const JOIN = /, then | and (?=(?:you |each |target |its controller |that player |draws? |creates? |put |exile |destroy |return |scry |gains? |loses? |tap |untap |add |discards? |mills? |sacrifices? |shuffles?\b))/i;

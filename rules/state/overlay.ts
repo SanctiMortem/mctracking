@@ -22,6 +22,8 @@ export interface Pump {
   turn?: number;
   /** Event number that made it, so "last applied" order is kept (613.7). */
   seq: number;
+  /** The card whose spell or ability made it, by name (for the power/toughness breakdown). */
+  source?: string;
 }
 
 export interface RulesOverlay {
@@ -71,7 +73,7 @@ export const GOLDFISH = -1;
 
 export type OverlayEvent =
   | { type: 'damage'; iid: string; amount: number; deathtouch?: boolean }
-  | { type: 'pump'; iid: string; power: number; toughness: number; until: Duration; by?: SeatId; turn?: number }
+  | { type: 'pump'; iid: string; power: number; toughness: number; until: Duration; by?: SeatId; turn?: number; source?: string }
   /** Cleanup step (514.2) of `seat`'s turn `turn`: damage is removed and "until end of turn" effects end. */
   | { type: 'cleanup'; seat?: SeatId; turn?: number }
   /** End of combat step (511.3): "this combat" effects end. */
@@ -202,7 +204,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         deathtouch: e.deathtouch ? { ...o.deathtouch, [e.iid]: true } : o.deathtouch,
       };
     case 'pump':
-      return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq }] };
+      return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq, ...(e.source ? { source: e.source } : {}) }] };
     case 'cleanup':
       return {
         ...o, seq, damage: {}, deathtouch: {}, ...(o.lastCombat ? { lastCombat: null } : {}),

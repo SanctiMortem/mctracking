@@ -36,6 +36,8 @@ interface Props {
   onCounters: (iid: string) => void;
   /** Power / toughness breakdown of a permanent ("printed 1/1", "+2/+2 from 2 +1/+1 counters", "= 3/3"). */
   ptLines?: (iid: string) => string[] | null;
+  /** Its keywords and counters, each on a line: "♥ Lifelink · from Witch's Clinic · until end of turn". */
+  iconLines?: (iid: string) => string[];
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -53,7 +55,7 @@ interface Action {
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -166,6 +168,13 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
           <View style={styles.pt} accessibilityLabel="Power and toughness">
             <Text style={styles.ptTitle}>Power / toughness</Text>
             {ptLines(iid)!.map((l, i) => <Text key={i} style={l.startsWith('=') ? styles.ptTotal : styles.ptLine}>{l}</Text>)}
+          </View>
+        ) : null}
+
+        {!hidden && iconLines?.(iid)?.length ? (
+          <View style={styles.pt} accessibilityLabel="Keywords and counters">
+            <Text style={styles.ptTitle}>Keywords and counters</Text>
+            {iconLines(iid).map((l, i) => <Text key={i} style={styles.ptLine}>{l}</Text>)}
           </View>
         ) : null}
 
