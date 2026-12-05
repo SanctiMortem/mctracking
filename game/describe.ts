@@ -135,7 +135,8 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'player_lost':
       return event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
     case 'life':
-      return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+      // Whose life, when the table has more than one player (the line's actor may be someone else).
+      return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
     case 'poison':
       return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     case 'commander_damage': {

@@ -318,6 +318,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       else if (!isLand) { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
     }
+    // Abilities activated from the hand (ninjutsu 702.49a, channel).
+    if (zone === 'hand' && b && !onStack) {
+      (b.faces[card.faceIndex] ?? b.faces[0]).abilities.forEach((a, index) => {
+        if (a.kind !== 'activated' || a.zone !== 'hand') return;
+        const d = why({ kind: 'activate', index, face: card.faceIndex });
+        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : 'from your hand'), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+      });
+    }
     if (zone === 'battlefield' && b) {
       const face = b.faces[card.faceIndex] ?? b.faces[0];
       const words = abilityWords(face.abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);

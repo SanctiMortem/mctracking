@@ -28,7 +28,9 @@ export function defOf(name: string, [typeLine, manaCost, pt, text]: Spec): CardD
   const mv = manaCost ? [...manaCost.matchAll(/\{([^}]+)\}/g)].reduce((n, [, s]) => n + (/^\d+$/.test(s) ? Number(s) : s === 'X' ? 0 : 1), 0) : 0;
   return {
     id: oracleId ?? `t:${name}`, name, typeLine, oracleText: text ?? null, imageNormal: null, imageSmall: null, faces: null,
-    manaCost, manaValue: mv, power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, oracleId: oracleId ?? null, colors: [],
+    manaCost, manaValue: mv, power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, oracleId: oracleId ?? null,
+    // 202.2: a card's colours come from its mana cost.
+    colors: [...new Set([...(manaCost ?? '').matchAll(/[WUBRG]/g)].map((m) => m[0]))],
   };
 }
 

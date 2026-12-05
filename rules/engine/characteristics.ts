@@ -91,6 +91,9 @@ export interface PtStep {
 
 const SUPERS = ['legendary', 'basic', 'snow', 'world'];
 
+/** 122.1b: counters that are keywords. */
+const KEYWORD_COUNTERS = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'decayed', 'exalted', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'shadow', 'trample', 'vigilance']);
+
 function split(typeLine: string): Pick<Work, 'types' | 'subtypes' | 'supers'> {
   const [front, back = ''] = typeLine.split(/ — | - /);
   const words = front.split(/\s+/).filter(Boolean);
@@ -181,10 +184,15 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (ex.abilities?.length) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with extra abilities — those are played by hand`);
   }
 
+  // Combat and "modified" (700.9: counters, or equipped / enchanted by its controller's permanent), for filters.
+  const attacking = new Set((overlay.combat?.attackers ?? []).map((a) => a.iid));
+  const blocking = new Set(Object.keys(overlay.combat?.blockers ?? {}));
+  const modified = (iid: string) => Object.values(table.cards[iid].counters).some((n) => n > 0)
+    || iids.some((x) => table.cards[x].attachedTo === iid && table.cards[x].controller === table.cards[iid].controller && /\b(Equipment|Aura)\b/.test(table.defs[defIdOf(table.cards[x])]?.typeLine ?? ''));
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
     const base = objInfo(table, iid)!;
-    return { ...base, controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords] };
+    return { ...base, controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modified(iid) };
   };
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid)).sort((a, b) => a.seq - b.seq);
 
@@ -251,6 +259,17 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
       for (const k of s.effect.keywords) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     });
+  }
+  // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword.
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (w.noAbilities) continue;
+    for (const [kind, n] of Object.entries(table.cards[iid].counters)) {
+      const k = kind.toLowerCase();
+      if (!n || n < 1 || !KEYWORD_COUNTERS.has(k)) continue;
+      w.keywords.add(k);
+      w.kw.set(k, { source: `a ${k} counter` });
+    }
   }
   for (const e of effects) {
     const w = work.get(e.iid)!;

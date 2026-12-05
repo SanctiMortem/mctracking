@@ -18,13 +18,14 @@ import { apply, commanderTax } from '@/game/core';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, type CombatState, type RulesOverlay } from '../state/overlay';
 import {
-  resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
+  resolveItem, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
+import { enchantSpec } from './catalog';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
@@ -32,7 +33,7 @@ import { canAdvance, hasPriority, startNextStep } from './turn';
 import { timingProblem, type TimedAction } from './timing';
 import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
-import type { Cost, ObjectSpec } from '../behaviour/types';
+import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
@@ -144,6 +145,28 @@ export interface RulesStepResult {
 
 const MAX_NOTES = 40;
 
+/**
+ * The words of each mode (700.2): the card's bullet lines when they line up with the modes, else
+ * what each mode does in a few words ("draw · gain life") — never just "Mode 1".
+ */
+export function modeWords(oracleText: string | null | undefined, modes: Effect[][]): string[] {
+  const lines = (oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, '').replace(/^\{[^}]+\}\s*—\s*/, ''));
+  if (lines.length === modes.length) return lines;
+  return modes.map((m, k) => m.map((e) => (e.kind === 'unparsed' ? e.text : e.kind.replace(/_/g, ' '))).join(' · ') || `Mode ${k + 1}`);
+}
+
+/** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
+export function wardCost(table: TableState, behaviourOf: BehaviourOf, iid: string, keywords: string[]): string | null {
+  const kws = keywords.map((k) => k.toLowerCase());
+  if (!kws.some((k) => k === 'ward' || k.startsWith('ward '))) return null;
+  const c = table.cards[iid];
+  const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
+  const printed = (b?.faces[c!.faceIndex]?.abilities ?? []).find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'ward');
+  const param = printed && printed.kind === 'keyword' ? printed.param : undefined;
+  const granted = kws.find((k) => k.startsWith('ward '))?.slice(5);
+  return (param ?? granted ?? '').trim() || '{0}';
+}
+
 export function snapshotOf(table: TableState): RulesSnapshot | null {
   const r = table.rules as unknown as RulesSnapshot | undefined;
   return r && r.v === 1 ? r : null;
@@ -235,7 +258,8 @@ class Live {
       const ab = t.behaviour.faces[t.face]?.abilities[t.index];
       const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
       if (!modal || modal.kind !== 'choose_modes') return undefined;
-      const options = modal.modes.map((_, k) => `Mode ${k + 1}`);
+      const def = t.sourceIid ? this.table.defs[this.table.cards[t.sourceIid]?.defId] : undefined;
+      const options = modeWords(def?.oracleText, modal.modes);
       const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger` }) as string[];
       return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
     };
@@ -310,14 +334,108 @@ class Live {
     return [{ seat: opps.includes(seat) ? seat : opps[0] }];
   }
 
-  /** Candidates for a target slot: everything on the battlefield (or in the zone it names) that's legal. */
+  /**
+   * Candidates for a target slot, as answer ids: permanents on the battlefield (or cards in the zone
+   * it names) by card id; players as `p<seat>` ("any target", 115.4); spells and abilities on the
+   * stack by stack item id ("counter target spell", 115.1). Only legal ones (hexproof, shroud, the words).
+   */
   candidates(itemId: string, slot: TargetSlot): string[] {
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item) return [];
+    const live = liveSeats(this.table);
+    const onStack = this.stack.items.map((i) => i.id);
+    if (slot.kind === 'object' && slot.spec && ['spell', 'spell_or_ability', 'ability'].includes(slot.spec.noun ?? '')) {
+      return this.stack.items.filter((it) => it.id !== item.id && stackItemFits(this.table, it, slot.spec!, item.controller) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id);
+    }
     const zone = slot.spec?.zone ?? 'battlefield';
     const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
     const chars = charsFor(this.view, this.behaviourOf);
-    return pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, liveSeats(this.table), [], { overlay: this.snap.overlay, charsOf: chars }));
+    const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars }));
+    if (slot.kind !== 'any') return objects;
+    // "Any target": players too (the goldfish at a solo table).
+    const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])];
+    return [...seats.map((s) => `p${s}`), ...objects];
+  }
+
+  /**
+   * Ward (702.21a): a permanent with ward that an opponent's spell or ability targets counters it
+   * unless that player pays the ward cost. Asked at once (the ward trigger would resolve before the
+   * spell anyway); "no" counters the item. Returns false when it was countered.
+   */
+  private ward(itemId: string, targetIds: string[]): boolean {
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item) return false;
+    const chars = charsFor(this.view, this.behaviourOf);
+    for (const iid of targetIds) {
+      const c = this.table.cards[iid];
+      if (!c || c.controller === item.controller || !this.table.players.some((p) => p.zones.battlefield.includes(iid))) continue;
+      const cost = wardCost(this.table, this.behaviourOf, iid, chars(iid)?.keywords ?? []);
+      if (cost === null) continue;
+      const who = this.table.players[item.controller]?.name;
+      const paid = this.choose({ kind: 'pay', seat: item.controller, costs: cost, text: `${who}: ${nameOfCard(this.table, iid)} has ward. Pay ${cost}, or ${item.source.name} is countered (702.21a)` });
+      if (paid === true) {
+        const mana = /^(\{[^}]+\})+$/.test(cost) ? cost : null;
+        if (mana) this.payMana(item.controller, mana, manaCostValue(mana), `Ward (${nameOfCard(this.table, iid)})`);
+        else this.note(`${who} pays ward (${cost}) for ${item.source.name}: do it by hand`);
+        continue;
+      }
+      this.stack = applyStack(this.stack, { type: 'counter', id: item.id, by: c.controller });
+      const src = item.kind === 'spell' ? item.source.iid : null;
+      if (src && this.zoneOf(src) && this.zoneOf(src) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }], []);
+      this.note(`${item.source.name}: countered by ward (${nameOfCard(this.table, iid)})`);
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Ninjutsu (702.49a): pay, return an unblocked attacker you control to its owner's hand, and put
+   * this card onto the battlefield tapped and attacking the same player. Simplification: done at
+   * once rather than as an ability on the stack (nobody can respond to it here).
+   */
+  private ninjutsu(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment) {
+    if (!this.table.players[seat].zones.hand.includes(iid)) throw new Error(`${name}: ninjutsu is activated from your hand`);
+    const combat = this.snap.overlay.combat;
+    const unblocked = (combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat);
+    if (!combat || !unblocked.length) throw new Error(`${name}: you need an unblocked attacker to return (702.49a)`);
+    const back = unblocked.length === 1 ? unblocked[0].iid
+      : ((this.choose({ kind: 'choose_objects', seat, among: unblocked.map((a) => a.iid), min: 1, max: 1, text: `${this.table.players[seat]?.name}: ninjutsu, return which unblocked attacker?` }) as string[])[0] ?? unblocked[0].iid);
+    const was = unblocked.find((a) => a.iid === back)!;
+    this.tapSources(seat, pay);
+    for (const c of costs) if (c.kind === 'mana') this.payMana(seat, c.mana, manaCostValue(c.mana), `${name} (ninjutsu)`, { self: pay?.self });
+    const owner = this.table.cards[back].owner;
+    this.settleWith([
+      { type: 'move', seat: owner, iids: [back], to: 'hand' },
+      { type: 'move', seat, iids: [iid], to: 'battlefield' },
+      { type: 'tap', seat, iids: [iid], tapped: true },
+    ], []);
+    const now = this.snap.overlay.combat;
+    if (now) {
+      const attackers = [...now.attackers.filter((a) => a.iid !== back), { iid, defender: was.defender, ...(was.planeswalker ? { planeswalker: was.planeswalker } : {}), blockedBy: [], blocked: false }];
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'combat', combat: { ...now, attackers } }) };
+    }
+    this.note(`${name}: ninjutsu — returned ${nameOfCard(this.table, back)}, it's attacking (702.49a)`);
+  }
+
+  /**
+   * 601.2c / 602.2b: a spell or activated ability that needs a target can't be cast or activated
+   * without a legal one for every required target. Checked once, as it's put on the stack (never
+   * while a player answers a later target, which would leave them stuck on the question).
+   */
+  private requireTargets(itemId: string) {
+    const item = this.stack.items.find((i) => i.id === itemId);
+    if (!item || (item.kind !== 'spell' && item.kind !== 'activated') || item.origin === 'player') return;
+    for (const slot of targetSlots(item.effects)) {
+      if (slot.kind === 'player' || slot.min <= 0 || item.targets[slot.slot]?.length) continue;
+      if (!this.candidates(itemId, slot).length) throw new Error(`${item.source.name}: no legal target for it (601.2c)`);
+    }
+  }
+
+  /** An answer id back to a target: `p<seat>` a player, a stack item id, else a card. */
+  private targetOf(id: string): Target {
+    if (/^p-?\d+$/.test(id)) return { seat: Number(id.slice(1)) };
+    if (this.stack.items.some((i) => i.id === id)) return { stackId: id };
+    return { iid: id };
   }
 
   private askTargets(itemId: string, slot: TargetSlot) {
@@ -417,10 +535,13 @@ class Live {
     if (spell?.kind === 'spell') {
       const modal = spell.effects.find((e) => e.kind === 'choose_modes');
       if (modal && modal.kind === 'choose_modes' && !modes) {
-        const lines = (def.oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, ''));
-        const options = modal.modes.map((_, k) => lines[k] ?? `Mode ${k + 1}`);
+        const options = modeWords(def.oracleText, modal.modes);
         const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${who}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${def.name}` }) as string[];
-        modes = a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
+        modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
+      }
+      // 700.2a: at least the minimum number of modes (and no more than the maximum).
+      if (modal && modal.kind === 'choose_modes' && modes && (modes.length < modal.min || (!modal.allIf && modes.length > modal.max))) {
+        throw new Error(`${def.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} mode${modal.max === 1 ? '' : 's'} (700.2a)`);
       }
       if (cast.x === undefined && (JSON.stringify(spell.effects).includes('"X"'))) {
         cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
@@ -433,9 +554,22 @@ class Live {
         ? Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: how many times is ${def.name} kicked?` })) || 0)
         : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
     }
+    // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
+    // engine works out, unless it's free or the player paid their own way (then their word: unknown).
+    if (cast.manaSpent === undefined && !duringResolution) {
+      if (cast.free) cast.manaSpent = 0;
+      else if (!pay?.self) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0); if (t) cast.manaSpent = costTotal(t.parts); }
+    }
+    // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
+    // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
+    // is "that creature" for the spell (Life's Legacy draws its power).
+    const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name) : [];
+    const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
+    // An Aura spell targets what it will enchant (303.4a, 601.2c).
+    const enchant = idx < 0 ? enchantSpec(b) : null;
     const item: NewItem = b && idx >= 0
-      ? stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) })
-      : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: [], targets: {}, text: def.name, origin: 'engine', cast };
+      ? { ...stackItemFrom({ behaviour: b, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }), ...(paidWith ? { context: { iid: paidWith, player: seat } } : {}) }
+      : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [], targets, text: def.name, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
@@ -444,6 +578,7 @@ class Live {
       this.payMana(seat, def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(total ? { parts: total.parts } : {}), short: pay?.short });
     }
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    if (additional.length) this.settleWith(additional, []);
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
       if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
@@ -458,6 +593,7 @@ class Live {
     this.pushTriggers(d.triggered);
     // A spell with a target slot left empty: ask now (601.2c).
     const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');
+    if (top && !duringResolution) this.requireTargets(top.id);
     if (top) this.chooseTargets(top.id);
   }
 
@@ -582,6 +718,7 @@ class Live {
     const a = b?.faces[face]?.abilities[index];
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
+    if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
     const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
@@ -595,8 +732,9 @@ class Live {
       return;
     }
     this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
-    if (costs.length) this.settleWith(costs, []);
     const top = topItem(this.stack);
+    if (top && !byHand) this.requireTargets(top.id);
+    if (costs.length) this.settleWith(costs, []);
     if (top) this.chooseTargets(top.id);
   }
 
@@ -643,7 +781,8 @@ class Live {
       const item = this.stack.items.find((i) => i.id === p.itemId);
       if (!item) return;
       const ids = (answer as string[]) ?? [];
-      this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: item.id, targets: { ...item.targets, [p.slot]: ids.map((iid) => ({ iid })) }, reason: 'targets chosen' });
+      this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: item.id, targets: { ...item.targets, [p.slot]: ids.map((x) => this.targetOf(x)) }, reason: 'targets chosen' });
+      if (!this.ward(item.id, ids)) return;
       // Any other slot (of this item or another new one) still to choose?
       this.askNextTargets();
       return;
@@ -678,7 +817,12 @@ class Live {
     if (top.kind === 'spell' && src && where && where !== 'battlefield') {
       // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
       const permanent = this.isPermanentCard(src);
-      if (permanent && r.outcome === 'resolved') tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}) }];
+      if (permanent && r.outcome === 'resolved') {
+        tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}) }];
+        // An Aura spell enters attached to its target (303.4b).
+        const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
+        if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+      }
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }];
     }
@@ -735,7 +879,10 @@ class Live {
     // Combat once attackers are declared: a step with nothing on the stack and nothing to answer
     // passes by itself for everyone, so nobody waits on taps that change nothing (first cut of auto-pass).
     // 509.6 / 510: after blocks, players get priority before damage: whoever could respond gets a real stop.
-    else if (r.advance.step === 'declare_blockers' && Object.keys(this.snap.overlay.combat?.blockers ?? {}).length) this.skipIdle();
+    // 508.2 / 509.2: after attackers are declared, and after blockers (or no blocks), players get
+    // priority: whoever could respond (a Fog, ninjutsu, a trick) gets a real stop; the others pass.
+    else if (r.advance.step === 'declare_attackers' && this.snap.overlay.combat?.attackers.length) this.skipIdle();
+    else if (r.advance.step === 'declare_blockers' && this.snap.overlay.combat?.attackers.length) this.skipIdle();
     else if (AUTO_PASS.has(r.advance.step)) this.autoPass();
   }
 
@@ -1005,9 +1152,13 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'start':
           // The engine takes over in the current turn's first main phase.
           if (live.table.phase === 'playing' && live.table.step === undefined) {
-            const e: TableEvent = { type: 'step', seat: live.table.activeSeat, step: 'main1' };
-            live.table = apply(live.table, e);
-            lead.push(e);
+            // 103.8c: in a multiplayer game nobody skips the draw of their first turn (103.8a: two players, the first does).
+            const firstDraw = live.table.turn <= 1 && live.table.players.filter((p) => !p.lost).length > 2;
+            const evs: TableEvent[] = [
+              ...(firstDraw ? [{ type: 'step', seat: live.table.activeSeat, step: 'draw' } as TableEvent, { type: 'draw', seat: live.table.activeSeat, count: 1 } as TableEvent] : []),
+              { type: 'step', seat: live.table.activeSeat, step: 'main1' },
+            ];
+            for (const e of evs) { live.table = apply(live.table, e); lead.push(e); }
           }
           break;
         case 'manual': {

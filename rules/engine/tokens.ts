@@ -53,6 +53,14 @@ export function tokenBehaviour(id: string): CardBehaviour | null {
   if (!id.startsWith('token:')) return null;
   const hit = cache.get(id);
   if (hit) return hit;
+  // A custom token created with keywords (111.4, "a 1/1 Thopter with flying"): they're in its id.
+  const kw = id.startsWith('token:custom:') ? id.match(/:kw=([^:]+)$/) : null;
+  if (kw) {
+    const name = id.split(':')[2] ?? 'token';
+    const b = { oracleId: id, name, faces: [{ name, abilities: kw[1].split('|').map((k) => ({ kind: 'keyword' as const, name: k })) }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour;
+    cache.set(id, b);
+    return b;
+  }
   const key = PREDEFINED_TOKENS.find((n) => defId(n) === id);
   if (!key) return null;
   const def = predefinedTokenDef(key)!;

@@ -49,6 +49,8 @@ type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 function objectOf(e: Effect): ObjectSpec | null {
   // "Create a token that's a copy of target creature" (Kiki-Jiki): the target is the copied object.
   if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
+  // Equip, "attach it to target creature": the target is where it goes.
+  if (e.kind === 'attach' && TARGETED_OBJECT.has(e.to.quantifier)) return e.to;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
   // "Double target creature's power" (Bulk Up): the doubled object.
@@ -81,6 +83,11 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
     // "return target creature card from your graveyard", "put target card from exile …": the zone is implied.
     const implied = e.kind === 'return_from_graveyard' ? 'graveyard' : e.kind === 'move' && e.from ? e.from : undefined;
     const o = found && implied && !found.zone ? { ...found, zone: implied } : found;
+    // "Exile target player's graveyard" (Bojuka Bog): the target is the player (115.1).
+    if (o && o.noun === 'graveyard' && o.owner === 'target_player') {
+      out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', min: 1, max: 1 });
+      return;
+    }
     if (o && TARGETED_OBJECT.has(o.quantifier)) {
       const n = typeof o.count === 'number' ? o.count : 1;
       out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' ? 0 : n, max: n });
@@ -372,12 +379,49 @@ const FITS_KEYS = new Set([
  * identity in Phase 2, and here it's simply not where it was). A player must
  * still be in the game.
  */
+/** Target nouns that name something on the stack ("counter target spell", "… activated ability"). */
+const STACK_NOUNS = new Set(['spell', 'spell_or_ability', 'ability']);
+
+/**
+ * Whether a permanent can't be targeted by `by`'s spells and abilities: shroud (702.18a), hexproof
+ * when `by` is an opponent (702.11b). Keywords as they are now (granted ones included) when known.
+ */
+export function shielded(table: TableState, iid: string, by: SeatId, charsOf?: (iid: string) => ObjInfo | null): boolean {
+  const c = table.cards[iid];
+  if (!c || !table.players.some((p) => p.zones.battlefield.includes(iid))) return false;
+  const kws = (charsOf?.(iid)?.keywords ?? []).map((k) => k.toLowerCase());
+  if (kws.includes('shroud')) return true;
+  return c.controller !== by && kws.includes('hexproof');
+}
+
+/**
+ * Does a stack item fit a spell target's words ("target instant or sorcery spell", "target creature
+ * spell", "target noncreature spell", "target spell an opponent controls", "activated ability")?
+ */
+export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec, controller: SeatId): boolean {
+  const isSpell = it.kind === 'spell';
+  if (spec.noun === 'spell' && !isSpell) return false;
+  if (spec.noun === 'ability' && isSpell) return false;
+  if (spec.controller === 'you' && it.controller !== controller) return false;
+  if (spec.controller === 'opponent' && it.controller === controller) return false;
+  if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length;
+  const card = it.source.iid ? table.cards[it.source.iid] : undefined;
+  const front = (card ? typeLineOf(table, it.source.iid!) : '').split(' — ')[0].toLowerCase();
+  const has = (x: string) => new RegExp(`\\b${x.toLowerCase()}\\b`).test(front);
+  if (spec.types && !spec.types.every(has)) return false;
+  if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
+  if (spec.notTypes && spec.notTypes.some(has)) return false;
+  return true;
+}
+
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
   extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
 ): boolean {
-  if ('stackId' in t) return slot.kind === 'object' && slot.spec?.noun === 'spell' && onStack.includes(t.stackId);
-  if (slot.spec?.noun === 'spell') return false;
+  if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
+  if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
+  // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
+  if ('iid' in t && shielded(table, t.iid, item.controller, extra.charsOf)) return false;
   const e = item.effects[slot.effectIndex];
   if ('seat' in t) {
     if (!live.includes(t.seat)) return false;
@@ -516,6 +560,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const c = iid ? table.cards[iid] : null;
         return c ? [c.controller] : null;
       }
+      // "its owner": of the object this is about, else of the source itself ("shuffle it into its owner's library").
+      case 'its_owner': {
+        const iid = context.iid ?? firstTargetIid() ?? item.source.iid;
+        const c = iid ? table.cards[iid] : null;
+        return c ? [c.owner] : null;
+      }
       case 'controller_of_target':
       case 'owner_of_target': {
         const iid = firstTargetIid();
@@ -539,7 +589,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     } });
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -795,7 +845,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) {
           // "Sacrifice it / this": that object; otherwise the player chooses one of theirs.
           const keep = e.what.quantifier === 'this' || e.what.quantifier === 'that';
-          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : 'a' };
+          // "Sacrifice another creature": the source isn't one of the choices.
+          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : e.what.quantifier === 'another' ? 'another' : 'a' };
           const iids = objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${table.players[seat].name} sacrifices ${describeSpec(e.what)}`); continue; }
           const mine = iids.filter((iid) => table.cards[iid].controller === seat);
@@ -807,6 +858,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'exile':
       case 'bounce': {
+        // A whole graveyard: "exile target player's graveyard", "exile all graveyards".
+        if (e.kind === 'exile' && e.what.noun === 'graveyard') {
+          const seats = e.what.owner === 'target_player' ? (legal[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []))
+            : e.what.quantifier === 'each' ? live : e.what.owner === 'you' ? [me] : null;
+          if (!seats) return manual('exile a graveyard (choose whose)');
+          for (const seat of seats) moveEach(table.players[seat].zones.graveyard.filter((x) => zoneNow(x) === 'graveyard'), 'exile');
+          return;
+        }
 
         const iids = objects(e.what, i);
         if (iids === null) return manual(`${e.kind} (choose which)`);
@@ -842,6 +901,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         if (iids === null || n === null) return manual(`put ${JSON.stringify(e.amount)} ${e.counter} counter(s)`);
         for (const iid of iids) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n });
+        return;
+      }
+      case 'attach': {
+        // 701.3a: attach the source (or what `what` names) to the target, if it's still legal.
+        const what = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
+        const to = TARGETED_OBJECT.has(e.to.quantifier) ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : [])) : objects(e.to, i);
+        if (!what || !to) return manual('attach it by hand');
+        const dest = to[0];
+        for (const iid of what) {
+          if (!dest || !table.cards[iid] || zoneOf(table, iid)?.zone !== 'battlefield') continue;
+          if (dest === iid) continue; // 701.3c: it can't be attached to itself
+          out.tableEvents.push({ type: 'attach', seat: me, iid, to: dest });
+        }
         return;
       }
       case 'create_token': {
@@ -884,12 +956,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           toughness: e.token.toughness ?? null,
           colors: (e.token.colors ?? []).map((c) => ({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' })[c] ?? '').filter(Boolean),
           typeLine: `Token ${types.map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${e.token.name}`,
+          ...(e.token.keywords?.length ? { keywords: e.token.keywords } : {}),
         });
-        for (const seat of who) mintTokens(seat, def, n);
+        for (const seat of who) {
+          const made = mintTokens(seat, def, n);
+          if (e.token.tapped) out.tableEvents.push({ type: 'tap', seat, iids: made, tapped: true });
+        }
         const extras = [
-          e.token.tapped && 'enter tapped',
           e.token.attacking && 'enter attacking',
-          e.token.keywords?.length && `have ${e.token.keywords.join(', ')}`,
           e.token.abilities?.length && 'have abilities (see the card)',
         ].filter(Boolean);
         if (extras.length) manual(`the ${e.token.name} token${n > 1 ? 's' : ''}: ${extras.join('; ')}`);
@@ -960,13 +1034,30 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const f of from) for (const to of tos) out.overlayEvents.push({ type: 'effect', effect: { kind: 'prevent', iid: '', ...base, ...to, ...(f ? { fromIid: f } : {}) } });
         return;
       }
+      case 'shuffle': {
+        // "Shuffle it into its owner's library" (Green Sun's Zenith), "shuffle your graveyard into your library".
+        const who = players(e.who, i);
+        if (!who) return manual('shuffle (whose library?)');
+        const into: string[] = [];
+        if (e.what) {
+          const objs = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
+          if (objs === null) return manual(`shuffle ${describeSpec(e.what)} into the library`);
+          into.push(...objs.filter((x) => table.cards[x]));
+        }
+        for (const seat of who) for (const z of e.zones ?? []) into.push(...(table.players[seat].zones[z as ZoneId] ?? []).filter((x) => zoneNow(x) === z));
+        if (into.length) moveEach(into, 'library');
+        for (const seat of new Set([...who, ...into.map((x) => table.cards[x].owner)])) (out.shuffles ??= []).push({ seat });
+        return;
+      }
       case 'search_library': {
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual('search a library (whose?)');
         const seat = who[0];
         const n = e.countAmount !== undefined ? amount(e.countAmount) : typeof e.what.count === 'number' ? e.what.count : 1;
         if (n === null || e.alsoFrom?.length) return manual(`search for ${describeSpec(e.what)}${e.alsoFrom?.length ? ' (also another zone)' : ''}`);
-        const all = searchCandidates(table, seat, e.what);
+        // "with mana value X or less" (Green Sun's Zenith): X is the number chosen as it was cast.
+        const st = e.what.stat && typeof e.what.stat.value !== 'number' ? amount(e.what.stat.value) : undefined;
+        const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what);
         // Cards an earlier part of this item already took aren't in the library any more.
         const still = (x: string) => zoneNow(x) === 'library';
         const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };

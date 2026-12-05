@@ -63,7 +63,8 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     const o = info(env, iid);
     if (!o) continue;
     if (controller !== undefined && o.controller !== controller) continue;
-    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' ? s.quantifier : 'a' }, o, {
+    // "another creature" doesn't count the source itself.
+    const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'another' ? s.quantifier : 'a' }, o, {
       controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
     });
     if (m === null) return null;
@@ -96,7 +97,9 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'mana_spent_to_cast': {
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
         const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
-        return ci?.manaSpent ?? (ci?.free ? 0 : null);
+        // A permanent that wasn't cast (put onto the battlefield) had no mana spent to cast it.
+        if (!ci) return of && of !== env.sourceIid && env.table.players.some((p) => p.zones.battlefield.includes(of)) ? 0 : null;
+        return ci.manaSpent ?? (ci.free ? 0 : null);
       }
       case 'spells_cast_this_turn': return one === null || !env.memory ? null : castsThisTurn(env.memory, env.table.turn, one).length;
       default: return null;

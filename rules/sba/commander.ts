@@ -67,6 +67,10 @@ export interface SbaOptions {
   keywordsOf?: (iid: string) => string[];
   /** Toughness now, after layers (rules/engine/characteristics.ts). */
   toughnessOf?: (iid: string) => number | null;
+  /** Type line now, after layers (a non-legendary token copy of a legend, 707.9b); printed when omitted. */
+  typeLineOf?: (iid: string) => string | null;
+  /** Check 704.5m (an Aura attached to nothing goes to the graveyard): the rules engine attaches Auras. */
+  auras?: boolean;
 }
 
 interface Base {
@@ -82,7 +86,7 @@ interface Base {
 
 export type SbaProposal =
   | (Base & { kind: 'player_loses'; seat: SeatId; cause: 'life' | 'poison' | 'commander_damage' | 'empty_library'; commander?: CommanderKey })
-  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' })
+  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' | 'unattached_aura' })
   | (Base & { kind: 'legend_rule'; controller: SeatId; name: string; iids: string[] })
   | (Base & { kind: 'annihilate_counters'; iid: string; amount: number })
   | (Base & { kind: 'commander_to_command_zone'; iid: string; owner: SeatId; from: 'graveyard' | 'exile' });
@@ -174,6 +178,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
     }
   }
 
+  const onField = new Set(state.players.flatMap((p) => p.zones.battlefield));
   // Permanents on the battlefield of players still in the game.
   const legends = new Map<string, string[]>();
   for (const p of live) {
@@ -199,6 +204,16 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         });
       }
       if (!face) continue;
+
+      // 704.5m: an Aura attached to nothing (or to something no longer on the battlefield).
+      if (options.auras && /\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '') && (!card.attachedTo || !onField.has(card.attachedTo))) {
+        out.push({
+          kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m',
+          reason: `${face.name} isn't attached to anything`,
+          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }],
+          optional: false,
+        });
+      }
 
       if (isType(face.typeLine, 'Creature')) {
         const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
@@ -232,7 +247,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
-      if (isType(face.typeLine, 'Legendary')) {
+      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary')) {
         const k = `${card.controller}\u0000${face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
       }

@@ -536,6 +536,8 @@ export type Ability =
       effects: Effect[];
       isManaAbility: boolean;
       timing?: 'sorcery' | 'instant';
+      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one. */
+      keyword?: string;
       /** "Activate only if you control five or more lands." */
       restriction?: Condition;
       oncePerTurn?: boolean;

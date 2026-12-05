@@ -4,8 +4,8 @@
  * the phone (solo) or the table server; plain TypeScript, no network.
  */
 import type { CardDef } from '@/game/types';
-import { readCard } from '../behaviour/read';
-import type { CardBehaviour } from '../behaviour/types';
+import { readCard, readObject } from '../behaviour/read';
+import type { CardBehaviour, ObjectSpec } from '../behaviour/types';
 import KEYWORDS from '../data/keywords.json';
 import { compileMatch, type MatchIndex } from '../match/compile';
 import { keywordMatcher } from '../oracle/analyze';
@@ -40,10 +40,47 @@ function withIntrinsicMana(b: CardBehaviour, def: CardDef): CardBehaviour {
   return { ...b, faces } as CardBehaviour;
 }
 
+/**
+ * Keyword abilities that are activated abilities (702.6a Equip): spelled out in place, at the same
+ * index, so the menu can activate them and the stack resolves them. "Equip {2}": {2}, sorcery speed,
+ * attach this to target creature you control; "Equip legendary creature {1}" narrows the target.
+ */
+function withKeywordAbilities(b: CardBehaviour): CardBehaviour {
+  let changed = false;
+  const faces = b.faces.map((f) => ({
+    ...f,
+    abilities: f.abilities.map((a) => {
+      if (a.kind === 'keyword' && a.name.toLowerCase() === 'ninjutsu' && /^(\{[^}]+\})+$/.test(a.param ?? '')) {
+        // 702.49a: "{cost}, Return an unblocked attacker you control to hand: Put this card onto the
+        // battlefield from your hand tapped and attacking." Activated from the hand.
+        changed = true;
+        return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: a.param! }], effects: [], isManaAbility: false, zone: 'hand' as const, keyword: 'ninjutsu' };
+      }
+      if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'equip') return a;
+      const m = (a.param ?? '').match(/^(?:(legendary )?(creature|planeswalker) )?((?:\{[^}]+\})+)$/i);
+      if (!m) return a;
+      changed = true;
+      const to = { quantifier: 'target' as const, types: [m[2]?.toLowerCase() ?? 'creature'], controller: 'you' as const, ...(m[1] ? { supertypes: ['legendary' as const] } : {}) };
+      return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: m[3] }], effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };
+    }),
+  }));
+  return changed ? ({ ...b, faces } as CardBehaviour) : b;
+}
+
+/**
+ * What an Aura can enchant (702.5a "Enchant creature", "Enchant land you control"), as a target
+ * description; null when it isn't an Aura with an object to enchant ("Enchant player" is by hand).
+ */
+export function enchantSpec(b: CardBehaviour | null, face = 0): ObjectSpec | null {
+  const k = b?.faces[face]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'enchant');
+  if (!k || k.kind !== 'keyword' || !k.param || /\bplayer|opponent\b/i.test(k.param)) return null;
+  return readObject(`target ${k.param}`);
+}
+
 /** A card's behaviour: its council record, else the reader's draft of its text. */
 export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const b = behaviourBase(def, records);
-  return b ? withIntrinsicMana(b, def) : null;
+  return b ? withKeywordAbilities(withIntrinsicMana(b, def)) : null;
 }
 
 function behaviourBase(def: CardDef, records: CouncilRecords): CardBehaviour | null {

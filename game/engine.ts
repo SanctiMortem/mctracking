@@ -300,7 +300,15 @@ export class TableEngine {
             if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
           }
         }
-        text[String(v ?? 'spectator')] = describe(known, redact(event, v, state, this.peekFor(v)));
+        // A card that moved from a hidden zone into a public one (a land played, a spell cast) is named:
+        // everyone sees it now. Its id is hidden only while it's in the hand or library.
+        let seen = redact(event, v, state, this.peekFor(v));
+        if (seen.type === 'move' && event.type === 'move') {
+          const was = seen.iids;
+          const ids = was.map((x, k) => (x === '?' && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
+          if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
+        }
+        text[String(v ?? 'spectator')] = describe(known, seen);
       }
       entries.push({
         seq: this.logSeq + entries.length + 1,

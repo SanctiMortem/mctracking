@@ -979,6 +979,13 @@ function readStatic(line: string): StaticEffect | null {
     const o = readObject(m[1]);
     if (o) return { kind: 'grant_all', what: o, keywords: m[2].toLowerCase().split(/, and |, | and /), layer: '6' };
   }
+  // "This creature can't be blocked by creatures with power 2 or less" (Questing Beast), "… by more than one creature" is not read.
+  m = line.match(/^(.+?) can't be blocked by (.+)$/);
+  if (m && !/more than|except/.test(m[2])) {
+    const o = readObject(m[1]);
+    const by = readObject(/^(an?|each|all) /.test(m[2]) ? m[2] : `each ${m[2]}`);
+    if (o && by) return { kind: 'cant', what: o, action: 'be_blocked', by: { ...by, quantifier: 'a' } };
+  }
   m = line.match(/^(.+?) can't (block|attack|be blocked|be countered)$/);
   if (m) {
     const o = readObject(m[1]);
@@ -993,6 +1000,20 @@ function readStatic(line: string): StaticEffect | null {
 }
 
 // ─── Lines and cards ──────────────────────────────────────────────────────────
+
+/**
+ * In an instant or sorcery, "it" after a target is that target ("Put a +1/+1 counter on target
+ * creature you control. It gains hexproof until end of turn."), not the spell (608.2c).
+ */
+function itIsTheTarget(effects: Effect[]): Effect[] {
+  let targeted = false;
+  return effects.map((e) => {
+    const what = (e as { what?: ObjectSpec }).what;
+    if (targeted && what && typeof what === 'object' && what.quantifier === 'this' && Object.keys(what).length === 1) return { ...e, what: { quantifier: 'that' } } as Effect;
+    if (what && typeof what === 'object' && /target/.test(what.quantifier)) targeted = true;
+    return e;
+  });
+}
 
 /** Keyword abilities with an optional parameter: "Ward {2}", "Protection from red", "Equip {1}". */
 function readKeywordLine(line: string, keywords: string[], rules: Map<string, string>): Ability[] | null {
@@ -1141,7 +1162,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
       return [{ kind: 'spell', effects: [], additionalCosts: cost }];
     }
     const { effects } = readEffects(line);
-    return [{ kind: 'spell', effects }];
+    return [{ kind: 'spell', effects: itIsTheTarget(effects) }];
   }
 
   const st = readStatic(line.replace(/\.$/, ''));

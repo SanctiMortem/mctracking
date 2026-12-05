@@ -425,7 +425,16 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
   const [away, setAway] = useState<string[]>([]);
   const [num, setNum] = useState('0');
   const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
-  const label = useMemo(() => (id: string) => (id === 'p-1' ? 'The goldfish' : /^p\d+$/.test(id) ? state.players[Number(id.slice(1))]?.name ?? id : nameOf(state, id)), [state]);
+  const label = useMemo(() => {
+    const stack = (state.rules as unknown as { stack?: { items?: { id: string; kind: string; source: { name: string } }[] } } | undefined)?.stack?.items ?? [];
+    return (id: string) => {
+      if (id === 'p-1') return 'The goldfish';
+      if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? 'You' : state.players[Number(id.slice(1))]?.name ?? id;
+      const it = stack.find((x) => x.id === id);
+      if (it) return `${it.source.name} (${it.kind === 'spell' ? 'spell' : 'ability'} on the stack)`;
+      return nameOf(state, id);
+    };
+  }, [state]);
 
   switch (q.kind) {
     case 'may':
