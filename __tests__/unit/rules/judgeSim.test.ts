@@ -9,6 +9,7 @@ import { charsFor } from '@/rules/engine/characteristics';
 import { canAct } from '@/rules/engine/autopass';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { predefinedTokenDef } from '@/rules/engine/tokens';
+import { altCosts } from '@/rules/engine/altCosts';
 import { JudgeTable, type Spec } from './judgeSimTable';
 
 const CARDS: Record<string, Spec> = {
@@ -243,8 +244,34 @@ describe('judge sim findings', () => {
 
   // Confirmed by both judges, reproduced by a probe (rules/scripts/judge-sim/probes/, needs the local Scryfall file): tests to write with the fix.
   it.todo('S0-1: Deflecting Swat targets a spell or ability on cast and changes its targets on resolution (115.7) — probe s0-swat-tax.ts');
-  it.todo("S0-2: alternative costs are offered: Deflecting Swat free with a commander, Sephara's tap-four-flyers cost (118.9) — probe s0-swat-tax.ts, s0-beacon-sephara.ts");
-  it.todo('S0-3 / S2-6: overload (Damn, Cyclonic Rift, Vandalblast) and dash are chosen and applied: no targets, each, dash haste + return (702.96, 702.109) — probe s0-removal.ts, s2-sorceries.ts, s2-ragavan-dash.ts');
+  it("S0-2: an alternative cost (Deflecting Swat, council record): free while you control a commander, not otherwise (118.9)", () => {
+    const cards = { ...CARDS, 'Deflecting Swat': ['Instant', '{2}{R}', null] as Spec };
+    const without = new JudgeTable(cards, [{ hand: ['Deflecting Swat'] }, {}]);
+    expect(altCosts({ table: without.t, overlay: without.snap.overlay }, without.catalog.behaviourOf, 0, without.hand(0, 'Deflecting Swat'))).toEqual([]);
+    const g = new JudgeTable(cards, [{ hand: ['Deflecting Swat', 'Bolt'], battlefield: ['Mountain'], commander: 'Skullbriar, the Walking Grave' }, {}]);
+    g.manual(0, [{ type: 'move', seat: 0, iids: [g.find(0, 'Skullbriar, the Walking Grave', 'command')[0]], to: 'battlefield' }]);
+    const alts = altCosts({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf, 0, g.hand(0, 'Deflecting Swat'));
+    expect(alts.map((a) => [a.alt, a.mana])).toEqual([['other', '{0}']]);
+  });
+  it('S0-3: overload (Damn, council record): no target, it destroys each creature, and costs the overload cost (702.96)', () => {
+    const cards = { ...CARDS, Damn: ['Sorcery', '{B}{B}', null] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Damn'], battlefield: ['Bear', 'Plains', 'Plains', 'Swamp', 'Swamp'] }, { battlefield: ['Elf', 'Bear'] }]);
+    const lands = [...g.find(0, 'Plains'), ...g.find(0, 'Swamp')];
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Damn'), info: { alt: 'overload' }, pay: { sources: lands.map((iid) => ({ iid, index: 0 })) } });
+    expect(g.question).toBeUndefined(); // no target asked
+    g.passAll();
+    expect([g.find(0, 'Bear'), g.find(1, 'Elf'), g.find(1, 'Bear')].map((x) => x.length)).toEqual([0, 0, 0]);
+    expect(g.snap.notes.join(' ')).not.toMatch(/doesn't cover/);
+  });
+  it('S2-6: dash (Ragavan, council record): it has haste, and returns to its owner\'s hand at the next end step (702.109)', () => {
+    const cards = { ...CARDS, 'Ragavan, Nimble Pilferer': ['Legendary Creature — Monkey Pirate', '{R}', ['2', '1']] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Ragavan, Nimble Pilferer'], battlefield: ['Mountain', 'Mountain'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Ragavan, Nimble Pilferer'), info: { alt: 'dash' }, pay: { sources: g.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } }).passAll();
+    const rag = g.field(0, 'Ragavan, Nimble Pilferer');
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(rag)?.keywords).toContain('haste');
+    for (let i = 0; i < 40 && g.t.turn === 2; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.find(0, 'Ragavan, Nimble Pilferer', 'hand')).toHaveLength(1);
+  });
   it("S0-4 / S1-11: a modal spell's answer with fewer than the minimum valid modes is refused (700.2a)", () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Charm'], battlefield: ['Bear', 'Forest'] }, {}]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Charm'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } });

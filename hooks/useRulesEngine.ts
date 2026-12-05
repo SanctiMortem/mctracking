@@ -16,6 +16,7 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
+import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
@@ -55,7 +56,7 @@ export interface RulesControls {
   /** A spell with {X}: set X on the pay sheet. */
   setPayX: (x: number) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
-  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void;
+  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost }) => void;
   /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
   peek: { iid: string; caption?: string; ability?: string } | null;
   showPeek: (p: { iid: string; caption?: string; ability?: string } | null) => void;
@@ -100,6 +101,8 @@ export interface PayAsk {
   lines: string[];
   /** A spell with {X}: the X chosen on the sheet (the cost above counts it). */
   x?: number;
+  /** Cast with an alternative cost (118.9): which one. */
+  alt?: AltCost;
 }
 
 export interface CountAsk {
@@ -270,29 +273,29 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const g = gameRef.current;
       const s = snapshotOf(g.state);
       if (!ask || ask.x === undefined || !catalog || !s) return ask;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, Math.max(0, x));
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, Math.max(0, x), ask.alt);
       if (!sc) return ask;
       const suggested = suggestSources(s.pool?.[String(SEAT)], sc.parts, ask.sources);
       return { ...ask, x: Math.max(0, x), parts: sc.parts, lines: sc.lines, total: costTotal(sc.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
     });
   }, [catalog]);
 
-  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => {
+  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost }) => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     const card = g.state.cards[a.iid];
     if (!catalog || !s || !card) return;
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
-      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}) })
+      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}), ...(a.alt ? { info: { alt: a.alt.alt } } : {}) })
       : act({ kind: 'activate', seat: SEAT, iid: a.iid, index: a.index!, face: a.face, ...(pay ? { pay } : {}) }));
     const def = g.state.defs[card.defId];
     let cost: string | null = null;
     let lines: string[] = [];
     let parts = parseCost('');
     // {X}: the sheet has an X stepper (107.3); the cost follows it.
-    const hasX = a.kind === 'cast' && /\{X\}/.test(def?.manaCost ?? '');
+    const hasX = a.kind === 'cast' && !a.alt && /\{X\}/.test(def?.manaCost ?? '');
     if (a.kind === 'cast') {
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid);
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, a.alt);
       if (!sc) { go(); return; }
       cost = sc.printed;
       parts = sc.parts;
@@ -314,7 +317,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
-    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined ? { info: { x: ask.x } } : {}) });
+    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p });
   }, [act]);
 
@@ -334,7 +337,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
     if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
       if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
-      else if (!isLand) { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
+      else if (!isLand) {
+        const d = why({ kind: 'cast' });
+        out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
+        for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
+          out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
+        }
+      }
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
     if (zone === 'hand' && b && !onStack) {
