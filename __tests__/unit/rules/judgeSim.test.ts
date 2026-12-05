@@ -246,9 +246,29 @@ describe('judge sim findings', () => {
   it.todo('S0-3 / S2-6: overload (Damn, Cyclonic Rift, Vandalblast) and dash are chosen and applied: no targets, each, dash haste + return (702.96, 702.109) — probe s0-removal.ts, s2-sorceries.ts, s2-ragavan-dash.ts');
   it.todo("S0-4 / S1-11: a modal spell's answer with fewer than min valid modes is refused (700.2a) — probe s0-boros-gisela.ts, s1-casualties.ts");
   it.todo('S1-3: Kodama of the West Tree: modified creatures (counters, equipment, auras) have trample and trigger the land search (700.9) — probe s1-kodama-modified.ts');
-  it.todo('S1-4: Snakeskin Veil: the counter and hexproof go on the target creature, not the spell — probe s1-snakeskin.ts');
+  it('S1-4: a "Veil" (counter on target creature you control; it gains hexproof): the hexproof goes on the creature, so Murder fizzles', () => {
+    const cards = { ...CARDS, Veil: ['Instant', '{G}', null, 'Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Murder'], battlefield: ['Swamp', 'Swamp', 'Swamp'] }, { hand: ['Veil'], battlefield: ['Bear', 'Forest'] }]);
+    const bear = g.field(1, 'Bear');
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Murder'), pay: { sources: g.find(0, 'Swamp').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([bear]);
+    g.act(0, { kind: 'pass', seat: 0 });
+    g.act(1, { kind: 'cast', seat: 1, iid: g.hand(1, 'Veil'), pay: { sources: [{ iid: g.field(1, 'Forest'), index: 0 }] } });
+    if (g.question) g.answer([bear]);
+    g.passAll();
+    expect(g.field(1, 'Bear')).toBe(bear);
+    expect(g.t.cards[bear].counters['+1/+1']).toBe(1);
+  });
   it.todo("S1-5: Bojuka Bog: target player, exile that player's graveyard (not the Bog itself) — probe s1-snarl-bog.ts");
-  it.todo('S1-6 / S2-10: reveal lands (Necroblossom Snarl, Foreboding Ruins): choose a card to reveal, it is shown to everyone, the land enters untapped (701.20, 614.12) — probe s1-snarl-bog.ts, s2-lands-strix.ts');
+  it('S1-6 / S2-10: a reveal land: only fitting cards are offered, the land enters untapped, everyone sees the card (701.20, 614.12)', () => {
+    const cards = { ...CARDS, Grove: ['Land', null, null, "As this land enters, you may reveal a Forest or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {G}."] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Grove', 'Swamp', 'Island'] }, {}]);
+    g.act(0, { kind: 'play_land', seat: 0, iid: g.hand(0, 'Grove') });
+    expect((g.question as { among: string[] }).among).toEqual([g.hand(0, 'Swamp')]);
+    g.answer([g.hand(0, 'Swamp')]);
+    expect(g.t.cards[g.field(0, 'Grove')].tapped).toBe(false);
+    expect(g.view(1).cards[g.hand(0, 'Swamp')]).toBeDefined();
+  });
   it.todo("S1-7: Life's Legacy: the additional sacrifice cost is asked and draws its power; not castable without a creature (601.2b) — probe s1-mana-and-legacy.ts");
   it.todo('S1-9 / S3-7: "another" excludes the source (Benevolent Hydra target, Disciple of Freyalise sacrifice, Rhonas pump) — probe s1-hydra.ts, s3-disciple-another.ts, s3-rhonas-pump.ts');
   it.todo('S1-10: Duskfang Mentor: only creatures with lifelink get counters — probe s1-clinic-lifelink.ts');
@@ -256,7 +276,14 @@ describe('judge sim findings', () => {
   it.todo('S2-3: Satoru, the Infiltrator: draws only when no mana was spent to cast the creature (603.4) — probe s2-satoru-mana.ts');
   it.todo('S2-4: changeling counts as every creature type (Ninja) for Ingenious Infiltrator (702.73a) — probe s2-changeling-ninja.ts');
   it.todo('S2-5: ninjutsu can be activated from hand after blockers are declared (702.49a) — probe s2-ninjutsu.ts, s2-ninjutsu-2.ts');
-  it.todo('S2-5 / S3-5: players who can act get priority in declare attackers and in declare blockers with no blocks (508.2, 509.2, 117.3a) — probe s3-qb-fog.ts');
+  it('S2-5 / S3-5: a player holding a Fog gets priority after attackers are declared (508.2)', () => {
+    const cards = { ...CARDS, Fog: ['Instant', '{G}', null, 'Prevent all combat damage that would be dealt this turn.'] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Bear'] }, { hand: ['Fog'], battlefield: ['Forest'] }]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Bear')]);
+    expect(g.t.step).toBe('declare_attackers');
+    expect(g.snap.stack.priority).toBe(1);
+  });
   it.todo('S2-8 / H-F14: extra combat phases happen (Karlach, Aurelia, Great Train Heist); Karlach untaps only attacking creatures you control (500.8, 506.1) — probe s2-karlach.ts');
   it.todo("S2-9: Untimely Malfunction: mode 2 targets a spell or ability, mode 3 targets creatures that can't block — probe s2-sorceries.ts, s2-malfunction-3.ts");
   it.todo("S2-11: Treasures gain Goldspan Dragon's granted mana ability (613.1f) — probe s2-push-revolt.ts");
