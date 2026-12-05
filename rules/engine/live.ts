@@ -819,6 +819,13 @@ class Live {
       if (!item) return;
       const ids = (answer as string[]) ?? [];
       this.stack = applyStack(this.stack, { type: 'fix_targets', seat, id: item.id, targets: { ...item.targets, [p.slot]: ids.map((x) => this.targetOf(x)) }, reason: 'targets chosen' });
+      // Strive (702.?, 601.2f): it costs more for each target beyond the first; paid from the floating mana.
+      const strive = item.source.iid ? this.behaviourOf(this.table.cards[item.source.iid]?.copyOf ?? this.table.cards[item.source.iid]?.defId ?? '')?.faces[0].abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'strive') : undefined;
+      if (strive?.kind === 'keyword' && strive.param && ids.length > 1) {
+        const extra = Array.from({ length: ids.length - 1 }, () => strive.param).join('');
+        this.payMana(seat, extra, manaCostValue(extra), `${item.source.name} (strive ×${ids.length - 1})`);
+        this.note(`${item.source.name}: strive, ${extra} more for ${ids.length} targets`);
+      }
       if (!this.ward(item.id, ids)) return;
       // Any other slot (of this item or another new one) still to choose?
       this.askNextTargets();

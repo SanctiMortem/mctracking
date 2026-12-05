@@ -43,7 +43,7 @@ export interface TargetSlot {
   max: number;
 }
 
-const TARGETED_OBJECT = new Set(['target', 'up_to_target', 'another_target']);
+const TARGETED_OBJECT = new Set(['target', 'up_to_target', 'another_target', 'any_number_target']);
 type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 
 function objectOf(e: Effect): ObjectSpec | null {
@@ -92,8 +92,8 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
       return;
     }
     if (o && TARGETED_OBJECT.has(o.quantifier)) {
-      const n = typeof o.count === 'number' ? o.count : 1;
-      out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' ? 0 : n, max: n });
+      const n = o.quantifier === 'any_number_target' ? 99 : typeof o.count === 'number' ? o.count : 1;
+      out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' || o.quantifier === 'any_number_target' ? 0 : n, max: n });
     }
     // "Target creature you control fights target creature you don't control": a second slot.
     if (e.kind === 'fight' && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
@@ -998,6 +998,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'double': {
+        // 701.10f: doubling the counters on a permanent puts that many more on it.
+        if (e.what === 'counters' && typeof e.of !== 'string') {
+          const iids = objects(e.of, i);
+          if (iids === null || !e.counter) return manual(`double the ${e.counter ?? ''} counters`);
+          for (const iid of iids) { const n = countersNow(iid, e.counter); if (n > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n }); }
+          return;
+        }
         // 701.10d-e: doubling a creature's power gives it +X/+0, X its power (as it is now); the same for toughness.
         if (e.what !== 'power' && e.what !== 'power_and_toughness') return manual(`double ${e.what.replace(/_/g, ' ')}`);
         const iids = typeof e.of === 'string' ? null : objects(e.of, i);

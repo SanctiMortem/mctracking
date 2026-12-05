@@ -442,7 +442,7 @@ export type StaticEffect =
       who?: Who;
       action:
         | 'block' | 'attack' | 'be_blocked' | 'be_countered' | 'untap' | 'attack_you' | 'cast_spells' | 'activate_abilities'
-        | 'gain_life' | 'lose_life' | 'life_change' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword';
+        | 'gain_life' | 'lose_life' | 'life_change' | 'have_combat_damage_prevented' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword';
       during?: 'your_turn' | 'opponents_turns' | 'combat';
       /** "can't be blocked by …": the creatures that can't do the blocking. */
       by?: ObjectSpec;

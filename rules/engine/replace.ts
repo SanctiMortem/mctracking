@@ -24,7 +24,7 @@ import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeReplacements, covers, type ActiveReplacement } from './statics';
+import { activeReplacements, activeStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 
 export interface ReplaceCtx {
@@ -392,7 +392,10 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (!toMatches(e.to, r)) continue;
     steps.push(stepOf(r, table));
   }
-  const prevents = [
+  // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
+  const unpreventable = combat && activeStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && s.effect.action === 'have_combat_damage_prevented'
+    && (!s.effect.what || covers(s.effect.what, source as ObjInfo, s) === true));
+  const prevents = unpreventable ? [] : [
     ...reps.filter((r) => r.effect.kind === 'prevent').map((r) => ({ r, e: r.effect as Extract<ReplacementEffect, { kind: 'prevent' }> })),
   ];
   for (const { r, e } of prevents) {
@@ -402,7 +405,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.then?.length) ctx.notes.push(`${nameOf(table, r.sourceIid)}: something happens when damage is prevented — do it by hand`);
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
   }
-  for (const x of overlay.effects ?? []) {
+  for (const x of unpreventable ? [] : overlay.effects ?? []) {
     if (x.kind !== 'prevent') continue;
     if ((x.combatOnly && !combat) || (x.noncombatOnly && combat)) continue;
     if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) continue;

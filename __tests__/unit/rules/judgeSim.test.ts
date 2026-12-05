@@ -372,7 +372,17 @@ describe('judge sim findings', () => {
     g.act(0, { kind: 'activate', seat: 0, iid: g.field(0, 'Duskfang Mentor'), index: idx, pay: { sources: [{ iid: s2, index: 0 }, { iid: s3, index: 0 }] } }).passAll();
     expect([g.t.cards[g.field(0, 'Bear')].counters['+1/+1'], g.t.cards[g.field(0, 'Elf')].counters['+1/+1'] ?? 0]).toEqual([1, 0]);
   });
-  it.todo('S1-12: Solidarity of Heroes: strive targets and cost, counters doubled — probe s1-solidarity.ts');
+  it('S1-12: strive (a Solidarity-style spell): any number of targets, {1}{G} more for each beyond the first, +1/+1 counters doubled on each', () => {
+    const cards = { ...CARDS, Unity: ['Instant', '{1}{G}', null, 'Strive — This spell costs {1}{G} more to cast for each target beyond the first.\nChoose any number of target creatures. Double the number of +1/+1 counters on each of them.'] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Unity'], battlefield: ['Bear', 'Elf', 'Forest', 'Forest', 'Forest', 'Forest'] }, {}]);
+    g.manual(0, [{ type: 'counter', seat: 0, iid: g.field(0, 'Bear'), kind: '+1/+1', delta: 2 }, { type: 'counter', seat: 0, iid: g.field(0, 'Elf'), kind: '+1/+1', delta: 1 }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Unity'), pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([g.field(0, 'Bear'), g.field(0, 'Elf')]);
+    expect(g.snap.notes.join(' ')).toMatch(/strive/);
+    expect(g.snap.notes.join(' ')).not.toMatch(/doesn't cover/); // 4 Forests: {1}{G} + {1}{G}
+    g.passAll();
+    expect([g.t.cards[g.field(0, 'Bear')].counters['+1/+1'], g.t.cards[g.field(0, 'Elf')].counters['+1/+1']]).toEqual([4, 2]);
+  });
   it("S2-3: Satoru, the Infiltrator (council record): a creature cast with mana doesn't draw; one put onto the battlefield does (603.4)", () => {
     const cards = { ...CARDS, 'Satoru, the Infiltrator': ['Legendary Creature — Human Ninja', '{U}{B}', ['2', '3']] as Spec };
     const g = new JudgeTable(cards, [{ hand: ['Bear', 'Elf'], battlefield: ['Satoru, the Infiltrator', 'Forest', 'Forest'] }, {}]);
@@ -496,7 +506,30 @@ describe('judge sim findings', () => {
     for (let i = 0; i < 4 && g.question?.seat !== 1; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
     expect((g.question as { among: string[] }).among).toEqual([g.field(1, 'Ogre')]);
   });
-  it.todo("S3-3 (rest): Questing Beast: combat damage can't be prevented; the planeswalker damage trigger — probe s3-questing-beast.ts");
+  it("S3-3 (rest): Questing Beast's lines: its combat damage can't be prevented, and it deals that much to a planeswalker that player controls", () => {
+    const cards = { ...CARDS, Quester: ['Creature — Beast', '{2}{G}{G}', ['4', '4'], "Combat damage that would be dealt by creatures you control can't be prevented.\nWhenever this creature deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls."] as Spec,
+      Fog: ['Instant', '{G}', null, 'Prevent all combat damage that would be dealt this turn.'] as Spec, Walker: ['Legendary Planeswalker — Test', '{3}', null, ''] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Quester'] }, { hand: ['Fog'], battlefield: ['Forest', 'Walker'] }]);
+    g.manual(1, [{ type: 'counter', seat: 1, iid: g.field(1, 'Walker'), kind: 'loyalty', delta: 6 }]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Quester')]);
+    // Ana casts her Fog after attackers are declared.
+    g.act(1, { kind: 'cast', seat: 1, iid: g.hand(1, 'Fog'), pay: { sources: [{ iid: g.field(1, 'Forest'), index: 0 }] } });
+    for (let i = 0; i < 20 && g.t.step !== 'main2'; i++) {
+      const q = g.question;
+      if (q) g.answer(q.kind === 'choose_objects' ? (q.seat === 0 && q.among.includes(g.field(1, 'Walker')) ? [g.field(1, 'Walker')] : []) : 0);
+      else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    }
+    expect(g.t.players[1].life).toBe(36);
+    expect(g.t.cards[g.field(1, 'Walker')]?.counters.loyalty ?? 0).toBe(2);
+    // Control: Fog does stop a plain Bear's damage.
+    const c = new JudgeTable(cards, [{ battlefield: ['Bear'] }, { hand: ['Fog'], battlefield: ['Forest'] }]);
+    for (let i = 0; i < 8 && !c.snap.pending; i++) c.act(c.snap.stack.priority!, { kind: 'pass', seat: c.snap.stack.priority! });
+    c.answer([c.field(0, 'Bear')]);
+    c.act(1, { kind: 'cast', seat: 1, iid: c.hand(1, 'Fog'), pay: { sources: [{ iid: c.field(1, 'Forest'), index: 0 }] } });
+    for (let i = 0; i < 20 && c.t.step !== 'main2'; i++) { if (c.question) c.answer(c.question.kind === 'choose_objects' ? [] : 0); else c.act(c.snap.stack.priority!, { kind: 'pass', seat: c.snap.stack.priority! }); }
+    expect(c.t.players[1].life).toBe(40);
+  });
   it("S3-4: Rhonas the Indomitable (council record) can't attack without another creature with power 4 or greater", () => {
     const cards = { ...CARDS, 'Rhonas the Indomitable': ['Legendary Creature — God', '{2}{G}', ['5', '5']] as Spec, Wurm: ['Creature — Wurm', '{4}{G}{G}', ['6', '4'], ''] as Spec };
     const alone = new JudgeTable(cards, [{ battlefield: ['Rhonas the Indomitable', 'Bear'] }, {}]);
