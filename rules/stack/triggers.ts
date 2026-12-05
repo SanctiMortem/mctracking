@@ -109,6 +109,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
     for (const zone of ['battlefield', 'graveyard', 'hand', 'exile', 'command'] as ZoneId[]) {
       for (const iid of p.zones[zone]) {
         const c = table.cards[iid];
+        if (!c) continue; // hidden from this phone (a placeholder id)
         const b = behaviourOf(defIdOf(c));
         if (!b) continue;
         if (zone !== 'battlefield' && !b.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.zone === zone))) continue;

@@ -43,6 +43,7 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
     for (const zone of ['battlefield', 'command', 'graveyard', 'hand', 'exile'] as const) {
       for (const iid of p.zones[zone]) {
         const c = table.cards[iid];
+        if (!c) continue; // a card this phone can't see (another player's hand: a placeholder id)
         const b = behaviourOf(defIdOf(c));
         if (!b || c.faceDown) continue;
         for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
