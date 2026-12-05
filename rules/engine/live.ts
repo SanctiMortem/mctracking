@@ -27,6 +27,7 @@ import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec, splitHalves } from './catalog';
 import { altCosts, overloaded } from './altCosts';
+import { withGrantedAbilities } from './statics';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
@@ -742,7 +743,8 @@ class Live {
   activate(seat: SeatId, iid: string, index: number, face = 0, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
-    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    // Its own abilities, then the ones other permanents grant it (Goldspan's Treasures).
+    const b = withGrantedAbilities(this.view, this.behaviourOf, iid, this.behaviourOf(card.copyOf ?? card.defId));
     const a = b?.faces[face]?.abilities[index];
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });

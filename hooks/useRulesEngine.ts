@@ -17,8 +17,9 @@ import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from '@/r
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
+import { withGrantedAbilities } from '@/rules/engine/statics';
 import { splitHalves } from '@/rules/engine/catalog';
-import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
+import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 
@@ -255,16 +256,19 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
       // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
       if (view && chars && summoningSick(view, chars, iid)) continue;
-      const b = catalog.behaviourOf(c.copyOf ?? c.defId);
+      // Its own mana abilities and granted ones (Goldspan's Treasures make two): the one that makes the most.
+      const b = view ? withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId)) : catalog.behaviourOf(c.copyOf ?? c.defId);
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
-        if (out.some((s) => s.iid === iid)) return;
         const makes = manaFromEffects(a.effects);
         if (!makes) return;
+        const had = out.findIndex((s) => s.iid === iid);
+        if (had >= 0 && poolTotal(out[had].makes) >= poolTotal(makes)) return;
         const tl = g.state.defs[c.defId]?.typeLine ?? '';
         const options = manaOptions(a.effects);
-        out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+        const src = { iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 };
+        if (had >= 0) out[had] = src; else out.push(src);
       });
     }
     return out;

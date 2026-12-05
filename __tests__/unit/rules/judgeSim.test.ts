@@ -10,6 +10,7 @@ import { canAct } from '@/rules/engine/autopass';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { predefinedTokenDef } from '@/rules/engine/tokens';
 import { altCosts } from '@/rules/engine/altCosts';
+import { withGrantedAbilities } from '@/rules/engine/statics';
 import { declareBlockers } from '@/rules/engine/combat';
 import { JudgeTable, type Spec } from './judgeSimTable';
 
@@ -448,7 +449,17 @@ describe('judge sim findings', () => {
     const view = { table: g.t, overlay: { ...g.snap.overlay, combat } };
     for (const b of [g.field(1, 'Elf'), g.field(1, 'Bear')]) expect(declareBlockers(view, g.catalog.behaviourOf, [{ blocker: b, attacker: g.field(0, 'Bear') }]).problems.join(' ')).toMatch(/can't block/);
   });
-  it.todo("S2-11: Treasures gain Goldspan Dragon's granted mana ability (613.1f) — probe s2-push-revolt.ts");
+  it("S2-11: with Goldspan Dragon (council record), a Treasure has the granted '{T}, sacrifice: two mana' ability, and it makes two (613.1f)", () => {
+    const cards = { ...CARDS, 'Goldspan Dragon': ['Creature — Dragon', '{3}{R}{R}', ['4', '4']] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Goldspan Dragon'] }, {}]);
+    g.manual(0, [{ type: 'token_create', seat: 0, def: predefinedTokenDef('Treasure')!, count: 1 }]);
+    const t = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)!;
+    const b = withGrantedAbilities({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf, t, g.catalog.behaviourOf(g.t.cards[t].defId))!;
+    const idx = b.faces[0].abilities.length - 1;
+    g.act(0, { kind: 'activate', seat: 0, iid: t, index: idx });
+    if (g.question) g.answer(0);
+    expect(Object.values(g.snap.pool?.['0'] ?? {}).reduce((n, v) => n + (v ?? 0), 0)).toBe(2);
+  });
   // (The probe's Serra Angel has mana value 5, past Fatal Push's 4 even with revolt; with a 4-drop it works.)
   it('S2-12: revolt counts a Treasure token sacrificed for mana: Fatal Push (council record) destroys a mana value 4 creature', () => {
     const cards = { ...CARDS, 'Fatal Push': ['Instant', '{B}', null] as Spec, Angel: ['Creature — Angel', '{2}{W}{W}', ['4', '4'], 'Flying'] as Spec };
