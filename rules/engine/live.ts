@@ -799,7 +799,10 @@ class Live {
     // Combat once attackers are declared: a step with nothing on the stack and nothing to answer
     // passes by itself for everyone, so nobody waits on taps that change nothing (first cut of auto-pass).
     // 509.6 / 510: after blocks, players get priority before damage: whoever could respond gets a real stop.
-    else if (r.advance.step === 'declare_blockers' && Object.keys(this.snap.overlay.combat?.blockers ?? {}).length) this.skipIdle();
+    // 508.2 / 509.2: after attackers are declared, and after blockers (or no blocks), players get
+    // priority: whoever could respond (a Fog, ninjutsu, a trick) gets a real stop; the others pass.
+    else if (r.advance.step === 'declare_attackers' && this.snap.overlay.combat?.attackers.length) this.skipIdle();
+    else if (r.advance.step === 'declare_blockers' && this.snap.overlay.combat?.attackers.length) this.skipIdle();
     else if (AUTO_PASS.has(r.advance.step)) this.autoPass();
   }
 

@@ -86,6 +86,10 @@ describe('blocks seen by everyone', () => {
     const g = new LiveTable(CARDS, [['Cobra'], ['Squire', 'Heal', 'Forest']]).put(0, 'Cobra').put(1, 'Squire', 'Forest').act({ kind: 'start' });
     for (let i = 0; i < 8 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
     g.act({ kind: 'answer', seat: 0, answer: g.field('Cobra') });
+    // 508.2: Ana (holding Heal) gets priority after attackers are declared; she passes.
+    expect(g.t.step).toBe('declare_attackers');
+    expect(g.snap.stack.priority).toBe(1);
+    for (let i = 0; i < 4 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
     g.act({ kind: 'answer', seat: 1, answer: g.field('Squire', 1) });
     return g;
   }
