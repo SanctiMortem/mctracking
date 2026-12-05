@@ -142,6 +142,8 @@ export type Continuous = {
 } & (
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean }
   | { kind: 'control'; controller: SeatId }
+  /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
+  | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }
   | { kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean }
   /** Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent. */
   | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean }

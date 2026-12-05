@@ -10,6 +10,7 @@ import { canAct } from '@/rules/engine/autopass';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { predefinedTokenDef } from '@/rules/engine/tokens';
 import { altCosts } from '@/rules/engine/altCosts';
+import { declareBlockers } from '@/rules/engine/combat';
 import { JudgeTable, type Spec } from './judgeSimTable';
 
 const CARDS: Record<string, Spec> = {
@@ -243,7 +244,23 @@ describe('judge sim findings', () => {
   });
 
   // Confirmed by both judges, reproduced by a probe (rules/scripts/judge-sim/probes/, needs the local Scryfall file): tests to write with the fix.
-  it.todo('S0-1: Deflecting Swat targets a spell or ability on cast and changes its targets on resolution (115.7) — probe s0-swat-tax.ts');
+  it("S0-1: Deflecting Swat (council record) targets Ana's Murder and changes its target to her own Elf (115.7)", () => {
+    const cards = { ...CARDS, 'Deflecting Swat': ['Instant', '{2}{R}', null] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Deflecting Swat'], battlefield: ['Bear', 'Mountain', 'Mountain', 'Mountain'] }, { hand: ['Murder'], battlefield: ['Elf', 'Swamp', 'Swamp', 'Swamp'] }]);
+    for (let i = 0; i < 3 && g.snap.stack.priority !== 1; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.act(1, { kind: 'cast', seat: 1, iid: g.hand(1, 'Murder'), pay: { sources: g.find(1, 'Swamp').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([g.field(0, 'Bear')]);
+    const murder = g.snap.stack.items.find((x) => x.source.name === 'Murder')!;
+    g.act(1, { kind: 'pass', seat: 1 });
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Deflecting Swat'), pay: { sources: g.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } });
+    g.answer([murder.id]);
+    for (let i = 0; i < 4 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    if (g.question?.kind === 'may') g.answer(true);
+    expect((g.question as { among: string[] }).among).toContain(g.field(1, 'Elf'));
+    g.answer([g.field(1, 'Elf')]);
+    g.passAll();
+    expect([g.field(0, 'Bear') !== undefined, g.field(1, 'Elf')]).toEqual([true, undefined]);
+  });
   it("S0-2: an alternative cost (Deflecting Swat, council record): free while you control a commander, not otherwise (118.9)", () => {
     const cards = { ...CARDS, 'Deflecting Swat': ['Instant', '{2}{R}', null] as Spec };
     const without = new JudgeTable(cards, [{ hand: ['Deflecting Swat'] }, {}]);
@@ -400,7 +417,17 @@ describe('judge sim findings', () => {
     expect(g.snap.stack.priority).toBe(1);
   });
   it.todo('S2-8 / H-F14: extra combat phases happen (Karlach, Aurelia, Great Train Heist); Karlach untaps only attacking creatures you control (500.8, 506.1) — probe s2-karlach.ts');
-  it.todo("S2-9: Untimely Malfunction: mode 2 targets a spell or ability, mode 3 targets creatures that can't block — probe s2-sorceries.ts, s2-malfunction-3.ts");
+  it("S2-9: Untimely Malfunction (council record), mode 3: up to two target creatures can't block this turn", () => {
+    const cards = { ...CARDS, 'Untimely Malfunction': ['Instant', '{1}{R}', null] as Spec };
+    const g = new JudgeTable(cards, [{ hand: ['Untimely Malfunction'], battlefield: ['Bear', 'Mountain', 'Mountain'] }, { battlefield: ['Elf', 'Bear'] }]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Untimely Malfunction'), pay: { sources: g.find(0, 'Mountain').map((iid) => ({ iid, index: 0 })) } });
+    g.answer(['2']);
+    g.answer([g.field(1, 'Elf'), g.field(1, 'Bear')]);
+    g.passAll();
+    const combat = { attackingSeat: 0, attackers: [{ iid: g.field(0, 'Bear'), defender: 1, blocked: false, blockedBy: [] }], blockers: {}, damageSteps: 0, struckFirst: [] };
+    const view = { table: g.t, overlay: { ...g.snap.overlay, combat } };
+    for (const b of [g.field(1, 'Elf'), g.field(1, 'Bear')]) expect(declareBlockers(view, g.catalog.behaviourOf, [{ blocker: b, attacker: g.field(0, 'Bear') }]).problems.join(' ')).toMatch(/can't block/);
+  });
   it.todo("S2-11: Treasures gain Goldspan Dragon's granted mana ability (613.1f) — probe s2-push-revolt.ts");
   // (The probe's Serra Angel has mana value 5, past Fatal Push's 4 even with revolt; with a 4-drop it works.)
   it('S2-12: revolt counts a Treasure token sacrificed for mana: Fatal Push (council record) destroys a mana value 4 creature', () => {

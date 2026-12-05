@@ -53,6 +53,8 @@ function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'attach' && TARGETED_OBJECT.has(e.to.quantifier)) return e.to;
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object') return e.to;
+  // "Target creature can't block this turn": the object the one-shot rule is about.
+  if (e.kind === 'rule' && 'what' in e.rule && e.rule.what && typeof e.rule.what === 'object') return e.rule.what as ObjectSpec;
   // "Double target creature's power" (Bulk Up): the doubled object.
   if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
@@ -78,7 +80,8 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
   const out: TargetSlot[] = [];
   effects.forEach((top, i) => {
     // A target inside a branch ("if it was kicked, … target creature") is the parent's slot.
-    const e = objectOf(top) || whoOf(top) ? top : branches(top).find((b) => objectOf(b) || whoOf(b)) ?? top;
+    // (An object target inside "you may …" counts, though the "may" itself names a player.)
+    const e = objectOf(top) ? top : branches(top).find((b) => objectOf(b)) ?? (whoOf(top) ? top : branches(top).find((b) => whoOf(b)) ?? top);
     const found = objectOf(e);
     // "return target creature card from your graveyard", "put target card from exile …": the zone is implied.
     const implied = e.kind === 'return_from_graveyard' ? 'graveyard' : e.kind === 'move' && e.from ? e.from : undefined;
@@ -264,6 +267,8 @@ export interface ResolveContext {
   keywordsOf?: (iid: string) => string[];
   /** Ids of items still on the stack, for counterspell targets. */
   onStack?: string[];
+  /** The items on the stack themselves, for "change the target of target spell" (115.7). */
+  stackItems?: StackItem[];
   /** Damage and P/T changes so far (for "its power" and the like). */
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
@@ -1378,6 +1383,45 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
         for (let k = 0; k < n; k++) run(e.effects, false);
+        return;
+      }
+      case 'rule': {
+        // A one-shot rule on objects for a while (611.2): "target creature can't block this turn".
+        const what = 'what' in e.rule ? (e.rule as { what?: ObjectSpec }).what : undefined;
+        if (!what || typeof what !== 'object') return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
+        const iids = objects(what, i);
+        if (iids === null) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'rule', iid, rule: e.rule, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        return;
+      }
+      case 'change_targets': {
+        // 115.7: the controller of this effect may choose new legal targets for the targeted spell or
+        // ability (one at a time, each staying legal). Choosing nothing keeps a target as it is.
+        for (const t of legal[`t${i}`] ?? []) {
+          if (!('stackId' in t)) continue;
+          const target = ctx.stackItems?.find((x) => x.id === t.stackId);
+          if (!target) continue;
+          const slots = targetSlots(target.effects);
+          if (e.what.singleTarget && slots.reduce((n, sl) => n + (target.targets[sl.slot]?.length ?? 0), 0) !== 1) { manual(`${target.source.name} has more than one target`); continue; }
+          let changed = false;
+          const next: Record<string, Target[]> = { ...target.targets };
+          for (const sl of slots) {
+            const pool: Target[] = [
+              ...(sl.kind !== 'object' ? live.map((seat) => ({ seat })) : []),
+              ...(sl.kind !== 'player' ? table.players.flatMap((p) => p.zones[(sl.spec?.zone ?? 'battlefield') as ZoneId] ?? []).map((iid) => ({ iid })) : []),
+            ];
+            const ok = pool.filter((x) => targetLegal(table, target, sl, x, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf }));
+            if (!ok.length) continue;
+            const ids = ok.map((x) => ('seat' in x ? `p${x.seat}` : (x as { iid: string }).iid));
+            const a = ask({ kind: 'choose_objects', seat: me, among: ids, min: 0, max: sl.max, none: 'Keep the target', text: `${table.players[me]?.name}: new target for ${target.source.name}? (115.7)` });
+            if (a === undefined) return manual(`change the target of ${target.source.name}`);
+            const pick = (a as string[]).filter((x) => ids.includes(x));
+            if (!pick.length) continue;
+            next[sl.slot] = pick.map((x) => (/^p-?\d+$/.test(x) ? { seat: Number(x.slice(1)) } : { iid: x }));
+            changed = true;
+          }
+          if (changed) out.stackEvents.push({ type: 'fix_targets', seat: me, id: target.id, targets: next, reason: `new targets from ${item.source.name} (115.7)` });
+        }
         return;
       }
       default:

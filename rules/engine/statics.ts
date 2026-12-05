@@ -59,6 +59,11 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
       }
     }
   }
+  // One-shot rules on a permanent ("can't block this turn"): as a static of that permanent, about itself.
+  for (const e of overlay.effects ?? []) {
+    if (e.kind !== 'rule' || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
+    out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: e.seq, certain: true });
+  }
   return out.sort((x, y) => x.timestamp - y.timestamp);
 }
 
