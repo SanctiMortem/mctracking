@@ -1318,7 +1318,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
     if (err instanceof EngineStuck) return stuckStep(table, prior, action, err.what);
-    if (process.env.ENGINE_DEBUG) console.error((err as Error).stack);
+    // Scripts: ENGINE_DEBUG=1 prints where a refusal came from (process is absent on the phone and the worker).
+    if (typeof process !== 'undefined' && process.env?.ENGINE_DEBUG) console.error((err as Error).stack);
     return { events: [], error: (err as Error).message };
   }
 }
