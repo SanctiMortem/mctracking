@@ -1,0 +1,11 @@
+import { Probe } from '../probe';
+const p = new Probe([{ battlefield: ['Shivan Dragon'] }, { battlefield: ['Baleful Strix'] }]);
+for (let i = 0; i < 6 && !p.ask(); i++) p.act(p.snap.stack.priority!, { kind: 'pass', seat: p.snap.stack.priority! });
+p.answer([p.field(0, 'Shivan Dragon')]);
+p.answer([p.field(1, 'Baleful Strix')]);
+console.log('pending', JSON.stringify(p.snap.pending), 'prio', p.snap.stack.priority, p.state.step);
+p.act(0, { kind: 'pass', seat: 0 }); p.act(1, { kind: 'pass', seat: 1 });
+console.log('Q', p.ask()?.text);
+const r = p.ask() ? p.answer(0) : 'no question';
+console.log(r, p.log());
+console.log(' Gabo bf', p.state.players[0].zones.battlefield.map((i) => p.name(i)), 'Ana bf', p.state.players[1].zones.battlefield.map((i) => p.name(i)));
