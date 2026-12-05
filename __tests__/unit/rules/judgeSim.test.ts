@@ -395,7 +395,15 @@ describe('judge sim findings', () => {
     const chars = charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf);
     expect([chars(g.field(0, 'Bear'))?.keywords.includes('deathtouch'), chars(g.field(0, 'Elf'))?.keywords.includes('deathtouch')]).toEqual([true, false]);
   });
-  it.todo("S3-3: Questing Beast: can't be blocked by power 2 or less; combat damage can't be prevented; planeswalker damage trigger (509.1b) — probe s3-questing-beast.ts");
+  it("S3-3 (part): \"can't be blocked by creatures with power 2 or less\" — a 2/2 can't block it, a 3/3 can (509.1b)", () => {
+    const cards = { ...CARDS, Quester: ['Creature — Beast', '{2}{G}{G}', ['4', '4'], "This creature can't be blocked by creatures with power 2 or less."] as Spec, Ogre: ['Creature — Ogre', '{2}{R}', ['3', '3'], ''] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ['Quester'] }, { battlefield: ['Bear', 'Ogre'] }]);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    g.answer([g.field(0, 'Quester')]);
+    for (let i = 0; i < 4 && g.question?.seat !== 1; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    expect((g.question as { among: string[] }).among).toEqual([g.field(1, 'Ogre')]);
+  });
+  it.todo("S3-3 (rest): Questing Beast: combat damage can't be prevented; the planeswalker damage trigger — probe s3-questing-beast.ts");
   it("S3-4: Rhonas the Indomitable (council record) can't attack without another creature with power 4 or greater", () => {
     const cards = { ...CARDS, 'Rhonas the Indomitable': ['Legendary Creature — God', '{2}{G}', ['5', '5']] as Spec, Wurm: ['Creature — Wurm', '{4}{G}{G}', ['6', '4'], ''] as Spec };
     const alone = new JudgeTable(cards, [{ battlefield: ['Rhonas the Indomitable', 'Bear'] }, {}]);

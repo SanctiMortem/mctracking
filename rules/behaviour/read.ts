@@ -979,6 +979,13 @@ function readStatic(line: string): StaticEffect | null {
     const o = readObject(m[1]);
     if (o) return { kind: 'grant_all', what: o, keywords: m[2].toLowerCase().split(/, and |, | and /), layer: '6' };
   }
+  // "This creature can't be blocked by creatures with power 2 or less" (Questing Beast), "… by more than one creature" is not read.
+  m = line.match(/^(.+?) can't be blocked by (.+)$/);
+  if (m && !/more than|except/.test(m[2])) {
+    const o = readObject(m[1]);
+    const by = readObject(/^(an?|each|all) /.test(m[2]) ? m[2] : `each ${m[2]}`);
+    if (o && by) return { kind: 'cant', what: o, action: 'be_blocked', by: { ...by, quantifier: 'a' } };
+  }
   m = line.match(/^(.+?) can't (block|attack|be blocked|be countered)$/);
   if (m) {
     const o = readObject(m[1]);
