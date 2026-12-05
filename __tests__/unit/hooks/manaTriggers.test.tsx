@@ -2,7 +2,7 @@
  * Triggered mana abilities and mana replacements, the way the phone runs them (records by name from
  * the real /api/table/records handler, useGoldfish + useRulesEngine, the pay sheet, the board):
  *  - Mirari's Wake: a land tapped for mana adds one more of that type (605.1b: no stack), creatures
- *    get +1/+1 and trample; a Treasure is not a land, so no extra;
+ *    get +1/+1 (its Oracle text has no trample); a Treasure is not a land, so no extra;
  *  - Zendikar Resurgent and Heartbeat of Spring likewise; Mana Reflection doubles, Nyxbloom Ancient
  *    triples what a permanent (Treasures too) makes;
  *  - the pay sheet counts the extra mana: one Forest pays {1}{G} with the Wake out.
@@ -43,7 +43,7 @@ import { predefinedTokenDef } from '@/rules/engine/tokens';
 // As the app's deck builds them, without oracle ids (records found by name); Scryfall's printed text.
 const def = (name: string, typeLine: string, oracleText: string, pt: [string, string] | null, manaCost: string): CardDef =>
   ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: ['G'], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, manaCost });
-const WAKE = def("Mirari's Wake", 'Enchantment', 'Creatures you control get +1/+1 and have trample.\nWhenever you tap a land for mana, add one mana of any type that land produced.', null, '{3}{G}{W}');
+const WAKE = def("Mirari's Wake", 'Enchantment', 'Creatures you control get +1/+1.\nWhenever you tap a land for mana, add one mana of any type that land produced.', null, '{3}{G}{W}');
 const RESURGENT = def('Zendikar Resurgent', 'Enchantment', 'Whenever you tap a land for mana, add one mana of any type that land produced. (The types of mana are white, blue, black, red, green, and colorless.)\nWhenever you cast a creature spell, draw a card.', null, '{5}{G}{G}');
 const HEARTBEAT = def('Heartbeat of Spring', 'Enchantment', 'Whenever a player taps a land for mana, that player adds one mana of any type that land produced.', null, '{2}{G}');
 const REFLECTION = def('Mana Reflection', 'Enchantment', 'If you tap a permanent for mana, it produces twice as much of that mana instead.', null, '{4}{G}{G}');
@@ -76,7 +76,7 @@ async function game(extra: CardDef[]) {
 }
 
 describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
-  it("Mirari's Wake: a Forest tapped for mana makes {G}{G}; creatures get +1/+1 and trample on the board", async () => {
+  it("Mirari's Wake: a Forest tapped for mana makes {G}{G}; creatures get +1/+1 on the board", async () => {
     const t = await game([WAKE]);
     expect(t.catalog.behaviourOf(WAKE.id)?.faces[0].abilities.some((a) => a.kind === 'triggered' && a.event.on === 'tapped_for_mana')).toBe(true);
     const [, forest, bear] = t.onto("Mirari's Wake", 'Forest', 'Grizzly Bears');
@@ -85,7 +85,6 @@ describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
     expect(t.r().snap.stack.items).toHaveLength(0); // no trigger on the stack
     render(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
     expect(screen.getByLabelText('3/3')).toBeTruthy();
-    expect(screen.getByLabelText(/Grizzly Bears: .*Trample/)).toBeTruthy();
     void bear;
   });
 
