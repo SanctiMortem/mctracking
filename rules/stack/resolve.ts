@@ -521,6 +521,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let xValue: number | null | undefined;
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
+    // "the number of oil counters on this", counting the ones this item already put there (608.2c).
+    if (typeof a === 'object' && 'counters' in a && a.on.quantifier === 'this' && item.source.iid && table.cards[item.source.iid]) return countersNow(item.source.iid, a.counters);
     if (a === 'X') {
       // Recorded when it was cast; otherwise ask.
       if (xValue === undefined && item.cast?.x !== undefined) xValue = item.cast.x;
@@ -955,7 +957,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
           return;
         }
-        if (!who || n === null || e.token.copyOf || e.token.sizeAmount) return manual(`create ${JSON.stringify(e.amount)} ${e.token.name} token(s)`);
+        // "an X/1 … where X is the number of oil counters on this" (Urabrask's Forge): the size counted now.
+        const size = e.token.sizeAmount !== undefined ? amount(e.token.sizeAmount) : undefined;
+        if (!who || n === null || e.token.copyOf || size === null) return manual(`create ${JSON.stringify(e.amount)} ${e.token.name} token(s)`);
         // Treasure, Food, Clue… (111.10): the engine knows their abilities.
         const pre = !e.token.power && predefinedTokenDef(e.token.name);
         if (pre) {
@@ -964,10 +968,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         const types = e.token.types.filter((t) => t !== e.token.name);
+        const sized = (v: string | undefined) => (v === 'X' && size !== undefined ? String(size) : v ?? null);
         const def = customTokenDef({
           name: e.token.name,
-          power: e.token.power ?? null,
-          toughness: e.token.toughness ?? null,
+          power: sized(e.token.power),
+          toughness: sized(e.token.toughness),
+          ...(e.token.abilities?.length ? { abilities: e.token.abilities } : {}),
           colors: (e.token.colors ?? []).map((c) => ({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' })[c] ?? '').filter(Boolean),
           typeLine: `Token ${types.map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${e.token.name}`,
           ...(e.token.keywords?.length ? { keywords: e.token.keywords } : {}),
@@ -978,7 +984,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         const extras = [
           e.token.attacking && 'enter attacking',
-          e.token.abilities?.length && 'have abilities (see the card)',
+
         ].filter(Boolean);
         if (extras.length) manual(`the ${e.token.name} token${n > 1 ? 's' : ''}: ${extras.join('; ')}`);
         return;

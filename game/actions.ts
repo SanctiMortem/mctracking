@@ -72,13 +72,15 @@ export function customTokenDef(input: {
   typeLine?: string | null;
   /** Keywords it's created with ("a 1/1 Thopter with flying"), lower case: kept in its id so every phone knows them. */
   keywords?: string[];
+  /** Its other abilities (the rules engine's records), kept in its id too, as JSON. */
+  abilities?: unknown[];
 }): CardDef {
   const name = input.name.trim() || 'Token';
   const pt = input.power || input.toughness ? `${input.power ?? '0'}/${input.toughness ?? '0'}` : '';
   const colors = [...(input.colors ?? [])].sort();
   const kws = [...new Set((input.keywords ?? []).map((k) => k.toLowerCase().trim()).filter(Boolean))].sort();
   return {
-    id: `token:custom:${name.toLowerCase()}:${pt}:${colors.join('')}${kws.length ? `:kw=${kws.join('|')}` : ''}`,
+    id: `token:custom:${name.toLowerCase()}:${pt}:${colors.join('')}${kws.length ? `:kw=${kws.join('|')}` : ''}${input.abilities?.length ? `:ab=${encodeURIComponent(JSON.stringify(input.abilities))}` : ''}`,
     name,
     typeLine: input.typeLine ?? 'Token Creature',
     oracleText: kws.length ? kws.map((k) => k[0].toUpperCase() + k.slice(1)).join('\n') : null,

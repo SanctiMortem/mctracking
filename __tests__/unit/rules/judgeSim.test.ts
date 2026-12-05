@@ -207,6 +207,19 @@ describe('judge sim findings', () => {
     expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(token)?.keywords).toContain('flying');
   });
 
+  it("J16 (rest): Urabrask's Forge (council record): the Horror is X/1 (X = oil counters), with trample and haste, and is sacrificed at the end step", () => {
+    const cards = { ...CARDS, "Urabrask's Forge": ['Artifact', '{2}{R}', null] as Spec };
+    const g = new JudgeTable(cards, [{ battlefield: ["Urabrask's Forge"] }, {}]);
+    g.manual(0, [{ type: 'counter', seat: 0, iid: g.field(0, "Urabrask's Forge"), kind: 'oil', delta: 2 }]);
+    for (let i = 0; i < 10 && !g.t.players[0].zones.battlefield.some((x) => g.t.cards[x].isToken); i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    const horror = g.t.players[0].zones.battlefield.find((x) => g.t.cards[x].isToken)!;
+    const ch = charsFor({ table: g.t, overlay: g.snap.overlay }, g.catalog.behaviourOf)(horror);
+    expect([ch?.power, ch?.toughness]).toEqual([3, 1]);
+    expect(ch?.keywords).toEqual(expect.arrayContaining(['trample', 'haste']));
+    for (let i = 0; i < 40 && g.t.turn === 2; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
+    expect(g.t.players[0].zones.battlefield).not.toContain(horror);
+  });
+
   // F15 · rules wrong · 122.1b: a keyword counter gives its permanent that keyword.
   it('F15: a deathtouch counter gives the creature deathtouch', () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Fangs'], battlefield: ['Bear', 'Swamp'] }, {}]);
