@@ -22,7 +22,7 @@ import type { SeatId, TableState } from '@/game/types';
 import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
 import { turnMeta, type RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
-import { defIdOf, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
 import { tick } from './budget';
@@ -37,7 +37,11 @@ export interface Chars extends ObjInfo {
   noAbilities?: boolean;
 }
 
-export type CharsOf = (iid: string) => Chars | null;
+/**
+ * A permanent's characteristics now. `everyType`: the cards off the battlefield (hand, library,
+ * graveyard, exile, command zone) an effect makes every creature type (Maskwood Nexus's second sentence).
+ */
+export type CharsOf = ((iid: string) => Chars | null) & { everyType?: Set<string> };
 
 const COLOR_CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
@@ -63,6 +67,8 @@ interface Work {
   colors: string[];
   controller: SeatId;
   noAbilities: boolean;
+  /** Every creature type (Maskwood Nexus, layer 4). */
+  allCreatureTypes?: boolean;
   /** How power/toughness got where it is, step by step (for the breakdown). */
   pt: PtStep[];
   /** Where each keyword it has came from (the last effect that gave it). */
@@ -202,7 +208,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const baseOf = (iid: string) => { let b = bases.get(iid); if (!b) { b = objInfo(table, iid)!; bases.set(iid, b); } return b; };
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
-    return { ...baseOf(iid), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid) };
+    return { ...baseOf(iid), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}) };
   };
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid)).sort((a, b) => a.seq - b.seq);
 
@@ -239,7 +245,9 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (e.kind === 'add_types') {
         for (const t of e.types ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
         const subs = e.subtypes === 'every_basic_land_type' ? BASIC_TYPES : Array.isArray(e.subtypes) ? e.subtypes : [];
-        if (e.subtypes === 'every_creature_type' || e.subtypes === 'chosen_type') warnings.push('a type-changing effect needs a choice or "every creature type"');
+        // "Creatures you control are every creature type" (Maskwood Nexus): like changeling for every type check.
+        if (e.subtypes === 'every_creature_type') w.allCreatureTypes = true;
+        if (e.subtypes === 'chosen_type') warnings.push('a type-changing effect needs a choice');
         for (const t of subs) if (!w.subtypes.includes(t)) w.subtypes.push(t);
       } else if (e.kind === 'animate') {
         if (e.removeTypes) w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
@@ -360,7 +368,25 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const w = work.get(iid);
     return w ? [...w.keywords].map((keyword) => ({ keyword, from: w.kw.get(keyword) ?? { source: 'an effect' } })) : [];
   };
-  return { of: (iid) => out.get(iid) ?? null, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
+  // Maskwood Nexus's second sentence: creature spells you control and creature cards you own that
+  // aren't on the battlefield are every creature type too.
+  const everyType = new Set<string>();
+  for (const s of statics) {
+    if (s.effect.kind !== 'add_types' || s.effect.subtypes !== 'every_creature_type' || !s.certain) continue;
+    const alts = s.effect.what.anyOf ?? [s.effect.what];
+    for (const p of table.players) {
+      for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) {
+        const here = alts.filter((alt) => (alt.zone ?? (alt.noun === 'spell' ? 'hand' : 'battlefield')) === z);
+        if (!here.length) continue;
+        for (const iid of p.zones[z]) {
+          const o = objInfo(table, iid);
+          if (o && here.some((alt) => fitsObject({ ...alt, quantifier: 'a', zone: undefined, noun: undefined }, o, { controller: s.controller, sourceIid: s.sourceIid }) === true)) everyType.add(iid);
+        }
+      }
+    }
+  }
+  const of: CharsOf = Object.assign((iid: string) => out.get(iid) ?? null, { everyType });
+  return { of, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
 }
 
 /**

@@ -358,7 +358,9 @@ function fitsSpec(
   const here = zone === 'battlefield';
   const base = (here ? extra.charsOf?.(iid) : null) ?? objInfo(table, iid);
   if (!base) return false;
-  const info: ObjInfo = { ...base, typeLine: card.faceDown && !here ? '' : base.typeLine };
+  // Off the battlefield, Maskwood Nexus makes your creature cards every creature type too.
+  const everyType = !here && (extra.charsOf as { everyType?: Set<string> } | undefined)?.everyType?.has(iid);
+  const info: ObjInfo = { ...base, typeLine: card.faceDown && !here ? '' : base.typeLine, ...(everyType ? { allCreatureTypes: true } : {}) };
   if (here) {
     const tm = turnMeta(table, extra.overlay, iid);
     info.enteredThisTurn = tm.enteredThisTurn;
@@ -1099,7 +1101,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (n === null || e.alsoFrom?.length) return manual(`search for ${describeSpec(e.what)}${e.alsoFrom?.length ? ' (also another zone)' : ''}`);
         // "with mana value X or less" (Green Sun's Zenith): X is the number chosen as it was cast.
         const st = e.what.stat && typeof e.what.stat.value !== 'number' ? amount(e.what.stat.value) : undefined;
-        const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what);
+        const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what, ['library'], (ctx.charsOf as { everyType?: Set<string> } | undefined)?.everyType);
         // Cards an earlier part of this item already took aren't in the library any more.
         const still = (x: string) => zoneNow(x) === 'library';
         const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };
