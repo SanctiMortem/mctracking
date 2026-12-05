@@ -287,7 +287,8 @@ export function settle(
     const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
-    const entry = entered.length ? entryEvents(entered, { ...rctx, view: { table: first.table, overlay } }) : [];
+    const castOf = Object.fromEntries(replaced.flatMap((ev) => (ev.type === 'move' && ev.cast && ev.to === 'battlefield' ? ev.iids.map((iid) => [iid, ev.cast!]) : [])));
+    const entry = entered.length ? entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf }) : [];
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
     for (const dl of overlay.delayed ?? []) {

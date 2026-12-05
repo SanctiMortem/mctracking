@@ -16,7 +16,7 @@
  * the order that's best for that player and says so in `notes`.
  * Anything it can't do exactly is left as a note for the players.
  */
-import type { CardDef, SeatId, TableEvent, TableState } from '@/game/types';
+import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
@@ -36,6 +36,8 @@ export interface ReplaceCtx {
   choose?: (q: Question) => Answer;
   /** What the engine assumed or left to the players. */
   notes: string[];
+  /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
+  castOf?: Record<string, CastInfo>;
 }
 
 const nameOf = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId]?.name ?? 'a card';
@@ -280,7 +282,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; break; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
-        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory });
+        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }

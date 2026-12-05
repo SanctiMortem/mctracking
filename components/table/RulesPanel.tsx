@@ -296,6 +296,15 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const go = () => rules.pay(ask, { sources: picked, colors });
   return (
     <Panel visible title={`Pay to ${verb} ${name}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
+      {ask.x !== undefined ? (
+        <View style={styles.payLine} accessibilityLabel={`X is ${ask.x}`}>
+          <Text style={styles.payCount}>X</Text>
+          <Row label="−" disabled={ask.x <= 0} onPress={() => rules.setPayX(ask.x! - 1)} />
+          <Text style={styles.payCount}>{ask.x}</Text>
+          <Row label="+" onPress={() => rules.setPayX(ask.x! + 1)} />
+          <Text style={styles.hint}>{`total ${ask.total}`}</Text>
+        </View>
+      ) : null}
       <View style={styles.payHead}>
         <CostPips cost={ask.cost} size={26} />
         {ask.lines.length > 1 ? <Text style={styles.hint} accessibilityLabel="How the cost adds up">{ask.lines.join(' ')}</Text> : null}
