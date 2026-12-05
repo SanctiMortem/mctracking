@@ -35,6 +35,9 @@ describe('targets at trigger time, fizzles, fights', () => {
     g.act({ kind: 'answer', seat: 0, answer: [bear] });
     expect(g.snap.stack.items[0].targets.t0).toEqual([{ iid: bear }]);
     g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 1 });
+    // Blood Artist's "target player" may be Gabo himself: he's asked (115.1); he picks Ana.
+    expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 0, among: ['p0', 'p1'] });
+    g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
     expect(g.field('Grizzly Bears', 1)).toHaveLength(0);
     expect(g.snap.overlay.damage[g.field('Fight Ape')[0]]).toBe(2); // damage stays marked until cleanup
     expect(g.stackNames()).toEqual(['Blood Artist']); // the death trigger

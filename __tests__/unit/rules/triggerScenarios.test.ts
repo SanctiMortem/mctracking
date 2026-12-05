@@ -62,6 +62,8 @@ const CARDS: Record<string, { type: string; text?: string; pt?: [string, string]
   "Craw Wurm": { type: "Creature — Wurm", text: "", pt: ["6", "4"] },
   "Oran-Rief, the Vastwood": { type: "Land", council: true },
   "Llanowar Elves": { type: "Creature — Elf Druid", text: "{T}: Add {G}.", pt: ["1", "1"], colors: ["G"] },
+  "Reliquary Tower": { type: "Land", text: "You have no maximum hand size.\n{T}: Add {C}." },
+  "Faithless Looting": { type: "Sorcery", text: "Draw two cards, then discard two cards.\nFlashback {2}{R}", colors: ["R"] },
   "Witch's Clinic": { type: "Land", text: "{T}: Add {C}.\n{2}, {T}: Target commander gains lifelink until end of turn." },
   "Overprotect": { type: "Instant", text: "Target creature you control gets +3/+3 and gains trample, hexproof, and indestructible until end of turn.", colors: ["G"] },
   "Hieromancer's Cage": { type: "Enchantment", text: "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.", colors: ["W"] },

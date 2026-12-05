@@ -168,7 +168,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         break;
       }
       case 'mill': {
-        const lib = table.players[e.seat].zones.library.slice(0, Math.max(0, e.count));
+        const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, e.count));
         const dest = lib.map((iid) => destination(iid, 'graveyard', ctx, reps));
         if (dest.every((d) => d === 'graveyard')) { out.push(e); break; }
         lib.forEach((iid, k) => out.push({ type: 'move', seat: e.seat, iids: [iid], to: dest[k] }));

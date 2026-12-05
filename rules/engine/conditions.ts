@@ -89,8 +89,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;
     const one = who && who.length === 1 ? who[0] : null;
     switch (a.ref) {
-      case 'life_total': return one === null ? null : env.table.players[one].life;
-      case 'cards_in_hand': return one === null ? null : env.table.players[one].zones.hand.length;
+      case 'life_total': return one === null ? null : env.table.players[one]?.life ?? null;
+      case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
       case 'that_much': return env.context?.amount ?? null;

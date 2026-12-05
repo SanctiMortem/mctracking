@@ -1101,6 +1101,41 @@ export const SCENARIOS: Scenario[] = [
       ] };
     },
   },
+  {
+    id: 'S54', title: 'Draw, then discard (608.2c): Faithless Looting offers the drawn cards in the discard; Tormenting Voice discards as a cost first',
+    play(card) {
+      const g = table(card, [['Gabo', ['Faithless Looting', 'Grizzly Bears']], ['Ana', []]]);
+      g.table = apply(g.table, { type: 'move', seat: 0, iids: [g.find(0, 'Grizzly Bears')], to: 'hand' });
+      let offered: string[] = [];
+      g.answer = (q) => { if (q.kind === 'choose_objects') { offered = q.among.map((i) => g.table.defs[g.table.cards[i].defId].name).sort(); return q.among.filter((i) => g.table.defs[g.table.cards[i].defId].name !== 'Grizzly Bears').slice(0, 2); } return false; };
+      g.cast(0, 'Faithless Looting'); g.run();
+      const hand = g.table.players[0].zones.hand.map((i) => g.table.defs[g.table.cards[i].defId].name);
+      return { sandbox: g, checks: [
+        c('the discard is chosen among the Bears and the two cards just drawn', 3, offered.length),
+        c('the Bears stay in hand (the drawn cards were discarded)', ['Grizzly Bears'], hand),
+      ] };
+    },
+  },
+  {
+    id: 'S55', title: 'Maximum hand size (402.2, 514.1): Reliquary Tower means no cleanup discard; without it, down to seven',
+    play(card) {
+      const game = (tower: boolean) => {
+        const g = table(card, [['Gabo', ['Reliquary Tower', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears']], ['Ana', []]]);
+        if (tower) g.put(0, 'Reliquary Tower');
+        const bears = g.table.players[0].zones.library.filter((i) => g.table.defs[g.table.cards[i].defId].name === 'Grizzly Bears');
+        g.table = apply(g.table, { type: 'move', seat: 0, iids: bears, to: 'hand' });
+        g.goTo('main1', 1);
+        g.goTo('upkeep', 2);
+        return { hand: g.table.players[0].zones.hand.length, asked: g.asked.filter((x) => x.q.kind === 'choose_objects' && /hand size/.test(x.q.text)).length, g };
+      };
+      const withTower = game(true);
+      const without = game(false);
+      return { sandbox: withTower.g, checks: [
+        c('Reliquary Tower: nine cards kept, nothing asked', [9, 0], [withTower.hand, withTower.asked]),
+        c('without it: asked to discard down to seven', [7, 1], [without.hand, without.asked]),
+      ] };
+    },
+  },
 ];
 
 /** Put every card of a name from the library onto the battlefield (setup helper). */

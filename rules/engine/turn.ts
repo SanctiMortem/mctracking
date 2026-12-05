@@ -23,8 +23,27 @@ import type { CharsOf } from './characteristics';
 import { combatDamage, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { applyStack, type StackState } from '../stack/stack';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
+import { activeStatics } from './statics';
 
 export const MAX_HAND_SIZE = 7; // 402.2
+
+/**
+ * A player's maximum hand size now (402.2): seven, set by "is N", changed by "increased / reduced by
+ * N", or none at all ("You have no maximum hand size": Reliquary Tower, Thought Vessel), from the
+ * static abilities of permanents on the battlefield. `why` says which cards changed it.
+ */
+export function maxHandSize(view: EngineView | undefined, behaviourOf: BehaviourOf | undefined, seat: SeatId): { max: number | null; why: string[] } {
+  if (!view || !behaviourOf) return { max: MAX_HAND_SIZE, why: [] };
+  const name = (iid: string) => view.table.defs[view.table.cards[iid]?.defId]?.name ?? 'a permanent';
+  const covers = (who: string, controller: SeatId) => (who === 'you' ? seat === controller : who === 'each_opponent' || who === 'opponent' ? seat !== controller : true);
+  let max: number | null = MAX_HAND_SIZE;
+  const why: string[] = [];
+  const statics = activeStatics(view, behaviourOf);
+  for (const s of statics) if (s.effect.kind === 'hand_size' && s.effect.set !== undefined && covers(s.effect.who, s.controller)) { max = s.effect.set; why.push(`${name(s.sourceIid)}: ${s.effect.set}`); }
+  for (const s of statics) if (s.effect.kind === 'hand_size' && s.effect.delta && covers(s.effect.who, s.controller)) { max = (max ?? 0) + s.effect.delta; why.push(`${name(s.sourceIid)}: ${s.effect.delta > 0 ? '+' : '−'}${Math.abs(s.effect.delta)}`); }
+  for (const s of statics) if (s.effect.kind === 'no_max_hand_size' && covers(s.effect.who, s.controller)) { max = null; why.push(`${name(s.sourceIid)}: no maximum`); }
+  return { max: max === null ? null : Math.max(0, max), why };
+}
 
 /** Steps in which players get priority (502.4 untap and 514.3 cleanup don't, normally). */
 export function hasPriority(step: Step): boolean {
@@ -134,9 +153,10 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
       overlayEvents.push({ type: 'end_combat' });
       break;
     case 'cleanup': {
-      // 514.1: discard down to maximum hand size.
+      // 514.1: discard down to the maximum hand size (402.2), when there is one.
       const hand = table.players[seat].zones.hand;
-      const extra = hand.length - MAX_HAND_SIZE;
+      const limit = maxHandSize(view, combat?.behaviourOf, seat);
+      const extra = limit.max === null ? 0 : hand.length - limit.max;
       if (extra > 0) {
         if (answers.length) {
           const chosen = (answers[0] as string[]).filter((iid) => hand.includes(iid)).slice(0, extra);
@@ -144,7 +164,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         } else {
           return {
             step, seat, newTurn, tableEvents: [], overlayEvents: [], manual, gameEvents: [], problems: [], warnings: [],
-            question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} (hand size)` },
+            question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} — your maximum hand size is ${limit.max}${limit.why.length ? ` (${limit.why.join(', ')})` : ''} (514.1)` },
           };
         }
       }
