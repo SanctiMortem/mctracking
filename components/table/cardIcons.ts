@@ -134,11 +134,33 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>): CounterIcon[
   return out;
 }
 
-/** The lines shown when a card is tapped: each keyword with its source and duration, then each counter. */
+/** A type an effect gave a permanent ("It becomes a Bear in addition to its other types"): a chip on the card. */
+export interface TypeChip { name: string; source: string; until?: string }
+
+const UNTIL_WORDS: Record<string, string> = { end_of_turn: 'until end of turn', until_your_next_turn: 'until your next turn', this_combat: 'this combat' };
+
+/** Types effects added to a permanent (Beorn's Bear), with the card that did it. */
+export function typeChips(state: TableState, iid: string, engine?: PtEngine): TypeChip[] {
+  if (!engine) return [];
+  const out: TypeChip[] = [];
+  for (const e of engine.overlay.effects ?? []) {
+    if (e.iid !== iid || e.kind !== 'becomes') continue;
+    const source = (e.source && state.defs[state.cards[e.source]?.defId]?.name) || 'an effect';
+    const until = e.until === 'permanent' ? undefined : UNTIL_WORDS[String(e.until)] ?? String(e.until).replace(/_/g, ' ');
+    for (const t of [...(e.addTypes ?? []), ...(e.addSubtypes ?? [])]) {
+      const name = t.charAt(0).toUpperCase() + t.slice(1);
+      if (!out.some((x) => x.name === name)) out.push({ name, source, ...(until ? { until } : {}) });
+    }
+  }
+  return out;
+}
+
+/** The lines shown when a card is tapped: each keyword with its source and duration, added types, then each counter. */
 export function iconLines(state: TableState, iid: string, engine?: PtEngine): string[] {
   const card = state.cards[iid];
   if (!card) return [];
   const kws = keywordIcons(state, iid, engine).map((k) => [`${k.glyph} ${k.name}`, k.source === 'printed' ? 'printed' : `from ${k.source}`, k.until].filter(Boolean).join(' · '));
+  const types = typeChips(state, iid, engine).map((t) => [t.name, `from ${t.source}`, t.until].filter(Boolean).join(' · '));
   const cs = counterIcons(card).map((c) => `${c.glyph ? `${c.glyph} ` : ''}${c.line}`);
-  return [...kws, ...cs];
+  return [...kws, ...types, ...cs];
 }

@@ -9,7 +9,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { counterIcons, type KeywordIcon } from './cardIcons';
+import { counterIcons, type KeywordIcon, type TypeChip } from './cardIcons';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
 
@@ -61,9 +61,11 @@ interface Props {
   sick?: boolean;
   /** Its keywords as small icons (rules engine), temporary ones included. */
   keywords?: KeywordIcon[];
+  /** Types an effect gave it ("Bear" from Beorn), as chips across the top. */
+  types?: TypeChip[];
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types }: Props) {
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
@@ -120,6 +122,15 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       {card?.isToken && uri ? (
         <View style={styles.tokenBadge}>
           <Text style={styles.badgeText}>T</Text>
+        </View>
+      ) : null}
+      {types?.length ? (
+        <View style={[styles.types, { top: width * 0.03 }]} pointerEvents="none" accessibilityLabel={`${face.name} is also: ${types.map((t) => t.name).join(', ')}`}>
+          {types.map((t) => (
+            <View key={t.name} style={styles.typeChip}>
+              <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) }]}>{t.name}</Text>
+            </View>
+          ))}
         </View>
       ) : null}
       {keywords?.length ? (
@@ -257,5 +268,7 @@ const createStyles = tableStyles((T) => ({
   keywords: { position: 'absolute', left: 2, gap: 2, alignItems: 'flex-start' },
   kwIcon: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   kwTemp: { borderColor: T.accent },
+  types: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 2 },
+  typeChip: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.accent, borderRadius: 6, paddingHorizontal: 4 },
   kwText: { fontFamily: T.fontMedium, color: T.text, textAlign: 'center' },
 }));
