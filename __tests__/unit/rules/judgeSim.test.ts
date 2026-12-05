@@ -149,8 +149,8 @@ describe('judge sim findings (skipped until fixed)', () => {
     expect(g.find(0, 'Hero', 'graveyard')).toHaveLength(1);
   });
 
-  // F10 · hidden information · 601.2a: what a player is asked before a spell is cast stays private (the action may be cancelled).
-  it.skip("F10: the question asked while casting from hand doesn't name the card to the other phones", () => {
+  // F10 · DISPUTED (judges split: A display/low, B rejected — 601.2a makes the card public as casting begins). Kept for the record.
+  it.skip("F10 (disputed): the question asked while casting from hand doesn't name the card to the other phones", () => {
     const g = new JudgeTable(CARDS, [{ hand: ['Charm'], battlefield: ['Bear', 'Forest'] }, {}]);
     g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Charm') });
     expect(g.question).toMatchObject({ kind: 'choose_modes', seat: 0 }); // nothing is cast yet: the modes come first
@@ -233,4 +233,37 @@ describe('judge sim findings (skipped until fixed)', () => {
     g.act(0, { kind: 'activate', seat: 0, iid: g.field(0, "Witch's Clinic"), index: idx, pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
     expect((g.question as { among?: string[] } | undefined)?.among).toEqual([sk]);
   });
+
+  // Confirmed by both judges, reproduced by a probe (rules/scripts/judge-sim/probes/, needs the local Scryfall file): tests to write with the fix.
+  it.todo('S0-1: Deflecting Swat targets a spell or ability on cast and changes its targets on resolution (115.7) — probe s0-swat-tax.ts');
+  it.todo("S0-2: alternative costs are offered: Deflecting Swat free with a commander, Sephara's tap-four-flyers cost (118.9) — probe s0-swat-tax.ts, s0-beacon-sephara.ts");
+  it.todo('S0-3 / S2-6: overload (Damn, Cyclonic Rift, Vandalblast) and dash are chosen and applied: no targets, each, dash haste + return (702.96, 702.109) — probe s0-removal.ts, s2-sorceries.ts, s2-ragavan-dash.ts');
+  it.todo("S0-4 / S1-11: a modal spell's answer with fewer than min valid modes is refused (700.2a) — probe s0-boros-gisela.ts, s1-casualties.ts");
+  it.todo('S1-3: Kodama of the West Tree: modified creatures (counters, equipment, auras) have trample and trigger the land search (700.9) — probe s1-kodama-modified.ts');
+  it.todo('S1-4: Snakeskin Veil: the counter and hexproof go on the target creature, not the spell — probe s1-snakeskin.ts');
+  it.todo("S1-5: Bojuka Bog: target player, exile that player's graveyard (not the Bog itself) — probe s1-snarl-bog.ts");
+  it.todo('S1-6 / S2-10: reveal lands (Necroblossom Snarl, Foreboding Ruins): choose a card to reveal, it is shown to everyone, the land enters untapped (701.20, 614.12) — probe s1-snarl-bog.ts, s2-lands-strix.ts');
+  it.todo("S1-7: Life's Legacy: the additional sacrifice cost is asked and draws its power; not castable without a creature (601.2b) — probe s1-mana-and-legacy.ts");
+  it.todo('S1-9 / S3-7: "another" excludes the source (Benevolent Hydra target, Disciple of Freyalise sacrifice, Rhonas pump) — probe s1-hydra.ts, s3-disciple-another.ts, s3-rhonas-pump.ts');
+  it.todo('S1-10: Duskfang Mentor: only creatures with lifelink get counters — probe s1-clinic-lifelink.ts');
+  it.todo('S1-12: Solidarity of Heroes: strive targets and cost, counters doubled — probe s1-solidarity.ts');
+  it.todo('S2-3: Satoru, the Infiltrator: draws only when no mana was spent to cast the creature (603.4) — probe s2-satoru-mana.ts');
+  it.todo('S2-4: changeling counts as every creature type (Ninja) for Ingenious Infiltrator (702.73a) — probe s2-changeling-ninja.ts');
+  it.todo('S2-5: ninjutsu can be activated from hand after blockers are declared (702.49a) — probe s2-ninjutsu.ts, s2-ninjutsu-2.ts');
+  it.todo('S2-5 / S3-5: players who can act get priority in declare attackers and in declare blockers with no blocks (508.2, 509.2, 117.3a) — probe s3-qb-fog.ts');
+  it.todo('S2-8 / H-F14: extra combat phases happen (Karlach, Aurelia, Great Train Heist); Karlach untaps only attacking creatures you control (500.8, 506.1) — probe s2-karlach.ts');
+  it.todo("S2-9: Untimely Malfunction: mode 2 targets a spell or ability, mode 3 targets creatures that can't block — probe s2-sorceries.ts, s2-malfunction-3.ts");
+  it.todo("S2-11: Treasures gain Goldspan Dragon's granted mana ability (613.1f) — probe s2-push-revolt.ts");
+  it.todo('S2-12: revolt counts a token leaving the battlefield (Fatal Push) — probe s2-goldspan-treasure-push.ts, s2-push-revolt.ts');
+  it.todo('S2-14: Dauthi Voidwalker: exiled cards get void counters (614.1a) — probe seed-2 record #765');
+  it.todo("S3-1: Ohran Frostfang: attacking creatures you control have deathtouch (static filter on 'attacking') — probe s3-deathtouch-trample.ts");
+  it.todo("S3-3: Questing Beast: can't be blocked by power 2 or less; combat damage can't be prevented; planeswalker damage trigger (509.1b) — probe s3-questing-beast.ts");
+  it.todo("S3-4: Rhonas the Indomitable can't attack or block without another creature with power 4+ — probe s3-rhonas-2.ts");
+  it.todo('S3-6: a modal double-faced card played as a land enters back face up when that face is chosen (712.8, 305.1) — probe s3-mdfc-land.ts');
+  it.todo('S3-8: Natural Order: the sacrifice of a green creature is asked; not castable without one (601.2b) — probe s3-tutors.ts');
+  it.todo("S3-9: Green Sun's Zenith: green creature with mana value <= X; shuffled into its owner's library — probe s3-tutors.ts");
+  it.todo('S3-10: Beorn the Fierce: the target becomes a Bear in addition (+2/+2 as printed by the card) and the three-Bears draw counts it — probe s3-beorn-trigger.ts');
+  it.todo('S3-11: modal triggers show their modes\' words, not "Mode 1 / Mode 2" (Ayula) — probe s3-ayula.ts');
+  it.todo('H-F16: split cards: choose a half (or both with fuse), pay that cost, only its targets (709.3, 702.102) — probe seed-3 record (Wear // Tear)');
+  it.todo('H-F12: the log names public plays on every phone (lands played, spells cast) and says whose life changed — probe seed-2 seat-0.md');
 });
