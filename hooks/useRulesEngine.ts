@@ -509,11 +509,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (zone === 'battlefield' && b) {
       const face = b.faces[card.faceIndex] ?? b.faces[0];
       const words = abilityWords(face.abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
+      // Its mana abilities: one "Mana" row, opening the Mana sheet on this card (counted amounts, colour asked, Treasures confirmed).
+      const mana = floatSources(iid);
+      if (mana.length) {
+        const ready = mana.filter((m) => !m.disabled);
+        out.push({ label: 'Mana', hint: ready.length ? `into your floating mana · ${ready.map((m) => makesWords(m.makes)).join(' or ')}` : mana[0].disabled, disabled: ready.length ? undefined : mana[0].disabled, onPress: () => setManaSheet(iid) });
+      }
       face.abilities.forEach((a, index) => {
-        if (a.kind !== 'activated') return;
+        if (a.kind !== 'activated' || a.isManaAbility) return;
         const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: a.isManaAbility ? 'Mana' : 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        out.push({ label: 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
     // A group of identical tokens (shown as one card): act on several at once.
@@ -537,7 +543,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
-  }, [catalog, act, dispatch, castOrActivate]);
+  }, [catalog, act, dispatch, castOrActivate, floatSources]);
 
   const doCount = useCallback((ask: CountAsk, n: number) => {
     const g = gameRef.current;

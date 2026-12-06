@@ -96,3 +96,25 @@ it('a Treasure on the sheet asks the colour, then to confirm the sacrifice; a su
   expect(t.pool()).toEqual({ R: 1 });
   expect(t.g().state.players[0].zones.battlefield.some((i) => t.g().state.cards[i].isToken)).toBe(false);
 });
+
+it("the card's own menu: 'Mana' opens the sheet on that card, same behaviour; greyed with why while it's summoning sick", async () => {
+  const t = await board();
+  const [druid] = t.onto('Elvish Archdruid', 'Elvish Mystic', 'Elvish Mystic');
+  const sick = t.r().cardActions(druid).find((a) => a.label === 'Mana')!;
+  expect(sick.disabled).toMatch(/summoning sickness.*302\.6/);
+  t.nextTurn();
+  const actions = t.r().cardActions(druid);
+  expect(actions.filter((a) => a.label === 'Mana')).toHaveLength(1);
+  const mana = actions.find((a) => a.label === 'Mana')!;
+  expect(mana.disabled).toBeUndefined();
+  expect(mana.hint).toBe('into your floating mana · {G}×3');
+  act(() => mana.onPress());
+  expect(t.r().manaSheet).toBe(druid);
+  t.redraw();
+  expect(screen.getByText('Mana · Elvish Archdruid')).toBeTruthy();
+  expect(screen.queryByLabelText(/^Elvish Mystic/)).toBeNull();
+  fireEvent.press(screen.getByLabelText('Elvish Archdruid · {G}×3'));
+  expect(t.pool()).toEqual({ G: 3 });
+  // Tapped now: no Mana row in its menu.
+  expect(t.r().cardActions(druid).some((a) => a.label === 'Mana')).toBe(false);
+});
