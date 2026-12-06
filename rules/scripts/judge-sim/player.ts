@@ -443,7 +443,7 @@ export class SeatPlayer {
         return x;
       }
       case 'roll': { const r = 1 + Math.floor(this.rng() * q.sides); set(`rolled ${r}`); return r; }
-      case 'choose_modes': set('first modes'); return q.options.slice(0, Math.max(q.min, 1)).map((_, i) => String(i));
+      case 'choose_modes': set('first modes'); return q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]).slice(0, Math.max(q.min, 1));
       case 'order_items': set('as offered'); return q.items.map((i) => i.id);
       case 'divide': {
         // Trample: lethal to blockers, the rest past them; else the preset.

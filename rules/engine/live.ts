@@ -21,7 +21,7 @@ import {
   resolveItem, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
-import { applyStack, emptyStack, topItem, type NewItem, type StackEvent, type StackState, type Target } from '../stack/stack';
+import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
@@ -35,7 +35,7 @@ import { canAdvance, hasPriority, startNextStep } from './turn';
 import { timingProblem, type TimedAction } from './timing';
 import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
-import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
+import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
@@ -272,8 +272,12 @@ class Live {
       if (!modal || modal.kind !== 'choose_modes') return undefined;
       const def = t.sourceIid ? this.table.defs[this.table.cards[t.sourceIid]?.defId] : undefined;
       const options = modeWords(def?.oracleText, modal.modes);
-      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger` }) as string[];
-      return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length);
+      // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
+      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
+      const free = modal.modes.length - Object.keys(unavailable).length;
+      if (free < modal.min) { this.note(`${t.behaviour.name}: no mode has a legal target, so the trigger does nothing (700.2a, 603.3c)`); return []; }
+      const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
+      return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]);
     };
     // Object targets are left unset here: they're asked once the trigger is on the stack (603.3d).
     // "Target player" may be you; "target opponent" may not (115.1).
@@ -362,7 +366,11 @@ class Live {
    */
   candidates(itemId: string, slot: TargetSlot): string[] {
     const item = this.stack.items.find((i) => i.id === itemId);
-    if (!item) return [];
+    return item ? this.candidatesOf(item, slot) : [];
+  }
+
+  /** Candidates for a slot of an item, on the stack or not yet (a mode being weighed). */
+  private candidatesOf(item: StackItem, slot: TargetSlot): string[] {
     const live = liveSeats(this.table);
     const onStack = this.stack.items.map((i) => i.id);
     if (slot.kind === 'object' && slot.spec && ['spell', 'spell_or_ability', 'ability'].includes(slot.spec.noun ?? '')) {
@@ -532,6 +540,22 @@ class Live {
   }
 
   /** Refuse an action the timing rules don't allow now (the card menu greys it out with the same words). */
+  /**
+   * 700.2a / 601.2c: the modes that can't be chosen now, each with why: a mode whose required target
+   * has no legal choice. By mode number.
+   */
+  private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (let m = 0; m < count; m++) {
+      const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid, controller, targets: {}, modes: [m], ...(cast ? { cast } : {}) }), id: '__mode' } as StackItem;
+      for (const slot of targetSlots(item.effects)) {
+        if (slot.kind === 'player' || slot.min <= 0) continue;
+        if (!this.candidatesOf(item, slot).length) { out[String(m)] = 'no legal target'; break; }
+      }
+    }
+    return out;
+  }
+
   private checkTiming(seat: SeatId, iid: string, what: TimedAction) {
     const p = timingProblem(this.view, { stack: this.stack, pending: this.snap.pending, cleanupAgain: this.snap.cleanupAgain }, this.behaviourOf, seat, iid, what);
     if (p) throw new Error(p);
@@ -566,10 +590,19 @@ class Live {
     const spell = b && idx >= 0 ? b.faces[face].abilities[idx] : null;
     if (spell?.kind === 'spell') {
       const modal = spell.effects.find((e) => e.kind === 'choose_modes');
-      if (modal && modal.kind === 'choose_modes' && !modes) {
+      if (modal && modal.kind === 'choose_modes') {
+        // 700.2a / 601.2c: a mode whose target has no legal choice can't be chosen; without enough
+        // choosable modes the spell can't be cast at all.
         const options = modeWords(def.oracleText, modal.modes);
-        const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${who}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${def.name}` }) as string[];
-        modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
+        const unavailable = this.unavailableModes(b!, face, idx, iid, seat, modal.modes.length, cast);
+        const free = modal.modes.length - Object.keys(unavailable).length;
+        if (free < modal.min) throw new Error(`${def.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 601.2c)`);
+        if (!modes) {
+          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${who}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${def.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
+          modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
+        }
+        const bad = modes.find((m) => unavailable[String(m)]);
+        if (bad !== undefined) throw new Error(`${def.name}: "${options[bad] ?? `mode ${bad + 1}`}" has no legal target, choose another mode (700.2a, 601.2c)`);
       }
       // 700.2a: at least the minimum number of modes (and no more than the maximum).
       if (modal && modal.kind === 'choose_modes' && modes && (modes.length < modal.min || (!modal.allIf && modes.length > modal.max))) {

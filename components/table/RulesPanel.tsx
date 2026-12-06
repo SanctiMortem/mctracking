@@ -472,7 +472,8 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
       return (
         <>
           <Text style={styles.hint}>{q.min === q.max ? `Choose ${q.max}` : `Choose ${q.min} to ${q.max}`}</Text>
-          {ids.map((id, i) => <Row key={id} label={q.options[i]} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
+          {/* 700.2a: a mode with no legal target is shown greyed, with why. */}
+          {ids.map((id, i) => <Row key={id} label={q.options[i]} hint={q.unavailable?.[id] ? `Can't choose: ${q.unavailable[id]}` : undefined} disabled={!!q.unavailable?.[id]} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
           <Row primary label="Confirm" disabled={picked.length < q.min} onPress={() => answer(ids.filter((id) => picked.includes(id)))} />
         </>
       );
