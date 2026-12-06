@@ -148,9 +148,12 @@ export class Referee {
       const shown: string[] = [];
       for (const e of entries) shown.push(e.text[String(viewer)] ?? '');
       if (vs) shown.push(...(vs.recent ?? []), vs.pending?.text ?? '', ...vs.stack.items.map((i) => `${i.source.name} ${i.text}`));
-      const blob = shown.join('\n');
+      // Public just before or just after this step (a permanent leaving the game was seen on the battlefield).
+      const PUBLIC = ['battlefield', 'graveyard', 'exile', 'command'] as const;
+      const visible = [...new Set([before, after].flatMap((t) => t.players.flatMap((p) => [...PUBLIC.flatMap((z) => p.zones[z]), ...(p.seat === viewer ? [...p.zones.hand, ...p.zones.library] : [])]).map((iid) => this.nameOf(t, iid))))];
+      const leaked = new Set(leakedNames(shown, secret, visible));
       for (const name of secret) {
-        if (name.length > 3 && blob.includes(name)) this.flag(after, 'hidden-info', `${after.players[viewer].name}'s phone names "${name}", which is in a hidden zone it can't see: ${shown.find((l) => l.includes(name))?.slice(0, 160)}`);
+        if (leaked.has(name)) this.flag(after, 'hidden-info', `${after.players[viewer].name}'s phone names "${name}", which is in a hidden zone it can't see: ${shown.find((l) => l.includes(name))?.slice(0, 160)}`);
       }
     }
   }
@@ -226,4 +229,20 @@ export function newNotes(prior: string[], next: string[]): string[] {
     if (tail.every((n, i) => next[i] === n)) return next.slice(k);
   }
   return next;
+}
+
+const LAND = '(?:Plains|Island|Swamp|Mountain|Forest)';
+
+/**
+ * The secret card names that what a phone shows really names. Not a card's name: a land type in
+ * rules words ("reveal a Swamp or Mountain card"), or part of a longer card name the viewer can
+ * see ("Island" in "Volcanic Island"); and only whole words.
+ */
+export function leakedNames(shown: string[], secret: Set<string>, visible: string[]): string[] {
+  const text = shown.join('\n').replace(new RegExp(`(?:an? )?(?:${LAND}(?:, or |, | or ))*${LAND} cards?`, 'g'), ' ');
+  return [...secret].filter((name) => {
+    if (name.length <= 3) return false;
+    const blob = visible.filter((v) => v !== name && v.includes(name)).reduce((b, v) => b.split(v).join(' '), text);
+    return new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u').test(blob);
+  });
 }

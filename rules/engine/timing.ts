@@ -109,7 +109,32 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   }
   if (ability?.kind === 'activated') {
     const loyalty = ability.costs.some((c) => c.kind === 'loyalty');
+    if (loyalty) {
+      const used = loyaltyUsedThisTurn(view, iid);
+      const allowed = loyaltyAllowance(view, seat);
+      if (used >= allowed) return `${table.defs[card.defId]?.name ?? 'This planeswalker'} has already used ${allowed > 1 ? `${allowed} loyalty abilities` : 'a loyalty ability'} this turn (606.3)`;
+    }
     if (ability.timing === 'sorcery' || loyalty) return sorcery(loyalty ? '606.3' : '602.5d');
   }
   return null;
+}
+
+/** How many loyalty abilities this planeswalker (this time on the battlefield) activated this turn (606.3). */
+export function loyaltyUsedThisTurn(view: EngineView, iid: string): number {
+  const u = view.overlay.loyaltyUsed?.[iid];
+  const entered = view.overlay.entered?.[iid]?.seq ?? 0;
+  return u && u.turn === view.table.turn && u.entered === entered ? u.n : 0;
+}
+
+/**
+ * 606.3: once each turn per planeswalker, or twice with Oath of Teferi ("you may activate the loyalty
+ * abilities of planeswalkers you control twice each turn rather than only once"). The Chain Veil's
+ * one more activation is done by hand.
+ */
+export function loyaltyAllowance(view: EngineView, seat: SeatId): number {
+  const twice = view.table.players.flatMap((p) => p.zones.battlefield).some((x) => {
+    const c = view.table.cards[x];
+    return c?.controller === seat && /activate the loyalty abilities of planeswalkers you control twice each turn/i.test(view.table.defs[c.defId]?.oracleText ?? '');
+  });
+  return twice ? 2 : 1;
 }

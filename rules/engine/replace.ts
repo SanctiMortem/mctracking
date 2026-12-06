@@ -267,6 +267,14 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     const me = chars(iid);
     if (!c || !me) continue;
     let tapped = false;
+    // 306.5b / 122.6: a planeswalker enters with loyalty counters equal to its printed loyalty
+    // (the starting loyalty of the face that's up; a copy's own, 707.2).
+    if (/\bplaneswalker\b/i.test(me.typeLine) && c.counters.loyalty === undefined) {
+      const d = table.defs[defIdOf(c)];
+      const start = Number((d?.faces?.[c.faceIndex] as { loyalty?: string | null } | undefined)?.loyalty ?? d?.loyalty);
+      if (Number.isFinite(start) && start > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: start });
+      else ctx.notes.push(`${nameOf(table, iid)}: put its starting loyalty counters on it by hand (306.5b)`);
+    }
     const own = reps.filter((r) => r.sourceIid === iid);
     const others = reps.filter((r) => r.sourceIid !== iid);
     for (const r of [...own, ...others]) {

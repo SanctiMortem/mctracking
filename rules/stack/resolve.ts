@@ -216,7 +216,8 @@ export type Question =
   /** Roll a die (706): the caller rolls (the engine has no randomness) and answers with the result. */
   | { kind: 'roll'; seat: SeatId; sides: number; text: string; /** What the result makes, for showing it: "Treasure tokens" ("rolled 14 → 14 Treasure tokens"). */ then?: string }
   /** Modes of a modal spell (601.2b): answer with the chosen option indexes as strings, in order. */
-  | { kind: 'choose_modes'; seat: SeatId; options: string[]; min: number; max: number; text: string }
+  /** `unavailable`: modes that can't be chosen now, by mode number, with why ("no legal target", 700.2a). */
+  | { kind: 'choose_modes'; seat: SeatId; options: string[]; min: number; max: number; text: string; unavailable?: Record<string, string> }
   /**
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
