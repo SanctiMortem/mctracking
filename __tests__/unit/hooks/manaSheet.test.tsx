@@ -32,10 +32,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { predefinedTokenDef } from '@/rules/engine/tokens';
-import { game } from './countedManaTable';
+import { def, game } from './countedManaTable';
 
-async function board() {
-  const t = await game();
+async function board(extra: Parameters<typeof game>[0] = []) {
+  const t = await game(extra);
   const ui = render(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
   const redraw = () => ui.rerender(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
   return { ...t, redraw };
@@ -117,4 +117,52 @@ it("the card's own menu: 'Mana' opens the sheet on that card, same behaviour; gr
   expect(t.pool()).toEqual({ G: 3 });
   // Tapped now: no Mana row in its menu.
   expect(t.r().cardActions(druid).some((a) => a.label === 'Mana')).toBe(false);
+});
+
+const MARWYN = def('Marwyn, the Nurturer', 'Legendary Creature — Elf Druid', "Whenever another Elf you control enters, put a +1/+1 counter on Marwyn.\n{T}: Add an amount of {G} equal to Marwyn's power.", ['1', '1'], '{2}{G}');
+const SELVALA = def('Selvala, Heart of the Wilds', 'Legendary Creature — Elf Scout', "Whenever another creature enters, its controller may draw a card if its power is greater than each other creature's power.\n{G}, {T}: Add X mana in any combination of colors, where X is the greatest power among creatures you control.", ['2', '3'], '{1}{G}{G}');
+const RANCHER = def('Bighorner Rancher', 'Creature — Human Ranger', 'Vigilance\n{T}: Add an amount of {G} equal to the greatest power among creatures you control.\nSacrifice Bighorner Rancher: You gain life equal to the greatest toughness among other creatures you control.', ['2', '4'], '{4}{G}');
+
+describe("'equal to its power' mana: the power now (counters, anthems: what the board shows)", () => {
+  it("Marwyn at 15 (1/1 + 13 counters + Archdruid's +1/+1) adds {G}×15, on the Mana sheet and from its card menu", async () => {
+    const t = await board([MARWYN]);
+    // The Archdruid first, so Marwyn's own "another Elf enters" doesn't trigger (the counters are set by hand).
+    t.onto('Elvish Archdruid');
+    const [marwyn] = t.onto('Marwyn, the Nurturer');
+    act(() => { t.g().dispatch({ type: 'counter', seat: 0, iid: marwyn, kind: '+1/+1', delta: 13 }); });
+    t.nextTurn();
+    t.redraw();
+    expect(screen.getByLabelText('15/15')).toBeTruthy();
+    // The Mana sheet.
+    fireEvent.press(screen.getByLabelText('Mana'));
+    t.redraw();
+    expect(screen.getByLabelText('Marwyn, the Nurturer · {G}×15')).toBeTruthy();
+    fireEvent.press(screen.getByText('Done'));
+    // Its card menu: the hint says 15; the sheet on Marwyn alone; tap it.
+    const mana = t.r().cardActions(marwyn).find((a) => a.label === 'Mana')!;
+    expect(mana.hint).toBe('into your floating mana · {G}×15');
+    act(() => mana.onPress());
+    t.redraw();
+    expect(screen.getByText('Mana · Marwyn, the Nurturer')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Marwyn, the Nurturer · {G}×15'));
+    expect(t.pool()).toEqual({ G: 15 });
+    expect(t.r().snap.stack.items).toHaveLength(0);
+  });
+
+  it("Bighorner Rancher (read from its text) adds the greatest power among your creatures; Selvala's X in any combination is X, not 5X", async () => {
+    const t = await board([RANCHER, SELVALA]);
+    const [rancher, bears] = t.onto('Bighorner Rancher', 'Grizzly Bears', 'Forest');
+    const [selvala] = t.onto('Selvala, Heart of the Wilds'); // last, so its "another creature enters" doesn't trigger
+    act(() => { t.g().dispatch({ type: 'counter', seat: 0, iid: bears, kind: '+1/+1', delta: 4 }); }); // Bears 6/6
+    t.nextTurn();
+    expect(t.catalog.behaviourOf(RANCHER.id)?.source).toBe('reader');
+    t.tapFor(rancher);
+    expect(t.pool()).toEqual({ G: 6 });
+    // Selvala: {G} paid from the pool, X = 6 of "any" (each one's colour chosen as it's spent): no colour question.
+    const row = t.r().floatSources(selvala)[0];
+    expect(row.makes).toEqual({ any: 6 });
+    expect(row.options).toBeUndefined();
+    act(() => { t.r().floatMana(row); });
+    expect(t.pool()).toEqual({ G: 5, any: 6 });
+  });
 });

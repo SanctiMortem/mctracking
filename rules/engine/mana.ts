@@ -48,8 +48,9 @@ export function manaFromEffects(effects: Effect[], amountOf?: (a: Amount) => num
     // "Add an amount of mana of that color" (Nykthos): the colour is chosen as it resolves, so it's "any" here.
     if (e.choice === 'chosen_color' && !e.produces.length) { found = true; out = addPool(out, { any: times }); continue; }
     if (e.choice && e.choice !== 'chosen_color') {
-      // One of several colours (any colour, commander's identity, one of {B}/{R}): one mana per symbol, kind chosen by the player.
-      out = addPool(out, { any: times * Math.max(1, e.choice === 'one_of' ? 1 : e.produces.length || 1) });
+      // One of several colours (any colour, commander's identity, one of {B}/{R}, any combination): the
+      // amount is the total, whatever colours the record lists ("X mana in any combination of colors" is X, not 5X).
+      out = addPool(out, { any: times });
       continue;
     }
     for (const sym of e.produces) {
@@ -69,7 +70,8 @@ export function manaFromEffects(effects: Effect[], amountOf?: (a: Amount) => num
 export function manaOptions(effects: Effect[]): ManaKey[] {
   const out = new Set<ManaKey>();
   for (const e of effects) {
-    if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color') continue;
+    // "In any combination of colors": it stays "any" in the pool, each mana's colour chosen as it's spent.
+    if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color' || e.choice === 'any_combination') continue;
     if (e.choice === 'one_of') for (const sym of e.produces) { const s = sym.replace(/[{}]/g, ''); if ((MANA_KEYS as readonly string[]).includes(s) && s !== 'any') out.add(s as ManaKey); }
     else for (const c of COLORS) out.add(c);
   }

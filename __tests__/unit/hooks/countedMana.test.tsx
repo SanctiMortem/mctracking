@@ -114,3 +114,16 @@ describe('counted mana abilities (605: no stack, counted as activated)', () => {
     expect(t.g().state.players[0].zones.battlefield.filter((i) => t.g().state.cards[i].isToken)).toHaveLength(1);
   });
 });
+
+describe('the reader: "Add an amount of {G} equal to …" and "X mana … where X is"', () => {
+  const { readCard } = jest.requireActual('@/rules/behaviour/read') as typeof import('@/rules/behaviour/read');
+  const { keywordMatcher } = jest.requireActual('@/rules/oracle/analyze') as typeof import('@/rules/oracle/analyze');
+  const ctx = { keywords: keywordMatcher(['Vigilance']) };
+  const mana = (name: string, text: string) => readCard({ oracle_id: 'o', name, oracle_text: text, type_line: 'Creature — Elf Druid' }, ctx).faces[0].abilities.filter((a) => a.kind === 'activated');
+  it("its power, the greatest power among your creatures, devotion, life gained this turn", () => {
+    expect(mana('Viridian Joiner', "{T}: Add an amount of {G} equal to Viridian Joiner's power.")[0]).toMatchObject({ isManaAbility: true, effects: [{ kind: 'add_mana', produces: ['{G}'], amount: { stat: 'power', of: { quantifier: 'this' } } }] });
+    expect(mana('Bighorner Rancher', 'Vigilance\n{T}: Add an amount of {G} equal to the greatest power among creatures you control.')[0]).toMatchObject({ isManaAbility: true, effects: [{ amount: { aggregate: 'greatest', stat: 'power', among: { controller: 'you', types: ['creature'] } } }] });
+    expect(mana("Karametra's Acolyte", '{T}: Add an amount of {G} equal to your devotion to green.')[0]).toMatchObject({ effects: [{ amount: { devotion: ['green'] } }] });
+    expect(mana('Accomplished Alchemist', '{T}: Add X mana of any one color, where X is the amount of life you gained this turn.')[0]).toMatchObject({ isManaAbility: true, effects: [{ choice: 'any_color', amount: { ref: 'life_gained_this_turn' } }] });
+  });
+});
