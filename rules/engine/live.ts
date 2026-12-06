@@ -36,7 +36,7 @@ import { timingProblem, type TimedAction } from './timing';
 import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
 import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
-import { costTotal, parseCost, payFromPool, poolText, type CostParts } from './mana';
+import { costTotal, parseCost, partsText, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
 import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
@@ -109,7 +109,8 @@ export type RulesAction =
   | { kind: 'manual'; seat: SeatId; events: TableEvent[] }
   | { kind: 'cast'; seat: SeatId; iid: string; targets?: Record<string, Target[]>; info?: CastInfo; modes?: number[]; pay?: Payment }
   /** The `index`th ability of the card's record (face 0 unless given). */
-  | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment }
+  /** `x`: X for an ability with {X} in its cost (set on the pay sheet; asked when absent). */
+  | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment; x?: number }
   | { kind: 'pass'; seat: SeatId }
   | { kind: 'answer'; seat: SeatId; answer: Answer }
   /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
@@ -529,7 +530,7 @@ class Live {
       this.note(`${what}: cast for ${opts.short.paid} (engine expected ${opts.short.expected})`);
       return;
     }
-    if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolText(now)}) doesn't cover ${cost ?? amount}; pay it by hand`);
+    if (poolTotal(now) > 0) this.note(`${what}: the floating mana (${poolText(now)}) doesn't cover ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand`);
   }
 
   spendMana(seat: SeatId, amount: number, what: string) {
@@ -614,6 +615,8 @@ class Live {
     if (cast.x === undefined && !duringResolution && (/\{X\}/.test(def.manaCost ?? '') || (spell?.kind === 'spell' && JSON.stringify(spell.effects).includes('"X"')))) {
       cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
     }
+    // "X can't be 0" (Lair of the Hydra, some X spells): refused as it's cast.
+    if (cast.x === 0 && !duringResolution && /\{X\}/.test(def.manaCost ?? '') && xCantBeZero(def)) throw new Error(`${def.name}: X can't be 0`);
     const kicker = b?.faces[0].abilities.find((a) => a.kind === 'keyword' && /^(multi)?kicker$/.test(a.name.toLowerCase()));
     if (kicker && cast.kicked === undefined) {
       const multi = kicker.kind === 'keyword' && kicker.name.toLowerCase() === 'multikicker';
@@ -638,7 +641,7 @@ class Live {
     // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
     // is "that creature" for the spell (Life's Legacy draws its power).
-    const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name) : [];
+    const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name, undefined, cast.x) : [];
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     const enchant = idx < 0 ? enchantSpec(b) : null;
@@ -686,13 +689,14 @@ class Live {
    * loyalty, milling, tapping other permanents. Choices (which creature to sacrifice, which card to
    * discard) are asked. Returns the table events that pay them; what the engine can't pay is noted.
    */
-  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment): TableEvent[] {
+  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment, x?: number): TableEvent[] {
     const out: TableEvent[] = [];
     const who = this.table.players[seat]?.name;
     const card = this.table.cards[iid];
     const chars = charsFor(this.view, this.behaviourOf);
     const num = (a: unknown, what: string): number => {
       if (typeof a === 'number') return a;
+      if (a === 'X' && x !== undefined) return x;
       return Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: ${name}, how much ${what}?` })) || 0);
     };
     /** Cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */
@@ -724,7 +728,7 @@ class Live {
           if (summoningSick(this.view, chars, iid)) throw new Error(`${name}: ${nameOfCard(this.table, iid)} has summoning sickness, so it can't use {Q} abilities yet (302.6)`);
           out.push({ type: 'tap', seat, iids: [iid], tapped: false });
           break;
-        case 'mana': this.payMana(seat, c.mana, manaCostValue(c.mana), name, { self: pay?.self, short: pay?.short }); break;
+        case 'mana': this.payMana(seat, c.mana, manaCostValue(c.mana), name, { x, self: pay?.self, short: pay?.short }); break;
         case 'mana_amount': if (!pay?.self) this.spendMana(seat, num(c.amount, 'mana'), name); break;
         case 'pay_life': {
           const n = num(c.amount, 'life');
@@ -797,7 +801,7 @@ class Live {
     return out;
   }
 
-  activate(seat: SeatId, iid: string, index: number, faceAsked?: number, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment) {
+  activate(seat: SeatId, iid: string, index: number, faceAsked?: number, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment, xGiven?: number) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     // The face that's up (a modal double-faced land played as its back face, 712.12).
@@ -808,10 +812,16 @@ class Live {
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
     if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
-    const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets }), ...(byHand ? { origin: 'player' as const } : {}) };
+    // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);
+    // the ability's effects use the same X.
+    const needsX = !a.isManaAbility && a.costs.some((c) => /"X"|\{X\}/.test(JSON.stringify(c)));
+    let x = needsX ? xGiven : undefined;
+    if (needsX && x === undefined) x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${this.table.players[seat]?.name}: choose X for ${b.name}` })) || 0);
+    if (needsX && x === 0 && xCantBeZero(this.table.defs[card.defId])) throw new Error(`${b.name}: X can't be 0`);
+    const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...(x !== undefined ? { cast: { x } } : {}) }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
-    const costs = this.payCosts(seat, iid, a.costs, b.name, pay);
+    const costs = this.payCosts(seat, iid, a.costs, b.name, pay, x);
     // 606.3: count this planeswalker's loyalty activation for the turn.
     if (a.costs.some((c) => c.kind === 'loyalty')) {
       const entered = this.snap.overlay.entered?.[iid]?.seq ?? 0;
@@ -1329,7 +1339,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           break;
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
-        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay); break;
+        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x); break;
         case 'pass': live.pass(action.seat); live.skipIdle(); break;
         case 'resolve_all': {
           // At a table every player gets priority for each item (117.3d): solo only.
@@ -1493,4 +1503,9 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
     case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': return { ...action, seat: sw(action.seat) };
   }
+}
+
+/** "X can't be 0" in the card's words (Lair of the Hydra, Stonecoil Serpent's kin). */
+export function xCantBeZero(def: { oracleText?: string | null; faces?: { oracleText?: string | null }[] | null } | undefined): boolean {
+  return /\bX can(?:'|’)t be 0\b/i.test([def?.oracleText ?? '', ...(def?.faces ?? []).map((f) => f.oracleText ?? '')].join('\n'));
 }

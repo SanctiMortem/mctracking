@@ -114,6 +114,13 @@ export function parseCost(cost: string, x = 0, extraGeneric = 0): CostParts {
   return out;
 }
 
+/** "{3}{G}" from a cost's parts (generic, then colours, then hybrid). */
+export function partsText(c: CostParts): string {
+  const col = Object.entries(c.colored).flatMap(([k, n]) => Array.from({ length: n ?? 0 }, () => `{${k}}`)).join('');
+  const hy = c.hybrid.map((h) => `{${h.map((p) => (p === 'life' ? 'P' : p === 'generic2' ? '2' : p)).join('/')}}`).join('');
+  return `${c.generic || (!col && !hy) ? `{${c.generic}}` : ''}${col}${hy}`;
+}
+
 export const costTotal = (c: CostParts) => c.generic + Object.values(c.colored).reduce((n, v) => n + (v ?? 0), 0) + c.hybrid.length;
 
 /**

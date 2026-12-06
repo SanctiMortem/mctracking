@@ -306,14 +306,15 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
       {ask.x !== undefined ? (
         <View style={styles.payLine} accessibilityLabel={`X is ${ask.x}`}>
           <Text style={styles.payCount}>X</Text>
-          <Row label="−" disabled={ask.x <= 0} onPress={() => rules.setPayX(ask.x! - 1)} />
+          <Row label="−" disabled={ask.x <= (ask.xMin ?? 0)} onPress={() => rules.setPayX(ask.x! - 1)} />
           <Text style={styles.payCount}>{ask.x}</Text>
           <Row label="+" onPress={() => rules.setPayX(ask.x! + 1)} />
           <Text style={styles.hint}>{`total ${ask.total}`}</Text>
         </View>
       ) : null}
       <View style={styles.payHead}>
-        <CostPips cost={ask.cost} size={26} />
+        {/* With X chosen, the pips show what's paid: {X}{G} at X=3 as {3}{G}. */}
+        <CostPips cost={ask.x !== undefined ? ask.cost.replace(/\{X\}/gi, ask.x ? `{${ask.x}}` : '') || '{0}' : ask.cost} size={26} />
         {ask.lines.length > 1 ? <Text style={styles.hint} accessibilityLabel="How the cost adds up">{ask.lines.join(' ')}</Text> : null}
       </View>
       {floating ? (
