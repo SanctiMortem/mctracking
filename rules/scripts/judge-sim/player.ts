@@ -133,9 +133,9 @@ export class SeatPlayer {
     return got ? { sources: got.map((g) => ({ iid: g.iid, index: g.index })) } : null;
   }
 
-  payForAbility(view: TableState, iid: string, mana: string): { sources: { iid: string; index: number }[] } | 'none' | null {
+  payForAbility(view: TableState, iid: string, mana: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snap(view)!;
-    const parts = parseCost(mana);
+    const parts = parseCost(mana, x);
     if (!costTotal(parts) || payFromPool(s.pool?.[String(this.seat)], parts)) return 'none';
     const got = suggestSources(s.pool?.[String(this.seat)], parts, this.manaSources(view, iid));
     return got ? { sources: got.map((g) => ({ iid: g.iid, index: g.index })) } : null;
@@ -279,10 +279,7 @@ export class SeatPlayer {
       } else if (/\b(Aura|Equipment)\b/.test(def.typeLine ?? '') && !this.myCreatures(view, chars).length) continue;
       let x: number | undefined;
       if (/\{X\}/.test(def.manaCost ?? '')) {
-        // The pay sheet's X stepper: the largest X the untapped sources can pay, colours included.
-        const avail = this.manaSources(view).reduce((n, m) => n + poolTotal(m.makes), 0) + poolTotal(s.pool?.[String(this.seat)]);
-        x = Math.max(0, avail - (def.manaValue ?? 0));
-        while (x > 0 && this.payFor(view, iid, x) === null) x--;
+        x = this.bestX(view, iid);
         if (x < 2) continue;
         score += x;
       } else if (this.payFor(view, iid) === null) continue;
@@ -303,6 +300,19 @@ export class SeatPlayer {
     return { kind: 'cast', seat: this.seat, iid: best.iid, ...(pay && pay !== 'none' ? { pay } : {}) };
   }
   private pendingX = 0;
+
+  /** Mana this seat could make now: untapped sources (not `exclude`) plus the floating pool. */
+  private available(view: TableState, exclude?: string): number {
+    return this.manaSources(view, exclude).reduce((n, m) => n + poolTotal(m.makes), 0) + poolTotal(snap(view)?.pool?.[String(this.seat)]);
+  }
+
+  /** The pay sheet's X stepper: the largest X the untapped sources and the pool pay, colours included. */
+  private bestX(view: TableState, iid: string): number {
+    const def = view.defs[view.cards[iid]?.defId];
+    let x = Math.max(0, this.available(view) - (def?.manaValue ?? 0));
+    while (x > 0 && this.payFor(view, iid, x) === null) x--;
+    return x;
+  }
 
   /** Activated abilities worth using: equip (sorcery) in main 1; others once a turn in main 2. */
   private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean): RulesAction | null {
@@ -341,11 +351,18 @@ export class SeatPlayer {
         const kinds = this.kinds(a.effects);
         if (kinds.some((k) => HARMFUL.has(k)) && !this.opponentsCreatures(view, chars).length && !kinds.includes('damage')) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
-        const pay = this.payForAbility(view, iid, mana);
+        // As the phone's pay sheet does: X set first (the largest the sources pay, at least 1), then its sources.
+        let x: number | undefined;
+        if (/\{X\}/.test(mana)) {
+          x = Math.max(1, this.available(view, iid) - (parseCost(mana).generic + Object.values(parseCost(mana).colored).reduce((n, v) => n + (v ?? 0), 0)));
+          while (x > 1 && this.payForAbility(view, iid, mana, x) === null) x--;
+        }
+        const pay = this.payForAbility(view, iid, mana, x ?? 0);
         if (pay === null) continue;
         this.activated.add(key);
-        this.lastWhy = `activate ${this.name_(view, iid)} ability #${index}${isEquip ? ' (equip)' : ''}`;
-        return { kind: 'activate', seat: this.seat, iid, index, face: c.faceIndex, ...(pay !== 'none' ? { pay } : {}) };
+        if (x !== undefined) this.pendingX = x;
+        this.lastWhy = `activate ${this.name_(view, iid)} ability #${index}${isEquip ? ' (equip)' : ''}${x !== undefined ? ` with X=${x}` : ''}`;
+        return { kind: 'activate', seat: this.seat, iid, index, face: c.faceIndex, ...(x !== undefined ? { x } : {}), ...(pay !== 'none' ? { pay } : {}) };
       }
     }
     return null;
@@ -370,10 +387,13 @@ export class SeatPlayer {
       const counter = kinds.includes('counter_spell');
       const protect = aimsAtMe && (kinds.includes('grant') || kinds.includes('phase_out') || kinds.includes('change_targets')) && !kinds.some((k) => HARMFUL.has(k));
       if (!(counter && (threatening || top.kind !== 'spell' && aimsAtMe)) && !protect) continue;
-      const pay = this.payFor(view, iid);
+      // An X spell (Tyvar's Stand {X}{G}): X chosen first, as on the pay sheet, then the sources for that cost.
+      const x = /\{X\}/.test(view.defs[view.cards[iid]?.defId]?.manaCost ?? '') ? this.bestX(view, iid) : undefined;
+      const pay = this.payFor(view, iid, x ?? 0);
       if (pay === null) continue;
-      this.lastWhy = `respond to ${top.source.name}: ${counter ? 'counter it' : 'protect my permanent'} with ${this.name_(view, iid)}`;
-      return { kind: 'cast', seat: this.seat, iid, ...(pay !== 'none' ? { pay } : {}) };
+      if (x !== undefined) this.pendingX = x;
+      this.lastWhy = `respond to ${top.source.name}: ${counter ? 'counter it' : 'protect my permanent'} with ${this.name_(view, iid)}${x !== undefined ? ` (X=${x})` : ''}`;
+      return { kind: 'cast', seat: this.seat, iid, ...(x !== undefined ? { info: { x } } : {}), ...(pay !== 'none' ? { pay } : {}) };
     }
     void chars;
     return null;

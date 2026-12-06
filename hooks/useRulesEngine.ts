@@ -13,7 +13,7 @@ import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { rulesStep, snapshotOf, stuckWords, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
@@ -106,8 +106,10 @@ export interface PayAsk {
   /** The engine's total (after commander tax and the reductions it knows), and how it got there. */
   total: number;
   lines: string[];
-  /** A spell with {X}: the X chosen on the sheet (the cost above counts it). */
+  /** A spell or ability with {X}: the X chosen on the sheet (the cost above counts it). */
   x?: number;
+  /** The smallest X allowed ("X can't be 0": 1). */
+  xMin?: number;
   /** Cast with an alternative cost (118.9): which one. */
   alt?: AltCost;
   /** A split card: the half cast, or both fused (709.3, 702.102). */
@@ -295,15 +297,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   }, [catalog]);
 
   /** The pay sheet for a spell with {X}: X changed on the sheet, the cost worked out again. */
-  const setPayX = useCallback((x: number) => {
+  const setPayX = useCallback((xAsked: number) => {
     setPayAsk((ask) => {
       const g = gameRef.current;
       const s = snapshotOf(g.state);
       if (!ask || ask.x === undefined || !catalog || !s) return ask;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, Math.max(0, x), ask.alt);
+      const x = Math.max(ask.xMin ?? 0, xAsked);
+      // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
+      const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x, ask.alt) : { parts: parseCost(ask.cost, x), lines: [ask.cost] };
       if (!sc) return ask;
       const suggested = suggestSources(s.pool?.[String(SEAT)], sc.parts, ask.sources);
-      return { ...ask, x: Math.max(0, x), parts: sc.parts, lines: sc.lines, total: costTotal(sc.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
+      return { ...ask, x, parts: sc.parts, lines: sc.lines, total: costTotal(sc.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
     });
   }, [catalog]);
 
@@ -319,12 +323,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     let cost: string | null = null;
     let lines: string[] = [];
     let parts = parseCost('');
-    // {X}: the sheet has an X stepper (107.3); the cost follows it.
-    const hasX = a.kind === 'cast' && !a.alt && /\{X\}/.test(def?.manaCost ?? '');
+    // {X}: the sheet has an X stepper (107.3); the cost follows it. A spell's, or an ability's ({X}{R}{G}, {T}).
+    const abilityCost = a.kind === 'activate' ? (() => {
+      const ab = catalog.behaviourOf(card.copyOf ?? card.defId)?.faces[a.face ?? card.faceIndex]?.abilities[a.index!];
+      return ab?.kind === 'activated' && !ab.isManaAbility ? ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') : '';
+    })() : '';
+    const hasX = a.kind === 'cast' ? !a.alt && /\{X\}/.test(def?.manaCost ?? '') : /\{X\}/.test(abilityCost);
+    const xMin = hasX && xCantBeZero(def) ? 1 : 0;
     if (a.kind === 'cast') {
       const halves = a.half !== undefined ? splitHalves(def) : null;
       const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : null));
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : null));
       if (!sc) { go(); return; }
       cost = sc.printed;
       parts = sc.parts;
@@ -334,12 +343,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const ab = b?.faces[a.face ?? card.faceIndex]?.abilities[a.index!];
       if (ab?.kind === 'activated' && !ab.isManaAbility) cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
     }
-    if (a.kind === 'activate') parts = parseCost(cost ?? '');
+    if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
     if (!hasX && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
     const sources = manaSources(a.kind === 'activate' ? a.iid : undefined);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: 0 } : {}) });
+    setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}) });
   }, [catalog, act, manaSources]);
 
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
@@ -347,7 +356,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
     if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
-    else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p });
+    else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p, ...(ask.x !== undefined ? { x: ask.x } : {}) });
   }, [act]);
 
   const cardActions = useCallback((iid: string): CardAction[] => {
