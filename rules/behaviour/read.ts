@@ -519,6 +519,13 @@ const EFFECT_READERS: Reader[] = [
     if (m) return { kind: 'add_mana', produces: [], amount: 1, choice: 'that_land_produced', ...(m[1] ? { who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' } : {}) };
     m = s.match(/^(its controller|that player) adds an additional ((?:\{[WUBRGC]\})+)$/i);
     if (m) return { kind: 'add_mana', produces: m[2].match(/\{[WUBRGC]\}/gi)!, who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' };
+    // "Add an amount of {G} equal to …": its power (Marwyn, Viridian Joiner), the greatest power among
+    // creatures you control (Bighorner Rancher), your devotion to green (Karametra's Acolyte, 700.5).
+    m = s.match(/^add an amount of (\{[WUBRGC]\}) equal to (.+)$/i);
+    if (m) {
+      const amount = equalAmount(m[2]);
+      return amount === null ? null : { kind: 'add_mana', produces: [m[1].toUpperCase()], amount };
+    }
     m = s.match(/^add (\w+) mana of any (?:one )?color( in your commander's color identity)?$/i);
     if (m && readNumber(m[1]) !== null) {
       return { kind: 'add_mana', produces: [], amount: readNumber(m[1])!, choice: m[2] ? 'commander_identity' : 'any_color' };
@@ -606,12 +613,23 @@ function xAmount(phrase: string): Amount | null {
     const o = readObject(`each ${m[1]}`);
     return o ? { countOf: { ...o, quantifier: 'each' } } : null;
   }
+  if (/^the amount of life you(?:'ve)? gained this turn$/i.test(p)) return { ref: 'life_gained_this_turn' };
   m = p.match(/^the (greatest|total) (power|toughness|mana value) among (.+)$/i);
   if (m) {
     const o = readObject(`each ${m[3]}`);
     return o ? { aggregate: m[1].toLowerCase() as 'greatest' | 'total', stat: m[2].toLowerCase().replace(' ', '_') as 'power' | 'toughness' | 'mana_value', among: { ...o, quantifier: 'each' } } : null;
   }
   return null;
+}
+
+/** "this's power", "its toughness", "your devotion to green", or an `xAmount` phrase: the amount an "equal to" names. */
+function equalAmount(phrase: string): Amount | null {
+  const p = phrase.trim().replace(/\.$/, '');
+  let m = p.match(/^(?:this's|its) (power|toughness)$/i);
+  if (m) return { stat: m[1].toLowerCase() as 'power' | 'toughness', of: { quantifier: 'this' } };
+  m = p.match(/^your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))?$/i);
+  if (m) return { devotion: [m[1].toLowerCase(), ...(m[2] ? [m[2].toLowerCase()] : [])] };
+  return xAmount(p);
 }
 
 /** The effects with the amount X ("+X/+X", "X damage") put in. */

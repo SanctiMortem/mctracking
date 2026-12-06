@@ -26,6 +26,27 @@ export interface CondEnv {
   infoOf?: (iid: string) => ObjInfo | null;
   /** How the spell being resolved was cast (for a permanent, the overlay's record is used). */
   cast?: CastInfo;
+  /** The colour chosen as the ability resolves ("choose a color … your devotion to that color"): W U B R G. */
+  chosenColor?: string;
+}
+
+const COLOR_LETTER: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G', w: 'W', u: 'U', b: 'B', r: 'R', g: 'G' };
+
+/**
+ * 700.5: devotion to colours: the mana symbols of those colours in the mana costs of the permanents
+ * `seat` controls; a hybrid symbol counts once if it has any of them ({G/W} for green and white: 1).
+ */
+export function devotion(env: CondEnv, seat: SeatId, colors: string[]): number {
+  const want = new Set(colors.map((c) => COLOR_LETTER[c.toLowerCase()] ?? c.toUpperCase()));
+  let n = 0;
+  for (const iid of env.table.players.flatMap((p) => p.zones.battlefield)) {
+    const card = env.table.cards[iid];
+    if (!card || card.controller !== seat || card.faceDown) continue;
+    const def = env.table.defs[card.copyOf ?? card.defId] ?? env.table.defs[card.defId];
+    const cost = def?.manaCost ?? '';
+    for (const m of cost.matchAll(/\{([^}]+)\}/g)) if (m[1].toUpperCase().split('/').some((x: string) => want.has(x))) n++;
+  }
+  return n;
 }
 
 /** How the object a condition is about was cast: the spell itself, or the permanent it became. undefined = not known. */
@@ -84,6 +105,10 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if (a === 'X') return castInfo(env)?.x ?? null;
   if (typeof a !== 'object') return null;
   if ('countOf' in a) return count(a.countOf, env, pick);
+  if ('devotion' in a) {
+    const colors = a.devotion === 'chosen_color' ? (env.chosenColor ? [env.chosenColor] : null) : a.devotion;
+    return colors ? devotion(env, env.controller, colors) : null;
+  }
   if ('countPlayers' in a) return a.countPlayers === 'opponents' ? live(env).length - 1 : live(env).length;
   if ('ref' in a) {
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;

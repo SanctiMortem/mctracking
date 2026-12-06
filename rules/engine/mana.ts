@@ -4,7 +4,7 @@
  * it empties at the end of each step and phase. When it doesn't cover a cost, the player's word
  * stands (they paid with mana the engine didn't see).
  */
-import type { Effect } from '../behaviour/types';
+import type { Amount, Effect } from '../behaviour/types';
 
 export const MANA_KEYS = ['W', 'U', 'B', 'R', 'G', 'C', 'any'] as const;
 export type ManaKey = (typeof MANA_KEYS)[number];
@@ -30,18 +30,27 @@ export function manaCostValue(cost: string, x = 0): number {
   return n;
 }
 
-/** The mana an ability's effects add, when the record says it plainly; "any colour" choices go to `any`. */
-export function manaFromEffects(effects: Effect[]): ManaPool | null {
+/**
+ * The mana an ability's effects add, when the record says it plainly; "any colour" choices go to `any`.
+ * A counted amount ("{G} for each Elf you control", "equal to your devotion to green") is worked out
+ * by `amountOf` (rules/engine/manaBoost.ts `abilityMana`, on the table as it is); without it, or when
+ * it can't be counted, null: the player says how much.
+ */
+export function manaFromEffects(effects: Effect[], amountOf?: (a: Amount) => number | null): ManaPool | null {
   let out: ManaPool = {};
   let found = false;
   for (const e of effects) {
     if (e.kind !== 'add_mana' || (e.who && e.who !== 'you')) continue;
-    const times = typeof e.amount === 'number' ? e.amount : e.amount === undefined ? 1 : null;
-    if (times === null) return null; // "add X mana": the player says how much
+    const counted = typeof e.amount === 'number' ? e.amount : e.amount === undefined ? 1 : amountOf ? amountOf(e.amount) : null;
+    if (counted === null) return null; // "add X mana": the player says how much
+    const times = Math.max(0, counted);
     found = true;
+    // "Add an amount of mana of that color" (Nykthos): the colour is chosen as it resolves, so it's "any" here.
+    if (e.choice === 'chosen_color' && !e.produces.length) { found = true; out = addPool(out, { any: times }); continue; }
     if (e.choice && e.choice !== 'chosen_color') {
-      // One of several colours (any colour, commander's identity, one of {B}/{R}): one mana per symbol, kind chosen by the player.
-      out = addPool(out, { any: times * Math.max(1, e.choice === 'one_of' ? 1 : e.produces.length || 1) });
+      // One of several colours (any colour, commander's identity, one of {B}/{R}, any combination): the
+      // amount is the total, whatever colours the record lists ("X mana in any combination of colors" is X, not 5X).
+      out = addPool(out, { any: times });
       continue;
     }
     for (const sym of e.produces) {
@@ -61,7 +70,8 @@ export function manaFromEffects(effects: Effect[]): ManaPool | null {
 export function manaOptions(effects: Effect[]): ManaKey[] {
   const out = new Set<ManaKey>();
   for (const e of effects) {
-    if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color') continue;
+    // "In any combination of colors": it stays "any" in the pool, each mana's colour chosen as it's spent.
+    if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color' || e.choice === 'any_combination') continue;
     if (e.choice === 'one_of') for (const sym of e.produces) { const s = sym.replace(/[{}]/g, ''); if ((MANA_KEYS as readonly string[]).includes(s) && s !== 'any') out.add(s as ManaKey); }
     else for (const c of COLORS) out.add(c);
   }

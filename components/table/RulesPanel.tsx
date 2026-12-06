@@ -3,6 +3,7 @@
  *
  *   RulesBar        the step, who has priority, the stack badge, Pass / Next step / Next turn
  *   StackSheet      the stack, top first, with Remove; what the engine left to you; recent history
+ *   ManaSheet       float mana at any time: every mana source you control, tap one into the pool
  *   QuestionPrompt  the choice a card gives you (may, pay, choose, scry, search, look at the top…)
  *
  * Plain lists in the app theme, no animation.
@@ -13,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
 import type { SeatId, Step, TableState } from '@/game';
-import type { RulesControls } from '@/hooks/useRulesEngine';
+import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
@@ -64,11 +65,13 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
         {mana ? (
-          <View style={styles.barPool} accessibilityLabel={`Floating mana ${mana}`}>
+          // The floating mana itself opens the Mana sheet.
+          <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={`Floating mana ${mana}`} hitSlop={6}>
             <PoolPips pool={snap.pool?.[String(SEAT)]} size={14} />
-          </View>
+          </Pressable>
         ) : null}
       </View>
+      <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
       {asking ? (
         <BarButton primary label="Answer" onPress={() => rules.showPrompt(true)} />
@@ -371,6 +374,88 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <Row label="Auto-pay" hint="the engine picks the sources" onPress={() => { setPicked(autoPay); setColors({}); setChoosing(null); }} />
       ) : null}
       <Row label="I paid it myself" hint="the engine takes nothing" onPress={() => rules.pay(ask, { self: true })} />
+    </Panel>
+  );
+}
+
+// ─── Floating mana at any time (605: mana abilities) ─────────────────────────
+
+/**
+ * The Mana sheet: every mana source you control (lands, dorks, artifacts, Treasures), grouped like
+ * the pay sheet, with what each makes now ("Elvish Archdruid · {G}×5"). Tap a row to activate one
+ * of them: its mana goes into the floating pool (no stack). A source of several colours asks which;
+ * a Treasure (sacrificed) asks to confirm. The pool empties between steps; casting spends from it.
+ */
+export function ManaSheet({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const open = rules.manaSheet;
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ key: string; color?: ManaKey } | null>(null);
+  useEffect(() => { setChoosing(null); setConfirm(null); }, [open]);
+  if (open === null) return null;
+  const only = open === true ? undefined : open;
+  const close = () => rules.openManaSheet(null);
+  const rows = rules.floatSources(only);
+  const pool = rules.snap.pool?.[String(SEAT)];
+  const use = (src: FloatSource, color?: ManaKey, sure = false) => {
+    if (src.options?.length && !color) { setChoosing(src.key); setConfirm(null); return; }
+    if (src.sacrifice && !sure) { setConfirm({ key: src.key, ...(color ? { color } : {}) }); setChoosing(null); return; }
+    setChoosing(null);
+    setConfirm(null);
+    rules.floatMana(src, color);
+  };
+  const sections = ['Lands', 'Creatures', 'Artifacts', 'Other'] as const;
+  return (
+    <Panel visible title={only ? `Mana · ${nameOf(state, only)}` : 'Mana'} subtitle="Tap a source: its mana floats until the step ends" onClose={close}>
+      <View style={styles.payLine} accessibilityLabel={`Floating mana ${poolText(pool) || 'none'}`}>
+        <Text style={styles.hint}>Floating</Text>
+        {poolTotal(pool) ? <PoolPips pool={pool} size={18} /> : <Text style={styles.hint}>none</Text>}
+      </View>
+      {!rows.length ? <Text style={styles.hint}>{only ? 'It has no mana ability it can use now.' : 'No untapped mana sources.'}</Text> : null}
+      {sections.map((sec) => {
+        const list = rows.filter((r) => r.section === sec);
+        if (!list.length) return null;
+        return (
+          <View key={sec}>
+            {!only ? <Text style={styles.manaSection}>{sec}</Text> : null}
+            {list.map((src) => {
+              const amount = makesWords(src.makes);
+              const label = `${src.name}${src.iids.length > 1 ? ` ×${src.iids.length}` : ''} · ${src.options?.length && src.makes ? `${src.perColor ? 'up to ' : ''}${poolTotal(src.makes)} of one colour` : amount}`;
+              return (
+                <View key={src.key}>
+                  <Pressable onPress={() => use(src)} disabled={!!src.disabled || !src.makes} accessibilityRole="button"
+                    accessibilityLabel={`${label}${src.disabled ? `: ${src.disabled}` : ''}`}
+                    style={({ pressed }) => [styles.payGroup, pressed && styles.pressed, (src.disabled || !src.makes) && styles.disabled]}>
+                    {src.makes ? <SourcePips makes={src.options?.length ? { any: 1 } : src.makes} options={src.options} size={24} /> : null}
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.manaLabel} numberOfLines={1}>{label}</Text>
+                      <Text style={styles.hint} numberOfLines={2}>
+                        {src.disabled ?? `${src.cost ? `pays ${src.cost} from floating mana · ` : ''}${src.sacrifice ? 'sacrificed · ' : ''}${src.label}`}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  {choosing === src.key ? (
+                    <View style={styles.payChoose}>
+                      <Text style={styles.hint}>Which colour?</Text>
+                      {src.options!.map((k) => (
+                        <Pressable key={k} onPress={() => use(src, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}${src.perColor ? ` ×${src.perColor[k] ?? 0}` : ''}`} hitSlop={6} style={{ alignItems: 'center' }}>
+                          <Pip k={k} size={30} />
+                          {src.perColor ? <Text style={styles.hint}>{`×${src.perColor[k] ?? 0}`}</Text> : null}
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                  {confirm?.key === src.key ? (
+                    <Row primary label={`Sacrifice ${src.name} for mana`} hint="it goes to the graveyard" onPress={() => use(src, confirm.color, true)} />
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        );
+      })}
+      {only ? <Row label="All mana sources" onPress={() => rules.openManaSheet(true)} /> : null}
+      <Row label="Done" onPress={close} />
     </Panel>
   );
 }
@@ -803,7 +888,9 @@ const createStyles = (t: AppTheme) => ({
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
   costMath: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
-  barPool: { marginTop: 2 },
+  barPool: { marginTop: 2, alignSelf: 'flex-start' as const },
+  manaSection: { color: t.colors.text.secondary, fontSize: 12, fontWeight: '700' as const, textTransform: 'uppercase' as const, letterSpacing: 0.6, marginTop: 6, marginBottom: 4 },
+  manaLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   payHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, flexWrap: 'wrap' as const },
   payLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexWrap: 'wrap' as const },
   payGroup: { minHeight: 48, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
