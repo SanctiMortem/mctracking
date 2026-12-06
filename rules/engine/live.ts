@@ -44,6 +44,7 @@ import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
 import { manaFromTapping } from './manaBoost';
+import { loyaltyUsedThisTurn } from './timing';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -811,6 +812,12 @@ class Live {
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
     const costs = this.payCosts(seat, iid, a.costs, b.name, pay);
+    // 606.3: count this planeswalker's loyalty activation for the turn.
+    if (a.costs.some((c) => c.kind === 'loyalty')) {
+      const entered = this.snap.overlay.entered?.[iid]?.seq ?? 0;
+      const n = loyaltyUsedThisTurn(this.view, iid) + 1;
+      this.snap = { ...this.snap, overlay: { ...this.snap.overlay, loyaltyUsed: { ...(this.snap.overlay.loyaltyUsed ?? {}), [iid]: { turn: this.table.turn, n, entered } } } };
+    }
     // A mana ability doesn't use the stack (605.3): it just happens.
     if (a.isManaAbility) {
       const made = manaFromEffects(a.effects);

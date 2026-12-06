@@ -27,6 +27,8 @@ export interface Pump {
 }
 
 export interface RulesOverlay {
+  /** 606.3: loyalty abilities activated this turn, per planeswalker (`entered`: which time it's been on the battlefield). */
+  loyaltyUsed?: Record<string, { turn: number; n: number; entered: number }>;
   /** Damage marked on each permanent this turn. */
   damage: Record<string, number>;
   /** Permanents dealt damage by a source with deathtouch since the last check (704.5h). */
