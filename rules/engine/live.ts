@@ -38,12 +38,12 @@ import { fitsObject, objInfo } from './objects';
 import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, partsText, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
-import { addPool, manaCostValue, manaFromEffects, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
+import { addPool, manaCostValue, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
-import { manaFromTapping } from './manaBoost';
+import { abilityMana, manaFromTapping, needsChosenColor } from './manaBoost';
 import { loyaltyUsedThisTurn } from './timing';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
@@ -110,7 +110,7 @@ export type RulesAction =
   | { kind: 'cast'; seat: SeatId; iid: string; targets?: Record<string, Target[]>; info?: CastInfo; modes?: number[]; pay?: Payment }
   /** The `index`th ability of the card's record (face 0 unless given). */
   /** `x`: X for an ability with {X} in its cost (set on the pay sheet; asked when absent). */
-  | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment; x?: number }
+  | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment; x?: number; /** A mana ability: the colour it makes ("any colour", {B} or {G}, Nykthos's chosen colour). */ color?: ManaKey }
   | { kind: 'pass'; seat: SeatId }
   | { kind: 'answer'; seat: SeatId; answer: Answer }
   /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
@@ -505,7 +505,7 @@ class Live {
   tapSources(seat: SeatId, pay?: Payment) {
     for (const s of pay?.sources ?? []) {
       const before = this.snap.pool?.[String(seat)]?.any ?? 0;
-      this.activate(seat, s.iid, s.index);
+      this.activate(seat, s.iid, s.index, undefined, {}, false, undefined, undefined, s.color);
       // A colour chosen on the pay sheet: the mana it made is that colour, not "any" (106.4).
       const pool = this.snap.pool?.[String(seat)];
       const made = (pool?.any ?? 0) - before;
@@ -801,7 +801,7 @@ class Live {
     return out;
   }
 
-  activate(seat: SeatId, iid: string, index: number, faceAsked?: number, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment, xGiven?: number) {
+  activate(seat: SeatId, iid: string, index: number, faceAsked?: number, targets: Record<string, Target[]> = {}, byHand = false, pay?: Payment, xGiven?: number, color?: ManaKey) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     // The face that's up (a modal double-faced land played as its back face, 712.12).
@@ -830,7 +830,15 @@ class Live {
     }
     // A mana ability doesn't use the stack (605.3): it just happens.
     if (a.isManaAbility) {
-      const made = manaFromEffects(a.effects);
+      // "Choose a color" (Nykthos): asked now, before the amount is counted.
+      let colour = color;
+      if (needsChosenColor(a.effects) && (!colour || colour === 'any' || colour === 'C')) {
+        const names = ['White', 'Blue', 'Black', 'Red', 'Green'];
+        const k = Number(this.choose({ kind: 'choose_option', seat, options: names, text: `${this.table.players[seat]?.name}: ${b.name}, choose a colour` }));
+        colour = (['W', 'U', 'B', 'R', 'G'] as const)[Number.isInteger(k) && k >= 0 && k < 5 ? k : 4];
+      }
+      // Counted as it's activated, on the table before its costs (a Treasure is still there; Archdruid counts itself).
+      const made = abilityMana(this.view, this.behaviourOf, seat, iid, a.effects, colour);
       // Tapped for mana: Mana Reflection / Nyxbloom multiply it, Mirari's Wake & co. add to it (605.1b,
       // no stack). Worked out before the costs are paid (a Treasure is gone after).
       const boosted = made && a.costs.some((c) => c.kind === 'tap') ? manaFromTapping(this.view, this.behaviourOf, seat, iid, made) : null;
@@ -1339,7 +1347,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           break;
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
-        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x); break;
+        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x, action.color); break;
         case 'pass': live.pass(action.seat); live.skipIdle(); break;
         case 'resolve_all': {
           // At a table every player gets priority for each item (117.3d): solo only.

@@ -11,7 +11,8 @@
 import type { SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { charsFor } from './characteristics';
-import { addPool, MANA_KEYS, poolTotal, type ManaKey, type ManaPool } from './mana';
+import { evalAmount } from './conditions';
+import { addPool, manaFromEffects, MANA_KEYS, poolTotal, type ManaKey, type ManaPool } from './mana';
 import { fitsObject } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements } from './statics';
@@ -50,6 +51,28 @@ function extraMana(effects: Effect[], made: ManaPool): ManaPool | null {
   }
   return any ? out : null;
 }
+
+/**
+ * What a mana ability of `iid` adds as `seat` activates it now (605: it doesn't use the stack, so the
+ * count is taken on the table as it is): "{G} for each Elf you control" counts every Elf `seat`
+ * controls, the source too (it says each Elf, not other Elves) and creatures that are every creature
+ * type (Maskwood Nexus, changeling); Gaea's Cradle counts creatures; Karametra's Acolyte and
+ * Nykthos count devotion (700.5; Nykthos to `color`, the colour chosen). `color` also says which
+ * colour an "any colour" / "{B} or {G}" ability makes. Before replacements and triggered mana
+ * abilities (`manaFromTapping`). null when the engine can't count it: the player adds it by hand.
+ */
+export function abilityMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, effects: Effect[], color?: ManaKey): ManaPool | null {
+  const chars = charsFor(view, behaviourOf);
+  const env = { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: chars, ...(color && color !== 'any' && color !== 'C' ? { chosenColor: color } : {}) };
+  const made = manaFromEffects(effects, (a) => evalAmount(a, env));
+  if (!made || !color || color === 'any' || !made.any) return made;
+  // The colour chosen: the "any" it made is that colour (106.4).
+  const { any, ...rest } = made;
+  return addPool(rest, { [color]: any } as ManaPool);
+}
+
+/** Does this mana ability's amount depend on a colour chosen as it resolves (Nykthos: "choose a color … devotion to that color")? */
+export const needsChosenColor = (effects: Effect[]) => effects.some((e) => e.kind === 'add_mana' && e.choice === 'chosen_color' && !e.produces.length);
 
 /** Is this triggered ability a mana ability (605.1b): it triggers on tapping for mana and only adds mana. */
 export function isManaTrigger(a: { kind: string; event?: { on: string }; effects?: Effect[] }): boolean {

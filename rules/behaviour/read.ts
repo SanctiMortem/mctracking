@@ -519,6 +519,9 @@ const EFFECT_READERS: Reader[] = [
     if (m) return { kind: 'add_mana', produces: [], amount: 1, choice: 'that_land_produced', ...(m[1] ? { who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' } : {}) };
     m = s.match(/^(its controller|that player) adds an additional ((?:\{[WUBRGC]\})+)$/i);
     if (m) return { kind: 'add_mana', produces: m[2].match(/\{[WUBRGC]\}/gi)!, who: m[1].toLowerCase() === 'that player' ? 'that_player' : 'its_controller' };
+    // "Add an amount of {G} equal to your devotion to green" (Karametra's Acolyte, 700.5).
+    m = s.match(/^add an amount of (\{[WUBRGC]\}) equal to your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))?$/i);
+    if (m) return { kind: 'add_mana', produces: [m[1].toUpperCase()], amount: { devotion: [m[2].toLowerCase(), ...(m[3] ? [m[3].toLowerCase()] : [])] } };
     m = s.match(/^add (\w+) mana of any (?:one )?color( in your commander's color identity)?$/i);
     if (m && readNumber(m[1]) !== null) {
       return { kind: 'add_mana', produces: [], amount: readNumber(m[1])!, choice: m[2] ? 'commander_identity' : 'any_color' };
