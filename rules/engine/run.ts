@@ -26,6 +26,8 @@ import { publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 import { ascended, grantedListeners } from './keywordAbilities';
+import { enchantSpec } from './catalog';
+import { fitsObject } from './objects';
 
 export interface EngineView {
   table: TableState;
@@ -146,6 +148,45 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[], beh
   }
   return { events: out, overlayEvents };
 }
+/** "creature you control" from an Aura's enchant ability, in words. */
+function describeEnchant(spec: { types?: string[]; noun?: string; controller?: string }): string {
+  const what = spec.types?.length ? spec.types.join(' ') : spec.noun ?? 'permanent';
+  return `${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what}${spec.controller === 'you' ? ' its controller controls' : spec.controller === 'opponent' ? " its controller's opponent controls" : ''}`;
+}
+
+/**
+ * Umbra armor (702.89a; printed as "totem armor" on older cards): if the enchanted permanent would be
+ * destroyed, instead all damage is removed from it and the Aura is destroyed. Not regeneration: it
+ * doesn't tap the permanent, and "can't be regenerated" doesn't stop it.
+ */
+function umbraArmor(events: TableEvent[], view: EngineView, notes: string[], behaviourOf: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+  if (!events.some((e) => e.type === 'move' && e.destroy)) return { events, overlayEvents: [] };
+  const onField = view.table.players.flatMap((p) => p.zones.battlefield);
+  const armorOf = (host: string) => onField.filter((x) => {
+    const c = view.table.cards[x];
+    if (!c || c.attachedTo !== host || c.faceDown) return false;
+    return !!behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && /^(umbra|totem) armor$/i.test(a.name));
+  });
+  const used = new Set<string>();
+  const overlayEvents: OverlayEvent[] = [];
+  const out: TableEvent[] = [];
+  for (const e of events) {
+    if (e.type !== 'move' || !e.destroy) { out.push(e); continue; }
+    const rest: string[] = [];
+    for (const iid of e.iids) {
+      // An Aura being destroyed in the same event can't save its creature and itself both: one armor per destruction.
+      const armor = armorOf(iid).find((x) => !used.has(x) && !e.iids.includes(x));
+      if (!armor) { rest.push(iid); continue; }
+      used.add(armor);
+      out.push({ type: 'move', seat: view.table.cards[armor].owner, iids: [armor], to: 'graveyard', destroy: true });
+      overlayEvents.push({ type: 'heal', iid });
+      notes.push(`${publicName(view.table, armor)} was destroyed instead of ${publicName(view.table, iid)}, and its damage was removed (umbra armor, 702.89a)`);
+    }
+    if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) });
+  }
+  return { events: out, overlayEvents };
+}
+
 export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
   const outer = recorder;
   const mine: TableEvent[] = [];
@@ -390,6 +431,10 @@ export function settle(
     const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf);
     events = regen.events;
     for (const e of regen.overlayEvents) overlay = applyOverlay(overlay, e);
+    // 702.89a: umbra armor replaces the destruction of the enchanted permanent.
+    const armor = umbraArmor(events, { table: out.table, overlay }, out.notes, behaviourOf);
+    events = armor.events;
+    for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
     const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
@@ -508,6 +553,20 @@ export function settle(
       // 704.6d: only commanders that got to a graveyard or exile in this step (asked once, not every step).
       previous: view.table,
       legendRuleOff: (iid) => legendRuleOff({ table: out.table, overlay: out.overlay }, behaviourOf, iid),
+      attachmentIllegal: (iid, host) => {
+        const c = out.table.cards[iid];
+        const me = chars(iid), on = chars(host);
+        if (!c || !me || !on || c.faceDown) return null;
+        const sub = me.typeLine.split(' — ')[1] ?? '';
+        // 301.5c: Equipment stays only on a creature.
+        if (/\bEquipment\b/.test(sub)) return /\bcreature\b/i.test(on.typeLine.split(' — ')[0]) ? null : `${on.name ?? 'that permanent'} isn't a creature`;
+        if (!/\bAura\b/.test(sub)) return null;
+        // 303.4c: the Aura's "enchant …" no longer describes what it's on (as its own controller reads it).
+        const spec = enchantSpec(behaviourOf(c.copyOf ?? c.defId), c.faceIndex);
+        // ("Enchant creature card in a graveyard" describes what it took, not what it's on now.)
+        if (!spec || (spec.zone && spec.zone !== 'battlefield') || spec.noun === 'card') return null;
+        return fitsObject({ ...spec, quantifier: 'a', zone: undefined }, on, { controller: c.controller, sourceIid: iid }) === false ? `it enchants only ${describeEnchant(spec)}` : null;
+      },
     });
     // The ones a player decides: which legend to keep (704.5j), the commander's zone (903.9a).
     const decided: TableEvent[] = [];

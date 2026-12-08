@@ -72,6 +72,11 @@ export interface SbaOptions {
   typeLineOf?: (iid: string) => string | null;
   /** Check 704.5m (an Aura attached to nothing goes to the graveyard): the rules engine attaches Auras. */
   auras?: boolean;
+  /**
+   * Why an Aura or Equipment can no longer be attached to its host (303.4c: the host stopped being what
+   * the Aura can enchant; 301.5c: the equipped permanent isn't a creature), or null while it's legal.
+   */
+  attachmentIllegal?: (iid: string, host: string) => string | null;
   /** "The legend rule doesn't apply to …": permanents 704.5j leaves alone. */
   legendRuleOff?: (iid: string) => boolean;
 }
@@ -242,6 +247,17 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           } else {
             out.push({ kind: 'unattach', iid, rule: '704.5n', reason, events: [{ type: 'attach', seat: card.controller, iid, to: null }], optional: false });
           }
+        }
+      }
+
+      // 704.5m / 704.5n: attached to something it can't be attached to any more ("enchant creature you
+      // control" on a creature someone took; Equipment on a permanent that stopped being a creature).
+      if (options.auras && options.attachmentIllegal && card.attachedTo && onField.has(card.attachedTo) && !out.some((p) => 'iid' in p && p.iid === iid && (p.kind === 'to_graveyard' || p.kind === 'unattach'))) {
+        const why = options.attachmentIllegal(iid, card.attachedTo);
+        if (why) {
+          const reason = `${face.name} can't stay attached: ${why}`;
+          if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
+          else out.push({ kind: 'unattach', iid, rule: '704.5n', reason, events: [{ type: 'attach', seat: card.controller, iid, to: null }], optional: false });
         }
       }
 
