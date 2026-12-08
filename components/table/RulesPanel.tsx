@@ -51,6 +51,10 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const myPriority = snap.stack.priority === SEAT;
   // At a table: whose tap the game is waiting for (passing priority, 117.3d).
   const waitingFor = snap.stack.priority === null ? 'Stack empty' : `Waiting for ${state.players[snap.stack.priority]?.name ?? 'a player'} to pass`;
+  // "Hold my next priority" (a raised hand): mine, and the other players' (public, like "hold on" in paper).
+  const holds = snap.holds ?? [];
+  const holdingMine = holds.includes(SEAT);
+  const othersHolding = holds.filter((x) => x !== SEAT).map((x) => state.players[x]?.name).filter(Boolean) as string[];
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
   const fish = snap.overlay.goldfish;
   // Floating mana (106.4): a helper; it empties every step.
@@ -67,6 +71,8 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
             : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
             : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
             : myPriority ? 'Your priority' : waitingFor}
+          {holdingMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
+          {othersHolding.length ? ` · ${tw('hold.others', { names: othersHolding.join(', ') })}` : ''}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
         {mana || tied.length ? (
@@ -77,6 +83,10 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
           </Pressable>
         ) : null}
       </View>
+      {state.players.length > 1 && !myPriority ? (
+        <BarButton label={holdingMine ? `✋ ${tw('hold.buttonOn')}` : `✋ ${tw('hold.button')}`} a11y={holdingMine ? tw('hold.labelOn') : tw('hold.label')} active={holdingMine}
+          onPress={() => rules.act({ kind: 'hold', seat: SEAT, on: !holdingMine })} />
+      ) : null}
       <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
       {asking ? (
@@ -106,12 +116,12 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   );
 }
 
-function BarButton({ label, onPress, primary, disabled }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean }) {
+function BarButton({ label, onPress, primary, disabled, a11y, active }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => [styles.btn, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
-      <Text style={[styles.btnText, primary && styles.btnTextPrimary]} numberOfLines={1}>{label}</Text>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active } : undefined}
+      style={({ pressed }) => [styles.btn, (primary || active) && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.btnText, (primary || active) && styles.btnTextPrimary]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }

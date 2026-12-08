@@ -925,6 +925,14 @@
       "stunCounter": "instead of untapping, one is removed",
       "shieldCounter": "the next damage or destruction removes one instead",
       "finalityCounter": "exiled if it would die"
+    },
+    "hold": {
+      "button": "Hold",
+      "buttonOn": "Holding",
+      "label": "Hold my next priority: stop for me next time, even if the game would pass",
+      "labelOn": "Holding your next priority. Tap to lower your hand",
+      "you": "You'll get a stop at your next priority",
+      "others": "Hand raised: {{names}}"
     }
   }
 }

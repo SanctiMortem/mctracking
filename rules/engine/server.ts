@@ -11,7 +11,7 @@ import type { TableCatalog } from './catalog';
 import { rulesStep, snapshotOf, type RulesAction } from './live';
 
 /** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
-const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock']);
+const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold']);
 const HOST_ACTIONS = new Set(['start', 'stop']);
 
 function isAction(a: unknown): a is RulesAction {

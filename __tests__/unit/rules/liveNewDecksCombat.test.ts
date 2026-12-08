@@ -83,7 +83,8 @@ describe('"you choose which creatures attack / block" (the declarations go to th
     g.act({ kind: 'start' });
     g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
     until(g, (x) => x.t.activeSeat === 1 && x.t.step === 'main1', () => []);
-    // Gabo gets priority in Ana's main phase once she passes.
+    // Gabo raised a hand: he gets priority in Ana's main phase once she passes.
+    g.act({ kind: 'hold', seat: 0 });
     g.act({ kind: 'pass', seat: 1 });
     cast(g, 'Warcraft');
     settle(g);
