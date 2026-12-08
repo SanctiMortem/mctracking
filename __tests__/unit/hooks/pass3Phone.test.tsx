@@ -210,7 +210,10 @@ describe('state in plain words', () => {
     expect(lines(elf)).toEqual(['Face down · a 2/2 with no name; only you may look at it']);
     expect(permanentStatus(s, elf, 1).map((x) => x.source)).toEqual(['a 2/2 with no name; only its controller may look at it']);
     expect(playerBadges(s, 0).map((b) => b.line)).toEqual(['Prevents all combat damage · from Fog · until end of turn']);
-    expect(counterIcons({ counters: { stun: 2, shield: 1, finality: 1 } }).map((c) => c.line)).toEqual([
+    // Engine off: the plain count, as before.
+    expect(counterIcons({ counters: { stun: 2 } }).map((c) => c.line)).toEqual(['2 stun counters']);
+    expect(permanentStatus({ ...t.g().state, rules: undefined }, elf)).toEqual([]);
+    expect(counterIcons({ counters: { stun: 2, shield: 1, finality: 1 } }, true).map((c) => c.line)).toEqual([
       '2 stun counters · instead of untapping, one is removed',
       '1 shield counter · the next damage or destruction removes one instead',
       '1 finality counter · exiled if it would die',
@@ -262,5 +265,26 @@ describe('mana for creature spells and an adventurer card', () => {
     act(() => t.r().closePay());
     act(() => action(t, rogue, 'Cast').onPress());
     expect(t.r().payAsk).toMatchObject({ half: 0, total: 2, tied: [{ pays: 'yes', used: 1 }] });
+  });
+});
+
+describe('a land on the back of a modal double-faced card', () => {
+  const PATH: CardDef = { ...def('Timber Path // Stone Path', 'Sorcery', 'You gain 2 life.', null, '{1}{G}'), faces: [{ ...face('Timber Path', 'Sorcery', '{1}{G}'), oracleText: 'You gain 2 life.' }, { ...face('Stone Path', 'Land'), oracleText: '{T}: Add {G}.' }] };
+
+  it('is played from the hand with that face up; not offered from the graveyard (712.8a) or from exile without a grant', async () => {
+    const t = await game([PATH]);
+    t.nextTurn();
+    const inHand = toHand(t, PATH.name);
+    const exiled = t.take(PATH.name);
+    const buried = t.take(PATH.name);
+    act(() => { t.g().dispatch([{ type: 'move', seat: 0, iids: [exiled], to: 'exile' }, { type: 'move', seat: 0, iids: [buried], to: 'graveyard' }]); });
+    const labels = (iid: string) => t.r().cardActions(iid).map((a) => a.label);
+    expect(labels(inHand)).toContain('Play Stone Path (land)');
+    expect(labels(buried)).not.toContain('Play Stone Path (land)');
+    expect(labels(exiled)).not.toContain('Play Stone Path (land)');
+    act(() => action(t, inHand, 'Play Stone Path (land)').onPress());
+    expect(t.r().error).toBeNull();
+    expect(t.g().state.players[0].zones.battlefield).toContain(inHand);
+    expect(t.g().state.cards[inHand].faceIndex).toBe(1);
   });
 });

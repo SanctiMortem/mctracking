@@ -552,7 +552,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!hasX && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
     const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}) });
+    const { backFace: _back, ...what } = a; // (the back face took its own path above)
+    void _back;
+    setPayAsk({ ...what, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
@@ -629,7 +631,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (isLand && (zone === 'hand' || grant?.mode === 'play')) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       // 712.12: a modal double-faced card with a land back face can be played as that land.
       const back = def?.faces?.[1];
-      if (!isLand && zone === 'hand' && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
+      // (From exile too when an effect says "you may play that card": either face, 712.12. Not from a graveyard: there it is only its front face, 712.8a.)
+      if (!isLand && (zone === 'hand' || grant?.mode === 'play') && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
         const d = why({ kind: 'land' });
         out.push({ label: `Play ${back.name} (land)`, hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
       }

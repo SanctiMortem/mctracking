@@ -163,7 +163,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     out.push(open ? { name: tw('status.unlocked', { name: h.name }), source: tw('status.unlockedHint') } : { name: tw('status.locked', { name: h.name }), source: h.manaCost ? tw('status.lockedHint', { cost: h.manaCost }) : tw('status.lockedHintFree') });
   });
   // 708.2: a face-down permanent is a 2/2 with no name; only its controller may look at it (708.5).
-  if (onField && card.faceDown) out.push({ name: tw('status.faceDown'), source: card.controller === viewer ? tw('status.faceDownMine') : tw('status.faceDownTheirs') });
+  // (Only with the rules engine on: without it the board is exactly as it was.)
+  if (state.rules && onField && card.faceDown) out.push({ name: tw('status.faceDown'), source: card.controller === viewer ? tw('status.faceDownMine') : tw('status.faceDownTheirs') });
   // 607.2a / 610.3: a card exiled by a permanent's ability ("until this leaves", "the exiled card"), and what a permanent holds.
   const holder = o.exiledWith?.[iid];
   if (holder) out.push({ name: tw('status.exiledWith', { name: nameOf(holder) }), source: tw('status.linkedHint') });

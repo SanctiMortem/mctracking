@@ -163,7 +163,7 @@ export function keywordIcons(state: TableState, iid: string, engine?: PtEngine):
 }
 
 /** A card's counters as chips: +1/+1 and -1/-1 as one "+2/+2"; others with a glyph and a count. */
-export function counterIcons(card: Pick<CardInstance, 'counters'>): CounterIcon[] {
+export function counterIcons(card: Pick<CardInstance, 'counters'>, explain = false): CounterIcon[] {
   const out: CounterIcon[] = [];
   const plus = card.counters['+1/+1'] ?? 0, minus = card.counters['-1/-1'] ?? 0;
   const net = plus - minus;
@@ -176,7 +176,7 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>): CounterIcon[
     if (kind === '+1/+1' || kind === '-1/-1' || !n) continue;
     const glyph = manaCounter(kind) ?? COUNTER_GLYPHS[kind.toLowerCase()] ?? titleCase(kind.slice(0, 3));
     // What the counter does, for the ones with rules of their own (122.1c-d, 122.1h).
-    const does = COUNTER_RULES[kind.toLowerCase()];
+    const does = explain ? COUNTER_RULES[kind.toLowerCase()] : undefined;
     out.push({ kind, glyph, text: String(n), line: `${n} ${kind} counter${n === 1 ? '' : 's'}${does ? ` · ${tw(does)}` : ''}` });
   }
   return out;
@@ -209,6 +209,7 @@ export function iconLines(state: TableState, iid: string, engine?: PtEngine): st
   if (!card) return [];
   const kws = keywordIcons(state, iid, engine).map((k) => [`${k.glyph} ${k.name}`, k.source === 'printed' ? 'printed' : `from ${k.source}`, k.until].filter(Boolean).join(' · '));
   const types = typeChips(state, iid, engine).map((t) => [t.name, `from ${t.source}`, t.until].filter(Boolean).join(' · '));
-  const cs = counterIcons(card).map((c) => `${c.glyph ? `${c.glyph} ` : ''}${c.line}`);
+  // The rules of stun / shield / finality counters are said only with the rules engine on.
+  const cs = counterIcons(card, !!engine).map((c) => `${c.glyph ? `${c.glyph} ` : ''}${c.line}`);
   return [...kws, ...types, ...cs];
 }
