@@ -106,3 +106,34 @@ Seeds 501–504 (Kaalia, Skullbriar, Goro-Goro, Beorn) and two extra games, 505 
 - Refusals: Deadly Rollick, Aura Mutation, Cosmic Rebirth with no legal target (correct, 601.2c). In 506, ten "that card has no such ability" refusals when the simulated player paid with a Mountain that had lost its abilities to Ultima, Origin of Oblivion while Chromatic Lantern was out: the simulated player and the engine disagree on that land's ability list. Not investigated further (mana, outside this pass); worth a look.
 - Left by hand, other streams: Opal Palace counters, Valgavoth, Gisela's halving note in the sim (the scene above shows it applied), Solidarity of Heroes (strive), Weathered Sentinels, Ancient Brass Dragon's total, Seasoned Cryomancer, Crystalline Giant's random counter.
 - "Pay 2 life to have Breeding Pool enter untapped?" is flagged as hidden information because the land is still in the hand while the question is asked; a land being played is public, left as is.
+
+## The two leftovers named at the start
+
+- **Blocks chosen by another player** (Odric, Master Tactician; a made-up Master Warcraft): every block question, including "blocks which attacker" and "blocks which attackers (up to N)", already goes to the chooser's seat on this base. Pinned by "every block question … goes to the chooser". What was still wrong was the duration (#2).
+- **"End the combat phase"**: fixed (#1).
+
+## More scenes that were right (added after the first lists)
+
+- Scion of the Ur-Dragon becoming a copy of Atarka, World Render: double strike from Atarka's trigger, 12 commander damage under Scion, itself again after cleanup.
+- Voja, Jaws of the Conclave (counters per Elf, a card per Wolf), Goro-Goro and Satoru (Dragon Spirit when a creature that entered this turn connects), Beorn the Fierce, Tyvar the Bellicose, Captain Howler, Yarus (a face-down creature that dies comes back face down and is turned up).
+- Command Tower / Arcane Signet / Path of Ancestry: only the commander's colours are offered. Myth Unbound (cheaper recast, a card when the commander goes to the command zone), Reyhan (counters moved when the commander dies), Stinging Study, Witch's Clinic (needs a commander to target), Loyal Apprentice.
+- Dauthi Voidwalker exiling a dying commander: the command-zone choice is then asked from exile (903.9a).
+- Esika, God of the Tree // The Prismatic Bridge cast as its back face from the command zone: counted as a cast for the tax.
+- A defending player leaving mid-combat (the other attacks go on), the attacking player leaving mid-combat (combat is over, next turn).
+- Arcades, the Strategist / High Alert (damage by toughness, defenders attack), Wall of Glare (blocks many, divides its damage), Wall of Tears, Tetsuko Umezawa (power or toughness 1 or less: unblockable, a 0/7 Wall included).
+- Full Throttle (two additional combats, attackers untap), Fallen Shinobi and Ingenious Infiltrator (ninjutsu chained on the same attack), Lightning, Army of One (stagger doubles until her controller's next turn), Bothersome Quasit + Nelly Borca (suspect, goad, goaded creatures can't block), Iroas (devotion, menace, attackers take no damage), Hellkite Charger.
+- Akroma's Will on a trampler (double strike: lethal then the rest, all of it the second time), a first-strike blocker, a trampler at a planeswalker (excess goes to the planeswalker), Questing Beast through a Spore Frog (its side's combat damage can't be prevented), deathtouch against an indestructible God.
+- Combat Celebrant's exert (stays tapped one untap step), Necropotence (no draw step), two Final Fortunes.
+- Priority round a four-player table (caster keeps it, each player who can act gets a stop, the active player has it after a resolution).
+
+## Still wrong, limited or not verified
+
+- **Mana paid while an ability resolves** ("you may pay {5}{R}{R}", "counter it unless its controller pays {2}"): the engine asks and takes the player's word; nothing is tapped or checked (Hellkite Charger, Izzet Charm, Summoner-style X). By design so far; worth a pay sheet.
+- **Casting a spell the player can't pay for** is not refused: the engine notes "the floating mana doesn't cover …; pay it by hand" (design: the phone's pay sheet is the guard).
+- **A back face's mana cost** (The Prismatic Bridge from the command zone): the card data now carries it, but the phone's pay sheet and the engine's payment still price the front face; the engine says "pay it by hand (plus the commander tax)".
+- **Replacement effects on the same event** (Hardened Scales + Branching Evolution): applied in the order best for the affected player with a note; 616.1 gives that player the choice and the engine doesn't ask.
+- **Ninjutsu** is done at once, not as an ability on the stack: nobody can respond to it.
+- **Master of Cruelties, Gisela, Blade of Goldnight** still show the "not fully known" note because they are on the council's waiting list (`rules/data/behaviours/disputed.json`, another stream's file); the engine now does what they say.
+- **Hidden information**: "pay 2 life to have [land] enter untapped?" names a land still in the hand to every phone (the play is public; left).
+- Not exercised with real cards: banding, skulk, fear, intimidate, wither, toxic, storm, replicate, casualty, melee, battle cry, monarch, initiative, day/night (none of the 19 decks has them); ward on commanders (pass 2 covered ward); a commander with "choose a Background" paired with a Background as second commander (only the tax per commander was checked, with Reyhan + Karlach).
+- Sim 506's "that card has no such ability" refusals (a Mountain under Ultima with Chromatic Lantern): the simulated player and the engine disagree about that land's abilities; not investigated.
