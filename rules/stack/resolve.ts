@@ -1733,7 +1733,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'may_play': {
         const who = players(e.who, i);
-        const iids = objects({ ...e.what, zone: e.what.zone ?? 'graveyard' }, i);
+        // ("A creature spell from among cards exiled with this": those are in exile.)
+        const iids = objects({ ...e.what, zone: e.what.zone ?? (e.what.exiledWith ? 'exile' : 'graveyard') }, i);
         if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
         if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}) } });
         if (e.costChange || e.anyManaType) manual('a different cost or mana rule applies to playing it');
