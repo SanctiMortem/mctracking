@@ -522,6 +522,136 @@
      ]
     }
    ]
+  },
+  "3ceb23f5-abb1-4569-a1e4-1eed9a9babcf": {
+   "name": "Call the Spirit Dragons",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Call the Spirit Dragons",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "subtypes": [
+          "Dragon"
+         ]
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "chosen",
+          "subtypes": [
+           "Dragon"
+          ],
+          "controller": "you",
+          "colors": [
+           "white"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "chosen",
+          "subtypes": [
+           "Dragon"
+          ],
+          "controller": "you",
+          "colors": [
+           "blue"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "chosen",
+          "subtypes": [
+           "Dragon"
+          ],
+          "controller": "you",
+          "colors": [
+           "black"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "chosen",
+          "subtypes": [
+           "Dragon"
+          ],
+          "controller": "you",
+          "colors": [
+           "red"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "chosen",
+          "subtypes": [
+           "Dragon"
+          ],
+          "controller": "you",
+          "colors": [
+           "green"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "ref": "permanents_countered_this_way"
+          },
+          "op": ">=",
+          "right": 5
+         },
+         "then": [
+          {
+           "kind": "win_game",
+           "who": "you"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

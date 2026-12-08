@@ -823,6 +823,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if ('ref' in a) {
       if (a.ref === 'that_much' || a.ref === 'mana_produced') return context.amount ?? null;
+      // "If you put +1/+1 counters on five Dragons this way": the different permanents this resolution gave counters.
+      if (a.ref === 'permanents_countered_this_way') return new Set(out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.delta > 0 ? [ev.iid] : []))).size;
       // Windfall: the most cards any one player discarded as this resolved.
       if (a.ref === 'greatest_discarded_this_way') return Math.max(0, ...Object.values(tally.discardedBy));
       // "the nonland cards discarded this way": the discarded cards that fit.
@@ -1269,6 +1271,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (typeof c !== 'object') return null;
     // "If X is 5 or more": X is this item's own number.
     if (c.kind === 'compare' && (c.left === 'X' || c.right === 'X')) {
+      const l = amount(c.left), r = amount(c.right);
+      return l === null || r === null ? null : compareNums(l, c.op, r);
+    }
+    // "If you put counters on five Dragons this way": this resolution's own count.
+    if (c.kind === 'compare' && [c.left, c.right].some((x) => typeof x === 'object' && 'ref' in x && x.ref === 'permanents_countered_this_way')) {
       const l = amount(c.left), r = amount(c.right);
       return l === null || r === null ? null : compareNums(l, c.op, r);
     }

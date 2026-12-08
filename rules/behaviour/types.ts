@@ -205,6 +205,8 @@ export type Amount =
       | 'greatest_discarded_this_way'
       /** The mana the mana ability that triggered this produced. */
       | 'mana_produced'
+      /** How many different permanents this resolution put counters on ("if you put +1/+1 counters on five Dragons this way"). */
+      | 'permanents_countered_this_way'
       /** The number of colours in your commanders' colour identity (903.4). */
       | 'commander_identity_colors'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }

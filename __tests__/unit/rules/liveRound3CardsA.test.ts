@@ -258,3 +258,39 @@ describe('"target player adds two mana of any one colour; the next spell they ca
     expect((g.snap.overlay.playerEffects ?? []).some((x) => x.nextSpell)).toBe(false);
   });
 });
+
+describe('"for each colour, put a +1/+1 counter on a Dragon you control of that colour; five Dragons this way wins"', () => {
+  const dragon = (): CardSpec => ['Creature — Dragon', 'Flying', ['4', '4']];
+  const CARDS = { ...BASE, Summons: ['Enchantment', ''] as CardSpec, 'White Wyrm': dragon(), 'Blue Wyrm': dragon(), 'Black Wyrm': dragon(), 'Red Wyrm': dragon(), 'Green Wyrm': dragon(), 'Prism Wyrm': dragon() };
+  const COLOURS: Record<string, string[]> = { 'White Wyrm': ['W'], 'Blue Wyrm': ['U'], 'Black Wyrm': ['B'], 'Red Wyrm': ['R'], 'Green Wyrm': ['G'], 'Prism Wyrm': ['W', 'U', 'B', 'R', 'G'] };
+  const records = { Summons: rec('Summons', [{ kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, effects: [
+    ...['white', 'blue', 'black', 'red', 'green'].map((c): Effect => ({ kind: 'add_counters', what: { quantifier: 'chosen', subtypes: ['Dragon'], controller: 'you', colors: [c] }, counter: '+1/+1', amount: 1 })),
+    { kind: 'if', condition: { kind: 'compare', left: { ref: 'permanents_countered_this_way' }, op: '>=', right: 5 }, then: [{ kind: 'win_game', who: 'you' }] },
+  ] }]) };
+  const start = (dragons: string[]) => {
+    const g = new LiveTable(CARDS, [['Summons', ...dragons], []], records);
+    for (const [n, c] of Object.entries(COLOURS)) if (g.t.defs[n]) (g.t.defs[n] as { colors: string[] }).colors = c;
+    g.put(0, 'Summons', ...dragons);
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    g.act({ kind: 'advance', seat: 1, until: 'upkeep' });
+    return g;
+  };
+
+  it('five Dragons, one of each colour: nothing to choose, each gets a counter, and you win', () => {
+    const g = start(['White Wyrm', 'Blue Wyrm', 'Black Wyrm', 'Red Wyrm', 'Green Wyrm']);
+    settle(g);
+    for (const n of ['White Wyrm', 'Blue Wyrm', 'Black Wyrm', 'Red Wyrm', 'Green Wyrm']) expect(g.t.cards[g.field(n)[0]].counters['+1/+1']).toBe(1);
+    expect(g.t.players[1].lost).toBe('card_effect');
+  });
+
+  it('a five-coloured Dragon can take several of the counters, but then fewer than five Dragons got one: no win', () => {
+    const g = start(['Prism Wyrm', 'Red Wyrm', 'Green Wyrm']);
+    const prism = g.field('Prism Wyrm')[0];
+    // White, blue and black: only the Prism Wyrm. Red and green: asked.
+    settle(g, (q) => (q.kind === 'choose_objects' ? [prism] : true));
+    expect(g.t.cards[prism].counters['+1/+1']).toBe(5);
+    expect(g.t.players[1].lost).toBeFalsy();
+    expect(g.snap.pending).toBeFalsy();
+  });
+});
