@@ -52,7 +52,7 @@ import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
-import { manaFromTapping, manaYields, tiedMayPay, type PayFor } from './manaBoost';
+import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { loyaltyUsedThisTurn } from './timing';
 
@@ -759,9 +759,11 @@ class Live {
       ...(e.grantsSpell ? { grantsSpell: e.grantsSpell } : {}), ...(e.persists ? { persists: e.persists } : {}),
       ...(sourceIid && this.table.cards[sourceIid]?.chosen ? { chosen: this.table.cards[sourceIid].chosen } : {}),
     };
+    const kind = (x: ObjectSpec) => `${[...(x.supertypes ?? []), ...(x.colors ?? []), ...(x.subtypes ?? []), ...(x.types ?? [])].join(' ')} ${x.noun === 'ability' ? 'abilities' : 'spells'}${x.ofChosen ? ` of the chosen ${x.ofChosen === 'creature_type' ? 'type' : x.ofChosen.replace(/_/g, ' ')}` : ''}`.trim();
+    const only = e.spendOn || e.spendOnly ? e.spendOnly ?? [...new Set(e.spendOn!.map(kind))].join(' or ') : '';
+    if (only) entry.only = only;
     this.snap = { ...this.snap, tied: { ...(this.snap.tied ?? {}), [String(seat)]: [...(this.snap.tied?.[String(seat)] ?? []), entry] } };
-    const kind = (x: ObjectSpec) => `${[...(x.supertypes ?? []), ...(x.colors ?? []), ...(x.ofChosen ? [`chosen-${x.ofChosen.replace(/_/g, ' ')}`] : []), ...(x.subtypes ?? []), ...(x.types ?? [])].join(' ')} ${x.noun === 'ability' ? 'abilities' : 'spells'}`.trim();
-    const strings = [e.spendOn || e.spendOnly ? `only for ${e.spendOnly ?? [...new Set(e.spendOn!.map(kind))].join(' or ')}` : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : String(e.persists).replace(/_/g, ' ')}` : ''].filter(Boolean);
+    const strings = [only ? `only for ${only}` : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : String(e.persists).replace(/_/g, ' ')}` : ''].filter(Boolean);
     this.note(`${source}: ${this.table.players[seat]?.name} adds ${poolText(mana)} (${strings.join('; ')})`);
   }
 
@@ -867,7 +869,7 @@ class Live {
     let tiedTotal = 0;
     for (const t of tied) {
       let ok = costTotal(rest) > 0 ? this.mayPay(t, seat, opts.for) : false;
-      if (ok === null) ok = this.choose({ kind: 'may', seat, text: `${this.table.players[seat]?.name}: ${t.source} made ${poolText(t.mana)} that can be spent only to ${t.spendOnly ?? 'pay for certain things'}. Does paying for ${what} count?` }) === true;
+      if (ok === null) ok = this.choose({ kind: 'may', seat, text: `${this.table.players[seat]?.name}: ${t.source} made ${poolText(t.mana)} that can be spent only ${t.spendOnly ? `to ${t.spendOnly}` : `on ${t.only ?? 'certain things'}`}. Does paying for ${what} count?` }) === true;
       if (ok) tiedTotal += poolTotal(t.mana);
       const r = ok ? payPartly(t.mana, rest) : null;
       if (!r || !r.used) { after.push(t); continue; }
@@ -1511,10 +1513,13 @@ class Live {
       if (!entry) this.note(`${b.name}: add the mana by hand`);
       else if (entry.parts.every((x) => x.pool)) this.produce(entry);
       else this.flex.push(entry);
+      // The rest of the ability ("this land deals 1 damage to you"), at once (605.3b).
+      const rest = restOfManaAbility(a.effects);
+      if (rest.length) this.resolveNow(seat, iid, b, face, index, rest);
       // Mana for someone else ("target player adds …") isn't counted here.
       if (a.effects.some((e) => e.kind === 'add_mana' && e.who && e.who !== 'you')) this.note(`${b.name}: the mana another player gets is added by hand`);
       // "When that mana is spent to cast …": the pool doesn't remember where mana came from.
-      if (b.faces[face].abilities.some((t) => t.kind === 'triggered' && t.event.on === 'mana_spent')) this.note(`${b.name}: when that mana is spent the way the card says, its ability triggers — put it on the stack by hand (the card's menu)`);
+      if (b.faces[face].abilities.some((t) => t.kind === 'triggered' && t.event.on === 'mana_spent') || a.effects.some((e) => e.kind === 'delayed' && (e.event as { on?: string }).on === 'mana_spent')) this.note(`${b.name}: when that mana is spent the way the card says, its ability triggers — put it on the stack by hand (the card's menu)`);
       if (selfInfo && this.hears('activates')) this.fire([{ kind: 'activated', seat, obj: selfInfo, mana: true }]);
       return;
     }
@@ -1612,6 +1617,34 @@ class Live {
     else this.nextStep([...p.answers, answer]);
   }
 
+  /** What a resolution reads from the table as it is now (the answers given so far included). */
+  private resolveCtx(answers: Answer[]) {
+    return {
+      keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory, rules: this.rules,
+      charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
+      // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
+      live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
+    };
+  }
+
+  /**
+   * What a mana ability does besides adding mana ("this land deals 1 damage to you", "you gain 2
+   * life"): it happens at once, as the ability resolves (605.3b: no stack). Choices are asked.
+   */
+  private resolveNow(seat: SeatId, iid: string, b: CardBehaviour, face: number, index: number, effects: Effect[]) {
+    const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets: {} }), id: '__now', effects } as StackItem;
+    const answers: Answer[] = [];
+    let r = resolveItem(this.table, item, this.resolveCtx(answers));
+    for (let guard = 0; r.outcome === 'needs_answer' && guard < 20; guard++) {
+      answers.push(this.choose(r.question!));
+      r = resolveItem(this.table, item, this.resolveCtx(answers));
+    }
+    this.note(...r.manual.map(asInstruction));
+    this.settleWith(r.tableEvents, r.overlayEvents, r.gameEvents ?? [], r.copies);
+  }
+
   resolveTop(answers: Answer[]) {
     const top = topItem(this.stack);
     if (!top) return;
@@ -1622,14 +1655,7 @@ class Live {
       const key = `res:${top.source.iid}`;
       this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [key]: (memory.seen[key] ?? 0) + 1 } } }) };
     }
-    const ctx = () => ({
-      keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
-      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory, rules: this.rules,
-      charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
-      // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
-      live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
-    });
+    const ctx = () => this.resolveCtx(answers);
     const r = resolveItem(this.table, top, ctx());
     if (r.outcome === 'needs_answer') {
       this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text }, r.question!);

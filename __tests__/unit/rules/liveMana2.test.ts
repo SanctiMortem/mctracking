@@ -351,3 +351,28 @@ describe('ward with a cost that is not mana (702.21a)', () => {
     expect(notes(h)).toMatch(/can't pay ward/);
   });
 });
+
+describe('a mana ability that does something else too (605.3b: at once, no stack)', () => {
+  const CARDS = { ...BASE, Wastes: ['Land', '{T}: Add {C}.\n{T}: Add {W} or {U}. This land deals 1 damage to you.'] as CardSpec, Henge: ['Artifact', ''] as CardSpec };
+  const records = { Henge: rec('Henge', [tapFor([{ kind: 'add_mana', produces: ['{G}', '{G}'] } as Effect, { kind: 'gain_life', who: 'you', amount: 2 } as Effect])]) };
+
+  it('a painland: the coloured mana and 1 damage to you; the colourless ability hurts nobody', () => {
+    const g = new LiveTable(CARDS, [['Wastes'], []], records).put(0, 'Wastes').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Wastes')[0], index: 1, color: 'U' });
+    expect(pool(g)).toEqual({ U: 1 });
+    expect(g.t.players[0].life).toBe(39);
+    expect(g.snap.stack.items).toHaveLength(0);
+    expect(notes(g)).not.toMatch(/by hand/);
+    const h = new LiveTable(CARDS, [['Wastes'], []], records).put(0, 'Wastes').act({ kind: 'start' });
+    h.act({ kind: 'activate', seat: 0, iid: h.field('Wastes')[0], index: 0 });
+    expect(pool(h)).toEqual({ C: 1 });
+    expect(h.t.players[0].life).toBe(40);
+  });
+
+  it('"add {G}{G}. You gain 2 life": both happen as it is tapped', () => {
+    const g = new LiveTable(CARDS, [['Henge'], []], records).put(0, 'Henge').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Henge')[0], index: 0 });
+    expect(pool(g)).toEqual({ G: 2 });
+    expect(g.t.players[0].life).toBe(42);
+  });
+});

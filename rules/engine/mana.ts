@@ -330,6 +330,8 @@ export interface TiedMana {
   chosen?: Record<string, string>;
   spendOn?: unknown[];
   spendOnly?: string;
+  /** What it may be spent on, in words, for the notes and the question ("creature spells of the chosen type"). */
+  only?: string;
   grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean };
   persists?: string;
   /** The turn it was made in (mana that lasts "until end of turn"). */

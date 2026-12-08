@@ -199,7 +199,7 @@ function addManaOf(effects: Effect[], env: Parameters<typeof evalCondition>[1]):
   for (const e of effects) {
     if (e.kind === 'add_mana') { out.push(e); continue; }
     if (e.kind === 'choose' && e.choice === 'color') continue;
-    if (e.kind === 'if') {
+    if (e.kind === 'if' && manaOnly([...e.then, ...(e.else ?? [])])) {
       const holds = evalCondition(e.condition, env);
       if (holds === null) return null;
       const inner = addManaOf(holds ? e.then : e.else ?? [], env);
@@ -207,9 +207,20 @@ function addManaOf(effects: Effect[], env: Parameters<typeof evalCondition>[1]):
       out.push(...inner);
       continue;
     }
-    return null;
+    // Anything else ("this land deals 1 damage to you") isn't mana: the table does it (restOfManaAbility).
   }
   return out;
+}
+
+const manaOnly = (effects: Effect[]): boolean => effects.every((e) => e.kind === 'add_mana' || (e.kind === 'choose' && e.choice === 'color') || (e.kind === 'if' && manaOnly([...e.then, ...(e.else ?? [])])));
+
+/**
+ * What a mana ability does besides adding mana: a painland's damage, "you gain 2 life". ("When that
+ * mana is spent …" is left out: the pool doesn't follow mana to what it pays for.)
+ */
+export function restOfManaAbility(effects: Effect[]): Effect[] {
+  if (effects.length === 1 && effects[0].kind === 'choose_one' && effects[0].options.every((o) => o.length === 1 && o[0].kind === 'add_mana')) return [];
+  return effects.filter((e) => !manaOnly([e]) && !(e.kind === 'delayed' && (e.event as { on?: string }).on === 'mana_spent'));
 }
 
 /**
