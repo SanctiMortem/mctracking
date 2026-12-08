@@ -1,0 +1,663 @@
+{
+ "batch": "night-001",
+ "createdAt": "2026-12-08T03:00:00.000Z",
+ "by": "night reader stream: corrections and new records from the deck-card review, checked against card text and rules",
+ "records": {
+  "646f9ad8-9d18-4b42-954a-e21a62e9f0e8": {
+   "name": "Aang's Iceberg",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Aang's Iceberg",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "notThis": true
+         },
+         "until": "source_leaves"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "keyword",
+         "name": "waterbend",
+         "param": "{3}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "scry",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "Sacrifice is not part of the cost.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].costs",
+     "equals": [
+      {
+       "kind": "keyword",
+       "name": "waterbend",
+       "param": "{3}"
+      }
+     ]
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "No scry unless the Iceberg was sacrificed by this ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].condition.kind",
+     "equals": "did"
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Exile lasts while the Iceberg stays on the battlefield.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].until",
+     "equals": "source_leaves"
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Resolution sacrifices the Iceberg.",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true
+    }
+   ],
+   "notes": "\"Up to one other target nonland permanent\": a target that is not this card (up_to_target + notThis, as on sibling cards), so the engine asks for it and hexproof/ward apply."
+  },
+  "98295bdc-db58-4e1f-ad4c-63092aea207e": {
+   "name": "Allosaurus Shepherd",
+   "typeLine": "Creature — Elf Shaman",
+   "faces": [
+    {
+     "name": "Allosaurus Shepherd",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "colors": [
+          "green"
+         ],
+         "controller": "you"
+        },
+        "action": "be_countered"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{G}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ],
+          "subtypes": [
+           "Elf"
+          ]
+         },
+         "power": 5,
+         "toughness": 5,
+         "duration": "end_of_turn",
+         "addSubtypes": [
+          "Dinosaur"
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-06-23",
+     "says": "Its own uncounterability applies while it is a spell",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "Your green spells stay uncountered when a counter effect resolves",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.action",
+     "equals": "be_countered"
+    },
+    {
+     "ruling": "2020-06-23",
+     "says": "Dinosaur is added on top of what the Elves already are; nothing is lost",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].addSubtypes",
+     "equals": [
+      "Dinosaur"
+     ]
+    }
+   ],
+   "notes": "Dinosaur is a creature type (205.3m), added in addition to the other types: addSubtypes, not addTypes."
+  },
+  "3999cd64-ff5c-4e2c-8aa6-d14f9f8a2b4c": {
+   "name": "Last March of the Ents",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Last March of the Ents",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "toughness",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "any_number",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Any number of creature cards from hand (any_number: the resolver caps one_or_more at one)."
+  },
+  "c450f6b7-bb2a-4b8c-aec7-d27555137b63": {
+   "name": "Retreat to Coralhelm",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Retreat to Coralhelm",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "may",
+            "who": "you",
+            "effects": [
+             {
+              "kind": "tap",
+              "what": {
+               "quantifier": "target",
+               "types": [
+                "creature"
+               ]
+              }
+             }
+            ],
+            "ifNot": [
+             {
+              "kind": "may",
+              "who": "you",
+              "effects": [
+               {
+                "kind": "untap",
+                "what": {
+                 "quantifier": "that"
+                }
+               }
+              ]
+             }
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "scry",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "landfall",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": true,
+     "says": "Triggers for any land entering under your control, played or put there by an effect.",
+     "ruling": "2024-11-08"
+    },
+    {
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "becomes_tapped",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false,
+     "says": "Only a land entering triggers it; other things happening to permanents already out do not.",
+     "ruling": "2024-11-08"
+    }
+   ],
+   "notes": "One target creature, chosen as the trigger is put on the stack (603.3d); whether to tap it, untap it or do neither is decided on resolution. Written as \"may tap the target; if not, may untap it\" so there is a single target."
+  },
+  "d4d27fef-e86b-4dd3-a15e-a0db8d0725ee": {
+   "name": "Wren's Run Packmaster",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Wren's Run Packmaster",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "champion",
+       "param": "an Elf",
+       "rule": "702.72"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Wolf",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Wolf"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Wolf"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "another",
+            "subtypes": [
+             "Elf"
+            ],
+            "controller": "you"
+           }
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.what.subtypes",
+     "equals": [
+      "Wolf"
+     ],
+     "says": "All Wolves you control get deathtouch, not only its own tokens.",
+     "ruling": "2007-10-01"
+    }
+   ],
+   "notes": "Champion an Elf (702.72a) written out as its two triggered abilities, since the engine does not expand the keyword: enters → sacrifice unless you exile another Elf you control; leaves → the championed card returns under its owner's control. The keyword entry stays for \"has champion\" checks. If the engine later expands champion itself, drop the two written-out abilities."
+  },
+  "1946ded1-5f53-409f-b0a6-5433bb0357d2": {
+   "name": "The Ozolith",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Ozolith",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "that",
+         "hasCounter": "any"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move_counters",
+         "from": {
+          "quantifier": "that"
+         },
+         "to": {
+          "quantifier": "this"
+         },
+         "counter": "any",
+         "amount": "all"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "hasCounter": "any"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "move_counters",
+         "from": {
+          "quantifier": "this"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "any",
+         "amount": "all"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "First ability: the creature has already left, so the counters it had are read from last known information (603.10a) and put on The Ozolith, one of each for each it had, every kind. Second: an intervening \"if\" on having counters; all counters of every kind move."
+  },
+  "87b22b09-4f6d-4bc5-9cfc-663e4c7c6981": {
+   "name": "The Ur-Dragon",
+   "typeLine": "Legendary Creature — Dragon Avatar",
+   "faces": [
+    {
+     "name": "The Ur-Dragon",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "command",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "another_each",
+         "noun": "spell",
+         "subtypes": [
+          "Dragon"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "another_each",
+         "noun": "spell",
+         "subtypes": [
+          "Dragon"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "subtypes": [
+          "Dragon"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "notTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "optional": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Eminence works from the command zone or the battlefield: written as the same static twice, once with zone \"command\" and once for the battlefield (the card is only ever in one of them). \"That many\" is the number of Dragons that attacked (one trigger per attack declaration, 603.2c). A permanent card is a card that is not an instant or sorcery (110.4b)."
+  }
+ }
+}
