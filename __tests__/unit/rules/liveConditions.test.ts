@@ -71,6 +71,26 @@ describe('a condition the engine can\'t evaluate is asked, never assumed (603.4,
   });
 });
 
+describe('plain conditions left in words, and a trigger\'s own count', () => {
+  it('"this is on the battlefield" is answered from the table, not asked', () => {
+    const shrine = record('Shrine', { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'a', types: ['creature'] } }, condition: 'this is on the battlefield', effects: [gain(3)] });
+    const g = new LiveTable(CARDS, [['Shrine', 'Bear']], { Shrine: shrine }).put(0, 'Shrine').act({ kind: 'start' });
+    castAndResolve(g, 'Bear');
+    g.act({ kind: 'pass', seat: 0 });
+    expect(g.question).toBeUndefined();
+    expect(life(g)).toBe(43);
+  });
+
+  it('"for each card discarded this way" on a discard trigger is the number its event counted', () => {
+    const shrine = record('Shrine', { kind: 'triggered', event: { on: 'discards', who: 'you', what: { quantifier: 'one_or_more', noun: 'card' } }, effects: [gain({ multiply: { ref: 'cards_discarded_this_way' }, by: 2 })] });
+    const g = new LiveTable(CARDS, [['Shrine', 'Bear', 'Bear', 'Bear']], { Shrine: shrine }).put(0, 'Shrine').act({ kind: 'start' });
+    const bears = g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Bear');
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: bears, to: 'graveyard' }] });
+    g.act({ kind: 'pass', seat: 0 });
+    expect(life(g)).toBe(46);
+  });
+});
+
 describe('amounts from the turn and from other zones', () => {
   it('"the number of times this ability has resolved this turn" counts this time too, and starts again next turn', () => {
     const idol = record('Idol', { kind: 'activated', costs: [], effects: [gain({ ref: 'times_resolved_this_turn' })], isManaAbility: false });

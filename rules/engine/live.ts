@@ -425,7 +425,8 @@ class Live {
 
   private pushTriggers(triggered: Triggered[]) {
     if (!triggered.length) return;
-    this.note(...triggered.flatMap((t) => t.caveats.map((c) => `${t.behaviour.name}: ${c}`)));
+    // (An "if" the engine couldn't judge is asked of the controller as the trigger resolves, 603.4: no note for it here.)
+    this.note(...triggered.flatMap((t) => t.caveats.filter((c) => !c.startsWith('only if:')).map((c) => `${t.behaviour.name}: ${c}`)));
     const before = new Set(this.stack.items.map((i) => i.id));
     // 603.3c: a modal trigger's modes are chosen as it's put on the stack.
     const modesOf = (t: Triggered): number[] | undefined => {

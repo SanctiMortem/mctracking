@@ -270,8 +270,20 @@ function usesAnyOpponent(x: unknown): boolean {
   return JSON.stringify(x).includes('"any_opponent"');
 }
 
+/** A condition left in words: the few plain ones the table can answer; null for the rest (the player says). */
+function evalWords(text: string, env: CondEnv): boolean | null {
+  const t = text.trim().toLowerCase().replace(/\.$/, '');
+  const onField = (iid: string | null | undefined) => !!iid && env.table.players.some((p) => p.zones.battlefield.includes(iid));
+  // "this is on the battlefield" / "it's still on the battlefield" (the reader's "this" is the card itself).
+  if (/^(this|this \w+|it)( is|'s)( still)? on the battlefield$/.test(t)) return env.sourceIid ? onField(env.sourceIid) : null;
+  if (/^(this|this \w+|it)( is|'s)( still)? in (your|a|its owner's) graveyard$/.test(t)) return env.sourceIid ? env.table.players.some((p) => p.zones.graveyard.includes(env.sourceIid!)) : null;
+  if (/^it's your turn$/.test(t)) return env.table.activeSeat === env.controller;
+  if (/^it's not your turn$/.test(t)) return env.table.activeSeat !== env.controller;
+  return null;
+}
+
 export function evalCondition(c: Condition, env: CondEnv): boolean | null {
-  if (typeof c === 'string') return null;
+  if (typeof c === 'string') return evalWords(c, env);
   if (usesAnyOpponent(c) && c.kind !== 'and' && c.kind !== 'or' && c.kind !== 'not') {
     let unsure = false;
     for (const pick of live(env).filter((s) => s !== env.controller)) {
@@ -366,6 +378,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : notCast(env); }
     case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : notCast(env); }
     case 'was_cast': return castInfo(env) ? true : notCast(env);
+    case 'text': return evalWords(c.text, env);
     default:
       // Facts the table doesn't record (exerted, suspected, saddled, a gift promised, bargained, cleave paid,
       // a condition in words): unknown, and the caller asks the player — never taken as true.

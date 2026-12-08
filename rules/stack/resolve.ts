@@ -352,7 +352,7 @@ function rollThen(after: Effect[]): string | null {
  */
 function fitsSpec(
   table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined,
-  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; /** How the item was cast (its X). */ cast?: CastInfo; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void } = {},
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; /** How the item was cast (its X). */ cast?: CastInfo; /** What the item's trigger was about ("that creature's mana value"). */ context?: TriggerContext; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void } = {},
 ): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
   if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
@@ -399,7 +399,7 @@ function fitsSpec(
   const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
   if (checked.is) checked.is = checked.is.filter((x) => x !== 'attacking' && x !== 'blocking');
   const unsure: string[] = [];
-  const env = { table, overlay: extra.overlay, controller, sourceIid: extra.sourceIid ?? null, ...(memory ? { memory } : {}), ...(extra.charsOf ? { infoOf: extra.charsOf } : {}), ...(extra.cast ? { cast: extra.cast } : {}) };
+  const env = { table, overlay: extra.overlay, controller, sourceIid: extra.sourceIid ?? null, ...(extra.context ? { context: extra.context } : {}), ...(memory ? { memory } : {}), ...(extra.charsOf ? { infoOf: extra.charsOf } : {}), ...(extra.cast ? { cast: extra.cast } : {}) };
   const typesOf = (x: string | null | undefined): string[] | null => {
     const o = x ? ((zoneOf(table, x)?.zone === 'battlefield' ? extra.charsOf?.(x) : null) ?? objInfo(table, x)) : null;
     return o ? creatureTypes(o) : null;
@@ -508,7 +508,7 @@ export function targetLegal(
     const kinds = whoOf(e) === 'target_player_or_planeswalker' ? /\bplaneswalker\b/ : /\b(creature|planeswalker|battle)\b/;
     return zoneOf(table, t.iid)?.zone === 'battlefield' && kinds.test(tl);
   }
-  return 'iid' in t && fitsSpec(table, t.iid, slot.spec!, item.controller, undefined, { ...extra, sourceIid: item.source.iid, ...(item.cast ? { cast: item.cast } : {}) });
+  return 'iid' in t && fitsSpec(table, t.iid, slot.spec!, item.controller, undefined, { ...extra, sourceIid: item.source.iid, ...(item.cast ? { cast: item.cast } : {}), ...(item.context ? { context: item.context } : {}) });
 }
 
 function costText(costs: Cost[], amount: (a: Amount) => number | null): string {
@@ -613,11 +613,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return xValue;
     }
     if (typeof a !== 'object') return null;
+    // Arithmetic over this resolution's own numbers ("twice the cards discarded this way").
+    if ('multiply' in a) { const v = amount(a.multiply); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
+    if ('sum' in a) { const vs = a.sum.map((x) => amount(x)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
     if ('ref' in a) {
       if (a.ref === 'that_much') return context.amount ?? null;
       if (a.ref in tally) return tally[a.ref as keyof Tally] as number;
       // "this way" numbers are this resolution's own (the tally above); the rest come from the table and the turn's memory.
-      if (/_this_way$/.test(a.ref) || a.ref === 'number_chosen' || a.ref === 'die_result' || a.ref === 'damage_prevented') return null;
+      // On a trigger, "the cards discarded this way" is what its event counted ("whenever you discard one or more cards, … for each").
+      if (/_this_way$/.test(a.ref)) return item.kind === 'triggered' && item.context?.amount !== undefined ? item.context.amount : null;
+      if (a.ref === 'number_chosen' || a.ref === 'die_result' || a.ref === 'damage_prevented') return null;
     }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
@@ -686,7 +691,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const unsureSaid = new Set<string>();
   /** A part of a description the engine couldn't check: said once, as something for the players to check. */
   const unsureFilter = (why: string) => { if (!unsureSaid.has(why)) { unsureSaid.add(why); out.manual.push(`${item.source.name}: the engine can't check ${why} — check by hand that what it affects fits`); } };
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, ...(item.cast ? { cast: item.cast } : {}) });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, ...(item.cast ? { cast: item.cast } : {}), ...(item.context ? { context: item.context } : {}) });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice

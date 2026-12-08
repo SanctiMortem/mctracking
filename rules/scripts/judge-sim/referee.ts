@@ -80,6 +80,12 @@ export class Referee {
       for (const p of after.players) this.handAtTurnStart.set(p.seat, p.zones.hand.length);
     }
     if (e.type === 'reveal') e.iids.forEach((i) => this.revealed.add(i));
+    // A card everyone saw face up in a public zone (exiled by cascade, a permanent bounced) and that then went
+    // to a hand or library: its name is public knowledge, so naming it afterwards is no leak (only where it sits is hidden).
+    if (e.type === 'move' && (e.to === 'library' || e.to === 'hand')) {
+      const wasPublic = new Set(before.players.flatMap((p) => [...p.zones.battlefield, ...p.zones.exile, ...p.zones.graveyard, ...p.zones.command]));
+      for (const iid of e.iids) if (wasPublic.has(iid) && !before.cards[iid]?.faceDown) this.revealed.add(iid);
+    }
     if (e.type === 'search_library' && e.reveal) e.found.forEach((f) => this.revealed.add(f.iid));
     if (e.type === 'move' && e.played) {
       const n = (this.landsThisTurn.get(e.seat) ?? 0) + 1;

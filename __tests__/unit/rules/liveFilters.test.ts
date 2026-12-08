@@ -77,6 +77,22 @@ describe('filters the matcher now judges', () => {
   });
 });
 
+describe('a filter that compares with the object the trigger is about', () => {
+  it('"creature card with lesser mana value than the creature that died": only smaller ones are offered', () => {
+    const keeper = record('Elder', { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'], controller: 'you' } },
+      effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'another_target', types: ['creature'], noun: 'card', zone: 'graveyard', controller: 'you', stat: { stat: 'mana_value', op: '<', value: { stat: 'mana_value', of: { quantifier: 'that' } } } }, to: 'battlefield' }] });
+    const g = new LiveTable(CARDS, [['Elder', 'Wolf', 'Bear', 'Giant']], { Elder: keeper }).put(0, 'Elder', 'Wolf', 'Bear', 'Giant').act({ kind: 'start' });
+    const [bear] = g.field('Bear');
+    const [giant] = g.field('Giant');
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [bear, giant], to: 'graveyard' }] });
+    // The Bear's death (mana value 2) finds nothing smaller: its trigger is removed (603.3d). The Giant's
+    // (mana value 5) finds the Bear, its only legal target, and not the Giant itself.
+    expect(g.snap.stack.items).toHaveLength(1);
+    expect(Object.values(g.snap.stack.items[0].targets).flat()).toEqual([{ iid: bear }]);
+    expect(g.snap.notes.join('\n')).not.toMatch(/can't check/);
+  });
+});
+
 describe('a filter nobody can check is said out loud (R11)', () => {
   it('names the card and the words, and leaves the choice to the players', () => {
     const purge = spell('Purge', destroyEach({ types: ['creature'], other: 'that was dealt damage this turn' }));
