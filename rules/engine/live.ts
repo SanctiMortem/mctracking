@@ -899,7 +899,9 @@ class Live {
    * Mana abilities used to pay a cost with no colour named (auto-pay): what each makes is settled
    * when the cost is paid, so a dual land or a filter land gives the colours the cost still needs.
    */
-  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; onSpent?: TiedMana['onSpent']; quiet?: boolean; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
+  /** Mana the sources settled late (see `flex`) added to each seat's pool since it was last reset (a cast counts what it spent). */
+  private flexAdded: Record<string, number> = {};
+  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; typeLine?: string; face?: number; index?: number; onSpent?: TiedMana['onSpent']; quiet?: boolean; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
 
   /** The result of one "add mana" instruction: settled by itself, by the colour named, or asked (106.1b: chosen as the ability resolves). */
   private pickYield(seat: SeatId, name: string, y: ManaYield, color: ManaKey | undefined): ManaPool {
@@ -955,7 +957,16 @@ class Live {
     }
     for (const f of mine) {
       for (const part of f.parts) if (!part.pool) part.pool = bestYield(part.made, this.snap.pool?.[String(f.seat)], parts);
+      const key = String(f.seat);
+      const floating = poolTotal(this.snap.pool?.[key]);
       this.produce(f);
+      // Which permanent's mana is floating ("mana from a Treasure was spent"), as for a source settled at once.
+      const grew = poolTotal(this.snap.pool?.[key]) - floating;
+      if (grew > 0) {
+        this.flexAdded[key] = (this.flexAdded[key] ?? 0) + grew;
+        const earlier = floating > 0 ? this.snap.manaFrom?.[key] ?? [] : [];
+        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [...earlier, { iid: f.iid, typeLine: f.typeLine ?? '', face: f.face ?? 0, index: f.index ?? 0 }] } };
+      }
     }
   }
 
@@ -1365,12 +1376,13 @@ class Live {
         if (cast.manaSpent !== undefined) cast.manaSpent = costTotal(parts);
       }
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
+      this.flexAdded[String(seat)] = 0;
       const gives = this.payMana(seat, altPick ? altPick.mana : ownManaCost(def), def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(parts ? { parts } : {}), short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
       // 106.6: what the mana spent on it gives the spell ("that spell can't be countered").
       if (gives?.cantBeCountered) { cast.cantBeCountered = true; item = { ...item, cast: { ...(item.cast ?? cast), cantBeCountered: true } }; this.note(`${def.name} can't be countered (the mana spent on it says so)`); }
       if (gives?.keywords?.length) this.note(`${def.name}: the mana spent on it gives it ${gives.keywords.join(', ')} — remember it by hand`);
       spentOn = gives?.spent ?? [];
-      this.noteManaSpent(seat, cast, floating, parts ? costTotal(parts) : undefined, !!pay?.self);
+      this.noteManaSpent(seat, cast, floating + (this.flexAdded[String(seat)] ?? 0), parts ? costTotal(parts) : undefined, !!pay?.self);
     }
     this.flushFlex(seat);
     // 601.2a: a spell cast from the library leaves it at once (it isn't the top card any more): it waits
@@ -1816,7 +1828,7 @@ class Live {
       const watchTrigger = b.faces[face].abilities.find((t) => t.kind === 'triggered' && t.event.on === 'mana_spent');
       const onSpent: TiedMana['onSpent'] | undefined = watch && watch.kind === 'delayed' ? { what: (watch.event as { what?: ObjectSpec }).what, effects: watch.effects }
         : watchTrigger && watchTrigger.kind === 'triggered' && watchTrigger.event.on === 'mana_spent' ? { what: watchTrigger.event.what, effects: watchTrigger.effects } : undefined;
-      const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })) } : null;
+      const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), typeLine: selfInfo?.typeLine ?? '', face, index, ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })) } : null;
       if (entry) for (const part of entry.parts) { const now = settledYield(part.made, color); part.pool = now ?? (auto ? undefined : this.pickYield(seat, b.name, part.made, color)); }
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
@@ -2753,7 +2765,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       // Nothing of the action happens yet: ask, and replay it with the answer (Pending 'replay').
       const q = err.question;
       const base = asked ?? prior;
-      const pending: Pending = { kind: 'replay', seat: q.seat, text: q.text, action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
+      // What everyone reads ("waiting: …") never names a card still in a hand or library (the asked seat's own question does).
+      const pending: Pending = { kind: 'replay', seat: q.seat, text: publicWords(table, base, q.text, action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined), action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
       const { revealed: _shown, ...kept } = base;
       void _shown;
       const snap: RulesSnapshot = { ...kept, pending, private: { [String(q.seat)]: { question: q } } };
@@ -2764,6 +2777,27 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     if (typeof process !== 'undefined' && process.env?.ENGINE_DEBUG) console.error((err as Error).stack);
     return { events: [], error: (err as Error).message };
   }
+}
+
+/**
+ * A question's words as the other seats may read them: the name of a card that is in a hand or a
+ * library (or face down) and nowhere public is replaced by "a card". The choice "as it enters"
+ * (614.12) is asked before the card is on the battlefield for everyone to see. The card being cast
+ * is public as casting begins (601.2a), so a cast-time question may name it.
+ */
+export function publicWords(table: TableState, snap: RulesSnapshot | null | undefined, text: string, /** The card being cast, played or activated: public as that begins (601.2a). */ acting?: string): string {
+  const nameAt = (iid: string) => { const c = table.cards[iid]; return c ? table.defs[c.copyOf ?? c.defId]?.name ?? table.defs[c.defId]?.name : undefined; };
+  const hidden = new Set<string>();
+  for (const p of table.players) {
+    for (const iid of [...p.zones.hand, ...p.zones.library]) { const n = nameAt(iid); if (n && n.length > 2 && text.includes(n)) hidden.add(n); }
+  }
+  if (!hidden.size) return text;
+  const open = new Set<string>((snap?.stack.items ?? []).map((i) => i.source.name));
+  if (acting) { const n = nameAt(acting); if (n) open.add(n); }
+  for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) { if (table.cards[iid]?.faceDown) continue; const n = nameAt(iid); if (n) open.add(n); }
+  let out = text;
+  for (const n of [...hidden].sort((a, b) => b.length - a.length)) if (!open.has(n)) out = out.split(n).join('a card');
+  return out;
 }
 
 const kindsCache = new WeakMap<CardBehaviour, string[]>();

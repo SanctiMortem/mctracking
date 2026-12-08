@@ -5,6 +5,7 @@
 import { apply } from '@/game';
 import { parseCost, sourcesCover, suggestSources, type ManaSource } from '@/rules/engine/mana';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
+import type { RulesSnapshot } from '@/rules/engine/live';
 import type { Question } from '@/rules/stack/resolve';
 import { JudgeTable, type Spec } from './judgeSimTable';
 import { LiveTable, type CardSpec } from './liveTable';
@@ -158,5 +159,57 @@ describe('"any number of targets with total mana value X or less, where X is the
     for (const x of [cub, imp]) { expect(g.t.players.some((p) => p.zones.battlefield.includes(x))).toBe(true); expect(g.t.cards[x].controller).toBe(0); }
     expect(g.t.players[1].zones.graveyard).toContain(id('Ogre'));
     expect(g.snap.notes.join('\n')).not.toMatch(/check it by hand/);
+  });
+});
+
+describe('"as it enters, choose …" for a card coming from a hand (614.12)', () => {
+  const cards: Record<string, Spec> = {
+    'Prism Herald': ['Creature — Angel', '{4}{W}', ['4', '4'], 'As this creature enters, choose a color.'],
+    'Sneak In': ['Sorcery', '{G}', null, 'You may put a creature card from your hand onto the battlefield.'],
+  };
+  it('the other phones are not told the card\'s name while it is still in the hand; the chooser is', () => {
+    const g = new JudgeTable(cards, [{ hand: ['Sneak In', 'Prism Herald'], battlefield: ['Forest'] }, {}, {}]);
+    const herald = g.hand(0, 'Prism Herald');
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Sneak In'), pay: { sources: [{ iid: g.field(0, 'Forest'), index: 0 }] } });
+    drive(g, (q) => (q.kind === 'choose_objects' ? [herald] : undefined), () => g.question?.kind === 'choose_option');
+    expect(g.t.players[0].zones.hand).toContain(herald);
+    expect(g.question!.text).toMatch(/Prism Herald enters — choose a color/);
+    for (const seat of [1, 2]) {
+      const v = g.view(seat).rules as unknown as RulesSnapshot;
+      expect(v.pending!.text).not.toMatch(/Prism Herald/);
+      expect(v.pending!.text).toMatch(/a card enters — choose a color/);
+      expect(v.private[String(0)]).toBeUndefined();
+    }
+    g.answer(0);
+    expect(g.field(0, 'Prism Herald')).toBe(herald);
+    expect(g.t.cards[herald].chosen?.color).toBeDefined();
+  });
+});
+
+describe('"if mana from a Treasure was spent to cast it" with sources that make one of two colours', () => {
+  const cards: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', ''],
+    'Twin Mire': ['Land', '{T}: Add {B} or {G}.'],
+    'Twin Coin': ['Artifact — Treasure', '{T}: Add {B} or {G}.'],
+    'Hoard Wyrm': ['Creature — Dragon', 'Whenever you cast a spell, if mana from a Treasure was spent to cast it, you draw a card and lose 1 life.', ['5', '5']],
+    'Moss Cub': ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  };
+  const play = (sources: string[]) => {
+    const g = new LiveTable(cards, [['Hoard Wyrm', 'Twin Mire', 'Twin Mire', 'Twin Coin', 'Moss Cub'], []]);
+    g.put(0, 'Hoard Wyrm', 'Twin Mire', 'Twin Mire', 'Twin Coin').act({ kind: 'start' });
+    const left = { 'Twin Mire': [...g.field('Twin Mire')], 'Twin Coin': [...g.field('Twin Coin')] } as Record<string, string[]>;
+    const ids = sources.map((n) => left[n].shift()!);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Moss Cub'), pay: { sources: ids.map((iid) => ({ iid, index: 0 })) } });
+    return g;
+  };
+  it('paid with two lands: the engine knows no Treasure paid (no "can\'t tell", no trigger)', () => {
+    const g = play(['Twin Mire', 'Twin Mire']);
+    expect(g.snap.notes.join('\n')).not.toMatch(/can't tell|doesn't cover/);
+    expect(g.stackNames()).toEqual(['Moss Cub']);
+  });
+  it('paid with a land and a Treasure: the trigger goes on the stack', () => {
+    const g = play(['Twin Coin', 'Twin Mire']);
+    expect(g.snap.notes.join('\n')).not.toMatch(/can't tell|doesn't cover/);
+    expect(g.stackNames()).toEqual(['Moss Cub', 'Hoard Wyrm']);
   });
 });
