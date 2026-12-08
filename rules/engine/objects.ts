@@ -134,13 +134,17 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   // "of the chosen type / colour / card type / name" (the source's `as it enters, choose …`, or a choice as it resolved).
   for (const [want, kind] of [[true, spec.ofChosen], [false, spec.notOfChosen]] as const) {
     if (!kind) continue;
-    const value = chosenFor(p)?.[kind];
-    if (value === undefined) return null; // nothing chosen (yet): the players judge
+    const chosen = chosenFor(p)?.[kind];
+    if (chosen === undefined) return null; // nothing chosen (yet): the players judge
     const CODES: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
-    const is = kind === 'creature_type' ? isSub(value)
+    // Several values when each player chose one ("a type chosen this way"): any of them.
+    const values = chosen.split('|');
+    const one = (value: string) => (kind === 'creature_type' ? isSub(value)
       : kind === 'color' ? (obj.colors ? obj.colors.includes(CODES[value] ?? value) : null)
       : kind === 'card_type' ? types.includes(value.toLowerCase())
-      : obj.name ? obj.name === value : null;
+      : obj.name ? obj.name === value : null);
+    const each = values.map(one);
+    const is = each.some((x) => x === true) ? true : each.some((x) => x === null) ? null : false;
     if (is === null) return null;
     if (is !== want) return false;
   }

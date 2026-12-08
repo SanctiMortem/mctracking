@@ -421,3 +421,93 @@ describe('transform (701.28) and player counters', () => {
     expect(notes(g)).not.toMatch(/by hand/);
   });
 });
+
+describe('more effects the engine does itself', () => {
+  const CARDS = { ...BASE, Ritual: ['Instant', ''] as CardSpec, Summons: ['Sorcery', ''] as CardSpec, Revive: ['Sorcery', ''] as CardSpec, Bidding: ['Sorcery', ''] as CardSpec, Assault: ['Enchantment', ''] as CardSpec };
+  const records = {
+    // "Add {B}{B}{B}."
+    Ritual: spell('Ritual', [{ kind: 'add_mana', produces: ['{B}{B}{B}'] }]),
+    // "Search your library and/or graveyard for a creature card and put it onto the battlefield. Then shuffle."
+    Summons: spell('Summons', [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['creature'], noun: 'card' }, to: 'battlefield', alsoFrom: ['graveyard'], shuffle: true }]),
+    // "Return up to two target creature cards from your graveyard to the battlefield. Put a deathtouch counter on either of them."
+    Revive: spell('Revive', [
+      { kind: 'return_from_graveyard', what: { quantifier: 'up_to_target', count: 2, types: ['creature'], noun: 'card', zone: 'graveyard', controller: 'you' }, to: 'battlefield' },
+      { kind: 'add_counters', what: { quantifier: 'one_of_those' }, counter: 'deathtouch', amount: 1 },
+    ]),
+    // "Each player chooses a creature type. Each player returns all creature cards of a type chosen this way from their graveyard to the battlefield."
+    Bidding: spell('Bidding', [
+      { kind: 'choose', who: 'each_player', choice: 'creature_type' },
+      { kind: 'return_from_graveyard', what: { quantifier: 'each', types: ['creature'], noun: 'card', zone: 'graveyard', ofChosen: 'creature_type' }, to: 'battlefield', underControlOf: 'its_owner' },
+    ]),
+    // "{1}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery."
+    Assault: rec('Assault', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{1}' }], effects: [{ kind: 'untap', what: { quantifier: 'each', types: ['creature'], controller: 'you' } }, { kind: 'extra_combat', thenMainPhase: true }], isManaAbility: false, timing: 'sorcery' }]),
+  };
+  const toYard = (g: LiveTable, seat: number, ...cards: string[]) => { for (const n of cards) { const e = { type: 'move' as const, seat, iids: [g.hand(n, seat)], to: 'graveyard' as const }; g.t = apply(g.t, e); g.log.push(e); } };
+
+  it('a ritual puts its mana into the floating pool', () => {
+    const g = new LiveTable(CARDS, [['Ritual']], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Ritual'); settle(g);
+    expect(g.snap.pool?.['0']).toMatchObject({ B: 3 });
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('searching the library and/or graveyard offers both; a card found in the graveyard moves from there', () => {
+    const g = new LiveTable(CARDS, [['Summons', 'Ogre']], records);
+    toYard(g, 0, 'Ogre');
+    g.act({ kind: 'start' });
+    const ogre = g.t.players[0].zones.graveyard[0];
+    cast(g, 'Summons');
+    settle(g, (q) => { if (q.kind === 'search') { expect(q.among).toContain(ogre); return [ogre]; } return true; });
+    expect(names(g, 'battlefield')).toEqual(['Ogre']);
+    expect(names(g, 'graveyard')).toEqual(['Summons']);
+  });
+
+  it('"one of them" gets the counter: the player picks which of the returned creatures', () => {
+    const g = new LiveTable(CARDS, [['Revive', 'Bear', 'Ogre']], records);
+    toYard(g, 0, 'Bear', 'Ogre');
+    g.act({ kind: 'start' });
+    const [bear, ogre] = g.t.players[0].zones.graveyard;
+    cast(g, 'Revive');
+    settle(g, (q) => (q.kind === 'choose_objects' ? (q.text.includes('which of them') ? [ogre] : [bear, ogre]) : true));
+    expect(names(g, 'battlefield').sort()).toEqual(['Bear', 'Ogre']);
+    expect(g.t.cards[ogre].counters.deathtouch).toBe(1);
+    expect(g.t.cards[bear].counters.deathtouch ?? 0).toBe(0);
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(ogre)?.keywords).toContain('deathtouch');
+  });
+
+  it('each player chooses a creature type; creatures of any chosen type come back, the others don\'t', () => {
+    const g = new LiveTable(CARDS, [['Bidding', 'Bear', 'Ogre'], ['Elf', 'Bear']], records);
+    toYard(g, 0, 'Bear', 'Ogre'); toYard(g, 1, 'Elf', 'Bear');
+    g.act({ kind: 'start' });
+    cast(g, 'Bidding');
+    settle(g, (q) => (q.kind === 'choose_option' ? q.options.indexOf(q.seat === 0 ? 'Bear' : 'Elf') : true));
+    expect(names(g, 'battlefield').sort()).toEqual(['Bear']);          // our Ogre stays in the graveyard
+    expect(names(g, 'graveyard').sort()).toEqual(['Bidding', 'Ogre']);
+    expect(names(g, 'battlefield', 1).sort()).toEqual(['Bear', 'Elf']); // both types were chosen by someone
+  });
+
+  it('an additional combat phase after this main phase, followed by an additional main phase', () => {
+    const g = new LiveTable({ ...CARDS, Knight: ['Creature — Knight', 'Vigilance', ['2', '2']] }, [['Assault', 'Knight']], records);
+    g.put(0, 'Assault', 'Knight').act({ kind: 'start' });
+    const knight = g.field('Knight')[0];
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Assault')[0], index: 0, pay: { self: true } }); settle(g);
+    let attacks = 0;
+    const mains: string[] = [];
+    for (let i = 0; i < 40 && g.t.turn === 1; i++) {
+      const q = g.question;
+      if (q) {
+        const attack = q.kind === 'choose_objects' && q.among.includes(knight);
+        if (attack) { attacks++; mains.push(`combat ${attacks}`); }
+        g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: attack ? [knight] : [] });
+        continue;
+      }
+      if (g.t.step === 'main2' && mains[mains.length - 1] !== 'main') mains.push('main');
+      if (g.t.step === 'end') break;
+      g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    }
+    // Combat, a main phase, combat again, a main phase again.
+    expect(mains).toEqual(['combat 1', 'main', 'combat 2', 'main']);
+    expect(g.snap.overlay.goldfish?.life).toBe(36);
+  });
+});

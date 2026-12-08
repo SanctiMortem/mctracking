@@ -1126,6 +1126,12 @@ class Live {
       if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to: 'graveyard', resolved: true }], []);
     }
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
+    // 106.3: mana a resolving spell or ability adds (Dark Ritual) goes into that player's floating mana.
+    for (const m of r.mana ?? []) {
+      const made = abilityMana(this.view, this.behaviourOf, m.seat, top.source.iid ?? '', [m.effect]);
+      if (made) { this.addMana(m.seat, made); this.note(`${top.source.name}: ${this.table.players[m.seat]?.name} adds ${poolText(made)} (floating until the end of the step)`); }
+      else this.note(`${top.source.name}: add the mana by hand`);
+    }
     // 603.12: "When you do, …": a reflexive trigger goes on the stack now, its targets chosen as it does.
     if (r.reflexive?.length) {
       this.pushTriggers(r.reflexive.map((x, k): Triggered => {

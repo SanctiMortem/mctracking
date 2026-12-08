@@ -71,6 +71,8 @@ export interface RulesOverlay {
   goldfish?: { life: number; poison: number };
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
+  /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
+  extraCombatsAfterMain?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
   /** Effects on a player for a while: keywords ("you gain protection from everything"), rules ("your life total can't change"), extra land plays. */
@@ -113,7 +115,7 @@ export type OverlayEvent =
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean }
+  | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
   | { type: 'extra_turn'; seat: SeatId; used?: boolean }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
@@ -263,6 +265,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
         ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
+        ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
       };
     case 'player_effect':
       return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
@@ -291,6 +294,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       } };
     }
     case 'extra_combat':
+      if (e.afterMain) return { ...o, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)) };
       return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.

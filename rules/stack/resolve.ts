@@ -327,6 +327,8 @@ export interface Resolution {
   bottomRandom?: { seat: SeatId; iids: string[] }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
   copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
+  /** Mana a resolving spell or ability adds (106.3: a ritual): the caller counts it and puts it in the player's pool. */
+  mana?: { seat: SeatId; effect: Extract<Effect, { kind: 'add_mana' }> }[];
   /** "When you do, …" (603.12): reflexive triggers this resolution made; the caller puts them on the stack (targets are chosen then). */
   reflexive?: { effects: Effect[]; context: TriggerContext }[];
 }
@@ -694,6 +696,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const chosenNow: Record<string, string> = { ...(item.source.iid ? table.cards[item.source.iid]?.chosen ?? {} : {}) };
   /** What the last effect acted on: "it" for a delayed trigger made after it. '@created': tokens it made. */
   let lastAffected: string[] | '@created' = [];
+  /** Set by "one of those": the set stays the same for the effects after it. */
+  let keepAffected: string[] | null = null;
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false) => {
     const objs = lastAffected;
     out.overlayEvents.push({ type: 'delayed_add', delayed: {
@@ -729,6 +733,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // (Fabled Passage: "search … put it onto the battlefield tapped … untap that land").
       if (!that && Array.isArray(lastAffected) && lastAffected.length) return lastAffected.filter((x) => inZone(x));
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
+    }
+    // "Put a deathtouch counter on either of them": one of the objects the effect before acted on.
+    if (spec.quantifier === 'one_of_those') {
+      const those = (Array.isArray(lastAffected) ? lastAffected : []).filter((x) => zoneNow(x) === zone);
+      if (those.length <= 1) return those;
+      const a = ask({ kind: 'choose_objects', seat: chooser, among: those, min: 1, max: 1, text: `${seatName(chooser)}: ${item.source.name} — ${verb} which of them?` });
+      if (a === undefined) return null;
+      // The later "one of them" effects still mean the same set (the first pick doesn't narrow it).
+      const picked = (a as string[]).filter((x) => those.includes(x)).slice(0, 1);
+      keepAffected = those;
+      return picked;
     }
     const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone)
       .concat(Object.entries(moved).filter(([iid, z]) => z === zone && zoneOf(table, iid)?.zone !== zone).map(([iid]) => iid));
@@ -901,7 +916,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   function one(e: Effect, i: number): void {
     const outerKind = effectKind;
     effectKind = e.kind;
-    try { oneEffect(e, i); } finally { effectKind = outerKind; }
+    try { oneEffect(e, i); } finally { effectKind = outerKind; if (keepAffected) { lastAffected = keepAffected; keepAffected = null; } }
   }
 
   function oneEffect(e: Effect, i: number): void {
@@ -1275,12 +1290,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who || who.length !== 1) return manual('search a library (whose?)');
         const seat = who[0];
         const n = e.countAmount !== undefined ? amount(e.countAmount) : typeof e.what.count === 'number' ? e.what.count : 1;
-        if (n === null || e.alsoFrom?.length) return manual(`search for ${describeSpec(e.what)}${e.alsoFrom?.length ? ' (also another zone)' : ''}`);
+        if (n === null) return manual(`search for ${describeSpec(e.what)}`);
         // "with mana value X or less" (Green Sun's Zenith): X is the number chosen as it was cast.
         const st = e.what.stat && typeof e.what.stat.value !== 'number' ? amount(e.what.stat.value) : undefined;
-        const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what, ['library'], (ctx.charsOf as { everyType?: Set<string> } | undefined)?.everyType);
-        // Cards an earlier part of this item already took aren't in the library any more.
-        const still = (x: string) => zoneNow(x) === 'library';
+        // "Search your library and/or graveyard" (Finale of Devastation): the other zones' cards are offered too.
+        const zonesToSearch = ['library', ...(e.alsoFrom ?? [])] as ZoneId[];
+        const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what, zonesToSearch, (ctx.charsOf as { everyType?: Set<string> } | undefined)?.everyType);
+        // Cards an earlier part of this item already took aren't there any more.
+        const still = (x: string) => zonesToSearch.includes(zoneNow(x) as ZoneId);
         const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };
         const to = e.to === 'library_top' ? 'library' : e.to;
         const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${seatName(seat)}: search for ${n > 1 ? `up to ${n}` : e.upTo ? 'up to one' : 'one'} ${describeSpec(e.what)}` });
@@ -1292,7 +1309,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         });
         // "then shuffle and put the card on top": it stays in the library and goes on top after the shuffle.
         const onTop = e.to === 'library_top' ? picked : [];
-        out.tableEvents.push({ type: 'search_library', seat, found: found.filter((f) => !onTop.includes(f.iid)), ...(e.reveal ? { reveal: true } : {}) });
+        // Found outside the library (a graveyard): an ordinary move; the library search is its own event.
+        const elsewhere = found.filter((f) => zoneNow(f.iid) !== 'library');
+        const inLibrary = found.filter((f) => !elsewhere.includes(f));
+        out.tableEvents.push({ type: 'search_library', seat, found: inLibrary.filter((f) => !onTop.includes(f.iid)), ...(e.reveal ? { reveal: true } : {}) });
+        for (const f of elsewhere) {
+          out.tableEvents.push({ type: 'move', seat, iids: [f.iid], to: f.to, ...(f.to === 'battlefield' ? { put: true } : {}) });
+          if ('tapped' in f && f.tapped) out.tableEvents.push({ type: 'tap', seat, iids: [f.iid], tapped: true });
+        }
         for (const f of found) if (!onTop.includes(f.iid)) moved[f.iid] = f.to;
         if (found.length) lastAffected = found.map((f) => f.iid);
         if (e.shuffle !== false) (out.shuffles ??= []).push({ seat, ...(onTop.length ? { thenTop: onTop } : {}) });
@@ -1642,8 +1666,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'extra_combat': {
         // 500.8: "there's an additional combat phase after this one" (Aurelia, Karlach).
         if (e.untap) { const iids = objects(e.untap, i); if (iids?.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: false }); }
-        out.overlayEvents.push({ type: 'extra_combat' });
-        if (e.thenMainPhase) manual('an additional main phase after it: play it by hand');
+        // "After this main phase, an additional combat phase followed by an additional main phase" (500.8):
+        // from a main phase the extra combat comes after a main phase, with one more after it.
+        out.overlayEvents.push({ type: 'extra_combat', ...(e.thenMainPhase ? { afterMain: true } : {}) });
         return;
       }
       case 'extra_turn': {
@@ -1698,6 +1723,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           }
           if (changed) out.stackEvents.push({ type: 'fix_targets', seat: me, id: target.id, targets: next, reason: `new targets from ${item.source.name} (115.7)` });
         }
+        return;
+      }
+      case 'add_mana': {
+        // A spell or ability that adds mana as it resolves (a ritual): into that player's floating mana.
+        const who = e.who ? players(e.who, i) : [me];
+        if (!who) return manual('add mana (who?)');
+        for (const seat of who) (out.mana ??= []).push({ seat, effect: e });
         return;
       }
       case 'phase_out': {
@@ -1882,6 +1914,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'choose': {
         const who = players(e.who, i);
+        // "Each player chooses a creature type": every choice counts ("of a type chosen this way").
+        if (who && who.length > 1 && ['color', 'creature_type', 'card_type', 'card_name', 'basic_land_type'].includes(e.choice)) {
+          const options = choiceOptions(table, e.choice);
+          const picks: string[] = [];
+          for (const seat of who) {
+            if (!table.players[seat]) continue;
+            const a = ask({ kind: 'choose_option', seat, options, text: `${seatName(seat)}: ${item.source.name} — choose a ${e.choice.replace(/_/g, ' ')}` });
+            if (a === undefined) return manual(`each player chooses a ${e.choice.replace(/_/g, ' ')}`);
+            const v = options[a as number];
+            if (v && !picks.includes(v)) picks.push(v);
+          }
+          chosenNow[e.choice === 'card_name' ? 'name' : e.choice] = picks.join('|');
+          return;
+        }
         if (!who || who.length !== 1) return manual(`choose a ${e.choice.replace(/_/g, ' ')}`);
         const seat = who[0];
         if (e.choice === 'object') {

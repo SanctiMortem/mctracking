@@ -123,6 +123,9 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   else if (now === 'combat_damage') step = 'end_of_combat';
   // 500.8: an additional combat phase straight after this one.
   else if (now === 'end_of_combat' && (view?.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
+  // 500.8: "after this main phase, an additional combat phase followed by an additional main phase":
+  // from the second main phase the turn goes back into combat, then to a main phase again.
+  else if (now === 'main2' && (view?.overlay.extraCombatsAfterMain ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true, afterMain: true }); }
   else step = STEPS[STEPS.indexOf(now) + 1];
   // 614.10: a step or phase a player was told to skip (Blinding Angel's "skips their next combat phase")
   // or always skips (a static "skip your draw step") doesn't happen: go straight on to what follows.

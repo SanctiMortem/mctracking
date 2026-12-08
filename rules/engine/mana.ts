@@ -53,7 +53,8 @@ export function manaFromEffects(effects: Effect[], amountOf?: (a: Amount) => num
       out = addPool(out, { any: times });
       continue;
     }
-    for (const sym of e.produces) {
+    // "{B}{B}{B}" written as one string is three symbols.
+    for (const sym of e.produces.flatMap((p) => p.match(/\{[^}]+\}/g) ?? [p])) {
       const s = sym.replace(/[{}]/g, '');
       if (/^\d+$/.test(s)) out = addPool(out, { C: Number(s) * times });
       else if ((MANA_KEYS as readonly string[]).includes(s)) out = addPool(out, { [s]: times } as ManaPool);

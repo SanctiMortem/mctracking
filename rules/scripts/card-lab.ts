@@ -97,7 +97,7 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
     if (r.error) { rep.errors.push(`${label}: ${r.error}`); return false; }
     for (const e of r.events) t = apply(t, e);
     const s = snapshotOf(t);
-    for (const n of s?.recent ?? []) if (!seen.has(n)) { seen.add(n); rep.notes.push(n); }
+    for (const n of s?.recent ?? []) if (!seen.has(n)) { seen.add(n); if (!INFORMATIONAL.test(n)) rep.notes.push(n); }
     if (s?.stuck) rep.errors.push(`${label}: STUCK on ${s.stuck.what}`);
     return true;
   };
@@ -128,19 +128,25 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
   if (isLand) act({ kind: 'play_land', seat: 0, iid: cut }, 'play land');
   else act({ kind: 'cast', seat: 0, iid: cut, pay: { self: true }, info: { x: 2 } }, 'cast');
   drain('cast');
-  // Its activated abilities, each once (mana abilities too).
-  if (where() === 'battlefield' && behaviour) {
+  /** Its activated abilities, each once (mana abilities too); a refusal for timing reasons is tried again later. */
+  const done = new Set<number>();
+  const activateAll = (label: string, last: boolean) => {
+    if (where() !== 'battlefield' || !behaviour) return;
     const face = t.cards[cut].faceIndex;
     (behaviour.faces[face]?.abilities ?? []).forEach((ab, index) => {
-      if (ab.kind !== 'activated' || rep.crashed) return;
+      if (ab.kind !== 'activated' || rep.crashed || done.has(index)) return;
       if (where() !== 'battlefield') return;
-      act({ kind: 'activate', seat: 0, iid: cut, index, face, pay: { self: true }, x: 2 }, `activate #${index}`);
-      drain(`activate #${index}`);
-      // Untap it again for the next one.
-      if (t.cards[cut]?.tapped && where() === 'battlefield') setup({ type: 'tap', seat: 0, iids: [cut], tapped: false });
+      // Untapped for each one, so "it is already tapped" isn't what stops it.
+      if (t.cards[cut]?.tapped) setup({ type: 'tap', seat: 0, iids: [cut], tapped: false });
+      const before = rep.errors.length;
+      const ok = act({ kind: 'activate', seat: 0, iid: cut, index, face, pay: { self: true }, x: 2 }, `${label} #${index}`);
+      if (ok) { done.add(index); drain(`${label} #${index}`); }
+      // Summoning sickness, loyalty already used, sorcery timing: not a gap; try again next turn.
+      else if (!last && /summoning sickness|already used a loyalty|only as a sorcery|Only after blockers|during your turn/i.test(rep.errors[rep.errors.length - 1] ?? '')) rep.errors.length = before;
     });
-  }
-  // Two turns on: the opponent's, then ours, attacking with everything that can.
+  };
+  activateAll('activate', false);
+  // Two turns on: the opponent's, then ours (its abilities again in our main phase, then attacking with everything).
   for (let turn = 0; turn < 2 && !rep.crashed; turn++) {
     for (let i = 0; i < 40; i++) {
       const s = snapshotOf(t);
@@ -151,9 +157,27 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
       if (t.turn !== startTurn && !snapshotOf(t)?.pending && !snapshotOf(t)?.stack.items.length) break;
     }
   }
+  drain('next turn');
+  if (t.activeSeat === 0) activateAll('activate (next turn)', true);
+  // Combat on our turn: attack with everything that can, then on to the end step.
+  for (let i = 0; i < 30 && !rep.crashed; i++) {
+    const s = snapshotOf(t);
+    if (!s || s.stuck || t.activeSeat !== 0 || t.step === 'end' || t.step === 'cleanup') break;
+    if (s.pending) {
+      const q = s.private[String(s.pending.seat)]?.question;
+      const attackAll = q?.kind === 'choose_objects' && s.pending.kind === 'combat' && s.pending.seat === 0 ? q.among.slice(0, q.max) : null;
+      if (!q || !act({ kind: 'answer', seat: s.pending.seat, answer: attackAll ?? answerFor(q) }, 'combat answer')) break;
+      continue;
+    }
+    if (s.stack.items.length) { drain('combat'); continue; }
+    if (!act({ kind: 'pass', seat: s.stack.priority ?? 0 }, 'combat pass')) break;
+  }
   drain('end');
   return rep;
 }
+
+/** Notes that only say what the engine did (a pump, a keyword granted, a rule applied): not gaps. */
+const INFORMATIONAL = /gets [+−-]\d|gains? [a-z ,]+ until|can't [a-z ]+ until|regenerated:|nothing revealed, so it entered tapped|the order best for|entered tapped; its controller could|\bchose \w+$|no legal target, so the trigger is removed|fizzled, no legal targets|is now level|strive,|phased (out|in)/;
 
 /** A note with the names and numbers taken out, so the same gap on different cards counts together. */
 function normalize(note: string, name: string): string {
