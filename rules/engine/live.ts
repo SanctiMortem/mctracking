@@ -1319,6 +1319,8 @@ class Live {
       if (x.kind === 'static' && x.zone === 'stack' && x.effect.kind === 'cost_change' && x.effect.what.quantifier === 'this' && x.effect.extraCosts?.length) this.note(`${def.name}: pay its additional cost by hand (${x.effect.extraCosts.map((k) => (k.kind === 'keyword' ? `${k.name}${k.param ? ` ${k.param}` : ''}` : k.kind === 'exile' ? 'exile it' : costWords(k))).join(', ')})`);
     }
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
+    // "The sacrificed creature's power": what it was as it was sacrificed, with its counters and what was attached (608.2h).
+    const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith) : null;
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     // (702.146a: a disturbed card is cast as its back face: an Aura back face enchants its target.)
     const enchant = idx < 0 ? enchantSpec(b, altPick?.alt === 'disturb' && b?.faces[1] ? 1 : 0) : null;
@@ -1333,7 +1335,7 @@ class Live {
     // 702.96b: overloaded, "target" becomes "each" (no targets).
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
     let item: NewItem = built
-      ? { ...built, ...(paidWith ? { context: { iid: paidWith, player: seat } } : {}) }
+      ? { ...built, ...(paidWith ? { context: { iid: paidWith, player: seat, ...(paidWas ? { lki: { ...(paidWas.power !== undefined ? { power: paidWas.power } : {}), ...(paidWas.toughness !== undefined ? { toughness: paidWas.toughness } : {}), ...(paidWas.manaValue !== undefined ? { manaValue: paidWas.manaValue } : {}), ...(paidWas.counters && Object.keys(paidWas.counters).length ? { counters: paidWas.counters } : {}) } } : {}) } } : {}) }
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: castName }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : enchantWho ? [{ kind: 'attach', what: { quantifier: 'this' }, to: { quantifier: 'this' }, player: enchantWho === 'opponent' ? 'target_opponent' : 'target_player' }] : [], targets, text: castName, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     const helped: TableEvent[] = [];
@@ -1790,7 +1792,7 @@ class Live {
     const paidWith = paid[0] ?? (paidSelf ? iid : undefined);
     if (paidWith) {
       const was = charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith);
-      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) } } : {}) } };
+      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters && Object.keys(was.counters).length ? { counters: was.counters } : {}) } } : {}) } };
     }
     // 702.184a: the creature tapped to station is "that creature" for the ability.
     const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;

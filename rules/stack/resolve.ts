@@ -774,7 +774,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "the number of oil counters on this", counting the ones this item already put there (608.2c).
     if (typeof a === 'object' && 'counters' in a && typeof a.on === 'object' && a.on.quantifier === 'this' && item.source.iid && table.cards[item.source.iid]) {
       // 608.2h: it left the battlefield (its own "when this dies" trigger): the counters it had as it last existed there.
-      if (item.context?.iid === item.source.iid && item.context.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return item.context.lki.counters?.[a.counters] ?? 0;
+      // (Also an ability whose cost sacrificed its own source — "Sacrifice this: draw a card for each charge counter on it":
+      // the cost's last-known information rides on the item with no other object named.)
+      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return item.context.lki.counters?.[a.counters] ?? 0;
       return countersNow(item.source.iid, a.counters);
     }
     if (a === 'X') {
@@ -1023,6 +1025,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // trigger's own object isn't one but this item's target is, the target is meant.
       const described = spec.types?.length || spec.anyTypes?.length || spec.subtypes?.length;
       const target = firstTargetIid();
+      // "When this enters, put a counter on target creature. Then move counters onto THAT creature": on a trigger
+      // about its own source, "that" is the object it targeted (the source would be "this").
+      if (context.iid && context.iid === item.source.iid && target && target !== context.iid && legalTargets().includes(target) && inZone(target)) that = target;
       if (described && context.iid && target && target !== context.iid && legalTargets().includes(target)) {
         const bare = { ...spec, quantifier: 'a' as const, zone: zoneNow(context.iid) as Zone };
         if (!fits(context.iid, bare, me) && fits(target, { ...bare, zone: zoneNow(target) as Zone }, me)) that = target;
@@ -1486,7 +1491,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const keep = e.what.quantifier === 'this' || e.what.quantifier === 'that';
           // "Sacrifice another creature": the source isn't one of the choices.
           const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : e.what.quantifier === 'another' ? 'another' : 'a' };
-          const iids = objects(spec, i, seat, 'sacrifice');
+          // "Sacrifices all creatures they control": every one of that player's, no choice (701.21a).
+          const all = e.what.quantifier === 'each' || e.what.quantifier === 'another_each';
+          const iids = all
+            ? zonesOf(seat).battlefield.filter((iid) => zoneNow(iid) === 'battlefield' && !(e.what.quantifier === 'another_each' && iid === item.source.iid) && fits(iid, { ...e.what, quantifier: 'a', controller: 'you' }, seat))
+            : objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${seatName(seat)} sacrifices ${describeSpec(e.what)}`); continue; }
           // Its controller as this item's own effects left it ("exchange control …, then sacrifice that creature").
           const mine = iids.filter((iid) => (controlNow[iid] ?? table.cards[iid].controller) === seat && !ctx.rules?.cantSacrifice(iid));

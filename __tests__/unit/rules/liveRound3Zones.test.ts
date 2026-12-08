@@ -320,6 +320,27 @@ describe('counters a permanent had, and counters it enters with', () => {
     ]),
   };
 
+  it('"put a counter on target creature, then move counters from your other creatures onto THAT creature": the target, not the creature whose trigger it is', () => {
+    const g = table({ ...CARDS, Binder: ['Creature — Human Druid', '', ['2', '2'], 4] }, [['Binder', 'Bear', 'Ogre']], {
+      Binder: rec('Binder', [etb([
+        { kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: 'hexproof', amount: 1 },
+        { kind: 'move_counters', from: { quantifier: 'each', types: ['creature'], controller: 'you', notThat: true }, to: { quantifier: 'that' }, counter: 'any', amount: 'any_number' },
+      ])]),
+    }, false);
+    g.put(0, 'Bear', 'Ogre');
+    const bear = g.field('Bear')[0], ogre = g.field('Ogre')[0];
+    setup(g, { type: 'counter', seat: 0, iid: bear, kind: '+1/+1', delta: 1 }, { type: 'counter', seat: 0, iid: ogre, kind: '+1/+1', delta: 3 });
+    g.act({ kind: 'start' });
+    cast(g, 'Binder');
+    const asked: string[] = [];
+    settle(g, (q) => { asked.push(q.text); return q.kind === 'choose_objects' ? [bear] : q.kind === 'number' ? 2 : true; });
+    // Only the Ogre is asked about (the Bear is "that creature"; the Binder has no counters).
+    expect(asked.filter((t) => /move how many/.test(t))).toHaveLength(1);
+    expect(g.t.cards[bear].counters).toMatchObject({ '+1/+1': 3, hexproof: 1 });
+    expect(g.t.cards[ogre].counters['+1/+1']).toBe(1);
+    expect(g.t.cards[g.field('Binder')[0]].counters['+1/+1'] ?? 0).toBe(0);
+  });
+
   it('"if it had counters on it, put those counters on this": the counters of a creature that was exiled, of every kind (608.2h)', () => {
     const g = table(CARDS, [['Vault', 'Exile', 'Bear']], records);
     g.put(0, 'Vault', 'Bear');
@@ -456,6 +477,61 @@ describe('cards that come back', () => {
     g.act({ kind: 'start' });
     cast(g, 'Honoured'); settle(g);
     expect(notes(g)).toMatch(/Honoured: pay its additional cost by hand \(behold Elf, exile it\)/);
+  });
+});
+
+describe('sacrifice (701.21)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Rebirth: ['Sorcery', ''],
+    Legacy: ['Sorcery', ''],
+    Blade: ['Artifact — Equipment', 'Equipped creature gets +3/+0.\nEquip {1}'],
+  };
+  const records: Record<string, CardBehaviour> = {
+    // "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield."
+    Rebirth: spell('Rebirth', [
+      { kind: 'exile', what: { quantifier: 'each', types: ['creature'], noun: 'card', zone: 'graveyard' } },
+      { kind: 'sacrifice', who: 'each_player', what: { quantifier: 'each', types: ['creature'] } },
+      { kind: 'move', what: { quantifier: 'each', noun: 'card', zone: 'exile', exiledWith: 'this' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' },
+    ]),
+    // "As an additional cost to cast this spell, sacrifice a creature. Draw cards equal to the sacrificed creature's power."
+    Legacy: rec('Legacy', [{ kind: 'spell', additionalCosts: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'draw', who: 'you', amount: { stat: 'power', of: { quantifier: 'that' } } }] }]),
+  };
+
+  it('"each player sacrifices all creatures they control" takes every creature, with no choice; the exiled creature cards then come in', () => {
+    const g = table(CARDS, [['Rebirth', 'Bear', 'Elf', 'Ogre'], ['Bear', 'Elf', 'Ogre']], records);
+    g.put(0, 'Bear', 'Elf').put(1, 'Bear', 'Elf');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Ogre')], to: 'graveyard' }, { type: 'move', seat: 1, iids: [g.hand('Ogre', 1)], to: 'graveyard' });
+    g.act({ kind: 'start' });
+    const asked: string[] = [];
+    cast(g, 'Rebirth'); settle(g, (q) => { asked.push(q.text); return true; });
+    expect(asked.filter((t) => /sacrifice/i.test(t))).toEqual([]);
+    expect(board(g).map((b) => b.battlefield)).toEqual([['Ogre 4/4'], ['Ogre 4/4']]);
+    expect(board(g).map((b) => b.graveyard)).toEqual([['Bear', 'Elf', 'Rebirth'], ['Bear', 'Elf']]);
+    expect(names(g, 'exile')).toEqual([]);
+  });
+
+  it('"Sacrifice this: draw a card for each counter on it" counts the counters it had as it was sacrificed (608.2h)', () => {
+    const g = table({ ...CARDS, Dais: ['Artifact', ''] }, [['Dais']], { Dais: rec('Dais', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'draw', who: 'you', amount: { counters: 'charge', on: { quantifier: 'this' } } }], isManaAbility: false }]) }, false);
+    g.put(0, 'Dais');
+    const dais = g.field('Dais')[0];
+    setup(g, { type: 'counter', seat: 0, iid: dais, kind: 'charge', delta: 3 });
+    g.act({ kind: 'start' });
+    const before = names(g, 'hand').length;
+    g.act({ kind: 'activate', seat: 0, iid: dais, index: 0 }); settle(g);
+    expect(names(g, 'hand').length).toBe(before + 3);
+    expect(names(g, 'graveyard')).toEqual(['Dais']);
+  });
+
+  it('"the sacrificed creature\'s power" of a spell\'s additional cost is its power as it was sacrificed (counters, Equipment), not the printed one', () => {
+    const g = table(CARDS, [['Legacy', 'Bear', 'Blade']], records, false);
+    g.put(0, 'Bear', 'Blade');
+    const bear = g.field('Bear')[0];
+    setup(g, { type: 'counter', seat: 0, iid: bear, kind: '+1/+1', delta: 1 }, { type: 'attach', seat: 0, iid: g.field('Blade')[0], to: bear });
+    g.act({ kind: 'start' });
+    const before = names(g, 'hand').length;
+    cast(g, 'Legacy'); settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    // 2 printed + 1 counter + 3 from the Equipment = 6 cards; the spell left the hand.
+    expect(names(g, 'hand').length).toBe(before - 1 + 6);
   });
 });
 
