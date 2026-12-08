@@ -445,7 +445,7 @@ export function grantedSpellKeywords(
   // "The next spell they cast this turn has cascade": on the player until this cast uses it up.
   // (702.85c: each instance of cascade triggers separately, so this one counts beside a printed one.)
   const once = (view.overlay.playerEffects ?? []).flatMap((pe) => (pe.seat === seat && pe.nextSpell ? pe.nextSpell.map((k) => k.toLowerCase()) : []));
-  const extra = [...given.filter((k) => k === 'cascade' && !printed.includes('cascade')), ...once.filter((k) => k === 'cascade')]
+  const extra = [...given.filter((k) => k === 'cascade'), ...once.filter((k) => k === 'cascade')]
     .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));
   given.push(...once);
   if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };

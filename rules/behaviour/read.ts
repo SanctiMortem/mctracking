@@ -1622,6 +1622,8 @@ function stepCondition(words: string, yours = false): Condition {
 function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const l = line.replace(/\.$/, '');
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
+  // "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped" (702.85).
+  if (/^As you cascade, you may put a land card from among the exiled cards onto the battlefield( tapped)?$/i.test(l)) return st({ kind: 'as_you_cascade', put: { quantifier: 'a', noun: 'card', types: ['land'] }, ...(/ tapped$/i.test(l) ? { tapped: true } : {}) });
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
   // The Aura that brings a creature card back ("enchant creature card in a graveyard"): this line is what
@@ -1801,7 +1803,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     return rp({ kind: 'multiply', what: 'mana', factor: m[2] === 'twice' ? 2 : 3, who: 'you', filter: m[1] === 'a land' ? { quantifier: 'a', types: ['land'] } : { quantifier: 'a', noun: 'permanent' } });
   }
   if (/^If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead$/.test(l)) {
-    return rp({ kind: 'multiply', what: 'counters', factor: 2, filter: { quantifier: 'a', noun: 'permanent', controller: 'you' } });
+    return rp({ kind: 'multiply', what: 'counters', factor: 2, filter: { quantifier: 'a', noun: 'permanent', controller: 'you' }, effectOnly: true });
   }
   if ((m = l.match(/^If one or more \+1\/\+1 counters would be put on a (creature|permanent) you control, (that many plus one|twice that many) \+1\/\+1 counters are put on (?:it|that creature|that permanent) instead$/))) {
     const filter: ObjectSpec = m[1] === 'creature' ? { quantifier: 'a', types: ['creature'], controller: 'you' } : { quantifier: 'a', noun: 'permanent', controller: 'you' };

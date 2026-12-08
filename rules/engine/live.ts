@@ -806,15 +806,22 @@ class Live {
    * Why a card an effect is about to cast as it resolves can't be cast (null when it can): its controller
    * can't cast spells (101.2), or a target it needs has no legal choice (601.2c).
    */
-  private uncastableNow(seat: SeatId, iid: string): string | null {
+  private uncastableNow(seat: SeatId, iid: string, half?: number): string | null {
     const card = this.table.cards[iid];
     const zone = this.zoneOf(iid);
     if (!card || !zone) return 'it is no longer there';
     const barred = castVerdict(this.view, this.behaviourOf, seat, iid, zone as ZoneId);
     if (barred.refuse) return barred.refuse;
     const b = this.behaviourOf(card.copyOf ?? card.defId);
-    const spell = b?.faces[0]?.abilities.find((a) => a.kind === 'spell');
-    const enchant = spell ? null : enchantSpec(b, 0);
+    // 709.3: a split or adventurer card is cast as either half: it can be cast when one of them can.
+    const two = layoutOf(this.table.defs[card.defId]);
+    if (half === undefined && (two === 'split' || two === 'adventure') && b?.faces.length === 2) {
+      const first = this.uncastableNow(seat, iid, 0);
+      return first && this.uncastableNow(seat, iid, 1) ? first : null;
+    }
+    const k = half ?? 0;
+    const spell = b?.faces[k]?.abilities.find((a) => a.kind === 'spell');
+    const enchant = spell ? null : enchantSpec(b, k);
     const effects: Effect[] = spell?.kind === 'spell' ? spell.effects : enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [];
     // Modes are weighed as it is cast (700.2a).
     if (effects.some((e) => e.kind === 'choose_modes')) return null;
@@ -1161,7 +1168,7 @@ class Live {
 
   // ── Actions ──
 
-  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment) {
+  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment, /** Cast by an effect that limits the spell's mana value (cascade, discover): the most it may be. */ mvMax?: number) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     // 723.3c: a prepared permanent's controller may cast a copy of its prepare spell.
@@ -1209,16 +1216,21 @@ class Live {
     const isAdventure = layout === 'adventure' && !!b && b.faces.length === 2 && spellFace(1);
     const isRoom = layout === 'room';
     const twoWay = !!halves && (isSplit || isAdventure || isRoom);
-    if (twoWay && !duringResolution) {
+    if (twoWay) {
       const state = { stack: this.stack, pending: this.snap.pending, cleanupAgain: this.snap.cleanupAgain };
-      const problem = (k: number) => timingProblem(this.view, state, this.behaviourOf, seat, iid, { kind: 'cast', typeLine: halves![k].typeLine, half: k });
+      // 608.2g: a spell an effect casts as it resolves ignores timing (cascade into a sorcery half), but the player still picks the half.
+      const problem = (k: number) => (duringResolution ? null : timingProblem(this.view, state, this.behaviourOf, seat, iid, { kind: 'cast', typeLine: halves![k].typeLine, half: k }));
+      // 702.85a / 701.57a: the spell as cast must itself be within the mana value the effect allows.
+      const within = (k: number) => mvMax === undefined || (isAdventure && k === 0 ? def.manaValue ?? halfManaValue(halves![0].manaCost) : halfManaValue(halves![k].manaCost)) <= mvMax;
       // An adventurer card exiled "on an adventure" is cast from there as the permanent only.
       const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
       // 702.127b: a half with aftermath is cast only from the graveyard.
       const aftermath = (k: number) => isSplit && b!.faces[k].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
-      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined));
+      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && within(k)
+        && !(duringResolution && (isSplit || isAdventure) && this.uncastableNow(seat, iid, k)));
       if (cast.half === undefined) {
         const open = can.filter((k) => !problem(k));
+        if (!open.length && duringResolution) { this.note(`${def.name} isn't cast: neither part can be cast this way`); return; }
         if (!open.length) throw new Error(problem(can[0])!);
         const canFuse = isSplit && zone === 'hand' && open.length === 2 && b!.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'fuse'));
         const choices: { half: 0 | 1 | 'fuse'; label: string }[] = [
@@ -1364,7 +1376,14 @@ class Live {
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
     // is "that creature" for the spell (Life's Legacy draws its power).
     const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name, undefined, cast.x) : [];
+    // "As an additional cost to cast this spell, …" written on a permanent card as a rule about its own cost
+    // (a kind of cost the engine can't charge yet, like behold): said, never skipped in silence.
+    if (!duringResolution) for (const x of b?.faces[0]?.abilities ?? []) {
+      if (x.kind === 'static' && x.zone === 'stack' && x.effect.kind === 'cost_change' && x.effect.what.quantifier === 'this' && x.effect.extraCosts?.length) this.note(`${def.name}: pay its additional cost by hand (${x.effect.extraCosts.map((k) => (k.kind === 'keyword' ? `${k.name}${k.param ? ` ${k.param}` : ''}` : k.kind === 'exile' ? 'exile it' : costWords(k))).join(', ')})`);
+    }
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
+    // "The sacrificed creature's power": what it was as it was sacrificed, with its counters and what was attached (608.2h).
+    const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith) : null;
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     // (702.146a: a disturbed card is cast as its back face: an Aura back face enchants its target.)
     const enchant = idx < 0 ? (altPick?.alt === 'bestow' ? BESTOW_TARGET : enchantSpec(b, altPick?.alt === 'disturb' && b?.faces[1] ? 1 : 0)) : null;
@@ -1379,7 +1398,7 @@ class Live {
     // 702.96b: overloaded, "target" becomes "each" (no targets).
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
     let item: NewItem = built
-      ? { ...built, ...(paidWith ? { context: { iid: paidWith, player: seat } } : {}) }
+      ? { ...built, ...(paidWith ? { context: { iid: paidWith, player: seat, ...(paidWas ? { lki: { ...(paidWas.power !== undefined ? { power: paidWas.power } : {}), ...(paidWas.toughness !== undefined ? { toughness: paidWas.toughness } : {}), ...(paidWas.manaValue !== undefined ? { manaValue: paidWas.manaValue } : {}), ...(paidWas.counters && Object.keys(paidWas.counters).length ? { counters: paidWas.counters } : {}) } } : {}) } } : {}) }
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: castName }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : enchantWho ? [{ kind: 'attach', what: { quantifier: 'this' }, to: { quantifier: 'this' }, player: enchantWho === 'opponent' ? 'target_opponent' : 'target_player' }] : [], targets, text: castName, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     const helped: TableEvent[] = [];
@@ -1771,7 +1790,7 @@ class Live {
         case 'loyalty': {
           const n = typeof c.amount === 'number' ? c.amount : (c.amount === '-X' ? -1 : 1) * num('X', 'X');
           if (n < 0 && (card.counters.loyalty ?? 0) < -n) throw new Error(`${name}: not enough loyalty`);
-          if (n) out.push({ type: 'counter', seat, iid, kind: 'loyalty', delta: n });
+          if (n) out.push({ type: 'counter', seat, iid, kind: 'loyalty', delta: n, ...(n > 0 ? { cost: true } : {}) });
           break;
         }
         case 'tap_other': {
@@ -1872,12 +1891,14 @@ class Live {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     // 708.2: a face-down permanent has no abilities (only the special action of turning it face up).
-    if (card.faceDown && this.zoneOf(iid) === 'battlefield') throw new Error('A face-down permanent has no abilities (708.2): turn it face up first');
     // The face that's up (a modal double-faced land played as its back face, 712.12).
     const face = faceAsked ?? card.faceIndex;
     // Its own abilities, then the ones other permanents grant it (Goldspan's Treasures).
     const b = withGrantedAbilities(this.view, this.behaviourOf, iid, this.behaviourOf(card.copyOf ?? card.defId));
     const a = b?.faces[face]?.abilities[index];
+    // 708.2: a face-down permanent has none of its card's abilities (only the special action of turning it face
+    // up); an ability it was given while face down (a face-down Forest land's mana, 305.6) is its own.
+    if (card.faceDown && this.zoneOf(iid) === 'battlefield' && a?.kind !== 'activated') throw new Error('A face-down permanent has no abilities (708.2): turn it face up first');
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     // 602.2: only a permanent's controller can activate its abilities.
     if (!byHand && this.zoneOf(iid) === 'battlefield' && card.controller !== seat && !/any player may activate/i.test(this.table.defs[card.defId]?.oracleText ?? '')) throw new Error(`${b.name}: only its controller can activate its abilities (602.2)`);
@@ -1937,7 +1958,7 @@ class Live {
     const paidWith = paid[0] ?? (paidSelf ? iid : undefined);
     if (paidWith) {
       const was = charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith);
-      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) } } : {}) } };
+      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters && Object.keys(was.counters).length ? { counters: was.counters } : {}) } } : {}) } };
     }
     // 702.184a: the creature tapped to station is "that creature" for the ability.
     const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;
@@ -2352,7 +2373,7 @@ class Live {
     }
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
     if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !casts.length) this.autoPass();
-    for (const c of casts) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
+    for (const c of casts) this.cast(c.seat, c.iid, {}, c.info, undefined, true, undefined, c.mvMax);
   }
 
   nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {}, combatAnswers: Answer[] = []) {

@@ -420,65 +420,6 @@
         ],
         "layer": "6"
        }
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "enters",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "may",
-         "who": "you",
-         "effects": [
-          {
-           "kind": "exile",
-           "what": {
-            "quantifier": "another",
-            "subtypes": [
-             "Elf"
-            ],
-            "controller": "you"
-           }
-          }
-         ],
-         "ifNot": [
-          {
-           "kind": "sacrifice",
-           "who": "you",
-           "what": {
-            "quantifier": "this"
-           }
-          }
-         ]
-        }
-       ]
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "leaves",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "move",
-         "what": {
-          "quantifier": "each",
-          "noun": "card",
-          "zone": "exile",
-          "exiledWith": "this"
-         },
-         "from": "exile",
-         "to": "battlefield",
-         "underControlOf": "its_owner"
-        }
-       ]
       }
      ]
     }
@@ -494,7 +435,7 @@
      "ruling": "2007-10-01"
     }
    ],
-   "notes": "Champion an Elf (702.72a) written out as its two triggered abilities, since the engine does not expand the keyword: enters → sacrifice unless you exile another Elf you control; leaves → the championed card returns under its owner's control. The keyword entry stays for \"has champion\" checks. If the engine later expands champion itself, drop the two written-out abilities."
+   "notes": "Champion an Elf (702.72a) is the keyword: the engine spells it out (exile another Elf or sacrifice this; it returns when this leaves)."
   },
   "46c99d67-8307-4af0-afd0-377714806614": {
    "name": "Captain Howler, Sea Scourge",

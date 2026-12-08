@@ -22,7 +22,7 @@
 import { halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
-import { FACE_DOWN_COPY_DEF } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
@@ -392,7 +392,8 @@ export interface Resolution {
   shuffles?: { seat: SeatId; thenTop?: string[] }[];
   /** Spells this resolution lets a player cast now (cast_free): the caller casts them with this info. */
   /** `otherwise`: where the card goes when it can't be cast after all (cascade: the bottom with the rest; discover: the hand). */
-  casts?: { seat: SeatId; iid: string; info: CastInfo; otherwise?: 'bottom_random' | 'hand' }[];
+  /** `mvMax`: the spell as cast (a split card's half, an Adventure, a Room's door) must have this mana value or less (702.85a, 701.57a). */
+  casts?: { seat: SeatId; iid: string; info: CastInfo; otherwise?: 'bottom_random' | 'hand'; mvMax?: number }[];
   /** Cards to put on the bottom of a library in a random order (cascade's rest, 702.85a): the engine has no randomness, the caller orders them. */
   bottomRandom?: { seat: SeatId; iids: string[] }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
@@ -805,7 +806,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
     // "the number of oil counters on this", counting the ones this item already put there (608.2c).
-    if (typeof a === 'object' && 'counters' in a && typeof a.on === 'object' && a.on.quantifier === 'this' && item.source.iid && table.cards[item.source.iid]) return countersNow(item.source.iid, a.counters);
+    if (typeof a === 'object' && 'counters' in a && typeof a.on === 'object' && a.on.quantifier === 'this' && item.source.iid && table.cards[item.source.iid]) {
+      // 608.2h: it left the battlefield (its own "when this dies" trigger): the counters it had as it last existed there.
+      // (Also an ability whose cost sacrificed its own source — "Sacrifice this: draw a card for each charge counter on it":
+      // the cost's last-known information rides on the item with no other object named.)
+      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return item.context.lki.counters?.[a.counters] ?? 0;
+      return countersNow(item.source.iid, a.counters);
+    }
     if (a === 'X') {
       // Recorded when it was cast; otherwise ask.
       if (xValue === undefined && item.cast?.x !== undefined) xValue = item.cast.x;
@@ -1077,7 +1084,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "It gains haste until end of turn" right after "create a token": the tokens this item just made
     // (only for effects that live beside the table: keywords, +N/+N, counters).
     if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && !firstTargetIid()) return [...createdNow];
-    if (spec.quantifier === 'that' && context.iids?.length) return context.iids.filter((x) => inZone(x));
+    // (A trigger about several objects — "one or more Cats die" — whose effect then speaks of the card it just
+    // exiled, "exile this, then return it": none of the trigger's objects is there, so the words below decide.)
+    if (spec.quantifier === 'that' && context.iids?.length && (zone === 'battlefield' || context.iids.some((x) => inZone(x)))) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
       // (In a "when you do" trigger, "it" after one of its own targeted effects is that target, not what the first ability was about.)
@@ -1095,6 +1104,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // trigger's own object isn't one but this item's target is, the target is meant.
       const described = spec.types?.length || spec.anyTypes?.length || spec.subtypes?.length;
       const target = firstTargetIid();
+      // "When this enters, put a counter on target creature. Then move counters onto THAT creature": on a trigger
+      // about its own source, "that" is the object it targeted (the source would be "this").
+      // (On the battlefield only: a card the effect moved elsewhere is found by the rules below.)
+      if (zone === 'battlefield' && context.iid && context.iid === item.source.iid && target && target !== context.iid && legalTargets().includes(target) && inZone(target)) that = target;
       if (described && context.iid && target && target !== context.iid && legalTargets().includes(target)) {
         const bare = { ...spec, quantifier: 'a' as const, zone: zoneNow(context.iid) as Zone };
         if (!fits(context.iid, bare, me) && fits(target, { ...bare, zone: zoneNow(target) as Zone }, me)) that = target;
@@ -1281,7 +1294,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 702.90b / 702.80a: damage from a source with infect gives a player poison counters, and from infect
     // or wither puts -1/-1 counters on a creature, instead of the usual result (120.3b, 120.3d): combat or not.
     const infect = kw(src).includes('infect'), wither = kw(src).includes('wither');
-    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n }); else life(t.seat, -n); }
+    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n, by: me }); else life(t.seat, -n); }
     else {
       // What it is now, after layers (a land that became a creature takes damage like one).
       const tl = (ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
@@ -1304,6 +1317,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "Create X tokens" with X = 0: nothing is created (the table's own event always makes at least one).
     if (count <= 0) { lastAffected = '@created'; createdNow = []; return []; }
     const before = out.tableEvents.reduce((k, ev) => k + (ev.type === 'token_create' ? Math.max(1, ev.count) : ev.type === 'copy' ? 1 : 0), 0);
+    // "a token for each counter on it" with none: no token at all (the table makes at least one per event).
+    if (count <= 0) { createdNow = []; return createdNow; }
     out.tableEvents.push({ type: 'token_create', seat, def, count, ...(tapped ? { tapped: true } : {}) });
     lastAffected = '@created';
     createdNow = Array.from({ length: count }, (_, k) => `c${table.nextIid + before + k}`);
@@ -1563,7 +1578,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const keep = e.what.quantifier === 'this' || e.what.quantifier === 'that';
           // "Sacrifice another creature": the source isn't one of the choices.
           const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : e.what.quantifier === 'another' ? 'another' : 'a' };
-          const iids = objects(spec, i, seat, 'sacrifice');
+          // "Sacrifices all creatures they control": every one of that player's, no choice (701.21a).
+          const all = e.what.quantifier === 'each' || e.what.quantifier === 'another_each';
+          const iids = all
+            ? zonesOf(seat).battlefield.filter((iid) => zoneNow(iid) === 'battlefield' && !(e.what.quantifier === 'another_each' && iid === item.source.iid) && fits(iid, { ...e.what, quantifier: 'a', controller: 'you' }, seat))
+            : objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${seatName(seat)} sacrifices ${describeSpec(e.what)}`); continue; }
           // Its controller as this item's own effects left it ("exchange control …, then sacrifice that creature").
           const mine = iids.filter((iid) => (controlNow[iid] ?? table.cards[iid].controller) === seat && !ctx.rules?.cantSacrifice(iid));
@@ -1687,7 +1706,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const who = players(e.what, i);
           if (!who || n === null) return manual(`give ${amountWords(e.amount)} ${e.counter} counter(s)`);
           // 122.1: poison is the table's own; energy, experience and the like are kept by kind.
-          for (const seat of who) out.tableEvents.push(e.counter === 'poison' ? { type: 'poison', seat, delta: n } : { type: 'player_counter', seat, kind: e.counter, delta: n });
+          for (const seat of who) out.tableEvents.push(e.counter === 'poison' ? { type: 'poison', seat, delta: n, ...(n > 0 ? { by: me } : {}) } : { type: 'player_counter', seat, kind: e.counter, delta: n, ...(n > 0 ? { by: me } : {}) });
           return;
         }
         const iids = objects(e.what, i);
@@ -2713,6 +2732,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'move_counters': {
+        // "Put those counters on this" about a permanent that left the battlefield: the counters it had as it
+        // last existed there (608.2h) are put on the other; nothing is left to remove.
+        if (e.from.quantifier === 'that' && context.iid && context.lki && zoneNow(context.iid) !== 'battlefield') {
+          const onto = objects(e.to, i, me, 'put the counters onto');
+          if (onto === null) return manual(`put the counters it had onto ${describeSpec(e.to)}`);
+          for (const [k, n] of Object.entries(context.lki.counters ?? {})) if (onto[0] && n > 0 && (e.counter === 'any' || e.counter === k)) out.tableEvents.push({ type: 'counter', seat: me, iid: onto[0], kind: k, delta: n });
+          return;
+        }
         // 122.5: remove from one, put the same number on the other (it's putting counters: doublers apply).
         const fromIds = objects(e.from, i);
         const toIds = objects(e.to, i, me, 'move the counters onto');
@@ -3058,7 +3085,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   try {
     if (item.optional) {
-      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name} — ${item.effects.map(effectWords).join(', then ')}?` });
+      // Which object "it" is, when the trigger is about another one (several creatures died at once: one question each).
+      const about = context.iid && context.iid !== item.source.iid && table.cards[context.iid] ? publicName(table, context.iid, '') : '';
+      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name}${about ? ` (${about})` : ''} — ${item.effects.map(effectWords).join(', then ')}?` });
       if (a === undefined) manual('optional ("you may"): the controller decides');
       else if (!a) optionalDeclined = true;
     }

@@ -907,11 +907,11 @@ export function dealDamage(
   const { table } = view;
   const infect = has(source, 'infect'), wither = has(source, 'wither');
   if ('seat' in to) {
-    if (infect) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: amount }); // 702.90b
+    if (infect) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: amount, by: source.controller }); // 702.90b
     else out.tableEvents.push({ type: 'life', seat: to.seat, delta: -amount });
     // 702.164c: combat damage to a player from a creature with toxic also gives that many poison counters.
     const toxic = combat ? toxicValue(table, source) : 0;
-    if (toxic) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: toxic });
+    if (toxic) out.tableEvents.push({ type: 'poison', seat: to.seat, delta: toxic, by: source.controller });
     if (to.seat !== source.controller) out.overlayEvents.push({ type: 'hurt', seat: to.seat, by: source.controller });
     const card = table.cards[source.iid];
     if (combat && card?.commander) out.tableEvents.push({ type: 'commander_damage', seat: source.controller, to: to.seat, commander: commanderKey(card.owner, card.defId), delta: amount }); // 903.10a

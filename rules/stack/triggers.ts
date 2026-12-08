@@ -299,6 +299,8 @@ export function matches(
       const w = whoMatches(te.who, ev.seat, listener);
       if (w !== true) return w;
       if (te.what.quantifier === 'this') return ev.iid === listener.iid;
+      // "other spells you've cast this turn": the spell itself is known by its card (the filter sees no iid).
+      if (te.what.notThis && ev.iid === listener.iid) return false;
       const spellFits = (typeLine: string) => fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...spellInfo(ev), typeLine });
       const now = spellFits(ev.obj.typeLine);
       if (!now) return now;
