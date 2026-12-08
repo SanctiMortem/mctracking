@@ -158,3 +158,30 @@ describe('passing the suspicion on: "you may suspect one of the other creatures;
     expect(g.t.cards[g.field('Bear')[0]].chosen?.suspected).toBeFalsy();
   });
 });
+
+describe('"prevent half that damage, rounded up" for you and your permanents; double for opponents and theirs', () => {
+  const CARDS = { ...BASE, Warden: ['Creature — Angel', '', ['5', '5']] as CardSpec, Zap: ['Instant', 'Zap deals 3 damage to any target.'] as CardSpec };
+  const records = { Warden: rec('Warden', [
+    { kind: 'replacement', effect: { kind: 'multiply', what: 'damage', factor: 2, to: { quantifier: 'a', noun: 'permanent', controller: 'opponent', orPlayer: 'opponent' } } },
+    { kind: 'replacement', effect: { kind: 'prevent', damageTo: { quantifier: 'a', noun: 'permanent', controller: 'you', orPlayer: 'you' }, half: 'up' } },
+  ]) };
+
+  it('3 damage: 6 to an opponent or their creature, 1 to you or your creature', () => {
+    const g = new LiveTable(CARDS, [['Warden', 'Zap', 'Zap', 'Bear'], ['Zap', 'Zap', 'Ogre']], records);
+    g.put(0, 'Warden', 'Bear').put(1, 'Ogre');
+    g.act({ kind: 'start' });
+    cast(g, 'Zap', 0, { targets: { t0: [{ seat: 1 }] } }); settle(g);
+    expect(g.t.players[1].life).toBe(34);
+    cast(g, 'Zap', 0, { targets: { t0: [{ iid: g.field('Ogre', 1)[0] }] } }); settle(g);
+    expect(names(g, 'graveyard', 1)).toContain('Ogre');
+    g.act({ kind: 'pass', seat: 0 });
+    cast(g, 'Zap', 1, { targets: { t0: [{ seat: 0 }] } }); settle(g);
+    // 3 would be dealt: 2 prevented (half, rounded up), 1 dealt.
+    expect(g.t.players[0].life).toBe(39);
+    g.act({ kind: 'pass', seat: 0 });
+    const bear = g.field('Bear')[0];
+    cast(g, 'Zap', 1, { targets: { t0: [{ iid: bear }] } }); settle(g);
+    expect(g.field('Bear')).toEqual([bear]);
+    expect(g.snap.overlay.damage[bear]).toBe(1);
+  });
+});

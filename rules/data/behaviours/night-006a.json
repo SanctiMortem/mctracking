@@ -968,6 +968,54 @@
      ]
     }
    ]
+  },
+  "66f9f325-5e8e-4ebf-b5b3-c6410d80f2c5": {
+   "name": "Gisela, Blade of Goldnight",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Gisela, Blade of Goldnight",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "factor": 2,
+        "to": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "opponent",
+         "orPlayer": "opponent"
+        }
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "prevent",
+        "damageTo": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you",
+         "orPlayer": "you"
+        },
+        "half": "up"
+       }
+      }
+     ]
+    }
+   ]
   }
  }
 }
