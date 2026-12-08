@@ -87,7 +87,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Meren of Clan Nel Toth** — counters on a player as an amount
 - **Vraska, Betrayal's Sting** — counters up to a total (difference of amounts)
 - **Lethal Scheme** — creatures that convoked this spell
-- **Questing Beast** — damage can't be prevented
 - **Angel's Grace** — damage cannot reduce life total below 1
 - **Shatterskull Smashing // Shatterskull, the Hammer Pass** — damage divided among targets
 - **Myr Battlesphere** — damage to the player or planeswalker this is attacking
@@ -157,8 +156,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **The Wandering Emperor** — loyalty abilities at instant speed
 - **Tyvar the Bellicose** — mana ability resolves trigger; amount of mana produced
 - **Smaug, Wicked Worm** — mana from a Treasure spent condition
-- **Mirari's Wake** — mana of a type the tapped land produced
-- **Zendikar Resurgent** — mana of a type the tapped land produced
 - **Kinnan, Bonder Prodigy** — mana of a type the tapped permanent produced
 - **Overgrown Zealot** — mana spendable only on turning face up
 - **Muraganda Raceway** — max speed

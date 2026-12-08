@@ -511,3 +511,22 @@ describe('more effects the engine does itself', () => {
     expect(g.snap.overlay.goldfish?.life).toBe(36);
   });
 });
+
+describe('quoted abilities gained for a while (613.1f)', () => {
+  it('"gains \'Whenever this attacks, you gain 2 life\' until end of turn": the trigger works this turn only', () => {
+    const CARDS = { ...BASE, Bless: ['Instant', ''] as CardSpec, Knight: ['Creature — Knight', 'Vigilance', ['2', '2']] as CardSpec };
+    const g = new LiveTable(CARDS, [['Bless', 'Knight']], {
+      Bless: spell('Bless', [{ kind: 'grant', what: { quantifier: 'target', types: ['creature'] }, keywords: [], abilities: [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 2 }] }], duration: 'end_of_turn' }]),
+    });
+    g.put(0, 'Knight').act({ kind: 'start' });
+    const knight = g.field('Knight')[0];
+    cast(g, 'Bless'); settle(g, (q) => (q.kind === 'choose_objects' ? [knight] : true));
+    expect(notes(g)).not.toMatch(/by hand/);
+    for (let i = 0; i < 30 && g.t.step !== 'main2'; i++) {
+      const q = g.question;
+      if (q) { g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: q.kind === 'choose_objects' && q.among.includes(knight) ? [knight] : [] }); continue; }
+      g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    }
+    expect(g.t.players[0].life).toBe(42);
+  });
+});

@@ -194,7 +194,7 @@ export type Continuous = {
   source?: string | null;
   seq: number;
 } & (
-  | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean }
+  | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
   /** A regeneration shield (701.15): the next time this permanent would be destroyed this turn, it's tapped, healed and removed from combat instead. */
   | { kind: 'regen' }
   | { kind: 'control'; controller: SeatId }

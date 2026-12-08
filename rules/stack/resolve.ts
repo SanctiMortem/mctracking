@@ -79,6 +79,8 @@ function objectOf(e: Effect): ObjectSpec | null {
 
 function whoOf(e: Effect): WhoLike | null {
   if (e.kind === 'damage' && typeof e.to === 'string') return e.to;
+  // "Look at target opponent's hand": the target is whose cards they are.
+  if (e.kind === 'look_at' && (e.of === 'target_player' || e.of === 'target_opponent')) return e.of;
   if ('who' in e && typeof e.who === 'string') return e.who;
   return null;
 }
@@ -1310,7 +1312,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'grant': {
         const iids = objects(e.what, i);
-        if (iids === null || e.abilities?.length || e.keywordCost) return manual(`gains ${e.keywords.join(', ')} ${e.duration.replace(/_/g, ' ')}`);
+        if (iids === null || e.keywordCost) return manual(`gains ${e.keywords.join(', ') || 'an ability'} ${e.duration.replace(/_/g, ' ')}`);
         // "Protection from the color of your choice" / "from the chosen color": the colour chosen as this resolves.
         const CHOICE = /the (?:chosen )?(color|colour|creature type|card type)(?: of your choice)?$/i;
         const keywords: string[] = [];
@@ -1327,8 +1329,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (value === undefined) { manual(`gains ${k} ${e.duration.replace(/_/g, ' ')}: choose it and apply it by hand`); continue; }
           keywords.push(k.replace(CHOICE, value));
         }
-        if (!keywords.length && e.keywords.length) return;
-        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid, keywords, ...(e.remove ? { remove: e.remove } : {}), ...(e.removeAll ? { removeAll: true } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        if (!keywords.length && e.keywords.length && !e.abilities?.length) return;
+        // Quoted abilities ("gains 'Whenever this attacks, …'") come with it for the same time (613.1f).
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), ...(e.remove ? { remove: e.remove } : {}), ...(e.removeAll ? { removeAll: true } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
         return;
       }
       case 'becomes': {

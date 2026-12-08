@@ -197,7 +197,7 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
 }
 
 /** Notes that only say what the engine did (a pump, a keyword granted, a rule applied): not gaps. */
-const INFORMATIONAL = /gets [+−-]\d|gains? [a-z ,]+ until|can't [a-z ]+ until|regenerated:|nothing revealed, so it entered tapped|the order best for|entered tapped; its controller could|\bchose \w+$|no legal target, so the trigger is removed|fizzled, no legal targets|is now level|strive,|phased (out|in)/;
+const INFORMATIONAL = /gets [+−-]\d|gains? [a-z ,]+ until|can't [a-z ]+ until|regenerated:|nothing revealed, so it entered tapped|the order best for|entered tapped; its controller could|\bchose \w+$|no legal target, so the trigger is removed|fizzled, no legal targets|is now level|strive,|phased (out|in)|adds [WUBRGC\d]+ \(floating|has the city's blessing|foretold a card|\(when you do\)/;
 
 /** A note with the names and numbers taken out, so the same gap on different cards counts together. */
 function normalize(note: string, name: string): string {

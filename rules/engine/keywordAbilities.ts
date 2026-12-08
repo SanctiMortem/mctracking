@@ -20,7 +20,7 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, Cost, Effect, ObjectSpec, TokenSpec } from '../behaviour/types';
 import type { Answer, KeywordHelpers, Question } from '../stack/resolve';
 import type { OverlayEvent } from '../state/overlay';
-import { activeStatics } from './statics';
+import { activeStatics, covers, withGrantedAbilities } from './statics';
 import type { Listener } from '../stack/triggers';
 import { charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo } from './objects';
@@ -482,10 +482,24 @@ export function withGrantedKeywords(view: EngineView, behaviourOf: BehaviourOf, 
 /** The trigger detector's listeners, each permanent with the abilities of the keywords it was given. */
 export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, listeners: Listener[]): Listener[] {
   const chars = charsFor(view, behaviourOf);
-  const given = (iid: string) => (chars(iid)?.keywords ?? []).some(expandable);
+  // Quoted abilities other cards give it (613.1f): "creatures you control have 'Whenever this attacks, …'".
+  const quoted = new Set<string>();
+  for (const e of view.overlay.effects ?? []) if (e.kind === 'grant' && e.abilities?.length) quoted.add(e.iid);
+  const granting = activeStatics(view, behaviourOf).filter((s) => s.effect.kind === 'grant_all' && !!s.effect.abilities?.length);
+  if (granting.length) {
+    for (const p of view.table.players) for (const iid of p.zones.battlefield) {
+      const o = chars(iid);
+      if (o && granting.some((s) => s.effect.kind === 'grant_all' && covers(s.effect.what, o, s) === true)) quoted.add(iid);
+    }
+  }
+  const given = (iid: string) => quoted.has(iid) || (chars(iid)?.keywords ?? []).some(expandable);
+  const both = (iid: string, b: CardBehaviour | null) => {
+    const withQuoted = quoted.has(iid) ? withGrantedAbilities(view, behaviourOf, iid, b) : b;
+    return (chars(iid)?.keywords ?? []).some(expandable) ? withGrantedKeywords(view, behaviourOf, iid, withQuoted) : withQuoted;
+  };
   const out = listeners.map((l) => {
     if (l.zone !== 'battlefield' || !given(l.iid)) return l;
-    const b = withGrantedKeywords(view, behaviourOf, l.iid, l.behaviour);
+    const b = both(l.iid, l.behaviour);
     return b === l.behaviour ? l : { ...l, behaviour: b };
   });
   // A permanent with no abilities of its own (a vanilla creature, a token) that was given one.
@@ -493,7 +507,7 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
   for (const p of view.table.players) for (const iid of p.zones.battlefield) {
     if (listed.has(iid) || !given(iid)) continue;
     const c = view.table.cards[iid];
-    const b = c ? withGrantedKeywords(view, behaviourOf, iid, behaviourOf(defIdOf(c))) : null;
+    const b = c ? both(iid, behaviourOf(defIdOf(c))) : null;
     if (c && b) out.push({ iid, controller: c.controller, zone: 'battlefield', behaviour: b, attachedTo: c.attachedTo });
   }
   return out;

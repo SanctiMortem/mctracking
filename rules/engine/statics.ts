@@ -136,6 +136,8 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
     if (s.effect.kind !== 'grant_all' || !s.effect.abilities?.length) continue;
     if (covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
   }
+  // … and the ones a resolved spell or ability gave it for a while.
+  for (const e of view.overlay.effects ?? []) if (e.kind === 'grant' && e.iid === iid && e.abilities?.length) extra.push(...e.abilities);
   if (!extra.length) return b;
   const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: view.table.defs[c.defId]?.name ?? 'a permanent', faces: [{ name: view.table.defs[c.defId]?.name ?? '', abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
   return { ...base, faces: base.faces.map((f, k) => (k === c.faceIndex ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour;

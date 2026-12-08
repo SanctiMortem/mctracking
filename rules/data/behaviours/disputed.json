@@ -152,12 +152,6 @@
    "missing": "counters on a player as an amount"
   },
   {
-   "oracleId": "852657c0-18a4-4b28-b9ae-7728acdb5044",
-   "name": "Mirari's Wake",
-   "batch": "top-018",
-   "missing": "mana of a type the tapped land produced"
-  },
-  {
    "oracleId": "eaffdf95-8e20-408d-99fa-3adc9e19523d",
    "name": "Misleading Signpost",
    "batch": "top-018",
@@ -228,12 +222,6 @@
    "name": "Proteus Machine",
    "batch": "top-018",
    "missing": "set creature type to a chosen type"
-  },
-  {
-   "oracleId": "b685757b-521e-4353-a233-97052359723d",
-   "name": "Questing Beast",
-   "batch": "top-018",
-   "missing": "damage can't be prevented"
   },
   {
    "oracleId": "ef1e2d3d-e977-4729-9430-eba6242e5dfe",
@@ -321,7 +309,7 @@
   },
   {
    "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
-   "name": "Sm\u00e9agol, Helpful Guide",
+   "name": "Sméagol, Helpful Guide",
    "batch": "top-019",
    "missing": "reveal_until under your control"
   },
@@ -564,12 +552,6 @@
    "name": "Xantcha, Sleeper Agent",
    "batch": "top-021",
    "missing": "enters under an opponent's control; any player may activate"
-  },
-  {
-   "oracleId": "a0af158b-f42a-4022-a438-e0a2e1fd6d9e",
-   "name": "Zendikar Resurgent",
-   "batch": "top-021",
-   "missing": "mana of a type the tapped land produced"
   },
   {
    "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
