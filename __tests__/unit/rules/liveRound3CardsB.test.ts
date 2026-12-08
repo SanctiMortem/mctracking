@@ -578,3 +578,45 @@ describe("opponents' cards are exiled instead of reaching their graveyards; you 
     expect(g.refusal({ kind: 'cast', seat: 0, iid: zap })).toBeTruthy();
   });
 });
+
+describe('preparation cards (723): "enters prepared", then cast a copy of the prepare spell', () => {
+  const CARDS: Record<string, CardSpec> = { Chaser: ['Creature — Human Wizard', '', ['2', '3'], 3, '{2}{U}'], Island: ['Basic Land — Island', '({T}: Add {U}.)'] };
+  const records = { Chaser: rec('Chaser', [
+    { kind: 'replacement', effect: { kind: 'enters_prepared' } },
+    // (prowess, spelled out)
+    { kind: 'triggered', event: { on: 'cast', who: 'you', what: { quantifier: 'a', notTypes: ['creature'] } }, effects: [{ kind: 'pump', what: { quantifier: 'this' }, power: 1, toughness: 1, duration: 'end_of_turn' }] },
+  ], [{ name: 'Spark', abilities: [{ kind: 'spell', effects: [{ kind: 'damage', to: 'any_target', amount: 2 }] }] }]) };
+  const start = () => {
+    const g = live(CARDS, [['Chaser', 'Island', 'Island', 'Island', 'Island'], []], records);
+    const def = g.t.defs.Chaser;
+    const faces = [{ name: 'Chaser', typeLine: def.typeLine, oracleText: 'This creature enters prepared.', power: '2', toughness: '3', manaCost: '{2}{U}' }, { name: 'Spark', typeLine: 'Sorcery', oracleText: '', manaCost: '{1}{U}' }];
+    g.t = { ...g.t, defs: { ...g.t.defs, Chaser: { ...def, faces: faces as never } } };
+    g.start = { ...g.start, defs: g.t.defs };
+    g.put(0, 'Island', 'Island', 'Island', 'Island').act({ kind: 'start' });
+    return g;
+  };
+
+  it('enters prepared; the copy is cast for its own cost, counts as a spell cast, and unprepares the permanent', () => {
+    const g = start();
+    const [i1, i2, i3, i4] = g.field('Island');
+    // The inset spell can't be cast from the card itself (723.3).
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Chaser'), info: { face: 1 } })).toMatch(/only its front face/);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Chaser'), pay: { sources: [i1, i2].map((iid) => ({ iid, index: 0 })) } });
+    settle(g);
+    const chaser = g.field('Chaser')[0];
+    expect(g.t.cards[chaser].chosen?.prepared).toBe('1');
+    g.act({ kind: 'cast', seat: 0, iid: chaser, pay: { sources: [i3, i4].map((iid) => ({ iid, index: 0 })) } });
+    expect(g.question).toMatchObject({ kind: 'choose_objects' });
+    g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
+    expect(g.stackNames()).toEqual(['Spark', 'Chaser']); // the spell, and the "noncreature spell cast" trigger above it
+    expect(g.snap.stack.items[0]).toMatchObject({ kind: 'spell', copy: true, cast: { manaSpent: 2 } });
+    expect(g.t.cards[chaser].chosen?.prepared ?? '').toBe('');
+    settle(g);
+    expect(g.t.players[1].life).toBe(38);
+    expect(chars(g, chaser)).toMatchObject({ power: 3, toughness: 4 });
+    // Still on the battlefield, no token, nothing in the graveyard; not prepared any more.
+    expect(names(g, 'battlefield').filter((n) => n !== 'Island')).toEqual(['Chaser']);
+    expect(names(g, 'graveyard')).toEqual([]);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: chaser })).toBeTruthy();
+  });
+});

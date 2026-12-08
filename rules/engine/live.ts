@@ -38,6 +38,7 @@ import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
 import { doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
+import { isPrepared, prepareSpellOf } from './prepared';
 import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
 import { activeStatics, choiceAllows, levelOf, withGrantedAbilities } from './statics';
 import { detectAndRemember, enchantsPlayer, isSaga, keywordsOf, recording, settle, type BehaviourOf } from './run';
@@ -1113,6 +1114,8 @@ class Live {
   cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
+    // 723.3c: a prepared permanent's controller may cast a copy of its prepare spell.
+    if (!duringResolution && this.zoneOf(iid) === 'battlefield' && card.controller === seat && isPrepared(card) && prepareSpellOf(this.table.defs[card.defId])) { this.castPrepared(seat, iid, targets, pay); return; }
     // A card with two halves (split, adventurer, Room): each half has its own timing, checked once the half is known.
     const twoHalves = !info.faceDown && !!layoutOf(this.table.defs[card.defId]);
     // 712.11b: a modal double-faced card cast as its back face is cast when that face's type allows.
@@ -1471,6 +1474,44 @@ class Live {
     const d = detectAndRemember(this.view, [{ kind: 'cast', seat, iid, obj: { iid, name: '', controller: seat, owner: card.owner, typeLine: 'Creature', power: 2, toughness: 2 }, priorCasts: prior, info: cast }], ls, ls);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.pushTriggers(d.triggered);
+  }
+
+  /**
+   * 723.3c: cast a copy of a prepared permanent's prepare spell: an instant or sorcery with only that
+   * spell's characteristics, for its own mana cost, when its type allows. It is cast (cast triggers see
+   * it); the permanent stops being prepared as the spell becomes cast; the copy ceases to exist as it
+   * leaves the stack (707.10).
+   */
+  private castPrepared(seat: SeatId, iid: string, targets: Record<string, Target[]>, pay?: Payment) {
+    const card = this.table.cards[iid];
+    const def = this.table.defs[card.defId];
+    const prep = prepareSpellOf(def)!;
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    const idx = b?.faces[1]?.abilities.findIndex((a) => a.kind === 'spell') ?? -1;
+    if (!b || idx < 0) throw new Error(`${prep.name}: the engine doesn't know this spell yet — cast it by hand (723.3c)`);
+    this.checkTiming(seat, iid, { kind: 'cast', typeLine: prep.typeLine, half: 1 });
+    const cast: CastInfo = { from: 'exile', face: 1 };
+    const built = stackItemFrom({ behaviour: b, face: 1, index: idx, sourceIid: iid, controller: seat, targets, cast });
+    this.tapSources(seat, pay);
+    const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, { mana: prep.manaCost || '{0}', label: prep.name }, [], { spell: prep });
+    if (total?.usedEffects?.length) this.snap = { ...this.snap, overlay: total.usedEffects.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
+    if (total && !pay?.self) cast.manaSpent = total.total;
+    this.payMana(seat, total ? partsText(total.parts) : prep.manaCost, total?.total ?? prep.manaValue, prep.name, { self: pay?.self, short: pay?.short, ...(total ? { parts: total.parts } : {}), for: { kind: 'spell', iid, typeLine: prep.typeLine } });
+    this.flushFlex(seat);
+    // 723.3c: it loses the prepared designation as the spell becomes cast (601.2i).
+    this.settleWith([{ type: 'choose', seat, iid, key: 'prepared', value: '' }], []);
+    this.stack = applyStack(this.stack, { type: 'push', seat, item: { ...built, source: { ...built.source, name: prep.name }, text: prep.name, cast, copy: true } });
+    const prior = this.snap.casts[String(seat)] ?? [];
+    this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, prep.typeLine.split(' — ')[0]] } };
+    const ls = listenersOf(this.table, this.behaviourOf);
+    const d = detectAndRemember(this.view, [{ kind: 'cast', seat, iid, obj: { iid, name: prep.name, controller: seat, owner: card.owner, typeLine: prep.typeLine, manaValue: prep.manaValue, colors: [] }, priorCasts: prior, info: cast }], ls, ls);
+    this.snap = { ...this.snap, overlay: d.overlay };
+    this.pushTriggers(d.triggered);
+    this.note(`${nameOfCard(this.table, iid)} was prepared: ${this.table.players[seat]?.name} casts ${prep.name} (723.3c)`);
+    const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell' && i.copy);
+    if (top) this.requireTargets(top.id);
+    if (top) this.targeted(top.id, Object.values(top.targets).flat());
+    if (top) this.chooseTargets(top.id);
   }
 
   /** The "Modify creatures" tool: pumps and keywords by hand, on the overlay like any effect (and said in the notes). */

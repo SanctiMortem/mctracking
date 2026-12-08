@@ -646,6 +646,8 @@ export type ReplacementEffect =
   | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string }
   /** "If X would happen, Y instead." `event` says what is replaced. */
   | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
+  /** "This creature enters prepared" (723.3a): a preparation card's permanent enters with the prepared designation. */
+  | { kind: 'enters_prepared' }
   /** "As this transforms into [this face], …" (not a trigger: it happens with the transformation, on the face it turns to). */
   | { kind: 'as_transforms'; effects: Effect[] }
   | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean; noncombatOnly?: boolean; /** What happens after preventing (`{ ref: 'damage_prevented' }` is the amount). */ then?: Effect[]; /** "Prevent 1 of that damage": only this much of each such damage (615.1); absent: all of it. */ amount?: number }

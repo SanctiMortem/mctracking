@@ -3,6 +3,65 @@
  "createdAt": "2026-12-08T15:00:00.000Z",
  "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
  "records": {
+  "67c603cc-ad66-4a1c-8386-5901c9c01bfb": {
+   "name": "Variable Chaser // Arc of Fortune",
+   "typeLine": "Creature — Human Wizard // Sorcery",
+   "faces": [
+    {
+     "name": "Variable Chaser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "prowess",
+       "rule": "702.108"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_prepared"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Arc of Fortune",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "may",
+           "who": "that_player",
+           "effects": [
+            {
+             "kind": "discard",
+             "who": "that_player",
+             "amount": "hand"
+            },
+            {
+             "kind": "draw",
+             "who": "that_player",
+             "amount": 7
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
   "cae3ec72-436d-4086-9dcb-17b3d92ad5c4": {
    "name": "Valgavoth, Terror Eater",
    "typeLine": "Legendary Creature — Elder Demon",

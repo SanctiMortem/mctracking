@@ -82,5 +82,6 @@ export const doorLocked = (chosen: Record<string, string> | undefined, a: { door
 export function isModalDfc(def: Pick<CardDef, 'faces' | 'oracleText'> | undefined | null): boolean {
   if (!def?.faces || def.faces.length !== 2) return false;
   const text = [def.oracleText ?? '', ...def.faces.map((f) => f.oracleText ?? '')].join('\n');
-  return !/\btransform|\bconvert|\bdisturb\b|\bdaybound\b|\bnightbound\b|\bcraft with\b|\bmeld|\bflip\b/i.test(text);
+  // (A preparation card's inset spell can't be cast from the card either, 723.3.)
+  return !/\btransform|\bconvert|\bdisturb\b|\bdaybound\b|\bnightbound\b|\bcraft with\b|\bmeld|\bflip\b|\bprepared\b/i.test(text);
 }

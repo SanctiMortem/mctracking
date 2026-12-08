@@ -310,6 +310,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       search_limit: { who: PLAYER3, top: 'number' },
       turned_face_up_with_counters: { counter: 'string', amount: 'Amount' },
       as_transforms: { effects: 'Effect[]' },
+      enters_prepared: {},
       as_enters_choose: { exclude: 'string[]?', choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'basic_land_type'|'number'|'option'`, options: 'string[]?', count: 'number?' },
       enters_as_copy: { of: 'ObjectSpec', optional: 'boolean?', except: 'string?', exceptions: 'CopyExceptions?', duration: 'Duration?' },
       multiply: {

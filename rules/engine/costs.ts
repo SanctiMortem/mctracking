@@ -67,7 +67,7 @@ function reduceBy(parts: CostParts, mana: string): number {
   return costTotal(off) - (generic - g);
 }
 
-export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean } = {}): SpellCost | null {
+export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean; /** A spell that isn't the card as printed (a copy of a prepare spell, 723.3c): what it is, for the cost changes that look at it. */ spell?: { name: string; typeLine: string; manaValue: number } } = {}): SpellCost | null {
   const { table, overlay } = view;
   const card = table.cards[iid];
   const def = card ? table.defs[card.defId] : undefined;
@@ -103,7 +103,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   }
   // Reductions and increases the catalog understands.
   const real = objInfo(table, iid);
-  const me = real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
+  const me = real && as.spell ? { ...real, name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
   const changes: { sign: 1 | -1; mana: string; times: number; from: string; coloredOnly?: boolean }[] = [];
   let minimum = 0;
   let minimumFrom = '';
@@ -130,7 +130,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (changes.length > before) { changes[changes.length - 1].from = pe.source ?? 'an effect'; if (pe.next) usedEffects.push(pe.seq); }
   }
   // The card's own "costs {1} less for each …" (it works while the spell is being cast).
-  const own = as.faceDown ? null : behaviourOf(card.copyOf ?? card.defId);
+  const own = as.faceDown || as.spell ? null : behaviourOf(card.copyOf ?? card.defId);
   for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
     if (a.kind === 'static' && a.effect.kind === 'cost_change' && (a.zone === 'stack' || (a.effect.what as { quantifier?: string }).quantifier === 'this')) consider(a.effect, iid, seat, true);
   }

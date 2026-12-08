@@ -20,6 +20,7 @@ import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, layoutOf } from '@/rules/engine/halves';
+import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
@@ -643,6 +644,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       });
     }
     // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.
+    // 723.3c: a prepared permanent: its controller may cast a copy of its prepare spell.
+    const prep = zone === 'battlefield' && !card.faceDown && isPrepared(card) ? prepareSpellOf(def) : null;
+    if (prep && !onStack) {
+      const d = why({ kind: 'cast', typeLine: prep.typeLine, half: 1 });
+      out.push({ label: `Cast ${prep.name}`, hint: d ?? `${prep.manaCost} · its prepare spell (it stops being prepared)`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt: { alt: 'other', label: prep.name, mana: prep.manaCost || '{0}', costs: [] } }); } });
+    }
     if (zone === 'battlefield' && !card.faceDown && layoutOf(def) === 'room') {
       const halves = halvesOf(def)!;
       const main = g.state.step === undefined || g.state.step === 'main1' || g.state.step === 'main2';
