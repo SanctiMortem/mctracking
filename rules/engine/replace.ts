@@ -28,6 +28,7 @@ import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, activeStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
+import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -444,6 +445,19 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
     if (e.then?.length) ctx.notes.push(`${nameOf(table, r.sourceIid)}: something happens when damage is prevented — do it by hand`);
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
+  }
+  // 702.16e: damage from a source with the quality a permanent or player has protection from is prevented
+  // (prevention: "can't be prevented" damage gets through, 615.12).
+  if (!unpreventable) {
+    const src = sourceOf(source as ObjInfo);
+    const hit = 'seat' in to
+      ? qualityHit(playerQualities(ctx.view, ctx.behaviourOf, to.seat), src, to.seat)
+      : victim ? qualityHit(permanentQualities(ctx.view, victim.keywords, to.iid, 'protection', { behaviourOf: ctx.behaviourOf, chars }), src, victim.controller) : null;
+    if (hit) {
+      const whom = 'seat' in to ? table.players[to.seat]?.name ?? 'that player' : nameOf(table, to.iid);
+      ctx.notes.push(`${whom} has protection from ${qualityWords(hit)}: ${amount} damage from ${(source as ObjInfo).name || 'that source'} is prevented (702.16e)`);
+      return 0;
+    }
   }
   for (const x of unpreventable ? [] : overlay.effects ?? []) {
     if (x.kind !== 'prevent') continue;

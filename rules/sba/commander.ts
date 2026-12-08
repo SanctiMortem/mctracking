@@ -38,6 +38,7 @@
  */
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { CardDef, CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
+import { permanentQualities, qualityHit, qualityWords } from '../engine/protection';
 
 /** Commander identity across zone changes: the owner's seat plus the card definition. */
 export type CommanderKey = `${number}:${string}`;
@@ -87,6 +88,8 @@ interface Base {
 export type SbaProposal =
   | (Base & { kind: 'player_loses'; seat: SeatId; cause: 'life' | 'poison' | 'commander_damage' | 'empty_library'; commander?: CommanderKey })
   | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' | 'unattached_aura' })
+  /** 704.5n: an Equipment or Fortification attached to something it can't be attached to becomes unattached. */
+  | (Base & { kind: 'unattach'; iid: string })
   | (Base & { kind: 'legend_rule'; controller: SeatId; name: string; iids: string[] })
   | (Base & { kind: 'annihilate_counters'; iid: string; amount: number })
   | (Base & { kind: 'commander_to_command_zone'; iid: string; owner: SeatId; from: 'graveyard' | 'exile' });
@@ -219,6 +222,25 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }],
           optional: false,
         });
+      }
+
+      // 702.16c-d, 704.5m-n: an Aura, Equipment or Fortification attached to a permanent that has protection
+      // from one of its qualities: the Aura goes to the graveyard, the others become unattached and stay.
+      if (options.auras && card.attachedTo && onField.has(card.attachedTo) && options.keywordsOf) {
+        const host = state.cards[card.attachedTo];
+        const kws = options.keywordsOf(card.attachedTo);
+        const hit = host && kws.some((k) => k.startsWith('protection from'))
+          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
+          : null;
+        if (hit) {
+          const hostName = state.defs[host.copyOf ?? host.defId]?.name ?? 'that permanent';
+          const reason = `${hostName} has protection from ${qualityWords(hit)}: ${face.name} can't be attached to it`;
+          if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) {
+            out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
+          } else {
+            out.push({ kind: 'unattach', iid, rule: '704.5n', reason, events: [{ type: 'attach', seat: card.controller, iid, to: null }], optional: false });
+          }
+        }
       }
 
       if (isType(face.typeLine, 'Creature')) {

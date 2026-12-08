@@ -570,6 +570,8 @@ describe('judge sim findings', () => {
     g.manual(1, [{ type: 'counter', seat: 1, iid: g.field(1, 'Walker'), kind: 'loyalty', delta: 6 }]);
     for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
     g.answer([g.field(0, 'Quester')]);
+    // Ana has a planeswalker, so the attacker is aimed (508.1b): at Ana herself.
+    if (g.question?.kind === 'choose_option') g.answer(0);
     // Ana casts her Fog after attackers are declared.
     g.act(1, { kind: 'cast', seat: 1, iid: g.hand(1, 'Fog'), pay: { sources: [{ iid: g.field(1, 'Forest'), index: 0 }] } });
     for (let i = 0; i < 20 && g.t.step !== 'main2'; i++) {

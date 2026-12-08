@@ -42,7 +42,8 @@ import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types
 import { costTotal, parseCost, partsText, payFromPool, poolText, type CostParts } from './mana';
 import { spellCost } from './costs';
 import { addPool, manaCostValue, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
-import { damagePlan, damageWords, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
+import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
+import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
@@ -299,7 +300,7 @@ class Live {
       const eff = ab && 'effects' in ab ? (ab.effects as unknown[])[slot.effectIndex] : undefined;
       return !JSON.stringify(eff ?? {}).includes('target_opponent');
     };
-    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot)) : undefined), modesOf) });
+    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid) : undefined), modesOf) });
     // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
@@ -347,7 +348,9 @@ class Live {
       const opponentOnly = JSON.stringify(item.effects[slot.effectIndex] ?? {}).includes('target_opponent');
       const again = chosen[opponentOnly ? 'opponent' : 'player'];
       if (again !== undefined) { targets = { ...targets, [slot.slot]: [{ seat: again }] }; continue; }
-      const among = opponentOnly ? opponentsOf(this.table, item.controller) : [item.controller, ...opponentsOf(this.table, item.controller)];
+      // 702.16b, 702.11b, 702.18a: a player with protection from it, hexproof or shroud isn't a legal target.
+      const among = (opponentOnly ? opponentsOf(this.table, item.controller) : [item.controller, ...opponentsOf(this.table, item.controller)]).filter((s) => !this.playerShielded(s, item.controller, item.source.iid));
+      if (!among.length) this.note(`${item.source.name}: no player it can target`);
       let seat = among[0];
       if (among.length > 1) {
         const a = this.choose({ kind: 'choose_objects', seat: item.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[item.controller]?.name}: ${item.source.name}, target which player?` }) as string[];
@@ -363,9 +366,16 @@ class Live {
     this.askNextTargets();
   }
 
+  /** Can't `by`'s spell or ability from this source target the player (protection, hexproof, shroud: rules/engine/protection.ts)? */
+  private playerShielded(seat: SeatId, by: SeatId, sourceIid?: string | null): boolean {
+    if (seat === GOLDFISH || !this.table.players[seat]) return false;
+    const o = sourceIid ? charsFor(this.view, this.behaviourOf)(sourceIid) ?? objInfo(this.table, sourceIid) : null;
+    return playerUntargetable(this.view, this.behaviourOf, seat, by, o ? { colors: o.colors ?? [], typeLine: o.typeLine, controller: by } : null) !== null;
+  }
+
   /** "Target opponent / player" on a trigger: the only opponent without asking, else the controller picks. */
-  private choosePlayer(controller: SeatId, text: string, includeSelf = false): Target[] {
-    const opps = [...(includeSelf ? [controller] : []), ...opponentsOf(this.table, controller)];
+  private choosePlayer(controller: SeatId, text: string, includeSelf = false, sourceIid?: string | null): Target[] {
+    const opps = [...(includeSelf ? [controller] : []), ...opponentsOf(this.table, controller)].filter((s) => !this.playerShielded(s, controller, sourceIid));
     if (opps.length <= 1) return opps.map((seat) => ({ seat }));
     const a = this.choose({ kind: 'choose_objects', seat: controller, among: opps.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[controller]?.name} — ${text}` }) as string[];
     const seat = Number((a[0] ?? `p${opps[0]}`).slice(1));
@@ -392,14 +402,16 @@ class Live {
     const zone = slot.spec?.zone ?? 'battlefield';
     const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
     const chars = charsFor(this.view, this.behaviourOf);
-    const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars }));
+    // 702.16b, 702.11b, 702.18a: a player with protection, hexproof or shroud can't be the target.
+    const playerShield = (seat: SeatId, by: SeatId, src: Parameters<typeof playerUntargetable>[4]) => (seat === GOLDFISH ? null : playerUntargetable(this.view, this.behaviourOf, seat, by, src));
+    const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield }));
     if (slot.kind === 'object' && slot.spec?.orPlayer) {
-      const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller));
+      const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller) && (s === GOLDFISH || targetLegal(this.table, item, slot, { seat: s }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield })));
       return [...seats.map((s) => `p${s}`), ...objects];
     }
     if (slot.kind !== 'any') return objects;
     // "Any target": players too (the goldfish at a solo table).
-    const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])];
+    const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => s === GOLDFISH || targetLegal(this.table, item, slot, { seat: s }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield }));
     return [...seats.map((s) => `p${s}`), ...objects];
   }
 
@@ -1139,9 +1151,26 @@ class Live {
     this.combatQueue = [...combatAnswers];
     this.combatUsed = [];
     try {
-      // Ending the turn: nobody attacks.
-      if (this.table.step === 'beginning_of_combat' && !combat.attackers && this.snap.endingTurn === this.table.turn) combat = { ...combat, attackers: [] };
-      if (this.table.step === 'beginning_of_combat' && !combat.attackers) combat = { ...combat, attackers: this.askAttackers() };
+      if (this.table.step === 'beginning_of_combat') {
+        this.attackPayments = [];
+        // Creatures that must attack if able (goad 701.15b, "attacks each combat if able", 508.1d): then "nobody
+        // attacks" isn't a legal declaration, so the active player is asked even when the turn is being ended.
+        const choices = !combat.attackers || !combat.attackers.length ? attackChoices(this.view, this.behaviourOf) : [];
+        const forced = choices.some((c) => c.must.length);
+        if (forced && combat.attackers) combat = { ...combat, attackers: undefined };
+        // Ending the turn: nobody attacks.
+        if (!combat.attackers && !forced && this.snap.endingTurn === this.table.turn) combat = { ...combat, attackers: [] };
+        if (!combat.attackers) {
+          combat = { ...combat, attackers: this.askAttackers(choices) };
+          // 508.1h-i: the costs to attack the player agreed to: from the floating mana, else paid by hand.
+          for (const p of this.attackPayments) {
+            if (p.mana && poolTotal(this.snap.pool?.[String(this.table.activeSeat)]) > 0) this.payMana(this.table.activeSeat, p.mana, manaCostValue(p.mana), p.what);
+            else this.note(`${p.what}: pay ${p.mana ?? 'the cost'} by hand`);
+          }
+        }
+      }
+      // "No blocks" handed in while a creature must block or be blocked if able (509.1c): the defenders are asked.
+      if (this.table.step === 'declare_attackers' && combat.blockers && !combat.blockers.length && declareBlockers(this.view, this.behaviourOf, []).problems.length) combat = { ...combat, blockers: undefined };
       if (this.table.step === 'declare_attackers' && !combat.blockers) combat = { ...combat, blockers: this.askBlockers() };
       // 510.1: damage is assigned as the combat damage step starts (again for the regular step after first strike).
       const damageNext = this.table.step === 'declare_blockers' || (this.table.step === 'combat_damage' && needsSecondDamageStep(this.view));
@@ -1201,6 +1230,26 @@ class Live {
     }
   }
 
+  /**
+   * The table changed by hand while attackers, blockers or combat damage were being asked: the
+   * question is asked again from the table as it is now (a blocker that left isn't offered, the
+   * damage shown is what will be dealt), with the answers given so far.
+   */
+  reaskCombat() {
+    const p = this.snap.pending;
+    if (!p || p.kind !== 'combat' || this.stack.items.length || this.stack.pendingTriggers.length || !canAdvance(this.table, this.stack)) return;
+    const kept = { snap: this.snap, table: this.table, stack: this.stack };
+    try {
+      this.snap = { ...this.snap, private: {} };
+      delete this.snap.pending;
+      this.nextStep([], {}, p.answers);
+    } catch (e) {
+      if (e instanceof AskNeeded) throw e;
+      // It couldn't be asked again: the question stays as it was.
+      this.snap = kept.snap; this.table = kept.table; this.stack = kept.stack;
+    }
+  }
+
   /** The attack and block answers being replayed into the step that's starting (Pending 'combat'). */
   private combatQueue: Answer[] = [];
   private combatUsed: Answer[] = [];
@@ -1221,75 +1270,141 @@ class Live {
     if (this.stack.stepEnded) this.nextStep([]);
   }
 
-  /** Creatures that could attack now, each checked on its own (untapped, no summoning sickness, no defender…). */
-  private possibleAttackers(seat: SeatId, defender: SeatId): string[] {
-    const mine = this.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => this.table.cards[iid]?.controller === seat);
-    const chars = charsFor(this.view, this.behaviourOf);
-    return mine.filter((iid) => /\bcreature\b/i.test(chars(iid)?.typeLine ?? '') && !declareAttackers(this.view, this.behaviourOf, [{ iid, defender }], chars).problems.length);
-  }
-
-  /** Ask the active player which creatures attack, and whom (only when there's a choice). */
-  private askAttackers(): AttackDecl[] {
+  /**
+   * Ask the active player which creatures attack and whom or what each attacks (508.1a-b). Each
+   * creature is offered when no restriction stops it attacking at least one player or planeswalker;
+   * requirements (goad, "attacks each combat if able") are judged over the whole declaration
+   * (508.1d), which is asked again with the reasons when it breaks one, and made legal by the
+   * engine after three tries so the game never stops here. Costs to attack (508.1h) are asked last.
+   */
+  private askAttackers(choices: AttackChoice[]): AttackDecl[] {
     const seat = this.table.activeSeat;
     const opps = opponentsOf(this.table, seat);
     if (!opps.length) return [];
-    const can = this.possibleAttackers(seat, opps[0]);
-    if (!can.length) return [];
+    const chars = charsFor(this.view, this.behaviourOf);
+    if (!choices.length) return [];
+    const can = choices.map((c) => c.iid);
     const who = this.table.players[seat]?.name;
-    const vs = opps.length === 1 ? (opps[0] === GOLDFISH ? 'the goldfish' : this.table.players[opps[0]]?.name) : null;
-    const picked = (this.askCombat({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
-    if (!picked.length) return [];
-    if (opps.length === 1) return picked.map((iid) => ({ iid, defender: opps[0] }));
-    // 2+ opponents (508.1b): all at one of them, or each creature its own.
-    const names = opps.map((s) => this.table.players[s]?.name ?? `Seat ${s + 1}`);
-    const all = picked.length === 1 ? -1 : Number(this.askCombat({ kind: 'choose_option', seat, options: [...names.map((n) => `All attack ${n}`), 'Split them up'], text: `${who}: attack whom?` }));
-    if (all >= 0 && all < opps.length) return picked.map((iid) => ({ iid, defender: opps[all] }));
-    return picked.map((iid) => {
-      const k = Number(this.askCombat({ kind: 'choose_option', seat, options: names, text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
-      return { iid, defender: opps[Math.min(Math.max(0, k), opps.length - 1)] };
-    });
-  }
+    const seatWord = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
+    const label = (o: { defender: SeatId; planeswalker?: string }) => (o.planeswalker ? `${nameOfCard(this.table, o.planeswalker)} (${seatWord(o.defender)}'s planeswalker)` : seatWord(o.defender));
+    const same = (x: { defender: SeatId; planeswalker?: string }, y: { defender: SeatId; planeswalker?: string }) => x.defender === y.defender && x.planeswalker === y.planeswalker;
+    // Every player and planeswalker somebody could attack, players first.
+    const targets: { defender: SeatId; planeswalker?: string }[] = [];
+    for (const c of choices) for (const o of c.options) if (!targets.some((t) => same(t, o))) targets.push({ defender: o.defender, ...(o.planeswalker ? { planeswalker: o.planeswalker } : {}) });
+    targets.sort((x, y) => Number(!!x.planeswalker) - Number(!!y.planeswalker));
+    const players = targets.filter((t) => !t.planeswalker);
+    const vs = targets.length === 1 ? label(targets[0]) : null;
+    const must = [...new Set(choices.flatMap((c) => c.must))];
 
-  /** Ask each defending player (in turn order) which of their creatures block, and what. */
+    let decl: AttackDecl[] = [];
+    let problems: string[] = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const again = problems.length ? `Not allowed: ${[...new Set(problems)].join('; ')}. ` : attempt === 0 && must.length ? `${must.join('; ')}. ` : '';
+      const picked = (this.askCombat({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${again}${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
+      const optionsOf = (iid: string) => choices.find((c) => c.iid === iid)!.options;
+      if (targets.length === 1) decl = picked.map((iid) => ({ iid, ...targets[0] }));
+      else {
+        // 2+ things to attack (508.1b): all at one player, or each creature its own (a planeswalker too).
+        const names = players.map(label);
+        const all = picked.length <= 1 || players.length === 0 ? -1 : Number(this.askCombat({ kind: 'choose_option', seat, options: [...names.map((n) => `All attack ${n}`), 'Split them up'], text: `${who}: attack whom?` }));
+        if (all >= 0 && all < players.length) decl = picked.map((iid) => ({ iid, ...players[all] }));
+        else {
+          decl = picked.map((iid) => {
+            const mine = targets.filter((t) => optionsOf(iid).some((o) => same(o, t)));
+            const k = mine.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat, options: mine.map(label), text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
+            return { iid, ...mine[Math.min(Math.max(0, k), mine.length - 1)] };
+          });
+        }
+      }
+      problems = declareAttackers(this.view, this.behaviourOf, decl, chars).problems;
+      if (!problems.length) break;
+      if (attempt === 2) {
+        decl = legalAttack(this.view, this.behaviourOf, decl, chars);
+        this.note(...[...new Set(problems)].map((p) => `${p}: the attack was set the way the rules require`));
+      }
+    }
+    // 508.1h-i: a cost to attack ("can't attack you unless its controller pays {2}") is paid as attackers
+    // are declared; a creature whose cost isn't paid doesn't attack (nobody is required to pay, 508.1d).
+    const out: AttackDecl[] = [];
+    this.attackPayments = [];
+    for (const a of decl) {
+      const taxes = choices.find((c) => c.iid === a.iid)?.options.find((o) => same(o, a))?.taxes ?? [];
+      let paid = true;
+      for (const t of taxes) {
+        const cost = t.mana ?? 'the cost';
+        const yes = this.askCombat({ kind: 'pay', seat, costs: cost, text: `${who}: pay ${cost} for ${nameOfCard(this.table, a.iid)} to attack ${label(a)}? (${nameOfCard(this.table, t.source)}, 508.1h)` });
+        if (yes !== true) { paid = false; break; }
+        this.attackPayments.push({ mana: t.mana, what: `${nameOfCard(this.table, a.iid)} attacks ${label(a)} (${nameOfCard(this.table, t.source)})` });
+      }
+      if (paid) out.push(taxes.length ? { ...a, paid: true } : a);
+      else {
+        this.attackPayments = this.attackPayments.filter((p) => !p.what.startsWith(`${nameOfCard(this.table, a.iid)} attacks ${label(a)} (`));
+        this.note(`${nameOfCard(this.table, a.iid)} doesn't attack: the cost wasn't paid`);
+      }
+    }
+    // Dropping an unpaid attacker can leave a rule broken ("can't attack alone"; a goaded creature that could
+    // attack somebody else for free): the engine sets that right, so the step always starts.
+    if (out.length !== decl.length && declareAttackers(this.view, this.behaviourOf, out, chars).problems.length) {
+      const fixed = legalAttack(this.view, this.behaviourOf, out, chars).map((a) => (out.find((x) => x.iid === a.iid && x.defender === a.defender && x.planeswalker === a.planeswalker) ?? a));
+      for (const a of fixed) if (!out.includes(a)) this.note(`${nameOfCard(this.table, a.iid)} must attack if able: it attacks ${label(a)}`);
+      return fixed;
+    }
+    return out;
+  }
+  /** Costs to attack the player agreed to pay in the declaration being made: charged once the step starts. */
+  private attackPayments: { mana: string | null; what: string }[] = [];
+
+  /**
+   * Ask each defending player (in turn order) which of their creatures block, and what (509.1).
+   * A creature is offered when it could block at least one attacker on its own; the whole
+   * declaration (menace, "can't be blocked by more than one", requirements such as "must be
+   * blocked if able", 509.1b-c) is checked at the end and asked again with the reasons; after
+   * three tries the engine makes it legal, so it is never accepted wrong and never a dead end.
+   */
   private askBlockers(): BlockDecl[] {
     const combat = this.snap.overlay.combat;
     if (!combat?.attackers.length) return [];
     const chars = charsFor(this.view, this.behaviourOf);
     const out: BlockDecl[] = [];
-    const defenders = [...new Set(combat.attackers.map((a) => a.defender))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost);
+    const seatOf = (a: { defender: SeatId; planeswalker?: string }) => (a.planeswalker ? chars(a.planeswalker)?.controller ?? a.defender : a.defender);
+    const defenders = [...new Set(combat.attackers.map(seatOf))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost);
     for (const d of defenders) {
-      const at = combat.attackers.filter((a) => a.defender === d).map((a) => a.iid);
-      // 509.1a: only untapped creatures that could block at least one attacker (flying, menace alone aside) are offered; none → no question.
-      const theirs = this.table.players.flatMap((p) => p.zones.battlefield)
-        .filter((iid) => this.table.cards[iid]?.controller === d && !this.table.cards[iid].tapped && /\bcreature\b/i.test(chars(iid)?.typeLine ?? ''))
-        .filter((b) => at.some((a) => !declareBlockers(this.view, this.behaviourOf, [{ blocker: b, attacker: a }], chars).problems.some((p) => !/menace|two or more/i.test(p))));
+      const at = combat.attackers.filter((a) => seatOf(a) === d).map((a) => a.iid);
+      // 509.1a: only untapped creatures that could block at least one attacker on their own are offered; none → no question.
+      const can = blockChoices(this.view, this.behaviourOf, d, chars);
+      const theirs = [...can.keys()];
       if (!theirs.length || !at.length) continue;
       const who = this.table.players[d].name;
-      // Each blocker is checked against the blocks so far, menace aside (it needs the whole
-      // declaration, 702.111b); the whole declaration is checked at the end and asked again if illegal.
       let problems: string[] = [];
       for (let attempt = 0; attempt < 3; attempt++) {
         const mine: BlockDecl[] = [];
-        const again = problems.length ? `Not allowed: ${problems.join('; ')}. ` : '';
+        const again = problems.length ? `Not allowed: ${[...new Set(problems)].join('; ')}. ` : '';
         const blockers = (this.askCombat({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
         for (const b of blockers) {
-          const legal = at.filter((a) => !declareBlockers(this.view, this.behaviourOf, [...out, ...mine, { blocker: b, attacker: a }], chars).problems.some((p) => !/menace/i.test(p)));
-          if (!legal.length) { this.note(`${nameOfCard(this.table, b)} can't block any attacker`); continue; }
+          const legal = can.get(b)!;
           const label = (a: string) => {
             const c = chars(a);
             const n = mine.filter((x) => x.attacker === a).length;
             return `${nameOfCard(this.table, a)}${c?.power !== undefined ? ` ${c.power}/${c.toughness}` : ''}${c?.keywords.includes('menace') ? ' (menace)' : ''}${n ? ` · ${n} blocking` : ''}`;
           };
+          // "Can block an additional creature" / "any number of creatures": it may take several attackers.
+          const room = Math.min(legal.length, blocksAllowed(this.view, this.behaviourOf, b, chars));
+          if (legal.length > 1 && room > 1) {
+            const picked = (this.askCombat({ kind: 'choose_objects', seat: d, among: legal, min: 1, max: room, text: `${who}: ${nameOfCard(this.table, b)} blocks which attackers? (up to ${room})` }) as string[]).filter((a) => legal.includes(a)).slice(0, room);
+            for (const a of picked.length ? picked : [legal[0]]) mine.push({ blocker: b, attacker: a });
+            continue;
+          }
           const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: d, options: legal.map(label), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
           mine.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
         }
-        problems = declareBlockers(this.view, this.behaviourOf, [...out, ...mine], chars).problems;
+        problems = declareBlockers(this.view, this.behaviourOf, [...out, ...mine], chars, { defenders: [d] }).problems;
         if (!problems.length) { out.push(...mine); break; }
         if (attempt === 2) {
-          // Still illegal after asking again: keep the blocks that are fine on their own (menace ones dropped).
-          const menaced = new Set(mine.filter((x) => problems.some((p) => p.startsWith(`${nameOfCard(this.table, x.attacker)} has menace`))).map((x) => x.attacker));
-          out.push(...mine.filter((x) => !menaced.has(x.attacker)));
-          this.note(...problems.map((p) => `${p}: that block was dropped`));
+          // Still illegal after asking again: the engine keeps what is legal and adds what the rules require.
+          const kept = legalBlocks(this.view, this.behaviourOf, mine, d, chars);
+          out.push(...kept);
+          const dropped = kept.every((k) => mine.some((m) => m.blocker === k.blocker && m.attacker === k.attacker));
+          this.note(...[...new Set(problems)].map((p) => `${p}: ${dropped ? 'that block was dropped' : 'the blocks were set the way the rules require'}`));
         }
       }
     }
@@ -1476,7 +1591,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           }
           break;
         case 'manual': {
-          if (prior.pending) live.snap.pending = prior.pending;
+          // A move made by hand while a player is being asked: the question stays on their phone (it used
+          // to vanish while the engine kept waiting for it: a dead end).
+          if (prior.pending) { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; }
           // A step chosen by hand: the engine walks there, so every step on the way fires its triggers.
           const steps = action.events.filter((e) => e.type === 'step');
           const turns = action.events.filter((e) => e.type === 'next_turn');
@@ -1488,7 +1605,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             // An instant or sorcery dragged onto the battlefield: cast it (it never stays there).
             const e = action.events[0] as Extract<TableEvent, { type: 'move' }>;
             live.cast(action.seat, e.iids[0]);
-          } else live.settleManual(action.events);
+          } else { live.settleManual(action.events); live.reaskCombat(); }
           break;
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
