@@ -717,6 +717,8 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     return Math.max(0, t.toughness - (view.overlay.damage[target] ?? 0) - (assigned[target] ?? 0));
   };
   const amountOf = (c: Chars) => {
+    // "This creature assigns no combat damage this combat" (510.1a: it's in combat but deals none).
+    if (staticsOn(ctx, c.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'assign_combat_damage', plan.warnings).length > 0) return 0;
     const byToughness = staticsOn(ctx, c.iid, (s) => s.effect.kind === 'damage_by_toughness', plan.warnings).length > 0;
     return Math.max(0, (byToughness ? c.toughness : c.power) ?? 0);
   };
@@ -829,8 +831,10 @@ export function combatDamage(
   out.warnings.push(...plan.warnings);
   if (plan.problems.length) { out.problems.push(...plan.problems); return out; }
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
-  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, ...(opts.choose ? { choose: opts.choose } : {}) };
+  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], ...(opts.choose ? { choose: opts.choose } : {}) };
   for (const h of plan.lines) dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
+  // Prevention shields used up, and what a prevention effect does next (615.5, 615.7).
+  out.overlayEvents.push(...(replace.overlayOut ?? []));
   const dealt = [...new Set(plan.lines.map((h) => h.source))];
   const step = combat.damageSteps + 1;
   out.overlayEvents.push({

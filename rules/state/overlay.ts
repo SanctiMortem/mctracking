@@ -79,6 +79,8 @@ export interface RulesOverlay {
   playerEffects?: PlayerEffect[];
   /** Steps, phases or turns a player skips the next time they come up (614.10: Blinding Angel's "skips their next combat phase"). */
   skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn' }[];
+  /** Effects of a prevention or replacement that are done right after it applied (615.5), in order. */
+  pendingThen?: PendingThen[];
   /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
   cityBlessing?: Record<string, true>;
   seq: number;
@@ -130,7 +132,29 @@ export type OverlayEvent =
   /** Remove a permanent from combat (506.4: "remove target creature from combat", regeneration). */
   | { type: 'leave_combat'; iids: string[] }
   /** Damage marked on `iid` is removed (regeneration, 701.15a). */
-  | { type: 'heal'; iid: string };
+  | { type: 'heal'; iid: string }
+  /** Something that may be done only once each turn was done ("do this only once each turn"): counted in the turn's memory. */
+  | { type: 'seen'; key: string; turn: number }
+  /** A one-shot effect is over before its time (a prevention shield used up, "exile it instead" applied): by its `seq`. */
+  | { type: 'effect_remove'; seq: number }
+  /** A prevention shield with a number ("prevent the next 3 damage") prevented `amount` of it (615.7). */
+  | { type: 'prevent_used'; seq: number; amount: number }
+  /** Something a replacement or prevention effect does right after it applied (615.5); `then_done` once the engine did the first one. */
+  | { type: 'then_add'; then: PendingThen }
+  | { type: 'then_done' };
+
+/** "For each 1 damage prevented this way, …": effects waiting to be done at once, outside the stack (615.5). */
+export interface PendingThen {
+  effects: Effect[];
+  /** `{ ref: 'damage_prevented' }`. */
+  amount: number;
+  controller: SeatId;
+  source: string | null;
+  sourceName: string;
+  /** What the damage would have been dealt to ("that creature", "that player"). */
+  iid?: string;
+  seat?: SeatId;
+}
 
 /** An effect on a player that lasts a while (611.2): keywords they gain, a rule about them, extra land plays. */
 export interface PlayerEffect {
@@ -160,6 +184,12 @@ export interface MayPlay {
   free?: boolean;
   /** What it costs instead of its mana cost ("{2}" for a card exiled by airbend, 701.65a). */
   cost?: string;
+  /** "You may spend mana as though it were mana of any type to cast it." */
+  anyManaType?: boolean;
+  /** How many of these cards may be played this way in all ("you may play one of them"). */
+  limit?: number;
+  /** A spell cast this way is paid for with life equal to its mana value rather than its mana cost (118.9). */
+  lifeForCost?: boolean;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
@@ -202,9 +232,29 @@ export type Continuous = {
   | { kind: 'control'; controller: SeatId }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }
-  | { kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean }
-  /** Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent. */
-  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean }
+  | {
+      kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean;
+      /** Subtypes that replace the ones it had ("becomes a Treasure artifact": its creature types go, 205.1a). */
+      setSubtypes?: string[];
+      /** Supertypes that replace the ones it had ("becomes a legendary …"). */
+      setSupertypes?: string[];
+      /** Colours it has as well as its own ("becomes blue in addition to its other colors"). */
+      addColors?: string[];
+      /** A new name (layer 3 in practice: "becomes a legendary Equipment artifact named Excalibur"). */
+      name?: string;
+      /** Abilities it has after losing the others ("… with '{T}, Sacrifice this: Add one mana of any color'"). */
+      abilities?: import('../behaviour/types').Ability[];
+    }
+  /**
+   * Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent.
+   * `fromSpec`: only damage from sources that fit (as `by` sees them). `then`: what happens each time
+   * damage is prevented this way (`sourceName` names the card for it).
+   */
+  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; fromSpec?: import('../behaviour/types').ObjectSpec; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; then?: Effect[]; sourceName?: string }
+  /** It became a copy of something for a while (707.2, layer 1): when this ends it is `was` again (null: itself). */
+  | { kind: 'copy'; was: string | null }
+  /** "If it would die this turn, exile it instead" (614.6): a replacement on this one object. */
+  | { kind: 'exile_if_dies' }
 );
 
 type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
@@ -241,12 +291,18 @@ function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'c
     case 'cleanup':
       if (p.until === 'end_of_turn' || p.until === 'this_combat') return true;
       // "until the end of your next turn": the cleanup of a later turn of the same player.
-      return p.until === 'until_end_of_your_next_turn' && at.seat !== undefined && at.seat === p.by && (at.turn ?? 0) > (p.turn ?? 0);
+      // "During its controller's next untap step" (`by` is that controller): over once a later turn of theirs ends.
+      return (p.until === 'until_end_of_your_next_turn' || p.until === 'until_controllers_next_untap') && at.seat !== undefined && at.seat === p.by && (at.turn ?? 0) > (p.turn ?? 0);
     case 'end_combat':
       return p.until === 'this_combat';
     case 'turn_started':
       return p.until === 'until_your_next_turn' && (at.seat === undefined || p.by === undefined || p.by === at.seat);
   }
+}
+
+/** Copies made for a while that end at this moment (cleanup, a turn starting): each turns back into `was` (rules/engine/turn.ts). */
+export function endingCopies(o: RulesOverlay | undefined, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'turn_started'; seat?: SeatId }): { iid: string; was: string | null }[] {
+  return (o?.effects ?? []).flatMap((x) => (x.kind === 'copy' && ends(x, at) ? [{ iid: x.iid, was: x.was }] : []));
 }
 
 export function emptyOverlay(): RulesOverlay {
@@ -286,6 +342,22 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       const k = (o.effects ?? []).findIndex((x) => x.kind === 'regen' && x.iid === e.iid);
       return k < 0 ? { ...o, seq } : { ...o, seq, effects: (o.effects ?? []).filter((_, i) => i !== k) };
     }
+    case 'seen': {
+      const m = o.memory && o.memory.turn === e.turn ? o.memory : { turn: e.turn, events: [], fired: {}, seen: {} };
+      return { ...o, seq, memory: { ...m, seen: { ...m.seen, [e.key]: (m.seen[e.key] ?? 0) + 1 } } };
+    }
+    case 'then_add':
+      return { ...o, seq, pendingThen: [...(o.pendingThen ?? []), e.then] };
+    case 'then_done':
+      return { ...o, seq, pendingThen: (o.pendingThen ?? []).slice(1) };
+    case 'effect_remove':
+      return { ...o, seq, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
+    case 'prevent_used':
+      return { ...o, seq, effects: (o.effects ?? []).flatMap((x) => {
+        if (x.seq !== e.seq || x.kind !== 'prevent' || typeof x.amount !== 'number') return [x];
+        const left = x.amount - e.amount;
+        return left > 0 ? [{ ...x, amount: left }] : [];
+      }) };
     case 'heal': {
       const { [e.iid]: _d, ...damage } = o.damage;
       const { [e.iid]: _t, ...deathtouch } = o.deathtouch;
@@ -323,7 +395,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'may_play':
       return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), e.grant] };
     case 'may_play_used':
-      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid) })).filter((m) => m.iids.length) };
+      // "You may play one of those cards": a permission with a limit is used up with the card (the others stay exiled).
+      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => (m.iids.includes(e.iid) ? { ...m, iids: m.limit !== undefined && m.limit <= 1 ? [] : m.iids.filter((x) => x !== e.iid), ...(m.limit !== undefined ? { limit: m.limit - 1 } : {}) } : m)).filter((m) => m.iids.length) };
     case 'cast_info':
       return { ...o, seq, castOf: { ...(o.castOf ?? {}), [e.iid]: e.info } };
     case 'hidden': {

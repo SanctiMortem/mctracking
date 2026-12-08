@@ -63,8 +63,9 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
         if (!b || c.faceDown) continue;
         for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
           if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== zone) continue;
-          // 716.2a: a Class's ability works from its level up.
+          // 716.2a: a Class's ability works from its level up. A Siege's: only for the side chosen as it entered.
           if (a.level !== undefined && a.level > levelOf(c)) continue;
+          if (!choiceAllows(a, c)) continue;
           let certain = true;
           if (a.condition !== undefined) {
             const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, memory: overlay.memory });
@@ -82,6 +83,13 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
     const made = e.source ? table.cards[e.source] : undefined;
     out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: table.defs[made.defId]?.name } : {}) });
   }
+  // Static abilities a permanent was given along with a new shape ("becomes an Equipment … with 'Equipped
+  // creature gets +3/+3'"): its own from then on, though it lost the others (so: kept like an effect's rule).
+  for (const e of overlay.effects ?? []) {
+    if (e.kind !== 'becomes' || !e.abilities?.length || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
+    const c = table.cards[e.iid];
+    for (const a of e.abilities) if (a.kind === 'static' && c) out.push({ sourceIid: e.iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, sourceName: table.defs[defIdOf(c)]?.name });
+  }
   // 701.60c: a suspected permanent has "This creature can't block" (and menace: layer 6) while it is suspected.
   for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
     if (table.cards[iid]?.chosen?.suspected) out.push({ sourceIid: iid, controller: table.cards[iid].controller, attachedTo: null, effect: { kind: 'cant', what: { quantifier: 'this' }, action: 'block' }, timestamp: timestampOf(overlay, iid), certain: true });
@@ -95,6 +103,12 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
   return out.sort((x, y) => x.timestamp - y.timestamp);
 }
 
+/**
+ * An ability tied to one of the options chosen as its permanent entered ("• Mardu — …", `chosen`)
+ * works only while that was the choice (the permanent remembers it as `chosen.option`).
+ */
+export const choiceAllows = (a: { chosen?: string }, c: { chosen?: Record<string, string> } | undefined): boolean => a.chosen === undefined || c?.chosen?.option === a.chosen;
+
 /** A Class's level (716): 1 until it levels up. */
 export const levelOf = (c: { chosen?: Record<string, string> } | undefined): number => Number(c?.chosen?.level ?? 1) || 1;
 
@@ -107,7 +121,7 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
     const b = behaviourOf(c.defId);
     if (!b || c.faceDown) continue;
     for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
-      if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c))) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
+      if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c)) && choiceAllows(a, c)) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
     }
   }
   return out;
@@ -134,15 +148,37 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   const c = view.table.cards[iid];
   if (!c || !view.table.players.some((p) => p.zones.battlefield.includes(iid))) return b;
   const chars = charsFor(view, behaviourOf)(iid);
-  if (!chars || chars.noAbilities) return b;
+  if (!chars) return b;
+  // It lost all abilities (layer 6): what it was given before that is gone with its own; later gifts stay (613.7).
+  const kept = (ts: number) => !chars.noAbilities || (chars.lostAbilitiesAt !== undefined && ts >= chars.lostAbilitiesAt);
   const extra: Ability[] = [];
   for (const s of activeStatics(view, behaviourOf)) {
-    if (s.effect.kind !== 'grant_all' || !s.effect.abilities?.length) continue;
-    if (covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
+    if (s.effect.kind === 'grant_all' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
+    // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
+    if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }
   // … and the ones a resolved spell or ability gave it for a while.
-  for (const e of view.overlay.effects ?? []) if (e.kind === 'grant' && e.iid === iid && e.abilities?.length) extra.push(...e.abilities);
-  if (!extra.length) return b;
+  for (const e of view.overlay.effects ?? []) {
+    if (e.iid !== iid || !kept(effectTimestamp(e.seq))) continue;
+    if (e.kind === 'grant' && e.abilities?.length) extra.push(...e.abilities);
+    if (e.kind === 'becomes' && e.abilities?.length) extra.push(...e.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
+  }
+  // 305.6: a land with a basic land type it wasn't printed with ("is a Forest land") taps for that type's mana.
+  const printedLine = view.table.defs[defIdOf(c)]?.faces?.[c.faceIndex]?.typeLine ?? view.table.defs[defIdOf(c)]?.typeLine ?? '';
+  const subtypes = (line: string) => (line.split(/ — | - /)[1] ?? '').split(/\s+/);
+  if (/\bland\b/i.test(chars.typeLine.split(/ — | - /)[0])) {
+    for (const [type, mana] of Object.entries(BASIC_MANA)) {
+      if (!subtypes(chars.typeLine).includes(type) || (subtypes(printedLine).includes(type) && !chars.noAbilities)) continue;
+      extra.push({ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: [mana] }], isManaAbility: true });
+    }
+  }
+  if (!extra.length && !chars.noAbilities) return b;
   const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: view.table.defs[c.defId]?.name ?? 'a permanent', faces: [{ name: view.table.defs[c.defId]?.name ?? '', abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
-  return { ...base, faces: base.faces.map((f, k) => (k === c.faceIndex ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour;
+  // Its own abilities keep their numbers; the ones it lost are blanks nothing can use.
+  return { ...base, faces: base.faces.map((f, k) => (k === c.faceIndex ? { ...f, abilities: [...(chars.noAbilities ? f.abilities.map(() => LOST) : f.abilities), ...extra] } : f)) } as CardBehaviour;
 }
+
+/** An ability its permanent lost (layer 6): a blank in its place, so the others keep their numbers. */
+const LOST: Ability = { kind: 'spell', effects: [] };
+/** 305.6: the mana each basic land type taps for. */
+const BASIC_MANA: Record<string, string> = { Plains: '{W}', Island: '{U}', Swamp: '{B}', Mountain: '{R}', Forest: '{G}' };

@@ -132,3 +132,33 @@ Status (events stream, pass 2): done with tests (`liveAmounts2.test.ts`, `liveEv
 - "That many" is read only when the trigger itself counted something (damage, life, "one or more …"), or after a sacrifice or discard inside "you may … if you do".
 - "A creature or Spacecraft card" (a card type or a subtype) is not one flat filter and is not read; it needs `anyOf`.
 - "N mana of any one color" is still read as `any_color` with an amount, the same as council records do (see 1.2).
+
+## 6. State after the second night pass (effects and statics stream)
+
+Parts 3 and 4, row by row. "Done" means vocabulary, engine and a phone-path test (`__tests__/unit/rules/liveEffects3*.test.ts`, `liveStatics2.test.ts`); cards with a record are in `night-004.json`.
+
+| Row | State |
+|---|---|
+| Distribute counters (The Earth Crystal) | Done: `add_counters.distribute`; `damage.divided` too. The split is asked on resolution (601.2d says on casting): only matters when there are more counters than targets. Forgotten Ancient's several destinations: not done |
+| Any number of target opponents (Call the Coppercoats) | Not done. A bare "choose target opponent" is: `{ kind: 'target', who }` |
+| Remove any number of counters (Rhys) | Done: `remove_counters.amount: 'any_number'` |
+| Unsuspect, one of the creatures that entered (Frantic Scapegoat) | Engine done (`unsuspect`, `one_of_those` on a "one or more" trigger). No record: its "if this is suspected" is read about the entering creature (`conditions.ts`) |
+| Turn face down; exchange life with toughness; exchange control | Done: `turn_face_down`, `exchange_life`, `exchange_control`; energy as an unless-cost with `Cost keyword.amount` |
+| End the combat phase (Merciful Mandate) | Done: `end_combat`, `Condition any_combat`. The remaining combat steps still pass (empty) |
+| Reselect an attack (Misleading Signpost) | Engine done (`reselect_attack_target`). No record: needs the "enters during the declare attackers step" condition (2.3) |
+| "If it would die this turn, exile it instead" | Done: `damage.exileIfWouldDie`, read from text |
+| The next spell only (Panoptic Projektor, Bigger on the Inside) | Not done (casting) |
+| Play exiled cards with a limit / life for mana (Nashi) | Done: `impulse.limit`, `impulse.altCosts` (life equal to mana value), several libraries. Valgavoth and Soul Partition: not done |
+| `becomes`: name, supertypes, added colour, chosen type | Done: `name`, `setSupertypes`, `setSubtypes` (list or `'chosen_type'`), `addColors`, `abilities` |
+| Static that sets types and removes abilities (Song of the Dryads) | Done: `animate.setTypes/setSubtypes/loseAbilities/abilities`. "Loses all abilities" now really removes triggered and activated abilities, and what was granted before it (613.7) |
+| A shape or named side chosen as it enters | Done: `as_enters_choose` `choice: 'option'` with `options`, and `chosen` on abilities |
+| Tokens with counters; two kinds of entering counters | Done: `TokenSpec.counters`, `move.withCounters` as a list |
+| Escape with an extra cost (Underworld Breach) | Not done (casting) |
+| Source of that ability (Tishana's Tidebinder) | Done: `quantifier: 'source_of_that'`; countering an ability already worked |
+| Curse of Opulence | Not done |
+| Can only attack alone; assigns no combat damage | Engine done (`cant.detail: 'unless_alone'` was there; `cant.action: 'assign_combat_damage'` is new). Master of Cruelties has no record: needs `becomes_unblocked` (2.3) |
+| Block any number; next untap step; loyalty at instant speed | Done: `extra_block 'any'` read from text, `Duration 'until_controllers_next_untap'`, `activate_loyalty_as_though_flash` |
+| Weathered Sentinels, Kang (power-up), Detective's Phoenix (bestow, collect evidence), Variable Chaser (prepared), protection from the chosen colour as a keyword parameter | Not done |
+| `dig.take.exactly`; token attacks that player or a planeswalker | Done |
+
+Also no longer by hand: copies with new targets (707.10c), prevention with a number or a follow-up (615.5, 615.7), tokens created attacking (508.4), becoming a copy for a while (it turns back at cleanup), "once each turn" mays, "unless they pay" for several players, options of a choice shown in words, "search … if you do", targets inside "for each opponent, up to one target … that player controls".

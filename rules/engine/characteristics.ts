@@ -35,6 +35,8 @@ export interface Chars extends ObjInfo {
   colors: string[];
   /** It lost all abilities (layer 6). */
   noAbilities?: boolean;
+  /** The timestamp of the effect that took its abilities: what it was given before that is gone too, what came later stays (613.7). */
+  lostAbilitiesAt?: number;
 }
 
 /**
@@ -79,6 +81,10 @@ interface Work {
   noAbilities: boolean;
   /** Every creature type (Maskwood Nexus, layer 4). */
   allCreatureTypes?: boolean;
+  /** A name an effect gave it ("becomes … named Everflame"). */
+  name?: string;
+  /** When it lost all abilities (the latest such effect's timestamp). */
+  lostAt?: number;
   /** How power/toughness got where it is, step by step (for the breakdown). */
   pt: PtStep[];
   /** Where each keyword it has came from (the last effect that gave it). */
@@ -231,7 +237,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const baseOf = (iid: string) => { let b = bases.get(iid); if (!b) { b = objInfo(table, iid)!; bases.set(iid, b); } return b; };
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
-    return { ...baseOf(iid), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}) };
+    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}) };
   };
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid)).sort((a, b) => a.seq - b.seq);
 
@@ -280,6 +286,9 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         }
         for (const t of subs) if (!w.subtypes.includes(t)) w.subtypes.push(t);
       } else if (e.kind === 'animate') {
+        // "Enchanted permanent is a Forest land": these replace its card types and subtypes (205.1a); supertypes stay.
+        if (e.setTypes) w.types = e.setTypes.map(cap);
+        if (e.setSubtypes) w.subtypes = [...e.setSubtypes];
         if (e.removeTypes) w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
         for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
         for (const t of e.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
@@ -293,24 +302,38 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         if (!CARD_TYPES.has(t.toLowerCase())) { if (!w.subtypes.includes(cap(t))) w.subtypes.push(cap(t)); continue; }
         if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
       }
-      if (e.addSubtypes) w.subtypes = e.loseAbilities ? [...e.addSubtypes] : [...w.subtypes, ...e.addSubtypes];
+      if (e.setSubtypes) w.subtypes = [...e.setSubtypes];
+      if (e.addSubtypes) w.subtypes = e.loseAbilities && !e.setSubtypes ? [...e.addSubtypes] : [...w.subtypes, ...e.addSubtypes.filter((x) => !w.subtypes.includes(x))];
+      if (e.setSupertypes) w.supers = e.setSupertypes.map(cap);
+      if (e.name) w.name = e.name;
     } }])),
   ]);
 
   // Layer 5: colours.
   inOrder([
     ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['animate'], (w) => { if (s.effect.kind === 'animate' && s.effect.colors) w.colors = s.effect.colors.map((c) => COLOR_CODE[c] ?? c); }) })),
-    ...effects.flatMap((e): Step[] => (e.kind === 'becomes' && e.colors ? [{ ts: stamp(e.seq), run: () => { work.get(e.iid)!.colors = e.colors!.map((c) => COLOR_CODE[c] ?? c); } }] : [])),
+    ...effects.flatMap((e): Step[] => (e.kind === 'becomes' && (e.colors || e.addColors) ? [{ ts: stamp(e.seq), run: () => {
+      const w = work.get(e.iid)!;
+      if (e.colors) w.colors = e.colors.map((c) => COLOR_CODE[c] ?? c);
+      // "Becomes blue in addition to its other colors".
+      for (const c of e.addColors ?? []) { const code = COLOR_CODE[c] ?? c; if (!w.colors.includes(code)) w.colors.push(code); }
+    } }] : [])),
   ]);
 
   // Layer 6: abilities. First, who lost all abilities (one-shot effects and "lose all abilities"
   // statics, read with the types of layer 4): their own abilities stop from here on. An ability that
   // would be removed by another effect waits for it (613.8, dependency), whatever the timestamps.
-  for (const e of effects) if (e.kind === 'becomes' && e.loseAbilities) work.get(e.iid)!.noAbilities = true;
+  const loses = (iid: string, ts: number) => { const w = work.get(iid)!; w.noAbilities = true; w.lostAt = Math.max(w.lostAt ?? -Infinity, ts); };
+  for (const e of effects) if (e.kind === 'becomes' && e.loseAbilities) loses(e.iid, stamp(e.seq));
   for (const s of statics.filter((x) => !lost(x))) {
-    if (s.effect.kind !== 'grant_all' || !s.effect.removeAll || !s.certain) continue;
-    for (const iid of iids) if (covers(s.effect.what, info(iid), s)) work.get(iid)!.noAbilities = true;
+    // "… loses all abilities": a static that says so (an Aura's "enchanted creature loses all abilities", "is a Forest land").
+    const takes = (s.effect.kind === 'grant_all' && s.effect.removeAll) || (s.effect.kind === 'animate' && s.effect.loseAbilities);
+    if (!takes || !s.certain) continue;
+    const what = (s.effect as { what?: ObjectSpec }).what;
+    for (const iid of iids) if (covers(what, info(iid), s)) loses(iid, s.timestamp);
   }
+  /** Given before it lost all abilities: gone with the rest (613.7: the later effect wins). */
+  const before = (w: Work, ts: number) => w.lostAt !== undefined && ts < w.lostAt;
   const late = statics.filter((s) => !lost(s));
   for (const iid of iids) if (work.get(iid)!.noAbilities) work.get(iid)!.keywords.clear();
   // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword. (When
@@ -329,13 +352,19 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   }
   inOrder([
     ...late.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['grant_all'], (w) => {
-      if (s.effect.kind !== 'grant_all') return;
+      if (s.effect.kind !== 'grant_all' || before(w, s.timestamp)) return;
       if (s.effect.removeAll) w.keywords.clear();
       for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
       for (const raw of s.effect.keywords) { const k = withChoice(raw.toLowerCase(), s.sourceIid).toLowerCase(); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     }) })),
+    // "… with flying" / the keyword abilities an animate static gives along with the new shape.
+    ...late.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['animate'], (w) => {
+      if (s.effect.kind !== 'animate' || before(w, s.timestamp)) return;
+      for (const a of s.effect.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithQuality(a.name, a.param); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
+    }) })),
     ...effects.flatMap((e): Step[] => (e.kind !== 'grant' && e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
       const w = work.get(e.iid)!;
+      if (before(w, stamp(e.seq))) return;
       if (e.kind === 'grant') {
         if (e.removeAll) w.keywords.clear();
         for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
@@ -419,7 +448,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   for (const iid of iids) {
     const w = work.get(iid)!;
     const tm = turnMeta(table, overlay, iid);
-    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true } : {}) });
+    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: w.lostAt } : {}) } : {}) });
   }
   const keywordSources = (iid: string) => {
     const w = work.get(iid);

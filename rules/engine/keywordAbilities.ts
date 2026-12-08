@@ -20,7 +20,7 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, Cost, Effect, ObjectSpec, TokenSpec } from '../behaviour/types';
 import type { Answer, KeywordHelpers, Question } from '../stack/resolve';
 import type { OverlayEvent } from '../state/overlay';
-import { activeStatics, covers, withGrantedAbilities } from './statics';
+import { activeStatics, choiceAllows, covers, withGrantedAbilities } from './statics';
 import type { Listener } from '../stack/triggers';
 import { charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
@@ -494,22 +494,30 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
   const chars = charsFor(view, behaviourOf);
   // Quoted abilities other cards give it (613.1f): "creatures you control have 'Whenever this attacks, …'".
   const quoted = new Set<string>();
-  for (const e of view.overlay.effects ?? []) if (e.kind === 'grant' && e.abilities?.length) quoted.add(e.iid);
-  const granting = activeStatics(view, behaviourOf).filter((s) => s.effect.kind === 'grant_all' && !!s.effect.abilities?.length);
+  for (const e of view.overlay.effects ?? []) if ((e.kind === 'grant' || e.kind === 'becomes') && e.abilities?.length) quoted.add(e.iid);
+  const granting = activeStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
   if (granting.length) {
     for (const p of view.table.players) for (const iid of p.zones.battlefield) {
       const o = chars(iid);
-      if (o && granting.some((s) => s.effect.kind === 'grant_all' && covers(s.effect.what, o, s) === true)) quoted.add(iid);
+      if (o && granting.some((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && covers(s.effect.what, o, s) === true)) quoted.add(iid);
     }
   }
-  const given = (iid: string) => quoted.has(iid) || (chars(iid)?.keywords ?? []).some(expandable);
+  // A permanent that lost all abilities (layer 6) listens with none of its own (rules/engine/statics.ts blanks them).
+  const lostAll = (iid: string) => !!chars(iid)?.noAbilities;
+  const given = (iid: string) => quoted.has(iid) || lostAll(iid) || (chars(iid)?.keywords ?? []).some(expandable);
   const both = (iid: string, b: CardBehaviour | null) => {
-    const withQuoted = quoted.has(iid) ? withGrantedAbilities(view, behaviourOf, iid, b) : b;
+    const withQuoted = quoted.has(iid) || lostAll(iid) ? withGrantedAbilities(view, behaviourOf, iid, b) : b;
     return (chars(iid)?.keywords ?? []).some(expandable) ? withGrantedKeywords(view, behaviourOf, iid, withQuoted) : withQuoted;
   };
   const out = listeners.map((l) => {
-    if (l.zone !== 'battlefield' || !given(l.iid)) return l;
-    const b = both(l.iid, l.behaviour);
+    if (l.zone !== 'battlefield') return l;
+    // "• Mardu — …": abilities of the side that wasn't chosen as it entered don't listen (blanked, numbers kept).
+    const c = view.table.cards[l.iid];
+    const face = l.behaviour?.faces[c?.faceIndex ?? 0];
+    const sided = face?.abilities.some((a) => a.kind !== 'keyword' && a.kind !== 'spell' && a.kind !== 'unparsed' && a.chosen !== undefined && !choiceAllows(a, c));
+    const own = sided && l.behaviour ? { ...l.behaviour, faces: l.behaviour.faces.map((f) => (f === face ? { ...f, abilities: f.abilities.map((a) => (a.kind !== 'keyword' && a.kind !== 'spell' && a.kind !== 'unparsed' && !choiceAllows(a, c) ? ({ kind: 'spell', effects: [] } as Ability) : a)) } : f)) } as CardBehaviour : l.behaviour;
+    if (!given(l.iid)) return own === l.behaviour ? l : { ...l, behaviour: own };
+    const b = both(l.iid, own);
     return b === l.behaviour ? l : { ...l, behaviour: b };
   });
   // A permanent with no abilities of its own (a vanilla creature, a token) that was given one.

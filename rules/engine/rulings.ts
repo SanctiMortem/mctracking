@@ -185,7 +185,7 @@ function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }
     const pool = [1, 0].flatMap((s) => table.players[s].zones[zone as 'battlefield']);
     const fit = pool.filter((iid) => {
       const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
-      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
+      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined, differentControllers: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
     });
     // "Any target": a creature when the ruling is about something dying or leaving, else a player.
     const creature = table.players[1].zones.battlefield.find((iid) => /creature/i.test(table.defs[table.cards[iid].defId].typeLine ?? ''));
@@ -293,5 +293,9 @@ function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }
   void 0;
   if (got === c.expect) return { result: 'pass' };
   if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand', manual: lastManual };
+  // The test board had nothing its target could be: nothing happened, which says nothing about the ruling.
+  if (!got && c.expect && targetSlots(effects).some((sl) => sl.min > 0 && !(targets[sl.slot] ?? []).length)) return { result: 'cannot', why: 'no legal target on the test board' };
+  // An Aura's or Equipment's effect on what it is attached to: on the test board it isn't attached to anything.
+  if (!got && c.expect && /"quantifier":"(enchanted|equipped)"/.test(JSON.stringify(effects)) && !table.cards[me]?.attachedTo) return { result: 'cannot', why: 'not attached to anything on the test board' };
   return { result: 'fail', why: `the engine ${got ? 'did' : 'did not'} cause "${c.event}"` };
 }
