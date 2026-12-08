@@ -632,6 +632,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'that') {
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       const that = context.iid ?? firstTargetIid();
+      // An activated ability or spell with no target: "that land" is what this item's last effect acted on
+      // (Fabled Passage: "search … put it onto the battlefield tapped … untap that land").
+      if (!that && Array.isArray(lastAffected) && lastAffected.length) return lastAffected.filter((x) => inZone(x));
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
     }
     const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone)
@@ -763,7 +766,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (!who || who.length !== 1) return null;
       // As things are now, this item's own changes so far included (608.2c).
       const now = ctx.charsAfter && out.overlayEvents.length ? ctx.charsAfter(out.overlayEvents) : null;
-      const n = zonesOf(who[0]).battlefield.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], undefined, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length;
+      // Its own moves too (608.2c): a land it just put onto the battlefield counts, one it sacrificed doesn't.
+      const field = zonesOf(who[0]).battlefield.filter((iid) => (zoneNow(iid) ?? 'battlefield') === 'battlefield')
+        .concat(Object.entries(moved).filter(([iid, z]) => z === 'battlefield' && table.cards[iid]?.owner === who[0] && !zonesOf(who[0]).battlefield.includes(iid)).map(([iid]) => iid));
+      const n = field.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length;
       if (c.atLeast !== undefined) return n >= c.atLeast;
       if (c.exactly !== undefined) return n === c.exactly;
       if (c.fewerThan !== undefined) return n < c.fewerThan;
