@@ -37,11 +37,26 @@ const SUBTYPES = ['plains', 'island', 'swamp', 'mountain', 'forest', 'desert', '
 const SELF = /\bthis (?:creature|artifact|land|enchantment|permanent|spell|equipment|aura|vehicle|planeswalker|card|saga|battle)\b/gi;
 
 /** Replace the card's own name and "this creature"-style references with "this". */
-export function normaliseSelf(text: string, cardName: string): string {
+export function normaliseSelf(text: string, cardName: string, typeLine = ''): string {
   let t = text;
   const names = [cardName, cardName.split(', ')[0], cardName.split(' // ')[0]].filter((n) => n.length > 2);
+  // A legendary card is also called by the first part of its name: "Kang" for "Kang the Conqueror" (201.5c).
+  const short = /\bLegendary\b/.test(typeLine) ? cardName.match(/^([A-Z][\w'-]+) the /) : null;
+  if (short && short[1].length > 2 && short[1] !== 'The') names.push(short[1]);
   for (const n of [...new Set(names)].sort((a, b) => b.length - a.length)) t = t.split(n).join('this');
-  return t.replace(SELF, 'this').replace(/’/g, "'");
+  // Legendary characters are "he"/"she": "put a counter on him", "return her to the battlefield".
+  return t.replace(SELF, 'this').replace(/’/g, "'").replace(/\b(on|return|exile|sacrifice|untap|tap|transform) (?:him|her)\b/g, '$1 this');
+}
+
+/**
+ * Specs read from a bare "it". Whether "it" is the card or the object just talked about depends on
+ * the sentence before (608.2c), so the reader decides once the whole ability is read (`resolveIt`).
+ */
+const IT_REFS = new WeakSet<object>();
+function itSpec(): ObjectSpec {
+  const o: ObjectSpec = { quantifier: 'this' };
+  IT_REFS.add(o);
+  return o;
 }
 
 // ─── Object phrases ───────────────────────────────────────────────────────────
@@ -55,7 +70,8 @@ export function readObject(phrase: string): ObjectSpec | null {
   // Creature types aren't in the word list: a capitalised word ("Bears", "Elves") is one, as printed.
   const capitalised = new Set((phrase.match(/\b[A-Z][a-z]+(?:-[a-z]+)?\b/g) ?? []).slice(/^[A-Z]/.test(phrase.trim()) ? 1 : 0).map((w) => w.toLowerCase()));
   let p = phrase.trim().toLowerCase().replace(/\.$/, '');
-  if (p === 'this' || p === 'it') return { quantifier: 'this' };
+  if (p === 'it') return itSpec();
+  if (p === 'this') return { quantifier: 'this' };
   const that = p.match(/^that (creature|permanent|artifact|land|enchantment|planeswalker)$/);
   if (that) return that[1] === 'permanent' ? { quantifier: 'that' } : { quantifier: 'that', types: [that[1]] };
   if (p === 'all graveyards') return { quantifier: 'each', noun: 'graveyard' };
@@ -180,6 +196,12 @@ export function readObject(phrase: string): ObjectSpec | null {
       not.push(non[1]);
     } else if (CARD_TYPES.includes(w)) {
       (sawOr ? any : all).push(w);
+    } else if (w === 'card' && spec.noun === 'permanent') {
+      // "permanent card" (110.4b): a card that isn't an instant or sorcery.
+      spec.noun = 'card';
+      not.push('instant', 'sorcery');
+    } else if (bare === 'face-down') {
+      (spec.is ??= []).push('face_down');
     } else if (NOUNS.includes(w)) {
       spec.noun = w as ObjectSpec['noun'];
     } else if (w === 'token') {
@@ -237,7 +259,7 @@ function timesWord(w: string | undefined): Amount | null {
 }
 
 /** The object doing a keyword action: "it", "this", "target creature you control", "up to one target creature". */
-const actor = (p: string): ObjectSpec | null => (/^(it|this|he|she)$/i.test(p) ? { quantifier: 'this' } : /^that creature$/i.test(p) ? { quantifier: 'that', types: ['creature'] } : readObject(p));
+const actor = (p: string): ObjectSpec | null => (/^it$/i.test(p) ? itSpec() : /^(this|he|she)$/i.test(p) ? { quantifier: 'this' } : /^that creature$/i.test(p) ? { quantifier: 'that', types: ['creature'] } : readObject(p));
 
 /**
  * Keyword actions (701): investigate, proliferate, populate, adapt, monstrosity, amass, connive,
@@ -296,6 +318,9 @@ const KEYWORD_ACTION_READERS: Reader[] = [
 
 const KEYWORDS_GRANTABLE =
   'flying|first strike|double strike|deathtouch|haste|hexproof|indestructible|lifelink|menace|reach|trample|vigilance|shroud|infect|wither|fear|intimidate|skulk|ward \\{\\d+\\}';
+
+/** Keywords a token is created with. */
+const TOKEN_KEYWORDS = `${KEYWORDS_GRANTABLE}|defender|prowess|flash|changeling|decayed|persist|undying|myriad|riot|mentor|training|exalted|devoid|banding|flanking|shadow|horsemanship|toxic \\d+|annihilator \\d+|afflict \\d+`;
 
 const EFFECT_READERS: Reader[] = [
   (s) => {
@@ -477,7 +502,7 @@ const EFFECT_READERS: Reader[] = [
   },
   (s) => {
     const COLOR = '(?:white|blue|black|red|green|colorless)';
-    const m = s.match(new RegExp(`^(?:(its controller|you) )?creates? (\\w+) (\\d+|X)\\/(\\d+|X) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) (artifact )?creature tokens?(?: with ([a-z ,]+))?$`, 'i'));
+    const m = s.match(new RegExp(`^(?:(its controller|you) )?creates? (\\w+) (\\d+|X)\\/(\\d+|X) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) ((?:(?:artifact|enchantment|land) )*)creature tokens?(?: with ((?:${TOKEN_KEYWORDS})(?:(?:, and |, | and )(?:${TOKEN_KEYWORDS}))*))?$`, 'i'));
     if (!m) return null;
     m.shift();
     const owner: Who = m[0]?.toLowerCase() === 'its controller' ? 'controller_of_target' : 'you';
@@ -490,8 +515,9 @@ const EFFECT_READERS: Reader[] = [
       token: {
         name: m[5], power: m[2], toughness: m[3],
         ...(m[4].trim() ? { colors: m[4].trim().split(/,? and |, | /).filter(Boolean) } : {}),
-        types: [...(m[6] ? ['artifact'] : []), 'creature', ...m[5].split(' ')],
-        ...(m[7] ? { keywords: m[7].split(/, and |, | and /) } : {}),
+        // 111.4: the name is the subtypes; card types ("artifact", "land") go before "creature".
+        types: [...(m[6] ? m[6].trim().toLowerCase().split(' ') : []), 'creature', ...m[5].split(' ')],
+        ...(m[7] ? { keywords: m[7].toLowerCase().split(/, and |, | and /) } : {}),
       },
     };
   },
@@ -506,6 +532,9 @@ const EFFECT_READERS: Reader[] = [
   (s) => {
     let m = s.match(/^add ((?:\{[WUBRGC]\})+)$/i);
     if (m) return { kind: 'add_mana', produces: m[1].match(/\{[WUBRGC]\}/gi)! };
+    // Filter lands: "Add {A}{A}, {A}{B}, or {B}{B}" is two mana in any combination of the two.
+    m = s.match(/^add (\{[WUBRGC]\})\1, \1(\{[WUBRGC]\}), or \2\2$/i);
+    if (m && m[1] !== m[2]) return { kind: 'add_mana', produces: [m[1].toUpperCase(), m[2].toUpperCase()], amount: 2, choice: 'any_combination' };
     m = s.match(/^add ((?:\{[WUBRGC]\})+(?:, (?:\{[WUBRGC]\})+)*,? or (?:\{[WUBRGC]\})+)$/i);
     if (m) return { kind: 'add_mana', produces: m[1].split(/,? or |, /), choice: 'one_of' };
     if (/^add one mana of any color that a land an opponent controls could produce$/i.test(s)) {
@@ -565,6 +594,23 @@ const EFFECT_READERS: Reader[] = [
     const n = m && readNumber(m[2]);
     return m && n !== null ? { kind: 'mill', who: who(m[1])!, amount: n } : null;
   },
+  (s): Effect | null => {
+    const m = s.match(/^(?:(target player|target opponent|each player|each opponent|that player|you) )?(discards?) (?:your|their|his or her) hand$/i);
+    if (!m || (!m[1] && /s$/i.test(m[2]))) return null;
+    return { kind: 'discard', who: m[1] ? who(m[1])! : 'you', amount: 'hand' };
+  },
+  // "Each player may discard their hand and draw five cards": every player gets the choice, and only
+  // those who take it do the rest (101.4: in turn order).
+  (s): Effect | null => {
+    const m = s.match(/^each (player|opponent) may (.+)$/i);
+    if (!m) return null;
+    const inner = readEffects(m[2].replace(/\btheir\b/g, 'your')).effects;
+    if (!inner.length || JSON.stringify(inner).includes('"unparsed"')) return null;
+    // Only effects on the player themself read this way.
+    if (!inner.every((e) => 'who' in e && e.who === 'you' && ['draw', 'discard', 'gain_life', 'lose_life', 'mill', 'scry', 'surveil'].includes(e.kind))) return null;
+    const effects = inner.map((e) => ({ ...e, who: 'that_player' }) as Effect);
+    return { kind: 'for_each', of: m[1].toLowerCase() === 'player' ? 'each_player' : 'each_opponent', effects: [{ kind: 'may', who: 'that_player', effects }] };
+  },
   (s) => {
     const m = s.match(/^(?:(target player|target opponent|each player|each opponent|that player|you) )?(discards?) (\w+) cards?( at random)?$/i);
     const n = m && readNumber(m[3]);
@@ -590,15 +636,17 @@ function signed(s: string): Amount | null {
   if (!m) return null;
   const n = readNumber(m[2]);
   if (n === null) return null;
-  return typeof n === 'number' ? (m[1] === '-' ? -n : n) : n;
+  if (typeof n === 'number') return m[1] === '-' ? -n : n;
+  // "-X/-X": minus the amount X stands for.
+  return m[1] === '-' ? { multiply: n, by: -1 } : n;
 }
 
 const SUBJECT = "you|each opponent|target player|target opponent|each player|its controller|that player|its owner|that creature's controller|that permanent's controller";
 
 /** "creature you control" / "burden counter on this" after "for each". */
 function perAmount(phrase: string): Amount | null {
-  const c = phrase.match(/^([+-]1\/[+-]1|\w+) counter on (?:this|it)$/i);
-  if (c) return { counters: c[1].toLowerCase(), on: { quantifier: 'this' } };
+  const c = phrase.match(/^(?:([+-]1\/[+-]1|\w+) )?counter on (?:this|it)$/i);
+  if (c) return { counters: (c[1] ?? 'any').toLowerCase(), on: { quantifier: 'this' } };
   const loc = phrase.replace(/ on the battlefield$/i, '');
   const o = readObject(`each ${loc}`);
   return o ? { countOf: o } : null;
@@ -608,12 +656,24 @@ function perAmount(phrase: string): Amount | null {
 function xAmount(phrase: string): Amount | null {
   const p = phrase.trim().replace(/\.$/, '');
   // Read as "each …", so a plural creature type at the start ("Elves you control") reads as a type.
-  let m = p.match(/^the number of (.+)$/i);
+  let m: RegExpMatchArray | null;
+  if (/^the amount of life you(?:'ve)? gained this turn$/i.test(p)) return { ref: 'life_gained_this_turn' };
+  if (/^your life total$/i.test(p)) return { ref: 'life_total', of: 'you' };
+  if (/^the number of cards in your hand$/i.test(p)) return { ref: 'cards_in_hand', of: 'you' };
+  if (/^the number of opponents you have$/i.test(p)) return { countPlayers: 'opponents' };
+  if (/^the number of tokens you(?:'ve)? created this turn$/i.test(p)) return { thisTurn: { on: 'token_created', who: 'you' } };
+  if (/^the number of cards you(?:'ve)? drawn this turn$/i.test(p)) return { thisTurn: { on: 'draws', who: 'you' } };
+  if (/^the number of cards you(?:'ve)? discarded this turn$/i.test(p)) return { thisTurn: { on: 'discards', who: 'you' } };
+  // "its power": whose depends on what the sentence named last (see `resolveIt`).
+  if ((m = p.match(/^(this's|its) (power|toughness|mana value)$/i))) return { stat: m[2].toLowerCase().replace(' ', '_') as 'power', of: /^its$/i.test(m[1]) ? itSpec() : { quantifier: 'this' } };
+  if ((m = p.match(/^that (?:creature|card|spell|permanent)'s (power|toughness|mana value)$/i))) return { stat: m[1].toLowerCase().replace(' ', '_') as 'power', of: { quantifier: 'that' } };
+  if ((m = p.match(/^your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))?$/i))) return { devotion: [m[1].toLowerCase(), ...(m[2] ? [m[2].toLowerCase()] : [])] };
+  if ((m = p.match(/^the number of ([+-]1\/[+-]1|\w+) counters on (?:this|it)$/i))) return { counters: m[1].toLowerCase(), on: { quantifier: 'this' } };
+  m = p.match(/^the number of (.+)$/i);
   if (m) {
     const o = readObject(`each ${m[1]}`);
     return o ? { countOf: { ...o, quantifier: 'each' } } : null;
   }
-  if (/^the amount of life you(?:'ve)? gained this turn$/i.test(p)) return { ref: 'life_gained_this_turn' };
   m = p.match(/^the (greatest|total) (power|toughness|mana value) among (.+)$/i);
   if (m) {
     const o = readObject(`each ${m[3]}`);
@@ -637,7 +697,11 @@ function withX(effects: Effect[], x: Amount): Effect[] {
   const put = (v: unknown): unknown => {
     if (v === 'X') return x;
     if (Array.isArray(v)) return v.map(put);
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, w]) => [k, put(w)]));
+    if (v && typeof v === 'object') {
+      const copy = Object.fromEntries(Object.entries(v).map(([k, w]) => [k, put(w)]));
+      if (IT_REFS.has(v)) IT_REFS.add(copy);
+      return copy;
+    }
     return v;
   };
   return effects.map((e) => put(e) as Effect);
@@ -739,11 +803,22 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   }
   // "…, where X is the number of creatures you control" (Craterhoof Behemoth): X is counted once, as it
   // resolves (608.2h), and stays for the turn: read the rest, then put the count in for X.
-  const wx = t.replace(/\.$/, '').match(/^(.+), where X is (.+)$/i);
-  const xIs = wx ? xAmount(wx[2]) : null;
-  if (wx && xIs) {
-    const inner = readEffects(optional ? `you may ${wx[1]}` : wx[1]);
-    if (!inner.effects.some((e) => e.kind === 'unparsed')) return { ...inner, effects: withX(inner.effects, xIs) };
+  if (/\bwhere X is\b/i.test(t)) {
+    const wx = t.replace(/\.$/, '').match(/^([\s\S]*?),? where X is ([^.]+)(?:\. ([\s\S]+))?$/i);
+    const xIs = wx ? xAmount(wx[2]) : null;
+    if (wx && xIs) {
+      // "Put X counters on target creature, where X is its power": "its" is the target just named.
+      const of = (xIs as { of?: ObjectSpec }).of;
+      if (of && typeof of === 'object' && IT_REFS.has(of) && /\btarget\b/i.test(wx[1])) { IT_REFS.delete(of); of.quantifier = 'that'; }
+      const body = wx[3] ? `${wx[1]}. ${wx[3]}` : wx[1];
+      const inner = readEffects(optional ? `you may ${body}` : body);
+      if (!JSON.stringify(inner.effects).includes('"unparsed"')) return { ...inner, effects: withX(inner.effects, xIs) };
+    }
+    // X's meaning wasn't understood: every sentence that uses X stays in the card's words (an X with no
+    // value would be a wrong reading); the sentences without X are read as usual.
+    const effects = (optional ? `You may ${t}` : t).split(/(?<=\.)\s+/).flatMap((sentence): Effect[] =>
+      /\bX\b/.test(sentence) ? [{ kind: 'unparsed', text: sentence.trim() }] : readEffects(sentence).effects);
+    return { effects, optional: false };
   }
   // Said another way, read the usual way, when that reads whole (else the card's own words stay):
   // "Until end of turn, creatures you control get +1/+1 and gain trample and infect" (Triumph of the
@@ -1150,6 +1225,38 @@ function itIsTheTarget(effects: Effect[]): Effect[] {
   });
 }
 
+/**
+ * What a bare "it" stands for, decided once the ability is read: the target chosen earlier in the
+ * ability ("Put a +1/+1 counter on up to one target creature. It gains first strike…"), else the
+ * object the trigger is about ("Whenever a creature you control dies, return it…"), else the card.
+ */
+function resolveIt(effects: Effect[], aboutOther: boolean): Effect[] {
+  // The last object the text named: "it" is that one.
+  let last: 'this' | 'that' = aboutOther ? 'that' : 'this';
+  const walk = (v: unknown): void => {
+    if (!v || typeof v !== 'object') return;
+    if (Array.isArray(v)) return v.forEach(walk);
+    const o = v as Record<string, unknown>;
+    if (IT_REFS.has(o) && last === 'that') o.quantifier = 'that';
+    Object.values(o).forEach(walk);
+  };
+  for (const e of effects) {
+    walk(e);
+    const what = (e as { what?: unknown }).what;
+    if (/"quantifier":"[a-z_]*target"|"any_target"|"target_player_or_planeswalker"/.test(JSON.stringify(e))) last = 'that';
+    // "Put a +1/+1 counter on this creature and it can't be blocked": the card was just named.
+    else if (what && typeof what === 'object' && (what as ObjectSpec).quantifier === 'this' && !IT_REFS.has(what)) last = 'this';
+  }
+  return effects;
+}
+
+/** True when a trigger is about some object other than the card it is on ("whenever a creature dies"). */
+function aboutOtherObject(ev: TriggerEvent): boolean {
+  if (ev.on === 'any_of') return ev.events.every(aboutOtherObject);
+  const what = (ev as { what?: unknown }).what;
+  return !!what && typeof what === 'object' && 'quantifier' in what && (what as ObjectSpec).quantifier !== 'this';
+}
+
 /** Keyword abilities with an optional parameter: "Ward {2}", "Protection from red", "Equip {1}". */
 function readKeywordLine(line: string, keywords: string[], rules: Map<string, string>): Ability[] | null {
   const out: Ability[] = [];
@@ -1195,11 +1302,16 @@ export interface ReaderContext {
   keywordRules?: Map<string, string>;
 }
 
+const SPREE_LINE = /^\+ (?:\{[^}]+\})+ — /;
+
 /** Group "Choose one —" with the "• mode" lines under it. */
 function groupModes(lines: string[]): string[] {
   const out: string[] = [];
   for (const l of lines) {
     if (l.startsWith('•') && out.length && /—$|—\s*$/.test(out[out.length - 1].split('\n')[0])) {
+      out[out.length - 1] += `\n${l}`;
+    } else if (SPREE_LINE.test(l) && out.length && SPREE_LINE.test(out[out.length - 1])) {
+      // Spree (702.172): the "+ {cost} — effect" lines are the modes of one spell.
       out[out.length - 1] += `\n${l}`;
     } else {
       out.push(l);
@@ -1227,6 +1339,15 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     return [trig ? { kind: 'triggered', event: trig, effects: [effect] } : { kind: 'unparsed', text: rawLine }];
   }
 
+  // Spree (702.172a): choose one or more modes, paying each chosen mode's extra cost.
+  if (isSpell && SPREE_LINE.test(line)) {
+    const parts = line.split('\n').map((l) => l.match(/^\+ ((?:\{[^}]+\})+) — (.+)$/));
+    if (parts.every(Boolean)) {
+      const modes = parts.map((p) => itIsTheTarget(resolveIt(readEffects(p![2]).effects, false)));
+      return [{ kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: modes.length, modes, modeCosts: parts.map((p) => p![1]) }] }];
+    }
+  }
+
   const wholeLine = readWholeLine(line, ctx);
   if (wholeLine) return wholeLine;
 
@@ -1236,7 +1357,8 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
   if (trig) {
     const event = readTrigger(trig[1]);
     if (!event) return [{ kind: 'unparsed', text: rawLine }];
-    const { effects, optional } = readEffects(trig[3]);
+    const { effects: read, optional } = readEffects(trig[3]);
+    const effects = resolveIt(read, aboutOtherObject(event));
     return [{
       kind: 'triggered', event, ...(trig[2] ? { condition: readCondition(trig[2]) } : {}), ...(optional ? { optional } : {}),
       ...(ONCE.test(line) ? { oncePerTurn: true } : {}), effects,
@@ -1278,7 +1400,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     // "Discard this" / "Exile this from your hand": activated from hand (channel and friends).
     if (costs.some((c) => c.kind === 'discard' && c.what?.quantifier === 'this') || /Exile this from your hand/i.test(line.slice(0, colon))) extra.zone = 'hand';
     if (/Exile this from your graveyard/i.test(line.slice(0, colon))) extra.zone = 'graveyard';
-    const { effects } = readEffects(rest);
+    const effects = resolveIt(readEffects(rest).effects, false);
     // Rule 605.1a: could add mana, has no target, isn't a loyalty ability. A rider ("… deals 1 damage to you") doesn't change that.
     const isManaAbility =
       effects.some((e) => e.kind === 'add_mana') &&
@@ -1300,7 +1422,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
       return [{ kind: 'spell', effects: [], additionalCosts: cost }];
     }
     const { effects } = readEffects(line);
-    return [{ kind: 'spell', effects: itIsTheTarget(effects) }];
+    return [{ kind: 'spell', effects: itIsTheTarget(resolveIt(effects, false)) }];
   }
 
   const st = readStatic(line.replace(/\.$/, ''));
@@ -1317,15 +1439,22 @@ export interface ReaderCard {
 }
 
 export function readCard(card: ReaderCard, ctx: ReaderContext): CardBehaviour {
+  // Split permanents (Rooms, 709.5): "A // B" with the halves' text either side of a "//" line. Each
+  // half is its own face, with its own name, type line and abilities.
+  const halves = !card.card_faces?.length && card.name.includes(' // ') ? (card.oracle_text ?? '').split(/\n\/\/\n/) : [];
+  const halfNames = card.name.split(' // ');
+  const halfTypes = (card.type_line ?? '').split(' // ');
   const faces = card.card_faces?.length
     ? card.card_faces.map((f) => ({ name: f.name, text: f.oracle_text, type: f.type_line ?? card.type_line }))
-    : [{ name: card.name, text: card.oracle_text, type: card.type_line }];
+    : halves.length === halfNames.length && halves.length > 1
+      ? halves.map((text, i) => ({ name: halfNames[i], text, type: halfTypes[i] ?? card.type_line }))
+      : [{ name: card.name, text: card.oracle_text, type: card.type_line }];
   return {
     oracleId: card.oracle_id,
     name: card.name,
     faces: faces.map((f) => {
       const isSpell = /\b(Instant|Sorcery)\b/.test(f.type ?? '');
-      const lines = groupModes(abilityLines(normaliseSelf(f.text ?? '', f.name)));
+      const lines = groupModes(abilityLines(normaliseSelf(f.text ?? '', f.name, f.type ?? '')));
       const abilities = lines.flatMap((l) => readLine(l, isSpell, ctx));
       return { name: f.name, abilities: isSpell ? mergeSpell(abilities) : abilities };
     }),
