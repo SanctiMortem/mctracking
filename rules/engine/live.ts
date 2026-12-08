@@ -1072,7 +1072,8 @@ class Live {
     /** Cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */
     // Spells on the stack wait in their owner's hand (601.2a): they aren't in the hand to pay with.
     const onStackCards = new Set(this.stack.items.flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : [])));
-    const fitting = (spec: ObjectSpec, zone: ZoneId) => (this.table.players[seat].zones[zone] ?? []).filter((x) => {
+    // (The battlefield is one zone: a permanent you took control of sits in its owner's list, and is yours to pay with.)
+    const fitting = (spec: ObjectSpec, zone: ZoneId) => (zone === 'battlefield' ? this.table.players.flatMap((p) => p.zones.battlefield) : this.table.players[seat].zones[zone] ?? []).filter((x) => {
       if (spec.quantifier === 'another' && x === iid) return false;
       if (zone === 'hand' && (x === iid || onStackCards.has(x))) return false;
       const o = zone === 'battlefield' ? chars(x) : objInfo(this.table, x);

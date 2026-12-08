@@ -1255,8 +1255,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!src.length) return manual(`create ${n} token copies of ${describeSpec(e.token.copyOf)}`);
           for (const iid of src) {
             const card = table.cards[iid];
-            const def = table.defs[defIdOf(card)];
-            const exceptions: CopyExceptions = { ...(ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
+            // 707.2 / 708.2: a copy of a face-down permanent copies what it is while face down: a 2/2 creature with
+            // no name, types or abilities. Never the hidden card (nobody learns what it is from the copy).
+            const hiddenNow = !!card.faceDown && zoneNow(iid) === 'battlefield';
+            const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: 'Token Creature' }) : table.defs[defIdOf(card)];
+            const exceptions: CopyExceptions = { ...(hiddenNow ? {} : ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
             for (const seat of who) {
               out.tableEvents.push({ type: 'token_create', seat, def, count: n, ...(e.token.tapped ? { tapped: true } : {}) });
               if (Object.keys(exceptions).length) (out.copies ??= []).push({ defId: def.id, seat, exceptions });
