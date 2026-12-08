@@ -26,6 +26,7 @@ import { basicChars, summoningSick, type Chars, type CharsOf } from './character
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
 import { modifyDamage, type ReplaceCtx } from './replace';
+import { shieldEvents } from './shields';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
 export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean }
@@ -134,6 +135,7 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
   for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'cant' && ['attack', 'attack_you', 'attack_owner', 'attack_same_player_again'].includes(s.effect.action), warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, view)) continue;
     const e = s.effect;
+    if (e.limit !== undefined) continue; // "no more than one creature can attack you": judged over the whole declaration
     if (e.action === 'attack') {
       if (e.detail === 'alone' || e.detail === 'unless_alone') continue; // judged over the whole declaration
       if (e.unless) tax(s, '');
@@ -178,7 +180,9 @@ function attackRequirements(ctx: Ctx, iid: string, warn: string[]): AttackRequir
   const { table } = ctx.view;
   const n = ctx.name(iid);
   const out: AttackRequirement[] = [];
-  const goaders = (table.cards[iid]?.goadedBy ?? []).filter((g) => table.players[g] && !table.players[g].lost);
+  // 701.15: goaded by an effect (the table remembers by whom) or for as long as a static ability says so
+  // ("enchanted creature is goaded": by that Aura's controller).
+  const goaders = [...new Set([...(table.cards[iid]?.goadedBy ?? []), ...staticsOn(ctx, iid, (s) => s.effect.kind === 'goaded', warn).map((s) => s.controller)])].filter((g) => table.players[g] && !table.players[g].lost);
   if (goaders.length) {
     out.push({ words: `${n} is goaded: it must attack if able (701.15b)`, ok: () => true });
     out.push({
@@ -249,7 +253,7 @@ function unmetAttackRequirements(ctx: Ctx, decl: AttackDecl[], warn: string[]): 
   const out: { iid: string; words: string[]; option: AttackOption }[] = [];
   // Nobody goaded and nothing says "attacks each combat if able": nothing to judge (the usual case, kept cheap).
   const field = table.players.flatMap((p) => p.zones.battlefield);
-  if (!field.some((iid) => table.cards[iid]?.goadedBy?.length) && !ctx.statics.some((s) => s.effect.kind === 'must' && s.effect.action === 'attack')) return out;
+  if (!field.some((iid) => table.cards[iid]?.goadedBy?.length) && !ctx.statics.some((s) => s.effect.kind === 'goaded' || (s.effect.kind === 'must' && s.effect.action === 'attack'))) return out;
   const targets = attackTargets(ctx);
   for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
     const c = ctx.chars(iid);
@@ -267,6 +271,27 @@ function unmetAttackRequirements(ctx: Ctx, decl: AttackDecl[], warn: string[]): 
     out.push({ iid, words: failing, option: best.option });
   }
   return out;
+}
+
+/** "No more than N creatures can attack you each combat" (a restriction on the whole declaration, 508.1c). */
+function attackCaps(ctx: Ctx): { seat: SeatId; limit: number; source: string }[] {
+  return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'attack_you' && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
+    ? [{ seat: s.controller, limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
+}
+function attackCapProblems(ctx: Ctx, decl: { iid: string; defender: SeatId; planeswalker?: string }[]): string[] {
+  return attackCaps(ctx).flatMap((c) => (decl.filter((a) => a.defender === c.seat && !a.planeswalker).length > c.limit
+    ? [`No more than ${c.limit} creature${c.limit === 1 ? '' : 's'} can attack ${seatName(ctx.view, c.seat)} this combat (${c.source})`] : []));
+}
+/** "Can't block with more than N creatures" for the players it names. */
+function blockCaps(ctx: Ctx, defender: SeatId): { limit: number; source: string }[] {
+  return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'block' && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
+    && (s.effect.who === undefined || s.effect.who === 'each_player' || (s.effect.who === 'you' ? s.controller === defender : (s.effect.who === 'each_opponent' || s.effect.who === 'each_other_player') && s.controller !== defender))
+    ? [{ limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
+}
+function blockCapProblems(ctx: Ctx, blockers: string[]): string[] {
+  const bySeat = new Map<SeatId, number>();
+  for (const b of blockers) { const c = ctx.chars(b); if (c) bySeat.set(c.controller, (bySeat.get(c.controller) ?? 0) + 1); }
+  return [...bySeat].flatMap(([seat, n]) => blockCaps(ctx, seat).flatMap((c) => (n > c.limit ? [`${seatName(ctx.view, seat)} can't block with more than ${c.limit} creature${c.limit === 1 ? '' : 's'} this combat (${c.source})`] : [])));
 }
 
 export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, decl: AttackDecl[], chars?: CharsOf): CombatResult {
@@ -287,8 +312,9 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     if (rule.alone && decl.length === 1) out.problems.push(`${n} can't attack alone (${ctx.name(rule.alone.sourceIid)})`);
     if (rule.unlessAlone && decl.length > 1) out.problems.push(`${n} can only attack alone (${ctx.name(rule.unlessAlone.sourceIid)})`);
   }
+  out.problems.push(...attackCapProblems(ctx, decl));
   // 508.1d: the declaration obeys as many requirements as it can without breaking a restriction.
-  if (!out.problems.length) for (const u of unmetAttackRequirements(ctx, decl, out.warnings)) out.problems.push(...u.words);
+  if (!out.problems.length) for (const u of unmetAttackRequirements(ctx, decl, out.warnings)) if (!attackCapProblems(ctx, [...decl.filter((a) => a.iid !== u.iid), { iid: u.iid, ...u.option }]).length) out.problems.push(...u.words);
   if (out.problems.length) return out;
 
   // 508.1f: attacking creatures without vigilance become tapped.
@@ -302,7 +328,7 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
   out.overlayEvents.push({ type: 'combat', combat });
   if (decl.length) {
     const defenders = [...new Set(decl.map((a) => a.defender))];
-    out.gameEvents.push({ kind: 'attack_declared', seat, count: decl.length, defenders });
+    out.gameEvents.push({ kind: 'attack_declared', seat, count: decl.length, defenders, attackers: decl.map((a) => a.iid) });
     for (const a of decl) out.gameEvents.push({ kind: 'attacks', obj: ctx.chars(a.iid)!, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), alone: decl.length === 1 });
   }
   return out;
@@ -319,6 +345,11 @@ export function legalAttack(view: EngineView, behaviourOf: BehaviourOf, decl: At
   let out = decl.filter((a) => !seen.has(a.iid) && !!seen.add(a.iid) && !attackCheck(ctx, a, warn).problems.length);
   for (const u of unmetAttackRequirements(ctx, out, warn)) {
     out = [...out.filter((a) => a.iid !== u.iid), { iid: u.iid, defender: u.option.defender, ...(u.option.planeswalker ? { planeswalker: u.option.planeswalker } : {}) }];
+  }
+  // Over a cap ("no more than one creature can attack you"): the later ones don't attack that player.
+  for (const c of attackCaps(ctx)) {
+    let n = 0;
+    out = out.filter((a) => a.defender !== c.seat || !!a.planeswalker || ++n <= c.limit);
   }
   for (let guard = 0; guard < 4; guard++) {
     const n = out.length;
@@ -371,7 +402,7 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   }
   for (const s of staticsOn(ctx, blocker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'block', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;
-    if (s.effect.detail === 'alone' || s.effect.detail === 'unless_alone') continue; // judged over the whole declaration
+    if (s.effect.detail === 'alone' || s.effect.detail === 'unless_alone' || s.effect.limit !== undefined) continue; // judged over the whole declaration
     if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: blocking with ${b} has a condition`); continue; }
     if (!s.effect.whom) return `${b} can't block (${ctx.name(s.sourceIid)})`;
     const m = covers(s.effect.whom, attacker, s);
@@ -577,6 +608,7 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
     }
   }
   out.problems.push(...wholeProblems(ctx, wholeRules(ctx, combat, [...perBlocker.keys()], out.warnings), perBlocker));
+  out.problems.push(...blockCapProblems(ctx, [...perBlocker.keys()]));
   // 509.1c: the blocks obey as many requirements as they can without breaking a restriction.
   if (!out.problems.length) out.problems.push(...(unmetBlockRequirements(ctx, combat, perBlocker, opts.defenders, out.warnings)?.words ?? []));
   if (out.problems.length) return out;
@@ -624,8 +656,12 @@ export function legalBlocks(view: EngineView, behaviourOf: BehaviourOf, decl: Bl
     for (const b of [...per.keys()]) if ((rules.notAlone.has(b) && per.size === 1) || (rules.onlyAlone.has(b) && per.size > 1)) drop(b);
     if (!changed) break;
   }
+  // "Can't block with more than one creature": the first blockers stay.
+  const cap = Math.min(Infinity, ...blockCaps(ctx, defender).map((c) => c.limit));
+  if (per.size > cap) for (const b of [...per.keys()].slice(cap)) per.delete(b);
   const unmet = unmetBlockRequirements(ctx, combat, per, [defender], warn);
-  return toDecl(unmet ? unmet.blocks : per);
+  const fixed = unmet ? unmet.blocks : per;
+  return toDecl(fixed.size > cap ? per : fixed);
 }
 
 // ─── Damage (510) ─────────────────────────────────────────────────────────────
@@ -827,8 +863,13 @@ export function combatDamage(
   out.warnings.push(...plan.warnings);
   if (plan.problems.length) { out.problems.push(...plan.problems); return out; }
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
-  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, ...(opts.choose ? { choose: opts.choose } : {}) };
+  const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, used: [], ...(opts.choose ? { choose: opts.choose } : {}) };
   for (const h of plan.lines) dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
+  // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say.
+  if (replace.used?.length) {
+    const s = shieldEvents(view, replace.used);
+    out.tableEvents.push(...s.tableEvents); out.overlayEvents.push(...s.overlayEvents); out.gameEvents.push(...s.gameEvents); out.warnings.push(...s.notes);
+  }
   const dealt = [...new Set(plan.lines.map((h) => h.source))];
   const step = combat.damageSteps + 1;
   out.overlayEvents.push({

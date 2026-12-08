@@ -130,7 +130,9 @@ export type OverlayEvent =
   /** Remove a permanent from combat (506.4: "remove target creature from combat", regeneration). */
   | { type: 'leave_combat'; iids: string[] }
   /** Damage marked on `iid` is removed (regeneration, 701.15a). */
-  | { type: 'heal'; iid: string };
+  | { type: 'heal'; iid: string }
+  /** A one-shot effect was used up ("the next time … would deal damage, prevent it"): the effect numbered `seq` ends. */
+  | { type: 'effect_used'; seq: number };
 
 /** An effect on a player that lasts a while (611.2): keywords they gain, a rule about them, extra land plays. */
 export interface PlayerEffect {
@@ -147,6 +149,10 @@ export interface PlayerEffect {
   rule?: import('../behaviour/types').StaticEffect;
   /** "You may play an additional land this turn." */
   extraLands?: number;
+  /** Damage dealt to this player is multiplied by this ("deals double that damage instead"), for as long as the effect lasts. */
+  damageFactor?: number;
+  /** … and damage dealt to permanents this player controls too. */
+  damagePermanentsToo?: boolean;
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
@@ -192,6 +198,8 @@ export type Continuous = {
   turn?: number;
   /** For "for as long as …" durations: the source that must stay. */
   source?: string | null;
+  /** "For as long as it has a … counter on it": applies only while `iid` has a counter of this kind. */
+  whileCounter?: string;
   seq: number;
 } & (
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
@@ -202,7 +210,11 @@ export type Continuous = {
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }
   | { kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean }
   /** Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent. */
-  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean }
+  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean;
+      /** "The next time …": used up by the first damage it prevents (the `effect_used` event removes it). */
+      once?: boolean;
+      /** "… deals that much damage to that source's controller": the card that deals it back, by name. */
+      reflect?: string }
 );
 
 type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
@@ -275,6 +287,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       };
     case 'player_effect':
       return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
+    case 'effect_used':
+      return { ...o, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
     case 'skip': {
       const skips = [...(o.skips ?? [])];
       if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });

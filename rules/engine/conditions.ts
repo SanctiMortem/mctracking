@@ -8,6 +8,7 @@
  * track): callers ask the players instead of guessing.
  */
 import type { CastInfo, SeatId, TableState } from '@/game/types';
+import { STARTING_LIFE } from '@/game/core';
 import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
@@ -190,6 +191,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       // 702.105a (dethrone): the most life any player still in the game has.
       case 'greatest_life_total': return Math.max(...live(env).map((s) => env.table.players[s].life), ...(env.overlay?.goldfish ? [env.overlay.goldfish.life] : []));
       case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
+      // 103.4 / 903.7: the life total players start with (this table plays Commander).
+      case 'starting_life_total': return STARTING_LIFE;
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
       case 'that_much': return env.context?.amount ?? null;
@@ -224,6 +227,11 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if ('stat' in a && 'of' in a) {
     const iid = a.of.quantifier === 'this' ? env.sourceIid : a.of.quantifier === 'that' ? env.context?.iid : null;
     if (!iid) return null;
+    // 608.2h: the object the ability is about left the battlefield: what it last was there.
+    if (a.of.quantifier === 'that' && env.context?.lki && !env.table.players.some((p) => p.zones.battlefield.includes(iid))) {
+      const v = a.stat === 'mana_value' ? env.context.lki.manaValue : env.context.lki[a.stat];
+      if (v !== undefined) return v;
+    }
     // A card that isn't on the battlefield has its printed values (mana value of a card in a graveyard).
     const o = env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(env, iid) : objInfo(env.table, iid);
     return (a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat]) ?? null;
@@ -258,6 +266,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     // "the total mana value of spells you cast this turn": add up that stat of the objects involved.
     let sum = 0;
     for (const e of hits) {
+      // "Sources you controlled dealt 4 or more damage this turn": the damage of those events, added up.
+      if (a.total === 'damage') { sum += e.kind === 'damage' ? e.amount : 0; continue; }
       const o = e.kind === 'damage' ? e.source : 'obj' in e ? e.obj : undefined;
       const v = a.total === 'mana_value' ? o?.manaValue : o?.power;
       if (v === undefined) return null;
@@ -344,6 +354,26 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       return env.table.activeSeat === env.controller && ['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat'].includes(env.table.step);
     // 700.8: a full party is one each of Cleric, Rogue, Warrior and Wizard.
     case 'full_party': return partySize(env, env.controller) === 4;
+    // "Only before attackers are declared": a step of the turn before the declare attackers step (508.1).
+    case 'before_attackers':
+      if (env.table.step === undefined) return null;
+      return ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat'].includes(env.table.step) && !(env.memory && env.memory.turn === env.table.turn && env.memory.events.some((e) => e.kind === 'attack_declared'));
+    case 'during_combat':
+      if (env.table.step === undefined) return null;
+      return ['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat'].includes(env.table.step);
+    // "If you had a creature enter under your control last turn": the turn before this one, from the engine's memory of it.
+    case 'last_turn': {
+      if (!env.memory) return null;
+      const last = env.memory.turn === env.table.turn ? env.memory.last : { turn: env.memory.turn, events: env.memory.events };
+      if (!last || last.turn !== env.table.turn - 1) return env.table.turn <= 1 || !!last ? false : null;
+      let unsure = false;
+      for (const e of last.events) {
+        const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller });
+        if (m) return true;
+        if (m === null) unsure = true;
+      }
+      return unsure ? null : false;
+    }
     // "as long as this is attached to a creature" (an Equipment or Aura).
     case 'attached': {
       const card = env.sourceIid ? env.table.cards[env.sourceIid] : undefined;

@@ -52,6 +52,11 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     // 702.85a: exile cards from the top of your library until you exile a nonland card whose mana value
     // is less than this spell's; you may cast it without paying its mana cost; then put all the exiled
     // cards that weren't cast on the bottom of your library in a random order (not the graveyard).
+    // 'exile_until_cast': the same procedure for another card's wording ("exile cards from the top of your
+    // library until you exile a legendary nonland card with lesser mana value; you may cast it without
+    // paying its mana cost; put the rest on the bottom in a random order"): `amount` is the mana value
+    // to stay under, `what` an extra description the card must fit. Not the keyword: nothing "cascades".
+    case 'exile_until_cast':
     case 'cascade': {
       const mvOf = (iid: string | null | undefined): number | null => {
         const c = iid ? h.table.cards[iid] : undefined;
@@ -63,8 +68,9 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         return [...(cost ?? '').matchAll(/\{([^}]+)\}/g)].reduce((t, [, sym]) => t + (/^\d+$/.test(sym) ? Number(sym) : sym === 'X' ? 0 : /^2\//.test(sym) ? 2 : 1), 0);
       };
       const src = h.item.source.iid;
-      const mv = src ? objInfo(h.table, src)?.manaValue ?? mvOf(src) : null;
-      if (mv === null || mv === undefined) return h.manual('cascade (the spell\'s mana value is unknown)');
+      const mv = name === 'exile_until_cast' ? (e.amount !== undefined ? h.amount(e.amount) : null) : src ? objInfo(h.table, src)?.manaValue ?? mvOf(src) : null;
+      if (mv === null || mv === undefined) return h.manual(name === 'cascade' ? 'cascade (the spell\'s mana value is unknown)' : 'exile cards from the top of your library until one fits (the mana value to stay under is unknown)');
+      const label = name === 'cascade' ? 'cascade' : h.item.source.name;
       const lib = h.library[h.me] ?? [];
       let k = 0;
       let hit: string | null = null;
@@ -72,11 +78,12 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (isLandCard(h, lib[k])) continue;
         const v = mvOf(lib[k]);
         if (v === null) return h.manual('cascade (a card\'s mana value is unknown)');
+        if (name === 'exile_until_cast' && e.what && !h.fits(lib[k], { ...e.what, quantifier: 'a', noun: undefined, zone: 'library', controller: undefined }, h.me)) continue;
         if (v < mv) { hit = lib[k]; k++; break; }
       }
       const exiled = lib.slice(0, k);
       h.library[h.me] = lib.slice(k);
-      h.keywordEvent(h.me, 'cascade');
+      if (name === 'cascade') h.keywordEvent(h.me, 'cascade');
       if (!exiled.length) return;
       // Exiled face up: everyone sees them (the list is the question's words and the log's).
       h.out.tableEvents.push({ type: 'reveal', seat: h.me, iids: exiled });
@@ -85,8 +92,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (hit) {
         const others = exiled.filter((x) => x !== hit).map((x) => nameOf(h, x));
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: "Don't cast it",
-          text: `${seatName(h, h.me)}: cascade (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.` });
-        if (a === undefined) return h.manual(`cascade: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
+          text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.` });
+        if (a === undefined) return h.manual(`${label}: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
         cast = (a as string[]).includes(hit);
         if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' } });
       }

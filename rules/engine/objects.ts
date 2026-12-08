@@ -52,6 +52,10 @@ export interface ObjInfo {
   hasXInCost?: boolean;
   /** It was exiled with these cards' abilities (the sources that exiled it), when the caller tracks that. */
   exiledWith?: string[];
+  /** Goaded now (701.15): by an effect (the table remembers who goaded it) or by a static ability ("enchanted creature is goaded"). */
+  goaded?: boolean;
+  /** Suspected (701.60). */
+  suspected?: boolean;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -226,6 +230,8 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     }
     // 700.6: historic = legendary, an artifact, or a Saga.
     if (i === 'historic') { if (!(types.includes('legendary') || types.includes('artifact') || subtypes.includes('saga'))) return false; continue; }
+    // 701.15 / 701.60: designations the permanent carries.
+    if (i === 'goaded' || i === 'suspected') { if (!obj[i]) return false; continue; }
     if (i === 'enchanted' || i === 'equipped') return dunno(`whether it is ${i}`);
     if (!['token', 'nontoken', 'tapped', 'untapped', 'commander'].includes(i)) return dunno(`"${i}"`);
   }
@@ -320,6 +326,7 @@ export function objInfo(
     // 708.2: face down it has no name, no colour, no mana cost (and the shared state must not carry them).
     iid, name: c.faceDown ? '' : face?.name ?? d.name, controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
+    ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
     ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
     ...(c.faceDown ? {} : { hasXInCost: /\{X\}/.test(d.manaCost ?? '') }),

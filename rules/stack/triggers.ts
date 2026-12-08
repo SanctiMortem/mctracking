@@ -56,7 +56,7 @@ export type GameEvent =
   | { kind: 'cycled'; seat: SeatId; obj: ObjInfo }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
-  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[] }
+  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
@@ -87,6 +87,8 @@ export interface TurnMemory {
   fired: Record<string, true>;
   /** Matching events per ability this turn, for "the first time each turn". */
   seen: Record<string, number>;
+  /** What entered the battlefield during the turn before this one ("if you had a creature enter under your control last turn"). */
+  last?: { turn: number; events: GameEvent[] };
 }
 
 export function emptyMemory(turn: number): TurnMemory {
@@ -288,6 +290,7 @@ export function matches(
     }
     case 'tapped_for_mana':
       if (ev.kind !== 'tapped' || !ev.tapped || !ev.forMana) return false;
+      if (te.forMana) return null; // which mana it made isn't part of the event: the mana engine judges it (manaBoost.ts)
       return fits(te.what, ev.obj);
     case 'turned_face_up':
       if (ev.kind !== 'turned_face_up') return false;
@@ -336,7 +339,7 @@ export function matches(
       const { attackingWhom, ...what } = te.what as ObjectSpec & { attackingWhom?: string };
       if (attackingWhom === 'opponent' && ev.defender === listener.controller) return false;
       if (attackingWhom === 'you' && ev.defender !== listener.controller) return false;
-      if (attackingWhom === 'opponent' && ev.planeswalker) return false;
+      if (attackingWhom === 'opponent' && ev.planeswalker && !te.orPlaneswalker) return false;
       if (te.how === 'alone') return ev.alone ? fits(what as ObjectSpec, ev.obj) : false;
       // "attacks a player" (not a planeswalker or battle).
       if (te.how && /^(a )?player$/i.test(te.how)) return ev.planeswalker ? false : fits(what as ObjectSpec, ev.obj);
@@ -350,6 +353,8 @@ export function matches(
       if (ev.kind !== 'attack_declared') return false;
       const w = whoMatches(te.who, ev.seat, listener);
       if (w !== true) return w;
+      // "Whenever this and at least three other creatures attack": this one is among the attackers.
+      if (te.withThis && !(ev.attackers ?? []).includes(listener.iid)) return ev.attackers ? false : null;
       return ev.count >= (te.min ?? 1);
     }
     case 'player_attacked':
@@ -442,11 +447,12 @@ export function matches(
 /** The object or player an event is about, for "that creature" / "that player". */
 export function contextOf(ev: GameEvent): TriggerContext {
   switch (ev.kind) {
-    case 'cast': return { player: ev.seat };
+    // "That spell's mana value" (the spell as cast, its X included; 202.3).
+    case 'cast': return { player: ev.seat, ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}) };
     case 'step': return { player: ev.activeSeat };
     case 'draws': return { player: ev.seat };
     case 'life': return { player: ev.seat, amount: Math.abs(ev.delta) };
-    case 'attack_declared': return { player: ev.seat };
+    case 'attack_declared': return { player: ev.seat, amount: ev.count };
     case 'attacks': return { player: ev.defender, iid: ev.obj.iid };
     case 'blocks': return { player: ev.attacker.controller, iid: ev.attacker.iid };
     case 'becomes_blocked': return { player: ev.obj.controller, iid: ev.obj.iid };
@@ -559,7 +565,8 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
 
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
         // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).
-        const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? `${key}:${ev.toSeat ?? ev.toObj?.iid}` : key;
+        // ("… to one or more of your opponents": once for the batch, per player whose creatures dealt it.)
+        const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`) : key;
         if (what?.quantifier === 'one_or_more') {
           const prev = batchFired.get(batchKey);
           // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
@@ -586,12 +593,22 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   return out;
 }
 
+/**
+ * The memory of turn `turn`: the one given when it is that turn's, else a fresh one that keeps the
+ * turn that just ended as "last turn" (only what entered the battlefield: that is all cards ask about).
+ */
+export function memoryFor(memory: TurnMemory | undefined, turn: number): TurnMemory {
+  if (!memory) return emptyMemory(turn);
+  if (memory.turn === turn) return memory;
+  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => e.kind === 'enters') } };
+}
+
 /** Add a detection's results and the batch's events to the turn memory. */
 export function remember(memory: TurnMemory, events: GameEvent[], d: Pick<Detection, 'fired' | 'seen'>, turn: number): TurnMemory {
-  const m = memory.turn === turn ? memory : emptyMemory(turn);
+  const m = memoryFor(memory, turn);
   const seen = { ...m.seen };
   for (const [k, n] of Object.entries(d.seen)) seen[k] = (seen[k] ?? 0) + n;
-  return { turn, events: [...m.events, ...events], fired: { ...m.fired, ...Object.fromEntries(d.fired.map((k) => [k, true as const])) }, seen };
+  return { turn, events: [...m.events, ...events], fired: { ...m.fired, ...Object.fromEntries(d.fired.map((k) => [k, true as const])) }, seen, ...(m.last ? { last: m.last } : {}) };
 }
 
 /** A snapshot for an event, from the table it happened on. */

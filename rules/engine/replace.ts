@@ -43,6 +43,22 @@ export interface ReplaceCtx {
   notes: string[];
   /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
   castOf?: Record<string, CastInfo>;
+  /**
+   * One-shot shields used by the damage worked out with this context ("the next time a source of your
+   * choice would deal damage to you, prevent it"): the caller ends each (`effect_used`) and deals what it reflects.
+   */
+  used?: UsedShield[];
+}
+
+/** A one-shot prevention shield that just prevented damage. */
+export interface UsedShield {
+  seq: number;
+  /** How much it prevented. */
+  amount: number;
+  /** Whose shield it was (the one who deals damage back). */
+  by: SeatId;
+  /** "… deals that much damage to that source's controller": the card dealing it, and to whom. */
+  reflect?: { name: string; toSeat: SeatId };
 }
 
 const nameOf = (t: TableState, iid: string) => publicName(t, iid);
@@ -488,7 +504,20 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.noncombatOnly && combat) continue;
     if (e.during && (e.during === 'your_turn') !== (table.activeSeat === r.controller)) continue;
     if (!toMatches(e.to, r)) continue;
+    if (e.atLeast !== undefined) {
+      // "Would deal an amount of damage less than X: it deals X instead" (a floor, not a multiple).
+      const floor = evalAmount(e.atLeast, { table, overlay, controller: r.controller, sourceIid: r.sourceIid, infoOf: chars });
+      if (floor === null) ctx.notes.push(`${nameOf(table, r.sourceIid)}: raise that damage to its minimum by hand`);
+      else steps.push({ label: `${nameOf(table, r.sourceIid)} (at least ${floor})`, apply: (n) => (n > 0 && n < floor ? floor : n) });
+      continue;
+    }
     steps.push(stepOf(r, table));
+  }
+  // "Until your next turn, damage dealt to that player or a permanent they control is doubled" (a resolved ability's effect).
+  for (const pe of overlay.playerEffects ?? []) {
+    if (!pe.damageFactor) continue;
+    if (!('seat' in to ? to.seat === pe.seat : !!pe.damagePermanentsToo && victim?.controller === pe.seat)) continue;
+    steps.push({ label: `${pe.source ?? 'an effect'} (×${pe.damageFactor})`, apply: (n) => (n <= 0 ? n : n * pe.damageFactor!) });
   }
   // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
   const unpreventable = combat && activeStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && s.effect.action === 'have_combat_damage_prevented'
@@ -522,6 +551,14 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) continue;
     if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) continue;
     if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) continue;
+    if (x.once) {
+      // "The next time …": one event only. What it prevents is the damage as the other effects leave it.
+      if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
+      const before = ordered(amount, steps, affected, '', 'min', { ...ctx, notes: [] });
+      if (before <= 0) continue;
+      ctx.used.push({ seq: x.seq, amount: before, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) });
+      return 0;
+    }
     steps.push({ label: 'a prevention effect', apply: (n) => (x.amount === 'all' ? 0 : Math.max(0, n - (x.amount ?? 0))) });
   }
   return ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);

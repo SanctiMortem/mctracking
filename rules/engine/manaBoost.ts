@@ -127,6 +127,8 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
       for (const a of b?.faces[card.faceIndex]?.abilities ?? b?.faces[0]?.abilities ?? []) {
         if (!isManaTrigger(a) || a.kind !== 'triggered' || a.event.on !== 'tapped_for_mana') continue;
         const what = a.event.what;
+        // "Whenever you tap a land for {C}": only when that mana is part of what it made.
+        if (a.event.forMana && !((made as Record<string, number | undefined>)[a.event.forMana.replace(/[{}]/g, '')] ?? 0)) continue;
         const fits = fitsObject(what, obj, { controller: card.controller, sourceIid: src, attachedTo: card.attachedTo ?? null });
         if (fits === false || fits === null) continue;
         const extra = extraMana(a.effects, made);

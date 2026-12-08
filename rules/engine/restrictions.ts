@@ -140,6 +140,14 @@ export interface Verdict {
 export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null): Verdict {
   const zone = from ?? zoneOfCard(view, iid);
   let check: string | undefined;
+  // 205.4e: a legendary instant or sorcery can be cast only by a player who controls a legendary creature or planeswalker.
+  const mine = view.table.cards[iid];
+  const tl = (mine ? view.table.defs[mine.copyOf ?? mine.defId]?.typeLine ?? '' : '').split(' — ')[0];
+  if (/\bLegendary\b/.test(tl) && /\b(Instant|Sorcery)\b/.test(tl)) {
+    const chars = charsFor(view, behaviourOf);
+    const ok = view.table.players.flatMap((p) => p.zones.battlefield).some((x) => { const c = chars(x); return !!c && c.controller === seat && /\bLegendary\b/.test(c.typeLine.split(' — ')[0]) && /\b(Creature|Planeswalker)\b/.test(c.typeLine.split(' — ')[0]); });
+    if (!ok) return { refuse: 'A legendary sorcery or instant can be cast only if you control a legendary creature or planeswalker (205.4e)' };
+  }
   for (const s of cants(view, behaviourOf, ['cast_spells'])) {
     const e = s.effect;
     if (e.who ? !whoCoversSeat(e.who, seat, s.controller) : false) continue;

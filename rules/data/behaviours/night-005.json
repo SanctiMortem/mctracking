@@ -1,0 +1,3736 @@
+{
+ "batch": "night-005",
+ "createdAt": "2026-12-08T09:00:00.000Z",
+ "by": "night stream \"new decks\": the cards of the three decks added since the last review (Goad them, Gods, Deck1), each reading checked against the card text and the rules",
+ "records": {
+  "abe377f8-35f0-4dea-a681-91d31a36815c": {
+   "name": "Agitator Ant",
+   "typeLine": "Creature — Insect",
+   "faces": [
+    {
+     "name": "Agitator Ant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "may",
+           "who": "that_player",
+           "effects": [
+            {
+             "kind": "choose",
+             "who": "that_player",
+             "choice": "object",
+             "what": {
+              "quantifier": "chosen",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             }
+            },
+            {
+             "kind": "add_counters",
+             "what": {
+              "quantifier": "that"
+             },
+             "counter": "+1/+1",
+             "amount": 2
+            },
+            {
+             "kind": "keyword_action",
+             "name": "goad",
+             "what": {
+              "quantifier": "that"
+             },
+             "rule": "701.15"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Each player decides for themselves, and chooses their own creature as the ability resolves (no targets).",
+     "path": "faces[0].abilities[0].effects[0].effects[0].who",
+     "equals": "that_player"
+    }
+   ],
+   "notes": "The goad is written inside each player's part: every creature that got counters this way is goaded by the Ant's controller, in the same resolution."
+  },
+  "af206aed-1f58-4f5a-ba42-0e0d1f282940": {
+   "name": "Athreos, God of Passage",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Athreos, God of Passage",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "white",
+          "black"
+         ]
+        },
+        "op": "<",
+        "right": 7
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "owner": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "target_opponent",
+         "costs": [
+          {
+           "kind": "pay_life",
+           "amount": 3
+          }
+         ],
+         "effects": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "that"
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 7; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 7
+    },
+    {
+     "kind": "field",
+     "says": "It counts creatures you own, whoever controlled them when they died.",
+     "path": "faces[0].abilities[2].event.what.owner",
+     "equals": "you"
+    }
+   ]
+  },
+  "ca507eea-1b04-4488-813e-ca970640e227": {
+   "name": "Bane, Lord of Darkness",
+   "typeLine": "Legendary Creature — God",
+   "faces": [
+    {
+     "name": "Bane, Lord of Darkness",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_total"
+        },
+        "op": "<=",
+        "right": {
+         "multiply": {
+          "ref": "starting_life_total"
+         },
+         "by": 0.5,
+         "round": "down"
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "target_opponent",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "a",
+              "noun": "card",
+              "types": [
+               "creature"
+              ],
+              "zone": "hand",
+              "controller": "you",
+              "stat": {
+               "stat": "toughness",
+               "op": "<=",
+               "value": {
+                "stat": "toughness",
+                "of": {
+                 "quantifier": "that"
+                }
+               }
+              }
+             },
+             "from": "hand",
+             "to": "battlefield"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "In Commander half the starting life total is 20: at 20 or less it has indestructible.",
+     "path": "faces[0].abilities[0].condition.op",
+     "equals": "<="
+    }
+   ]
+  },
+  "06cf7b77-ffd7-4192-903e-19bd06887ba1": {
+   "name": "Bothersome Quasit",
+   "typeLine": "Creature — Demon",
+   "faces": [
+    {
+     "name": "Bothersome Quasit",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "opponent",
+         "is": [
+          "goaded"
+         ]
+        },
+        "action": "block"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "target",
+          "controller": "opponent",
+          "types": [
+           "creature"
+          ]
+         },
+         "rule": "701.15"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Only creatures that are goaded right now can't block, whoever goaded them.",
+     "path": "faces[0].abilities[1].effect.what.is",
+     "equals": [
+      "goaded"
+     ]
+    }
+   ]
+  },
+  "809edfed-89a9-4327-b7db-1bcec63f3e66": {
+   "name": "Brokers Ascendancy",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Brokers Ascendancy",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "planeswalker"
+          ],
+          "controller": "you"
+         },
+         "counter": "loyalty",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dc5dffc8-fac5-4956-bac4-1ad2cc16f6be": {
+   "name": "Deflecting Palm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Deflecting Palm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "prevent_damage",
+         "to": "you",
+         "from": {
+          "quantifier": "chosen",
+          "noun": "object"
+         },
+         "amount": "all",
+         "duration": "end_of_turn",
+         "next": true,
+         "then": [
+          {
+           "kind": "damage",
+           "to": "its_controller",
+           "amount": {
+            "ref": "damage_prevented"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The source is chosen as the spell resolves, not targeted; only the next damage from it is prevented, and that much is dealt to its controller.",
+     "path": "faces[0].abilities[0].effects[0].next",
+     "equals": true
+    }
+   ]
+  },
+  "2c0061ab-4123-4b0c-8286-3207e8f9497d": {
+   "name": "Djeru and Hazoret",
+   "typeLine": "Legendary Creature — Human God",
+   "faces": [
+    {
+     "name": "Djeru and Hazoret",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "vigilance",
+         "haste"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "cards_in_hand"
+        },
+        "op": "<=",
+        "right": 1
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 6,
+         "take": {
+          "upTo": 1,
+          "optional": true,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "supertypes": [
+            "legendary"
+           ]
+          },
+          "to": "exile"
+         },
+         "rest": "bottom_random"
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "one_of_those",
+          "zone": "exile"
+         },
+         "mode": "cast",
+         "until": "end_of_turn",
+         "free": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "36af3c2c-49d7-46ea-ab02-c254b332448e": {
+   "name": "Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight",
+   "typeLine": "Legendary Creature — Elemental God // Legendary Creature — Elemental God",
+   "faces": [
+    {
+     "name": "Eirdu, Carrier of Dawn",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "convoke"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "main1",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{B}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "transform",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Isilu, Carrier of Twilight",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 5,
+        "toughness": 5,
+        "layer": "7b"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ],
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "persist"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "main1",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{W}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "transform",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The back face's printed 5/5 is written as a base power and toughness (layer 7b): the table's card data has no size for back faces."
+  },
+  "5968ecb5-5728-429f-9324-0c108820ebe8": {
+   "name": "Ephara, God of the Polis",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Ephara, God of the Polis",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "white",
+          "blue"
+         ]
+        },
+        "op": "<",
+        "right": 7
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "last_turn",
+        "event": {
+         "on": "enters",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 7; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 7
+    },
+    {
+     "kind": "field",
+     "says": "It looks at every upkeep, yours and your opponents', and asks about the turn just before it.",
+     "path": "faces[0].abilities[2].event.whose",
+     "equals": "each"
+    }
+   ]
+  },
+  "110d5d45-7174-4d1b-9e9c-e1ccd950ee3b": {
+   "name": "Gahiji, Honored One",
+   "typeLine": "Legendary Creature — Beast",
+   "faces": [
+    {
+     "name": "Gahiji, Honored One",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "attackingWhom": "opponent"
+        },
+        "orPlaneswalker": true
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": 2,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Any player's creature gets the bonus when it attacks one of Gahiji's controller's opponents; creatures attacking Gahiji's controller don't.",
+     "path": "faces[0].abilities[0].event.what.attackingWhom",
+     "equals": "opponent"
+    }
+   ]
+  },
+  "3969d1d6-0aed-4fa8-aa09-d9be50576fb4": {
+   "name": "Geode Rager",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Geode Rager",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "target_player"
+         },
+         "rule": "701.15"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The player is the target; their creatures are goaded as it resolves (ones that arrive later aren't).",
+     "path": "faces[0].abilities[1].effects[0].what.controller",
+     "equals": "target_player"
+    }
+   ]
+  },
+  "0fb90df6-a62b-4a9f-ae79-db71d40466ce": {
+   "name": "Grand Warlord Radha",
+   "typeLine": "Legendary Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Grand Warlord Radha",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{G}"
+         ],
+         "choice": "any_combination",
+         "amount": {
+          "ref": "that_much"
+         },
+         "persists": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "One trigger for the whole attack, counting every creature that attacked; it isn't a mana ability (it uses the stack).",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "attack_declared"
+    }
+   ]
+  },
+  "3f58e0f2-7cb5-4a82-b794-071f433fe583": {
+   "name": "Havi, the All-Father",
+   "typeLine": "Legendary Creature — God Warrior",
+   "faces": [
+    {
+     "name": "Havi, the All-Father",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "is": [
+           "historic"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this_or_another",
+         "controller": "you",
+         "supertypes": [
+          "legendary"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<",
+           "value": {
+            "stat": "mana_value",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          }
+         },
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "4ea488b2-5ba0-4565-b928-570c8e03b926": {
+   "name": "Heliod, God of the Sun",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Heliod, God of the Sun",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "white"
+         ]
+        },
+        "op": "<",
+        "right": 5
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "vigilance"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{W}{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Cleric",
+          "power": "2",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "enchantment",
+           "creature",
+           "Cleric"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 5; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 5
+    }
+   ]
+  },
+  "8d571129-9030-47e0-9624-a49fb63e5a1b": {
+   "name": "Ilharg, the Raze-Boar",
+   "typeLine": "Legendary Creature — Boar God",
+   "faces": [
+    {
+     "name": "Ilharg, the Raze-Boar",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "tapped": true,
+         "attacking": "chosen",
+         "optional": true
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "delayed",
+           "event": {
+            "on": "step",
+            "step": "end",
+            "whose": "next"
+           },
+           "effects": [
+            {
+             "kind": "bounce",
+             "what": {
+              "quantifier": "that"
+             },
+             "to": "hand"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "this"
+        },
+        "to": [
+         "graveyard",
+         "exile"
+        ]
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "to": "library_top",
+         "nthFromTop": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The creature enters tapped and attacking a player of your choice; it was never declared as an attacker, so \"whenever … attacks\" abilities don't trigger.",
+     "path": "faces[0].abilities[1].effects[0].attacking",
+     "equals": "chosen"
+    }
+   ]
+  },
+  "490a8045-e160-4ccf-a05e-658ad2b7ac2d": {
+   "name": "Jodah, the Unifier",
+   "typeLine": "Legendary Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Jodah, the Unifier",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "supertypes": [
+          "legendary"
+         ],
+         "controller": "you"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you"
+         }
+        },
+        "toughness": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "supertypes": [
+          "legendary"
+         ],
+         "castFrom": [
+          "hand"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "exile_until_cast",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that",
+           "noun": "spell"
+          }
+         },
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "supertypes": [
+           "legendary"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Only legendary spells cast from your hand trigger it: not the spell it lets you cast from exile, nor a commander cast from the command zone.",
+     "path": "faces[0].abilities[1].event.what.castFrom",
+     "equals": [
+      "hand"
+     ]
+    }
+   ],
+   "notes": "The second ability is written as the keyword action \"exile_until_cast\": the cascade procedure (702.85a) with the cast spell's mana value and \"legendary\" as the extra condition."
+  },
+  "e8473969-195f-41ee-a84d-463cc8c0ef02": {
+   "name": "Klothys, God of Destiny",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Klothys, God of Destiny",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "red",
+          "green"
+         ]
+        },
+        "op": "<",
+        "right": 7
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "main1",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "noun": "card"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "types": [
+            "land"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{R}",
+            "{G}"
+           ],
+           "choice": "one_of"
+          }
+         ],
+         "else": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 2
+          },
+          {
+           "kind": "damage",
+           "to": "each_opponent",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 7; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 7
+    }
+   ]
+  },
+  "585eb5bc-5a3d-44d8-b593-1ff0d67f96a7": {
+   "name": "Lightning, Army of One",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Lightning, Army of One",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "multiply_damage",
+         "who": "that_player",
+         "factor": 2,
+         "permanentsToo": true,
+         "duration": "until_your_next_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f9bca7af-29b6-46ba-b847-56715d09d1da": {
+   "name": "Master Warcraft",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Master Warcraft",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "hand",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "cast_spells"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "before_attackers"
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "choose_combat",
+          "who": "you",
+          "attackers": true,
+          "blockers": true
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "You decide which creatures attack and block and how; the rules about attacking and blocking still apply to those choices.",
+     "path": "faces[0].abilities[1].effects[0].rule.attackers",
+     "equals": true
+    }
+   ]
+  },
+  "60bc9cd2-2e03-4889-b1ef-fdab9a9a6d08": {
+   "name": "Mirri, Weatherlight Duelist",
+   "typeLine": "Legendary Creature — Cat Warrior",
+   "faces": [
+    {
+     "name": "Mirri, Weatherlight Duelist",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "each_opponent",
+          "action": "block",
+          "limit": 1
+         },
+         "duration": "this_combat"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "action": "attack_you",
+        "limit": 1
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "tapped"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "e5912d21-e188-4b9e-8e92-a6e8196353c6": {
+   "name": "Mogis, God of Slaughter",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Mogis, God of Slaughter",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "black",
+          "red"
+         ]
+        },
+        "op": "<",
+        "right": 7
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "that_player",
+         "costs": [
+          {
+           "kind": "sacrifice",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ],
+         "effects": [
+          {
+           "kind": "damage",
+           "to": "that_player",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 7; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 7
+    }
+   ]
+  },
+  "20cc0f3e-de69-4e5f-88b3-ae7e6c6b5996": {
+   "name": "Naya Charm",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Naya Charm",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "damage",
+            "to": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "amount": 3
+           }
+          ],
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "target",
+             "zone": "graveyard",
+             "noun": "card"
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "tap",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "target_player"
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "7ef5b2b6-86da-4e4a-9456-dcbb878936c4": {
+   "name": "Nelly Borca, Impulsive Accuser",
+   "typeLine": "Legendary Creature — Human Detective",
+   "faces": [
+    {
+     "name": "Nelly Borca, Impulsive Accuser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "suspect",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "rule": "701.60"
+        },
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "suspected"
+          ]
+         },
+         "rule": "701.15"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "opponent"
+        },
+        "player": "opponent",
+        "oncePerBatch": true
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "its_controller",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "43674fdf-496f-42dc-8a0a-5c42a7c7d910": {
+   "name": "Nylea, God of the Hunt",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Nylea, God of the Hunt",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "green"
+         ]
+        },
+        "op": "<",
+        "right": 5
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 2,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 5; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 5
+    }
+   ]
+  },
+  "642bbdf6-9a8c-4158-83c8-d59feb49101b": {
+   "name": "Nylea, Keen-Eyed",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Nylea, Keen-Eyed",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "green"
+         ]
+        },
+        "op": "<",
+        "right": 5
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "types": [
+            "creature"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "library",
+           "to": "hand"
+          }
+         ],
+         "else": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "that"
+             },
+             "from": "library",
+             "to": "graveyard"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 5; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 5
+    }
+   ]
+  },
+  "ade898df-14a5-460b-94f6-1f3f74d3ff95": {
+   "name": "Odric, Master Tactician",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Odric, Master Tactician",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you",
+        "min": 4,
+        "withThis": true
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "choose_combat",
+          "who": "you",
+          "blockers": true
+         },
+         "duration": "this_combat"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Odric and at least three other creatures must be declared as attackers together.",
+     "path": "faces[0].abilities[1].event.min",
+     "equals": 4
+    }
+   ]
+  },
+  "d3b7b541-6f05-46c1-8031-c848c4bd4635": {
+   "name": "Ojer Axonil, Deepest Might // Temple of Power",
+   "typeLine": "Legendary Creature — God // Land",
+   "faces": [
+    {
+     "name": "Ojer Axonil, Deepest Might",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "source": {
+         "quantifier": "a",
+         "colors": [
+          "red"
+         ],
+         "controller": "you"
+        },
+        "noncombatOnly": true,
+        "to": "each_opponent",
+        "atLeast": {
+         "stat": "power",
+         "of": {
+          "quantifier": "this"
+         }
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "transformed": true,
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Temple of Power",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "thisTurn": {
+          "on": "deals_damage",
+          "what": {
+           "quantifier": "a",
+           "colors": [
+            "red"
+           ],
+           "controller": "you"
+          },
+          "combat": false
+         },
+         "total": "damage"
+        },
+        "op": ">=",
+        "right": 4
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Only noncombat damage from your red sources to an opponent is raised to Ojer Axonil's power; larger amounts are left alone.",
+     "path": "faces[0].abilities[1].effect.noncombatOnly",
+     "equals": true
+    }
+   ]
+  },
+  "eda11077-b2ce-408b-b982-def2da8fe599": {
+   "name": "Ojer Kaslem, Deepest Growth // Temple of Cultivation",
+   "typeLine": "Legendary Creature — God // Land",
+   "faces": [
+    {
+     "name": "Ojer Kaslem, Deepest Growth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         },
+         "reveal": true,
+         "take": {
+          "upTo": 2,
+          "optional": true,
+          "oneOfEach": true,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "anyTypes": [
+            "creature",
+            "land"
+           ]
+          },
+          "to": "battlefield"
+         },
+         "rest": "bottom_random"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "transformed": true,
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Temple of Cultivation",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "restriction": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent"
+        },
+        "atLeast": 10
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "646e68c8-cc42-4d6c-8363-a18b10a10eae": {
+   "name": "Oketra the True",
+   "typeLine": "Legendary Creature — God",
+   "faces": [
+    {
+     "name": "Oketra the True",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "double strike",
+       "rule": "702.4"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 3
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 3
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Warrior",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Warrior"
+          ],
+          "keywords": [
+           "vigilance"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "b7d05d00-1e69-4d11-bff0-c1ca2026aad6": {
+   "name": "Pharika, God of Affliction",
+   "typeLine": "Legendary Enchantment Creature — God",
+   "faces": [
+    {
+     "name": "Pharika, God of Affliction",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "devotion": [
+          "black",
+          "green"
+         ]
+        },
+        "op": "<",
+        "right": 7
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{B}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "its_owner",
+         "amount": 1,
+         "token": {
+          "name": "Snake",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black",
+           "green"
+          ],
+          "types": [
+           "enchantment",
+           "creature",
+           "Snake"
+          ],
+          "keywords": [
+           "deathtouch"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It is a creature only while devotion is at least 7; below that it stays on the battlefield as a noncreature enchantment (700.5).",
+     "path": "faces[0].abilities[1].condition.right",
+     "equals": 7
+    },
+    {
+     "kind": "field",
+     "says": "The exiled card's owner gets the Snake, whoever activated the ability.",
+     "path": "faces[0].abilities[2].effects[1].who",
+     "equals": "its_owner"
+    }
+   ]
+  },
+  "2a2ea189-b663-4f4a-bb23-ff7a4af25f71": {
+   "name": "Settle the Wreckage",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Settle the Wreckage",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ],
+          "controller": "target_player"
+         }
+        },
+        {
+         "kind": "search_library",
+         "who": "that_player",
+         "countAmount": {
+          "ref": "exiled_this_way"
+         },
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "optional": true,
+         "upTo": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It targets the player, not the creatures: hexproof or protection on an attacker doesn't save it.",
+     "path": "faces[0].abilities[0].effects[0].what.controller",
+     "equals": "target_player"
+    }
+   ]
+  },
+  "aae76e5c-f5e0-4d18-b465-e6a829be908a": {
+   "name": "Shiny Impetus",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Shiny Impetus",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "goaded",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The creature is goaded for as long as the Aura is on it (not just until your next turn), by the Aura's controller.",
+     "path": "faces[0].abilities[2].effect.kind",
+     "equals": "goaded"
+    }
+   ]
+  },
+  "fb777610-7562-4d9d-8497-62c562e6d7cb": {
+   "name": "Sisay, Weatherlight Captain",
+   "typeLine": "Legendary Creature — Human Soldier",
+   "faces": [
+    {
+     "name": "Sisay, Weatherlight Captain",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "ref": "colors_among",
+         "of": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you",
+          "notThis": true
+         }
+        },
+        "toughness": {
+         "ref": "colors_among",
+         "of": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "supertypes": [
+           "legendary"
+          ],
+          "controller": "you",
+          "notThis": true
+         }
+        },
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{W}{U}{B}{R}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "legendary"
+          ],
+          "notTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<",
+           "value": {
+            "stat": "power",
+            "of": {
+             "quantifier": "this"
+            }
+           }
+          }
+         },
+         "to": "battlefield",
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "5d39cce9-afa1-422a-8e6c-8f50c710a681": {
+   "name": "Take the Bait",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Take the Bait",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "hand",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "cast_spells"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "and",
+         "of": [
+          {
+           "kind": "during_combat"
+          },
+          {
+           "kind": "turn",
+           "whose": "opponent"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "prevent_damage",
+         "to": "you",
+         "amount": "all",
+         "combatOnly": true,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "prevent_damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "planeswalker"
+          ],
+          "controller": "you"
+         },
+         "amount": "all",
+         "combatOnly": true,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         }
+        },
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         },
+         "rule": "701.15"
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "6615f881-960c-4216-a32a-63856bc3afd0": {
+   "name": "The Ancient One",
+   "typeLine": "Legendary Creature — Spirit God",
+   "faces": [
+    {
+     "name": "The Ancient One",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "notTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": "<",
+        "right": 8
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "block"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "notTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": "<",
+        "right": 8
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{U}{B}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "mill",
+           "who": "target_player",
+           "amount": {
+            "stat": "mana_value",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "e0321049-a3ed-4378-b607-7fb190b6f0fd": {
+   "name": "The Capitoline Triad",
+   "typeLine": "Legendary Creature — God Artificer",
+   "faces": [
+    {
+     "name": "The Capitoline Triad",
+     "abilities": [
+      {
+       "kind": "static",
+       "zone": "stack",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "is": [
+           "historic"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "any_number",
+          "noun": "card",
+          "is": [
+           "historic"
+          ],
+          "zone": "graveyard",
+          "controller": "you",
+          "totalManaValue": {
+           "op": ">=",
+           "value": 30
+          }
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "set_pt",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            },
+            "power": 9,
+            "toughness": 9,
+            "layer": "7b"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "df0b5995-117b-4ba8-964d-ea3c592621ef": {
+   "name": "The Warring Triad",
+   "typeLine": "Legendary Artifact Creature — God",
+   "faces": [
+    {
+     "name": "The Warring Triad",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "removeTypes": [
+         "creature"
+        ],
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": "<",
+        "right": 8
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "mill",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "who": "target_player",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "instant"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "It has a target, so it isn't a mana ability: it uses the stack and can be responded to.",
+     "path": "faces[0].abilities[4].isManaAbility",
+     "equals": false
+    }
+   ]
+  },
+  "830d3450-18e7-4bac-b330-3906ef5e4514": {
+   "name": "Tilonalli's Summoner",
+   "typeLine": "Creature — Human Shaman",
+   "faces": [
+    {
+     "name": "Tilonalli's Summoner",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ascend",
+       "rule": "702.131"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{X}{R}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": "X",
+           "token": {
+            "name": "Elemental",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+             "red"
+            ],
+            "types": [
+             "creature",
+             "Elemental"
+            ],
+            "tapped": true,
+            "attacking": true
+           }
+          },
+          {
+           "kind": "delayed",
+           "event": {
+            "on": "step",
+            "step": "end",
+            "whose": "next"
+           },
+           "effects": [
+            {
+             "kind": "if",
+             "condition": {
+              "kind": "not",
+              "of": {
+               "kind": "city_blessing"
+              }
+             },
+             "then": [
+              {
+               "kind": "exile",
+               "what": {
+                "quantifier": "that"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "baa337ce-edc6-4ee5-a898-68e9dbb4ab93": {
+   "name": "Ultima, Origin of Oblivion",
+   "typeLine": "Legendary Creature — God",
+   "faces": [
+    {
+     "name": "Ultima, Origin of Oblivion",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ]
+         },
+         "counter": "blight",
+         "amount": 1
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "loseAbilities": true,
+         "addSubtypes": [],
+         "duration": "permanent",
+         "whileCounter": "blight"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [],
+         "abilities": [
+          {
+           "kind": "activated",
+           "costs": [
+            {
+             "kind": "tap"
+            }
+           ],
+           "effects": [
+            {
+             "kind": "add_mana",
+             "produces": [
+              "{C}"
+             ]
+            }
+           ],
+           "isManaAbility": true
+          }
+         ],
+         "duration": "permanent",
+         "whileCounter": "blight"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ],
+         "controller": "you"
+        },
+        "forMana": "{C}"
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The land's change lasts while it has a blight counter (`whileCounter`); \"loses all land types\" is written as losing every subtype."
+  },
+  "907ae517-22d5-4ac7-bc3a-3f4d5eaeeb57": {
+   "name": "Valki, God of Lies // Tibalt, Cosmic Impostor",
+   "typeLine": "Legendary Creature — God // Legendary Planeswalker — Tibalt",
+   "faces": [
+    {
+     "name": "Valki, God of Lies",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "reveal",
+           "who": "that_player",
+           "what": "hand"
+          },
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "chosen",
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "zone": "hand",
+            "controller": "that_player"
+           },
+           "until": "source_leaves"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "copyOf": {
+          "quantifier": "chosen",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "exile",
+          "exiledWith": "this",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": "X"
+          }
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    },
+    {
+     "name": "Tibalt, Cosmic Impostor",
+     "manaCost": "{5}{B}{R}",
+     "loyalty": 5,
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": []
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "impulse",
+           "who": "you",
+           "from": "that_player",
+           "amount": 1,
+           "mode": "play",
+           "until": "rest_of_game",
+           "anyManaType": true
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "that",
+          "zone": "exile"
+         },
+         "mode": "play",
+         "until": "rest_of_game",
+         "anyManaType": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -8
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard"
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "you",
+         "what": {
+          "quantifier": "that",
+          "zone": "exile"
+         },
+         "mode": "play",
+         "until": "rest_of_game",
+         "anyManaType": true
+        },
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{R}",
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "Tibalt's emblem (\"you may play cards exiled with Tibalt, spending mana as though it were any colour\") is written into each loyalty ability as a lasting permission to play the cards it exiles: the same result, since the emblem and the abilities belong to the same player."
+  },
+  "2e5adbcf-6b5c-4ded-a339-8757040ef878": {
+   "name": "Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal",
+   "typeLine": "Legendary Creature — Elder Wizard // Legendary Creature — God",
+   "faces": [
+    {
+     "name": "Venat, Heart of Hydaelyn",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "supertypes": [
+          "legendary"
+         ],
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{7}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    },
+    {
+     "name": "Hydaelyn, the Mothercrystal",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 4,
+        "toughness": 4,
+        "layer": "7b"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "another_target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "indestructible"
+         ],
+         "duration": "until_your_next_turn"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "supertypes": [
+            "legendary"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The back face's printed 4/4 is written as a base power and toughness (layer 7b): the table's card data has no size for back faces."
+  },
+  "f3b3173b-f7ae-420e-84ec-ea61414674a0": {
+   "name": "Vengeful Ancestor",
+   "typeLine": "Creature — Spirit Dragon",
+   "faces": [
+    {
+     "name": "Vengeful Ancestor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "goad",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "rule": "701.15"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "goaded"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "its_controller",
+         "amount": 1,
+         "source": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The goaded creature itself deals the damage to its controller (lifelink or infect on it would matter).",
+     "path": "faces[0].abilities[2].effects[0].source.quantifier",
+     "equals": "that"
+    }
+   ]
+  },
+  "92023a5d-a143-4950-a71b-d736e6b8e959": {
+   "name": "Esika, God of the Tree // The Prismatic Bridge",
+   "typeLine": "Legendary Creature — God // Legendary Enchantment",
+   "faces": [
+    {
+     "name": "Esika, God of the Tree",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "supertypes": [
+          "legendary"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "vigilance"
+        ],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "any_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    },
+    {
+     "name": "The Prismatic Bridge",
+     "manaCost": "{W}{U}{B}{R}{G}",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "reveal_until",
+         "who": "you",
+         "until": {
+          "quantifier": "a",
+          "noun": "card",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ]
+         },
+         "to": "battlefield",
+         "rest": "bottom_random"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "A modal double-faced card: either face may be cast, from the hand or the command zone; cast as The Prismatic Bridge it is an enchantment with that mana cost.",
+     "path": "faces[1].manaCost",
+     "equals": "{W}{U}{B}{R}{G}"
+    }
+   ]
+  }
+ }
+}
