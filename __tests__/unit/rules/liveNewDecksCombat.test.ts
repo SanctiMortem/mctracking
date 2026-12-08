@@ -29,32 +29,32 @@ const CARDS: Record<string, CardSpec> = {
   Bolt: ['Instant', 'Bolt deals 3 damage to any target.'],
 };
 const RECORDS: Record<string, CardBehaviour> = {
-  // "Cast this spell only before attackers are declared. You choose which creatures attack this turn. You choose which creatures block this turn and how those creatures block."
+  // Castable only before attackers are declared; its controller declares every attack and block this turn.
   Warcraft: rec('Warcraft', [
     { kind: 'static', zone: 'hand', effect: { kind: 'cant', what: THIS, action: 'cast_spells' }, condition: { kind: 'not', of: { kind: 'before_attackers' } } },
     { kind: 'spell', effects: [{ kind: 'rule', rule: { kind: 'choose_combat', who: 'you', attackers: true, blockers: true }, duration: 'end_of_turn' }] },
   ]),
-  // "Whenever this and at least three other creatures attack, you choose which creatures block this combat and how those creatures block."
+  // When it attacks together with three or more others, its controller declares the blocks of that combat.
   Tactician: rec('Tactician', [{ kind: 'triggered', event: { on: 'attack_declared', who: 'you', min: 4, withThis: true }, effects: [{ kind: 'rule', rule: { kind: 'choose_combat', who: 'you', blockers: true }, duration: 'this_combat' }] }]),
-  // "Whenever this attacks, each opponent can't block with more than one creature this combat. As long as this is tapped, no more than one creature can attack you each combat."
+  // On attack: each opponent may block with one creature at most. While tapped: one creature at most may attack its controller.
   Duelist: rec('Duelist', [
     { kind: 'triggered', event: { on: 'attacks', what: THIS }, effects: [{ kind: 'rule', rule: { kind: 'cant', who: 'each_opponent', action: 'block', limit: 1 }, duration: 'this_combat' }] },
     { kind: 'static', effect: { kind: 'cant', action: 'attack_you', limit: 1 }, condition: { kind: 'that_is', what: { quantifier: 'this', is: ['tapped'] } } },
   ]),
-  // "Whenever a creature attacks one of your opponents or a planeswalker an opponent controls, that creature gets +2/+0 until end of turn."
+  // Any creature attacking an opponent of its controller (or their planeswalker) gets +2/+0.
   Honored: rec('Honored', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'a', types: ['creature'], attackingWhom: 'opponent' }, orPlaneswalker: true }, effects: [{ kind: 'pump', what: THAT, power: 2, toughness: 0, duration: 'end_of_turn' }] }]),
-  // "Exile all attacking creatures target player controls. That player may search their library for that many basic land cards, put those cards onto the battlefield tapped, then shuffle."
+  // Exiles a targeted player's attackers; that player may fetch as many basic lands, tapped.
   Wreckage: spell('Wreckage', [
     { kind: 'exile', what: { quantifier: 'each', types: ['creature'], is: ['attacking'], controller: 'target_player' } },
     { kind: 'search_library', who: 'that_player', countAmount: { ref: 'exiled_this_way' }, what: { quantifier: 'a', noun: 'card', zone: 'library', supertypes: ['basic'], types: ['land'] }, to: 'battlefield', tapped: true, optional: true, upTo: true, shuffle: true },
   ]),
-  // "The next time a source of your choice would deal damage to you this turn, prevent that damage. If damage is prevented this way, this deals that much damage to that source's controller."
+  // A one-shot shield against a chosen source; what it prevents is dealt to that source's controller.
   Palm: spell('Palm', [{ kind: 'prevent_damage', to: 'you', from: { quantifier: 'chosen', noun: 'object' }, amount: 'all', duration: 'end_of_turn', next: true, then: [{ kind: 'damage', to: 'its_controller', amount: { ref: 'damage_prevented' } }] }]),
-  // "Whenever one or more creatures you control attack, add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't lose this mana as steps and phases end."
+  // One trigger per attack: red and/or green mana for each attacker, kept until end of turn.
   Warlord: rec('Warlord', [{ kind: 'triggered', event: { on: 'attack_declared', who: 'you' }, effects: [{ kind: 'add_mana', produces: ['{R}', '{G}'], choice: 'any_combination', amount: { ref: 'that_much' }, persists: 'end_of_turn' }] }]),
-  // "Whenever this deals combat damage to a player, until your next turn, if a source would deal damage to that player or a permanent that player controls, it deals double that damage instead."
+  // After it connects with a player, damage to that player and their permanents is doubled until its controller's next turn.
   Stagger: rec('Stagger', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: THIS }, effects: [{ kind: 'multiply_damage', who: 'that_player', factor: 2, permanentsToo: true, duration: 'until_your_next_turn' }] }]),
-  // "Cast this spell only during combat on an opponent's turn. Prevent all combat damage that would be dealt to you … this turn. Untap all attacking creatures and goad them. After this phase, there is an additional combat phase."
+  // Castable only in an opponent's combat: prevents combat damage to you, untaps and goads the attackers, adds a combat phase.
   Bait: rec('Bait', [
     { kind: 'static', zone: 'hand', effect: { kind: 'cant', what: THIS, action: 'cast_spells' }, condition: { kind: 'not', of: { kind: 'and', of: [{ kind: 'during_combat' }, { kind: 'turn', whose: 'opponent' }] } } },
     { kind: 'spell', effects: [
@@ -64,12 +64,12 @@ const RECORDS: Record<string, CardBehaviour> = {
       { kind: 'extra_combat' },
     ] as Effect[] },
   ]),
-  // "Whenever this attacks, you may pay {X}{R}. If you do, create X 1/1 red Elemental creature tokens that are tapped and attacking. At the beginning of the next end step, exile those tokens unless you have the city's blessing."
+  // On attack, may pay X: X tokens enter tapped and attacking, exiled at the next end step without the city's blessing.
   Summoner: rec('Summoner', [{ kind: 'triggered', event: { on: 'attacks', what: THIS }, effects: [{ kind: 'may', who: 'you', effects: [{ kind: 'pay', who: 'you', costs: [{ kind: 'mana', mana: '{X}{R}' }] }], ifDo: [
     { kind: 'create_token', who: 'you', amount: 'X', token: { name: 'Elemental', power: '1', toughness: '1', colors: ['red'], types: ['creature', 'Elemental'], tapped: true, attacking: true } },
     { kind: 'delayed', event: { on: 'step', step: 'end', whose: 'next' }, effects: [{ kind: 'if', condition: { kind: 'not', of: { kind: 'city_blessing' } }, then: [{ kind: 'exile', what: THAT }] }] },
   ] }] }]),
-  // "Whenever one or more creatures an opponent controls deal combat damage to one or more of your opponents, you and the controller of those creatures each draw a card."
+  // One trigger when an opponent's creatures connect with one or more of your opponents: you and that opponent draw.
   Nelly: rec('Nelly', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'one_or_more', types: ['creature'], controller: 'opponent' }, player: 'opponent', oncePerBatch: true }, effects: [{ kind: 'draw', who: 'you', amount: 1 }, { kind: 'draw', who: 'its_controller', amount: 1 }] }]),
 };
 const table = (seats: string[][]) => new LiveTable(CARDS, seats, RECORDS);
@@ -112,7 +112,7 @@ describe('"you choose which creatures attack / block" (the declarations go to th
     toQuestion(g);
     g.act({ kind: 'answer', seat: 0, answer: [bear] });
     expect(g.t.step).toBe('declare_attackers');
-    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Warcraft'), pay: { self: true } })).toMatch(/can't cast/);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Warcraft'), pay: { self: true } })).toMatch(/can't be cast now/);
   });
 
   it('"this and at least three other creatures attack": its controller declares the blocks, this combat only', () => {
@@ -249,6 +249,28 @@ describe('"the next time a source of your choice would deal damage to you this t
   });
 });
 
+describe('the damage dealt back is damage like any other', () => {
+  it('it is doubled against a player whose damage is being doubled', () => {
+    const g = table([['Palm', 'Stagger'], ['Ogre']]).put(0, 'Stagger').put(1, 'Ogre');
+    const [stagger] = g.field('Stagger'), [ogre] = g.field('Ogre', 1);
+    g.act({ kind: 'start' });
+    toQuestion(g);
+    g.act({ kind: 'answer', seat: 0, answer: [stagger] });
+    until(g, (x) => x.t.step === 'main2', () => []);
+    expect(g.t.players[1].life).toBe(37);
+    // Ana's turn: her Ogre attacks Gabo; the shield prevents its 4 and deals 4 back, doubled to 8.
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    until(g, (x) => x.t.activeSeat === 1 && !!x.snap.pending, () => []);
+    g.act({ kind: 'answer', seat: 1, answer: [ogre] });
+    until(g, (x) => x.snap.stack.priority === 0, () => []);
+    cast(g, 'Palm');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [ogre] : true));
+    until(g, (x) => x.t.step === 'main2', () => []);
+    expect(g.t.players[0].life).toBe(40);
+    expect(g.t.players[1].life).toBe(29);
+  });
+});
+
 describe('"add that much mana in any combination of {R} and/or {G}; you don\'t lose it as steps end"', () => {
   it('one trigger for the attack; the player splits the mana; it is still there in the second main phase and gone next turn', () => {
     const g = table([['Warlord', 'Bear', 'Elf'], ['Forest']]).put(0, 'Warlord', 'Bear', 'Elf');
@@ -292,7 +314,7 @@ describe('"cast only during combat on an opponent\'s turn"; untap the attackers 
     const g = table([['Bait'], ['Ogre']]).put(1, 'Ogre');
     const [ogre] = g.field('Ogre', 1);
     main1(g);
-    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Bait'), pay: { self: true } })).toMatch(/can't cast/);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Bait'), pay: { self: true } })).toMatch(/can't be cast now/);
     g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
     until(g, (x) => x.t.activeSeat === 1 && !!x.snap.pending, () => []);
     g.act({ kind: 'answer', seat: 1, answer: [ogre] });

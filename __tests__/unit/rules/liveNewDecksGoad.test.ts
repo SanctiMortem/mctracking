@@ -8,7 +8,7 @@
  */
 import { charsFor } from '@/rules/engine/characteristics';
 import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
-import { BASE, LiveTable, THAT, THIS, cast, names, notes, rec, settle, setup, spell, toQuestion, until, type CardSpec } from './newDecksHelpers';
+import { BASE, LiveTable, among, THAT, THIS, cast, names, notes, rec, settle, setup, spell, toQuestion, until, type CardSpec } from './newDecksHelpers';
 
 const goad = (what: object): Effect => ({ kind: 'keyword_action', name: 'goad', what, rule: '701.15' }) as Effect;
 const CARDS: Record<string, CardSpec> = {
@@ -23,28 +23,28 @@ const CARDS: Record<string, CardSpec> = {
   Charm: ['Instant', ''],
 };
 const RECORDS: Record<string, CardBehaviour> = {
-  // "Landfall — … goad each creature target player controls."
+  // Landfall: goads every creature of a targeted player.
   Rager: rec('Rager', [{ kind: 'triggered', event: { on: 'landfall', who: 'you' }, effects: [goad({ quantifier: 'each', types: ['creature'], controller: 'target_player' })] }]),
-  // "Whenever a creature you control deals combat damage to a player, goad each creature that player controls."
+  // When one of its controller's creatures connects with a player, that player's creatures are goaded.
   Breaker: rec('Breaker', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'a', types: ['creature'], controller: 'you' } }, effects: [goad({ quantifier: 'each', types: ['creature'], controller: 'that_player' })] }]),
-  // "Enchanted creature is goaded."
+  // An Aura whose creature is goaded for as long as it is attached.
   Lure: rec('Lure', [{ kind: 'keyword', name: 'enchant', param: 'creature' }, { kind: 'static', effect: { kind: 'goaded', what: { quantifier: 'enchanted', types: ['creature'] } } }]),
-  // "Goaded creatures your opponents control can't block."
+  // Opponents' goaded creatures can't block.
   Imp: rec('Imp', [{ kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'], controller: 'opponent', is: ['goaded'] }, action: 'block' } }]),
-  // "Whenever a goaded creature attacks, it deals 1 damage to its controller."
+  // A goaded attacker deals 1 damage to its own controller.
   Ancestor: rec('Ancestor', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'a', types: ['creature'], is: ['goaded'] } }, effects: [{ kind: 'damage', to: 'its_controller', amount: 1, source: THAT }] }]),
-  // "At the beginning of your end step, each player may put two +1/+1 counters on a creature they control. Goad each creature that had counters put on it this way."
+  // End step: each player may put two +1/+1 counters on one of their creatures; those creatures are goaded.
   Ant: rec('Ant', [{ kind: 'triggered', event: { on: 'step', step: 'end', whose: 'your' }, effects: [{ kind: 'for_each', of: 'each_player', effects: [{ kind: 'may', who: 'that_player', effects: [
     { kind: 'choose', who: 'that_player', choice: 'object', what: { quantifier: 'chosen', types: ['creature'], controller: 'you' } },
     { kind: 'add_counters', what: THAT, counter: '+1/+1', amount: 2 },
     goad(THAT),
   ] }] }] }]),
-  // "Whenever this attacks, suspect target creature. Then goad all suspected creatures."
+  // On attack: suspect a targeted creature, then goad every suspected creature.
   Accuser: rec('Accuser', [{ kind: 'triggered', event: { on: 'attacks', what: THIS }, effects: [
     { kind: 'keyword_action', name: 'suspect', what: { quantifier: 'target', types: ['creature'] }, rule: '701.60' },
     goad({ quantifier: 'each', types: ['creature'], is: ['suspected'] }),
   ] }]),
-  // "Tap all creatures target player controls."
+  // Taps every creature of a targeted player.
   Charm: spell('Charm', [{ kind: 'tap', what: { quantifier: 'each', types: ['creature'], controller: 'target_player' } }]),
 };
 const table = (seats: string[][]) => new LiveTable(CARDS, seats, RECORDS);
@@ -58,7 +58,7 @@ describe('goading sets of creatures (701.15)', () => {
     g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
     // The trigger asks for its target: a player.
     expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 0 });
-    expect(g.question!.among).toEqual(expect.arrayContaining(['p1', 'p2']));
+    expect(among(g)).toEqual(expect.arrayContaining(['p1', 'p2']));
     g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
     settle(g);
     expect(goadedBy(g, g.field('Bear', 1)[0])).toEqual([0]);

@@ -11,7 +11,7 @@
  */
 import { charsFor } from '@/rules/engine/characteristics';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
-import { BASE, LiveTable, THAT, THIS, cast, names, notes, rec, settle, setup, spell, toQuestion, until, type CardSpec } from './newDecksHelpers';
+import { BASE, LiveTable, among, THAT, THIS, cast, names, notes, rec, settle, setup, spell, toQuestion, until, type CardSpec } from './newDecksHelpers';
 
 const notCreature = (colors: string[], n: number): Ability => ({ kind: 'static', effect: { kind: 'animate', what: THIS, removeTypes: ['creature'], layer: '4' }, condition: { kind: 'compare', left: { devotion: colors }, op: '<', right: n } });
 const CARDS: Record<string, CardSpec> = {
@@ -37,24 +37,23 @@ const CARDS: Record<string, CardSpec> = {
 };
 const RECORDS: Record<string, CardBehaviour> = {
   Sungod: rec('Sungod', [{ kind: 'keyword', name: 'indestructible' }, notCreature(['white'], 5)]),
-  // "This can't attack or block unless you control at least three other creatures."
+  // Needs three other creatures under its controller to attack or block.
   Truegod: rec('Truegod', [
     { kind: 'static', effect: { kind: 'cant', what: THIS, action: 'attack' }, condition: { kind: 'not', of: { kind: 'controls', who: 'you', what: { quantifier: 'another', types: ['creature'] }, atLeast: 3 } } },
     { kind: 'static', effect: { kind: 'cant', what: THIS, action: 'block' }, condition: { kind: 'not', of: { kind: 'controls', who: 'you', what: { quantifier: 'another', types: ['creature'] }, atLeast: 3 } } },
   ]),
-  // "Whenever another creature you own dies, return it to your hand unless target opponent pays 3 life."
+  // When another creature its controller owns dies, it returns to hand unless a targeted opponent pays 3 life.
   Passage: rec('Passage', [notCreature(['white', 'black'], 7), { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'], owner: 'you' } }, effects: [
     { kind: 'unless_pays', who: 'target_opponent', costs: [{ kind: 'pay_life', amount: 3 }], effects: [{ kind: 'return_from_graveyard', what: THAT, to: 'hand' }] },
   ] }]),
-  // "At the beginning of each opponent's upkeep, this deals 2 damage to that player unless they sacrifice a creature of their choice."
+  // Each opponent's upkeep: 2 damage to them unless they sacrifice a creature.
   Slaughter: rec('Slaughter', [notCreature(['black', 'red'], 7), { kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'opponent' }, effects: [
     { kind: 'unless_pays', who: 'that_player', costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'damage', to: 'that_player', amount: 2 }] },
   ] }]),
-  // "At the beginning of each upkeep, if you had another creature enter the battlefield under your control last turn, draw a card."
+  // Each upkeep: a card, if another creature entered under its controller's control during the turn before.
   Polis: rec('Polis', [notCreature(['white', 'blue'], 7), { kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'each' },
     condition: { kind: 'last_turn', event: { on: 'enters', what: { quantifier: 'another', types: ['creature'], controller: 'you' } } }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] }]),
-  // "Whenever this attacks, you may put a creature card from your hand onto the battlefield tapped and attacking. Return that creature
-  // to your hand at the beginning of the next end step. When this dies or is put into exile from the battlefield, you may put it into its owner's library third from the top."
+  // On attack, may put a creature card from hand onto the battlefield tapped and attacking (back to hand at the next end step); when it dies or is exiled, may go third from the top of its owner's library.
   Boar: rec('Boar', [
     { kind: 'triggered', event: { on: 'attacks', what: THIS }, effects: [
       { kind: 'move', what: { quantifier: 'a', noun: 'card', types: ['creature'], zone: 'hand', controller: 'you' }, from: 'hand', to: 'battlefield', tapped: true, attacking: 'chosen', optional: true },
@@ -62,15 +61,14 @@ const RECORDS: Record<string, CardBehaviour> = {
     ] },
     { kind: 'triggered', event: { on: 'leaves', what: THIS, to: ['graveyard', 'exile'] }, optional: true, effects: [{ kind: 'move', what: THAT, to: 'library_top', nthFromTop: 3 }] },
   ]),
-  // "Legendary creatures you control get +X/+X, where X is the number of legendary creatures you control. Whenever you cast a legendary spell from your hand,
-  // exile cards from the top of your library until you exile a legendary nonland card with lesser mana value. You may cast that card without paying its mana cost. Put the rest on the bottom in a random order."
+  // Legendary creatures get a bonus equal to their number; casting a legendary spell from hand digs for a cheaper legendary card to cast for free.
   Unifier: rec('Unifier', [
     { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'each', types: ['creature'], supertypes: ['legendary'], controller: 'you' }, power: { countOf: { quantifier: 'each', types: ['creature'], supertypes: ['legendary'], controller: 'you' } }, toughness: { countOf: { quantifier: 'each', types: ['creature'], supertypes: ['legendary'], controller: 'you' } }, layer: '7c' } },
     { kind: 'triggered', event: { on: 'cast', what: { quantifier: 'a', noun: 'spell', supertypes: ['legendary'], castFrom: ['hand'] }, who: 'you' }, effects: [
       { kind: 'keyword_action', name: 'exile_until_cast', amount: { stat: 'mana_value', of: { quantifier: 'that', noun: 'spell' } }, what: { quantifier: 'a', noun: 'card', supertypes: ['legendary'] } },
     ] },
   ]),
-  // "This gets +1/+1 for each color among other legendary permanents you control. {W}{U}{B}{R}{G}: Search your library for a legendary permanent card with mana value less than this's power, put it onto the battlefield, then shuffle."
+  // Grows with the colours among its controller's other legendary permanents; fetches a legendary permanent card that costs less than its power.
   Captain: rec('Captain', [
     { kind: 'static', effect: { kind: 'pump_all', what: THIS, power: { ref: 'colors_among', of: { quantifier: 'each', noun: 'permanent', supertypes: ['legendary'], controller: 'you', notThis: true } }, toughness: { ref: 'colors_among', of: { quantifier: 'each', noun: 'permanent', supertypes: ['legendary'], controller: 'you', notThis: true } }, layer: '7c' } },
     { kind: 'activated', costs: [{ kind: 'mana', mana: '{W}{U}{B}{R}{G}' }], isManaAbility: false, effects: [
@@ -81,7 +79,7 @@ const RECORDS: Record<string, CardBehaviour> = {
   Bridgegod: rec('Bridgegod', [{ kind: 'keyword', name: 'vigilance' }], [{ name: 'Bridge', manaCost: '{W}{U}{B}{R}{G}', abilities: [
     { kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, effects: [{ kind: 'reveal_until', who: 'you', until: { quantifier: 'a', noun: 'card', anyTypes: ['creature', 'planeswalker'] }, to: 'battlefield', rest: 'bottom_random' }] },
   ] }]),
-  // "At the beginning of your first main phase, exile target card from a graveyard. If it was a land card, add {R} or {G}. Otherwise, you gain 2 life and this deals 2 damage to each opponent."
+  // First main phase: exile a targeted graveyard card; a land gives mana, anything else drains each opponent for 2.
   Destiny: rec('Destiny', [notCreature(['red', 'green'], 7), { kind: 'triggered', event: { on: 'step', step: 'main1', whose: 'your' }, effects: [
     { kind: 'exile', what: { quantifier: 'target', zone: 'graveyard', noun: 'card' } },
     { kind: 'if', condition: { kind: 'that_is', what: { quantifier: 'that', noun: 'card', types: ['land'] } }, then: [{ kind: 'add_mana', produces: ['{R}', '{G}'], choice: 'one_of' }], else: [{ kind: 'gain_life', who: 'you', amount: 2 }, { kind: 'damage', to: 'each_opponent', amount: 2 }] },
@@ -114,7 +112,7 @@ describe('"as long as your devotion to white is less than five, this isn\'t a cr
     // Not a creature: it isn't offered as an attacker.
     setup(g, { type: 'move', seat: 0, iids: g.field('Hybrid'), to: 'graveyard' });
     toQuestion(g);
-    expect(g.question?.among ?? []).not.toContain(god);
+    expect(among(g)).not.toContain(god);
   });
 });
 
@@ -125,12 +123,12 @@ describe('"can\'t attack or block unless you control at least three other creatu
     g.act({ kind: 'start' });
     toQuestion(g);
     expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 0 });
-    expect(g.question!.among).not.toContain(god);
+    expect(among(g)).not.toContain(god);
 
     const h = table([['Truegod', 'Bear', 'Elf', 'Wolf'], ['Ogre']]).put(0, 'Truegod', 'Bear', 'Elf', 'Wolf').put(1, 'Ogre');
     h.act({ kind: 'start' });
     toQuestion(h);
-    expect(h.question!.among).toContain(h.field('Truegod')[0]);
+    expect(among(h)).toContain(h.field('Truegod')[0]);
   });
 });
 
@@ -170,6 +168,28 @@ describe('"deals 2 damage to that player unless they sacrifice a creature of the
     until(g, (x) => x.t.activeSeat === 2 && x.t.step === 'main1', (q) => (q.kind === 'pay' ? false : []));
     expect(g.t.players[2].life).toBe(38);
     expect(names(g, 'battlefield', 2)).toEqual(['Bear']);
+  });
+});
+
+describe('a cost that can\'t be paid isn\'t offered (118.3)', () => {
+  it('a player with no creature just takes the damage; a player at 2 life can\'t pay 3', () => {
+    const g = table([['Slaughter'], ['Forest']]).put(0, 'Slaughter');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    const asked: string[] = [];
+    until(g, (x) => x.t.activeSeat === 1 && x.t.step === 'main1', (q) => { asked.push(q.kind); return []; });
+    expect(asked).not.toContain('pay');
+    expect(g.t.players[1].life).toBe(38);
+
+    const h = table([['Passage', 'Bear', 'Murder'], ['Ogre']]).put(0, 'Passage', 'Bear').put(1, 'Ogre');
+    setup(h, { type: 'life', seat: 1, delta: -38 });
+    until(h.act({ kind: 'start' }), (x) => x.t.step === 'main1' && !x.snap.stack.items.length && !x.snap.pending);
+    h.act({ kind: 'cast', seat: 0, iid: h.hand('Murder'), targets: { t0: [{ iid: h.field('Bear')[0] }] }, pay: { self: true } });
+    const kinds: string[] = [];
+    settle(h, (q) => { kinds.push(q.kind); return q.kind === 'choose_objects' ? ['p1'] : true; });
+    expect(kinds).not.toContain('pay');
+    expect(names(h, 'hand')).toContain('Bear');
+    expect(h.t.players[1].life).toBe(2);
   });
 });
 
@@ -324,7 +344,7 @@ describe('"exile target card from a graveyard; if it was a land card, add mana; 
     const bear = g.t.players[0].zones.graveyard[0], forest = g.t.players[1].zones.graveyard[0];
     g.act({ kind: 'start' });
     until(g, (x) => !!x.snap.pending, () => []);
-    expect(g.question!.among).toEqual(expect.arrayContaining([bear, forest]));
+    expect(among(g)).toEqual(expect.arrayContaining([bear, forest]));
     g.act({ kind: 'answer', seat: 0, answer: [forest] });
     settle(g, (q) => (q.kind === 'choose_option' ? 0 : true));
     expect(names(g, 'exile', 1)).toEqual(['Forest']);

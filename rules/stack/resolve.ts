@@ -1515,7 +1515,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "Put a land card from your hand onto the battlefield", "return it from exile", "put it on the bottom".
         // "Return it to the battlefield" with no zone named: from wherever that card is now (a graveyard or exile).
         const thatNow = e.what.quantifier === 'that' && !e.from && !e.what.zone ? zoneNow(context.iid ?? '') : undefined;
-        const from = e.from ?? e.what.zone ?? (thatNow && thatNow !== 'battlefield' && thatNow !== 'gone' ? (thatNow as Zone) : undefined);
+        // (400.7: a card that has since moved on — a commander its owner put into the command zone — isn't "it" any more.)
+        const from = e.from ?? e.what.zone ?? (thatNow && thatNow !== 'battlefield' && thatNow !== 'gone' && !(e.nthFromTop && thatNow !== 'graveyard' && thatNow !== 'exile') ? (thatNow as Zone) : undefined);
         const to = e.to === 'library_top' || e.to === 'library_bottom' ? 'library' : e.to;
         const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, `put onto ${String(to)}`, !!e.optional);
         if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);
@@ -1574,6 +1575,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         const costs = costText(e.costs, amount);
         if (!who || who.length !== 1) return manual(`unless ${e.who.replace(/_/g, ' ')} pays ${costs}`);
+        // 118.3 / 119.4: a cost that can't be paid isn't offered (no creature to sacrifice, less life than the payment).
+        const payable = e.costs.every((c) => {
+          if (c.kind === 'pay_life') { const n = amount(c.amount); return n === null || (table.players[who[0]]?.life ?? 0) >= n; }
+          if (c.kind === 'sacrifice' && c.what.quantifier !== 'this' && c.what.quantifier !== 'that') return table.players.flatMap((p) => p.zones.battlefield).some((x) => table.cards[x].controller === who[0] && zoneNow(x) === 'battlefield' && fits(x, { ...c.what, quantifier: 'a', controller: 'you' }, who[0]) && !ctx.rules?.cantSacrifice(x));
+          return true;
+        });
+        if (!payable) { tally.did = false; run(e.effects, false); return; }
         const a = ask({ kind: 'pay', seat: who[0], costs, text: `${seatName(who[0])}: pay ${costs}?` });
         if (a === undefined) return manual(`unless ${seatName(who[0])} pays ${costs}`);
         tally.did = a === true;
@@ -1666,7 +1674,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const pool = [...fit.fit, ...fit.unsure];
         const max = !e.take ? 0 : e.take.upTo === 'any' ? pool.length : Math.min(e.take.upTo, pool.length);
         const min = !e.take ? 0 : e.take.all ? pool.length : e.take.optional || e.take.upTo === 'any' ? 0 : Math.min(1, max);
-        const a = ask({ kind: 'dig', seat, cards, fit: pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: look at the top ${cards.length}${e.take ? ', take up to ' + max : ''}` });
+        const a = ask({ kind: 'dig', seat, cards, fit: pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: look at the top ${cards.length}${e.take ? ', take up to ' + max : ''}${e.take?.oneOfEach && e.take.what?.anyTypes ? ` (at most one ${e.take.what.anyTypes.join(' and one ')})` : ''}` });
         if (a === undefined) return manual(`look at the top ${n}: ${e.take ? `take up to ${e.take.upTo} to ${e.take.to}, ` : ''}the rest ${e.rest.replace(/_/g, ' ')}`);
         const ans = a as { top: string[]; away: string[] };
         let taken = ans.top.filter((x) => pool.includes(x)).slice(0, max);

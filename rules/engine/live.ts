@@ -1470,7 +1470,7 @@ class Live {
     }
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
     if (usedShields.length) {
-      const s = shieldEvents(this.view, usedShields);
+      const s = shieldEvents(this.view, usedShields, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }));
       this.settleWith(s.tableEvents, s.overlayEvents, s.gameEvents);
       this.note(...s.notes);
     }

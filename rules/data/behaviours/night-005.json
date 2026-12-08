@@ -3,6 +3,110 @@
  "createdAt": "2026-12-08T09:00:00.000Z",
  "by": "night stream \"new decks\": the cards of the three decks added since the last review (Goad them, Gods, Deck1), each reading checked against the card text and the rules",
  "records": {
+  "c27c6ba9-8d72-4101-b3a5-1e8d81755568": {
+   "name": "Heliod, the Radiant Dawn // Heliod, the Warped Eclipse",
+   "typeLine": "Legendary Enchantment Creature — God // Legendary Enchantment Creature — Phyrexian God",
+   "faces": [
+    {
+     "name": "Heliod, the Radiant Dawn",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "enchantment"
+          ],
+          "noun": "card",
+          "notSubtypes": [
+           "God"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{U/P}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    },
+    {
+     "name": "Heliod, the Warped Eclipse",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 4,
+        "toughness": 6,
+        "layer": "7b"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cast_as_though_flash",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you",
+        "per": {
+         "thisTurn": {
+          "on": "draws",
+          "who": "opponent"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Same as the earlier record, plus the back face's printed 4/6 as a base power and toughness (layer 7b): the table's card data has no size for back faces."
+  },
   "abe377f8-35f0-4dea-a681-91d31a36815c": {
    "name": "Agitator Ant",
    "typeLine": "Creature — Insect",

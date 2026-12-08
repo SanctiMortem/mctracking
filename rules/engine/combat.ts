@@ -867,7 +867,7 @@ export function combatDamage(
   for (const h of plan.lines) dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
   // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say.
   if (replace.used?.length) {
-    const s = shieldEvents(view, replace.used);
+    const s = shieldEvents(view, replace.used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view, behaviourOf, notes: out.warnings }));
     out.tableEvents.push(...s.tableEvents); out.overlayEvents.push(...s.overlayEvents); out.gameEvents.push(...s.gameEvents); out.warnings.push(...s.notes);
   }
   const dealt = [...new Set(plan.lines.map((h) => h.source))];

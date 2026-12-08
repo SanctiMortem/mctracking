@@ -156,6 +156,8 @@ export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: Se
     const words = `${spellWords(e.what)}${whenWords(view, s)}`;
     if (fit === null) { check ??= `${ruleSource(view, s)} may stop this: check whether it's one of the ${words} it forbids`; continue; }
     if (e.unless) { check ??= `${ruleSource(view, s)}: you can't cast ${words} unless you pay its price — pay it by hand`; continue; }
+    // A card's own "cast this spell only …" (a rule about itself, working from the hand).
+    if (e.what?.quantifier === 'this') return { refuse: `${ruleSource(view, s)} can't be cast now: its own timing rule isn't met (601.3)` };
     return { refuse: `You can't cast ${words} (${ruleSource(view, s)})` };
   }
   return check ? { check } : {};

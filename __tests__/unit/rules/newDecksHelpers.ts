@@ -51,6 +51,8 @@ export function until(g: LiveTable, stop: (g: LiveTable) => boolean, answer: (q:
 }
 export const cast = (g: LiveTable, name: string, seat = 0) => g.act({ kind: 'cast', seat, iid: g.hand(name, seat), pay: { self: true } });
 export const names = (g: LiveTable, zone: 'battlefield' | 'graveyard' | 'hand' | 'exile' | 'command' | 'library', seat = 0) => g.t.players[seat].zones[zone].map((i) => g.t.defs[g.t.cards[i].defId].name);
+/** The choices of the question being asked (none when it isn't a choice among objects). */
+export const among = (g: LiveTable): string[] => (g.question as { among?: string[] } | undefined)?.among ?? [];
 export const notes = (g: LiveTable) => g.snap.notes.join('\n');
 export const nameOf = (g: LiveTable, iid: string) => g.t.defs[g.t.cards[iid].defId].name;
 /** Apply a table event outside the engine (setup). */
