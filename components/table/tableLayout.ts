@@ -8,7 +8,7 @@
  * Sizes are picked so a card is 145 units wide: the width of Scryfall's
  * `small` image, so a card zoomed to 1× is drawn at the image's own size.
  */
-import { CARD_WIDTH } from '@/game';
+import { CARD_HEIGHT, CARD_WIDTH, type TableState } from '@/game';
 
 import { CARD_RATIO } from './BoardCard';
 
@@ -19,8 +19,8 @@ export const GAP = 140;
 /** A battlefield card, in world units. */
 export const CARD_W = CARD_WIDTH * MAT_W;
 export const CARD_H = CARD_W * CARD_RATIO;
-/** Card height as a fraction of the mat. */
-export const CARD_H_FRAC = CARD_H / MAT_H;
+/** Card height as a fraction of the mat (the same number the placement rules use). */
+export const CARD_H_FRAC = CARD_HEIGHT;
 
 export interface MatRect {
   seat: number;
@@ -64,4 +64,74 @@ export function layoutTable(seats: number[], mySeat: number): TableLayout {
 export function cardOrigin(mat: MatRect, pos: { x: number; y: number }) {
   const fy = mat.mirrored ? 1 - pos.y - CARD_H_FRAC : pos.y;
   return { x: mat.x + pos.x * mat.width, y: mat.y + fy * mat.height };
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * What the camera frames for a seat: the cards actually on that player's battlefield (tapped ones at
+ * their turned size, Auras and Equipment peeking from their host), with half a card of margin, never
+ * smaller than about five cards across (one card shouldn't fill the screen). An empty battlefield
+ * frames the middle of the mat, where the first cards land.
+ */
+export function battlefieldBox(state: TableState, mat: MatRect): Box {
+  const zones = state.players[mat.seat]?.zones;
+  const ids = zones ? [...zones.battlefield, ...(zones.phased ?? [])] : [];
+  const attached = new Map<string, number>();
+  for (const id of ids) {
+    const host = state.cards[id]?.attachedTo;
+    if (host) attached.set(host, (attached.get(host) ?? 0) + 1);
+  }
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const id of ids) {
+    const c = state.cards[id];
+    if (!c?.pos || c.attachedTo) continue;
+    const o = cardOrigin(mat, c.pos);
+    const cx = o.x + CARD_W / 2;
+    const cy = o.y + CARD_H / 2;
+    // Turned 90° in place, about its centre.
+    const w = c.tapped ? CARD_H : CARD_W;
+    const h = c.tapped ? CARD_W : CARD_H;
+    let top = cy - h / 2;
+    let bottom = cy + h / 2;
+    // Attachments peek out from behind the host: up on my mat, down on a mirrored one.
+    const peek = (attached.get(id) ?? 0) * CARD_W * 0.3;
+    if (mat.mirrored) bottom += peek;
+    else top -= peek;
+    x0 = Math.min(x0, cx - w / 2);
+    x1 = Math.max(x1, cx + w / 2);
+    y0 = Math.min(y0, top);
+    y1 = Math.max(y1, bottom);
+  }
+  if (x0 === Infinity) {
+    // Nothing yet: the middle band of the mat.
+    const fy0 = mat.mirrored ? 1 - 0.82 : 0.2;
+    return { x: mat.x + 0.2 * mat.width, y: mat.y + fy0 * mat.height, width: 0.6 * mat.width, height: 0.62 * mat.height };
+  }
+  const margin = CARD_W / 2;
+  x0 -= margin;
+  x1 += margin;
+  y0 -= margin;
+  y1 += margin;
+  const minW = CARD_W * 5;
+  const minH = CARD_H * 2.2;
+  if (x1 - x0 < minW) {
+    const c = (x0 + x1) / 2;
+    x0 = c - minW / 2;
+    x1 = c + minW / 2;
+  }
+  if (y1 - y0 < minH) {
+    const c = (y0 + y1) / 2;
+    y0 = c - minH / 2;
+    y1 = c + minH / 2;
+  }
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }

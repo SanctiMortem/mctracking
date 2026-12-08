@@ -45,7 +45,7 @@ import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { AbilityPicker, CardPeek, CountPrompt, ManaSheet, ModifySheet, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
-import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
+import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
@@ -184,7 +184,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   /** Look at a seat's board (read-only for others); the crosshair button brings you back to yours. */
   const watch = useCallback((seat: number) => {
     const m = table.mats.find((x) => x.seat === seat);
-    if (m) camera.fit(m);
+    // The cards on that battlefield, not the whole (mostly empty) mat.
+    if (m) camera.fit(battlefieldBox(stateRef.current, m));
   }, [table, camera]);
 
   // ── Drops ────────────────────────────────────────────────────────────────
@@ -727,7 +728,11 @@ function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens,
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
   const fight = useMemo(() => combatMarks(state), [state]);
   const zone = useZoneRef('battlefield');
-  const home = table.mats.find((m) => m.seat === SEAT)!;
+  const myMat = table.mats.find((m) => m.seat === SEAT)!;
+  // Home (first view, double tap, the crosshair): the cards on my battlefield. Kept as the same object
+  // while its numbers don't change, so the camera's home doesn't churn on every event.
+  const box = battlefieldBox(state, myMat);
+  const home = useMemo(() => box, [box.x, box.y, box.width, box.height]); // eslint-disable-line react-hooks/exhaustive-deps
   const others = table.mats.filter((m) => m.seat !== SEAT);
   const everything = useMemo(() => ({ x: 0, y: 0, width: table.width, height: table.height }), [table]);
 
@@ -748,7 +753,7 @@ function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens,
           {others.map((m) => {
             const p = state.players[m.seat];
             return (
-              <Pressable key={m.seat} onPress={() => camera.fit(m)} style={styles.seatChip} accessibilityRole="button" accessibilityLabel={`Look at ${p.name}'s board`}>
+              <Pressable key={m.seat} onPress={() => camera.fit(battlefieldBox(state, m))} style={styles.seatChip} accessibilityRole="button" accessibilityLabel={`Look at ${p.name}'s board`}>
                 <Text style={styles.seatChipName} numberOfLines={1}>{p.name}</Text>
                 <Text style={styles.seatChipLife}>{p.life}</Text>
               </Pressable>
