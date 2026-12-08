@@ -80,6 +80,8 @@ export interface TriggerContext {
   lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
+  /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
+  die?: number;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

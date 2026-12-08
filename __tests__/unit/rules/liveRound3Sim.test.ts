@@ -2,10 +2,30 @@
  * Round 3 of the judge simulation (17 four-player games with the pod's decks): each thing the
  * referee flagged, as a phone-path test with made-up cards.
  */
+import { apply } from '@/game';
 import { parseCost, sourcesCover, suggestSources, type ManaSource } from '@/rules/engine/mana';
+import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
 import type { Question } from '@/rules/stack/resolve';
 import { JudgeTable, type Spec } from './judgeSimTable';
 import { LiveTable, type CardSpec } from './liveTable';
+
+const rec = (name: string, abilities: Ability[]): CardBehaviour => ({ oracleId: name, name, source: 'council', version: 1, schema: 1, faces: [{ name, abilities }] }) as unknown as CardBehaviour;
+
+/** The same as `drive`, on a LiveTable (records given directly). */
+function driveL(g: LiveTable, answer: (q: Question) => unknown, done: () => boolean, max = 80) {
+  for (let i = 0; i < max && !done(); i++) {
+    const q = g.question;
+    if (q) {
+      const a = answer(q);
+      g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: (a !== undefined ? a : q.kind === 'may' ? true : q.kind === 'choose_objects' ? q.among.slice(0, q.min) : q.kind === 'choose_option' ? 0 : true) as never });
+      continue;
+    }
+    const p = g.snap.stack.priority;
+    if (p === null || p === undefined) g.act({ kind: 'advance', seat: g.t.activeSeat, until: 'next_turn' });
+    else g.act({ kind: 'pass', seat: p });
+  }
+  if (!done()) throw new Error(`did not get there (turn ${g.t.turn} ${g.t.step})`);
+}
 
 /** Answer questions (`answer`; undefined: yes / the first legal pick / none) and pass priority until `done`. */
 function drive(g: JudgeTable, answer: (q: Question) => unknown, done: () => boolean, max = 80) {
@@ -81,5 +101,62 @@ describe('an Aura on a player (303.4, a Curse)', () => {
     g.manual(1, [{ type: 'life', seat: 1, delta: -40 }]);
     expect(g.t.players[1].lost).toBeTruthy();
     expect(g.t.players[0].zones.graveyard).toContain(hex);
+  });
+});
+
+describe('"that player" after the hit that made them lose (800.4a)', () => {
+  const cards: Record<string, CardSpec> = { Forest: ['Basic Land — Forest', ''], 'Pilfer Monkey': ['Creature — Monkey', '', ['2', '1']] };
+  // "Whenever this deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card."
+  const MONKEY = rec('Pilfer Monkey', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'this' } }, effects: [
+    { kind: 'create_token', who: 'you', amount: 1, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } },
+    { kind: 'impulse', who: 'you', from: 'that_player', amount: 1, mode: 'cast', until: 'end_of_turn' },
+  ] }]);
+  const attack = (g: LiveTable) => driveL(g, (q) => (/attack with which/.test(q.text) ? [g.field('Pilfer Monkey')[0]] : /attacks whom/.test(q.text) ? 0 : /block with/.test(q.text) ? [] : undefined), () => g.t.step === 'main2' || g.t.turn > 1);
+  const treasures = (g: LiveTable) => g.t.players[0].zones.battlefield.filter((i) => g.t.defs[g.t.cards[i].defId]?.name === 'Treasure').length;
+  it('the player is still there: their top card is exiled and may be cast', () => {
+    const g = new LiveTable(cards, [['Pilfer Monkey'], [], []], { 'Pilfer Monkey': MONKEY });
+    g.put(0, 'Pilfer Monkey').act({ kind: 'start' });
+    attack(g);
+    expect(g.t.players[1].zones.exile).toHaveLength(1);
+    expect(treasures(g)).toBe(1);
+    expect(g.snap.notes.join('\n')).not.toMatch(/by hand/);
+  });
+  it('the player left the game with that damage: the Treasure is made and nothing is left "by hand"', () => {
+    const g = new LiveTable(cards, [['Pilfer Monkey'], [], []], { 'Pilfer Monkey': MONKEY });
+    g.put(0, 'Pilfer Monkey').act({ kind: 'start' });
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'life', seat: 1, delta: -38 }] });
+    attack(g);
+    expect(g.t.players[1].lost).toBeTruthy();
+    expect(treasures(g)).toBe(1);
+    expect(g.snap.notes.join('\n')).not.toMatch(/by hand/);
+  });
+});
+
+describe('"any number of targets with total mana value X or less, where X is the roll"', () => {
+  const cards: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', ''],
+    'Brass Roller': ['Creature — Dragon', '', ['7', '6']],
+    Cub: ['Creature — Bear', '', ['2', '2'], 2], Ogre: ['Creature — Ogre', '', ['4', '4'], 4], Imp: ['Creature — Imp', '', ['1', '1'], 1],
+  };
+  const ROLLER = rec('Brass Roller', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'this' } }, effects: [
+    { kind: 'roll_die', who: 'you', sides: 20 },
+    { kind: 'reflexive', effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'any_number_target', types: ['creature'], noun: 'card', zone: 'graveyard', totalManaValue: { op: '<=', value: { ref: 'die_result' } } }, to: 'battlefield', underControlOf: 'you' }] },
+  ] }]);
+  it('the question names the limit, a selection over it is refused, one within it comes back', () => {
+    const g = new LiveTable(cards, [['Brass Roller'], ['Cub', 'Ogre', 'Imp']], { 'Brass Roller': ROLLER });
+    g.put(0, 'Brass Roller');
+    for (const n of ['Cub', 'Ogre', 'Imp']) { const e = { type: 'move' as const, seat: 1, iids: [g.hand(n, 1)], to: 'graveyard' as const }; g.t = apply(g.t, e); g.log.push(e); }
+    g.act({ kind: 'start' });
+    const id = (n: string) => g.find(1, n, 'graveyard');
+    driveL(g, (q) => (/attack .*which creatures/.test(q.text) ? [g.field('Brass Roller')[0]] : /attacks whom/.test(q.text) ? 0 : /block with/.test(q.text) ? [] : q.kind === 'roll' ? 3 : undefined), () => (g.question?.kind === 'choose_objects' && /target/.test(g.question.text)) || g.t.turn > 1);
+    expect(g.question!.text).toMatch(/mana values must add up to at most 3/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [id('Ogre')] })).toMatch(/add up to 4; it must be <= 3/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [id('Cub'), id('Imp'), id('Ogre')] })).toMatch(/add up to 7/);
+    const cub = id('Cub'), imp = id('Imp');
+    g.act({ kind: 'answer', seat: 0, answer: [cub, imp] });
+    driveL(g, () => undefined, () => !g.snap.stack.items.length && !g.snap.pending);
+    for (const x of [cub, imp]) { expect(g.t.players.some((p) => p.zones.battlefield.includes(x))).toBe(true); expect(g.t.cards[x].controller).toBe(0); }
+    expect(g.t.players[1].zones.graveyard).toContain(id('Ogre'));
+    expect(g.snap.notes.join('\n')).not.toMatch(/check it by hand/);
   });
 });

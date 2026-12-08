@@ -43,6 +43,8 @@ export class Referee {
   private landsThisTurn = new Map<SeatId, number>();
   private turnSeen = -1;
   private drewThisTurn = new Set<SeatId>();
+  /** Permanents the untap step rightly left tapped (exerted, stunned). */
+  private keptTapped = new Set<string>();
   private handAtTurnStart = new Map<SeatId, number>();
   /** Cards that were face up in a public zone during the step being checked. */
   private publicThisStep = new Set<string>();
@@ -107,9 +109,13 @@ export class Referee {
       // 504.1: the active player draws in their draw step (no first-turn skip in multiplayer, 103.8c).
       if (!this.drewThisTurn.has(after.activeSeat)) this.flag(after, 'turn-draw', `${after.players[after.activeSeat].name} reached main 1 of turn ${after.turn} without a draw-step draw (504.1, 103.8)`);
     }
+    // 701.43a, 122.1d: an exerted permanent, or one with a stun counter, rightly stays tapped through this untap step
+    // (the engine takes the exert note or the stun counter off as the step happens).
+    if ((e.type === 'choose' && e.key === 'exerted' && e.value === null) || (e.type === 'counter' && e.kind === 'stun' && e.delta < 0)) this.keptTapped.add(e.iid);
     if (e.type === 'step' && e.step === 'upkeep') {
       // 502.3: every permanent of the active player untapped (save "doesn't untap" cards).
-      const tapped = after.players.flatMap((p) => p.zones.battlefield).filter((i) => after.cards[i].controller === after.activeSeat && after.cards[i].tapped);
+      const tapped = after.players.flatMap((p) => p.zones.battlefield).filter((i) => after.cards[i].controller === after.activeSeat && after.cards[i].tapped && !this.keptTapped.has(i));
+      this.keptTapped.clear();
       if (tapped.length) this.flag(after, 'untap-step', `${after.players[after.activeSeat].name}'s upkeep with tapped permanents: ${tapped.map((i) => this.nameOf(after, i)).join(', ')} (502.3)`);
     }
     if (e.type === 'rules') {

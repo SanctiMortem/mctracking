@@ -425,6 +425,15 @@ class Live {
     if (done.length) this.settleWith(done, []);
   }
 
+  /** The number behind "with total mana value X or less" for this item: written, the X it was cast with, or the die it rolled. null: unknown. */
+  private static totalLimit(spec: ObjectSpec, item: StackItem): number | null {
+    const v = spec.totalManaValue?.value;
+    if (typeof v === 'number') return v;
+    if (v === 'X') return item.cast?.x ?? null;
+    if (v && typeof v === 'object' && 'ref' in v && v.ref === 'die_result') return item.context?.die ?? null;
+    return null;
+  }
+
   /** Why these chosen objects break a limit on the whole choice (a shared creature type, a total mana value), or null. */
   private groupProblem(spec: ObjectSpec, ids: string[], item: StackItem): string | null {
     const cards = ids.filter((x) => this.table.cards[x]);
@@ -440,8 +449,7 @@ class Live {
     // "For each opponent, up to one target permanent that player controls": no two with the same controller.
     if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
     if (spec.totalManaValue) {
-      const v = spec.totalManaValue.value;
-      const limit = typeof v === 'number' ? v : v === 'X' ? item.cast?.x ?? null : null;
+      const limit = Live.totalLimit(spec, item);
       const total = cards.reduce((n, x) => n + (info(x)?.manaValue ?? 0), 0);
       if (limit === null) this.note(`${item.source.name}: ${groupWords({ quantifier: 'a', totalManaValue: spec.totalManaValue })} — check it by hand (chosen: ${total})`);
       else if (!compareNumbers(total, spec.totalManaValue.op, limit)) return `their mana values add up to ${total}; it must be ${spec.totalManaValue.op} ${limit}`;
@@ -846,7 +854,9 @@ class Live {
       this.askNextTargets();
       return;
     }
-    const group = slot.kind === 'object' ? groupWords(slot.spec) : '';
+    // The limit on the whole choice, with its number when the engine knows it ("at most 7": the die rolled).
+    const limit = slot.kind === 'object' && slot.spec.totalManaValue ? Live.totalLimit(slot.spec, item) : null;
+    const group = slot.kind === 'object' ? groupWords(limit !== null ? { ...slot.spec, totalManaValue: { ...slot.spec.totalManaValue!, value: limit } } : slot.spec) : '';
     const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${group ? ` (${group})` : ''}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
