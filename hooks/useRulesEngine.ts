@@ -23,7 +23,7 @@ import { doorLocked, halvesOf, isModalDfc, layoutOf } from '@/rules/engine/halve
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
-import { activateVerdict, activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
+import { activateVerdict, activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
@@ -556,7 +556,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s) return [];
     const card = g.state.cards[iid];
     // "You may play / cast that card" (an impulse draw, a card exiled from another player's library): a grant covers it wherever it is.
-    const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid));
+    const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid)) ?? exiledWithGrant({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid) ?? undefined;
     if (!card || (card.controller !== SEAT && !grant) || s.stuck) return [];
     // An emblem (114) isn't a card: it can't be cast, played or activated.
     if (/^Emblem\b/.test(g.state.defs[card.defId]?.typeLine ?? '')) return [];

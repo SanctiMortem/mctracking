@@ -299,7 +299,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const fromBattlefield = table.players.some((p) => p.zones.battlefield.includes(iid));
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
-  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
+  // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)
+  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
   // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
   if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
     ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
@@ -329,6 +330,9 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
         if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
         else ctx.notes.push(`${nameOf(table, r.sourceIid)}: also ${y.kind.replace(/_/g, ' ')}`);
       }
+      // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
+      const srcCard = table.cards[r.sourceIid];
+      if (srcCard && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(srcCard))?.faces ?? '').includes('"exiledWith"')) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: r.sourceIid });
       return 'exile';
     }
     ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);

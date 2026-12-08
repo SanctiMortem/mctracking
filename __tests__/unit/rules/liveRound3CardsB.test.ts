@@ -536,3 +536,45 @@ describe('escape (702.138): printed, and granted to the cards in your graveyard 
     expect(names(g, 'exile').sort()).toEqual(['Bear', 'Elf']);
   });
 });
+
+describe("opponents' cards are exiled instead of reaching their graveyards; you may play them for life (Valgavoth-style)", () => {
+  const CARDS: Record<string, CardSpec> = { Eater: ['Legendary Creature — Elder Demon', '', ['9', '9']], Zap: ['Instant', 'Zap deals 3 damage to any target.', undefined, 1, '{R}'], Hut: ['Land', ''] };
+  const records = { Eater: rec('Eater', [
+    { kind: 'replacement', effect: { kind: 'instead', event: { on: 'put_into_graveyard', what: { quantifier: 'a', noun: 'card', owner: 'opponent', notController: 'you' }, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] } },
+    { kind: 'static', effect: { kind: 'play_from', who: 'you', what: { quantifier: 'a', noun: 'card', exiledWith: 'this' }, zone: 'exile', mode: 'play', ownTurnOnly: true, lifeForCost: true } },
+  ]) };
+  const start = () => { const g = live(CARDS, [['Eater', 'Murder', 'Murder'], ['Bear', 'Zap', 'Hut']], records); g.put(0, 'Eater').put(1, 'Bear').act({ kind: 'start' }); return g; };
+
+  it("an opponent's creature that dies is exiled (and linked to it); your own cards still go to your graveyard", () => {
+    const g = start();
+    castSelf(g, 'Murder', 0, [g.field('Bear', 1)[0]]);
+    settle(g);
+    expect(names(g, 'exile', 1)).toEqual(['Bear']);
+    expect(names(g, 'graveyard')).toEqual(['Murder']);
+    expect(g.t.cards[g.t.players[1].zones.exile[0]].chosen?.exiledWith).toBe(g.field('Eater')[0]);
+  });
+
+  it('on your turn you cast it by paying life equal to its mana value; once it resolves it goes to its owner\'s graveyard, not back to exile', () => {
+    const g = start();
+    // The opponent discards Zap (through the engine): exiled with the Eater.
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [g.hand('Zap', 1)], to: 'graveyard' }] });
+    settle(g);
+    expect(names(g, 'exile', 1)).toEqual(['Zap']);
+    const zap = g.t.players[1].zones.exile[0];
+    g.act({ kind: 'cast', seat: 0, iid: zap });
+    settle(g, (q) => (q.kind === 'choose_objects' ? ['p1'] : true));
+    expect(g.t.players.map((p) => p.life)).toEqual([39, 37]);
+    expect(names(g, 'graveyard', 1)).toEqual(['Zap']);
+    expect(names(g, 'exile', 1)).toEqual([]);
+    expect(notes(g)).toMatch(/paid 1 life rather than its mana cost/);
+  });
+
+  it("not on an opponent's turn", () => {
+    const g = start();
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [g.hand('Zap', 1)], to: 'graveyard' }] });
+    settle(g);
+    const zap = g.t.players[1].zones.exile[0];
+    toTurn(g, 1);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: zap })).toBeTruthy();
+  });
+});

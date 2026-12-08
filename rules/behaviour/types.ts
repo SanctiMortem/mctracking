@@ -594,7 +594,7 @@ export type StaticEffect =
   | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
   | { kind: 'extra_land'; who: Who; amount: number }
   /** "You may play lands / cast spells from the top of your library / your graveyard." */
-  | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean }
+  | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean; /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost" (118.9). */ lifeForCost?: boolean }
   | { kind: 'look_at_top'; who: Who }
   /** "You may cast spells as though they had flash." */
   | { kind: 'cast_as_though_flash'; who: Who; what: ObjectSpec }

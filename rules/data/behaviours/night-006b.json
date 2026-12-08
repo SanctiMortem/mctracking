@@ -3,6 +3,86 @@
  "createdAt": "2026-12-08T15:00:00.000Z",
  "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
  "records": {
+  "cae3ec72-436d-4086-9dcb-17b3d92ad5c4": {
+   "name": "Valgavoth, Terror Eater",
+   "typeLine": "Legendary Creature — Elder Demon",
+   "faces": [
+    {
+     "name": "Valgavoth, Terror Eater",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "Sacrifice three nonland permanents.",
+       "rule": "702.21",
+       "cost": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "count": 3
+         }
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "put_into_graveyard",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "owner": "opponent",
+          "notController": "you"
+         },
+         "from": "anywhere"
+        },
+        "effects": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "that"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "card",
+         "exiledWith": "this"
+        },
+        "zone": "exile",
+        "mode": "play",
+        "ownTurnOnly": true,
+        "lifeForCost": true
+       }
+      }
+     ]
+    }
+   ]
+  },
   "27e0948b-9916-473b-8d8c-a51bdfbc7457": {
    "name": "Underworld Breach",
    "typeLine": "Enchantment",
