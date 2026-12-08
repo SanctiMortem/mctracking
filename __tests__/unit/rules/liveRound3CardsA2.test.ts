@@ -114,3 +114,47 @@ describe('eternalize and embalm: the token copy is black (white) and has no mana
     expect(notes(g)).not.toMatch(/by hand/);
   });
 });
+
+describe('passing the suspicion on: "you may suspect one of the other creatures; if you do, this is no longer suspected"', () => {
+  const CARDS = { ...BASE, Scapegoat: ['Creature — Goat', '', ['1', '1']] as CardSpec };
+  const records = { Scapegoat: rec('Scapegoat', [
+    { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'keyword_action', name: 'suspect', what: { quantifier: 'this' }, rule: '701.60' }] },
+    { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'one_or_more', controller: 'you', types: ['creature'], notThis: true } }, condition: { kind: 'that_is', what: { quantifier: 'this', is: ['suspected'] } },
+      effects: [{ kind: 'may', who: 'you', effects: [{ kind: 'keyword_action', name: 'suspect', what: { quantifier: 'one_of_those', types: ['creature'], notThis: true }, rule: '701.60' }], ifDo: [{ kind: 'keyword_action', name: 'unsuspect', what: { quantifier: 'this' }, rule: '701.60' }] }] },
+  ]) };
+  const start = () => {
+    const g = new LiveTable(CARDS, [['Scapegoat', 'Bear', 'Elf'], []], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Scapegoat'); settle(g);
+    return g;
+  };
+
+  it('yes: the new creature is suspected (menace, can\'t block) and the Scapegoat no longer is', () => {
+    const g = start();
+    const goat = g.field('Scapegoat')[0];
+    expect(g.t.cards[goat].chosen?.suspected).toBeTruthy();
+    cast(g, 'Bear'); toQuestion(g);
+    expect(g.question).toMatchObject({ kind: 'may' });
+    expect(g.question!.text).toMatch(/suspect one of them\?/);
+    g.act({ kind: 'answer', seat: 0, answer: true });
+    settle(g);
+    const bear = g.field('Bear')[0];
+    expect(g.t.cards[bear].chosen?.suspected).toBeTruthy();
+    expect(chars(g, bear).keywords).toContain('menace');
+    expect(g.t.cards[goat].chosen?.suspected).toBeFalsy();
+    expect(chars(g, goat).keywords).not.toContain('menace');
+    // It isn't suspected any more: the next creature doesn't trigger it (intervening "if").
+    cast(g, 'Elf');
+    settle(g, () => { throw new Error('nothing should be asked'); });
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('no: nothing changes', () => {
+    const g = start();
+    cast(g, 'Bear'); toQuestion(g);
+    g.act({ kind: 'answer', seat: 0, answer: false });
+    settle(g);
+    expect(g.t.cards[g.field('Scapegoat')[0]].chosen?.suspected).toBeTruthy();
+    expect(g.t.cards[g.field('Bear')[0]].chosen?.suspected).toBeFalsy();
+  });
+});

@@ -118,7 +118,10 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'search_library': return `${who}search your library for ${what}`;
     case 'return_from_graveyard': return `return ${what} from a graveyard to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
     case 'add_mana': return `add ${((x.produces as string[]) ?? []).join(x.choice === 'one_of' ? ' or ' : '') || (x.choice ? `mana (${String(x.choice).replace(/_/g, ' ')})` : 'mana')}`;
-    case 'keyword_action': return `${String(x.name)}${x.param ? ` ${String(x.param)}` : ''}${typeof n === 'number' && n !== 1 ? ` ${n}` : ''}`;
+    case 'keyword_action':
+      // "Suspect one of them": the action with what it is done to.
+      if (x.name === 'suspect' && x.what) return `suspect ${(x.what as ObjectSpec).quantifier === 'one_of_those' ? 'one of them' : what}`;
+      return `${String(x.name)}${x.param ? ` ${String(x.param)}` : ''}${typeof n === 'number' && n !== 1 ? ` ${n}` : ''}`;
     case 'attach': return `attach ${what} to ${specWords(x.to as ObjectSpec)}`;
     case 'fight': return `${specWords(x.a as ObjectSpec)} fights ${specWords(x.b as ObjectSpec)}`;
     case 'extra_turn': return `${who}take an extra turn`;

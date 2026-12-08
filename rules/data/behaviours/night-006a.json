@@ -880,6 +880,94 @@
      ]
     }
    ]
+  },
+  "d181310f-404b-4f26-8024-b7b537d1fd90": {
+   "name": "Frantic Scapegoat",
+   "typeLine": "Creature — Goat",
+   "faces": [
+    {
+     "name": "Frantic Scapegoat",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "suspect",
+         "what": {
+          "quantifier": "this"
+         },
+         "rule": "701.60"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "notThis": true
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "suspected"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "keyword_action",
+           "name": "suspect",
+           "what": {
+            "quantifier": "one_of_those",
+            "types": [
+             "creature"
+            ],
+            "notThis": true
+           },
+           "rule": "701.60"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "keyword_action",
+           "name": "unsuspect",
+           "what": {
+            "quantifier": "this"
+           },
+           "rule": "701.60"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }
