@@ -937,6 +937,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const c = iid ? table.cards[iid] : null;
         // "Counter target spell. Its controller draws a card": the spell or ability this item targeted.
         if (!c && targetedOnStack()) return [targetedOnStack()!.controller];
+        // On a delayed trigger with no object left to name: the player the effect that made it was about.
+        if (!c && context.aboutPlayer !== undefined && live.includes(context.aboutPlayer)) return [context.aboutPlayer];
         return c ? [c.controller] : null;
       }
       // "its owner": of the object this is about, else of the source itself ("shuffle it into its owner's library").
@@ -977,7 +979,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let lastAffected: string[] | '@created' = [];
   /** Set by "one of those": the set stays the same for the effects after it. */
   let keepAffected: string[] | null = null;
-  const thatPlayerNow = (): SeatId | undefined => context.player ?? Object.values(legal).flat().flatMap((t) => ('seat' in t ? [t.seat] : []))[0];
+  const thatPlayerNow = (): SeatId | undefined => context.player ?? Object.values(legal).flat().flatMap((t) => ('seat' in t ? [t.seat] : []))[0] ?? targetedOnStack()?.controller;
   /** Inside a "for each player" loop whose targets were chosen for the whole loop: the slot, and whose turn of the loop it is. */
   let loopTargets: { slot: string; seat: SeatId } | null = null;
   /** Controllers this item's own effects changed so far (608.2c: later effects see them). */

@@ -1387,7 +1387,7 @@ class Live {
     if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile' }], []);
     if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
     if (lifeCost) { this.settleWith([{ type: 'life', seat, delta: -lifeCost }], []); this.note(`${def.name}: ${who} paid ${lifeCost} life rather than its mana cost`); }
-    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    this.stack = applyStack(this.stack, { type: 'push', seat, item, ...(duringResolution ? { during: true } : {}) });
     // "When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1":
     // the mana paid for this spell; when the spell is of that kind the ability triggers (above the spell).
     for (const sp of spentOn) {

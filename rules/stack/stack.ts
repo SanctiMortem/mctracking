@@ -82,6 +82,8 @@ export interface TriggerContext {
   lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
+  /** On a delayed trigger: the player the effect that made it was about ("its controller may draw … at the beginning of the next turn's upkeep"). */
+  aboutPlayer?: SeatId;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
@@ -112,7 +114,7 @@ export interface StackState {
 
 export type StackEvent =
   /** A player casts a spell or activates an ability (or adds something by hand). */
-  | { type: 'push'; seat: SeatId; item: NewItem }
+  | { type: 'push'; seat: SeatId; item: NewItem; /** Cast while a spell or ability resolves (608.2g): no priority is needed, and the active player has it afterwards (117.3b). */ during?: boolean }
   /** Abilities triggered at the same time (from the engine or added by hand). */
   | { type: 'trigger'; items: NewItem[] }
   /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
@@ -228,9 +230,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
 
   switch (event.type) {
     case 'push': {
-      if (s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
+      if (!event.during && s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
       s.items.push(mint(s, event.item));
-      s.priority = event.seat; // 117.3c
+      s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
       s.passed = [];
       break;
     }
