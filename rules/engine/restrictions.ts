@@ -446,6 +446,28 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   return null;
 }
 
+/**
+ * "You may play cards exiled with this" (a permanent's static ability, 607.2a): the permission it gives
+ * `seat` for this card now, in the shape of an effect's "you may play that card" (the card may sit in
+ * another player's exile). null when no such ability covers it.
+ */
+export function exiledWithGrant(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { iids: string[]; seat: SeatId; mode: 'play' | 'cast'; until: 'permanent'; lifeForCost?: boolean } | null {
+  const { table, overlay } = view;
+  const card = table.cards[iid];
+  const link = card?.chosen?.exiledWith ?? overlay.exiledWith?.[iid];
+  if (!card || !link || !table.players.some((p) => p.zones.exile.includes(iid))) return null;
+  const o = objInfo(table, iid);
+  if (!o) return null;
+  for (const s of liveStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'play_from' || e.zone !== 'exile' || e.what.exiledWith !== 'this' || s.sourceIid !== link || !s.certain || !whoCoversSeat(e.who, seat, s.controller)) continue;
+    if (e.ownTurnOnly && table.activeSeat !== seat) continue;
+    if (!playFromFits({ ...e.what, exiledWith: undefined }, o, s)) continue;
+    return { iids: [iid], seat, mode: e.mode, until: 'permanent', ...(e.lifeForCost ? { lifeForCost: true } : {}) };
+  }
+  return null;
+}
+
 function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {
   if (what.quantifier === 'this') return o.iid === s.sourceIid;
   const spec: ObjectSpec = { ...what, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined, owner: undefined, count: undefined };
@@ -493,6 +515,8 @@ export interface TableRules {
   cantWin(seat: SeatId): string | null;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
+  /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
+  cascadePuts?(seat: SeatId): { put: ObjectSpec; tapped: boolean; source: string }[];
 }
 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
@@ -502,5 +526,6 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
+    cascadePuts: (seat) => liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'as_you_cascade' && s.certain && s.controller === seat ? [{ put: s.effect.put, tapped: !!s.effect.tapped, source: ruleSource(view, s) }] : [])),
   };
 }

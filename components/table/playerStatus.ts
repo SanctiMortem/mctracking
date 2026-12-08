@@ -16,7 +16,11 @@ import type { SeatId, TableState } from '@/game';
 import type { StaticEffect } from '@/rules/behaviour/types';
 import type { Continuous, MayPlay, PlayerEffect, RulesOverlay } from '@/rules/state/overlay';
 
+import { viewerName } from '@/game/faceDown';
+import { halvesOf, layoutOf } from '@/rules/engine/halves';
+
 import type { TypeChip } from './cardIcons';
+import { tw } from './words';
 
 export interface PlayerBadge {
   key: string;
@@ -98,12 +102,29 @@ export function playerBadges(state: TableState, seat: SeatId): PlayerBadge[] {
     ].filter(Boolean).join(' · ') || 'An effect';
     out.push({ key: `p:${e.seq}`, chip: what.length > 22 ? `${what.slice(0, 21)}…` : what, line: [what, e.source ? `from ${e.source}` : '', untilWords(e.until)].filter(Boolean).join(' · ') });
   }
+  // 615: damage that would be dealt to this player is prevented (a shield from a resolved spell or ability).
+  for (const e of (o.effects ?? []) as Continuous[]) {
+    if (e.kind !== 'prevent' || e.toSeat !== seat) continue;
+    const what = preventWords(state, e);
+    out.push({ key: `v:${e.seq}`, chip: '🛡', line: [what, e.sourceName ? tw('status.from', { name: e.sourceName }) : '', untilWords(e.until)].filter(Boolean).join(' · ') });
+  }
   const turns = (o.extraTurns ?? []).filter((s) => s === seat).length;
   if (turns) out.push({ key: 'turns', chip: `↻ ${turns}`, line: `${turns} extra turn${turns === 1 ? '' : 's'} to come (500.7)` });
   const combats = state.activeSeat === seat ? (o.extraCombats ?? 0) + (o.extraCombatsAfterMain ?? 0) : 0;
   if (combats) out.push({ key: 'combats', chip: `⚔ +${combats}`, line: `${combats} more combat phase${combats === 1 ? '' : 's'} this turn (500.8)` });
   return out;
 }
+
+/** "Prevents the next 3 damage", "Prevents all combat damage": a prevention shield in words (615). */
+export function preventWords(state: TableState, e: Extract<Continuous, { kind: 'prevent' }>): string {
+  const kind = e.combatOnly ? tw('status.combatDamage') : e.noncombatOnly ? tw('status.noncombatDamage') : tw('status.damage');
+  const base = e.once ? tw('status.preventOnce', { kind }) : typeof e.amount === 'number' ? tw('status.preventNext', { n: e.amount, kind }) : tw('status.preventAll', { kind });
+  const from = e.fromIid && state.cards[e.fromIid] ? ` ${tw('status.from', { name: viewerName(state, e.fromIid) })}` : '';
+  return `${base}${from}`;
+}
+
+/** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exiledWith', 'createdWith', 'option', 'player', 'opponent']);
 
 const CHOSEN_WORDS: Record<string, string> = { creature_type: 'chosen type', color: 'chosen colour', card_type: 'chosen card type', card_name: 'chosen name', name: 'chosen name', player: 'chosen player', number: 'chosen number', basic_land_type: 'chosen land type' };
 
@@ -117,19 +138,54 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   if (!card) return [];
   const o = overlayOf(state);
   const out: TypeChip[] = [];
+  const def = state.defs[card.copyOf ?? card.defId] ?? state.defs[card.defId];
+  const onField = state.players.some((p) => p.zones.battlefield.includes(iid));
+  const nameOf = (x: string) => (state.cards[x] ? viewerName(state, x) : tw('status.aCard'));
+  // 709.5: a Room's doors, by name: unlocked ones work, locked ones wait to be paid for.
+  const doors = onField && !card.faceDown && layoutOf(def) === 'room' ? halvesOf(def) : null;
   for (const [k, v] of Object.entries(card.chosen ?? {})) {
+    if (/^door\d$/.test(k)) { if (!doors) out.push({ name: tw('status.unlocked', { name: `${tw('status.door')} ${Number(k.slice(4)) + 1}` }), source: tw('status.unlockedHint') }); continue; }
     if (k === 'level') out.push({ name: `Level ${v}`, source: 'its Class level' });
     else if (k === 'suspected') out.push({ name: 'Suspected', source: "menace, can't block" });
-    else if (/^door/.test(k)) out.push({ name: `${title(v)} door`, source: 'unlocked' });
-    else if (k === 'player') out.push({ name: state.players[Number(v)]?.name ?? v, source: CHOSEN_WORDS[k] });
-    else out.push({ name: title(v), source: CHOSEN_WORDS[k] ?? `chosen ${k.replace(/_/g, ' ')}` });
+    // 702.171b: saddled only for the turn the engine noted.
+    else if (k === 'saddled') { if (v === String(state.turn)) out.push({ name: tw('status.saddled'), source: tw('status.saddledHint'), until: UNTIL_WORDS.end_of_turn }); }
+    // 701.43: exerted: it won't untap during its controller's next untap step (shown until that turn comes).
+    else if (k === 'exerted') { if (state.turn - Number(v) < Math.max(1, state.players.length)) out.push({ name: tw('status.exerted'), source: tw('status.exertedHint') }); }
+    // 607.2a: linked abilities: the card this one was exiled with, the permanent that made this token.
+    else if (k === 'exiledWith') { if (!o.exiledWith?.[iid]) out.push({ name: tw('status.exiledWith', { name: nameOf(v) }), source: tw('status.linkedHint') }); }
+    else if (k === 'createdWith') out.push({ name: tw('status.madeBy', { name: nameOf(v) }), source: tw('status.linkedHint') });
+    else if (k === 'option') out.push({ name: title(v), source: tw('status.chosenOption') });
+    else if (k === 'player' || k === 'opponent') out.push({ name: Number(v) === -1 ? tw('status.goldfish') : state.players[Number(v)]?.name ?? v, source: CHOSEN_WORDS.player });
+    else if (!NOTE_KEYS.has(k)) out.push({ name: title(v), source: CHOSEN_WORDS[k] ?? `chosen ${k.replace(/_/g, ' ')}` });
   }
+  doors?.forEach((h, door) => {
+    const open = card.chosen?.[`door${door}`] === '1';
+    out.push(open ? { name: tw('status.unlocked', { name: h.name }), source: tw('status.unlockedHint') } : { name: tw('status.locked', { name: h.name }), source: h.manaCost ? tw('status.lockedHint', { cost: h.manaCost }) : tw('status.lockedHintFree') });
+  });
+  // 708.2: a face-down permanent is a 2/2 with no name; only its controller may look at it (708.5).
+  // (Only with the rules engine on: without it the board is exactly as it was.)
+  if (state.rules && onField && card.faceDown) out.push({ name: tw('status.faceDown'), source: card.controller === viewer ? tw('status.faceDownMine') : tw('status.faceDownTheirs') });
+  // 607.2a / 610.3: a card exiled by a permanent's ability ("until this leaves", "the exiled card"), and what a permanent holds.
+  const holder = o.exiledWith?.[iid];
+  if (holder) out.push({ name: tw('status.exiledWith', { name: nameOf(holder) }), source: tw('status.linkedHint') });
+  const held = Object.entries(o.exiledWith ?? {}).filter(([x, by]) => by === iid && state.cards[x]).map(([x]) => x);
+  if (held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map(nameOf).join(', ') });
   if (card.goadedBy?.length) out.push({ name: 'Goaded', source: `by ${card.goadedBy.map((s) => state.players[s]?.name ?? 'a player').join(', ')}`, until: 'until their next turn' });
   if (card.monstrous) out.push({ name: 'Monstrous', source: 'monstrosity' });
   const effects = ((o.effects ?? []) as Continuous[]).filter((e) => e.iid === iid);
   const shields = effects.filter((e) => e.kind === 'regen').length;
   if (shields) out.push({ name: shields > 1 ? `Regenerates ×${shields}` : 'Regenerates', source: 'a regeneration shield', until: 'until end of turn' });
+  for (const e of ((o.effects ?? []) as Continuous[])) {
+    // 615: a prevention shield on this permanent.
+    if (e.kind === 'prevent' && (e.toIid === iid || (e.iid === iid && e.toSeat === undefined && !e.toIid))) out.push({ name: tw('status.shield'), source: [preventWords(state, e), e.sourceName ? tw('status.from', { name: e.sourceName }) : ''].filter(Boolean).join(' · '), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
+  }
   for (const e of effects) {
+    // 614: "if it would die this turn, exile it instead".
+    if (e.kind === 'exile_instead' || e.kind === 'exile_if_dies') out.push({ name: tw('status.exileIfDies'), source: tw('status.exileIfDiesHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
+    // A control effect for a while (layer 2): who has it, and until when.
+    if (e.kind === 'control' && e.until !== 'permanent') out.push({ name: tw('status.controlledBy', { name: e.controller === viewer ? tw('status.you') : state.players[e.controller]?.name ?? tw('status.aPlayer') }), source: tw('status.controlHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
+    // 707.2: a copy of something for a while.
+    if (e.kind === 'copy') out.push({ name: tw('status.copyForNow'), source: tw('status.copyHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
     if (e.kind !== 'rule') continue;
     const src = (e.source && state.defs[state.cards[e.source]?.defId]?.name) || 'an effect';
     out.push({ name: ruleWords(e.rule, 'permanent'), source: src, ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });

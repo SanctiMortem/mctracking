@@ -856,5 +856,75 @@
   "commanderCard": {
     "view": "View card",
     "unavailable": "This card could not be loaded. Try again in a moment."
+  },
+  "table": {
+    "cast": {
+      "backFace": "the back face ·",
+      "backFaceByHand": "the back face · pay its cost by hand",
+      "aftermathOnly": "Aftermath: cast this half only from your graveyard (702.127b)",
+      "aftermath": "aftermath: from your graveyard, then exiled",
+      "omenThen": "then shuffled into your library"
+    },
+    "divide": {
+      "confirm": "Confirm the division",
+      "each1": "Give each one at least 1."
+    },
+    "mana": {
+      "keptApart": "Kept apart",
+      "onlyFor": "only for {{what}}",
+      "onlyTo": "only to {{what}}",
+      "onlySome": "only for some things",
+      "cantBeCountered": "the spell it pays for can't be countered",
+      "gives": "gives the spell {{what}}",
+      "onSpent": "triggers when spent as the card says",
+      "staysTurn": "stays until end of turn",
+      "stays": "stays ({{what}})",
+      "paysFirst": "pays {{n}} of this first",
+      "notNeeded": "can pay for this; not needed",
+      "willAsk": "the engine will ask if it may pay for this",
+      "cantPay": "can't pay for this",
+      "keptApartCount": "{{n}} kept apart"
+    },
+    "status": {
+      "aCard": "a card",
+      "aPlayer": "a player",
+      "you": "you",
+      "goldfish": "The goldfish",
+      "from": "from {{name}}",
+      "door": "Door",
+      "unlocked": "Unlocked: {{name}}",
+      "unlockedHint": "this door's abilities work",
+      "locked": "Locked: {{name}}",
+      "lockedHint": "unlock it for {{cost}} from the card's menu",
+      "lockedHintFree": "unlock it from the card's menu",
+      "saddled": "Saddled",
+      "saddledHint": "its saddle ability resolved",
+      "exerted": "Exerted",
+      "exertedHint": "it won't untap in its controller's next untap step",
+      "exiledWith": "Exiled with {{name}}",
+      "linkedHint": "that card's abilities refer to it",
+      "madeBy": "Made by {{name}}",
+      "holds": "Holds {{n}} exiled",
+      "chosenOption": "the choice made for it",
+      "faceDown": "Face down",
+      "faceDownMine": "a 2/2 with no name; only you may look at it",
+      "faceDownTheirs": "a 2/2 with no name; only its controller may look at it",
+      "damage": "damage",
+      "combatDamage": "combat damage",
+      "noncombatDamage": "noncombat damage",
+      "preventAll": "Prevents all {{kind}}",
+      "preventNext": "Prevents the next {{n}} {{kind}}",
+      "preventOnce": "Prevents {{kind}} the next time",
+      "shield": "Damage shield",
+      "exileIfDies": "Exiled if it would die",
+      "exileIfDiesHint": "instead of going to the graveyard",
+      "controlledBy": "Controlled by {{name}}",
+      "controlHint": "a control effect",
+      "copyForNow": "A copy for now",
+      "copyHint": "it goes back to what it was",
+      "stunCounter": "instead of untapping, one is removed",
+      "shieldCounter": "the next damage or destruction removes one instead",
+      "finalityCounter": "exiled if it would die"
+    }
   }
 }

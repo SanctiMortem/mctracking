@@ -41,6 +41,14 @@ export function amountWords(a: Amount | undefined): string {
   if ('sum' in a) return a.sum.map(amountWords).join(' + ');
   if ('text' in a) return a.text;
   if ('countPlayers' in a) return `the number of ${a.countPlayers}`;
+  // "the number of different card types among cards in your graveyard".
+  if ('distinct' in a) {
+    const z = a.among.zone && a.among.zone !== 'battlefield' ? a.among.zone : null;
+    const permanent = (a.among.anyTypes ?? []).length >= 5 && !a.among.anyTypes!.includes('instant');
+    const where = z ? `${permanent ? 'permanent ' : ''}cards in ${a.among.controller === 'you' || a.among.owner === 'you' ? 'your' : 'a'} ${z}` : specWords(a.among, true);
+    return `the number of different ${a.distinct === 'card_type' ? `${permanent ? 'permanent ' : 'card '}types` : `${a.distinct}s`} among ${where}`;
+  }
+  if ('devotion' in a) return `your devotion to ${Array.isArray(a.devotion) ? a.devotion.join(' and ') : 'the chosen colour'}`;
   return 'a number';
 }
 
@@ -56,7 +64,12 @@ export function conditionWords(c: Condition): string {
       const n = x.atLeast !== undefined ? `${x.atLeast} or more ` : x.fewerThan !== undefined ? `fewer than ${x.fewerThan} ` : x.exactly !== undefined ? `exactly ${x.exactly} ` : '';
       return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${n}${specWords({ ...x.what, quantifier: 'a', controller: undefined }, !!n)}`.replace(/ a /, ' ');
     }
-    case 'compare': return `${amountWords(k.left as Amount)} ${OPS[String(k.op)] ?? k.op} ${amountWords(k.right as Amount)}`;
+    case 'compare': {
+      // "An opponent controls more lands than you": one single opponent's count against yours.
+      const l = k.left as { countOf?: ObjectSpec }, r = k.right as { countOf?: ObjectSpec };
+      if (k.op === '>' && l?.countOf?.controller === 'any_opponent' && r?.countOf?.controller === 'you') return `an opponent controls more ${specWords({ ...l.countOf, quantifier: 'each', controller: undefined }, true)} than you`;
+      return `${amountWords(k.left as Amount)} ${OPS[String(k.op)] ?? k.op} ${amountWords(k.right as Amount)}`;
+    }
     case 'text': return String(k.text ?? 'what the card says');
     case 'not': return `not ${conditionWords(k.of as Condition)}`;
     case 'and': return (k.of as Condition[]).map(conditionWords).join(' and ');
@@ -118,7 +131,10 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'search_library': return `${who}search your library for ${what}`;
     case 'return_from_graveyard': return `return ${what} from a graveyard to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
     case 'add_mana': return `add ${((x.produces as string[]) ?? []).join(x.choice === 'one_of' ? ' or ' : '') || (x.choice ? `mana (${String(x.choice).replace(/_/g, ' ')})` : 'mana')}`;
-    case 'keyword_action': return `${String(x.name)}${x.param ? ` ${String(x.param)}` : ''}${typeof n === 'number' && n !== 1 ? ` ${n}` : ''}`;
+    case 'keyword_action':
+      // "Suspect one of them": the action with what it is done to.
+      if (x.name === 'suspect' && x.what) return `suspect ${(x.what as ObjectSpec).quantifier === 'one_of_those' ? 'one of them' : what}`;
+      return `${String(x.name)}${x.param ? ` ${String(x.param)}` : ''}${typeof n === 'number' && n !== 1 ? ` ${n}` : ''}`;
     case 'attach': return `attach ${what} to ${specWords(x.to as ObjectSpec)}`;
     case 'fight': return `${specWords(x.a as ObjectSpec)} fights ${specWords(x.b as ObjectSpec)}`;
     case 'extra_turn': return `${who}take an extra turn`;

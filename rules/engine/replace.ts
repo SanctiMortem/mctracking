@@ -19,7 +19,7 @@
 import { keywordEntryEvents } from './keywordAbilities';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
-import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
+import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
@@ -43,6 +43,8 @@ export interface ReplaceCtx {
   notes: string[];
   /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
   castOf?: Record<string, CastInfo>;
+  /** Permanents entering now that weren't cast (returned from a graveyard, exile or a library): X is 0 for them (107.3m). */
+  notCast?: string[];
   /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
   shieldUsed?: Record<number, number>;
   /**
@@ -196,17 +198,36 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         const target = chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
+          // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4).
+          .filter((r) => !(e.cost && r.effect.effectOnly))
           .filter((r) => {
             if (!target) return false;
             // "… on you" (counters a player gets: poison, energy) is not about permanents.
             if ((r.effect as { to?: unknown }).to !== undefined && !r.effect.filter) return false;
             const f = r.effect.filter;
             if (f && typeof f !== 'string') return covers(f, target, r) === true;
-            return whoCovers(r.effect.who ?? 'you', target.controller, r.controller);
+            // "If you / an opponent would put counters on a permanent or player": who puts them, whoever controls the permanent.
+            return whoCovers(r.effect.who ?? 'you', e.seat, r.controller);
           })
           .map((r) => stepOf(r, table));
         const owner = target?.controller ?? e.seat;
         out.push({ ...e, delta: ordered(e.delta, steps, owner, `${e.delta} ${e.kind} counter(s) on ${nameOf(table, e.iid)}`, 'max', ctx) });
+        break;
+      }
+      case 'poison': case 'player_counter': {
+        // Counters on a player (122.1): "if you would put counters on a permanent or player" (by who gives them, when the
+        // engine knows), "if you would get counters" (`to`: who gets them).
+        if (e.delta <= 0) { out.push(e); break; }
+        const kind = e.type === 'poison' ? 'poison' : e.kind;
+        const steps = multiplies(reps, 'counters')
+          .filter((r) => (!r.effect.counter || r.effect.counter === kind) && !r.effect.filter)
+          .filter((r) => {
+            const to = (r.effect as { to?: unknown }).to;
+            if (to !== undefined) return typeof to === 'string' && whoCovers(to as 'you' | 'opponent' | 'any', e.seat, r.controller);
+            return e.by !== undefined && whoCovers(r.effect.who ?? 'you', e.by, r.controller);
+          })
+          .map((r) => stepOf(r, table));
+        out.push({ ...e, delta: ordered(e.delta, steps, e.seat, `${e.delta} ${kind} counter(s)`, e.type === 'poison' ? 'min' : 'max', ctx) });
         break;
       }
       case 'life': {
@@ -290,7 +311,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const card = table.cards[iid];
   if (!card) return to;
   // 903.9b: a commander that would go to a hand or library may go to the command zone instead.
-  if (card.commander && (to === 'hand' || to === 'library')) {
+  // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked.)
+  if (card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
     const a = ctx.choose?.({ kind: 'may', seat: card.owner, text: `${table.players[card.owner]?.name}: put ${nameOf(table, iid)} in the command zone instead? (903.9b)` });
     if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: its owner may put it in the command zone instead (903.9b); assumed yes`);
     if (a !== false) return 'command';
@@ -299,7 +321,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const fromBattlefield = table.players.some((p) => p.zones.battlefield.includes(iid));
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
-  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
+  // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)
+  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
   // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
   if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
     ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
@@ -322,13 +345,17 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     }
     if (!applies) continue;
     const first = x.effects[0];
-    if (first?.kind === 'exile' && first.what.quantifier === 'that') {
+    // ("If THIS would be put into a graveyard from anywhere, exile it instead": the card speaks of itself.)
+    if (first?.kind === 'exile' && (first.what.quantifier === 'that' || (first.what.quantifier === 'this' && r.sourceIid === iid))) {
       // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
       const rest = x.effects.slice(1);
       for (const y of rest) {
         if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
         else ctx.notes.push(`${nameOf(table, r.sourceIid)}: also ${y.kind.replace(/_/g, ' ')}`);
       }
+      // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
+      const srcCard = table.cards[r.sourceIid];
+      if (srcCard && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(srcCard))?.faces ?? '').includes('"exiledWith"')) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: r.sourceIid });
       return 'exile';
     }
     ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
@@ -362,6 +389,12 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     }
     // Keywords that change how a permanent enters (riot, 702.136a): rules/engine/keywordAbilities.ts.
     out.push(...keywordEntryEvents(iid, me, ctx));
+    // 106.6: counters the mana spent on the spell says it enters with ("for each time it's been cast from the command zone").
+    for (const w of ctx.castOf?.[iid]?.entersWith ?? []) {
+      const n = evalAmount(w.amount as Amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, context: { iid }, cast: ctx.castOf![iid] });
+      if (n === null) ctx.notes.push(`${nameOf(table, iid)}: the mana spent on it gives it extra ${w.counter} counters as it enters — add them by hand`);
+      else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: w.counter, delta: n });
+    }
     const own = reps.filter((r) => r.sourceIid === iid);
     const others = reps.filter((r) => r.sourceIid !== iid);
     for (const r of [...own, ...others]) {
@@ -393,9 +426,15 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         }
         tapped = true;
       }
+      // 723.3a: "enters prepared": the designation (its controller may cast a copy of its prepare spell, 723.3c).
+      if (e.kind === 'enters_prepared' && r.sourceIid === iid) out.push({ type: 'choose', seat: c.controller, iid, key: 'prepared', value: '1' });
       if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; break; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
-        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : {}) });
+        // Another permanent's rule ("each other creature you control enters with counters equal to THIS creature's
+        // toughness"): "this" is the permanent that says so, "that" the one entering.
+        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
+          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: chars }
+          : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
@@ -409,6 +448,15 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'number', value: String(a) });
         } else if (e.choice === 'player' || e.choice === 'opponent') {
           const among = table.players.filter((p) => !p.lost && (e.choice === 'player' || p.seat !== c.controller)).map((p) => p.seat);
+          // "Choose two players": that many (all of them when there are no more than that), remembered together.
+          if ((e.count ?? 1) > 1) {
+            const n = Math.min(e.count!, among.length);
+            const a = among.length > n ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: n, max: n, text: `${who}: ${nameOf(table, iid)} enters — choose ${n} players` }) : among.map((s) => `p${s}`);
+            const picks = Array.isArray(a) ? [...new Set((a as unknown[]).flatMap((x) => (typeof x === 'string' && /^p\d+$/.test(x) && among.includes(Number(x.slice(1))) ? [Number(x.slice(1))] : [])))] : [];
+            if (picks.length !== n) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${n} players`);
+            else out.push({ type: 'choose', seat: c.controller, iid, key: 'players', value: picks.join(',') });
+            continue;
+          }
           const a = among.length > 1 ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}` }) : among.map((s) => `p${s}`);
           const pick = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : undefined;
           if (pick === undefined || !among.includes(pick)) { if (among.length) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`); }
@@ -557,7 +605,11 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if ((e.combatOnly && !combat) || (e.noncombatOnly && combat)) continue;
     if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: 'a' }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
+    // "Prevent half that damage, rounded up": what is left is the other half.
+    if (e.half) { const part = e.half === 'up' ? Math.ceil : Math.floor; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent half, rounded ${e.half})`, apply: (n) => (n <= 0 ? n : n - part(n / 2)) }); continue; }
     // "… for each 1 damage prevented this way": applied last, so what it prevents is known (see below).
+    // "Prevent 1 of that damage" (615.1): that much comes off each such damage; it isn't used up.
+    if (typeof e.amount === 'number' && !e.then?.length) { const k = e.amount; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent ${k})`, apply: (n) => Math.max(0, n - k) }); continue; }
     if (e.then?.length) { after.push({ all: true, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) }); continue; }
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
   }

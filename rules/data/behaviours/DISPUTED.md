@@ -26,7 +26,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Necromancy** — becomes an Aura attached to the returned creature; flash with sacrifice at cleanup
 - **Birgi, God of Storytelling // Harnfel, Horn of Bounty** — boast twice each turn
 - **Goblin Welder** — both targets must still be legal; simultaneous swap
-- **Master of Cruelties** — can only attack alone; assigns no combat damage
 - **Case of the Locked Hothouse** — Case solved state
 - **Conduit of Worlds** — cast a card now paying its costs; no more spells this turn
 - **Detective's Phoenix** — cast from graveyard only with a named keyword cost
@@ -37,7 +36,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Sower of Discord** — choose two players as enters
 - **Eerie Ultimatum** — chosen cards must have different names
 - **Leyline of the Guildpact** — colour-setting static (is all colors, layer 5)
-- **Seasoned Cryomancer** — computed number of targets
 - **Comet Storm** — computed number of targets
 - **Spinerock Knoll** — condition on damage dealt to a player this turn
 - **Sting, the Glinting Dagger** — condition: blocking or blocked by a creature of a given subtype
@@ -127,14 +125,12 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Darksteel Mutation** — loses other card types and creature types
 - **Kenrith's Transformation** — loses other card types and creature types
 - **Kinnan, Bonder Prodigy** — mana of a type the tapped permanent produced
-- **Overgrown Zealot** — mana spendable only on turning face up
 - **Muraganda Raceway** — max speed
 - **Silent Hallcreeper** — mode chosen only once ever
 - **Averna, the Chaos Bloom** — modify how cascade resolves
 - **Battle Angels of Tyr** — more than each other player
 - **Kardur, Doomscourge** — must attack a player other than you
 - **Bigger on the Inside** — next spell a player casts gains a keyword
-- **Panoptic Projektor** — next spell this turn costs less
 - **Archway of Innovation** — next spell you cast gains a keyword
 - **Mistrise Village** — next spell you cast this turn gets a property
 - **Firemane Commando** — none of the attackers attacked you
@@ -145,10 +141,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Twenty-Toed Toad** — number of counters of any kind on a permanent
 - **Ripples of Potential** — objects that got a counter this way
 - **As Foretold** — once-per-turn alternative cost for spells you cast
-- **Knight of the White Orchid** — one opponent's permanent count compared with yours
 - **Muldrotha, the Gravetide** — one play per permanent type each turn
-- **Weathered Wayfarer** — one single opponent's permanent count compared with yours
-- **Land Tax** — one single opponent's permanent count compared with yours
 - **Gemstone Caverns** — opening-hand start with condition, counter and follow-up cost
 - **Mangara, the Diplomat** — opponent attacks you with N or more creatures
 - **Trouble in Pairs** — opponent attacks you with N or more creatures; skip extra turns
@@ -167,7 +160,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Courser of Kruphix** — play with top card of library revealed
 - **Skrelv's Hive** — player's poison counter count
 - **Teferi, Time Raveler** — players cast only at sorcery timing
-- **Weathered Sentinels** — players who attacked you during their last turn
 - **Kang the Conqueror** — power-up abilities
 - **Variable Chaser // Arc of Fortune** — prepared
 - **Grave Researcher // Reanimate** — prepared
@@ -187,7 +179,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Urabrask // The Great Work** — replacement effect lasting a turn (exile instead of graveyard)
 - **Laboratory Maniac** — replacement that applies only under a condition (empty library)
 - **Jace, Wielder of Mysteries** — replacement with a condition (draw from empty library)
-- **Misleading Signpost** — reselect what an attacker is attacking
 - **Mantle of the Ancients** — returned attached to a permanent
 - **Gift of Immortality** — returned attached to a permanent
 - **Raph & Mikey, Troublemakers** — reveal_until card enters attacking
@@ -204,7 +195,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Blood Moon** — set land subtype, replacing others
 - **Witness Protection** — sets name and removes other types
 - **Braids, Arisen Nightmare** — shares a card type with another object
-- **Siren Stormtamer** — spell or ability that targets a player
 - **Opal Palace** — spell paid with this mana enters with counters
 - **Agatha's Soul Cauldron** — spend mana as any colour on abilities; grant activated abilities of exiled cards
 - **Chromatic Orrery** — spend mana as though any color
@@ -212,10 +202,8 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Dark Depths** — state trigger
 - **Reidane, God of the Worthy // Valkmira, Protector's Shield** — static prevention of a fixed amount; player becomes target trigger
 - **The Ur-Dragon** — static working from two zones (eminence)
-- **Frantic Scapegoat** — stop being suspected or saddled / become saddled
 - **Kolodin, Triumph Caster** — stop being suspected or saddled / become saddled
 - **Call the Coppercoats** — strive (cost more per target) and any number of target players
-- **Solidarity of Heroes** — strive cost per target
 - **Twinflame** — strive: extra cost per target beyond the first
 - **Bolas's Citadel** — structured alternative cost on casting from a zone (life equal to mana value)
 - **Smuggler's Surprise** — take cards from among the milled cards

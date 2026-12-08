@@ -59,8 +59,15 @@ function castInfo(env: CondEnv): CastInfo | undefined {
 function info(env: CondEnv, iid: string): ObjInfo | null {
   if (env.infoOf) return env.infoOf(iid);
   const c = env.table.cards[iid];
-  return c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[c.defId], env.overlay) }) : null;
+  const o = c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[c.defId], env.overlay) }) : null;
+  if (!o || !env.overlay) return o;
+  // In combat or not is known from the combat itself ("as long as this creature is attacking").
+  const atk = env.overlay.combat?.attackers.find((a) => a.iid === iid);
+  return { ...o, attacking: !!atk, blocking: !!env.overlay.combat?.blockers?.[iid], ...(atk ? { attackingSeat: atk.defender } : {}) };
 }
+
+/** "Defending player" for a static or an amount of an attacking creature (506.4): the player its source attacks, or whose planeswalker it attacks. */
+const defenderOf = (env: CondEnv): SeatId | undefined => env.context?.player ?? env.overlay?.combat?.attackers.find((a) => a.iid === env.sourceIid)?.defender;
 
 const live = (env: CondEnv) => env.table.players.filter((p) => !p.lost).map((p) => p.seat);
 
@@ -152,8 +159,11 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     return objs.includes(null) ? null : objs.length;
   }
   let n = 0;
-  const controller = spec.controller === 'any_opponent' ? pick : undefined;
+  const defending = spec.controller === 'defending_player';
+  const controller = spec.controller === 'any_opponent' ? pick : defending ? defenderOf(env) : undefined;
   if (spec.controller === 'any_opponent' && pick === undefined) return null;
+  // (Not attacking anyone: there is no defending player, so nothing to count.)
+  if (defending && controller === undefined) return 0;
   const s: ObjectSpec = controller !== undefined ? { ...spec, controller: undefined } : spec;
   for (const iid of env.table.players.flatMap((p) => p.zones.battlefield)) {
     const o = info(env, iid);
@@ -324,11 +334,16 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       }
       return n;
     }
-    const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : null;
+    // "for each counter on equipped / enchanted creature": what this is attached to.
+    const host = (a.on.quantifier === 'equipped' || a.on.quantifier === 'enchanted') && env.sourceIid ? env.table.cards[env.sourceIid]?.attachedTo ?? null : null;
+    const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : host;
+    // "each counter on it", whatever the kind.
+    const count = (cs: Record<string, number>) => (a.counters === 'any' ? Object.values(cs).reduce((x, y) => x + Math.max(0, y), 0) : cs[a.counters] ?? 0);
     // It left the battlefield: the counters it had as it last was there (608.2h).
-    if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && !env.table.players.some((p) => p.zones.battlefield.includes(iid))) return env.context.lki.counters[a.counters] ?? 0;
-    const o = iid ? info(env, iid) : null;
-    return o?.counters ? o.counters[a.counters] ?? 0 : null;
+    if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && !env.table.players.some((p) => p.zones.battlefield.includes(iid))) return count(env.context.lki.counters);
+    // Counters are on the card itself: read them there (the layers aren't needed, and may be what is asking).
+    const cs = iid ? env.table.cards[iid]?.counters : undefined;
+    return cs ? count(cs) : null;
   }
   if ('distinct' in a) {
     const objs = a.among.zone && a.among.zone !== 'battlefield' ? offBattlefield(a.among, env, pick) : each(a.among);
@@ -505,8 +520,13 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       const o = !iid ? null : card?.faceDown && c.what.noun === 'card'
         ? objInfo({ ...env.table, cards: { [iid]: { ...card, faceDown: false } } } as TableState, iid)
         : env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(env, iid) : objInfo(env.table, iid);
-      if (!o) return null;
-      return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+      // "if it had counters on it" about something that left the battlefield: as it last existed there (603.10a, 608.2h).
+      const lki = iid && iid === env.context?.iid && !env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? env.context?.lki : undefined;
+      // (Back in a hand or library the card has a new id: only what it was is known.)
+      const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
+      if (!seen) return null;
+      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}) } : seen;
+      return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {
       if (!c.event || !env.memory) return null;

@@ -93,6 +93,10 @@ export class Scene {
       }
       if (libraryOrder.length) t = apply(t, { type: 'move', seat, iids: libraryOrder, to: 'library', where: 'top' });
     });
+    // Cards placed in a command zone are that seat's commanders (903.3), as the table marks them.
+    const cards = { ...t.cards };
+    for (const p of t.players) for (const iid of p.zones.command) cards[iid] = { ...cards[iid], commander: true };
+    t = { ...t, cards };
     this.t = t;
     this.behaviourOf = withTokens((id: string) => this.behaviours[id] ?? null);
   }

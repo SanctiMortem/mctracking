@@ -1,0 +1,144 @@
+{
+ "batch": "night-r3-simfix",
+ "createdAt": "2026-12-08T12:30:00.000Z",
+ "by": "night stream \"sim round 3\": cards the judge simulation flagged as only half known, each reading checked against the card text and the rules",
+ "records": {
+  "d181310f-404b-4f26-8024-b7b537d1fd90": {
+   "name": "Frantic Scapegoat",
+   "typeLine": "Creature — Goat",
+   "faces": [
+    {
+     "name": "Frantic Scapegoat",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "suspect",
+         "what": {
+          "quantifier": "this"
+         },
+         "rule": "701.60"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "types": [
+          "creature"
+         ],
+         "notThis": true
+        }
+       },
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "suspected"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "keyword_action",
+           "name": "suspect",
+           "what": {
+            "quantifier": "one_of_those",
+            "types": [
+             "creature"
+            ],
+            "notThis": true
+           },
+           "rule": "701.60"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "keyword_action",
+           "name": "unsuspect",
+           "what": {
+            "quantifier": "this"
+           },
+           "rule": "701.60"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "59c7496b-19a2-478b-b28f-6f153c2458ae": {
+   "name": "Siren Stormtamer",
+   "typeLine": "Creature — Siren Pirate Wizard",
+   "faces": [
+    {
+     "name": "Siren Stormtamer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{U}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell_or_ability",
+          "targets": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "orPlayer": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

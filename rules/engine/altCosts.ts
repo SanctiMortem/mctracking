@@ -11,6 +11,8 @@ import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
 import { freeCast } from './restrictions';
+import { activeStatics } from './statics';
+import { fitsObject, objInfo } from './objects';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -27,13 +29,24 @@ const describeCost = (c: Cost): string => {
   if (c.kind === 'pay_life') return `pay ${c.amount} life`;
   if (c.kind === 'sacrifice') return `sacrifice ${typeof c.what.count === 'number' && c.what.count > 1 ? c.what.count : 'a'} ${(c.what.types ?? ['permanent']).join(' ')}${typeof c.what.count === 'number' && c.what.count > 1 ? 's' : ''}`;
   if (c.kind === 'discard') return 'discard a card';
+  // 701.59a: collect evidence N.
+  if (c.kind === 'exile' && c.what.quantifier === 'any_number' && c.what.totalManaValue && typeof c.what.totalManaValue.value === 'number') return `exile cards from your ${c.what.zone ?? 'graveyard'} with total mana value ${c.what.totalManaValue.value} or greater`;
+  if (c.kind === 'exile') return `exile ${typeof c.what.count === 'number' ? c.what.count : 'a'} other card${c.what.count === 1 ? '' : 's'} from your ${c.what.zone ?? 'graveyard'}`;
   return c.kind.replace(/_/g, ' ');
 };
 
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow'] as const;
+
+/** 702.103b: what a spell cast bestowed targets: it is an Aura with enchant creature. */
+export const BESTOW_TARGET: ObjectSpec = { quantifier: 'target', types: ['creature'] };
+
+/** "You may cast this card from your graveyard using its bestow ability": the card says so itself. */
+export function bestowFromGraveyard(behaviourOf: BehaviourOf, defId: string): boolean {
+  return !!behaviourOf(defId)?.faces[0].abilities.some((a) => a.kind === 'static' && a.effect.kind === 'play_from' && a.effect.using === 'bestow' && a.effect.zone === 'graveyard');
+}
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
 export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath';
@@ -68,6 +81,11 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
         if (mana) out.push({ alt: 'flashback', label: `Flashback ${mana}`, mana, costs: [] });
         else if (costs) out.push({ alt: 'flashback', label: `Flashback (${costs.map(describeCost).join(', ')})`, mana: costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}', costs: costs.filter((c) => c.kind !== 'mana') });
       }
+      // 702.138a: escape, cast from the graveyard for its escape cost (mana plus exiling other cards from it).
+      if (k === 'escape' && inYard) {
+        const costs = keywordCost(a);
+        if (costs) out.push({ alt: 'escape', label: `Escape (${costs.map((c) => (c.kind === 'mana' ? c.mana : describeCost(c))).join(', ')})`, mana: costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}', costs: costs.filter((c) => c.kind !== 'mana') });
+      }
       // 702.81a: retrace, cast from the graveyard for its mana cost by also discarding a land card.
       if (k === 'retrace' && inYard) out.push({ alt: 'retrace', label: 'Retrace (discard a land card)', mana: view.table.defs[card.defId]?.manaCost ?? '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
       // 702.185a: warp, from the hand; the permanent is exiled at the beginning of the next end step.
@@ -79,6 +97,16 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       if (k === 'cleave' && mana) out.push({ alt: 'cleave', label: `Cleave ${mana}`, mana, costs: [] });
       // 702.143a: foretold (exiled face down from the hand on an earlier turn): cast from exile for the foretell cost.
       if (k === 'foretell' && mana && card.faceDown && card.owner === seat && !!view.table.players[seat]?.zones.exile.includes(iid)) out.push({ alt: 'foretell', label: `Foretell ${mana} (on a later turn than it was foretold)`, mana, costs: [] });
+      // 702.103a: bestow: cast as an Aura with enchant creature for this cost (mana, or the record's worded cost),
+      // from the hand or command zone — from the graveyard only when the card itself says so.
+      if (k === 'bestow' && (inHand || !!view.table.players[seat]?.zones.command.includes(iid) || (inYard && bestowFromGraveyard(behaviourOf, card.copyOf ?? card.defId)))) {
+        const costs = mana ? [{ kind: 'mana' as const, mana }] : keywordCost(a);
+        if (costs) {
+          const rest = costs.filter((c) => c.kind !== 'mana');
+          const m = costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
+          out.push({ alt: 'bestow', label: `Bestow ${m}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''} (an Aura on target creature)`, mana: m, costs: rest });
+        }
+      }
       // 702.146a: disturb: cast transformed from the graveyard for this cost.
       if (k === 'disturb' && mana && inYard) out.push({ alt: 'disturb', label: `Disturb ${mana}`, mana, costs: [] });
     }
@@ -89,6 +117,23 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       const mana = e.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
       const rest = e.costs.filter((c) => c.kind !== 'mana');
       out.push({ alt: 'other', label: `For ${mana}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana, costs: rest });
+    }
+  }
+  // "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus …"
+  // (a permanent's static ability gives cards in its controller's graveyard a keyword to cast them with).
+  const def = view.table.defs[card.copyOf ?? card.defId];
+  if (view.table.players[seat]?.zones.graveyard.includes(iid) && def?.manaCost) {
+    const me = objInfo(view.table, iid);
+    for (const s of activeStatics(view, behaviourOf)) {
+      const e = s.effect;
+      if (e.kind !== 'grant_all' || e.what.zone !== 'graveyard' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !me) continue;
+      if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
+      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+      const rest = e.keywordExtraCosts ?? [];
+      for (const k of e.keywords.map((x) => x.toLowerCase())) {
+        if ((k !== 'escape' && k !== 'flashback') || out.some((o) => o.alt === k)) continue;
+        out.push({ alt: k, label: `${k === 'escape' ? 'Escape' : 'Flashback'} ${def.manaCost}${rest.length ? `, ${rest.map(describeCost).join(', ')}` : ''} (${from})`, mana: def.manaCost, costs: rest });
+      }
     }
   }
   // "You may cast spells from your hand without paying their mana costs" (a permanent's standing permission).

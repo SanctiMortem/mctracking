@@ -105,7 +105,11 @@ function leaveGame(out: Settled, seats: SeatId[]) {
       if (!c) continue;
       if (gone.has(c.owner)) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'library', where: 'bottom' });
       else if (gone.has(c.controller)) {
-        if (!t.players[c.owner]?.lost) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: c.owner });
+        // A control effect gave it to them: the effect ends and it goes back. It entered under their control
+        // (a creature of yours they cast or put onto the battlefield): nothing to end, it is exiled (800.4a).
+        const before = out.overlay.baseController?.[iid];
+        const back = before !== undefined && !gone.has(before) && !t.players[before]?.lost ? before : undefined;
+        if (back !== undefined) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: back });
         else t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'exile' });
       }
     }
@@ -405,8 +409,9 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
     if (!later) return false;
     switch (te.whose) {
       case 'next': case 'each': return true;
-      // 'that_turn': the extra turn the ability gave its controller.
-      case 'your': case 'your_next': case 'that_turn': return ev.activeSeat === dl.controller;
+      case 'your': case 'your_next': return ev.activeSeat === dl.controller;
+      // 'that_turn': the extra turn the ability gave its controller — a later turn of theirs, never the one it was made in.
+      case 'that_turn': return ev.activeSeat === dl.controller && table.turn > dl.turn;
       case 'opponent': return ev.activeSeat !== dl.controller;
       default: return false;
     }
@@ -462,7 +467,7 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
@@ -524,6 +529,8 @@ export function settle(
       }
       // "You can't lose the game" (104.3): the loss doesn't happen (conceding always does, 104.3a).
       if (e.type === 'player_lost' && e.reason !== 'conceded' && playerCant({ table: out.table, overlay }, behaviourOf, e.seat, ['lose'])) return [];
+      // … nor does 21 commander damage make them lose while that holds (704.6c is checked again when it ends).
+      if (e.type === 'commander_damage' && e.delta > 0 && playerCant({ table: out.table, overlay }, behaviourOf, e.to, ['lose'])) return [{ ...e, noLoss: true }];
       if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
       return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
     });
@@ -541,7 +548,9 @@ export function settle(
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     const castOf = Object.fromEntries(replaced.flatMap((ev) => (ev.type === 'move' && ev.cast && ev.to === 'battlefield' ? ev.iids.map((iid) => [iid, ev.cast!]) : [])));
-    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf })] : [];
+    // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0.
+    const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library') ? [e.obj.iid] : []));
+    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast })] : [];
     // 714.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);

@@ -856,5 +856,75 @@
   "commanderCard": {
     "view": "Ver carta",
     "unavailable": "No se pudo cargar esta carta. Inténtalo de nuevo en un momento."
+  },
+  "table": {
+    "cast": {
+      "backFace": "la cara de atrás ·",
+      "backFaceByHand": "la cara de atrás · paga su coste a mano",
+      "aftermathOnly": "Secuela: lanza esta mitad solo desde tu cementerio (702.127b)",
+      "aftermath": "secuela: desde tu cementerio, luego se exilia",
+      "omenThen": "luego se baraja en tu biblioteca"
+    },
+    "divide": {
+      "confirm": "Confirmar el reparto",
+      "each1": "Dale al menos 1 a cada uno."
+    },
+    "mana": {
+      "keptApart": "Aparte",
+      "onlyFor": "solo para {{what}}",
+      "onlyTo": "solo para {{what}}",
+      "onlySome": "solo para ciertas cosas",
+      "cantBeCountered": "el hechizo que pague no puede ser contrarrestado",
+      "gives": "le da al hechizo {{what}}",
+      "onSpent": "se dispara al gastarlo como dice la carta",
+      "staysTurn": "se queda hasta el final del turno",
+      "stays": "se queda ({{what}})",
+      "paysFirst": "paga {{n}} de esto primero",
+      "notNeeded": "puede pagar esto; no hace falta",
+      "willAsk": "el motor preguntará si puede pagar esto",
+      "cantPay": "no puede pagar esto",
+      "keptApartCount": "{{n}} aparte"
+    },
+    "status": {
+      "aCard": "una carta",
+      "aPlayer": "un jugador",
+      "you": "ti",
+      "goldfish": "El goldfish",
+      "from": "de {{name}}",
+      "door": "Puerta",
+      "unlocked": "Abierta: {{name}}",
+      "unlockedHint": "las habilidades de esta puerta funcionan",
+      "locked": "Cerrada: {{name}}",
+      "lockedHint": "ábrela por {{cost}} desde el menú de la carta",
+      "lockedHintFree": "ábrela desde el menú de la carta",
+      "saddled": "Ensillada",
+      "saddledHint": "su habilidad de ensillar se resolvió",
+      "exerted": "Agotada",
+      "exertedHint": "no se enderezará en el próximo paso de enderezar de su controlador",
+      "exiledWith": "Exiliada con {{name}}",
+      "linkedHint": "las habilidades de esa carta se refieren a ella",
+      "madeBy": "Creada por {{name}}",
+      "holds": "Guarda {{n}} en el exilio",
+      "chosenOption": "la opción elegida para ella",
+      "faceDown": "Boca abajo",
+      "faceDownMine": "una 2/2 sin nombre; solo tú puedes mirarla",
+      "faceDownTheirs": "una 2/2 sin nombre; solo su controlador puede mirarla",
+      "damage": "daño",
+      "combatDamage": "daño de combate",
+      "noncombatDamage": "daño que no es de combate",
+      "preventAll": "Previene todo el {{kind}}",
+      "preventNext": "Previene los próximos {{n}} de {{kind}}",
+      "preventOnce": "Previene el {{kind}} la próxima vez",
+      "shield": "Escudo de daño",
+      "exileIfDies": "Se exilia si fuera a morir",
+      "exileIfDiesHint": "en vez de ir al cementerio",
+      "controlledBy": "Controlada por {{name}}",
+      "controlHint": "un efecto de control",
+      "copyForNow": "Copia por ahora",
+      "copyHint": "vuelve a ser lo que era",
+      "stunCounter": "en vez de enderezarse, se quita uno",
+      "shieldCounter": "el próximo daño o destrucción quita uno en su lugar",
+      "finalityCounter": "se exilia si fuera a morir"
+    }
   }
 }

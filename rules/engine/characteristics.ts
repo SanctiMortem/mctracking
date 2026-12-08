@@ -196,8 +196,9 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const tl = c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d);
     work.set(iid, {
       ...split(tl),
-      power: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.power) : undefined,
-      toughness: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.toughness) : undefined,
+      // (712.8: a permanent on its back face has that face's power and toughness, when the card data has them.)
+      power: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.power) : printed(face?.power),
+      toughness: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.toughness) : printed(face?.toughness),
       // 702.168a / 701.58a: a face-down disguised or cloaked permanent has ward {2}.
       keywords: new Set(c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)),
       colors: c.faceDown ? [] : [...(d?.colors ?? [])],
@@ -207,6 +208,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       kw: new Map((c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)).map((k) => [k, { source: c.faceDown ? 'face down' : 'printed' }])),
     });
     const w0 = work.get(iid)!;
+    // 702.103b: a bestowed Aura is an Aura enchantment with enchant creature, not a creature, while it stays attached.
+    if (c.chosen?.bestowed && !c.faceDown && c.attachedTo) { w0.types = w0.types.filter((t) => t.toLowerCase() !== 'creature'); w0.subtypes = ['Aura']; w0.power = undefined; w0.toughness = undefined; }
     if (w0.power !== undefined && w0.toughness !== undefined) w0.pt.push({ kind: 'printed', power: w0.power, toughness: w0.toughness, ...(c.faceDown ? { source: 'face down' } : {}) });
   }
   // Layer 1: a copy's "except …" (707.9): part of what it copies.
@@ -219,6 +222,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     for (const t of ex.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
     if (typeof ex.power === 'number') w.power = ex.power;
     if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
+    if (ex.colors) w.colors = ex.colors.map((c) => COLOR_CODE[c] ?? c);
     for (const k of ex.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
     if (ex.abilities?.length) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with extra abilities — those are played by hand`);
   }
@@ -238,7 +242,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const baseOf = (iid: string) => { let b = bases.get(iid); if (!b) { b = objInfo(table, iid)!; bases.set(iid, b); } return b; };
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
-    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}) };
+    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}), ...(overlay.copyExceptions?.[iid]?.noManaCost ? { manaValue: 0, manaCost: '' } : {}) };
   };
   // ("For as long as it has a blight counter on it": such an effect waits while the counter is gone.)
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid) && !(e.whileCounter && !((table.cards[e.iid]?.counters[e.whileCounter] ?? 0) > 0))).sort((a, b) => a.seq - b.seq);
@@ -267,8 +271,16 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (m) fn(work.get(iid)!, iid);
     }
   };
-  const amount = (a: number | Amount, s: ActiveStatic): number | null =>
-    typeof a === 'number' ? a : evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
+  const amount = (a: number | Amount, s: ActiveStatic): number | null => {
+    if (typeof a === 'number') return a;
+    // "… the number of lands defending player controls": the player this permanent is attacking (none while it isn't: 0).
+    if (JSON.stringify(a).includes('"defending_player"')) {
+      const atk = overlay.combat?.attackers.find((x) => x.iid === s.sourceIid);
+      if (!atk) return 0;
+      return evalAmount(JSON.parse(JSON.stringify(a).replace(/"defending_player"/g, '"that_player"')) as Amount, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory, context: { player: atk.defender } });
+    }
+    return evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
+  };
 
   // Layer 2: control (the newest effect wins).
   inOrder([
@@ -302,7 +314,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     }) })),
     ...effects.flatMap((e): Step[] => (e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
       const w = work.get(e.iid)!;
-      if (e.setTypes) w.types = e.setTypes.map(cap);
+      // "It's a Forest land": Forest is a land type, a subtype (205.3i), and its only one ("no other types").
+      if (e.setTypes) { w.types = e.setTypes.filter((t) => CARD_TYPES.has(t.toLowerCase())).map(cap); const subs = e.setTypes.filter((t) => !CARD_TYPES.has(t.toLowerCase())).map(cap); if (subs.length) w.subtypes = subs; }
       // "It becomes a Bear in addition to its other types": a creature type is a subtype (205.3).
       for (const t of e.addTypes ?? []) {
         if (!CARD_TYPES.has(t.toLowerCase())) { if (!w.subtypes.includes(cap(t))) w.subtypes.push(cap(t)); continue; }
@@ -391,6 +404,18 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     apply(s, ['cant'], (w) => { w.keywords.delete(kw); });
   }
 
+  // A permanent an effect made a creature without giving it a power and toughness ("is a creature in addition to
+  // its other types" on a planeswalker) has none of its own: the number is 0 (107.2), before anything is added.
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (w.power !== undefined || w.toughness !== undefined || !w.types.some((t) => t.toLowerCase() === 'creature')) continue;
+    // (Not a creature card's own face whose size the table doesn't carry, like a back face: that stays unknown.)
+    const c = table.cards[iid];
+    const d = table.defs[defIdOf(c)];
+    const own = c.faceDown ? 'Creature' : d?.faces?.[c.faceIndex]?.typeLine ?? ownTypeLine(d);
+    if (/\bcreature\b/i.test((own ?? '').split(/ — | - /)[0])) continue;
+    w.power = 0; w.toughness = 0; w.pt.push({ kind: 'set', power: 0, toughness: 0 });
+  }
   // Layer 7a: characteristic-defining P/T.
   for (const s of late) {
     apply(s, ['set_pt'], (w) => {
@@ -425,6 +450,18 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     } }])),
   ]);
 
+  // 208.3: a permanent that became a creature with no power or toughness of its own (a planeswalker made a
+  // creature by an Equipment) is 0/0 before what modifies it.
+  // (Not a card printed as a creature whose size the table doesn't know, like a back face: that stays unknown.)
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (w.power !== undefined || w.toughness !== undefined || ![...w.types].some((t) => t.toLowerCase() === 'creature')) continue;
+    const c = table.cards[iid];
+    const d = c ? table.defs[c.copyOf ?? c.defId] : undefined;
+    const printedLine = c?.faceDown ? 'Creature' : d?.faces?.[c?.faceIndex ?? 0]?.typeLine ?? d?.typeLine ?? '';
+    if (/\bcreature\b/i.test(printedLine.split(' — ')[0])) continue;
+    w.power = 0; w.toughness = 0; w.pt.push({ kind: 'set', power: 0, toughness: 0 });
+  }
   // Layer 7c: modifications — anthems, counters, pumps.
   for (const s of late) {
     apply(s, ['pump_all'], (w) => {

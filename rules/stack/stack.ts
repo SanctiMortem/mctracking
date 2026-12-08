@@ -18,7 +18,7 @@
  *
  * Mana abilities never use the stack (605.3); callers apply them directly.
  */
-import type { Condition } from '../behaviour/types';
+import type { Condition, CopyExceptions } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
@@ -61,6 +61,8 @@ export interface StackItem {
    * a copy of a permanent spell becomes a token (707.10f).
    */
   copy?: boolean;
+  /** For a copy: how it differs from the spell it copies ("except it isn't legendary", 707.10): the token a copy of a permanent spell becomes has these. */
+  copyExceptions?: import('../behaviour/types').CopyExceptions;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
@@ -80,6 +82,12 @@ export interface TriggerContext {
   lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
+  /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
+  die?: number;
+  /** A "when you do" trigger (603.12): "it" right after its own targeted effect is that target. */
+  reflexive?: boolean;
+  /** On a delayed trigger: the player the effect that made it was about ("its controller may draw … at the beginning of the next turn's upkeep"). */
+  aboutPlayer?: SeatId;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
@@ -110,7 +118,7 @@ export interface StackState {
 
 export type StackEvent =
   /** A player casts a spell or activates an ability (or adds something by hand). */
-  | { type: 'push'; seat: SeatId; item: NewItem }
+  | { type: 'push'; seat: SeatId; item: NewItem; /** Cast while a spell or ability resolves (608.2g): no priority is needed, and the active player has it afterwards (117.3b). */ during?: boolean }
   /** Abilities triggered at the same time (from the engine or added by hand). */
   | { type: 'trigger'; items: NewItem[] }
   /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
@@ -139,7 +147,7 @@ export type StackEvent =
    * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
    * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
    */
-  | { type: 'copy'; id?: string; item?: StackItem; times: number; by: SeatId };
+  | { type: 'copy'; id?: string; item?: StackItem; times: number; by: SeatId; /** "Copy it, except …": what the copies differ in. */ exceptions?: import('../behaviour/types').CopyExceptions };
 
 export type NewItem = Omit<StackItem, 'id' | 'edited'> & { edited?: boolean };
 
@@ -154,8 +162,18 @@ export function emptyStack(activeSeat: SeatId, seats: SeatId[]): StackState {
 
 /** Seats in APNAP order: the active player, then the others in turn order (101.4). */
 export function apnap(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId[] {
-  const i = s.seats.indexOf(s.activeSeat);
+  let i = s.seats.indexOf(s.activeSeat);
+  // 800.4j: the active player left the game: the order starts with the next player in turn order.
+  if (i < 0) i = s.seats.findIndex((x) => x > s.activeSeat);
   return i < 0 ? [...s.seats] : [...s.seats.slice(i), ...s.seats.slice(0, i)];
+}
+
+/**
+ * Who gets priority when the rules say "the active player" (117.3a-b). 800.4j: when the active player
+ * has left the game, the next player in turn order gets it instead.
+ */
+function activePriority(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId {
+  return s.seats.includes(s.activeSeat) || !s.seats.length ? s.activeSeat : apnap(s)[0];
 }
 
 function nextSeat(s: StackState, seat: SeatId): SeatId {
@@ -194,7 +212,7 @@ function flushTriggers(s: StackState) {
   }
   // Triggers controlled by a seat no longer in the game are dropped (800.4a).
   s.pendingTriggers = [];
-  s.priority = s.activeSeat;
+  s.priority = activePriority(s);
   s.passed = [];
 }
 
@@ -226,9 +244,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
 
   switch (event.type) {
     case 'push': {
-      if (s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
+      if (!event.during && s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
       s.items.push(mint(s, event.item));
-      s.priority = event.seat; // 117.3c
+      s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
       s.passed = [];
       break;
     }
@@ -274,7 +292,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (!top || top.id !== event.id) throw new StackError('Only the top of the stack resolves');
       s.items.pop();
       s.history.push({ item: top, outcome: event.outcome, by: 'engine' });
-      s.priority = s.activeSeat; // 117.3b
+      s.priority = activePriority(s); // 117.3b
       s.passed = [];
       break;
     }
@@ -333,7 +351,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (s.items.length) throw new StackError('The stack must be empty to change step');
       s.activeSeat = event.activeSeat;
       if (event.seats) s.seats = [...event.seats];
-      s.priority = event.activeSeat; // 117.3a
+      s.priority = activePriority(s); // 117.3a
       s.passed = [];
       break;
     }
@@ -348,10 +366,11 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
           // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
           cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
           ...(original.kind === 'spell' ? { copy: true } : {}),
+          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: { ...(original.copyExceptions ?? {}), ...(event.exceptions ?? {}) } } : {}),
         }));
       }
       s.passed = [];
-      if (s.priority !== null) s.priority = s.activeSeat;
+      if (s.priority !== null) s.priority = activePriority(s);
       break;
     }
     case 'player_left': {

@@ -56,12 +56,6 @@
    "missing": "refer to the creatures that convoked this spell"
   },
   {
-   "oracleId": "d181310f-404b-4f26-8024-b7b537d1fd90",
-   "name": "Frantic Scapegoat",
-   "batch": "top-017",
-   "missing": "stop being suspected or saddled / become saddled"
-  },
-  {
    "oracleId": "66f9f325-5e8e-4ebf-b5b3-c6410d80f2c5",
    "name": "Gisela, Blade of Goldnight",
    "batch": "top-017",
@@ -104,22 +98,10 @@
    "missing": "lock or unlock a Room door"
   },
   {
-   "oracleId": "d135c457-9be5-4a6e-a6fb-5b35cfb70cb0",
-   "name": "Master of Cruelties",
-   "batch": "top-017",
-   "missing": "can only attack alone; assigns no combat damage"
-  },
-  {
    "oracleId": "0310dfdb-0498-488d-9f1a-279f8239e024",
    "name": "Meren of Clan Nel Toth",
    "batch": "top-018",
    "missing": "counters on a player as an amount"
-  },
-  {
-   "oracleId": "eaffdf95-8e20-408d-99fa-3adc9e19523d",
-   "name": "Misleading Signpost",
-   "batch": "top-018",
-   "missing": "reselect what an attacker is attacking"
   },
   {
    "oracleId": "e4625704-1d52-44e4-804f-2f45644d76ac",
@@ -140,22 +122,10 @@
    "missing": "spell paid with this mana enters with counters"
   },
   {
-   "oracleId": "5146b291-1170-481f-a4b9-709dd5c4b09c",
-   "name": "Overgrown Zealot",
-   "batch": "top-018",
-   "missing": "mana spendable only on turning face up"
-  },
-  {
    "oracleId": "7472af8e-2e93-43b2-bc32-a3741f6d7502",
    "name": "Ozai, the Phoenix King",
    "batch": "top-018",
    "missing": "unspent mana (amount and keeping it)"
-  },
-  {
-   "oracleId": "1e1a787a-2294-472d-908d-d4d72821a7cc",
-   "name": "Panoptic Projektor",
-   "batch": "top-018",
-   "missing": "next spell this turn costs less"
   },
   {
    "oracleId": "82563a5f-cae4-4ece-876c-0df245d2dc58",
@@ -170,12 +140,6 @@
    "missing": "static prevention of a fixed amount; player becomes target trigger"
   },
   {
-   "oracleId": "c3936db3-d3b6-4a92-9773-6f3c52dc419d",
-   "name": "Seasoned Cryomancer",
-   "batch": "top-019",
-   "missing": "computed number of targets"
-  },
-  {
    "oracleId": "70113003-be5e-406a-9aec-cb480468c36d",
    "name": "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
    "batch": "top-019",
@@ -188,22 +152,10 @@
    "missing": "copy loses other card types"
   },
   {
-   "oracleId": "59c7496b-19a2-478b-b28f-6f153c2458ae",
-   "name": "Siren Stormtamer",
-   "batch": "top-019",
-   "missing": "spell or ability that targets a player"
-  },
-  {
    "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
    "name": "Sméagol, Helpful Guide",
    "batch": "top-019",
    "missing": "reveal_until under your control"
-  },
-  {
-   "oracleId": "3319b2df-7354-44b5-afa1-b9bc4a577254",
-   "name": "Solidarity of Heroes",
-   "batch": "top-019",
-   "missing": "strive cost per target"
   },
   {
    "oracleId": "2cfd5c18-47d0-4549-aacc-2428db21df2f",
@@ -258,24 +210,6 @@
    "name": "Variable Chaser // Arc of Fortune",
    "batch": "top-020",
    "missing": "prepared"
-  },
-  {
-   "oracleId": "0903b941-82f1-4d3e-9717-29ab7d0c8cef",
-   "name": "Weathered Sentinels",
-   "batch": "top-021",
-   "missing": "players who attacked you during their last turn"
-  },
-  {
-   "oracleId": "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f",
-   "name": "Weathered Wayfarer",
-   "batch": "top-021",
-   "missing": "one single opponent's permanent count compared with yours"
-  },
-  {
-   "oracleId": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
-   "name": "Land Tax",
-   "batch": "top-021",
-   "missing": "one single opponent's permanent count compared with yours"
   },
   {
    "oracleId": "0f0f3712-8d13-41a5-b332-2ab34e48d79d",
@@ -408,12 +342,6 @@
    "name": "Starting Town",
    "batch": "top-022",
    "missing": "turn-number-of-the-game condition"
-  },
-  {
-   "oracleId": "7d0efc64-151f-45b4-8c0b-c32609f9d862",
-   "name": "Knight of the White Orchid",
-   "batch": "top-022",
-   "missing": "one opponent's permanent count compared with yours"
   },
   {
    "oracleId": "c68faebc-b2cd-461b-b93e-e1fcd4816810",

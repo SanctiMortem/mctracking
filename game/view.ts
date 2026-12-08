@@ -331,13 +331,20 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
   for (const [iid, c] of Object.entries(state.cards)) {
     // Seats a card remembers: who goaded it (701.15), the player chosen for it.
     const goaded = c.goadedBy?.some((s) => s === a || s === b);
-    const chosenSeat = c.chosen?.player !== undefined && (Number(c.chosen.player) === a || Number(c.chosen.player) === b);
+    const chosenSeat = (c.chosen?.player !== undefined && (Number(c.chosen.player) === a || Number(c.chosen.player) === b))
+      // ("choose two players" as it entered; who is casting a card they don't own.)
+      || c.chosen?.players !== undefined || c.chosen?.castBy !== undefined;
     cards[iid] =
       c.owner === a || c.owner === b || c.controller === a || c.controller === b || goaded || chosenSeat
         ? {
             ...c, owner: map(c.owner), controller: map(c.controller),
             ...(goaded ? { goadedBy: c.goadedBy!.map(map) } : {}),
-            ...(chosenSeat ? { chosen: { ...c.chosen, player: String(map(Number(c.chosen!.player))) } } : {}),
+            ...(chosenSeat ? { chosen: {
+              ...c.chosen,
+              ...(c.chosen!.player !== undefined ? { player: String(map(Number(c.chosen!.player))) } : {}),
+              ...(c.chosen!.players !== undefined ? { players: c.chosen!.players.split(',').map((s) => String(map(Number(s)))).join(',') } : {}),
+              ...(c.chosen!.castBy !== undefined ? { castBy: String(map(Number(c.chosen!.castBy))) } : {}),
+            } } : {}),
           }
         : c;
   }

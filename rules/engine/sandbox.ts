@@ -14,6 +14,8 @@ import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../s
 import { detectAndRemember, keywordsOf, settle } from './run';
 import { charsFor } from './characteristics';
 import { modifyDamage } from './replace';
+import { addPool, settledYield, type ManaPool } from './mana';
+import { manaYields } from './manaBoost';
 import { shuffleEvents } from './search';
 import { tokenBehaviour } from './tokens';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -52,6 +54,8 @@ export class Sandbox {
   plan: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {};
   warnings: string[] = [];
   notes: string[] = [];
+  /** Mana that resolving spells and abilities added, per seat (106.3). Nothing spends it here. */
+  pool: Record<number, ManaPool> = {};
   /** Ask a question and record it (replacement order, the commander's zone, "pay 2 life?"). */
   readonly ask = (q: Question): Answer => { const a = this.answer(q); this.asked.push({ q, a }); return a; };
 
@@ -261,13 +265,72 @@ export class Sandbox {
     }
     this.manual.push(...r.manual);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
+    const wereOnStack = new Set(this.stack.items.map((i) => i.id));
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
-    // Spells the effect lets a player cast now ("without paying its mana cost"): cast them (targets are the player's to add).
-    const toCast = r.casts ?? [];
+    // 707.10c: copies whose controller chose new targets as they were made (as the live table does).
+    const fresh = this.stack.items.filter((i) => !wereOnStack.has(i.id));
+    for (const ct of r.copyTargets ?? []) {
+      const it = fresh[ct.nth];
+      if (it) this.stack = applyStack(this.stack, { type: 'fix_targets', seat: it.controller, id: it.id, targets: ct.targets, reason: 'new targets for the copy (707.10c)' });
+    }
     // A permanent spell resolves into a permanent that remembers how it was cast.
     const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const, ...(top.cast ? { cast: top.cast } : {}) }] : r.tableEvents;
+    const onFieldBefore = new Set(this.table.players.flatMap((p) => p.zones.battlefield));
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    // 508.4: tokens created attacking are put into combat, never declared (the live table's rule, batch by batch).
+    if (r.tokensAttack?.length && this.overlay.combat) {
+      let combat = this.overlay.combat;
+      const groups = new Map<string, NonNullable<Resolution['tokensAttack']>>();
+      for (const ta of r.tokensAttack) groups.set(`${ta.defId}|${ta.seat}`, [...(groups.get(`${ta.defId}|${ta.seat}`) ?? []), ta]);
+      for (const group of groups.values()) {
+        const made = this.table.players.flatMap((p) => p.zones.battlefield).filter((x) => !onFieldBefore.has(x) && this.table.cards[x]?.isToken && (this.table.cards[x].copyOf ?? this.table.cards[x].defId) === group[0].defId && this.table.cards[x].controller === group[0].seat && !combat.attackers.some((a) => a.iid === x));
+        const each = Math.max(1, Math.floor(made.length / group.length));
+        made.forEach((iid, k) => {
+          const ta = group[Math.min(group.length - 1, Math.floor(k / each))];
+          const onField = !!ta.planeswalker && this.table.players.some((p) => p.zones.battlefield.includes(ta.planeswalker!));
+          combat = { ...combat, attackers: [...combat.attackers, { iid, defender: ta.defender, blockedBy: [], blocked: false, ...(onField ? { planeswalker: ta.planeswalker } : {}) }] };
+        });
+      }
+      this.overlay = applyOverlay(this.overlay, { type: 'combat', combat });
+    }
     if (r.shuffles?.length) this.act(shuffleEvents(this.table, r.shuffles));
+    // 106.3: mana a resolving spell or ability adds (a ritual): counted into that seat's pool here (the
+    // sandbox pays no costs, so the pool only grows; a choice of colour takes the first one).
+    for (const m of r.mana ?? []) {
+      const e = { ...m.effect, who: undefined } as typeof m.effect;
+      const y = manaYields(this.view, this.behaviourOf, m.seat, top.source.iid ?? '', [e]);
+      if (!y) { this.manual.push(`${top.source.name}: add the mana by hand`); continue; }
+      for (const part of y) {
+        const made = settledYield(part.made) ?? ('oneOf' in part.made ? part.made.oneOf[0] : null);
+        if (!made) { this.manual.push(`${top.source.name}: add the mana by hand`); continue; }
+        this.pool[m.seat] = addPool(this.pool[m.seat], made);
+      }
+    }
+    // 603.12: "When you do, …": a reflexive trigger goes on the stack now, its targets chosen as it does.
+    if (r.reflexive?.length) {
+      this.pushTriggers(r.reflexive.map((x, k): Triggered => {
+        const name = `${top.source.name} (when you do)`;
+        const behaviour = { oracleId: `reflexive:${top.id}:${k}`, name, source: 'reader', version: 1, schema: 1,
+          faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'unparsed', text: 'when you do' }, effects: x.effects }] }] } as unknown as CardBehaviour;
+        return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
+      }));
+    }
+    // Spells the effect lets a player cast now ("without paying its mana cost"): cast them (targets are the
+    // player's to add). A card that is no longer there isn't cast: cascade's goes to the bottom with the
+    // rest (702.85a), discover's into the hand (701.57a).
+    const where = (iid: string) => { for (const p of this.table.players) for (const z of ['exile', 'library', 'hand', 'graveyard'] as const) if (p.zones[z].includes(iid)) return z; return null; };
+    const bottoms = (r.bottomRandom ?? []).map((b) => ({ ...b, iids: [...b.iids] }));
+    const toCast = (r.casts ?? []).filter((c) => {
+      if (this.table.cards[c.iid] && where(c.iid)) return true;
+      if (c.otherwise === 'bottom_random') { const b = bottoms.find((x) => x.seat === c.seat); if (b) b.iids.push(c.iid); else bottoms.push({ seat: c.seat, iids: [c.iid] }); }
+      return false;
+    });
+    // 702.85a: cascade's rest go to the bottom "in a random order": the sandbox has no randomness (its
+    // scenarios replay the same every time), so they go in the order given.
+    for (const b of bottoms) {
+      const iids = b.iids.filter((x) => where(x) === 'exile' || where(x) === 'library');
+      if (iids.length) this.act([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom' }]);
+    }
     for (const c of toCast) if (this.table.cards[c.iid]) this.castCard(c.seat, c.iid, {}, c.info);
   }
 
@@ -308,7 +371,8 @@ export class Sandbox {
   /** Everyone passes in turn order with nothing on the stack: the step can end. */
   passStep() {
     if (this.stack.items.length) throw new Error('The stack is not empty');
-    this.givePriority(this.stack.activeSeat);
+    // (800.4j: an active player who left the game never gets priority; the next player in turn order has it.)
+    if (this.stack.seats.includes(this.stack.activeSeat)) this.givePriority(this.stack.activeSeat);
     for (let k = 0; k < this.seats.length && this.stack.priority !== null; k++) {
       this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
     }
@@ -353,7 +417,7 @@ export function defaultAnswer(q: Question): Answer {
     case 'choose_option': return 0;
     case 'search': return q.among.slice(0, q.max);
     case 'number': return 0;
-    case 'dig': return { top: q.fit.slice(0, q.min), away: q.cards };
+    case 'dig': { const top = q.fit.slice(0, q.min); return { top, away: q.cards.filter((c) => !top.includes(c)) }; }
     case 'roll': return 1 + Math.floor(Math.random() * q.sides);
     case 'choose_modes': return q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]).slice(0, q.min);
     case 'order_items': return q.items.map((i) => i.id);

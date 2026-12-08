@@ -58,7 +58,7 @@ export type GameEvent =
   | { kind: 'cycled'; seat: SeatId; obj: ObjInfo }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
-  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[] }
+  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
@@ -101,6 +101,8 @@ export interface TurnMemory {
   seen: Record<string, number>;
   /** What entered the battlefield during the turn before this one ("if you had a creature enter under your control last turn"). */
   last?: { turn: number; events: GameEvent[] };
+  /** For each player (by seat): the players they attacked during their most recent turn ("players who attacked you during their last turn"). */
+  attackedLast?: Record<string, SeatId[]>;
 }
 
 export function emptyMemory(turn: number): TurnMemory {
@@ -147,6 +149,8 @@ export interface Listener {
    * in any other zone (712.8a), the face being cast for a spell (712.8c). Absent (old callers): every face.
    */
   face?: number;
+  /** The players chosen as it entered ("choose two players"). */
+  chosenPlayers?: SeatId[];
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -166,7 +170,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
         const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
         if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && a.zone === zone)) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}) });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}) });
       }
     }
   }
@@ -185,9 +189,11 @@ const whoMatches = (who: string | undefined, seat: SeatId, listener: { controlle
   who === undefined || who === 'any' ? true : who === 'you' ? seat === listener.controller : who === 'opponent' ? seat !== listener.controller : null;
 
 /** A player given as a `Who` in an event ("whenever an opponent is dealt damage"): is `seat` one of them? null = can't tell. */
-const whoIs = (who: string, seat: SeatId | undefined, listener: { controller: SeatId }): boolean | null => {
+const whoIs = (who: string, seat: SeatId | undefined, listener: { controller: SeatId; chosenPlayers?: SeatId[] }): boolean | null => {
   if (seat === undefined) return false;
   switch (who) {
+    // "One of the chosen players" (chosen as the source entered).
+    case 'chosen_players': return !!listener.chosenPlayers?.includes(seat);
     case 'you': return seat === listener.controller;
     case 'opponent': case 'each_opponent': case 'any_opponent': case 'target_opponent': return seat !== listener.controller;
     case 'any': case 'each_player': case 'target_player': return true;
@@ -293,6 +299,8 @@ export function matches(
       const w = whoMatches(te.who, ev.seat, listener);
       if (w !== true) return w;
       if (te.what.quantifier === 'this') return ev.iid === listener.iid;
+      // "other spells you've cast this turn": the spell itself is known by its card (the filter sees no iid).
+      if (te.what.notThis && ev.iid === listener.iid) return false;
       const spellFits = (typeLine: string) => fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...spellInfo(ev), typeLine });
       const now = spellFits(ev.obj.typeLine);
       if (!now) return now;
@@ -455,10 +463,12 @@ export function matches(
       return te.what ? fits({ ...te.what, noun: undefined, zone: undefined, controller: undefined }, ev.obj) : true;
     }
     case 'becomes_target': {
-      if (ev.kind !== 'targeted' || !ev.obj) return false;
+      if (ev.kind !== 'targeted' || (!ev.obj && ev.seat === undefined)) return false;
       if (te.by && te.by !== 'spell_or_ability' && te.by !== ev.by) return false;
       const w = whoMatches(te.of, ev.bySeat, listener);
       if (w !== true) return w;
+      // "Whenever you or another permanent you control becomes the target": the player part.
+      if (!ev.obj) { const orPlayer = (te.what as ObjectSpec).orPlayer; return orPlayer ? whoMatches(orPlayer === 'that_player' ? 'any' : orPlayer, ev.seat!, listener) : false; }
       return fits(te.what, ev.obj);
     }
     case 'activates': {
@@ -672,7 +682,12 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
 export function memoryFor(memory: TurnMemory | undefined, turn: number): TurnMemory {
   if (!memory) return emptyMemory(turn);
   if (memory.turn === turn) return memory;
-  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => e.kind === 'enters') } };
+  // Whose turn is ending, and whom they attacked in it: kept from turn to turn, one entry per player.
+  const step = memory.events.find((e) => e.kind === 'step' || e.kind === 'attack_declared');
+  const active = step?.kind === 'step' ? step.activeSeat : step?.kind === 'attack_declared' ? step.seat : undefined;
+  const attackedLast = active === undefined ? memory.attackedLast
+    : { ...(memory.attackedLast ?? {}), [String(active)]: [...new Set(memory.events.flatMap((e) => (e.kind === 'attack_declared' && e.seat === active ? e.players ?? e.defenders : [])))] };
+  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => e.kind === 'enters') }, ...(attackedLast ? { attackedLast } : {}) };
 }
 
 /** Add a detection's results and the batch's events to the turn memory. */
@@ -680,7 +695,7 @@ export function remember(memory: TurnMemory, events: GameEvent[], d: Pick<Detect
   const m = memoryFor(memory, turn);
   const seen = { ...m.seen };
   for (const [k, n] of Object.entries(d.seen)) seen[k] = (seen[k] ?? 0) + n;
-  return { turn, events: [...m.events, ...events], fired: { ...m.fired, ...Object.fromEntries(d.fired.map((k) => [k, true as const])) }, seen, ...(m.last ? { last: m.last } : {}) };
+  return { turn, events: [...m.events, ...events], fired: { ...m.fired, ...Object.fromEntries(d.fired.map((k) => [k, true as const])) }, seen, ...(m.last ? { last: m.last } : {}), ...(m.attackedLast ? { attackedLast: m.attackedLast } : {}) };
 }
 
 /** A snapshot for an event, from the table it happened on. */

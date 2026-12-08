@@ -30,12 +30,14 @@ import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
 import { permanentStatus, playerBadges } from '@/components/table/playerStatus';
+import { RulesBar } from '@/components/table/RulesPanel';
+import { tiedOf } from '@/components/table/tiedMana';
 import type { SavedSolo } from '@/components/table/soloSave';
 import { TableEngine, type EngineData } from '@/game/engine';
 import type { TableState } from '@/game/types';
 import { swapSeats } from '@/game/view';
 import { useGoldfish } from '@/hooks/useGoldfish';
-import { useRulesEngine } from '@/hooks/useRulesEngine';
+import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
 import { snapshotOf, swapSnapshotSeats } from '@/rules/engine/live';
 import { rulesPlug } from '@/rules/engine/server';
@@ -143,4 +145,33 @@ it("a table whose Durable Object state is from an older build loads, shows on ev
   expect(engine.view(1).players[0].zones.phased).toEqual([bear]);
   expect(engine.view(1).players[0].counters).toEqual({ rad: 2 });
   expect(snapshotOf(engine.state)!.stuck).toBeUndefined();
+});
+
+it("an old table plays the third pass's mana: kept-apart mana made after the load shows on the owner's bar and on the other phone's strip", () => {
+  const live = new JudgeTable(
+    { Bear: ['Creature — Bear', '{1}{G}', ['2', '2'], ''], Heirloom: ['Artifact', '{1}', null, '{T}: Add {G}. Spend this mana only to cast creature spells.'] },
+    [{ battlefield: ['Heirloom', 'Forest'], hand: ['Bear'] }, { battlefield: ['Bear'] }],
+  );
+  const stored = JSON.parse(JSON.stringify(live.engine.data)) as EngineData;
+  stored.initial = oldShape(stored.initial);
+  for (const e of stored.log) {
+    if (e.event.type === 'rules' && e.event.state) e.event = { ...e.event, state: oldShape({ ...live.t, rules: e.event.state }).rules! };
+    if (e.public.type === 'rules' && e.public.state) e.public = { ...e.public, state: oldShape({ ...live.t, rules: e.public.state }).rules! };
+  }
+  const engine = new TableEngine(stored, () => 0.5, rulesPlug(live.catalog));
+  // The old snapshot has no `tied`, `adventures`, `manaFrom`: the helpers read it as "none".
+  expect(tiedOf(snapshotOf(engine.state), 0)).toEqual([]);
+  const heirloom = engine.state.players[0].zones.battlefield.find((i) => engine.state.defs[engine.state.cards[i].defId].name === 'Heirloom')!;
+  const m = engine.handle(0, { kind: 'rules', action: { kind: 'activate', seat: 0, iid: heirloom, index: live.abilityIndex('Heirloom', (a) => a.kind === 'activated') } }).messages.get(0);
+  expect(m?.t).toBe('update');
+  const phone = (seat: number): TableState => { const v = engine.view(seat); return { ...swapSeats(v, seat, 0), rules: swapSnapshotSeats(snapshotOf(v)!, seat, 0) as unknown as TableState['rules'] }; };
+  // Ana's phone (her seat shown as 0): Gabo's strip says what he has apart from his pool.
+  render(<OpponentStrip state={phone(1)} mySeat={1} connected={[0, 1]} />);
+  expect(screen.getByText('◇ 1 kept apart · only for creature spells')).toBeTruthy();
+  screen.unmount();
+  // Gabo's own phone: the pips beside the pool.
+  const mine = phone(0);
+  const rules = { snap: snapshotOf(mine)!, catalog: live.catalog, openManaSheet: () => {}, act: () => true, showPrompt: () => {} } as unknown as RulesControls;
+  render(<RulesBar state={mine} rules={rules} onStack={() => {}} />);
+  expect(screen.getByTestId('tied-mana')).toBeTruthy();
 });

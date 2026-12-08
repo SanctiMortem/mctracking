@@ -6,6 +6,7 @@
  * the card itself, anywhere it is: +1/+1 and -1/-1 counters as one "+2/+2" chip, others with a
  * glyph and a count.
  */
+import { tw } from './words';
 import type { CardInstance, TableState } from '@/game';
 import { computeChars } from '@/rules/engine/characteristics';
 
@@ -113,6 +114,7 @@ const COUNTER_GLYPHS: Record<string, string> = {
   poison: '☣',
   shield: '🛡',
   stun: '💫',
+  finality: '⚰',
   time: '⏳',
   lore: '📜',
   oil: '🛢',
@@ -137,6 +139,9 @@ const COUNTER_GLYPHS: Record<string, string> = {
   'double strike': '⚔',
 };
 
+/** Counters with rules of their own: the words shown beside the count. */
+const COUNTER_RULES: Record<string, string> = { stun: 'status.stunCounter', shield: 'status.shieldCounter', finality: 'status.finalityCounter' };
+
 const titleCase = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
 
 /** The glyph for a keyword ("ward {2}" → ward's, "protection from red" → protection from red's): the Mana font's symbol, else a fallback. */
@@ -158,7 +163,7 @@ export function keywordIcons(state: TableState, iid: string, engine?: PtEngine):
 }
 
 /** A card's counters as chips: +1/+1 and -1/-1 as one "+2/+2"; others with a glyph and a count. */
-export function counterIcons(card: Pick<CardInstance, 'counters'>): CounterIcon[] {
+export function counterIcons(card: Pick<CardInstance, 'counters'>, explain = false): CounterIcon[] {
   const out: CounterIcon[] = [];
   const plus = card.counters['+1/+1'] ?? 0, minus = card.counters['-1/-1'] ?? 0;
   const net = plus - minus;
@@ -170,7 +175,9 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>): CounterIcon[
   for (const [kind, n] of Object.entries(card.counters)) {
     if (kind === '+1/+1' || kind === '-1/-1' || !n) continue;
     const glyph = manaCounter(kind) ?? COUNTER_GLYPHS[kind.toLowerCase()] ?? titleCase(kind.slice(0, 3));
-    out.push({ kind, glyph, text: String(n), line: `${n} ${kind} counter${n === 1 ? '' : 's'}` });
+    // What the counter does, for the ones with rules of their own (122.1c-d, 122.1h).
+    const does = explain ? COUNTER_RULES[kind.toLowerCase()] : undefined;
+    out.push({ kind, glyph, text: String(n), line: `${n} ${kind} counter${n === 1 ? '' : 's'}${does ? ` · ${tw(does)}` : ''}` });
   }
   return out;
 }
@@ -202,6 +209,7 @@ export function iconLines(state: TableState, iid: string, engine?: PtEngine): st
   if (!card) return [];
   const kws = keywordIcons(state, iid, engine).map((k) => [`${k.glyph} ${k.name}`, k.source === 'printed' ? 'printed' : `from ${k.source}`, k.until].filter(Boolean).join(' · '));
   const types = typeChips(state, iid, engine).map((t) => [t.name, `from ${t.source}`, t.until].filter(Boolean).join(' · '));
-  const cs = counterIcons(card).map((c) => `${c.glyph ? `${c.glyph} ` : ''}${c.line}`);
+  // The rules of stun / shield / finality counters are said only with the rules engine on.
+  const cs = counterIcons(card, !!engine).map((c) => `${c.glyph ? `${c.glyph} ` : ''}${c.line}`);
   return [...kws, ...types, ...cs];
 }

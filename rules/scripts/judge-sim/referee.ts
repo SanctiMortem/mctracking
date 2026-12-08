@@ -5,6 +5,7 @@
  * mana that was never paid, and the replay rebuilding the same table. What it flags goes into the
  * game record for the human-style judges to rule on; it decides nothing by itself.
  */
+import { playerCant } from '../../engine/restrictions';
 import { apply, replay } from '@/game/core';
 import type { LogEntry, TableEngine } from '@/game/engine';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -43,6 +44,8 @@ export class Referee {
   private landsThisTurn = new Map<SeatId, number>();
   private turnSeen = -1;
   private drewThisTurn = new Set<SeatId>();
+  /** Permanents the untap step rightly left tapped (exerted, stunned). */
+  private keptTapped = new Set<string>();
   private handAtTurnStart = new Map<SeatId, number>();
   /** Cards that were face up in a public zone during the step being checked. */
   private publicThisStep = new Set<string>();
@@ -107,9 +110,13 @@ export class Referee {
       // 504.1: the active player draws in their draw step (no first-turn skip in multiplayer, 103.8c).
       if (!this.drewThisTurn.has(after.activeSeat)) this.flag(after, 'turn-draw', `${after.players[after.activeSeat].name} reached main 1 of turn ${after.turn} without a draw-step draw (504.1, 103.8)`);
     }
+    // 701.43a, 122.1d: an exerted permanent, or one with a stun counter, rightly stays tapped through this untap step
+    // (the engine takes the exert note or the stun counter off as the step happens).
+    if ((e.type === 'choose' && e.key === 'exerted' && e.value === null) || (e.type === 'counter' && e.kind === 'stun' && e.delta < 0)) this.keptTapped.add(e.iid);
     if (e.type === 'step' && e.step === 'upkeep') {
       // 502.3: every permanent of the active player untapped (save "doesn't untap" cards).
-      const tapped = after.players.flatMap((p) => p.zones.battlefield).filter((i) => after.cards[i].controller === after.activeSeat && after.cards[i].tapped);
+      const tapped = after.players.flatMap((p) => p.zones.battlefield).filter((i) => after.cards[i].controller === after.activeSeat && after.cards[i].tapped && !this.keptTapped.has(i));
+      this.keptTapped.clear();
       if (tapped.length) this.flag(after, 'untap-step', `${after.players[after.activeSeat].name}'s upkeep with tapped permanents: ${tapped.map((i) => this.nameOf(after, i)).join(', ')} (502.3)`);
     }
     if (e.type === 'rules') {
@@ -219,6 +226,8 @@ export class Referee {
     const chars = charsFor(view, this.behaviourOf);
     for (const p of t.players) {
       if (p.lost) continue;
+      // "You can't lose the game" (104.3): none of these make that player lose.
+      if (playerCant(view, this.behaviourOf, p.seat, ['lose'])) continue;
       if (p.life <= 0) this.flag(t, 'sba', `${p.name} is at ${p.life} life and still in the game (704.5a)`);
       if (p.poison >= 10) this.flag(t, 'sba', `${p.name} has ${p.poison} poison and is still in the game (704.5c)`);
       for (const [k, n] of Object.entries(p.commanderDamage ?? {})) if (n >= 21) this.flag(t, 'sba', `${p.name} took ${n} from commander ${k} and is still in the game (704.6c)`);
@@ -238,7 +247,9 @@ export class Referee {
           const n = this.nameOf(t, iid);
           legends.set(n, [...(legends.get(n) ?? []), iid]);
         }
-        if (/\bAura\b/.test(ch.typeLine ?? '') && !c.attachedTo) this.flag(t, 'sba', `Aura ${this.nameOf(t, iid)} is on the battlefield attached to nothing (704.5m)`);
+        // An Aura with "enchant player" (303.4, a Curse) is attached to a player: remembered on it as its chosen player.
+        const onPlayer = c.chosen?.player !== undefined && !!t.players[Number(c.chosen.player)] && !t.players[Number(c.chosen.player)].lost;
+        if (/\bAura\b/.test(ch.typeLine ?? '') && !c.attachedTo && !onPlayer) this.flag(t, 'sba', `Aura ${this.nameOf(t, iid)} is on the battlefield attached to nothing (704.5m)`);
         if (/\bPlaneswalker\b/.test(ch.typeLine ?? '') && (c.counters.loyalty ?? 0) <= 0) this.flag(t, 'sba', `${this.nameOf(t, iid)} has 0 loyalty and is still on the battlefield (704.5i)`);
       }
       for (const [n, ids] of legends) if (ids.length > 1) this.flag(t, 'sba', `${p.name} controls ${ids.length} legendary permanents named ${n} (704.5j)`);

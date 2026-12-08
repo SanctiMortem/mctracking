@@ -176,6 +176,56 @@ export interface ManaSource {
   rank: number;
 }
 
+/** One mana still to be made, and the colours it can be (a dual land: two; "any" in the pool: all five). */
+export type ManaUnit = ManaKey[];
+
+/**
+ * Which colour each undecided mana should be so the cost's coloured (and hybrid) symbols are all
+ * paid: a matching of symbols to mana, so one early choice never starves a later symbol. Returns the
+ * colour per unit (null: not needed for a coloured symbol, any of its colours will do).
+ */
+export function matchUnits(units: ManaUnit[], cost: CostParts): (ManaKey | null)[] {
+  const pips: ManaKey[][] = [];
+  for (const [k, n] of Object.entries(cost.colored) as [ManaKey, number][]) for (let i = 0; i < n; i++) pips.push([k]);
+  for (const h of cost.hybrid) { const ks = h.filter((x) => (MANA_KEYS as readonly string[]).includes(x)) as ManaKey[]; if (ks.length) pips.push(ks); }
+  // The fewest-choice units first, so a land that makes only {G} pays {G} before a five-colour one does.
+  const order = units.map((_, i) => i).sort((x, y) => units[x].length - units[y].length);
+  const unitOf: number[] = pips.map(() => -1);
+  const colourOf: (ManaKey | null)[] = units.map(() => null);
+  const fits = (u: number, pip: ManaKey[]) => pip.find((k) => units[u].includes(k) || (k !== 'C' && units[u].includes('any')));
+  const tryPip = (pi: number, seen: Set<number>): boolean => {
+    for (const u of order) {
+      if (seen.has(u) || !fits(u, pips[pi])) continue;
+      seen.add(u);
+      const holder = unitOf.indexOf(u);
+      if (holder < 0 || tryPip(holder, seen)) { unitOf[pi] = u; return true; }
+    }
+    return false;
+  };
+  pips.forEach((_, pi) => { tryPip(pi, new Set()); });
+  unitOf.forEach((u, pi) => { if (u >= 0) colourOf[u] = fits(u, pips[pi]) ?? null; });
+  return colourOf;
+}
+
+/** The mana a source makes as units: fixed colours one each; its undecided mana ("any") limited to its options. */
+function unitsOf(s: ManaSource): ManaUnit[] {
+  const out: ManaUnit[] = [];
+  for (const k of MANA_KEYS) for (let i = 0; i < (s.makes[k] ?? 0); i++) out.push(k === 'any' && s.options?.length ? [...s.options] : [k]);
+  return out;
+}
+
+/** Do these sources, with the pool, cover the cost — each source making only colours it really can? */
+export function sourcesCover(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): boolean {
+  const units: ManaUnit[] = [];
+  for (const k of MANA_KEYS) for (let i = 0; i < (pool?.[k] ?? 0); i++) units.push([k]);
+  for (const s of sources) units.push(...unitsOf(s));
+  if (units.length < costTotal(cost)) return false;
+  const picked = matchUnits(units, cost);
+  let have: ManaPool = {};
+  units.forEach((u, i) => { have = addPool(have, { [picked[i] && u[0] !== 'any' ? picked[i]! : u[0]]: 1 } as ManaPool); });
+  return !!payFromPool(have, cost);
+}
+
 /** Pick the simplest set of sources that, with the pool, covers the cost (null when they can't). */
 export function suggestSources(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
   const ordered = [...sources].sort((a, b) => a.rank - b.rank || poolTotal(a.makes) - poolTotal(b.makes) || (a.makes.any ? 1 : 0) - (b.makes.any ? 1 : 0));
@@ -192,24 +242,30 @@ export function suggestSources(pool: ManaPool | undefined, cost: CostParts, sour
       have = addPool(have, s.makes);
     }
   }
-  // Colours still missing: sources of any colour (a Treasure).
-  const missing = () => [...COLORS, 'C'].reduce((n, k) => n + Math.max(0, need(k)), 0);
-  for (const s of ordered) {
-    if (missing() <= 0) break;
-    if (chosen.includes(s) || !s.makes.any) continue;
-    chosen.push(s);
-    have = addPool(have, s.makes);
-    // "any" covers one missing colour each: count it against the need.
-    for (const k of [...COLORS, 'C'] as const) if (need(k) > 0) { have = addPool(have, { [k]: s.makes.any ?? 0 } as ManaPool); have = { ...have, any: Math.max(0, (have.any ?? 0) - (s.makes.any ?? 0)) }; break; }
+  // Colours still missing: sources that can make that colour among others (a dual land, a Treasure).
+  const canMake = (s: ManaSource, k: string) => !!s.makes.any && k !== 'C' && (!s.options?.length || s.options.includes(k as ManaKey));
+  for (const k of COLORS) {
+    for (const s of ordered) {
+      if (need(k) <= 0) break;
+      if (chosen.includes(s) || !canMake(s, k)) continue;
+      chosen.push(s);
+      // Its "any" counts as this colour from here on.
+      have = addPool(have, { ...s.makes, any: 0, [k]: (s.makes[k] ?? 0) + (s.makes.any ?? 0) } as ManaPool);
+    }
   }
-  // Then generic, from whatever is cheapest to give up.
+  // Then generic (and hybrid), from whatever is cheapest to give up.
   for (const s of ordered) {
-    if (payFromPool(have, cost)) break;
+    if (sourcesCover(pool, cost, chosen)) break;
     if (chosen.includes(s)) continue;
     chosen.push(s);
-    have = addPool(have, s.makes);
   }
-  return payFromPool(have, cost) ? chosen : null;
+  if (!sourcesCover(pool, cost, chosen)) return null;
+  // Nothing tapped that isn't needed (the dearest to give up go back first).
+  for (const s of [...chosen].sort((a, b) => b.rank - a.rank)) {
+    const without = chosen.filter((x) => x !== s);
+    if (sourcesCover(pool, cost, without)) chosen.splice(chosen.indexOf(s), 1);
+  }
+  return chosen;
 }
 
 // ─── What a mana ability makes, choice by choice ─────────────────────────────
@@ -309,6 +365,43 @@ export function bestYield(y: ManaYield, have: ManaPool | undefined, cost: CostPa
   return [...y.oneOf].sort((a, b) => score(b) - score(a))[0] ?? {};
 }
 
+/**
+ * Auto-pay with several sources at once: the result for each undecided yield so that together, with
+ * the mana already there, they pay the cost's coloured symbols (a matching, not source by source:
+ * a {B}-or-{G} rock tapped before a colourless land still makes the {G} the spell needs).
+ * An entry is undefined where the yield isn't a plain choice of colours: `bestYield` settles it.
+ */
+export function settleYields(ys: ManaYield[], have: ManaPool | undefined, cost: CostParts): (ManaPool | undefined)[] {
+  const only = (p: ManaPool) => { const ks = MANA_KEYS.filter((k) => p[k]); return ks.length === 1 ? ks[0] : null; };
+  const units: ManaUnit[] = [];
+  for (const k of MANA_KEYS) for (let i = 0; i < (have?.[k] ?? 0); i++) units.push([k]);
+  const at: { y: number; from: number; n: number }[] = [];
+  ys.forEach((y, i) => {
+    if ('fixed' in y) return;
+    if ('split' in y) { at.push({ y: i, from: units.length, n: y.split.n }); for (let j = 0; j < y.split.n; j++) units.push([...y.split.among]); return; }
+    const keys = y.oneOf.map(only);
+    // One colour per option, the same amount each ({B} or {G}; {R}{R} or {G}{G}).
+    const n = poolTotal(y.oneOf[0] ?? {});
+    if (!y.oneOf.length || keys.some((k) => !k) || y.oneOf.some((p) => poolTotal(p) !== n) || n < 1) return;
+    at.push({ y: i, from: units.length, n: 1 });
+    units.push(keys as ManaKey[]);
+  });
+  const picked = matchUnits(units, cost);
+  const out: (ManaPool | undefined)[] = ys.map(() => undefined);
+  for (const a of at) {
+    const y = ys[a.y];
+    if ('split' in y) {
+      let pool: ManaPool = {};
+      for (let j = 0; j < a.n; j++) pool = addPool(pool, { [picked[a.from + j] ?? y.split.among[0]]: 1 } as ManaPool);
+      out[a.y] = pool;
+    } else if ('oneOf' in y) {
+      const k = picked[a.from];
+      out[a.y] = (k ? y.oneOf.find((p) => only(p) === k) : undefined) ?? y.oneOf[0];
+    }
+  }
+  return out;
+}
+
 /** "{U}{R}" for a question's options. */
 export function poolSymbols(p: ManaPool): string {
   return MANA_KEYS.flatMap((k) => Array.from({ length: p[k] ?? 0 }, () => (k === 'any' ? '{any}' : `{${k}}`))).join('') || 'nothing';
@@ -330,9 +423,11 @@ export interface TiedMana {
   chosen?: Record<string, string>;
   spendOn?: unknown[];
   spendOnly?: string;
+  /** It may pay for turning a permanent face up (702.37e), whatever else it may pay for. */
+  faceUp?: boolean;
   /** What it may be spent on, in words, for the notes and the question ("creature spells of the chosen type"). */
   only?: string;
-  grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean };
+  grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean; entersWith?: { counter: string; amount: unknown; ifSpell?: unknown } };
   persists?: string;
   /** "When that mana is spent to cast …": what it must pay for, and what happens then (a trigger). */
   onSpent?: { what?: unknown; effects: unknown[] };

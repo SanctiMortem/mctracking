@@ -28,6 +28,12 @@ export interface CardFace {
   oracleText: string | null;
   imageNormal: string | null;
   imageSmall: string | null;
+  /** Rules engine: this face's own printed values (712.8: a back face's power, toughness, loyalty, mana cost). Absent on tables made before they were kept. */
+  power?: string | null;
+  toughness?: string | null;
+  loyalty?: string | null;
+  /** This face's own mana cost ("{1}{R}"), when known: a modal double-faced card's back face is cast for it (712.11b). */
+  manaCost?: string | null;
 }
 
 /** What a card is — shared by every copy of it in the game. */
@@ -164,7 +170,7 @@ export interface CastInfo {
   /** Times kicked: 1 for kicker, more for multikicker (702.33). */
   kicked?: number;
   /** An alternative or additional cost it was cast with. */
-  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other';
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow';
   /** Without paying its mana cost (118.9). */
   free?: boolean;
   /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
@@ -195,6 +201,11 @@ export interface CastInfo {
   face?: number;
   /** Rules engine: mana spent on it says it can't be countered (Cavern of Souls, 106.6). */
   cantBeCountered?: boolean;
+  /** Rules engine: counters the mana spent on it says it enters with (Opal Palace, 106.6); each amount is worked out as it enters. */
+  entersWith?: { counter: string; amount: unknown }[];
+  /** Rules engine: the creatures tapped to convoke it (702.51), and each one's creature types as it was cast (['*']: every type). */
+  convoked?: string[];
+  convokedTypes?: Record<string, string[]>;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
@@ -282,7 +293,7 @@ export type TableEvent =
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string }
-  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number }
+  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean }
   | { type: 'attach'; seat: SeatId; iid: string; to: string | null }
   | { type: 'arrange'; seat: SeatId; iid: string; pos: { x: number; y: number } }
   | {
@@ -329,7 +340,7 @@ export type TableEvent =
   /** A choice remembered on a permanent ("creature_type" → "Elf"; "level" → "2"); `value: null` forgets it. */
   | { type: 'choose'; seat: SeatId; iid: string; key: string; value: string | null }
   /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
-  | { type: 'goad'; seat: SeatId; iids: string[] }
+  | { type: 'goad'; seat: SeatId; iids: string[]; /** Rules engine: these stop being goaded by `seat` (800.4m: the goading player left and their next turn would have begun). */ end?: boolean }
   /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
   | { type: 'monstrous'; seat: SeatId; iid: string }
   /** `seat` becomes the monarch (724) or takes the initiative (725). */
@@ -342,14 +353,14 @@ export type TableEvent =
   | { type: 'dungeon_completed'; seat: SeatId }
   /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
   | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
-  | { type: 'poison'; seat: SeatId; delta: number }
+  | { type: 'poison'; seat: SeatId; delta: number; /** Rules engine: the player who gives the counters ("if you would put counters on a player"). */ by?: SeatId }
   /** Counters a player has other than poison (122.1: energy, experience, rad, ticket…). */
-  | { type: 'player_counter'; seat: SeatId; kind: string; delta: number }
+  | { type: 'player_counter'; seat: SeatId; kind: string; delta: number; /** Rules engine: the player who gives the counters. */ by?: SeatId }
   /**
    * Commander damage `to` took from one commander (`commander` = `${ownerSeat}:${defId}`), entered by
    * hand or dealt in combat by the rules engine. Reaching 21 makes `to` lose (704.6c).
    */
-  | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number }
+  | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number; /** Rules engine: the player can't lose the game right now (104.3), so 21 doesn't mark them lost here; the engine's own check does when that ends. */ noLoss?: boolean }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
   | { type: 'dice'; seat: SeatId; sides: number; result: number }

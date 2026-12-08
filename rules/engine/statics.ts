@@ -174,10 +174,12 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
       extra.push({ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: [mana] }], isManaAbility: true });
     }
   }
-  if (!extra.length && !chars.noAbilities) return b;
+  // 708.2: a face-down permanent has none of its card's abilities; what it was given since (a Forest's mana) it has.
+  const blank = !!chars.noAbilities || c.faceDown;
+  if (!extra.length && !blank) return b;
   const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: view.table.defs[c.defId]?.name ?? 'a permanent', faces: [{ name: view.table.defs[c.defId]?.name ?? '', abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
   // Its own abilities keep their numbers; the ones it lost are blanks nothing can use.
-  return { ...base, faces: base.faces.map((f, k) => (k === c.faceIndex ? { ...f, abilities: [...(chars.noAbilities ? f.abilities.map(() => LOST) : f.abilities), ...extra] } : f)) } as CardBehaviour;
+  return { ...base, faces: base.faces.map((f, k) => (k === c.faceIndex ? { ...f, abilities: [...(blank ? f.abilities.map(() => LOST) : f.abilities), ...extra] } : f)) } as CardBehaviour;
 }
 
 /** An ability its permanent lost (layer 6): a blank in its place, so the others keep their numbers. */
