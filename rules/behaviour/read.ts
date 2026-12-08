@@ -1111,6 +1111,11 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
         add({ kind: 'grant', what: { quantifier: 'that' }, keywords: gains[1].toLowerCase().split(/, and |, | and /), duration: 'permanent' }, rawClause);
         continue;
       }
+      // "If it / a permanent dealt damage this way would die this turn, exile it instead" (614.1a).
+      if (/^if (?:it|that creature|that permanent|a (?:creature|permanent) dealt damage this way|a creature dealt damage this way) would die this turn, exile it instead$/i.test(clause) && effects.length) {
+        add({ kind: 'exile_if_dies', what: { quantifier: 'that' }, duration: 'end_of_turn' }, rawClause);
+        continue;
+      }
       // "When you do, …": a reflexive trigger with its own targets (603.12).
       const reflex = clause.match(/^When you do, (.+)$/i);
       if (reflex && effects.length) {

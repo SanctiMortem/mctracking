@@ -213,6 +213,8 @@ export type Continuous = {
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
   /** A regeneration shield (701.15): the next time this permanent would be destroyed this turn, it's tapped, healed and removed from combat instead. */
   | { kind: 'regen' }
+  /** "If it would die this turn, exile it instead" (614.1a). */
+  | { kind: 'exile_instead' }
   | { kind: 'control'; controller: SeatId }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }

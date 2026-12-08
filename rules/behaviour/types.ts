@@ -325,6 +325,8 @@ export type Effect =
   | { kind: 'prevent_damage'; to?: ObjectSpec | Who; from?: ObjectSpec; amount: Amount | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; duration: Duration; /** Happens each time damage is prevented this way (`{ ref: 'damage_prevented' }`). */ then?: Effect[] }
   | { kind: 'phase_out'; what: ObjectSpec }
   | { kind: 'regenerate'; what: ObjectSpec }
+  /** "If it would die this turn, exile it instead" (a replacement effect on those objects for a while, 614.1a). */
+  | { kind: 'exile_if_dies'; what: ObjectSpec; duration: Duration }
   | { kind: 'transform'; what: ObjectSpec }
   /** Give a player a keyword ("you gain protection from everything", "you gain hexproof"). */
   | { kind: 'grant_player'; who: Who; keywords: string[]; duration: Duration }

@@ -280,6 +280,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
   const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
+  // "If it would die this turn, exile it instead" (614.1a): an effect a spell or ability put on this creature.
+  if (fromBattlefield && /\bcreature\b/i.test(obj.typeLine.split(' — ')[0]) && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_instead' && x.iid === iid)) return 'exile';
   for (const r of reps) {
     const x = r.effect;
     if (x.kind !== 'instead' || !('on' in x.event)) continue;

@@ -230,3 +230,28 @@ describe('undying and persist (702.93, 702.79)', () => {
   });
 });
 void etb; void toTurn;
+
+describe('"if it would die this turn, exile it instead" (614.1a)', () => {
+  const MORE: Record<string, CardSpec> = { Sear: ['Instant', 'Sear deals 1 damage to any target. If a permanent dealt damage this way would die this turn, exile it instead.'] };
+
+  it('read from the text: the creature that then dies this turn is exiled (no "dies" trigger); next turn the effect is over', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Sear', 'Sear', 'Shock', 'Murder', 'Artist', 'Bear', 'Ogre']], records);
+    g.put(0, 'Artist', 'Bear', 'Ogre').act({ kind: 'start' });
+    const bear = g.field('Bear')[0], ogre = g.field('Ogre')[0];
+    cast(g, 'Sear', 0, [bear]); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Artist 0/1', 'Bear 2/2', 'Ogre 4/4']);
+    cast(g, 'Shock', 0, [bear]); settle(g, hit(g, -1));
+    // Lethal damage: it would die → exiled instead. The Artist didn't trigger.
+    expect(board(g)[0]).toMatchObject({ battlefield: ['Artist 0/1', 'Ogre 4/4'], exile: ['Bear'] });
+    expect(life(g)).toEqual([40]);
+    expect(notes(g)).not.toMatch(/by hand|doesn't know/);
+    // The Ogre: hit this turn, but it dies only next turn → it dies normally.
+    cast(g, 'Sear', 0, [ogre]); settle(g);
+    toTurn(g, 0, hit(g, -1));
+    cast(g, 'Murder', 0, [ogre]); settle(g, hit(g, -1));
+    expect(board(g)[0]).toMatchObject({ battlefield: ['Artist 0/1'], exile: ['Bear'] });
+    expect(board(g)[0].graveyard).toContain('Ogre');
+    expect(life(g)).toEqual([41]);
+    expectReplays(g);
+  });
+});

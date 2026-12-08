@@ -1903,6 +1903,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const x of here) moved[x] = 'phased' as ZoneId;
         return;
       }
+      case 'exile_if_dies': {
+        // 614.1a: "if it would die this turn, exile it instead": a replacement effect on those permanents
+        // for a while (rules/engine/replace.ts sends them to exile instead of the graveyard).
+        const iids = objects(e.what, i);
+        if (iids === null) return manual('if it would die this turn, exile it instead');
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'exile_instead', iid, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        return;
+      }
       case 'regenerate': {
         // 701.15a: a shield until end of turn: the next time it would be destroyed, instead it's tapped,
         // its damage is removed and it leaves combat (rules/engine/run.ts applies it).
