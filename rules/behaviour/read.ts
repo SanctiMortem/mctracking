@@ -346,6 +346,13 @@ const KEYWORD_ACTION_READERS: Reader[] = [
     if (!m) return null;
     return { kind: 'keyword_action', name: m[1] ? 'manifest dread' : 'manifest', who: 'you', rule: m[1] ? '701.62' : '701.40', ...(m[2] ? { amount: 2 } : {}) };
   },
+  (s) => {
+    // 701.66a: "Earthbend N" targets a land you control.
+    const m = s.match(/^earthbend (\w+)$/i);
+    const n = m && readNumber(m[1]);
+    if (!m || n === null || n === undefined) return null;
+    return { kind: 'keyword_action', name: 'earthbend', amount: n, what: { quantifier: 'target', types: ['land'], controller: 'you' }, rule: '701.66' };
+  },
 ];
 
 const KEYWORDS_GRANTABLE =

@@ -39,7 +39,7 @@ function newest(prefix: string): string {
   return path.join(GEN, files[files.length - 1]);
 }
 
-const SKIP_LAYOUTS = new Set(['art_series', 'token', 'double_faced_token', 'emblem', 'vanguard', 'scheme', 'planar', 'augment', 'host']);
+const SKIP_LAYOUTS = new Set(['art_series', 'token', 'double_faced_token', 'emblem', 'vanguard', 'scheme', 'planar', 'augment', 'host', 'front_card']);
 
 let cache: Map<string, ScryCard> | null = null;
 export function oracleCards(): Map<string, ScryCard> {
