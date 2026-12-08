@@ -127,7 +127,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       create_token: { who: 'Who', amount: 'Amount', token: 'TokenSpec' },
       add_mana: {
         produces: 'string[]', amount: 'Amount?', who: 'Who?',
-        choice: `'one_of'|'any_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'|'each_color_among'?`,
+        choice: `'one_of'|'any_color'|'any_one_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'|'each_color_among'?`,
         among: 'ObjectSpec?', persists: 'Duration?', spendOn: 'ObjectSpec[]?', grantsSpell: 'GrantsSpell?', spendOnly: 'string?', rider: 'string?',
       },
       search_library: { countAmount: 'Amount?', who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', upTo: 'boolean?', shuffle: 'boolean?', alsoFrom: 'Zone[]?', restTo: 'Zone?' },

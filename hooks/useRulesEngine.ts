@@ -24,7 +24,7 @@ import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTo
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { activateVerdict, activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
-import { abilityMana, manaFromTapping, needsChosenColor } from '@/rules/engine/manaBoost';
+import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
 
@@ -319,7 +319,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   }, [catalog]);
 
   /** Untapped permanents of this phone's seat with a mana ability paid by {T} (and maybe sacrificing itself). */
-  const manaSources = useCallback((exclude?: string): ManaSource[] => {
+  const manaSources = useCallback((exclude?: string, payFor?: PayFor): ManaSource[] => {
     const g = gameRef.current;
     if (!catalog) return [];
     const out: ManaSource[] = [];
@@ -338,6 +338,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
+        // 106.6: mana that may only be spent on something else isn't a source for this cost.
+        if (view && !manaUsableFor(view, catalog.behaviourOf, SEAT, iid, a.effects, payFor)) return;
         // Counted on the table as it is ("{G} for each Elf you control": Elvish Archdruid makes 5 with 5 Elves).
         const printed = view ? abilityMana(view, catalog.behaviourOf, SEAT, iid, a.effects) : manaFromEffects(a.effects);
         if (!printed || !poolTotal(printed)) return;
@@ -346,7 +348,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const had = out.findIndex((s) => s.iid === iid);
         if (had >= 0 && poolTotal(out[had].makes) >= poolTotal(makes)) return;
         const tl = g.state.defs[c.defId]?.typeLine ?? '';
-        const options = manaOptions(a.effects);
+        // The colours it can be tapped for (a dual, any colour, the commander's identity, what an opponent's lands could make).
+        const options = view ? yieldColours(manaYields(view, catalog.behaviourOf, SEAT, iid, a.effects)) : manaOptions(a.effects);
         const src = { iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 };
         if (had >= 0) out[had] = src; else out.push(src);
       });
@@ -380,8 +383,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         if (a.kind !== 'activated' || !a.isManaAbility || (a.zone && a.zone !== 'battlefield')) return;
         const taps = a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap');
         if (taps && c.tapped && a.costs.some((x) => x.kind === 'tap')) return;
-        const options = manaOptions(a.effects);
-        const chosen = needsChosenColor(a.effects);
+        const yields = manaYields(view, catalog.behaviourOf, SEAT, iid, a.effects);
+        const options = yieldColours(yields);
+        // "Choose a color" with an amount that depends on it (Nykthos); not a colour chosen as it entered (a Thriving land).
+        const chosen = needsChosenColor(a.effects) && !!yields?.some((y) => 'oneOf' in y.made && y.made.labels);
         const boost = (made: ManaPool | null) => (made && a.costs.some((x) => x.kind === 'tap') ? manaFromTapping(view, catalog.behaviourOf, SEAT, iid, made).pools[String(SEAT)] ?? made : made);
         let makes: ManaPool | null;
         let perColor: FloatSource['perColor'];
@@ -470,7 +475,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
     if (!hasX && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
-    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined);
+    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid });
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}) });
   }, [catalog, act, manaSources]);

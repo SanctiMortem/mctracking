@@ -666,9 +666,11 @@ const EFFECT_READERS: Reader[] = [
       const amount = equalAmount(m[2]);
       return amount === null ? null : { kind: 'add_mana', produces: [m[1].toUpperCase()], amount };
     }
-    m = s.match(/^add (\w+) mana of any (?:one )?color( in your commander's color identity)?$/i);
+    m = s.match(/^add (\w+) mana of any (one )?color( in your commander's color identity)?$/i);
     if (m && readNumber(m[1]) !== null) {
-      return { kind: 'add_mana', produces: [], amount: readNumber(m[1])!, choice: m[2] ? 'commander_identity' : 'any_color' };
+      // "Three mana of any one color" is three of the same colour (not three free choices).
+      const n = readNumber(m[1])!;
+      return { kind: 'add_mana', produces: [], amount: n, choice: m[3] ? 'commander_identity' : m[2] && n > 1 ? 'any_one_color' : 'any_color' };
     }
     return null;
   },
@@ -1091,6 +1093,15 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
       }
       const spend = clause.match(/^Spend this mana only to (.+?)(?:, and (that spell can't be countered))?$/i);
       if (spend && last?.kind === 'add_mana') {
+        // "… only to cast creature spells / Dragon spells / legendary spells": a filter the engine can check;
+        // anything else stays in words (the player is asked when the mana is spent).
+        const kind = spend[1].match(/^cast (?:an? )?(creature|artifact|legendary|instant and sorcery|[A-Z][a-z]+) spells?$/);
+        if (kind) {
+          const w = kind[1];
+          last.spendOn = [{ quantifier: 'a', noun: 'spell', ...(w === 'legendary' ? { supertypes: ['legendary'] } : w === 'instant and sorcery' ? { types: ['instant', 'sorcery'] } : /^[a-z]/.test(w) ? { types: [w] } : { subtypes: [w] }) }];
+          if (spend[2]) last.grantsSpell = { cantBeCountered: true };
+          continue;
+        }
         last.spendOnly = spend[1];
         if (spend[2]) last.rider = spend[2];
         continue;
