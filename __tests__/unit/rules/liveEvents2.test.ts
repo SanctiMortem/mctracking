@@ -8,7 +8,7 @@
  * Cards are made up; their records are written here in the engine's vocabulary.
  */
 import { apply } from '@/game';
-import type { Ability, CardBehaviour, Effect, TriggerEvent } from '@/rules/behaviour/types';
+import type { Ability, CardBehaviour, Effect, ObjectSpec, TriggerEvent } from '@/rules/behaviour/types';
 import { validateFaces } from '@/rules/behaviour/validate';
 import { matches } from '@/rules/stack/triggers';
 import { LiveTable, type CardSpec } from './liveTable';
@@ -79,7 +79,7 @@ describe('put into the command zone (903.9a-b)', () => {
   });
 
   it('"dies or is put into the command zone, if it had +1/+1 counters": that many counters, from what it last was (603.10a)', () => {
-    const had: TriggerEvent['on'] extends string ? { quantifier: 'a'; types: string[]; controller: 'you'; hasCounter: string } : never = { quantifier: 'a', types: ['creature'], controller: 'you', hasCounter: '+1/+1' };
+    const had: ObjectSpec = { quantifier: 'a', types: ['creature'], controller: 'you', hasCounter: '+1/+1' };
     const REY = record('Watcher', {
       kind: 'triggered', optional: true,
       event: { on: 'any_of', events: [{ on: 'dies', what: had }, { on: 'put_into_command_zone', what: had, from: 'battlefield' }] },

@@ -287,3 +287,17 @@ describe('filters', () => {
     expect(fitsObject({ quantifier: 'a', is: ['enchanted'] }, info(bear, 0), { controller: 0 })).toBe(false);
   });
 });
+
+describe('a computed number of targets', () => {
+  it('"tap up to that many target creatures": the number comes from the trigger', () => {
+    const WARD = rec('Watcher', [{ kind: 'triggered', event: { on: 'gains_life', who: 'you' }, effects: [{ kind: 'tap', what: { quantifier: 'up_to_target', types: ['creature'], countAmount: { ref: 'that_much' } } }] }]);
+    const g = new LiveTable(CARDS, [['Watcher', 'Bear', 'Ogre', 'Elf']], { Watcher: WARD }).put(0, 'Watcher', 'Bear', 'Ogre', 'Elf').act({ kind: 'start' });
+    byHand(g, { type: 'life', seat: 0, delta: 2 });
+    expect(g.question).toMatchObject({ kind: 'choose_objects', min: 0, max: 2 });
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear')[0], g.field('Ogre')[0]] });
+    settle(g);
+    expect(g.t.cards[g.field('Bear')[0]].tapped).toBe(true);
+    expect(g.t.cards[g.field('Ogre')[0]].tapped).toBe(true);
+    expect(g.t.cards[g.field('Elf')[0]].tapped).toBe(false);
+  });
+});

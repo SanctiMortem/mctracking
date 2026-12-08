@@ -40,6 +40,8 @@ Siren Stormtamer, Reidane // Valkmira (two abilities), Gisela, Blade of Goldnigh
 
 ### 2.3 Trigger events
 
+Status (events stream, pass 2): done in the vocabulary, the engine and tests (`__tests__/unit/rules/liveEvents2.test.ts`, `liveEvents3.test.ts`, `liveEvents4.test.ts`, reader wordings in `behaviourReadEvents.test.ts`): `put_into_command_zone`, `dealt_damage.combat`, `searches_library`, `becomes_unblocked`, `attacks.target` + `attacks.perPlayerAttacked`, `enters.notFrom`, `mana_ability_resolves` + `{ ref: 'mana_produced' }`, `triggered.conditionOnTrigger`, `Condition { kind: 'step' }`, and mana spent from a kind of permanent (`ObjectSpec.manaSpentFrom` on the spell, `Condition mana_spent_from`, `CastInfo.manaFrom`; `mana_spent` triggers and a mana ability's "when that mana is spent" rider now fire). Records: Myth Unbound, Reyhan, Smaug the Impenetrable, Tyvar the Bellicose, Wargling (night-003); the reader now reads Wan Shi Tong, The Lost and the Damned, Smaug, Wicked Worm, the Dollmaker's Shop door. Still open: Master of Cruelties ("assigns no combat damage", part 4), Sower of Discord, Restricted Office (Rooms), Misleading Signpost's effect, Sephiroth (`as_transforms`), Averna.
+
 | Cards | Need | Proposed |
 |---|---|---|
 | Myth Unbound, Reyhan, Last of the Abzan | Put into the command zone (903.9a and 903.9b both) | `{ on: 'put_into_command_zone'; what; from?: Zone | 'anywhere' }` |
@@ -57,6 +59,8 @@ Siren Stormtamer, Reidane // Valkmira (two abilities), Gisela, Blade of Goldnigh
 | Averna, the Chaos Bloom | A hook inside cascade | static `{ kind: 'during_keyword_action'; name: 'cascade'; effects }` |
 
 ### 2.4 Filters and amounts
+
+Status (events stream, pass 2): done with tests (`liveAmounts2.test.ts`, `liveEvents4.test.ts`): `{ ref: 'greatest_discarded_this_way' }`, each player's own `did` kept for a later `for_each` (discard, draw, "may" inside a loop), `countPlayers.where`, `{ counters, on: Who }`, `ObjectSpec.countAmount` (untargeted choices and target slots), `cards_discarded_this_way` with a filter in `of`, `{ ref: 'commander_identity_colors' }`, `{ sharedCardTypes: { with } }`; filters `sameNameAs`, `notNamed` + `differentNames`, `manaCostIn`, `totalPower` with the new effect `sacrifice_rest`, `notController`, `createdWith: 'this'` (and cards exiled with this, noted as they are exiled), `is: 'face_up'`, `attachedWith`, `nthThisTurn`; "attacking the player with the most life" is the dethrone comparison. Records in night-003: Windfall, Snort, Teysa, Opulent Oligarch, Toph, Guardian Project, Tiamat, Urza's Saga, Slaughter the Strong, Tombstone Stairwell, Cemetery Prowler, Wild-Magic Sorcerer, Rain of Riches, Scourge of the Throne; the reader reads War Room and Whisperwood Elemental. Still open: Starfleet Communicator (copy on cast), Seasoned Cryomancer (a reflexive trigger's own "that many" and "each of them"), Ajani (record not written; `sacrifice_rest.keep` takes several entries), Valgavoth (the replacement itself), Everything Comes to Dust, Call the Spirit Dragons, Crystalline Giant.
 
 | Cards | Need | Proposed |
 |---|---|---|

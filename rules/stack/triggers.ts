@@ -217,12 +217,12 @@ export function spellInfo(ev: Extract<GameEvent, { kind: 'cast' }>): ObjInfo {
 
 /** Does trigger event `te` match game event `ev` for this listener? null = can't tell. */
 export function matches(
-  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null }, memory?: TurnMemory,
+  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null; /** For a delayed trigger: the player its effect was about ("that player"). */ thatPlayer?: SeatId }, memory?: TurnMemory,
   /** Works out a number a filter compares with ("with power greater than this creature's power"), when the caller can. */
   amountOf?: (a: Amount) => number | null,
 ): boolean | null {
   const view = {
-    controller: listener.controller, sourceIid: listener.iid, ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(amountOf ? { amount: amountOf } : {}),
+    controller: listener.controller, sourceIid: listener.iid, ...(listener.thatPlayer !== undefined ? { thatPlayer: listener.thatPlayer } : {}), ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(amountOf ? { amount: amountOf } : {}),
     // "the first spell you cast from exile each turn": the spells that player cast earlier this turn.
     ...(ev.kind === 'cast' && memory ? { earlierSpells: memory.events.flatMap((e) => (e.kind === 'cast' && e.seat === ev.seat ? [spellInfo(e)] : [])) } : {}),
   };
@@ -400,7 +400,7 @@ export function matches(
       if (te.player === 'opponent' && ev.toSeat === listener.controller) return false;
       // "… to that player" / "… to target player" (a delayed trigger about one player): the caller knows who.
       if ((te.player === 'that_player' || te.player === 'target_player') && ev.toSeat !== undefined) {
-        const p = (listener as { thatPlayer?: SeatId }).thatPlayer;
+        const p = listener.thatPlayer;
         if (p === undefined) return null;
         if (p !== ev.toSeat) return false;
       }

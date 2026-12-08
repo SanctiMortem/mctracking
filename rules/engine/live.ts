@@ -49,6 +49,7 @@ import { addPool, manaCostValue, poolTotal, spendPool, type ManaKey, type ManaPo
 import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
+import { evalAmount } from './conditions';
 import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
 import { abilityMana, manaFromTapping, needsChosenColor } from './manaBoost';
@@ -288,6 +289,8 @@ class Live {
     this.snap = { ...this.snap, overlay: s.overlay };
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
+    // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
+    this.sayUnsure(activeStatics(this.view, this.behaviourOf, true).filter((x) => !x.certain).map((x) => `${nameOfCard(this.table, x.sourceIid)}: the engine can't tell whether the condition of its static ability holds, so it isn't applied`), 'if it does hold, apply it by hand');
     for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
@@ -299,12 +302,12 @@ class Live {
    * A trigger the engine couldn't judge ("can't tell whether … happened"): said once a turn per line, so
    * the players put it on the stack by hand if it did happen (never guessed either way).
    */
-  private sayUnsure(lines: string[]) {
+  private sayUnsure(lines: string[], then = "if it did, put its trigger on the stack by hand (the card's menu)") {
     if (!lines.length) return;
     const said = this.snap.unsureSaid?.turn === this.table.turn ? this.snap.unsureSaid.lines : [];
     const fresh = [...new Set(lines)].filter((l) => !said.includes(l));
     if (!fresh.length) return;
-    this.note(...fresh.map((l) => `${l} — if it did, put its trigger on the stack by hand (the card's menu)`));
+    this.note(...fresh.map((l) => `${l} — ${then}`));
     this.snap = { ...this.snap, unsureSaid: { turn: this.table.turn, lines: [...said, ...fresh].slice(-60) } };
   }
 
@@ -697,10 +700,17 @@ class Live {
     return { iid: id };
   }
 
-  private askTargets(itemId: string, slot: TargetSlot) {
+  private askTargets(itemId: string, given: TargetSlot) {
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item) return;
-    const among = this.candidates(itemId, slot);
+    // "up to X target …, where X is …": the number is worked out as the targets are chosen (601.2c).
+    let slot = given;
+    if (given.spec?.countAmount !== undefined) {
+      const n = evalAmount(given.spec.countAmount, { table: this.table, overlay: this.snap.overlay, controller: item.controller, sourceIid: item.source.iid, ...(item.context ? { context: item.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), ...(item.cast ? { cast: item.cast } : {}) });
+      if (n === null) this.note(`${item.source.name}: the engine can't work out how many targets it may have — check the number by hand`);
+      else slot = { ...given, max: Math.max(0, n), min: Math.min(given.min, Math.max(0, n)) };
+    }
+    const among = slot.max === 0 ? [] : this.candidates(itemId, slot);
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
       if (slot.min > 0 && item.kind === 'triggered') {

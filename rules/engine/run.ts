@@ -184,7 +184,10 @@ export function enchantsPlayer(table: TableState, iid: string, behaviourOf: Beha
 function enchantPlayers(out: Settled, behaviourOf: BehaviourOf, choose?: (q: Question) => Answer) {
   for (const p of out.table.players) for (const iid of p.zones.battlefield) {
     const c = out.table.cards[iid];
-    if (!c || c.chosen?.player !== undefined) continue;
+    if (!c || c.chosen?.player !== undefined || c.attachedTo || c.faceDown) continue;
+    // Only Auras (a quick look at the type line before the record).
+    const d = out.table.defs[c.copyOf ?? c.defId];
+    if (!/\bAura\b/.test(d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '')) continue;
     const kind = enchantsPlayer(out.table, iid, behaviourOf);
     if (!kind) continue;
     const among = out.table.players.filter((x) => !x.lost && (kind === 'player' || x.seat !== c.controller)).map((x) => x.seat);
@@ -367,7 +370,7 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
       default: return false;
     }
   }
-  if (matches(te, ev, { iid: dl.source ?? '', controller: dl.controller }) !== true) return false;
+  if (matches(te, ev, { iid: dl.source ?? '', controller: dl.controller, ...(dl.player !== undefined ? { thatPlayer: dl.player } : {}) }) !== true) return false;
   // 603.7b: "whenever THAT creature deals combat damage this turn" is about the objects the effect named, no others.
   if (aboutThat(te)) { const s = subjectOf(te, ev); return s !== undefined && dl.objects.includes(s); }
   return true;

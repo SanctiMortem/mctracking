@@ -271,3 +271,36 @@ describe('quoted triggered abilities given to permanents (613.1f)', () => {
     expect(life(g)).toBe(43);
   });
 });
+
+describe('a delayed trigger about one player', () => {
+  it('"whenever a creature deals combat damage to target opponent this turn": only damage to that player', () => {
+    const MARK = rec('Rite', [{ kind: 'spell', effects: [
+      { kind: 'lose_life', who: 'target_opponent', amount: 0 },
+      { kind: 'delayed', repeatsUntil: 'end_of_turn', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'a', types: ['creature'] }, player: 'target_player' }, effects: [gain(1)] },
+    ] }]);
+    const g = new LiveTable(CARDS, [['Rite', 'Bear', 'Ogre'], [], []], { Rite: MARK }).put(0, 'Bear', 'Ogre').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Rite'), pay: { self: true } });
+    g.act({ kind: 'answer', seat: 0, answer: ['p2'] });
+    settle(g);
+    g.act({ kind: 'advance', seat: 0, until: 'main2', attackers: [{ iid: g.field('Bear')[0], defender: 1 }, { iid: g.field('Ogre')[0], defender: 2 }] });
+    settle(g, (q) => (q.kind === 'choose_objects' ? [] : 0));
+    // Only the Ogre's damage to Cara (the marked player) triggered it.
+    expect(life(g)).toBe(41);
+    expect(life(g, 1)).toBe(38);
+    expect(life(g, 2)).toBe(36);
+  });
+});
+
+describe('a static ability whose condition the engine can\'t judge', () => {
+  it('is not applied, and the players are told once', () => {
+    const ODD = rec('Banner', [{ kind: 'static', condition: 'the moon is full', effect: { kind: 'pump_all', layer: '7c', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, power: 2, toughness: 2 } }]);
+    const g = new LiveTable(CARDS, [['Banner', 'Bear', 'Relic']], { Banner: ODD }).put(0, 'Banner', 'Bear').act({ kind: 'start' });
+    byHand(g, { type: 'move', seat: 0, iids: [g.hand('Relic')], to: 'battlefield' });
+    const said = g.snap.notes.filter((n) => /Banner: the engine can't tell whether the condition/.test(n));
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(/isn't applied — if it does hold, apply it by hand/);
+    // The Bear is still a 2/2: it attacks the goldfish for 2, not 4.
+    g.act({ kind: 'advance', seat: 0, until: 'main2', attackers: [{ iid: g.field('Bear')[0], defender: -1 }] });
+    expect(g.snap.overlay.goldfish?.life).toBe(38);
+  });
+});
