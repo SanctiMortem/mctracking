@@ -119,7 +119,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Tree of Redemption** — exchange life total with a stat
 - **Tree of Perdition** — exchange life total with a stat
 - **Whip of Erebos** — exile instead if it would leave the battlefield
-- **Spikefield Hazard // Spikefield Cave** — exile instead of dying this turn
 - **Soulherder** — exiled-from-battlefield trigger
 - **Twinning Staff** — extra copy when a spell is copied
 - **Lae'zel, Vlaakith's Champion** — extra counters on your permanents or yourself
