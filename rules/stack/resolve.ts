@@ -854,6 +854,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // An activated ability or spell with no target: "that land" is what this item's last effect acted on
       // (Fabled Passage: "search … put it onto the battlefield tapped … untap that land").
       if (!that && Array.isArray(lastAffected) && lastAffected.length) return lastAffected.filter((x) => inZone(x));
+      // "Exile target creature, then return that card" on an enters / attack / damage trigger: "that card" is
+      // the card this item just put there (every one of them: "those cards"), or the one it targeted — never
+      // the permanent the trigger is about, which isn't in that zone at all.
+      if (zone !== 'battlefield' && !inZone(that)) {
+        if (Array.isArray(lastAffected) && lastAffected.length && lastAffected.every((x) => moved[x] === zone)) return lastAffected.filter((x) => inZone(x));
+        const own = legalTargets().filter((x) => inZone(x));
+        if (own.length) return own;
+      }
       // "Exile any number of target permanents, then return those cards": every card the effect before moved there.
       if (!context.iid && zone !== 'battlefield' && Array.isArray(lastAffected) && lastAffected.length > 1 && lastAffected.every((x) => moved[x] === zone)) return lastAffected.filter((x) => inZone(x));
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
@@ -862,7 +870,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'enchanted' || spec.quantifier === 'equipped') {
       const src = item.source.iid;
       const host = src && zoneNow(src) === 'battlefield' ? table.cards[src]?.attachedTo : null;
-      return host && inZone(host) && fits(host, { ...spec, quantifier: 'a' }, me) ? [host] : [];
+      // (Attached to nothing the engine knows of: left to the players rather than silently skipped.)
+      if (!host) return null;
+      return inZone(host) && fits(host, { ...spec, quantifier: 'a' }, me) ? [host] : [];
     }
     // "Put a deathtouch counter on either of them": one of the objects the effect before acted on.
     if (spec.quantifier === 'one_of_those') {

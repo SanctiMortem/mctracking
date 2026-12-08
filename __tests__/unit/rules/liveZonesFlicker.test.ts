@@ -212,3 +212,80 @@ describe('flicker: commanders, face-down cards, copies', () => {
   });
 });
 void kw;
+
+describe('flicker from a triggered ability: "that card" is the exiled card, not the permanent the trigger is about', () => {
+  const MORE: Record<string, CardSpec> = {
+    Angel: ['Creature — Angel', '', ['3', '4'], 4],
+    Shepherd: ['Creature — Dog', '', ['2', '2'], 2],
+    Blade: ['Artifact — Equipment', '', undefined, 3],
+    Twins: ['Creature — Spirit', '', ['2', '2'], 4],
+  };
+  const more: Record<string, CardBehaviour> = {
+    // "When this enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control."
+    Angel: rec('Angel', [etb([{ kind: 'exile', what: { quantifier: 'target', types: ['creature'], notSubtypes: ['Angel'], controller: 'you' } }, { kind: 'move', what: { quantifier: 'that', noun: 'card' }, from: 'exile', to: 'battlefield', underControlOf: 'you' }], { optional: true })]),
+    // "Whenever this attacks, exile up to one other target nonland permanent. Return it under its owner's control at the beginning of the next end step."
+    Shepherd: rec('Shepherd', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'exile', what: { quantifier: 'up_to_target', count: 1, noun: 'permanent', notTypes: ['land'], notThis: true } }, { kind: 'delayed', event: { on: 'step', step: 'end', whose: 'next' }, effects: [{ kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' }] }] }]),
+    // "Whenever equipped creature deals combat damage to a player, exile up to one target creature you own, then search your
+    // library for a basic land card, put it onto the battlefield, then shuffle. Return the exiled card to the battlefield under your control."
+    Blade: rec('Blade', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'equipped', types: ['creature'] } }, effects: [
+      { kind: 'exile', what: { quantifier: 'up_to_target', count: 1, types: ['creature'], owner: 'you' } },
+      { kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['land'], supertypes: ['basic'], noun: 'card' }, to: 'battlefield', shuffle: true },
+      { kind: 'move', what: { quantifier: 'that', types: ['creature'], noun: 'card', zone: 'exile' }, from: 'exile', to: 'battlefield', underControlOf: 'you' },
+    ] }, kw('equip', '{2}')]),
+    // "When this enters, exile two other target creatures you control, then return those cards to the battlefield under your control."
+    Twins: rec('Twins', [etb([{ kind: 'exile', what: { quantifier: 'another_target', count: 2, types: ['creature'], controller: 'you' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'you' }])]),
+  };
+
+  it('an enters ability: the exiled creature comes straight back (a new object), and its own enters ability triggers', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Angel', 'Greeter']], { ...records, ...more });
+    g.put(0, 'Greeter');
+    const greeter = g.field('Greeter')[0];
+    setup(g, { type: 'counter', seat: 0, iid: greeter, kind: '+1/+1', delta: 2 });
+    g.act({ kind: 'start' });
+    cast(g, 'Angel'); settle(g, picking(g, 'Greeter'));
+    expect(board(g)).toEqual([{ battlefield: ['Angel 3/4', 'Greeter 1/1'] }]);
+    expect(life(g)).toEqual([41]);
+    expect(notes(g)).not.toMatch(/by hand/);
+    expectReplays(g);
+  });
+
+  it('an enters ability with two targets: both come back', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Twins', 'Greeter', 'Bear', 'Ogre']], { ...records, ...more });
+    g.put(0, 'Greeter', 'Bear', 'Ogre').act({ kind: 'start' });
+    cast(g, 'Twins');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [g.field('Greeter')[0], g.field('Bear')[0]] : true));
+    expect(board(g)).toEqual([{ battlefield: ['Bear 2/2', 'Greeter 1/1', 'Ogre 4/4', 'Twins 2/2'] }]);
+    expect(life(g)).toEqual([41]);
+    expectReplays(g);
+  });
+
+  it('an attack trigger: the exiled permanent returns to its owner at the beginning of the end step', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Shepherd'], ['Ogre']], { ...records, ...more });
+    g.put(0, 'Shepherd').put(1, 'Ogre').act({ kind: 'start' });
+    g.act({ kind: 'pass', seat: 0 });
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Shepherd')[0]] as never });
+    settle(g, (q) => (q.kind === 'choose_objects' ? (q.among.includes(g.field('Ogre', 1)[0] ?? '') ? [g.field('Ogre', 1)[0]] : []) : true));
+    // The would-be blocker was exiled: 2 damage in.
+    expect(life(g)).toEqual([40, 38]);
+    expect(board(g)[1]).toEqual({ exile: ['Ogre'] });
+    advance(g, 'end'); settle(g);
+    expect(board(g)[1]).toEqual({ battlefield: ['Ogre 4/4'] });
+    expectReplays(g);
+  });
+
+  it('a combat damage trigger with a search in between: the exiled creature still returns, under your control', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Blade', 'Bear', 'Greeter'], []], { ...records, ...more });
+    g.put(0, 'Blade', 'Bear', 'Greeter');
+    const bear = g.field('Bear')[0], greeter = g.field('Greeter')[0];
+    setup(g, { type: 'attach', seat: 0, iid: g.field('Blade')[0], to: bear });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'pass', seat: 0 });
+    g.act({ kind: 'answer', seat: 0, answer: [bear] as never });
+    settle(g, (q) => (q.kind === 'choose_objects' ? (q.among.includes(greeter) ? [greeter] : []) : q.kind === 'search' ? q.among.slice(0, 1) : true));
+    expect(board(g)[0].battlefield).toEqual(['Bear 2/2 T', 'Blade on:Bear', 'Forest', 'Greeter 1/1']);
+    expect(g.t.players[0].zones.exile).toEqual([]);
+    // The Greeter re-entered: +1.
+    expect(life(g)).toEqual([41, 38]);
+    expectReplays(g);
+  });
+});
