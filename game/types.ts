@@ -329,7 +329,7 @@ export type TableEvent =
   /** A choice remembered on a permanent ("creature_type" → "Elf"; "level" → "2"); `value: null` forgets it. */
   | { type: 'choose'; seat: SeatId; iid: string; key: string; value: string | null }
   /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
-  | { type: 'goad'; seat: SeatId; iids: string[] }
+  | { type: 'goad'; seat: SeatId; iids: string[]; /** Rules engine: these stop being goaded by `seat` (800.4m: the goading player left and their next turn would have begun). */ end?: boolean }
   /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
   | { type: 'monstrous'; seat: SeatId; iid: string }
   /** `seat` becomes the monarch (724) or takes the initiative (725). */

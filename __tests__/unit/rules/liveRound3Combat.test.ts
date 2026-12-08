@@ -236,6 +236,38 @@ describe('a player leaving the game (800.4)', () => {
 
 const keywords = (g: LiveTable, iid: string) => charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(iid)?.keywords ?? [];
 
+describe('"until your next turn" of a player who left the game (800.4m)', () => {
+  it('their goad and their effects end when their next turn would have begun: not at once, not never', () => {
+    const cards: Record<string, CardSpec> = { ...CARDS, Taunt: ['Sorcery', ''] };
+    const taunt = spell('Taunt', [
+      { kind: 'keyword_action', name: 'goad', what: { quantifier: 'each', controller: 'opponent', types: ['creature'] }, rule: '701.15' },
+      { kind: 'rule', rule: { kind: 'cant', what: { quantifier: 'that' }, action: 'block' }, duration: 'until_your_next_turn' },
+    ]);
+    // Ana (seat 1) goads; Cara (seat 2) has the Wolf; Gabo (seat 0) will bolt Ana out of the game.
+    const g = table([['Bolt'], ['Taunt'], ['Wolf']], cards, { Taunt: taunt }).put(2, 'Wolf');
+    const [wolf] = g.field('Wolf', 2);
+    g.act({ kind: 'start' });
+    until(g, (x) => x.t.activeSeat === 1 && x.t.step === 'main1', () => []);
+    cast(g, 'Taunt', 1);
+    settle(g);
+    expect(g.t.cards[wolf].goadedBy).toEqual([1]);
+    setup(g, { type: 'life', seat: 1, delta: -38 });
+    // Cara's turn: her Wolf is goaded and must attack. Then Gabo's turn: he bolts Ana, who leaves the game.
+    until(g, (x) => x.t.activeSeat === 0 && x.t.step === 'main1', (q) => (q.kind === 'choose_objects' ? (q as { among: string[] }).among : 0));
+    cast(g, 'Bolt');
+    g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
+    settle(g);
+    expect(g.t.players[1].lost).toBeTruthy();
+    // Not at once: the Wolf is still goaded and still can't block while Gabo's turn lasts.
+    expect(g.t.cards[wolf].goadedBy).toEqual([1]);
+    expect((g.snap.overlay.effects ?? []).some((e) => e.kind === 'rule' && e.iid === wolf)).toBe(true);
+    // Ana's turn would begin now: it doesn't, and what lasted until then is over as Cara's turn starts.
+    until(g, (x) => x.t.activeSeat === 2 && x.t.step === 'main1', () => []);
+    expect(g.t.cards[wolf].goadedBy).toBeUndefined();
+    expect((g.snap.overlay.effects ?? []).some((e) => e.kind === 'rule' && e.iid === wolf)).toBe(false);
+  });
+});
+
 describe('turn structure and durations', () => {
   const cards: Record<string, CardSpec> = { ...CARDS, Gamble: ['Instant', ''], Banner: ['Sorcery', ''] };
   const records: Record<string, CardBehaviour> = {

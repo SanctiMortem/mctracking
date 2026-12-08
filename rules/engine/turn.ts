@@ -117,6 +117,21 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     if (view?.overlay.extraTurns?.length) overlayEvents.push({ type: 'extra_turn', seat: view.overlay.extraTurns[0], used: true });
     newTurn = true;
     step = 'untap';
+    // 800.4k-m: a player who left the game and whose turn would have begun now doesn't take it, but what lasted
+    // "until your next turn" for them ends here (their goad, their "until my next turn" effects): never forever.
+    if (extra === undefined) {
+      const n = table.players.length;
+      for (let k = 1; k < n; k++) {
+        const gone = (table.activeSeat + k) % n;
+        if (gone === seat) break;
+        if (!table.players[gone].lost) continue;
+        overlayEvents.push({ type: 'turn_started', seat: gone });
+        // ("Until the end of your next turn": that turn never comes; it ends here too, as that turn would have begun.)
+        overlayEvents.push({ type: 'cleanup', seat: gone, turn: table.turn + 1 });
+        const goaded = table.players.flatMap((p) => p.zones.battlefield).filter((iid) => table.cards[iid]?.goadedBy?.includes(gone));
+        if (goaded.length) tableEvents.push({ type: 'goad', seat: gone, iids: goaded, end: true });
+      }
+    }
     tableEvents.push({ type: 'begin_turn', seat });
     overlayEvents.push({ type: 'turn_started', seat, turn: table.turn + 1 }); // 611.2b; 302.6 needs when it began
   } else if (view?.overlay.combatEnded && now !== 'main2' && /combat|declare/.test(now)) {

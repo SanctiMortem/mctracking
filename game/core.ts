@@ -512,7 +512,10 @@ export function apply(state: TableState, event: TableEvent): TableState {
       for (const iid of event.iids) requireOnBattlefield(state, iid);
       for (const iid of event.iids) {
         const card = d.card(iid);
-        if (!card.goadedBy?.includes(event.seat)) card.goadedBy = [...(card.goadedBy ?? []), event.seat];
+        if (event.end) {
+          const left = (card.goadedBy ?? []).filter((x) => x !== event.seat);
+          if (left.length) card.goadedBy = left; else delete card.goadedBy;
+        } else if (!card.goadedBy?.includes(event.seat)) card.goadedBy = [...(card.goadedBy ?? []), event.seat];
       }
       break;
     }
