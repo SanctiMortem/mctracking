@@ -15,26 +15,82 @@ const CARDS = [card('Opt', 'Instant', 'Scry 1.\nDraw a card.'), card('Shock', 'I
 const deck = (s: number) => ({ deckId: `d${s}`, name: `D${s}`, commanders: [], library: CARDS.map((def) => ({ def, quantity: 20 })) });
 const { applyPatch } = require('../../game/view');
 class Phone {
-  ws!: WebSocket; view: any = null; seat = -1; n = 0; waiters: any[] = [];
+  ws!: WebSocket; view: any = null; seat = -1; n = 0; waiters: any[] = []; lines: string[] = [];
   constructor(public user: string) {}
-  connect(id: string) { return new Promise<Msg>((res) => { this.ws = new WebSocket(`${BASE.replace('http', 'ws')}/t/${id}`); this.ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.t === 'welcome') { this.view = m.view; this.seat = m.seat; } if (m.t === 'update' && this.view) this.view = applyPatch(this.view, m.patch); for (const w of [...this.waiters]) if (w.p(m)) { this.waiters.splice(this.waiters.indexOf(w), 1); w.r(m); } }; this.ws.onopen = () => { this.ws.send(JSON.stringify({ t: 'hello', token: `dev:${this.user}`, lastSeq: 0, device: this.user })); this.wait((m: Msg) => m.t === 'welcome').then(res); }; }); }
+  connect(id: string) { return new Promise<Msg>((res) => { this.ws = new WebSocket(`${BASE.replace('http', 'ws')}/t/${id}`); this.ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.t === 'welcome') { this.view = m.view; this.seat = m.seat; } if (m.t === 'update' && this.view) this.view = applyPatch(this.view, m.patch); if (m.t === 'update') this.lines.push(...(m.lines ?? []).map((l: any) => l.text)); for (const w of [...this.waiters]) if (w.p(m)) { this.waiters.splice(this.waiters.indexOf(w), 1); w.r(m); } }; this.ws.onopen = () => { this.ws.send(JSON.stringify({ t: 'hello', token: `dev:${this.user}`, lastSeq: 0, device: this.user })); this.wait((m: Msg) => m.t === 'welcome').then(res); }; }); }
   wait(p: (m: Msg) => boolean) { return new Promise<Msg>((r, j) => { const t = setTimeout(() => j(new Error('timeout')), 5000); this.waiters.push({ p, r: (m: Msg) => { clearTimeout(t); r(m); } }); }); }
   act(action: unknown) { const id = `${this.user}-${++this.n}`; const w = this.wait((m) => (m.t === 'update' || m.t === 'reject') && m.ack === id); this.ws.send(JSON.stringify({ t: 'act', id, action })); return w; }
 }
 let fails = 0;
 const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++; };
+const setupTable = (tid: string, decks: any[], user: string) => fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: decks.map((d, i) => ({ name: `P${i}`, userId: `${user}${i}`, deck: d })) }) });
+/** The roll for who goes first (103.1), as every phone at the table got it. */
+function checkRoll(phones: Phone[], label: string) {
+  const roll = phones[0].view.rules?.firstRoll;
+  const first: [number, number][] = roll?.rounds?.[0] ?? [];
+  const last: [number, number][] = roll?.rounds?.[roll.rounds.length - 1] ?? [];
+  const top = Math.max(...last.map(([, r]) => r));
+  check(roll && first.length === phones.length && first.every(([, r]) => r >= 1 && r <= 20), `${label}every seat rolled a d20 (${JSON.stringify(roll?.rounds)})`);
+  check(roll && last.filter(([, r]) => r === top).length === 1 && last.find(([, r]) => r === top)![0] === roll.seat, `${label}the highest roll won, ties rolled again (seat ${roll?.seat})`);
+  check(phones.every((p) => p.view.activeSeat === roll?.seat && p.view.turn === 1 && p.view.step === 'main1' && p.view.rules?.firstRoll?.seat === roll?.seat), `${label}every phone has the winner in the first main phase of turn 1`);
+  check(phones.every((p) => p.lines.some((l) => new RegExp(`^P${roll?.seat} goes first\\. Rolls: `).test(l))), `${label}every phone reads who goes first in the log ("${phones[0].lines.find((l) => /goes first/.test(l))}")`);
+  // 103.8a: two players, the starting player skips the first draw; 103.8c: more players, nobody does.
+  const hands = phones.map((p) => p.view.players[p.seat].zones.hand.length);
+  check(hands.every((h, seat) => h === (phones.length > 2 && seat === roll?.seat ? 8 : 7)), `${label}turn 1 draw: hands ${hands.join('/')} (${phones.length > 2 ? 'the starting player drew, 103.8c' : 'two players: no first draw, 103.8a'})`);
+}
+/**
+ * A two-seat table with the engine on and seat 0 on the play: the roll for who goes first is random,
+ * so a table where seat 1 won it is left and another is set up (the scenarios below are written for seat 0).
+ */
+async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
+  for (let tries = 0; tries < 40; tries++) {
+    const tid = crypto.randomUUID();
+    await setupTable(tid, decks, user);
+    const [g, n] = [new Phone(`${user}0`), new Phone(`${user}1`)];
+    await g.connect(tid); await n.connect(tid);
+    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    await new Promise((r) => setTimeout(r, 100));
+    if (g.view.activeSeat === 0) return [g, n];
+    g.ws.close(); n.ws.close();
+  }
+  throw new Error('seat 0 never won the roll');
+}
 (async () => {
   for (let i = 0; i < 60; i++) { try { await fetch(BASE); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
-  const id = crypto.randomUUID();
-  const s = await fetch(`${BASE}/t/${id}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `u${i}`, deck: deck(i) })) }) });
-  check(s.ok, `setup ${s.status}`);
-  const [a, b] = [new Phone('u0'), new Phone('u1')];
-  await a.connect(id); await b.connect(id);
-  for (const p of [a, b]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
-  const r0 = await b.act({ kind: 'rules', action: { kind: 'start' } });
-  check(r0.t === 'reject', `seat 1 can't start the engine (${r0.reason})`);
-  const r1 = await a.act({ kind: 'rules', action: { kind: 'start' } });
-  check(r1.t === 'update' && a.view.rules, 'host starts the engine; snapshot arrives');
+  // ── Who goes first (103.1): the host starts the engine, every seat rolls, both phones read the result ──
+  let a!: Phone, b!: Phone;
+  for (let tries = 0; tries < 40; tries++) {
+    const id = crypto.randomUUID();
+    const s = await setupTable(id, [deck(0), deck(1)], 'u');
+    if (!tries) check(s.ok, `setup ${s.status}`);
+    [a, b] = [new Phone('u0'), new Phone('u1')];
+    await a.connect(id); await b.connect(id);
+    for (const p of [a, b]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    const r0 = await b.act({ kind: 'rules', action: { kind: 'start' } });
+    if (!tries) check(r0.t === 'reject', `seat 1 can't start the engine (${r0.reason})`);
+    const r1 = await a.act({ kind: 'rules', action: { kind: 'start' } });
+    if (!tries) check(r1.t === 'update' && a.view.rules, 'host starts the engine; snapshot arrives');
+    await new Promise((r) => setTimeout(r, 200));
+    checkRoll([a, b], `[roll, table ${tries + 1}] `);
+    const fake = await b.act({ kind: 'events', events: [{ type: 'starting_player', seat: 1, rounds: [] }] });
+    check(fake.t === 'reject', `[roll, table ${tries + 1}] a phone can't send its own roll (${fake.reason})`);
+    // The rest of this scenario is written for seat 0 on the play: when seat 1 won the roll, another table.
+    if (a.view.activeSeat === 0) break;
+    a.ws.close(); b.ws.close();
+  }
+  // Four seats: a roll each (a tie for the highest rolls again), and the starting player draws on turn 1 (103.8c).
+  {
+    const tid = crypto.randomUUID();
+    await setupTable(tid, [0, 1, 2, 3].map(deck), 'f');
+    const phones = [0, 1, 2, 3].map((i) => new Phone(`f${i}`));
+    for (const p of phones) await p.connect(tid);
+    for (const p of phones) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    await phones[0].act({ kind: 'rules', action: { kind: 'start' } });
+    await new Promise((r) => setTimeout(r, 300));
+    checkRoll(phones, '[roll, four seats] ');
+    for (const p of phones) p.ws.close();
+  }
   const shock = a.view.players[a.seat].zones.hand.find((i: string) => a.view.defs[a.view.cards[i]?.defId]?.name === 'Shock');
   await a.act({ kind: 'rules', action: { kind: 'cast', seat: 0, iid: shock, targets: { t0: [{ seat: 1 }] } } });
   await new Promise((r) => setTimeout(r, 200));
@@ -67,13 +123,8 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
   const COBRA = card('Cobra', 'Creature — Snake', 'Haste\nWhenever this creature deals combat damage to a player, you gain 1 life.', ['2', '2']);
   const SQUIRE = card('Squire', 'Creature — Human', '', ['1', '1']);
   for (const withBlocker of [false, true]) {
-    const tid = crypto.randomUUID();
     const decks = [{ deckId: 'c0', name: 'C0', commanders: [], library: [{ def: COBRA, quantity: 40 }] }, { deckId: 'c1', name: 'C1', commanders: [], library: [{ def: withBlocker ? SQUIRE : CARDS[0], quantity: 40 }] }];
-    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `c${i}`, deck: decks[i] })) }) });
-    const [g, n] = [new Phone('c0'), new Phone('c1')];
-    await g.connect(tid); await n.connect(tid);
-    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
-    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const [g, n] = await seated(decks, 'c');
     const label = withBlocker ? '[blocker] ' : '[no blocker] ';
     const cobra = g.view.players[0].zones.hand[0];
     await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [cobra], to: 'battlefield' }] } });
@@ -124,13 +175,8 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
   {
     const COBRA = card('Cobra', 'Creature — Snake', 'Haste', ['2', '2']);
     const WALL = card('Wall', 'Creature — Wall', '', ['3', '3']);
-    const tid = crypto.randomUUID();
     const decks = [{ deckId: 'b0', name: 'B0', commanders: [], library: [{ def: COBRA, quantity: 40 }] }, { deckId: 'b1', name: 'B1', commanders: [], library: [{ def: WALL, quantity: 40 }] }];
-    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `b${i}`, deck: decks[i] })) }) });
-    const [g, n] = [new Phone('b0'), new Phone('b1')];
-    await g.connect(tid); await n.connect(tid);
-    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
-    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const [g, n] = await seated(decks, 'b');
     const cobra = g.view.players[0].zones.hand[0];
     await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [cobra], to: 'battlefield' }] } });
     const wall = n.view.players[1].zones.hand[0];
@@ -160,13 +206,8 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
   // ── Tonight's table events by hand: phase out / in, a remembered choice, player counters, an emblem ──
   {
     const BEAR = card('Bear', 'Creature — Bear', '', ['2', '2']);
-    const tid = crypto.randomUUID();
     const decks = [0, 1].map((i) => ({ deckId: `p${i}`, name: `P${i}`, commanders: [], library: [{ def: BEAR, quantity: 40 }] }));
-    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `p${i}`, deck: decks[i] })) }) });
-    const [g, n] = [new Phone('p0'), new Phone('p1')];
-    await g.connect(tid); await n.connect(tid);
-    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
-    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const [g, n] = await seated(decks, 'p');
     const bear = g.view.players[0].zones.hand[0];
     const manual = (p: Phone, events: unknown[]) => p.act({ kind: 'rules', action: { kind: 'manual', seat: p.seat, events } });
     await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'battlefield' }]);
@@ -197,16 +238,11 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
   {
     const CMD = card('Cobra Commander', 'Legendary Creature — Snake', 'Haste', ['3', '3']);
     const BEAR = card('Bear', 'Creature — Bear', '', ['2', '2']);
-    const tid = crypto.randomUUID();
     const decks = [
       { deckId: 'k0', name: 'K0', commanders: [CMD], library: [{ def: BEAR, quantity: 40 }] },
       { deckId: 'k1', name: 'K1', commanders: [], library: [{ def: BEAR, quantity: 40 }] },
     ];
-    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `k${i}`, deck: decks[i] })) }) });
-    const [g, n] = [new Phone('k0'), new Phone('k1')];
-    await g.connect(tid); await n.connect(tid);
-    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
-    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const [g, n] = await seated(decks, 'k');
     const cmd = g.view.players[0].zones.command[0];
     await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [cmd], to: 'battlefield' }] } });
     // One tap in main 1: Ana can't act (passed for her), nobody can act at the beginning of combat → "who attacks?".
@@ -250,17 +286,12 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
     const ROOM = cost(card('Quiet Study // Grand Hall', 'Enchantment — Room // Enchantment — Room', 'When you unlock this door, you gain 3 life.\n//\nCreatures you control get +1/+1.'), '{1}{G} // {2}{G}', 5);
     const ROGUE = cost(card('Sly Rogue // Quick Theft', 'Creature — Faerie Rogue // Sorcery — Adventure', 'Flying\n//\nYou gain 3 life.', ['3', '1']), '{1}{G}{G} // {G}', 3);
     const SLIVER = cost(card('Qwov Sliver', 'Creature — Sliver', 'Morph {2}', ['3', '3']), '{3}{G}', 4);
-    const tid = crypto.randomUUID();
     const mine = [HEIRLOOM, BEAR, ROOM, ROGUE, SLIVER];
     const decks = [
       { deckId: 'r0', name: 'R0', commanders: [], library: mine.map((def) => ({ def, quantity: 8 })) },
       { deckId: 'r1', name: 'R1', commanders: [], library: [{ def: BEAR, quantity: 40 }] },
     ];
-    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `r${i}`, deck: decks[i] })) }) });
-    const [g, n] = [new Phone('r0'), new Phone('r1')];
-    await g.connect(tid); await n.connect(tid);
-    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
-    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const [g, n] = await seated(decks, 'r');
     const rules = (p: Phone, action: unknown) => p.act({ kind: 'rules', action });
     const tick = () => new Promise((r) => setTimeout(r, 200));
     const inHand = (name: string) => g.view.players[0].zones.hand.find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === name);
