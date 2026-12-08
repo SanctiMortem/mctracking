@@ -72,10 +72,22 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return event.reason === 'conceded' ? null : 'Only the rules engine decides that a player lost';
     case 'goad':
       return first(event.iids.map((iid) => mine(iid, { battlefield: true, anyController: true })));
-    case 'phase':
-      return first(event.iids.map((iid) => mine(iid)));
+    case 'phase': {
+      // 702.26: only permanents phase out, only phased-out ones phase in.
+      if (!Array.isArray(event.iids) || !event.iids.length || event.iids.length > 99) return 'Nothing to phase';
+      const want = event.out ? 'battlefield' : 'phased';
+      return first(event.iids.map((iid) => mine(iid) ?? ((locate(state, iid)?.zone as string) === want ? null : event.out ? 'That card is not on the battlefield' : 'That card is not phased out')));
+    }
     case 'choose':
+      // A choice remembered on a card: short words only (a type, a colour, a name, a number).
+      if (typeof event.key !== 'string' || !event.key || event.key.length > 40) return 'Not a choice';
+      if (event.value !== null && (typeof event.value !== 'string' || event.value.length > 80)) return 'Not a choice';
       return mine(event.iid);
+    case 'player_counter':
+      // Your own counters (energy, experience, rad…): a short kind, a whole number.
+      return typeof event.kind === 'string' && event.kind.length > 0 && event.kind.length <= 24 && Number.isInteger(event.delta) && Math.abs(event.delta) <= 999 ? null : 'Not a counter';
+    case 'designation':
+      return event.which === 'monarch' || event.which === 'initiative' ? null : 'Not a designation';
     case 'monstrous':
     case 'become_copy':
       return mine(event.iid, { battlefield: true });

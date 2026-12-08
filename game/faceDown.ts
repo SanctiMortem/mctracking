@@ -4,8 +4,17 @@
  * the combat lines. Numbered by the order the cards came into the game (stable while they stay face
  * down); the board shows the controller the real card.
  */
-import type { TableState } from './types';
+import type { CardDef, TableState } from './types';
 import { HIDDEN_DEF_ID } from './view';
+
+/**
+ * What a copy of a face-down permanent is (707.2, 708.2a): its copiable values are the face-down
+ * ones, a 2/2 creature with no name, text, types, colour or cost. Never the hidden card.
+ */
+export const FACE_DOWN_COPY_DEF: CardDef = {
+  id: 'token:face-down-copy', name: 'Nameless creature', typeLine: 'Creature', oracleText: null, imageNormal: null, imageSmall: null,
+  faces: null, manaCost: null, manaValue: 0, power: '2', toughness: '2', colors: [],
+};
 
 const order = (iid: string) => Number(iid.replace(/\D/g, '')) || 0;
 

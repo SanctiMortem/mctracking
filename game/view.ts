@@ -140,6 +140,18 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
     const def = state.defs[card.defId];
     if (def) defs[def.id] = def;
   }
+  // The cards of the question the rules engine is asking THIS viewer (look at a player's hand, the
+  // top card of someone's library, a search): the asked seat alone gets them by id, to name and show
+  // them; where they are still shows a placeholder. Gone from the view once the question is answered.
+  if (viewer !== null) {
+    for (const iid of questionCardIds((state.rules as { private?: Record<string, { question?: unknown }> } | undefined)?.private?.[String(viewer)]?.question)) {
+      const card = state.cards[iid];
+      if (!card || cards[iid]) continue;
+      cards[iid] = card;
+      const def = state.defs[card.defId];
+      if (def) defs[def.id] = def;
+    }
+  }
   // Commander tax is keyed by card: keep only cards the viewer can see, or a
   // commander cast face down would be named here.
   for (const p of players) {
@@ -149,6 +161,19 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
     }
   }
   return { ...state, defs, cards, players, ...(state.rules ? { rules: rulesFor(state.rules, viewer) } : {}) };
+}
+
+/** Card ids a question shows its seat (rules/stack/resolve.ts `Question`: the cards looked at, searched, ordered or chosen among). */
+function questionCardIds(q: unknown): string[] {
+  if (!q || typeof q !== 'object') return [];
+  const x = q as { kind?: string; cards?: unknown; among?: unknown; unsure?: unknown };
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((i): i is string => typeof i === 'string') : []);
+  switch (x.kind) {
+    case 'dig': case 'order_library': return list(x.cards);
+    case 'search': return [...list(x.among), ...list(x.unsure)];
+    case 'choose_objects': return list(x.among);
+    default: return [];
+  }
 }
 
 /**
@@ -189,7 +214,10 @@ export function redact(event: TableEvent, viewer: Viewer, before: TableState, pe
       return { ...event, iid: id(event.iid), to: event.to === null ? null : id(event.to) };
     // Rules engine events.
     case 'goad':
+    case 'phase':
       return { ...event, iids: event.iids.map(id) };
+    case 'choose':
+      return { ...event, iid: id(event.iid) };
     case 'monstrous':
     case 'control':
     case 'become_copy':

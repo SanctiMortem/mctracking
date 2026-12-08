@@ -21,6 +21,7 @@
  */
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
+import { FACE_DOWN_COPY_DEF } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
@@ -348,7 +349,9 @@ function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } 
 function typeLineOf(table: TableState, iid: string): string {
   const c = table.cards[iid];
   const d = c && table.defs[defIdOf(c)];
-  if (!c || !d || c.faceDown) return '';
+  if (!c || !d) return '';
+  // 708.2a / 708.4: a face-down permanent or spell is a creature with no other types (damage marks on it, "any target" can pick it); a face-down card in exile is nothing.
+  if (c.faceDown) return zoneOf(table, iid)?.zone === 'exile' ? '' : 'Creature';
   return d.faces?.[c.faceIndex]?.typeLine ?? d.typeLine ?? '';
 }
 
@@ -909,7 +912,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const infect = kw(src).includes('infect'), wither = kw(src).includes('wither');
     if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n }); else life(t.seat, -n); }
     else {
-      const tl = typeLineOf(table, t.iid).toLowerCase();
+      // What it is now, after layers (a land that became a creature takes damage like one).
+      const tl = (ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
       // 120.3c: damage to a planeswalker removes loyalty; 120.3e: damage to a creature is marked.
       if (/\bplaneswalker\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: me, iid: t.iid, kind: 'loyalty', delta: -n });
       if (/\b(creature|battle)\b/.test(tl)) {
@@ -935,7 +939,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const countersNow = (iid: string, kind: string) => (table.cards[iid]?.counters[kind] ?? 0)
     + out.tableEvents.reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && ev.kind === kind ? ev.delta : 0), 0);
   const keywordEvent = (seat: SeatId, name: string, iid?: string) => {
-    (out.gameEvents ??= []).push({ kind: 'keyword_action', seat, name, ...(iid && table.cards[iid] ? { obj: objInfo(table, iid) ?? undefined } : {}) });
+    const info = iid && table.cards[iid] ? objInfo(table, iid) : null;
+    // Manifested or cloaked (701.40, 701.58): what it is stays hidden (708.2), in the shared turn memory too.
+    const obj = info && /^(manifest|cloak)/.test(name) ? { ...info, name: '', typeLine: 'Creature', faceDown: true, colors: [], manaValue: 0, hasXInCost: undefined } : info;
+    (out.gameEvents ??= []).push({ kind: 'keyword_action', seat, name, ...(obj ? { obj } : {}) });
   };
 
   const condition = (c: Condition): boolean | null => {
@@ -1231,7 +1238,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!src.length) return manual(`create ${n} token copies of ${describeSpec(e.token.copyOf)}`);
           for (const iid of src) {
             const card = table.cards[iid];
-            const def = table.defs[defIdOf(card)];
+            // 707.2 / 708.2a: a copy of a face-down permanent is a nameless 2/2, never the hidden card.
+            const def = card.faceDown ? FACE_DOWN_COPY_DEF : table.defs[defIdOf(card)];
             const exceptions: CopyExceptions = { ...(ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
             for (const seat of who) {
               out.tableEvents.push({ type: 'token_create', seat, def, count: n, ...(e.token.tapped ? { tapped: true } : {}) });

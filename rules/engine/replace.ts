@@ -17,7 +17,7 @@
  * Anything it can't do exactly is left as a note for the players.
  */
 import { keywordEntryEvents } from './keywordAbilities';
-import { publicName } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
@@ -403,7 +403,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const pick = (a as string[]).find((x) => among.includes(x));
         if (!pick) continue;
         const target = table.cards[pick];
-        out.push({ type: 'become_copy', seat: c.controller, iid, of: defIdOf(target) });
+        // 707.2 / 708.2a: a copy of a face-down permanent is a nameless 2/2, not the hidden card.
+        out.push({ type: 'become_copy', seat: c.controller, iid, of: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target) });
         // The copied object's own "except" values come along (707.3), then this effect's own.
         const inherited = overlay.copyExceptions?.[pick];
         const ex = { ...(inherited ?? {}), ...(e.exceptions ?? {}) };
