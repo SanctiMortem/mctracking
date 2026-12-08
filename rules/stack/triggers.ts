@@ -46,6 +46,8 @@ export type GameEvent =
    * `counts` by kind when it got several kinds at once.
    */
   | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId; counts?: Record<string, number> }
+  /** A face-down permanent was turned face up (708.8, 116.2b). */
+  | { kind: 'turned_face_up'; obj: ObjInfo }
   /** Counters were put on a player (poison, 122.1f): "on a permanent or player" triggers see it. */
   | { kind: 'player_counter_placed'; seat: SeatId; counter: string; amount: number; by: SeatId }
   /** A card went from a hand to a graveyard (discarding). */
@@ -218,6 +220,9 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
     }
     case 'tapped_for_mana':
       if (ev.kind !== 'tapped' || !ev.tapped || !ev.forMana) return false;
+      return fits(te.what, ev.obj);
+    case 'turned_face_up':
+      if (ev.kind !== 'turned_face_up') return false;
       return fits(te.what, ev.obj);
     case 'land_played': {
       if (ev.kind !== 'land_played') return false;

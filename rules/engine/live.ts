@@ -14,6 +14,8 @@
  * Where a cast spell is: its card stays where it was cast from (hand, command zone, graveyard)
  * while its item is on the stack, then moves when it resolves, is countered or fizzles.
  */
+import { publicName } from '@/game/faceDown';
+import { faceUpCost } from './faceDown';
 import { apply, commanderTax } from '@/game/core';
 import { defaultRng, shuffled } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -50,7 +52,7 @@ import { loyaltyUsedThisTurn } from './timing';
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
 const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s, i])) as Record<Step, number>;
-const nameOfCard = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId]?.name ?? 'a card';
+const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -123,6 +125,8 @@ export type RulesAction =
   | { kind: 'play_land'; seat: SeatId; iid: string; face?: number }
   /** The same ability of several identical permanents at once (Treasures: tap, sacrifice, add mana ×N). */
   | { kind: 'activate_many'; seat: SeatId; iids: string[]; index: number; face?: number }
+  /** Turn a face-down permanent face up (116.2b special action, no stack): pays its morph / disguise cost, or a manifested creature card's mana cost. */
+  | { kind: 'turn_face_up'; seat: SeatId; iid: string; pay?: Payment }
   /**
    * Put an ability on the stack by hand, for anything the engine missed: the `index`th ability of
    * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
@@ -587,6 +591,7 @@ class Live {
     if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');
     const def = this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
+    if (info.faceDown === 'morph' || info.faceDown === 'megamorph' || info.faceDown === 'disguise') { this.castFaceDown(seat, iid, info.faceDown, zone, pay); return; }
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
     const who = this.table.players[seat]?.name;
     // 709.3: a split card: which half (or both, fused from the hand, 702.102a).
@@ -693,6 +698,52 @@ class Live {
     const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');
     if (top && !duringResolution) this.requireTargets(top.id);
     if (top) this.chooseTargets(top.id);
+  }
+
+  /**
+   * 702.37c / 702.168a: cast face down from the hand as a 2/2 creature spell with no name, text,
+   * subtypes or mana cost, for {3}. The card is turned face down first, so nobody else reads it
+   * (on the stack it's "Face-down creature N"); it enters face down; nothing of the real card triggers.
+   */
+  private castFaceDown(seat: SeatId, iid: string, how: 'morph' | 'megamorph' | 'disguise', zone: ZoneId, pay?: Payment) {
+    const card = this.table.cards[iid];
+    if (zone !== 'hand') throw new Error('Cast it face down from your hand (702.37c)');
+    if (!faceUpCost(this.table, this.behaviourOf, iid)) throw new Error(`${this.table.defs[card.defId]?.name}: it has no morph or disguise`);
+    this.checkTiming(seat, iid, { kind: 'cast' });
+    this.settleWith([{ type: 'flip', seat, iid, faceDown: true }], []);
+    const name = publicName(this.table, iid);
+    const cast: CastInfo = { from: 'hand', faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
+    this.tapSources(seat, pay);
+    this.payMana(seat, '{3}', 3, name, { self: pay?.self, short: pay?.short });
+    this.stack = applyStack(this.stack, { type: 'push', seat, item: { kind: 'spell', controller: seat, source: { iid, oracleId: null, name }, ability: null, effects: [], targets: {}, text: name, origin: 'engine', cast } });
+    const prior = this.snap.casts[String(seat)] ?? [];
+    this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, 'Creature'] } };
+    const ls = listenersOf(this.table, this.behaviourOf);
+    const d = detectAndRemember(this.view, [{ kind: 'cast', seat, iid, obj: { iid, name: '', controller: seat, owner: card.owner, typeLine: 'Creature', power: 2, toughness: 2 }, priorCasts: prior, info: cast }], ls, ls);
+    this.snap = { ...this.snap, overlay: d.overlay };
+    this.pushTriggers(d.triggered);
+  }
+
+  /**
+   * Turn a face-down permanent face up (116.2b: a special action, any time you have priority; no stack):
+   * its morph / megamorph / disguise cost (702.37e, 702.168d), or a manifested or cloaked creature card's
+   * mana cost (701.40b, 701.58c). Megamorph puts a +1/+1 counter on it. "When this is turned face up" triggers.
+   */
+  turnFaceUp(seat: SeatId, iid: string, pay?: Payment) {
+    const card = this.table.cards[iid];
+    if (!card || !card.faceDown || this.zoneOf(iid) !== 'battlefield') throw new Error("That isn't a face-down permanent");
+    if (card.controller !== seat) throw new Error('Only its controller can turn it face up');
+    if (this.snap.pending) throw new Error('Answer the question first');
+    if (this.stack.priority !== seat) throw new Error('Wait until you have priority (116.2b)');
+    const up = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
+    if (!up) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
+    const was = publicName(this.table, iid);
+    this.tapSources(seat, pay);
+    this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short });
+    const events: TableEvent[] = [{ type: 'flip', seat, iid, faceDown: false }];
+    if (up.how === 'megamorph') events.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
+    this.settleWith(events, [], [{ kind: 'turned_face_up', obj: objInfo(this.table, iid)! }]);
+    this.note(`${was} was turned face up: ${this.table.defs[this.table.cards[iid].defId]?.name}`);
   }
 
   /**
@@ -961,7 +1012,7 @@ class Live {
       // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
       const permanent = this.isPermanentCard(src);
       if (permanent && r.outcome === 'resolved') {
-        tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}) }];
+        tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}), ...(top.cast?.faceDown ? { faceDown: true } : {}) }];
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
         if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
@@ -1386,6 +1437,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
         case 'cancel': break;
         case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
+        case 'turn_face_up': live.turnFaceUp(action.seat, action.iid, action.pay); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
     }));
@@ -1526,7 +1578,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': return { ...action, seat: sw(action.seat) };
   }
 }
 

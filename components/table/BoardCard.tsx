@@ -69,19 +69,12 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const styles = useThemedStyles(createStyles);
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
-  if (faceDown) {
-    return (
-      <View style={dimmed ? styles.dimmed : undefined}>
-        <CardBack width={width} />
-        {selected && <View style={[styles.selected, { borderRadius: width * 0.06 }]} />}
-      </View>
-    );
-  }
-
-  const face = faceOf(def, card?.faceIndex ?? 0);
+  // Face down (708): the card back, with what everyone can see on it: its 2/2 (and counters, pumps),
+  // keywords such as ward, combat; never its name.
+  const face = faceDown ? { ...faceOf(undefined, 0), name: 'Face-down creature', typeLine: null, oracleText: null, imageNormal: null, imageSmall: null } : faceOf(def, card?.faceIndex ?? 0);
   // On the battlefield the board passes the layered total; elsewhere (hand, command zone) counters still count.
-  const pt = given !== undefined ? given : card ? cardPt(def, card) : null;
-  const uri = large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
+  const pt = given !== undefined ? given : card && !faceDown ? cardPt(def, card) : null;
+  const uri = faceDown ? null : large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
   const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
   // +1/+1 and -1/-1 counters as one "+2/+2" chip; other counters with a glyph and a count.
   const counters = card ? counterIcons(card) : [];
@@ -90,7 +83,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
 
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
-      {uri ? (
+      {faceDown ? <CardBack width={width} /> : uri ? (
         <>
           <Image source={{ uri }} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
           {sharpUri ? (

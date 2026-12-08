@@ -5,6 +5,7 @@
  * Phase 1 shows everything to the one player at the table; in multiplayer
  * this takes the viewer into account and never names hidden cards.
  */
+import { publicName } from './faceDown';
 import { locate } from './core';
 import type { LossReason, Step, TableEvent, TableState, ZoneId } from './types';
 
@@ -18,9 +19,8 @@ const ZONE_NAMES: Record<ZoneId, string> = {
 };
 
 function cardName(state: TableState, iid: string): string {
-  const card = state.cards[iid];
-  if (!card) return 'a card';
-  return state.defs[card.defId]?.name ?? 'a card';
+  // A face-down card is "Face-down creature N" in the log, for everyone (708).
+  return publicName(state, iid);
 }
 
 function names(state: TableState, iids: string[]): string {
@@ -53,7 +53,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Milled ${plural(event.count, 'card')}`;
     case 'move': {
       const from = event.iids.length > 0 ? locate(before, event.iids[0])?.zone : undefined;
-      const what = names(before, event.iids);
+      // Entering face down (manifest, cloak) or cast face down (morph, disguise): nobody reads its name.
+      const what = event.faceDown ? (event.iids.length === 1 ? 'a face-down card' : `${event.iids.length} face-down cards`) : names(before, event.iids);
       if (event.cast) {
         const c = event.cast;
         const bits = [
@@ -82,7 +83,11 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'untap_all':
       return 'Untapped everything';
     case 'flip':
-      return `Turned ${cardName(before, event.iid)} face ${event.faceDown ? 'down' : 'up'}`;
+      // Turned face up, it's public: say what it was (708.8).
+      if (!event.faceDown && before.cards[event.iid]?.faceDown) return `Turned ${cardName(before, event.iid)} face up: ${before.defs[before.cards[event.iid].defId]?.name ?? 'a card'}`;
+      // Turned face down (a morph cast from the hand): nobody else reads what it was.
+      if (event.faceDown) return before.cards[event.iid]?.faceDown ? `Turned ${cardName(before, event.iid)} face down` : 'Turned a card face down';
+      return `Turned ${cardName(before, event.iid)} face up`;
     case 'transform':
       return `Transformed ${cardName(before, event.iid)}`;
     case 'counter': {

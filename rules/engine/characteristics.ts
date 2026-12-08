@@ -99,6 +99,8 @@ export interface PtStep {
 const SUPERS = ['legendary', 'basic', 'snow', 'world'];
 const CARD_TYPES = new Set(['artifact', 'battle', 'creature', 'enchantment', 'instant', 'kindred', 'land', 'planeswalker', 'sorcery', 'tribal']);
 
+const WARDED = new Set(['disguise', 'cloak']);
+
 /** 122.1b: counters that are keywords. */
 const KEYWORD_COUNTERS = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'decayed', 'exalted', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'shadow', 'trample', 'vigilance']);
 
@@ -169,12 +171,13 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       ...split(tl),
       power: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.power) : undefined,
       toughness: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.toughness) : undefined,
-      keywords: new Set(c.faceDown ? [] : printedKeywords(table, behaviourOf, iid)),
+      // 702.168a / 701.58a: a face-down disguised or cloaked permanent has ward {2}.
+      keywords: new Set(c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)),
       colors: c.faceDown ? [] : [...(d?.colors ?? [])],
       controller: overlay.baseController?.[iid] ?? c.controller,
       noAbilities: false,
       pt: [],
-      kw: new Map((c.faceDown ? [] : printedKeywords(table, behaviourOf, iid)).map((k) => [k, { source: 'printed' }])),
+      kw: new Map((c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)).map((k) => [k, { source: c.faceDown ? 'face down' : 'printed' }])),
     });
     const w0 = work.get(iid)!;
     if (w0.power !== undefined && w0.toughness !== undefined) w0.pt.push({ kind: 'printed', power: w0.power, toughness: w0.toughness, ...(c.faceDown ? { source: 'face down' } : {}) });

@@ -16,6 +16,7 @@
  * the order that's best for that player and says so in `notes`.
  * Anything it can't do exactly is left as a note for the players.
  */
+import { publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
@@ -41,7 +42,7 @@ export interface ReplaceCtx {
   castOf?: Record<string, CastInfo>;
 }
 
-const nameOf = (t: TableState, iid: string) => t.defs[t.cards[iid]?.defId]?.name ?? 'a card';
+const nameOf = (t: TableState, iid: string) => publicName(t, iid);
 
 /** Seats a replacement's `who` covers, from its controller's point of view. */
 function whoCovers(who: string | undefined, seat: SeatId, controller: SeatId): boolean {

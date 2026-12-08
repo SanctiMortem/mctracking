@@ -8,6 +8,7 @@
  *    don't use the stack (605.4a): the mana is added at once, as the ability that triggered them resolves.
  * "A land" means lands only (a Treasure isn't one); "a permanent" includes Treasures.
  */
+import { publicName } from '@/game/faceDown';
 import type { SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { charsFor } from './characteristics';
@@ -102,7 +103,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
   const chars = charsFor(view, behaviourOf);
   const obj = chars(iid);
   const why: string[] = [];
-  const name = (x: string) => view.table.defs[view.table.cards[x]?.defId]?.name ?? 'a card';
+  const name = (x: string) => publicName(view.table, x);
   let mine = made;
   if (!obj) return { pools: { [String(seat)]: made }, why };
   // Replacements first (616): "it produces twice / three times as much of that mana instead".

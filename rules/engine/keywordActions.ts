@@ -7,6 +7,7 @@
  * `keyword_action` game event, for "whenever you proliferate / a creature you control
  * explores". Anything it can't do exactly goes to `manual`.
  */
+import { publicName } from '@/game/faceDown';
 import type { SeatId } from '@/game/types';
 import type { Effect, ObjectSpec } from '../behaviour/types';
 import type { KeywordHelpers } from '../stack/resolve';
@@ -29,7 +30,7 @@ const hasSubtype = (h: KeywordHelpers, iid: string, sub: string) => {
   const tl = h.ctx.charsOf?.(iid)?.typeLine ?? (c && h.table.defs[defIdOf(c)]?.typeLine) ?? '';
   return (tl.split(' — ')[1] ?? '').split(' ').some((x) => x.toLowerCase() === sub.toLowerCase());
 };
-const nameOf = (h: KeywordHelpers, iid: string) => h.table.defs[defIdOf(h.table.cards[iid])]?.name ?? 'that card';
+const nameOf = (h: KeywordHelpers, iid: string) => publicName(h.table, iid, 'that card');
 const seatName = (h: KeywordHelpers, seat: SeatId) => h.table.players[seat]?.name ?? 'A player';
 
 /** "Elves" → "Elf", "Zombies" → "Zombie" (the Army's creature type, 701.47a). */
@@ -222,6 +223,12 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
 
     // 701.40: the top card of your library onto the battlefield face down as a 2/2 creature.
     // 701.62 manifest dread: look at the top two, manifest one, put the other into your graveyard.
+    // 701.58: cloak is manifest, and the face-down permanent has ward {2}.
+    case 'cloak': {
+      if (!who) return h.manual('cloak (who?)');
+      for (const seat of who) for (let k = 0; k < times; k++) manifest(h, seat, false, 'cloak');
+      return;
+    }
     case 'manifest':
     case 'manifest dread': {
       if (!who) return h.manual(`${name} (who?)`);
@@ -349,7 +356,7 @@ function venture(h: KeywordHelpers, seat: SeatId, undercity: boolean) {
   enter(pick.name, pick.rooms[0].name);
 }
 
-function manifest(h: KeywordHelpers, seat: SeatId, dread: boolean) {
+function manifest(h: KeywordHelpers, seat: SeatId, dread: boolean, as: 'manifest' | 'cloak' = 'manifest') {
   const top = h.library[seat].slice(0, dread ? 2 : 1);
   if (!top.length) return;
   let pick = top[0];
@@ -359,10 +366,12 @@ function manifest(h: KeywordHelpers, seat: SeatId, dread: boolean) {
     pick = (a as string[]).find((x) => top.includes(x)) ?? top[0];
   }
   h.out.tableEvents.push({ type: 'move', seat, iids: [pick], to: 'battlefield', faceDown: true });
+  // How it went face down: turning it up (701.40b: a creature card for its mana cost) and cloak's ward {2}.
+  h.out.overlayEvents.push({ type: 'cast_info', iid: pick, info: { faceDown: as } });
   h.moved[pick] = 'battlefield';
   const rest = top.filter((x) => x !== pick);
   if (rest.length) h.moveEach(rest, 'graveyard');
   h.library[seat] = h.library[seat].slice(top.length);
-  h.keywordEvent(seat, dread ? 'manifest dread' : 'manifest', pick);
+  h.keywordEvent(seat, as === 'cloak' ? 'cloak' : dread ? 'manifest dread' : 'manifest', pick);
   // Turning it face up (701.40b: a creature card for its mana cost) is the player's action.
 }

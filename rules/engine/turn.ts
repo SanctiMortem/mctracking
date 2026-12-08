@@ -15,6 +15,7 @@
  * The engine is on once `table.step` is set. Solo goldfish play leaves it unset
  * and keeps using the one-tap `next_turn`.
  */
+import { publicName } from '@/game/faceDown';
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
 import type { OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
@@ -34,7 +35,7 @@ export const MAX_HAND_SIZE = 7; // 402.2
  */
 export function maxHandSize(view: EngineView | undefined, behaviourOf: BehaviourOf | undefined, seat: SeatId): { max: number | null; why: string[] } {
   if (!view || !behaviourOf) return { max: MAX_HAND_SIZE, why: [] };
-  const name = (iid: string) => view.table.defs[view.table.cards[iid]?.defId]?.name ?? 'a permanent';
+  const name = (iid: string) => publicName(view.table, iid, 'a permanent');
   const covers = (who: string, controller: SeatId) => (who === 'you' ? seat === controller : who === 'each_opponent' || who === 'opponent' ? seat !== controller : true);
   let max: number | null = MAX_HAND_SIZE;
   const why: string[] = [];

@@ -4,6 +4,7 @@
  * engine's snapshot, which every seat has, so all phones show the same thing. The board's seat 0
  * is this phone ("you").
  */
+import { viewerName } from '@/game/faceDown';
 import type { SeatId, TableState } from '@/game';
 import { snapshotOf } from '@/rules/engine/live';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
@@ -20,7 +21,7 @@ export function combatOf(state: TableState): CombatState | null {
   return snapshotOf(state)?.overlay.combat ?? null;
 }
 
-export const cardName = (state: TableState, iid: string) => state.defs[state.cards[iid]?.defId]?.name ?? 'a creature';
+export const cardName = (state: TableState, iid: string) => viewerName(state, iid, 'a creature');
 
 /** "you" for this phone's seat, the goldfish, else the player's name. */
 export function whomName(state: TableState, seat: SeatId, viewer: SeatId = 0): string {

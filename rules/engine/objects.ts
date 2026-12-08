@@ -196,10 +196,11 @@ export function objInfo(
   if (!c || !d) return null;
   const face = d.faces?.[c.faceIndex];
   return {
-    iid, name: face?.name ?? d.name, controller: c.controller, owner: c.owner,
+    // 708.2: face down it has no name, no colour, no mana cost (and the shared state must not carry them).
+    iid, name: c.faceDown ? '' : face?.name ?? d.name, controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
-    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters, colors: d.colors ?? [],
-    ...(typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
+    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
+    ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),
     ...(extra.keywords ? { keywords: extra.keywords } : {}),
   };

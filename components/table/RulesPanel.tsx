@@ -8,6 +8,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
+import { viewerName } from '@/game/faceDown';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,7 +33,7 @@ const STEP_LABEL: Record<Step, string> = {
   main2: 'Main 2', end: 'End step', cleanup: 'Cleanup',
 };
 
-const nameOf = (state: TableState, iid: string) => state.defs[state.cards[iid]?.defId]?.name ?? 'a card';
+const nameOf = (state: TableState, iid: string) => viewerName(state, iid);
 
 // ─── Bar ──────────────────────────────────────────────────────────────────────
 
@@ -288,7 +289,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const short = paid < ask.total;
   const covers = payFromPool(paying, ask.parts) !== null;
   const name = nameOf(state, ask.iid);
-  const verb = ask.kind === 'cast' ? 'cast' : 'activate';
+  const verb = ask.kind === 'cast' ? 'cast' : ask.kind === 'turn_up' ? 'turn face up' : 'activate';
   const groups = payGroups(state, ask.sources);
   const use = (g: PayGroup, color?: ManaKey) => {
     const next = g.sources.find((s) => !picked.includes(s.iid));
@@ -305,7 +306,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
   return (
-    <Panel visible title={`Pay to ${verb} ${name}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
+    <Panel visible title={ask.kind === 'turn_up' ? `Pay to turn ${name} face up` : `Pay to ${verb} ${name}${ask.faceDown ? ' face down' : ''}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
       {ask.x !== undefined ? (
         <View style={styles.payLine} accessibilityLabel={`X is ${ask.x}`}>
           <Text style={styles.payCount}>X</Text>

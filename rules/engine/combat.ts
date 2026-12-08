@@ -12,6 +12,7 @@
  * attack/block requirements ("must attack"), costs to attack or block,
  * protection, banding, "can block only creatures with flying", goad.
  */
+import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent } from '@/game/types';
 import { commanderKey } from '../sba/commander';
 import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay';
@@ -50,7 +51,7 @@ function ctxOf(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Ctx
     view,
     chars: chars ?? basicChars(view, behaviourOf),
     statics: activeStatics(view, behaviourOf),
-    name: (iid) => view.table.defs[view.table.cards[iid]?.defId]?.name ?? 'that card',
+    name: (iid) => publicName(view.table, iid, 'that card'),
   };
 }
 
