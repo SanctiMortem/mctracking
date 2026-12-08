@@ -308,7 +308,8 @@ export class Sandbox {
   /** Everyone passes in turn order with nothing on the stack: the step can end. */
   passStep() {
     if (this.stack.items.length) throw new Error('The stack is not empty');
-    this.givePriority(this.stack.activeSeat);
+    // (800.4j: an active player who left the game never gets priority; the next player in turn order has it.)
+    if (this.stack.seats.includes(this.stack.activeSeat)) this.givePriority(this.stack.activeSeat);
     for (let k = 0; k < this.seats.length && this.stack.priority !== null; k++) {
       this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
     }

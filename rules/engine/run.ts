@@ -405,8 +405,9 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
     if (!later) return false;
     switch (te.whose) {
       case 'next': case 'each': return true;
-      // 'that_turn': the extra turn the ability gave its controller.
-      case 'your': case 'your_next': case 'that_turn': return ev.activeSeat === dl.controller;
+      case 'your': case 'your_next': return ev.activeSeat === dl.controller;
+      // 'that_turn': the extra turn the ability gave its controller — a later turn of theirs, never the one it was made in.
+      case 'that_turn': return ev.activeSeat === dl.controller && table.turn > dl.turn;
       case 'opponent': return ev.activeSeat !== dl.controller;
       default: return false;
     }

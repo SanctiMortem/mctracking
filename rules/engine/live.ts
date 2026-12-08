@@ -2007,6 +2007,8 @@ class Live {
       // sorcery just stops existing. The card itself isn't the copy: it stays where it is.
       if (r.outcome === 'resolved' && srcDef && this.isPermanentCard(src, top.cast?.face) && !(layoutOf(srcDef) === 'adventure' && top.cast?.half === 1)) {
         tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1 }];
+        // 707.9 / 707.10f: a copy made with an exception ("except it isn't legendary") becomes a token that has it.
+        if (top.copyExceptions) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions }];
         this.note(`${top.source.name}: the copy becomes a token (707.10f)`);
       }
     } else if (top.kind === 'spell' && src && where && where !== 'battlefield') {
@@ -2546,6 +2548,8 @@ class Live {
       this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
+      // The step asked for came and went by itself (a combat nobody could block or answer): stop here, never in a later turn.
+      if (until !== 'next_turn' && now !== undefined && (this.table.turn > startTurn || (combat.attackers && STEP_INDEX[now] > STEP_INDEX[until]))) return;
     }
     void seat;
   }
@@ -2702,6 +2706,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           break;
         }
         case 'answer':
+          // 115.1 / 601.2c: a target is one of the legal ones that were offered, nothing else (a phone can't send another, but nothing else may either).
+          if (prior.pending?.kind === 'targets' && prior.pending.seat === action.seat) {
+            const q = prior.private?.[String(action.seat)]?.question;
+            if (q?.kind === 'choose_objects' && Array.isArray(action.answer) && (action.answer as unknown[]).some((x) => !q.among.includes(String(x)))) throw new Error('That is not a legal target for it (115.1)');
+          }
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
           live.skipIdle();
@@ -2795,7 +2804,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$/i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

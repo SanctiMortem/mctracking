@@ -2,6 +2,7 @@
  * Round 3 judge pass (commander rules, multiplayer combat, the stack, turn structure): what real
  * deck cards showed wrong, pinned here with made-up cards through the phone path.
  */
+import { charsFor } from '@/rules/engine/characteristics';
 import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { BASE, LiveTable, cast, names, notes, rec, settle, setup, spell, toQuestion, until, type CardSpec } from './newDecksHelpers';
 
@@ -211,5 +212,171 @@ describe('a player leaving the game (800.4)', () => {
     // The rest of the turn passes without him; Ana's turn comes next.
     until(g, (x) => x.t.activeSeat === 1 && x.t.step === 'main1', () => []);
     expect(g.t.players[0].zones.battlefield).toHaveLength(0);
+  });
+});
+
+const keywords = (g: LiveTable, iid: string) => charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(iid)?.keywords ?? [];
+
+describe('turn structure and durations', () => {
+  const cards: Record<string, CardSpec> = { ...CARDS, Gamble: ['Instant', ''], Banner: ['Sorcery', ''] };
+  const records: Record<string, CardBehaviour> = {
+    ...RECORDS,
+    // An extra turn; its controller loses at the beginning of that turn's end step.
+    Gamble: spell('Gamble', [{ kind: 'extra_turn', who: 'you' }, { kind: 'delayed', event: { on: 'step', step: 'end', whose: 'that_turn' }, effects: [{ kind: 'lose_game', who: 'you' }] }]),
+    // A counter on each creature you control; those creatures gain flying until your next turn.
+    Banner: spell('Banner', [
+      { kind: 'add_counters', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, counter: '+1/+1', amount: 1 },
+      { kind: 'grant', what: { quantifier: 'that' }, keywords: ['flying'], duration: 'until_your_next_turn' },
+    ]),
+  };
+
+  it('"at the beginning of that turn\'s end step" waits for the extra turn: not the end step of the turn it was cast in', () => {
+    const g = table([['Gamble'], [], []], cards, records);
+    main1(g);
+    cast(g, 'Gamble');
+    settle(g);
+    // The rest of this turn: its end step comes and goes, Gabo is still in the game.
+    until(g, (x) => x.t.turn === 2 && x.t.step === 'main1', () => []);
+    expect(g.t.activeSeat).toBe(0);
+    expect(g.t.players[0].lost).toBeFalsy();
+    // The extra turn's end step: he loses; Ana's turn follows.
+    until(g, (x) => x.t.turn === 3 && x.t.step === 'main1', () => []);
+    expect(g.t.players[0].lost).toBeTruthy();
+    expect(g.t.activeSeat).toBe(1);
+  });
+
+  it('"those creatures gain flying until your next turn" after a counter on each: lasts through the other players\' turns, ends as yours begins', () => {
+    const g = table([['Banner', 'Bear', 'Elf'], ['Wolf'], []], cards, records).put(0, 'Bear', 'Elf').put(1, 'Wolf');
+    const [bear] = g.field('Bear'), [elf] = g.field('Elf'), [wolf] = g.field('Wolf', 1);
+    main1(g);
+    cast(g, 'Banner');
+    settle(g);
+    expect(g.t.cards[bear].counters['+1/+1']).toBe(1);
+    expect(keywords(g, bear)).toContain('flying');
+    expect(keywords(g, elf)).toContain('flying');
+    expect(keywords(g, wolf)).not.toContain('flying');
+    for (const seat of [1, 2]) {
+      until(g, (x) => x.t.activeSeat === seat && x.t.step === 'main1', () => []);
+      expect(keywords(g, bear)).toContain('flying');
+    }
+    until(g, (x) => x.t.activeSeat === 0 && x.t.turn > 1 && x.t.step === 'main1', () => []);
+    expect(keywords(g, bear)).not.toContain('flying');
+    expect(g.t.cards[bear].counters['+1/+1']).toBe(1);
+  });
+});
+
+describe('combat restrictions read from the card', () => {
+  const cards: Record<string, CardSpec> = {
+    ...CARDS,
+    Tyrant: ['Creature — Demon', 'First strike\nThis creature can only attack alone.\nWhenever this creature attacks a player and isn\'t blocked, that player\'s life total becomes 1. This creature assigns no combat damage this combat.', ['1', '4']],
+  };
+
+  it('"can only attack alone" is a rule of the declaration (508.1c); "that player\'s life total becomes 1" is done by the engine', () => {
+    const g = table([['Tyrant', 'Bear'], []], cards, {}).put(0, 'Tyrant', 'Bear');
+    const [tyrant] = g.field('Tyrant'), [bear] = g.field('Bear');
+    g.act({ kind: 'start' });
+    expect(g.refusal({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: tyrant, defender: 1 }, { iid: bear, defender: 1 }] })).toMatch(/can only attack alone/);
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: tyrant, defender: 1 }] });
+    until(g, (x) => x.t.step === 'main2', (q) => (q.kind === 'choose_option' ? 0 : []));
+    expect(g.t.players[1].life).toBe(1);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('declaring an attack nobody can block or answer stops after that combat, in the same turn', () => {
+    const g = table([['Bear'], [], []]).put(0, 'Bear');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: g.field('Bear')[0], defender: 2 }] });
+    expect(g.t.turn).toBe(1);
+    expect(g.t.activeSeat).toBe(0);
+    expect(g.t.players[2].life).toBe(38);
+  });
+});
+
+describe('the stack: copies with an exception, counterspells with a rider, targets', () => {
+  const cards: Record<string, CardSpec> = {
+    ...CARDS,
+    Echo: ['Instant', ''],
+    Drain: ['Instant', ''],
+    Song: ['Instant', 'Counter target spell. Its controller creates a 2/2 blue Bird creature token with flying.'],
+    Denial: ['Instant', ''],
+    Rite: ['Sorcery', 'Draw a card.', undefined, 3, '{2}{B}'],
+    Ward: ['Instant', 'Target creature gains hexproof until end of turn.'],
+  };
+  const TARGET_SPELL = { quantifier: 'target', noun: 'spell' } as const;
+  const records: Record<string, CardBehaviour> = {
+    ...RECORDS,
+    // Copy target creature spell you control, except the copy isn't legendary.
+    Echo: spell('Echo', [{ kind: 'copy_spell', what: { ...TARGET_SPELL, types: ['creature'], controller: 'you' }, exceptions: { notLegendary: true } }]),
+    // Counter target spell; at its controller's next main phase, colourless mana equal to that spell's mana value.
+    Drain: spell('Drain', [{ kind: 'counter_spell', what: TARGET_SPELL }, { kind: 'delayed', event: { on: 'step', step: 'main1', whose: 'your_next' }, effects: [{ kind: 'add_mana', produces: ['{C}'], amount: { stat: 'mana_value', of: { quantifier: 'that', noun: 'spell' } } }] }]),
+    // Counter target spell; its controller may draw a card at the beginning of the next turn's upkeep.
+    Denial: spell('Denial', [{ kind: 'counter_spell', what: TARGET_SPELL }, { kind: 'delayed', event: { on: 'step', step: 'upkeep', whose: 'next' }, effects: [{ kind: 'may', who: 'its_controller', effects: [{ kind: 'draw', who: 'its_controller', amount: 1 }] }] }]),
+  };
+  /** Gabo casts `what`; Ana answers with `answer` aimed at it. */
+  const counterWith = (g: LiveTable, what: string, answer: string) => {
+    cast(g, what);
+    while (g.snap.stack.priority !== 1) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    cast(g, answer, 1);
+    if (g.snap.pending) g.act({ kind: 'answer', seat: 1, answer: [(g.question as { among: string[] }).among[0]] });
+    while (g.snap.stack.items.length && !g.snap.pending) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+  };
+
+  it('a copy of a legendary creature spell made "except it isn\'t legendary" becomes a token the legend rule leaves alone (707.9, 707.10f)', () => {
+    const g = table([['Hero', 'Echo']], cards, records);
+    main1(g);
+    cast(g, 'Hero');
+    cast(g, 'Echo');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [(q as { among: string[] }).among[0]] : true));
+    // No legend rule question was asked: both are on the battlefield.
+    expect(names(g, 'battlefield')).toEqual(['Hero', 'Hero']);
+    expect(names(g, 'graveyard')).toEqual(['Echo']);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"counter target spell. Its controller creates a token": the countered spell\'s controller gets it', () => {
+    const g = table([['Rite'], ['Song']], cards, records);
+    main1(g);
+    counterWith(g, 'Rite', 'Song');
+    expect(names(g, 'graveyard')).toEqual(['Rite']);
+    expect(names(g, 'battlefield')).toEqual(['Bird']);
+    expect(names(g, 'battlefield', 1)).toEqual([]);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"… add {C} equal to that spell\'s mana value at your next main phase": the engine remembers the countered spell', () => {
+    const g = table([['Rite'], ['Drain']], cards, records);
+    main1(g);
+    counterWith(g, 'Rite', 'Drain');
+    until(g, (x) => x.t.activeSeat === 1 && x.t.step === 'main1' && !x.snap.stack.items.length, () => []);
+    expect(g.snap.pool?.['1']).toEqual({ C: 3 });
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"… its controller may draw a card at the next upkeep": asked of the countered spell\'s controller', () => {
+    const g = table([['Rite'], ['Denial']], cards, records);
+    main1(g);
+    counterWith(g, 'Rite', 'Denial');
+    const hand = g.t.players[0].zones.hand.length;
+    until(g, (x) => !!x.snap.pending, () => []);
+    expect(g.question).toMatchObject({ kind: 'may', seat: 0 });
+    g.act({ kind: 'answer', seat: 0, answer: true });
+    settle(g);
+    expect(g.t.players[0].zones.hand.length).toBe(hand + 1);
+  });
+
+  it('only a target that was offered is accepted (115.1): a hexproof creature can\'t be picked', () => {
+    const g = table([['Bolt'], ['Bear', 'Ward']], cards, records).put(1, 'Bear');
+    const [bear] = g.field('Bear', 1);
+    main1(g);
+    while (g.snap.stack.priority !== 1) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    cast(g, 'Ward', 1);
+    settle(g, (q) => (q.kind === 'choose_objects' ? [bear] : true));
+    while (g.snap.stack.priority !== 0) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    cast(g, 'Bolt');
+    expect((g.question as { among: string[] }).among).not.toContain(bear);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [bear] })).toMatch(/not a legal target/);
+    g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
+    settle(g);
+    expect(g.t.players[1].life).toBe(37);
   });
 });

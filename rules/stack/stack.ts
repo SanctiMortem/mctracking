@@ -18,7 +18,7 @@
  *
  * Mana abilities never use the stack (605.3); callers apply them directly.
  */
-import type { Condition } from '../behaviour/types';
+import type { Condition, CopyExceptions } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
@@ -61,6 +61,8 @@ export interface StackItem {
    * a copy of a permanent spell becomes a token (707.10f).
    */
   copy?: boolean;
+  /** A copy made with an "except" (707.9: "except it isn't legendary"): what the token it becomes has that the spell didn't. */
+  copyExceptions?: CopyExceptions;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
@@ -139,7 +141,7 @@ export type StackEvent =
    * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
    * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
    */
-  | { type: 'copy'; id?: string; item?: StackItem; times: number; by: SeatId };
+  | { type: 'copy'; id?: string; item?: StackItem; times: number; by: SeatId; exceptions?: CopyExceptions };
 
 export type NewItem = Omit<StackItem, 'id' | 'edited'> & { edited?: boolean };
 
@@ -358,6 +360,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
           // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
           cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
           ...(original.kind === 'spell' ? { copy: true } : {}),
+          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: { ...(original.copyExceptions ?? {}), ...(event.exceptions ?? {}) } } : {}),
         }));
       }
       s.passed = [];

@@ -146,7 +146,7 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
       else problems.push(`${n} can't attack ${seatName(view, s.controller)} (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_owner') {
       if (a.defender === table.cards[a.iid]?.owner) problems.push(`${n} can't attack its owner (${ctx.name(s.sourceIid)})`);
-    } else warn.push(`${ctx.name(s.sourceIid)}: ${n} can't attack the same player twice in a turn (not checked)`);
+    } // ('attack_same_player_again' is judged with the turn's memory: attackProblems, rules/engine/restrictions.ts.)
   }
   // A solo table attacks the goldfish (a dummy opponent beside the table).
   const fish = a.defender === GOLDFISH && table.players.length === 1;

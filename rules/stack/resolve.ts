@@ -909,7 +909,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'its_controller': {
         const iid = context.iid ?? context.iids?.[0] ?? firstTargetIid();
         const c = iid ? table.cards[iid] : null;
-        return c ? [c.controller] : null;
+        // "Counter target spell. Its controller …": the spell this item targeted, even once it has left the stack.
+        const spell = c ? undefined : targetedStackItems()[0];
+        return c ? [c.controller] : spell ? [spell.controller] : null;
       }
       // "its owner": of the object this is about, else of the source itself ("shuffle it into its owner's library").
       case 'its_owner': {
@@ -923,6 +925,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'owner_of_target': {
         const iid = firstTargetIid();
         const c = iid ? table.cards[iid] : null;
+        // A targeted spell ("counter target spell. Its controller creates …"): known even after it left the stack.
+        const spell = c ? undefined : targetedStackItems()[0];
+        if (spell) { const card = spell.source.iid ? table.cards[spell.source.iid] : null; return [w === 'owner_of_target' && card ? card.owner : spell.controller]; }
         return c ? [w === 'owner_of_target' ? c.owner : c.controller] : null;
       }
       default: return null;
@@ -949,9 +954,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let createdOk = false;
   /** The permanents whose abilities this item countered ("that permanent loses all abilities"). */
   let counteredSources: string[] = [];
+  /** The spells and abilities this item targets (or targeted: one it just countered is still known here). */
+  const targetedStackItems = (): StackItem[] => Object.values(legal).flat().flatMap((t) => { const it = 'stackId' in t ? ctx.stackItems?.find((x) => x.id === t.stackId) : undefined; return it ? [it] : []; });
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
-    const objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : context.iid ? [context.iid] : []) : lastAffected;
+    // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
+    const spellCards = targetedStackItems().flatMap((x) => (x.kind === 'spell' && !x.copy && x.source.iid ? [x.source.iid] : []));
+    const objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : context.iid ? [context.iid] : spellCards) : lastAffected;
     out.overlayEvents.push({ type: 'delayed_add', delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
       event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
@@ -1624,6 +1633,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         for (const iid of iids) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n });
+        // "Put a counter on each creature you control. Those creatures gain flying …": "those" are the ones that got counters.
+        if (iids.length && !TARGETED_OBJECT.has(e.what.quantifier) && e.what.quantifier !== 'this' && e.what.quantifier !== 'that') lastAffected = iids;
         return;
       }
       case 'attach': {
@@ -2371,20 +2382,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (times === null) return manual('copy the spell (how many times?)');
         const q = e.what.quantifier;
         const originals: StackItem[] = [];
+        // 707.9: the copy's "except …" rides on the copy and shapes the token a permanent spell's copy becomes.
+        const ex = e.exceptions ? { exceptions: e.exceptions } : {};
         // The copies this effect makes are numbered after the ones this item already made.
         const copiesBefore = out.stackEvents.reduce((k, ev) => k + (ev.type === 'copy' ? ev.times : 0), 0);
         if (q === 'this' && item.kind !== 'spell') {
           // "When you cast this spell, copy it": the trigger copies the spell it came from (still on the stack
           // below it), not itself; gone from the stack, there is nothing to copy.
           const spell = (ctx.stackItems ?? []).find((x) => x.kind === 'spell' && !x.copy && x.source.iid === item.source.iid);
-          if (spell) { out.stackEvents.push({ type: 'copy', id: spell.id, times, by: me }); originals.push(spell); }
+          if (spell) { out.stackEvents.push({ type: 'copy', id: spell.id, times, by: me, ...ex }); originals.push(spell); }
         }
-        else if (q === 'this') { out.stackEvents.push({ type: 'copy', item, times, by: me }); originals.push(item); }
-        else if (q === 'that' && context.stackId) { out.stackEvents.push({ type: 'copy', id: context.stackId, times, by: me }); const o = ctx.stackItems?.find((x) => x.id === context.stackId); if (o) originals.push(o); }
+        else if (q === 'this') { out.stackEvents.push({ type: 'copy', item, times, by: me, ...ex }); originals.push(item); }
+        else if (q === 'that' && context.stackId) { out.stackEvents.push({ type: 'copy', id: context.stackId, times, by: me, ...ex }); const o = ctx.stackItems?.find((x) => x.id === context.stackId); if (o) originals.push(o); }
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
           if (!ids.length) return manual(`copy ${describeSpec(e.what)}`);
-          for (const id of ids) { out.stackEvents.push({ type: 'copy', id, times, by: me }); const o = ctx.stackItems?.find((x) => x.id === id); if (o) originals.push(o); }
+          for (const id of ids) { out.stackEvents.push({ type: 'copy', id, times, by: me, ...ex }); const o = ctx.stackItems?.find((x) => x.id === id); if (o) originals.push(o); }
         }
         // 707.10c: "You may choose new targets for the copy": asked for each copy, as it's made.
         if (e.newTargets) {
@@ -2398,7 +2411,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             }
           }
         }
-        if (e.exceptions) manual('the copies have an exception: apply it by hand');
         return;
       }
       case 'fight': {
