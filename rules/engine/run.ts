@@ -439,6 +439,13 @@ export function settle(
     };
     const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || (e.kind === 'counter_placed' && e.counter === 'lore')), ...fishLife];
     overlay = pruneOverlay(overlay, table);
+    const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
+    // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object. Forgotten
+    // before controllers are put in line, so a control effect on the old object doesn't pull the new one back.
+    const wasHere = new Set(before.players.flatMap((p) => p.zones.battlefield));
+    const left = new Set(replaced.flatMap((e) => (e.type === 'move' && e.to !== 'battlefield' ? e.iids : [])));
+    const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
+    if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     let synced = table;
     const chars = charsFor({ table, overlay }, behaviourOf);
@@ -449,12 +456,6 @@ export function settle(
     }
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
-    const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
-    // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object.
-    const wasHere = new Set(before.players.flatMap((p) => p.zones.battlefield));
-    const left = new Set(replaced.flatMap((e) => (e.type === 'move' && e.to !== 'battlefield' ? e.iids : [])));
-    const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
-    if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
