@@ -59,7 +59,11 @@ function castInfo(env: CondEnv): CastInfo | undefined {
 function info(env: CondEnv, iid: string): ObjInfo | null {
   if (env.infoOf) return env.infoOf(iid);
   const c = env.table.cards[iid];
-  return c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[c.defId], env.overlay) }) : null;
+  const o = c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[c.defId], env.overlay) }) : null;
+  if (!o || !env.overlay) return o;
+  // In combat or not is known from the combat itself ("as long as this creature is attacking").
+  const atk = env.overlay.combat?.attackers.find((a) => a.iid === iid);
+  return { ...o, attacking: !!atk, blocking: !!env.overlay.combat?.blockers?.[iid], ...(atk ? { attackingSeat: atk.defender } : {}) };
 }
 
 const live = (env: CondEnv) => env.table.players.filter((p) => !p.lost).map((p) => p.seat);

@@ -269,8 +269,16 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (m) fn(work.get(iid)!, iid);
     }
   };
-  const amount = (a: number | Amount, s: ActiveStatic): number | null =>
-    typeof a === 'number' ? a : evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
+  const amount = (a: number | Amount, s: ActiveStatic): number | null => {
+    if (typeof a === 'number') return a;
+    // "… the number of lands defending player controls": the player this permanent is attacking (none while it isn't: 0).
+    if (JSON.stringify(a).includes('"defending_player"')) {
+      const atk = overlay.combat?.attackers.find((x) => x.iid === s.sourceIid);
+      if (!atk) return 0;
+      return evalAmount(JSON.parse(JSON.stringify(a).replace(/"defending_player"/g, '"that_player"')) as Amount, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory, context: { player: atk.defender } });
+    }
+    return evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
+  };
 
   // Layer 2: control (the newest effect wins).
   inOrder([

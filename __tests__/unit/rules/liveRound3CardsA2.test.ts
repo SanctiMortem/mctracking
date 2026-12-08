@@ -27,3 +27,26 @@ describe('"Earthbend N. When you do, … fights …" read from the text', () => 
     expect(g.snap.overlay.damage[ogre]).toBe(2);
   });
 });
+
+describe('"as long as this creature is attacking, it gets +X/+0, where X is the number of lands defending player controls"', () => {
+  const CARDS = { ...BASE, Raider: ['Creature — Human', '', ['0', '4']] as CardSpec };
+  const records = { Raider: rec('Raider', [{ kind: 'static', condition: { kind: 'that_is', what: { quantifier: 'this', is: ['attacking'] } },
+    effect: { kind: 'pump_all', what: { quantifier: 'this' }, power: { countOf: { quantifier: 'each', types: ['land'], controller: 'defending_player' } }, toughness: 0, layer: '7c' } }]) };
+
+  it('counts the lands of the player it attacks, only while it attacks, with no "by hand" note', () => {
+    const g = new LiveTable(CARDS, [['Raider', 'Forest'], ['Forest', 'Forest', 'Forest', 'Elf'], ['Forest']], records);
+    g.put(0, 'Raider', 'Forest').put(1, 'Forest', 'Forest', 'Forest', 'Elf').put(2, 'Forest');
+    g.act({ kind: 'start' });
+    const raider = g.field('Raider')[0];
+    expect(chars(g, raider).power).toBe(0);
+    g.act({ kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: raider, defender: 1 }] });
+    // The defender is asked about blocks: the attack is on, and it counts their three lands.
+    expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 1 });
+    expect(chars(g, raider).power).toBe(3);
+    settle(g, () => []);
+    for (let i = 0; i < 8 && g.t.step !== 'main2'; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.t.players[1].life).toBe(37);
+    expect(chars(g, raider).power).toBe(0);
+    expect(notes(g)).not.toMatch(/can't tell|by hand/);
+  });
+});
