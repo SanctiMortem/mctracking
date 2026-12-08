@@ -937,6 +937,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.to === 'hand') return moveEach(iids, 'hand');
         return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
       }
+      case 'turn_face_up': {
+        // "Then turn it face up" (Yarus returning a dead face-down creature; "turn target face-down creature face up").
+        const iids = objects(e.what, i);
+        if (iids === null) return manual('turn it face up');
+        for (const iid of iids) {
+          if (!table.cards[iid]?.faceDown && moved[iid] !== 'battlefield') continue;
+          out.tableEvents.push({ type: 'flip', seat: table.cards[iid].controller, iid, faceDown: false });
+          (out.gameEvents ??= []).push({ kind: 'turned_face_up', obj: { ...objInfo(table, iid)!, faceDown: false } });
+        }
+        return;
+      }
       case 'tap':
       case 'untap': {
         const iids = objects(e.what, i);
