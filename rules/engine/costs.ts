@@ -6,6 +6,7 @@
  * "{3}", "− 1 (Goblin Electromancer)", "= {2}". What the engine can't count stays out (the player
  * can still pay less: a shortfall is noted, never blocked).
  */
+import { grantedSpellKeywords } from './keywordAbilities';
 import { commanderTax } from '@/game/core';
 import type { SeatId } from '@/game/types';
 import { evalAmount, evalCondition } from './conditions';
@@ -171,7 +172,9 @@ const COLOR_OF: Record<string, 'W' | 'U' | 'B' | 'R' | 'G'> = { W: 'W', U: 'U', 
 export function payHelps(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, parts: CostParts, chars: CharsOf): PayHelp[] {
   const card = view.table.cards[iid];
   const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
-  const has = (k: string) => !!b?.faces[card!.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === k);
+  // Printed on the card, or given to the spell as it's cast ("creature spells you cast have convoke").
+  const given = card ? grantedSpellKeywords(view, behaviourOf, seat, iid, b).keywords : [];
+  const has = (k: string) => !!b?.faces[card!.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === k) || given.includes(k);
   const mine = view.table.players.flatMap((p) => p.zones.battlefield).filter((x) => view.table.cards[x]?.controller === seat && !view.table.cards[x].tapped && x !== iid);
   const out: PayHelp[] = [];
   const coloured = Object.values(parts.colored).reduce((n, v) => n + (v ?? 0), 0);

@@ -151,7 +151,9 @@ export type OverlayEvent =
   | { type: 'prevent_used'; seq: number; amount: number }
   /** Something a replacement or prevention effect does right after it applied (615.5); `then_done` once the engine did the first one. */
   | { type: 'then_add'; then: PendingThen }
-  | { type: 'then_done' };
+  | { type: 'then_done' }
+  /** A one-shot effect was used up ("the next time … would deal damage, prevent it"): the effect numbered `seq` ends. */
+  | { type: 'effect_used'; seq: number };
 
 /** "For each 1 damage prevented this way, …": effects waiting to be done at once, outside the stack (615.5). */
 export interface PendingThen {
@@ -181,6 +183,10 @@ export interface PlayerEffect {
   rule?: import('../behaviour/types').StaticEffect;
   /** "You may play an additional land this turn." */
   extraLands?: number;
+  /** Damage dealt to this player is multiplied by this ("deals double that damage instead"), for as long as the effect lasts. */
+  damageFactor?: number;
+  /** … and damage dealt to permanents this player controls too. */
+  damagePermanentsToo?: boolean;
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
@@ -240,6 +246,8 @@ export type Continuous = {
   turn?: number;
   /** For "for as long as …" durations: the source that must stay. */
   source?: string | null;
+  /** "For as long as it has a … counter on it": applies only while `iid` has a counter of this kind. */
+  whileCounter?: string;
   seq: number;
 } & (
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
@@ -268,7 +276,11 @@ export type Continuous = {
    * `fromSpec`: only damage from sources that fit (as `by` sees them). `then`: what happens each time
    * damage is prevented this way (`sourceName` names the card for it).
    */
-  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; fromSpec?: import('../behaviour/types').ObjectSpec; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; then?: Effect[]; sourceName?: string }
+  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; fromSpec?: import('../behaviour/types').ObjectSpec; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; then?: Effect[]; sourceName?: string;
+      /** "The next time …": used up by the first damage it prevents (the `effect_used` event removes it). */
+      once?: boolean;
+      /** "… deals that much damage to that source's controller": the card that deals it back, by name. */
+      reflect?: string }
   /** It became a copy of something for a while (707.2, layer 1): when this ends it is `was` again (null: itself). */
   | { kind: 'copy'; was: string | null }
   /** "If it would die this turn, exile it instead" (614.6): a replacement on this one object. */
@@ -351,6 +363,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       };
     case 'player_effect':
       return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
+    case 'effect_used':
+      return { ...o, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
     case 'skip': {
       const skips = [...(o.skips ?? [])];
       if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });

@@ -161,7 +161,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   }
   // … and the ones a resolved spell or ability gave it for a while.
   for (const e of view.overlay.effects ?? []) {
-    if (e.iid !== iid || !kept(effectTimestamp(e.seq))) continue;
+    if (e.iid !== iid || !kept(effectTimestamp(e.seq)) || (e.whileCounter && !((c.counters[e.whileCounter] ?? 0) > 0))) continue;
     if (e.kind === 'grant' && e.abilities?.length) extra.push(...e.abilities);
     if (e.kind === 'becomes' && e.abilities?.length) extra.push(...e.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }

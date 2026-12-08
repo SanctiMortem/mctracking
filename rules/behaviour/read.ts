@@ -143,6 +143,9 @@ export function readObject(phrase: string): ObjectSpec | null {
     [/ you control$/, (s) => (s.controller = 'you')],
     [/ you don't control$/, (s) => (s.controller = 'opponent')],
     [/ (?:an opponent|your opponents) controls?$/, (s) => (s.controller = 'opponent')],
+    // "each creature target player controls": the player is the target (115.1); "that player controls": the one the ability is about.
+    [/ target player controls$/, (s) => (s.controller = 'target_player')],
+    [/ that player controls$/, (s) => (s.controller = 'that_player')],
     [/ from your graveyard$/, (s) => ((s.zone = 'graveyard'), (s.controller = 'you'))],
     [/ in your graveyard$/, (s) => ((s.zone = 'graveyard'), (s.controller = 'you'))],
     [/ from a graveyard$| in a graveyard$/, (s) => (s.zone = 'graveyard')],
@@ -235,7 +238,8 @@ export function readObject(phrase: string): ObjectSpec | null {
       (spec.is ??= []).push('commander');
     } else if (words.length > 1 && (w === 'legendary' || w === 'basic' || w === 'snow')) {
       (spec.supertypes ??= []).push(w);
-    } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking')) {
+    } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking' || w === 'goaded' || w === 'suspected')) {
+      // ("goaded creatures", "all suspected creatures": 701.15, 701.60.)
       (spec.is ??= []).push(w);
     } else if ((capitalised.has(bare) || capitalised.has(w)) && /^[a-z]+(?:-[a-z]+)?$/.test(bare)) {
       // "Bears" → Bear, "Elves" → Elf, "Wolves" → Wolf.
@@ -1468,6 +1472,9 @@ function readCosts(text: string): Cost[] {
       const o = readRevealed(m[1]);
       if (o) return { kind: 'reveal', what: o };
     }
+    // "Mill a card", "Mill two cards" as a cost.
+    m = p.match(/^Mill (an?|\w+) cards?$/i);
+    if (m && typeof readNumber(m[1]) === 'number') return { kind: 'mill', amount: readNumber(m[1]) as number };
     if (/^Discard this$/i.test(p)) return { kind: 'discard', amount: 1, what: { quantifier: 'this' } };
     if (/^Exile this(?: from your (?:hand|graveyard))?$/i.test(p)) return { kind: 'exile', what: { quantifier: 'this' } };
     m = p.match(/^Remove (\w+) ([+-]1\/[+-]1|\w+) counters? from this$/i);
@@ -1518,6 +1525,20 @@ export function readCondition(text: string): Condition {
   // "it's the declare attackers step" and the like.
   m = text.match(/^it's (?:the|your) (declare attackers step|declare blockers step|combat damage step|upkeep|end step|draw step)$/i);
   if (m) return stepCondition(m[1], /^it's your/i.test(text));
+  // "you have one or fewer cards in hand", "you have seven or more cards in hand".
+  m = text.match(/^you have (\w+) or (fewer|more) cards in (?:your )?hand$/i);
+  if (m && typeof readNumber(m[1]) === 'number') return { kind: 'compare', left: { ref: 'cards_in_hand' }, op: m[2].toLowerCase() === 'fewer' ? '<=' : '>=', right: readNumber(m[1]) as number };
+  // "there are four or more historic cards in your graveyard", "there are fewer than eight cards in your graveyard".
+  m = text.match(/^there are (?:(\w+) or more|fewer than (\w+)) (.*?)cards in your graveyard$/i);
+  if (m && typeof readNumber(m[1] ?? m[2]) === 'number') {
+    const kind = m[3].trim().toLowerCase();
+    const what: ObjectSpec | null = !kind ? { quantifier: 'each', noun: 'card', zone: 'graveyard', controller: 'you' }
+      : kind === 'historic' ? { quantifier: 'each', noun: 'card', is: ['historic'], zone: 'graveyard', controller: 'you' }
+      : kind === 'permanent' ? { quantifier: 'each', noun: 'card', notTypes: ['instant', 'sorcery'], zone: 'graveyard', controller: 'you' }
+      : (() => { const o = readObject(`each ${kind} card`); return o ? { ...o, quantifier: 'each' as const, zone: 'graveyard' as const, controller: 'you' as const } : null; })();
+    if (what) return { kind: 'compare', left: { countOf: what }, op: m[1] ? '>=' : '<', right: readNumber(m[1] ?? m[2]) as number };
+  }
+  if (/^this is tapped$/i.test(text)) return { kind: 'that_is', what: { quantifier: 'this', is: ['tapped'] } };
   m = text.match(/^you control (\w+) or (more|fewer) (other )?(.+)$/i);
   if (m && typeof readNumber(m[1]) === 'number') {
     const o = readObject(`${m[3] ? 'another' : 'a'} ${m[4]}`);
@@ -1548,6 +1569,28 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   // the engine does as that Aura enters (return the card under your control, attach, sacrifice it when the
   // Aura leaves), so it adds no ability of its own.
   if (/^When this enters, if it's on the battlefield, it loses "enchant creature card in a graveyard" and gains "enchant creature put onto the battlefield with this\." Return enchanted creature card to the battlefield under your control and attach this to it\. When this leaves the battlefield, that creature's controller sacrifices it$/i.test(l)) return [];
+  // 700.5: "As long as your devotion to white and black is less than seven, this isn't a creature" (the Theros Gods).
+  if ((m = l.match(/^As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (\w+), this isn't a creature$/i)) && typeof readNumber(m[3]) === 'number') {
+    return [{ kind: 'static', effect: { kind: 'animate', what: { quantifier: 'this' }, removeTypes: ['creature'], layer: '4' }, condition: { kind: 'compare', left: { devotion: [m[1], m[2]].filter(Boolean).map((c) => c.toLowerCase()) }, op: '<', right: readNumber(m[3]) as number } }];
+  }
+  // "Enchanted creature gets +2/+2 and is goaded" (the Impetus Auras): goaded for as long as the Aura is on it (701.15).
+  if ((m = l.match(/^(.+?) (?:gets? ([+-]\d+)\/([+-]\d+) and )?is goaded$/i))) {
+    const o = readObject(m[1]);
+    if (o && o.quantifier !== 'target') return [...(m[2] ? st({ kind: 'pump_all', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7c' }) : []), ...st({ kind: 'goaded', what: o })];
+  }
+  // "This can't attack or block unless you control at least three other creatures."
+  if ((m = l.match(/^(this|.+?) can't attack or block unless (.+)$/i))) {
+    const o = /^this$/i.test(m[1]) ? { quantifier: 'this' as const } : readObject(m[1]);
+    const c = readCondition(m[2].replace(/^you control at least (\w+) /i, 'you control $1 or more '));
+    if (o && typeof c !== 'string') return (['attack', 'block'] as const).map((action): Ability => ({ kind: 'static', effect: { kind: 'cant', what: o, action }, condition: { kind: 'not', of: c } }));
+  }
+  // "As long as you have one or fewer cards in hand, this has vigilance and haste" / "This has indestructible as long as …": a static under a condition the engine can count.
+  if ((m = l.match(/^As long as (.+?), (.+)$/i) ?? l.match(/^(.+?) as long as (.+)$/i))) {
+    const [cond, rest] = /^As long as /i.test(l) ? [m[1], m[2]] : [m[2], m[1]];
+    const c = readCondition(cond);
+    const e = typeof c === 'string' ? null : readStatic(rest);
+    if (e && typeof c !== 'string') return [{ kind: 'static', effect: e, condition: c }];
+  }
   // 402.2: "Your maximum hand size is increased by one", "Each opponent's maximum hand size is reduced by two", "… is ten".
   if ((m = l.match(/^(Your|Each opponent's|Each player's) maximum hand size is (increased|reduced) by (\w+)$/i)) && typeof readNumber(m[3]) === 'number') {
     const who = /^your$/i.test(m[1]) ? 'you' : /opponent/i.test(m[1]) ? 'each_opponent' : 'each_player';

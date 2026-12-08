@@ -140,6 +140,14 @@ export interface Verdict {
 export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, from?: ZoneId | null): Verdict {
   const zone = from ?? zoneOfCard(view, iid);
   let check: string | undefined;
+  // 205.4e: a legendary instant or sorcery can be cast only by a player who controls a legendary creature or planeswalker.
+  const mine = view.table.cards[iid];
+  const tl = (mine ? view.table.defs[mine.copyOf ?? mine.defId]?.typeLine ?? '' : '').split(' — ')[0];
+  if (/\bLegendary\b/.test(tl) && /\b(Instant|Sorcery)\b/.test(tl)) {
+    const chars = charsFor(view, behaviourOf);
+    const ok = view.table.players.flatMap((p) => p.zones.battlefield).some((x) => { const c = chars(x); return !!c && c.controller === seat && /\bLegendary\b/.test(c.typeLine.split(' — ')[0]) && /\b(Creature|Planeswalker)\b/.test(c.typeLine.split(' — ')[0]); });
+    if (!ok) return { refuse: 'A legendary sorcery or instant can be cast only if you control a legendary creature or planeswalker (205.4e)' };
+  }
   for (const s of cants(view, behaviourOf, ['cast_spells'])) {
     const e = s.effect;
     if (e.who ? !whoCoversSeat(e.who, seat, s.controller) : false) continue;
@@ -148,6 +156,8 @@ export function castVerdict(view: EngineView, behaviourOf: BehaviourOf, seat: Se
     const words = `${spellWords(e.what)}${whenWords(view, s)}`;
     if (fit === null) { check ??= `${ruleSource(view, s)} may stop this: check whether it's one of the ${words} it forbids`; continue; }
     if (e.unless) { check ??= `${ruleSource(view, s)}: you can't cast ${words} unless you pay its price — pay it by hand`; continue; }
+    // A card's own "cast this spell only …" (a rule about itself, working from the hand).
+    if (e.what?.quantifier === 'this') return { refuse: `${ruleSource(view, s)} can't be cast now: its own timing rule isn't met (601.3)` };
     return { refuse: `You can't cast ${words} (${ruleSource(view, s)})` };
   }
   return check ? { check } : {};

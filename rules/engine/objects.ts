@@ -60,6 +60,10 @@ export interface ObjInfo {
   /** For a spell: type lines of the permanents whose mana paid for it; `manaFromUnsure`: other mana was floating too, so the engine can't tell which was spent. */
   manaFrom?: string[];
   manaFromUnsure?: boolean;
+  /** Goaded now (701.15): by an effect (the table remembers who goaded it) or by a static ability ("enchanted creature is goaded"). */
+  goaded?: boolean;
+  /** Suspected (701.60). */
+  suspected?: boolean;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -263,6 +267,8 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     }
     // 700.6: historic = legendary, an artifact, or a Saga.
     if (i === 'historic') { if (!(types.includes('legendary') || types.includes('artifact') || subtypes.includes('saga'))) return false; continue; }
+    // 701.15 / 701.60: designations the permanent carries.
+    if (i === 'goaded' || i === 'suspected') { if (!obj[i]) return false; continue; }
     // "enchanted" / "equipped": an Aura / Equipment is attached to it (301.5, 303.4).
     if (i === 'enchanted' || i === 'equipped') {
       const on = attachedTo(obj.iid);
@@ -424,6 +430,7 @@ export function objInfo(
     // An adventurer card is only its permanent half off the stack; a Room's doors share one type line (rules/engine/halves.ts).
     iid, name: c.faceDown ? '' : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
+    ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
     ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
     ...(c.faceDown ? {} : { hasXInCost: /\{X\}/.test(d.manaCost ?? ''), manaCost: d.manaCost ?? '' }),

@@ -25,7 +25,10 @@ import {
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
-import { castsThisTurn, emptyMemory, listenersOf, spellInfo, type GameEvent, type Triggered } from '../stack/triggers';
+import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered } from '../stack/triggers';
+import { shieldEvents } from './shields';
+import { combatChooser } from './combatChoice';
+import type { UsedShield } from './replace';
 import { conditionWords } from '../stack/words';
 import { unknownNote } from './unknown';
 import { evalAmount } from './conditions';
@@ -103,6 +106,8 @@ export interface RulesSnapshot {
   endingTurn?: number;
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
+  /** Mana a seat doesn't lose as steps and phases end, this turn ("until end of turn, you don't lose this mana"): at most this much stays. */
+  keptMana?: Record<string, { turn: number; pool: ManaPool }>;
   /**
    * Floating mana with strings attached, per seat (106.6): mana that can be spent only on certain
    * things, that gives the spell it pays for something, or that stays as steps end. Kept apart from
@@ -491,7 +496,7 @@ class Live {
   /** Remember that something limited to once a turn was used (an ability, a "play one land from your graveyard"). */
   private markUsed(key: string) {
     const o = this.snap.overlay;
-    const memory = o.memory?.turn === this.table.turn ? o.memory : emptyMemory(this.table.turn);
+    const memory = memoryFor(o.memory, this.table.turn);
     this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, fired: { ...memory.fired, [key]: true } } }) };
   }
   private wasUsed(key: string): boolean {
@@ -1586,6 +1591,20 @@ class Live {
         case 'exile': {
           if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'exile' }); break; }
           const zone = (c.what.zone ?? 'graveyard') as ZoneId;
+          if (c.what.quantifier === 'any_number') {
+            // "Exile any number of … cards with total mana value N or greater": the player picks; the total is checked.
+            const among = fitting(c.what, zone);
+            const total = c.what.totalManaValue;
+            const need = total && typeof total.value === 'number' ? total.value : null;
+            const mv = (ids: string[]) => ids.reduce((t, x) => t + (objInfo(this.table, x)?.manaValue ?? 0), 0);
+            const okTotal = (ids: string[]) => need === null || !total || (total.op === '>=' ? mv(ids) >= need : total.op === '<=' ? mv(ids) <= need : total.op === '>' ? mv(ids) > need : total.op === '<' ? mv(ids) < need : mv(ids) === need);
+            if (total && need === null) throw new Error(`${name}: the engine can't count that cost — pay it by hand`);
+            if (total?.op === '>=' && !okTotal(among)) throw new Error(`${name}: the cards you could exile don't add up to mana value ${need}`);
+            const ids = (this.choose({ kind: 'choose_objects', seat, among, min: 0, max: among.length, text: `${who}: ${name} — exile which cards?${total ? ` (their mana values must add up to ${total.op === '>=' ? 'at least' : total.op === '<=' ? 'at most' : total.op} ${need})` : ''}` }) as string[]).filter((x) => among.includes(x));
+            if (!okTotal(ids)) throw new Error(`${name}: those cards' mana values add up to ${mv(ids)}, not ${total!.op === '>=' ? 'at least' : total!.op === '<=' ? 'at most' : total!.op} ${need}`);
+            if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
+            break;
+          }
           const n = c.amount !== undefined ? num(c.amount, 'cards to exile') : typeof c.what.count === 'number' ? c.what.count : 1;
           const ids = pick(c.what, zone, n, `exile ${n}`);
           if (ids.length < n) throw new Error(`${name}: not enough cards to exile`);
@@ -1930,15 +1949,17 @@ class Live {
     // "the number of times this ability has resolved this turn" (this time included): counted once per resolution.
     if (!answers.length && top.source.iid && top.kind !== 'spell') {
       const o = this.snap.overlay;
-      const memory = o.memory?.turn === this.table.turn ? o.memory : emptyMemory(this.table.turn);
+      const memory = memoryFor(o.memory, this.table.turn);
       const key = `res:${top.source.iid}`;
       this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [key]: (memory.seen[key] ?? 0) + 1 } } }) };
     }
     // Prevention shields used up and what a prevention effect does next (615.5, 615.7), across this item's damage.
     const shields = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number> };
+    // One-shot prevention shields this resolution's damage uses up ("the next time a source would deal damage to you …").
+    const usedShields: UsedShield[] = [];
     const ctx = () => ({
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
-      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields, used: usedShields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory, rules: this.rules,
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
@@ -2051,6 +2072,11 @@ class Live {
     }
     if (returnedBy && src && this.zoneOf(src) === 'battlefield' && this.zoneOf(returnedBy) === 'battlefield') {
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:returned`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }], objects: [returnedBy], tracked: [returnedBy], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
+    }
+    if (usedShields.length) {
+      const s = shieldEvents(this.view, usedShields, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }));
+      this.settleWith(s.tableEvents, s.overlayEvents, s.gameEvents);
+      this.note(...s.notes);
     }
     if (copied.length && this.hears('cast+copy')) {
       this.fire(copied.map((i): GameEvent => {
@@ -2292,13 +2318,16 @@ class Live {
    * engine after three tries so the game never stops here. Costs to attack (508.1h) are asked last.
    */
   private askAttackers(choices: AttackChoice[]): AttackDecl[] {
-    const seat = this.table.activeSeat;
-    const opps = opponentsOf(this.table, seat);
+    // "You choose which creatures attack this turn" (Master Warcraft): that player makes the declaration
+    // for the active player's creatures; the rules about attacking still bind it (508.1).
+    const seat = combatChooser(this.snap.overlay, 'attackers') ?? this.table.activeSeat;
+    if (seat !== this.table.activeSeat) this.note(`${this.table.players[seat]?.name} chooses which of ${this.table.players[this.table.activeSeat]?.name}'s creatures attack`);
+    const opps = opponentsOf(this.table, this.table.activeSeat);
     if (!opps.length) return [];
     const chars = charsFor(this.view, this.behaviourOf);
     if (!choices.length) return [];
     const can = choices.map((c) => c.iid);
-    const who = this.table.players[seat]?.name;
+    const who = seat === this.table.activeSeat ? this.table.players[seat]?.name : `${this.table.players[seat]?.name} (for ${this.table.players[this.table.activeSeat]?.name})`;
     const seatWord = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
     const label = (o: { defender: SeatId; planeswalker?: string }) => (o.planeswalker ? `${nameOfCard(this.table, o.planeswalker)} (${seatWord(o.defender)}'s planeswalker)` : seatWord(o.defender));
     const same = (x: { defender: SeatId; planeswalker?: string }, y: { defender: SeatId; planeswalker?: string }) => x.defender === y.defender && x.planeswalker === y.planeswalker;
@@ -2388,12 +2417,14 @@ class Live {
       const can = blockChoices(this.view, this.behaviourOf, d, chars);
       const theirs = [...can.keys()];
       if (!theirs.length || !at.length) continue;
-      const who = this.table.players[d].name;
+      // "You choose which creatures block and how" (Master Warcraft, Odric): that player declares this defender's blocks.
+      const asker = combatChooser(this.snap.overlay, 'blockers') ?? d;
+      const who = asker === d ? this.table.players[d].name : `${this.table.players[asker]?.name} (for ${this.table.players[d].name})`;
       let problems: string[] = [];
       for (let attempt = 0; attempt < 3; attempt++) {
         const mine: BlockDecl[] = [];
         const again = problems.length ? `Not allowed: ${[...new Set(problems)].join('; ')}. ` : '';
-        const blockers = (this.askCombat({ kind: 'choose_objects', seat: d, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+        const blockers = (this.askCombat({ kind: 'choose_objects', seat: asker, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
         for (const b of blockers) {
           const legal = can.get(b)!;
           const label = (a: string) => {
@@ -2404,11 +2435,11 @@ class Live {
           // "Can block an additional creature" / "any number of creatures": it may take several attackers.
           const room = Math.min(legal.length, blocksAllowed(this.view, this.behaviourOf, b, chars));
           if (legal.length > 1 && room > 1) {
-            const picked = (this.askCombat({ kind: 'choose_objects', seat: d, among: legal, min: 1, max: room, text: `${who}: ${nameOfCard(this.table, b)} blocks which attackers? (up to ${room})` }) as string[]).filter((a) => legal.includes(a)).slice(0, room);
+            const picked = (this.askCombat({ kind: 'choose_objects', seat: asker, among: legal, min: 1, max: room, text: `${who}: ${nameOfCard(this.table, b)} blocks which attackers? (up to ${room})` }) as string[]).filter((a) => legal.includes(a)).slice(0, room);
             for (const a of picked.length ? picked : [legal[0]]) mine.push({ blocker: b, attacker: a });
             continue;
           }
-          const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: d, options: legal.map(label), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
+          const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: asker, options: legal.map(label), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?` }));
           mine.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
         }
         problems = declareBlockers(this.view, this.behaviourOf, [...out, ...mine], chars, { defenders: [d] }).problems;

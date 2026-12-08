@@ -45,6 +45,22 @@ export interface ReplaceCtx {
   castOf?: Record<string, CastInfo>;
   /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
   shieldUsed?: Record<number, number>;
+  /**
+   * One-shot shields used by the damage worked out with this context ("the next time a source of your
+   * choice would deal damage to you, prevent it"): the caller ends each (`effect_used`) and deals what it reflects.
+   */
+  used?: UsedShield[];
+}
+
+/** A one-shot prevention shield that just prevented damage. */
+export interface UsedShield {
+  seq: number;
+  /** How much it prevented. */
+  amount: number;
+  /** Whose shield it was (the one who deals damage back). */
+  by: SeatId;
+  /** "… deals that much damage to that source's controller": the card dealing it, and to whom. */
+  reflect?: { name: string; toSeat: SeatId };
 }
 
 const nameOf = (t: TableState, iid: string) => publicName(t, iid);
@@ -339,7 +355,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     // (the starting loyalty of the face that's up; a copy's own, 707.2).
     if (/\bplaneswalker\b/i.test(me.typeLine) && c.counters.loyalty === undefined) {
       const d = table.defs[defIdOf(c)];
-      const start = Number((d?.faces?.[c.faceIndex] as { loyalty?: string | null } | undefined)?.loyalty ?? d?.loyalty);
+      // The back face's loyalty isn't in the card data the app keeps: the card's record has it (712.12).
+      const start = Number((d?.faces?.[c.faceIndex] as { loyalty?: string | null } | undefined)?.loyalty ?? ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.loyalty ?? (c.faceIndex ? undefined : d?.loyalty));
       if (Number.isFinite(start) && start > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: start });
       else ctx.notes.push(`${nameOf(table, iid)}: put its starting loyalty counters on it by hand (306.5b)`);
     }
@@ -515,7 +532,20 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.noncombatOnly && combat) continue;
     if (e.during && (e.during === 'your_turn') !== (table.activeSeat === r.controller)) continue;
     if (!toMatches(e.to, r)) continue;
+    if (e.atLeast !== undefined) {
+      // "Would deal an amount of damage less than X: it deals X instead" (a floor, not a multiple).
+      const floor = evalAmount(e.atLeast, { table, overlay, controller: r.controller, sourceIid: r.sourceIid, infoOf: chars });
+      if (floor === null) ctx.notes.push(`${nameOf(table, r.sourceIid)}: raise that damage to its minimum by hand`);
+      else steps.push({ label: `${nameOf(table, r.sourceIid)} (at least ${floor})`, apply: (n) => (n > 0 && n < floor ? floor : n) });
+      continue;
+    }
     steps.push(stepOf(r, table));
+  }
+  // "Until your next turn, damage dealt to that player or a permanent they control is doubled" (a resolved ability's effect).
+  for (const pe of overlay.playerEffects ?? []) {
+    if (!pe.damageFactor) continue;
+    if (!('seat' in to ? to.seat === pe.seat : !!pe.damagePermanentsToo && victim?.controller === pe.seat)) continue;
+    steps.push({ label: `${pe.source ?? 'an effect'} (×${pe.damageFactor})`, apply: (n) => (n <= 0 ? n : n * pe.damageFactor!) });
   }
   // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
   const unpreventable = combat && activeStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && s.effect.action === 'have_combat_damage_prevented'
@@ -551,6 +581,14 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) continue;
     if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) continue;
     if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) continue;
+    if (x.once) {
+      // "The next time …": one event only. What it prevents is the damage as the other effects leave it.
+      if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
+      const before = ordered(amount, steps, affected, '', 'min', { ...ctx, notes: [] });
+      if (before <= 0) continue;
+      ctx.used.push({ seq: x.seq, amount: before, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) });
+      return 0;
+    }
     const all = x.amount === 'all' || x.amount === undefined;
     if (all && !x.then?.length) { steps.push({ label: 'a prevention effect', apply: () => 0 }); continue; }
     after.push({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, (x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') });

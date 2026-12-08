@@ -240,7 +240,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const w = work.get(iid)!;
     return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}) };
   };
-  const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid)).sort((a, b) => a.seq - b.seq);
+  // ("For as long as it has a blight counter on it": such an effect waits while the counter is gone.)
+  const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid) && !(e.whileCounter && !((table.cards[e.iid]?.counters[e.whileCounter] ?? 0) > 0))).sort((a, b) => a.seq - b.seq);
 
   // 613.7: within a layer, effects apply in timestamp order, whether they come from a static ability
   // (its permanent's timestamp) or from a resolved spell or ability (when it was made). Ties keep the
@@ -452,11 +453,14 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     w.pt.push({ kind: 'modify', power: p.power, toughness: p.toughness, ...(p.source ? { source: p.source } : {}), until: untilWords(p.until) });
   }
 
+  // 701.15: "enchanted creature is goaded": goaded for as long as that static ability applies to it.
+  const goaded = new Set<string>();
+  for (const s of late) apply(s, ['goaded'], (_w, iid) => { goaded.add(iid); });
   const out = new Map<string, Chars>();
   for (const iid of iids) {
     const w = work.get(iid)!;
     const tm = turnMeta(table, overlay, iid);
-    out.set(iid, { ...info(iid), iid, keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: w.lostAt } : {}) } : {}) });
+    out.set(iid, { ...info(iid), iid, ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: w.lostAt } : {}) } : {}) });
   }
   const keywordSources = (iid: string) => {
     const w = work.get(iid);

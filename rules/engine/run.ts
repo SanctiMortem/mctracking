@@ -16,7 +16,7 @@ import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
 import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
-import { castsThisTurn, contextOf, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { entryEvents, replaceEvents } from './replace';
@@ -425,7 +425,7 @@ export function detectAndRemember(
   const spell = typeof spellOrBehaviour === 'function' ? undefined : spellOrBehaviour;
   const bOf = typeof spellOrBehaviour === 'function' ? spellOrBehaviour : behaviourOf;
   const infoOf = bOf ? charsFor(view, bOf) : undefined;
-  const memory = overlay.memory?.turn === table.turn ? overlay.memory : emptyMemory(table.turn);
+  const memory = memoryFor(overlay.memory, table.turn);
   const d = detectTriggers(events, lookBack, lookForward, {
     memory,
     spell,
