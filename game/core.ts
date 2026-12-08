@@ -243,6 +243,12 @@ function resetForZoneChange(card: CardInstance) {
   card.controller = card.owner;
 }
 
+/** The seat whose battlefield (or phased-out cards) holds this card: the mat it is drawn on. */
+function seatOfField(state: TableState, iid: string): SeatId | null {
+  const p = state.players.find((x) => x.zones.battlefield.includes(iid) || (x.zones.phased ?? []).includes(iid));
+  return p ? p.seat : null;
+}
+
 /** Move one card. A token leaving the battlefield stops existing. Library moves are collected in `libraryBatch`. */
 function moveOne(
   d: Draft,
@@ -253,6 +259,7 @@ function moveOne(
   libraryBatch: string[],
   keepCounters = false,
   put = false,
+  faceDown = false,
 ): void {
   const loc = requireLocation(d.next, iid);
   const from = loc.zone;
@@ -269,7 +276,8 @@ function moveOne(
       if (other.attachedTo === iid) {
         const o = d.card(other.iid);
         o.attachedTo = null;
-        o.pos = card.pos ? { ...card.pos } : autoPlace(d.next.cards, d.next.defs, o.controller, o.defId);
+        // Its own slot (several attachments would all land on the host's spot otherwise).
+        o.pos = autoPlace(d.next, seatOfField(d.next, o.iid) ?? o.controller, o.defId, { faceDown: o.faceDown, faceIndex: o.faceIndex, token: o.isToken, ignore: [iid] });
       }
     }
   }
@@ -294,7 +302,8 @@ function moveOne(
       if (kept) card.counters = kept;
     }
     card.attachedTo = null;
-    card.pos = pos ?? card.pos ?? autoPlace(d.next.cards, d.next.defs, card.controller, card.defId);
+    // Placed as it will be seen: face down it is a nameless creature, so its real type must not pick the row.
+    card.pos = pos ?? card.pos ?? autoPlace(d.next, card.controller, card.defId, { faceDown: faceDown || card.faceDown, faceIndex: card.faceIndex, token: card.isToken, ...(card.copyOf ? { copyOf: card.copyOf } : {}) });
     d.zone(card.controller, 'battlefield').push(iid);
     return;
   }
@@ -407,7 +416,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
         }
       }
       event.iids.forEach((iid, i) =>
-        moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters, !!event.put),
+        moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters, !!event.put, !!event.faceDown && event.to === 'battlefield'),
       );
       placeLibraryBatch(d, batch, where);
       // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
@@ -623,9 +632,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
       if (event.to === null) {
         const host = card.attachedTo ? state.cards[card.attachedTo] : null;
         card.attachedTo = null;
-        card.pos = host?.pos
-          ? { ...host.pos }
-          : autoPlace(s.cards, s.defs, card.controller, card.defId);
+        // Its own slot beside the others (on its host's spot it looked still attached).
+        void host;
+        card.pos = autoPlace(s, seatOfField(s, card.iid) ?? card.controller, card.defId, { faceDown: card.faceDown, faceIndex: card.faceIndex, token: card.isToken });
         break;
       }
       if (event.to === event.iid) throw new TableError('A card cannot attach to itself');
@@ -660,7 +669,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
           d.zone(event.seat, 'command').push(iid);
           continue;
         }
-        token.pos = event.positions?.[i] ?? autoPlace(s.cards, s.defs, event.seat, event.def.id);
+        token.pos = event.positions?.[i] ?? autoPlace(s, event.seat, event.def.id, { token: true });
         if (event.tapped) token.tapped = true;
         d.addCard(token);
         d.zone(event.seat, 'battlefield').push(iid);
@@ -688,7 +697,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       if (!source.faceDown) token.faceIndex = source.faceIndex;
       // A copy of a copy copies what that one copies (707.3).
       if (source.copyOf && !source.faceDown) token.copyOf = source.copyOf;
-      token.pos = event.pos ?? autoPlace(s.cards, s.defs, event.seat, source.defId);
+      token.pos = event.pos ?? autoPlace(s, event.seat, token.defId, { token: true, faceDown: source.faceDown, faceIndex: token.faceIndex, ...(token.copyOf ? { copyOf: token.copyOf } : {}) });
       d.addCard(token);
       d.zone(event.seat, 'battlefield').push(iid);
       break;
