@@ -467,3 +467,27 @@ describe('"creatures you control with a Gizmo attached to them" as a number (att
     expect(notes(g)).not.toMatch(/by hand|can't check/);
   });
 });
+
+describe('"activate only if an opponent controls more lands than you": one single opponent (Wayfarer-style)', () => {
+  const CARDS: Record<string, CardSpec> = { Wayfarer: ['Creature — Human Nomad', '{W}, {T}: Search your library for a land card, reveal it, put it into your hand, then shuffle. Activate only if an opponent controls more lands than you.', ['1', '1']], Hut: ['Land', ''] };
+  const start = (mine: number) => {
+    const g = live(CARDS, [['Wayfarer', ...Array(mine).fill('Hut')], ['Hut', 'Hut'], ['Hut', 'Hut', 'Hut']]);
+    g.put(0, 'Wayfarer', ...Array(mine).fill('Hut')).put(1, 'Hut', 'Hut').put(2, 'Hut', 'Hut', 'Hut').act({ kind: 'start' });
+    return g;
+  };
+  const activate = (g: LiveTable) => ({ kind: 'activate' as const, seat: 0, iid: g.field('Wayfarer')[0], index: 0, pay: { self: true } });
+
+  it('refused with as many lands as the best opponent, though the opponents have more between them', () => {
+    const g = start(3);
+    expect(g.refusal(activate(g))).toMatch(/only if an opponent controls more lands than you/);
+  });
+
+  it('allowed when one opponent has more', () => {
+    const g = start(2);
+    const before = g.t.players[0].zones.hand.length;
+    g.act(activate(g));
+    settle(g, (q) => (q.kind === 'search' ? q.among.slice(0, 1) : true));
+    expect(g.t.players[0].zones.hand.length).toBe(before + 1);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+});

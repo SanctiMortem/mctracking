@@ -230,18 +230,6 @@
    "missing": "players who attacked you during their last turn"
   },
   {
-   "oracleId": "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f",
-   "name": "Weathered Wayfarer",
-   "batch": "top-021",
-   "missing": "one single opponent's permanent count compared with yours"
-  },
-  {
-   "oracleId": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
-   "name": "Land Tax",
-   "batch": "top-021",
-   "missing": "one single opponent's permanent count compared with yours"
-  },
-  {
    "oracleId": "0f0f3712-8d13-41a5-b332-2ab34e48d79d",
    "name": "Xantcha, Sleeper Agent",
    "batch": "top-021",
@@ -372,12 +360,6 @@
    "name": "Starting Town",
    "batch": "top-022",
    "missing": "turn-number-of-the-game condition"
-  },
-  {
-   "oracleId": "7d0efc64-151f-45b4-8c0b-c32609f9d862",
-   "name": "Knight of the White Orchid",
-   "batch": "top-022",
-   "missing": "one opponent's permanent count compared with yours"
   },
   {
    "oracleId": "c68faebc-b2cd-461b-b93e-e1fcd4816810",

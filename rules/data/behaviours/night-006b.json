@@ -108,31 +108,10 @@
        }
       },
       {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "mana",
-         "mana": "{1}"
-        }
-       ],
-       "effects": [
-        {
-         "kind": "attach",
-         "what": {
-          "quantifier": "this"
-         },
-         "to": {
-          "quantifier": "target",
-          "types": [
-           "creature"
-          ],
-          "controller": "you"
-         }
-        }
-       ],
-       "isManaAbility": false,
-       "timing": "sorcery",
-       "keyword": "equip"
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{1}",
+       "rule": "702.6"
       }
      ]
     }
