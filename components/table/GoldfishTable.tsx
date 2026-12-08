@@ -377,7 +377,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
               iconLines={(iid) => iconLines(state, iid, ptEngine)}
-              engineMain={rules ? (iid) => rules.cardActions(iid).find((x) => x.label === 'Cast' || x.label === 'Play land') ?? null : undefined}
+              engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} /> : null}
@@ -686,6 +686,24 @@ interface TableProps {
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
+/**
+ * The focus panel's main action with the rules engine on: Cast / Play land from the hand or command
+ * zone; on the battlefield the card's {T} ability (one non-mana one: activate it, as Fabled Passage's
+ * search; several: the tap picker), else "Mana" for a mana source. null: no engine action (plain Tap).
+ */
+function focusMain(rules: RulesControls, iid: string) {
+  const actions = rules.cardActions(iid);
+  const play = actions.find((x) => x.label === 'Cast' || x.label === 'Play land');
+  if (play) return play;
+  const taps = rules.tapAbilities(iid);
+  if (taps.length && rules.snap) {
+    const other = taps.filter((t) => !t.mana);
+    if (other.length === 1 && taps.length === 1) return { label: 'Activate', hint: other[0].label, disabled: other[0].disabled, onPress: () => rules.castOrActivate({ kind: 'activate', iid, index: other[0].index, face: other[0].face }) };
+    if (other.length) return { label: 'Use {T} ability', hint: `${taps.length} abilities`, onPress: () => rules.pickTap(iid) };
+  }
+  return actions.find((x) => x.label === 'Mana') ?? null;
+}
+
 function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);

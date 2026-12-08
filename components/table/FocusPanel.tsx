@@ -114,15 +114,20 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         actions.push({ label: 'Discard', icon: 'trash-2', run: () => move('graveyard') });
         break;
       }
-      case 'battlefield':
+      case 'battlefield': {
+        // Rules engine on: the card's {T} ability first (Fabled Passage's search, a dork's mana), so tapping
+        // it isn't a plain tap that leaves the ability to be done by hand.
+        const main = engineMain ? engineMain(iid) : undefined;
+        if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
         actions.push({
-          label: card.tapped ? 'Untap' : 'Tap',
+          label: card.tapped ? 'Untap' : main ? 'Just tap' : 'Tap',
           icon: 'rotate-cw',
-          primary: true,
+          primary: !main,
           run: () => dispatch({ type: 'tap', seat: mySeat, iids: [iid], tapped: !card.tapped }),
         });
         actions.push({ label: 'Counters', icon: 'plus-circle', run: () => onCounters(iid) });
         break;
+      }
       case 'command': {
         const tax = commanderTax(state, mySeat, card.defId);
         const main = engineMain ? engineMain(iid) : undefined;
