@@ -379,4 +379,29 @@ describe('pieces the deck records lean on', () => {
     expect(chars(g)(goat)?.keywords).not.toContain('menace');
     expect(g.t.cards[bear].chosen?.suspected).toBe('yes');
   });
+
+  it('"for each opponent, exile up to one target nonland permanent that player controls until this leaves": chosen on the stack, one each', () => {
+    const CARDS = { ...BASE, Grasp: ['Enchantment', ''] as CardSpec, Kill: ['Instant', 'Destroy target permanent.'] as CardSpec };
+    const g = new LiveTable(CARDS, [['Grasp', 'Kill'], ['Bear', 'Ogre'], ['Elf']], { Grasp: rec('Grasp', [etb([{ kind: 'for_each', of: 'each_opponent', effects: [
+      { kind: 'exile', what: { quantifier: 'up_to_target', count: 1, noun: 'permanent', notTypes: ['land'], controller: 'that_player' }, until: 'source_leaves' },
+    ] }])]) });
+    g.put(1, 'Bear', 'Ogre').put(2, 'Elf').act({ kind: 'start' });
+    const [bear, ogre, elf] = [g.field('Bear', 1)[0], g.field('Ogre', 1)[0], g.field('Elf', 2)[0]];
+    cast(g, 'Grasp');
+    for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.question).toMatchObject({ kind: 'choose_objects', min: 0 });
+    expect(g.question?.kind === 'choose_objects' ? [...g.question.among].sort() : []).toEqual([bear, ogre, elf].sort());
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [bear, ogre] })).toMatch(/at most one for each player/);
+    g.act({ kind: 'answer', seat: 0, answer: [ogre, elf] });
+    settle(g);
+    expect(names(g, 'exile', 1)).toEqual(['Ogre']);
+    expect(names(g, 'exile', 2)).toEqual(['Elf']);
+    expect(names(g, 'battlefield', 1)).toEqual(['Bear']);
+    // The enchantment leaves: both come back.
+    cast(g, 'Kill');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [g.field('Grasp')[0]] : true));
+    expect(names(g, 'battlefield', 1).sort()).toEqual(['Bear', 'Ogre']);
+    expect(names(g, 'battlefield', 2)).toEqual(['Elf']);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
 });

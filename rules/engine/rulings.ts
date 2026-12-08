@@ -185,7 +185,7 @@ function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }
     const pool = [1, 0].flatMap((s) => table.players[s].zones[zone as 'battlefield']);
     const fit = pool.filter((iid) => {
       const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
-      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
+      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined, differentControllers: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
     });
     // "Any target": a creature when the ruling is about something dying or leaving, else a player.
     const creature = table.players[1].zones.battlefield.find((iid) => /creature/i.test(table.defs[table.cards[iid].defId].typeLine ?? ''));

@@ -95,6 +95,9 @@ function whoOf(e: Effect): WhoLike | null {
   return null;
 }
 
+/** "For each …" over players whose inner "up to one target … that player controls" is one target slot for the whole loop. */
+const PER_PLAYER = new Set(['each_opponent', 'each_player', 'each_other_player']);
+
 /** Effects inside "if … / otherwise …", "you may …", "unless … pays": they share their parent's target (one per top-level effect). */
 function branches(e: Effect): Effect[] {
   if (e.kind === 'if') return [...e.then, ...(e.else ?? [])];
@@ -107,6 +110,15 @@ function branches(e: Effect): Effect[] {
 export function targetSlots(effects: Effect[]): TargetSlot[] {
   const out: TargetSlot[] = [];
   effects.forEach((top, i) => {
+    // "For each opponent, exile up to one target permanent that player controls": the targets are chosen
+    // as it goes on the stack like any others (601.2c): any number, at most one of each of those players.
+    if (top.kind === 'for_each' && typeof top.of === 'string' && PER_PLAYER.has(top.of)) {
+      const inner = top.effects.map(objectOf).find((o) => !!o && o.quantifier === 'up_to_target' && o.controller === 'that_player' && (o.count ?? 1) === 1);
+      if (inner) {
+        out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: { ...inner, quantifier: 'any_number_target', count: undefined, controller: top.of === 'each_player' ? 'any' : 'opponent', differentControllers: true }, min: 0, max: 99 });
+        return;
+      }
+    }
     // A target inside a branch ("if it was kicked, … target creature") is the parent's slot.
     // (An object target inside "you may …" counts, though the "may" itself names a player.)
     const e = objectOf(top) ? top : branches(top).find((b) => objectOf(b)) ?? (whoOf(top) ? top : branches(top).find((b) => whoOf(b)) ?? top);
@@ -824,6 +836,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let lastAffected: string[] | '@created' = [];
   /** Set by "one of those": the set stays the same for the effects after it. */
   let keepAffected: string[] | null = null;
+  /** Inside a "for each player" loop whose targets were chosen for the whole loop: the slot, and whose turn of the loop it is. */
+  let loopTargets: { slot: string; seat: SeatId } | null = null;
   /** Controllers this item's own effects changed so far (608.2c: later effects see them). */
   const controlNow: Record<string, SeatId> = {};
   /** Ids of the tokens this item's last "create" made, and whether the effect asking may act on them before they exist at the table. */
@@ -855,6 +869,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const zone = spec.zone ?? 'battlefield';
     const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone;
     if (TARGETED_OBJECT.has(spec.quantifier)) {
+      // Inside "for each opponent, … up to one target … that player controls": that player's one, of the targets chosen for the loop.
+      if (i < 0 && loopTargets) {
+        const { slot, seat } = loopTargets;
+        return (legal[slot] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' && (ctx.charsOf?.(t.iid)?.controller ?? table.cards[t.iid].controller) === seat ? [t.iid] : []));
+      }
       // A target inside "for each …" / "you may …": chosen per part, which the stack doesn't hold yet.
       if (i < 0) return null;
       return (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' ? [t.iid] : []));
@@ -1785,7 +1804,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         parent = -1;
         // "Each player who did / didn't": inside the loop, "did" is that player's own (from the effect before).
         const savedDid = tally.did;
-        for (const seat of who) { context.player = seat; if (didBy[seat] !== undefined) tally.did = didBy[seat]; run(e.effects, false); }
+        const loopSlot = slots.find((sl) => sl.effectIndex === i && sl.slot === `t${i}` && sl.spec?.differentControllers);
+        for (const seat of who) {
+          context.player = seat;
+          if (didBy[seat] !== undefined) tally.did = didBy[seat];
+          loopTargets = loopSlot ? { slot: loopSlot.slot, seat } : null;
+          run(e.effects, false);
+        }
+        loopTargets = null;
         tally.did = savedDid;
         context.player = saved;
         parent = savedParent;

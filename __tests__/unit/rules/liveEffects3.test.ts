@@ -400,3 +400,40 @@ describe('amounts and divisions', () => {
     expect(g.t.cards[bear].counters.stun).toBe(1);
   });
 });
+
+describe('copies and prevention from permanents', () => {
+  it('"as this enters, you may have it become a copy of a creature until end of turn, except it has haste": then it is itself again', () => {
+    const CARDS = { ...BASE, Glass: ['Artifact', ''] as CardSpec };
+    const g = new LiveTable(CARDS, [['Glass', 'Ogre']], { Glass: rec('Glass', [
+      { kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{R}'] }], isManaAbility: true },
+      { kind: 'replacement', effect: { kind: 'enters_as_copy', of: { quantifier: 'a', types: ['creature'] }, optional: true, exceptions: { keywords: ['haste'] }, duration: 'end_of_turn' } },
+    ]) });
+    g.put(0, 'Ogre').act({ kind: 'start' });
+    cast(g, 'Glass');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [g.field('Ogre')[0]] : true));
+    const glass = g.t.players[0].zones.battlefield.find((x) => g.t.cards[x].defId === 'Glass')!;
+    expect(chars(g)(glass)).toMatchObject({ name: 'Ogre', power: 4, toughness: 4 });
+    expect(chars(g)(glass)?.keywords).toContain('haste');
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    settle(g, () => []);
+    expect(chars(g)(glass)).toMatchObject({ name: 'Glass', typeLine: 'Artifact' });
+    expect(chars(g)(glass)?.keywords).not.toContain('haste');
+    expect(notes(g)).not.toMatch(/undo it/);
+  });
+
+  it('"if damage would be dealt to another creature you control, prevent it; put a +1/+1 counter on it for each 1 prevented" (615.5)', () => {
+    const CARDS = { ...BASE, Vigil: ['Creature — Elemental', '', ['6', '6']] as CardSpec };
+    const g = new LiveTable(CARDS, [['Vigil', 'Bear'], ['Shock']], { Vigil: rec('Vigil', [
+      { kind: 'replacement', effect: { kind: 'prevent', damageTo: { quantifier: 'another', types: ['creature'], controller: 'you' }, then: [{ kind: 'add_counters', what: { quantifier: 'that' }, counter: '+1/+1', amount: { ref: 'damage_prevented' } }] } },
+    ]) });
+    g.put(0, 'Vigil', 'Bear').act({ kind: 'start' });
+    const bear = g.field('Bear')[0];
+    g.act({ kind: 'pass', seat: 0 });
+    cast(g, 'Shock', 1);
+    settle(g, (q) => (q.kind === 'choose_objects' ? [bear] : true));
+    expect(names(g, 'battlefield')).toContain('Bear');
+    expect(g.snap.overlay.damage[bear] ?? 0).toBe(0);
+    expect(g.t.cards[bear].counters['+1/+1']).toBe(2);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+});
