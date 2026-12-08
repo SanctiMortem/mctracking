@@ -246,6 +246,9 @@ export function attackChoices(view: EngineView, behaviourOf: BehaviourOf, chars?
 function unmetAttackRequirements(ctx: Ctx, decl: AttackDecl[], warn: string[]): { iid: string; words: string[]; option: AttackOption }[] {
   const { table } = ctx.view;
   const out: { iid: string; words: string[]; option: AttackOption }[] = [];
+  // Nobody goaded and nothing says "attacks each combat if able": nothing to judge (the usual case, kept cheap).
+  const field = table.players.flatMap((p) => p.zones.battlefield);
+  if (!field.some((iid) => table.cards[iid]?.goadedBy?.length) && !ctx.statics.some((s) => s.effect.kind === 'must' && s.effect.action === 'attack')) return out;
   const targets = attackTargets(ctx);
   for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
     const c = ctx.chars(iid);
@@ -400,6 +403,12 @@ export function blockRestriction(view: EngineView, behaviourOf: BehaviourOf, blo
   return pairProblem(ctxOf(view, behaviourOf, chars), combat, blocker, attacker, []);
 }
 
+/** The creatures of `defender` that could block, each with the attackers it could block on its own (509.1a-b). */
+export function blockChoices(view: EngineView, behaviourOf: BehaviourOf, defender: SeatId, chars?: CharsOf): Map<string, string[]> {
+  const combat = view.overlay.combat;
+  return combat ? ableBlockers(ctxOf(view, behaviourOf, chars), combat, [defender], []) : new Map();
+}
+
 /** How many attackers a creature may block: one, plus "can block an additional creature"; Infinity for "any number". */
 function blockCapacity(ctx: Ctx, blocker: string, warn: string[]): number {
   let n = 1;
@@ -531,6 +540,8 @@ function bestBlocks(ctx: Ctx, rules: WholeRules, reqs: BlockRequirement[], able:
 
 /** Requirements these blocks fail although a legal declaration obeys more (509.1c), and that declaration. */
 function unmetBlockRequirements(ctx: Ctx, combat: CombatState, perBlocker: Map<string, string[]>, defenders: SeatId[] | undefined, warn: string[]): { words: string[]; blocks: Map<string, string[]> } | null {
+  // Nothing says "must block" or "must be blocked": nothing to search (the usual case, kept cheap).
+  if (!ctx.statics.some((s) => s.effect.kind === 'must' && s.effect.action !== 'attack')) return null;
   const able = ableBlockers(ctx, combat, defenders, warn);
   const reqs = blockRequirements(ctx, combat, able, warn);
   if (!reqs.length) return null;

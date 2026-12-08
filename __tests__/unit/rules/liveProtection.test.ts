@@ -228,3 +228,18 @@ describe('protection from the chosen colour, and players with protection', () =>
     expect((g.question as { among: string[] }).among).toEqual(['p0']);
   });
 });
+
+describe('players with hexproof or protection as "target player"', () => {
+  const P: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+    Sanctum: ['Enchantment', ''],
+    Mindrot: ['Sorcery', 'Target player discards a card.', undefined, 1, '{B}'],
+  };
+  /** "You have hexproof." */
+  const HEX = record('Sanctum', [{ kind: 'static', effect: { kind: 'grant_player', who: 'you', keywords: ['hexproof'] } }]);
+  it('a hexproof player isn\'t offered to an opponent\'s "target player" spell, with three players', () => {
+    const g = new LiveTable(P, [['Mindrot'], ['Sanctum'], []], { Sanctum: HEX }).put(1, 'Sanctum').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Mindrot'), pay: { sources: [], self: true } as never });
+    expect((g.question as { among: string[] }).among).toEqual(['p0', 'p2']);
+  });
+});

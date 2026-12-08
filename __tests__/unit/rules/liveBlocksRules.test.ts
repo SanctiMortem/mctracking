@@ -229,4 +229,12 @@ describe('blocking requirements (509.1c)', () => {
     // The Brute was unblocked: 4 to Ana.
     expect(g.t.players[1].life).toBe(36);
   });
+
+  it('walking the turn on past combat never skips a required block: the defender is asked instead of an error', () => {
+    const g = table(['Lure'], ['Squire']);
+    const action = { kind: 'advance' as const, seat: 0, until: 'main2' as const, attackers: [{ iid: g.field('Lure')[0], defender: 1 }] };
+    expect(g.refusal(action)).toBeNull();
+    g.act(action);
+    expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 1, among: g.field('Squire', 1) });
+  });
 });
