@@ -48,11 +48,11 @@ describe('other phones never learn a hidden card', () => {
   });
 
   it('a face-down attacker: block prompts, combat lines and its attack trigger name nothing', () => {
-    const g = new SpiedTable(CARDS, [{ hand: ['Veil Call'], battlefield: lands, library: ['Zzyx Wurm'] }, { battlefield: ['Bear'] }, {}], { turn: 4 } as never).reset();
+    const g = new SpiedTable(CARDS, [{ hand: ['Veil Call'], battlefield: lands, library: ['Zzyx Wurm'] }, { battlefield: ['Bear'] }, {}]).reset();
     cast(g, 0, 'Veil Call');
     settle(g);
     const fd = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].faceDown)!;
-    // It entered this turn: mark it as there since earlier by going to the next turns… simpler: give it haste by hand isn't possible, so attack next time round.
+    // It entered this turn (summoning sick): round the table to Gabo's next turn, then attack with it.
     for (let turn = 0; turn < 3; turn++) {
       for (let i = 0; i < 60 && !(g.t.activeSeat === 0 && g.t.turn > 2 && g.t.step === 'main1' && !g.snap.stack.items.length && !g.snap.pending); i++) {
         if (g.snap.pending) { const q = g.question!; g.answer(q.kind === 'choose_objects' ? [] : q.kind === 'choose_option' ? 0 : false); continue; }
