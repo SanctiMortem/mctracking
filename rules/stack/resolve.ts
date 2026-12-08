@@ -33,6 +33,7 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, effectWords, specWords } from './words';
 import { tick } from '../engine/budget';
+import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -411,6 +412,20 @@ export function shielded(table: TableState, iid: string, by: SeatId, charsOf?: (
   return c.controller !== by && kws.includes('hexproof');
 }
 
+/** What a spell is, or an ability's source is, for protection and "hexproof from" (702.16b): colours, types, controller. */
+function itemQuality(table: TableState, item: StackItem, charsOf?: (iid: string) => ObjInfo | null): QualitySource | null {
+  const src = item.source.iid;
+  const o = src ? charsOf?.(src) ?? objInfo(table, src) : null;
+  return o ? { ...sourceOf(o), controller: item.controller } : null;
+}
+
+/** Protection from / hexproof from a quality of `item` on a permanent (702.16b, 702.11d). */
+function shieldedFrom(table: TableState, iid: string, item: StackItem, extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null }): boolean {
+  const o = extra.charsOf?.(iid);
+  if (!o?.keywords?.some((k) => / from /.test(k)) || !table.players.some((p) => p.zones.battlefield.includes(iid))) return false;
+  return permanentUntargetable({ table, overlay: extra.overlay }, o.keywords, iid, o.controller, item.controller, itemQuality(table, item, extra.charsOf), { chars: extra.charsOf }) !== null;
+}
+
 /**
  * Does a stack item fit a spell target's words ("target instant or sorcery spell", "target creature
  * spell", "target noncreature spell", "target spell an opponent controls", "activated ability")?
@@ -441,15 +456,18 @@ export function orPlayerCovers(orPlayer: string | undefined, seat: SeatId, contr
 
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
-  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; /** Why this player can't be the target (shroud, hexproof, protection: rules/engine/protection.ts), or null. */ playerShield?: (seat: SeatId, by: SeatId, src: QualitySource | null) => string | null } = {},
 ): boolean {
   if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
   if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
   // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
   if ('iid' in t && shielded(table, t.iid, item.controller, extra.charsOf)) return false;
+  // 702.16b, 702.11d: protection from, and "hexproof from", a quality of the spell or of the ability's source.
+  if ('iid' in t && shieldedFrom(table, t.iid, item, extra)) return false;
   const e = item.effects[slot.effectIndex];
   if ('seat' in t) {
     if (!live.includes(t.seat)) return false;
+    if (extra.playerShield?.(t.seat, item.controller, itemQuality(table, item, extra.charsOf))) return false;
     // "target opponent, creature an opponent controls, or planeswalker an opponent controls" (All Will Be One).
     if (slot.kind === 'object') return orPlayerCovers(slot.spec?.orPlayer, t.seat, item.controller);
     return !(whoOf(e) === 'target_opponent' && t.seat === item.controller);

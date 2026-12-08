@@ -28,6 +28,7 @@ import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, activeStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
+import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -313,7 +314,17 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
-      if (e.kind === 'as_enters_choose' && r.sourceIid === iid) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a ${e.choice.replace(/_/g, ' ')}`);
+      if (e.kind === 'as_enters_choose' && r.sourceIid === iid) {
+        // A colour or a card type (614.12): asked now and remembered for "the chosen colour" (protection, 702.16).
+        const options = e.choice === 'color' ? ['white', 'blue', 'black', 'red', 'green'] : e.choice === 'card_type' ? ['artifact', 'battle', 'creature', 'enchantment', 'instant', 'kindred', 'land', 'planeswalker', 'sorcery'] : null;
+        const open = options?.filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o));
+        const a = open?.length && ctx.overlayOut ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options: open, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} — choose a ${e.choice.replace(/_/g, ' ')}` }) : undefined;
+        const value = typeof a === 'number' ? open?.[a] : undefined;
+        if (value) {
+          ctx.overlayOut!.push({ type: 'chose', iid, choice: e.choice, value });
+          ctx.notes.push(`${nameOf(table, iid)}: ${table.players[c.controller]?.name} chose ${value}`);
+        } else ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a ${e.choice.replace(/_/g, ' ')}`);
+      }
       if (e.kind === 'enters_as_copy' && r.sourceIid === iid) {
         // Clone (707.2, 614.1c): as it enters, its controller chooses what it copies; it enters as that.
         const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !entered.includes(x)).filter((x) => {
@@ -424,6 +435,19 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
     if (e.then?.length) ctx.notes.push(`${nameOf(table, r.sourceIid)}: something happens when damage is prevented — do it by hand`);
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
+  }
+  // 702.16e: damage from a source with the quality a permanent or player has protection from is prevented
+  // (prevention: "can't be prevented" damage gets through, 615.12).
+  if (!unpreventable) {
+    const src = sourceOf(source as ObjInfo);
+    const hit = 'seat' in to
+      ? qualityHit(playerQualities(ctx.view, ctx.behaviourOf, to.seat), src, to.seat)
+      : victim ? qualityHit(permanentQualities(ctx.view, victim.keywords, to.iid, 'protection', { behaviourOf: ctx.behaviourOf, chars }), src, victim.controller) : null;
+    if (hit) {
+      const whom = 'seat' in to ? table.players[to.seat]?.name ?? 'that player' : nameOf(table, to.iid);
+      ctx.notes.push(`${whom} has protection from ${qualityWords(hit)}: ${amount} damage from ${(source as ObjInfo).name || 'that source'} is prevented (702.16e)`);
+      return 0;
+    }
   }
   for (const x of unpreventable ? [] : overlay.effects ?? []) {
     if (x.kind !== 'prevent') continue;

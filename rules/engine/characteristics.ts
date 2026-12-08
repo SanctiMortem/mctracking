@@ -50,7 +50,17 @@ const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 export function printedKeywords(table: TableState, behaviourOf: BehaviourOf, iid: string): string[] {
   const c = table.cards[iid];
   const b = c && behaviourOf(defIdOf(c));
-  return b ? (b.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : [])) : [];
+  return b ? (b.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [keywordWithQuality(a.name, a.param)] : [])) : [];
+}
+
+/**
+ * Protection and "hexproof from" keep what they are from (702.16a, 702.11d): "protection from red",
+ * "hexproof from black" (rules/engine/protection.ts reads the words). Other keywords: just the name.
+ */
+function keywordWithQuality(name: string, param?: string): string {
+  const n = name.toLowerCase().replace(/\s+from$/, '');
+  if ((n !== 'protection' && n !== 'hexproof') || !param || !/^(from\b|[a-z])/i.test(param.trim()) || /[{:]/.test(param)) return n;
+  return `${n} from ${param.trim().toLowerCase().replace(/^from\s+/, '')}`;
 }
 
 function printed(v: string | null | undefined): number | undefined {

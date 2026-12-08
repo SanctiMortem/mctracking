@@ -452,13 +452,23 @@ export type StaticEffect =
       whom?: ObjectSpec;
       /** "unless their controller pays {2} for each …". */
       unless?: { who: Who; costs: Cost[]; per?: ObjectSpec };
+      /**
+       * Combat: with 'attack', 'alone' ("can't attack alone") or 'unless_alone' ("can only attack
+       * alone"); with 'block', 'alone' or 'unless_alone'; with 'be_blocked', 'more_than_one'
+       * ("can't be blocked by more than one creature"). Otherwise free words.
+       */
       detail?: string;
       /** For 'have_counters_put': which kind. */
       counter?: string;
     }
-  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked' }
-  /** "can block an additional creature each combat". */
-  | { kind: 'extra_block'; what: ObjectSpec; amount: number }
+  /**
+   * "attacks / blocks each combat if able", "must be blocked if able" (508.1d, 509.1c). `all`: "all
+   * creatures able to block it do so". `whom`: "attacks you each combat if able" (the source's
+   * controller), "attacks an opponent of yours".
+   */
+  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked'; all?: boolean; whom?: 'you' | 'opponent' }
+  /** "can block an additional creature each combat"; 'any': "can block any number of creatures". */
+  | { kind: 'extra_block'; what: ObjectSpec; amount: number | 'any' }
   /** "You may cast … without paying their mana costs" as a standing permission. */
   | { kind: 'free_cast'; who: Who; what: ObjectSpec; oncePerTurn?: boolean }
   | { kind: 'skip'; who: Who; step: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' }
@@ -466,6 +476,8 @@ export type StaticEffect =
   | { kind: 'damage_by_toughness'; what: ObjectSpec }
   /** "can attack as though it didn't have defender". */
   | { kind: 'attack_despite_defender'; what: ObjectSpec }
+  /** "You may have it assign its combat damage as though it weren't blocked" (510.1c). */
+  | { kind: 'assign_as_unblocked'; what: ObjectSpec }
   | { kind: 'no_max_hand_size'; who: Who }
   /** "Counters remain on this as it moves to any zone other than a player's hand or library" (Skullbriar). Works in every zone. */
   | { kind: 'counters_remain' }

@@ -69,6 +69,8 @@ export interface RulesOverlay {
    * lifelink and commander damage have somewhere to go. Not a player of the table.
    */
   goldfish?: { life: number; poison: number };
+  /** What a permanent's "as it enters, choose a colour / card type" made, by permanent then kind ('color': "white"). */
+  chosen?: Record<string, Record<string, string>>;
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
@@ -108,6 +110,8 @@ export type OverlayEvent =
   | { type: 'may_play_used'; iid: string }
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
+  /** "As it enters, choose a colour": what `iid` chose (kept while it stays on the battlefield). */
+  | { type: 'chose'; iid: string; choice: string; value: string }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
   | { type: 'extra_combat'; used?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
@@ -229,6 +233,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
       };
+    case 'chose':
+      return { ...o, seq, chosen: { ...(o.chosen ?? {}), [e.iid]: { ...(o.chosen?.[e.iid] ?? {}), [e.choice]: e.value } } };
     case 'extra_combat':
       return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
     case 'extra_turn':
@@ -357,6 +363,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
     ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
     ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
+    ...(o.chosen ? { chosen: keep(o.chosen) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
     ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
