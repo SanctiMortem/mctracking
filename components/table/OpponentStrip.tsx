@@ -7,6 +7,7 @@
  * server's seat `mySeat` sits at index 0's old place (see `swapSeats`).
  */
 import { memo, useState } from 'react';
+import { EdgeGlow } from './EdgeGlow';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { TableEvent, TableState } from '@/game';
@@ -14,7 +15,7 @@ import type { TableEvent, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
-import { Sheet, tableStyles } from './Sheet';
+import { Sheet, tableStyles, useTableColors } from './Sheet';
 import { snapshotOf } from '@/rules/engine/live';
 import { turnMarks } from './turnMarks';
 import { combatLines } from './combatMarks';
@@ -42,6 +43,7 @@ const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat
 
 export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone }: Props) {
   const styles = useThemedStyles(createStyles);
+  const T = useTableColors();
   const marks = turnMarks(state);
   const others = state.players.filter((p) => p.seat !== 0);
   const [open, setOpen] = useState<number | null>(null);
@@ -61,7 +63,9 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         // Combat (engine on): what they attack with, or block with, in red.
         const fight = combatLines(state, p.seat);
         return (
-          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={[styles.chip, active && styles.active, marks.acting === p.seat && styles.acting]} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
+          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={styles.chip} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
+            {active ? <EdgeGlow color={T.turn} step={1.5} radius={8} strength={1.4} /> : null}
+            {marks.acting === p.seat ? <EdgeGlow color={T.priority} step={1.5} radius={8} inset={active ? 5 : 0} strength={1.3} /> : null}
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
@@ -120,8 +124,6 @@ const createStyles = tableStyles((T) => ({
   strip: { flexGrow: 0, backgroundColor: T.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: T.line },
   content: { gap: 8, paddingHorizontal: 10, paddingVertical: 6 },
   chip: { backgroundColor: T.panel, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: T.line, minWidth: 180 },
-  active: { borderColor: T.turn, borderWidth: 2 },
-  acting: { shadowColor: T.priority, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 4, borderLeftWidth: 4, borderLeftColor: T.priority },
   toAct: { fontFamily: T.fontMedium, color: T.onPriority, backgroundColor: T.priority, fontSize: 11, paddingHorizontal: 5, borderRadius: 6, overflow: 'hidden' },
   cmdrBtn: { marginLeft: 'auto', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: T.raised },
   cmdrBtnText: { color: T.text, fontSize: 13 },

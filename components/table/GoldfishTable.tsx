@@ -45,6 +45,7 @@ import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { AbilityPicker, CardPeek, CountPrompt, ManaSheet, ModifySheet, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
+import { EdgeGlow } from './EdgeGlow';
 import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -828,6 +829,7 @@ function Mat({
   typesFor?: (iid: string) => TypeChip[];
 }) {
   const styles = useThemedStyles(createStyles);
+  const T = useTableColors();
   const player = state.players[mat.seat];
   const turn = marks?.turn === mat.seat;
   const acting = marks?.acting === mat.seat;
@@ -855,8 +857,10 @@ function Mat({
 
   return (
     <>
-      <View style={[styles.mat, turn && styles.matTurn, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
-        {acting ? <View style={styles.matActing} pointerEvents="none" /> : null}
+      <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
+        {/* Whose turn (gold) and who is to act (the priority colour): a faint feathered glow, not a hard frame. */}
+        {turn ? <EdgeGlow color={T.turn} step={9} radius={32} /> : null}
+        {acting ? <EdgeGlow color={T.priority} step={7} radius={32} inset={turn ? 30 : 0} strength={0.9} /> : null}
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
       </View>
@@ -1221,9 +1225,6 @@ const createStyles = tableStyles((T) => ({
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.felt },
   mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
-  // Whose turn: the mat's frame in the turn colour; who acts: a violet inner frame (both can show).
-  matTurn: { borderColor: T.turn, borderWidth: 14 },
-  matActing: { position: 'absolute', top: 10, left: 10, right: 10, bottom: 10, borderRadius: 28, borderWidth: 10, borderColor: T.priority },
   matName: { fontFamily: T.fontMedium, position: 'absolute', left: 28, color: T.muted, fontSize: 44 },
   emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
   seatChips: { position: 'absolute', top: 8, left: 8, right: 56, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
