@@ -1689,6 +1689,25 @@ class Live {
             out.push({ type: 'choose', seat, iid, key: 'exerted', value: String(this.table.turn) });
             break;
           }
+          // 701.67 waterbend {N}: pay {N}; while paying it, each untapped artifact or creature you control
+          // you tap pays for {1} (not a {T} cost of theirs: one that came in this turn can help).
+          if (c.name.toLowerCase() === 'waterbend' && c.param && /^(\{[^}]+\})+$/.test(c.param.trim())) {
+            const parts = parseCost(c.param.trim(), x ?? 0);
+            const spoken = new Set(out.flatMap((e) => (e.type === 'tap' ? e.iids : [])));
+            const can = pay?.self ? [] : this.table.players.flatMap((p) => p.zones.battlefield).filter((y) => this.table.cards[y].controller === seat && !this.table.cards[y].tapped && !spoken.has(y) && /\b(artifact|creature)\b/i.test((chars(y)?.typeLine ?? '').split(' — ')[0]));
+            const max = Math.min(can.length, parts.generic);
+            if (max > 0) {
+              const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 0, max, none: 'Pay with mana', text: `${who}: ${name} — waterbend ${c.param.trim()}: tap which artifacts and creatures to help pay? (each pays {1}, 701.67)` }) as string[];
+              const ids = [...new Set(a.filter((y) => can.includes(y)))].slice(0, max);
+              if (ids.length) {
+                parts.generic -= ids.length;
+                out.push({ type: 'tap', seat, iids: ids, tapped: true });
+                this.note(`${name}: waterbend, ${ids.length} permanent${ids.length === 1 ? '' : 's'} tapped paid {${ids.length}}`);
+              }
+            }
+            this.payMana(seat, c.param.trim(), manaCostValue(c.param.trim()), name, { x, self: pay?.self, short: pay?.short, parts, ...(payFor ? { for: payFor } : {}) });
+            break;
+          }
           if (c.name !== 'crew' && c.name !== 'station' && c.name !== 'saddle') { manual.push(`${c.name}${c.param ? ` ${c.param}` : ''}`); break; }
           const can = fitting({ quantifier: 'another', types: ['creature'] }, 'battlefield').filter((x) => !this.table.cards[x].tapped);
           const power = (x: string) => Math.max(0, chars(x)?.power ?? 0);
