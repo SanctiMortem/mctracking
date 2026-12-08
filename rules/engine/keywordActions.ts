@@ -88,6 +88,20 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       // Exiled face up: everyone sees them (the list is the question's words and the log's).
       h.out.tableEvents.push({ type: 'reveal', seat: h.me, iids: exiled });
       h.moveEach(exiled, 'exile');
+      // "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped":
+      // after the last card is exiled, before deciding whether to cast (one land for each permanent that says so).
+      const put: string[] = [];
+      for (const extra of name === 'cascade' ? h.ctx.rules?.cascadePuts?.(h.me) ?? [] : []) {
+        const lands = exiled.filter((x) => !put.includes(x) && x !== hit && h.fits(x, { ...extra.put, quantifier: 'a', noun: undefined, zone: 'exile', controller: undefined }, h.me));
+        if (!lands.length) continue;
+        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: lands, min: 0, max: 1, none: 'No land', text: `${seatName(h, h.me)}: ${extra.source} — cascade exiled ${lands.length === 1 ? nameOf(h, lands[0]) : `${lands.length} land cards`}: put one onto the battlefield${extra.tapped ? ' tapped' : ''}?` });
+        if (a === undefined) { h.manual(`${extra.source}: you may put a land card from among the exiled cards onto the battlefield${extra.tapped ? ' tapped' : ''}`); continue; }
+        const land = (a as string[]).find((x) => lands.includes(x));
+        if (!land) continue;
+        put.push(land);
+        h.moveEach([land], 'battlefield');
+        if (extra.tapped) h.out.tableEvents.push({ type: 'tap', seat: h.me, iids: [land], tapped: true });
+      }
       let cast = false;
       if (hit) {
         const others = exiled.filter((x) => x !== hit).map((x) => nameOf(h, x));
@@ -97,7 +111,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         cast = (a as string[]).includes(hit);
         if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random' });
       }
-      const rest = exiled.filter((x) => !(cast && x === hit));
+      const rest = exiled.filter((x) => !(cast && x === hit) && !put.includes(x));
       if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
       return;
     }

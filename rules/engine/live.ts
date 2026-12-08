@@ -622,15 +622,33 @@ class Live {
     let targets = item.targets;
     // "Target player draws two cards and loses 2 life": one target, named again by each effect.
     const chosen: Partial<Record<'player' | 'opponent', SeatId>> = {};
+    let many: Target[] | undefined;
     for (const slot of targetSlots(item.effects)) {
       if (slot.kind !== 'player' || targets[slot.slot]?.length) continue;
       const opponentOnly = JSON.stringify(item.effects[slot.effectIndex] ?? {}).includes('target_opponent');
+      // "Those opponents" after "choose any number of target opponents": the same players, named again.
+      if (many) { targets = { ...targets, [slot.slot]: many }; continue; }
       const again = chosen[opponentOnly ? 'opponent' : 'player'];
       if (again !== undefined) { targets = { ...targets, [slot.slot]: [{ seat: again }] }; continue; }
       const everyone = opponentOnly ? opponentsOf(this.table, item.controller) : [item.controller, ...opponentsOf(this.table, item.controller)];
       // 702.11c / 702.18a: a player with hexproof (from an opponent) or shroud isn't a legal target.
       const among = everyone.filter((s) => !this.rules.untargetable({ seat: s }, item.controller) && !this.playerShielded(s, item.controller, item.source.iid));
       if (!among.length && everyone.length && (item.kind === 'spell' || item.kind === 'activated') && item.origin !== 'player') throw new Error(`${item.source.name}: no player it can target — ${ruleUntargetable(this.view, this.behaviourOf, everyone[0], item.controller) ?? 'it has protection, hexproof or shroud'} (601.2c)`);
+      // "Choose any number of target opponents": none, one or several, always asked (601.2c).
+      if (slot.max > 1) {
+        const a = among.length ? (this.choose({ kind: 'choose_objects', seat: item.controller, among: among.map((s) => `p${s}`), min: slot.min, max: Math.min(slot.max, among.length), none: 'No one', text: `${this.table.players[item.controller]?.name}: ${item.source.name}, target which ${opponentOnly ? 'opponents' : 'players'}? (any number)` }) as string[]) : [];
+        const seats = [...new Set(a.map((x) => Number(String(x).slice(1))).filter((n) => among.includes(n)))];
+        many = seats.map((s) => ({ seat: s }));
+        targets = { ...targets, [slot.slot]: many };
+        // Strive (601.2f): it costs more for each target beyond the first; paid from the floating mana.
+        const strive = item.source.iid ? this.behaviourOf(this.table.cards[item.source.iid]?.copyOf ?? this.table.cards[item.source.iid]?.defId ?? '')?.faces[0].abilities.find((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'strive') : undefined;
+        if (strive?.kind === 'keyword' && strive.param && seats.length > 1 && item.kind === 'spell') {
+          const extra = strive.param.repeat(seats.length - 1);
+          this.payMana(item.controller, extra, manaCostValue(extra), `${item.source.name} (strive ×${seats.length - 1})`);
+          this.note(`${item.source.name}: strive, ${extra} more for ${seats.length} targets`);
+        }
+        continue;
+      }
       let seat = among[0];
       if (among.length > 1) {
         const a = this.choose({ kind: 'choose_objects', seat: item.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${this.table.players[item.controller]?.name}: ${item.source.name}, target which player?` }) as string[];

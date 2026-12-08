@@ -137,3 +137,81 @@ describe('a spree spell: an extra combat only in your combat phase, and a Treasu
     expect(g.t.turn).toBe(1);
   });
 });
+
+describe('"choose any number of target opponents" with strive', () => {
+  const CARDS = { ...BASE, Muster: ['Instant', ''] as CardSpec };
+  const records = { Muster: rec('Muster', [{ kind: 'keyword', name: 'strive', param: '{1}{W}' }, { kind: 'spell', effects: [
+    { kind: 'target', who: 'target_opponent', anyNumber: true },
+    { kind: 'create_token', who: 'you', amount: { countOf: { quantifier: 'each', types: ['creature'], controller: 'target_player' } }, token: { name: 'Soldier', power: '1', toughness: '1', colors: ['white'], types: ['creature', 'Soldier'] } },
+  ] }]) };
+  const start = () => {
+    const g = new LiveTable(CARDS, [['Muster', 'Bear'], ['Bear', 'Elf'], ['Ogre']], records);
+    g.put(0, 'Bear').put(1, 'Bear', 'Elf').put(2, 'Ogre');
+    g.act({ kind: 'start' });
+    return g;
+  };
+
+  it('both opponents: a token for each creature they control between them, and strive is charged once', () => {
+    const g = start();
+    cast(g, 'Muster');
+    expect(g.question).toMatchObject({ kind: 'choose_objects', among: ['p1', 'p2'], min: 0, max: 2 });
+    g.act({ kind: 'answer', seat: 0, answer: ['p1', 'p2'] });
+    expect(notes(g)).toMatch(/strive, \{1\}\{W\} more for 2 targets/);
+    settle(g);
+    expect(g.field('Soldier')).toHaveLength(3);
+  });
+
+  it('one opponent: only their creatures count, no strive; none: it resolves and makes nothing', () => {
+    const g = start();
+    cast(g, 'Muster');
+    g.act({ kind: 'answer', seat: 0, answer: ['p2'] });
+    expect(notes(g)).not.toMatch(/strive/);
+    settle(g);
+    expect(g.field('Soldier')).toHaveLength(1);
+    const h = start();
+    cast(h, 'Muster');
+    h.act({ kind: 'answer', seat: 0, answer: [] });
+    settle(h);
+    expect(h.field('Soldier')).toHaveLength(0);
+    expect(names(h, 'graveyard')).toEqual(['Muster']);
+  });
+});
+
+describe('"as you cascade, you may put a land card from among the exiled cards onto the battlefield tapped"', () => {
+  const CARDS = { ...BASE, Bloom: ['Creature — Elemental', '', ['4', '2']] as CardSpec, Rusher: ['Creature — Elf', 'Cascade', ['3', '2'], 4] as CardSpec, Island: ['Basic Land — Island', ''] as CardSpec };
+  const records = { Bloom: rec('Bloom', [{ kind: 'static', effect: { kind: 'as_you_cascade', put: { quantifier: 'a', types: ['land'], noun: 'card' }, tapped: true } }]) };
+  const start = (withBloom: boolean) => {
+    // Library after the opening hand: Island, Elf, then Forests.
+    const g = new LiveTable(CARDS, [['Rusher', 'Bloom', 'Island', 'Elf'], []], records);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Elf')], to: 'library', where: 'top' }, { type: 'move', seat: 0, iids: [g.hand('Island')], to: 'library', where: 'top' });
+    if (withBloom) g.put(0, 'Bloom');
+    g.act({ kind: 'start' });
+    cast(g, 'Rusher');
+    g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 1 });
+    return g;
+  };
+
+  it('asks before the cast decision; the land enters tapped and the rest go to the bottom', () => {
+    const g = start(true);
+    const island = g.find(0, 'Island', 'library') ?? g.t.players[0].zones.exile.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Island')!;
+    expect(g.question).toMatchObject({ kind: 'choose_objects', min: 0, max: 1 });
+    expect(g.question!.text).toMatch(/Bloom — cascade exiled Island: put one onto the battlefield tapped\?/);
+    g.act({ kind: 'answer', seat: 0, answer: [(g.question as { among: string[] }).among[0]] });
+    void island;
+    // Then the usual question: cast the Elf?
+    expect(g.question!.text).toMatch(/cast Elf without paying its mana cost/);
+    g.act({ kind: 'answer', seat: 0, answer: [] });
+    settle(g);
+    const land = g.field('Island')[0];
+    expect(land).toBeDefined();
+    expect(g.t.cards[land].tapped).toBe(true);
+    // The Elf wasn't cast: it went to the bottom; the Island didn't.
+    expect(names(g, 'library').at(-1)).toBe('Elf');
+    expect(names(g, 'exile')).toEqual([]);
+  });
+
+  it('without that permanent, cascade asks only about casting', () => {
+    const g = start(false);
+    expect(g.question!.text).toMatch(/cast Elf without paying its mana cost/);
+  });
+});

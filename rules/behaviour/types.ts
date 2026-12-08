@@ -373,7 +373,7 @@ export type Effect =
   /** "Turn this face down" (701.x / 708.2a: a 2/2 creature with no name, types or abilities; it may be turned up for its morph / disguise cost). */
   | { kind: 'turn_face_down'; what: ObjectSpec }
   /** Declares a target and does nothing to it yet ("choose target opponent"): later effects name that player. */
-  | { kind: 'target'; who: Who }
+  | { kind: 'target'; who: Who; /** "Choose any number of target opponents": none, one or several (the players are "those players" for counts). */ anyNumber?: boolean }
   /** 701.12: `who` exchanges life totals with another player (`with` a Who), or their life total with a creature's toughness (`with` an object). */
   | { kind: 'exchange_life'; who: Who; with: Who | ObjectSpec }
   /** 701.12b: exchange control of two permanents: both change, or neither does. */
@@ -615,6 +615,8 @@ export type StaticEffect =
   | { kind: 'grant_player'; who: Who; keywords: string[] }
   /** "Untap all permanents you control during each other player's untap step." */
   | { kind: 'untap_during'; what: ObjectSpec; when: 'each_other_untap_step' }
+  /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped" (after the last card is exiled, before deciding whether to cast). */
+  | { kind: 'as_you_cascade'; put: ObjectSpec; tapped?: boolean }
   | { kind: 'unparsed'; text: string };
 
 export type ReplacementEffect =

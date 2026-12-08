@@ -390,6 +390,83 @@
      ]
     }
    ]
+  },
+  "73d8c33d-916a-4220-96ae-9622aad36210": {
+   "name": "Call the Coppercoats",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Call the Coppercoats",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "strive",
+       "param": "{1}{W}"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "target",
+         "who": "target_opponent",
+         "anyNumber": true
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "target_player"
+          }
+         },
+         "token": {
+          "name": "Human Soldier",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Human",
+           "Soldier"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "23695bc2-86d3-4d78-b374-9e83c4cc9cc4": {
+   "name": "Averna, the Chaos Bloom",
+   "typeLine": "Legendary Creature — Elemental Shaman",
+   "faces": [
+    {
+     "name": "Averna, the Chaos Bloom",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "as_you_cascade",
+        "put": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "tapped": true
+       }
+      }
+     ]
+    }
+   ]
   }
  }
 }
