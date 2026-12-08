@@ -713,6 +713,8 @@ export interface CardBehaviour {
 
 /** Fields that hold words for a person, not data for the engine. */
 const FREE_TEXT = new Set(['other', 'spendOnly', 'rider', 'detail', 'except', 'altCost', 'happened', 'would', 'how']);
+/** Words in free-text fields that the engine does act on (combat: rules/engine/combat.ts, rules/stack/triggers.ts). */
+const KNOWN_WORDS: Record<string, RegExp> = { how: /^(alone|(a )?player|(a )?planeswalker)$/i, detail: /^(alone|unless_alone|more_than_one)$/ };
 /** Fields that hold a Condition, which may be a plain string. */
 const CONDITION_FIELDS = new Set(['condition', 'restriction', 'unless', 'allIf', 'filter']);
 
@@ -726,6 +728,8 @@ export function looseEnds(value: unknown): string[] {
   const out: string[] = [];
   const walk = (v: unknown, key: string, parent: Record<string, unknown> | null): void => {
     if (typeof v === 'string') {
+      // (The few words the engine acts on in those fields aren't loose: "attacks alone", "can only attack alone".)
+      if (KNOWN_WORDS[key]?.test(v)) return;
       if (FREE_TEXT.has(key) || CONDITION_FIELDS.has(key)) out.push(v);
       // A condition in words inside and/or/not.
       else if (key === 'of' && parent && (parent.kind === 'and' || parent.kind === 'or' || parent.kind === 'not')) out.push(v);

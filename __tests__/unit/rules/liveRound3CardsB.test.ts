@@ -70,3 +70,70 @@ describe('mana value of a card with no mana cost (202.3a)', () => {
     expect(notes(g)).not.toMatch(/can't check/);
   });
 });
+
+/** Pass priority until the table reaches `step` or something is asked. */
+function passUntil(g: LiveTable, step: string) {
+  for (let i = 0; i < 30 && g.t.step !== step && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+}
+
+describe('can only attack alone; life total becomes 1; assigns no combat damage', () => {
+  const CARDS = { ...BASE, Tormentor: ['Creature — Demon', 'This creature can only attack alone.\nWhenever this creature attacks a player and isn\'t blocked, that player\'s life total becomes 1. This creature assigns no combat damage this combat.', ['1', '4']] as CardSpec };
+
+  it('refuses an attack with a second creature (508.1c)', () => {
+    const g = new LiveTable(CARDS, [['Tormentor', 'Bear'], ['Elf']]);
+    g.put(0, 'Tormentor', 'Bear').put(1, 'Elf').act({ kind: 'start' });
+    passUntil(g, 'declare_attackers');
+    expect(g.question?.kind).toBe('choose_objects');
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Tormentor')[0], g.field('Bear')[0]] });
+    // Asked again, with the reason.
+    expect(g.question?.text).toMatch(/Not allowed: Tormentor can only attack alone/);
+  });
+
+  it('attacking alone and unblocked: the defending player goes to 1 life and takes no combat damage', () => {
+    const g = new LiveTable(CARDS, [['Tormentor', 'Bear'], ['Elf']]);
+    g.put(0, 'Tormentor', 'Bear').put(1, 'Elf').act({ kind: 'start' });
+    passUntil(g, 'declare_attackers');
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Tormentor')[0]] });
+    // Blocks: none.
+    settle(g, (q) => (q.kind === 'choose_objects' ? [] : true));
+    passUntil(g, 'end');
+    expect(g.t.players[1].life).toBe(1);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+});
+
+describe('reselect what an attacker is attacking (508.7)', () => {
+  const CARDS = { ...BASE, Signpost: ['Artifact', 'Flash\nWhen this artifact enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking.'] as CardSpec };
+
+  it('the attacker is pointed at another opponent of its controller, and deals its damage there', () => {
+    const g = new LiveTable(CARDS, [['Ogre'], ['Signpost'], []]);
+    g.put(0, 'Ogre').act({ kind: 'start' });
+    passUntil(g, 'declare_attackers');
+    const ogre = g.field('Ogre')[0];
+    // Attack Ana (seat 1).
+    settle(g, (q) => (q.kind === 'choose_objects' && q.among.includes(ogre) ? [ogre] : q.kind === 'choose_objects' && q.among.includes('p1') ? ['p1'] : q.kind === 'choose_option' ? q.options.findIndex((o) => /Ana/.test(String(o))) : true));
+    expect(g.snap.overlay.combat?.attackers).toMatchObject([{ iid: ogre, defender: 1 }]);
+    expect(g.t.step).toBe('declare_attackers');
+    if (g.snap.stack.priority === 0) g.act({ kind: 'pass', seat: 0 });
+    expect([g.t.step, g.snap.stack.priority]).toEqual(['declare_attackers', 1]);
+    cast(g, 'Signpost', 1);
+    // Resolve the artifact; its trigger targets the Ogre; "you may": yes; the only other choice is Cara.
+    let asked = '';
+    settle(g, (q) => { if (q.kind === 'choose_objects' && q.among.includes('p2')) { asked = q.text; expect(q.among).toEqual(['p2']); return ['p2']; } return q.kind === 'choose_objects' ? [q.among[0]] : true; });
+    expect(asked).toMatch(/now attacks which player/);
+    passUntil(g, 'end');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [] : true));
+    passUntil(g, 'end');
+    expect(g.t.players[1].life).toBe(40);
+    expect(g.t.players[2].life).toBe(36);
+  });
+
+  it('outside the declare attackers step it does not trigger', () => {
+    const g = new LiveTable(CARDS, [['Signpost', 'Ogre'], []]);
+    g.put(0, 'Ogre').act({ kind: 'start' });
+    cast(g, 'Signpost');
+    settle(g);
+    expect(names(g, 'battlefield')).toContain('Signpost');
+    expect(g.snap.stack.items).toHaveLength(0);
+  });
+});

@@ -666,6 +666,19 @@ const EFFECT_READERS: Reader[] = [
     const m = s.replace(/^take /i, 'you take ').match(/^(you|target player|target opponent) takes? an extra turn after this one$/i);
     return m ? { kind: 'extra_turn', who: m[1].toLowerCase() === 'you' ? 'you' : m[1].toLowerCase() === 'target player' ? 'target_player' : 'target_opponent' } : null;
   },
+  // 119.5: "That player's life total becomes 1." / "Your life total becomes 10."
+  (s): Effect | null => {
+    const m = s.match(/^(your|that player's|target player's|target opponent's|each player's|each opponent's|defending player's) life total becomes (\w+)$/i);
+    const n = m ? readNumber(m[2]) : null;
+    const w = m ? who(m[1].toLowerCase() === 'your' ? 'you' : m[1].replace(/'s$/i, '')) : null;
+    return m && w && n !== null ? { kind: 'set_life', who: w, amount: n } : null;
+  },
+  // 508.7: "Reselect which player or permanent target attacking creature is attacking."
+  (s): Effect | null => {
+    const m = s.match(/^reselect which player or permanent (.+?) is attacking$/i);
+    const o = m ? readObject(m[1]) : null;
+    return m && o ? { kind: 'reselect_attack_target', what: o } : null;
+  },
   // 500.8: "There is an additional combat phase after this phase."
   (s): Effect | null => (/^(?:there is an|after this phase, there is an) additional combat phase(?: after this (?:phase|one))?$/i.test(s) ? { kind: 'extra_combat' } : null),
   // "You may choose new targets for the copy/copies": the players change targets on the stack.
@@ -1779,6 +1792,12 @@ function readStatic(line: string): StaticEffect | null {
   if (m) {
     const o = readObject(m[1]);
     if (o) return { kind: 'cant', what: { ...o, quantifier: 'each' }, action: 'have_combat_damage_prevented' };
+  }
+  // 508.1c / 509.1b: "This creature can only attack alone." / "… can't attack alone." / "… can't block alone."
+  m = line.match(/^(.+?) (can only|can't) (attack|block) alone$/);
+  if (m) {
+    const o = readObject(m[1]);
+    if (o) return { kind: 'cant', what: o, action: m[3] as 'attack', detail: m[2] === 'can only' ? 'unless_alone' : 'alone' };
   }
   m = line.match(/^(.+?) can't (block|attack|be blocked|be countered)$/);
   if (m) {

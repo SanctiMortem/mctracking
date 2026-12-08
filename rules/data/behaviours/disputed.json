@@ -104,22 +104,10 @@
    "missing": "lock or unlock a Room door"
   },
   {
-   "oracleId": "d135c457-9be5-4a6e-a6fb-5b35cfb70cb0",
-   "name": "Master of Cruelties",
-   "batch": "top-017",
-   "missing": "can only attack alone; assigns no combat damage"
-  },
-  {
    "oracleId": "0310dfdb-0498-488d-9f1a-279f8239e024",
    "name": "Meren of Clan Nel Toth",
    "batch": "top-018",
    "missing": "counters on a player as an amount"
-  },
-  {
-   "oracleId": "eaffdf95-8e20-408d-99fa-3adc9e19523d",
-   "name": "Misleading Signpost",
-   "batch": "top-018",
-   "missing": "reselect what an attacker is attacking"
   },
   {
    "oracleId": "e4625704-1d52-44e4-804f-2f45644d76ac",
