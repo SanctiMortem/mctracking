@@ -56,12 +56,6 @@
    "missing": "refer to the creatures that convoked this spell"
   },
   {
-   "oracleId": "d181310f-404b-4f26-8024-b7b537d1fd90",
-   "name": "Frantic Scapegoat",
-   "batch": "top-017",
-   "missing": "stop being suspected or saddled / become saddled"
-  },
-  {
    "oracleId": "66f9f325-5e8e-4ebf-b5b3-c6410d80f2c5",
    "name": "Gisela, Blade of Goldnight",
    "batch": "top-017",
@@ -140,12 +134,6 @@
    "missing": "spell paid with this mana enters with counters"
   },
   {
-   "oracleId": "5146b291-1170-481f-a4b9-709dd5c4b09c",
-   "name": "Overgrown Zealot",
-   "batch": "top-018",
-   "missing": "mana spendable only on turning face up"
-  },
-  {
    "oracleId": "7472af8e-2e93-43b2-bc32-a3741f6d7502",
    "name": "Ozai, the Phoenix King",
    "batch": "top-018",
@@ -186,12 +174,6 @@
    "name": "Shelob, Child of Ungoliant",
    "batch": "top-019",
    "missing": "copy loses other card types"
-  },
-  {
-   "oracleId": "59c7496b-19a2-478b-b28f-6f153c2458ae",
-   "name": "Siren Stormtamer",
-   "batch": "top-019",
-   "missing": "spell or ability that targets a player"
   },
   {
    "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
@@ -264,12 +246,6 @@
    "name": "Weathered Sentinels",
    "batch": "top-021",
    "missing": "players who attacked you during their last turn"
-  },
-  {
-   "oracleId": "1093fdb6-bd4f-46a8-92e3-5aa46b52bb4f",
-   "name": "Weathered Wayfarer",
-   "batch": "top-021",
-   "missing": "one single opponent's permanent count compared with yours"
   },
   {
    "oracleId": "d2d9ecea-7925-420e-98b9-2f87f41f387c",

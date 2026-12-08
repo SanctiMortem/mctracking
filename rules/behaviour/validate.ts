@@ -40,7 +40,7 @@ const OBJECT_SPEC: Fields = {
   stat: 'StatFilter?',
   is: `'tapped'|'untapped'|'attacking'|'blocking'|'token'|'nontoken'|'commander'|'face_down'|'enchanted'|'equipped'|'modified'|'historic'|'face_up'|'goaded'|'suspected'[]?`,
   hasCounter: 'string?', hasKeyword: 'string?', noCounters: 'boolean?', lacksCounter: 'string?', lacksKeyword: 'string?', castFrom: 'Zone[]?', notCastFrom: 'Zone[]?',
-  attackedThisTurn: 'boolean?', hasXInCost: 'boolean?', orPlayer: `'any'|'opponent'|'that_player'?`,
+  attackedThisTurn: 'boolean?', hasXInCost: 'boolean?', orPlayer: `'any'|'opponent'|'that_player'|'you'?`,
   ofChosen: `'creature_type'|'color'|'card_type'|'name'?`,
   named: 'string[]?', anyOf: 'ObjectSpec[]?', notThis: 'boolean?', notThat: 'boolean?', hasKeywordAny: 'string[]?',
   notOfChosen: `'creature_type'|'color'|'card_type'|'name'?`, sharesCreatureTypeWith: `'commander'|'this'|'that'?`,

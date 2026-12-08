@@ -48,7 +48,7 @@ import { activationKey, activationProblem, hasFlash, restrictionHolds, timingPro
 import { canAct } from './autopass';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo } from './objects';
 import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
-import { bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
+import { bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { applyPayHelp, offeringChoices, payHelps, spellCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
@@ -425,6 +425,15 @@ class Live {
     if (done.length) this.settleWith(done, []);
   }
 
+  /** The number behind "with total mana value X or less" for this item: written, the X it was cast with, or the die it rolled. null: unknown. */
+  private static totalLimit(spec: ObjectSpec, item: StackItem): number | null {
+    const v = spec.totalManaValue?.value;
+    if (typeof v === 'number') return v;
+    if (v === 'X') return item.cast?.x ?? null;
+    if (v && typeof v === 'object' && 'ref' in v && v.ref === 'die_result') return item.context?.die ?? null;
+    return null;
+  }
+
   /** Why these chosen objects break a limit on the whole choice (a shared creature type, a total mana value), or null. */
   private groupProblem(spec: ObjectSpec, ids: string[], item: StackItem): string | null {
     const cards = ids.filter((x) => this.table.cards[x]);
@@ -440,8 +449,7 @@ class Live {
     // "For each opponent, up to one target permanent that player controls": no two with the same controller.
     if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
     if (spec.totalManaValue) {
-      const v = spec.totalManaValue.value;
-      const limit = typeof v === 'number' ? v : v === 'X' ? item.cast?.x ?? null : null;
+      const limit = Live.totalLimit(spec, item);
       const total = cards.reduce((n, x) => n + (info(x)?.manaValue ?? 0), 0);
       if (limit === null) this.note(`${item.source.name}: ${groupWords({ quantifier: 'a', totalManaValue: spec.totalManaValue })} — check it by hand (chosen: ${total})`);
       else if (!compareNumbers(total, spec.totalManaValue.op, limit)) return `their mana values add up to ${total}; it must be ${spec.totalManaValue.op} ${limit}`;
@@ -846,7 +854,10 @@ class Live {
       this.askNextTargets();
       return;
     }
-    const group = slot.kind === 'object' ? groupWords(slot.spec) : '';
+    // The limit on the whole choice, with its number when the engine knows it ("at most 7": the die rolled).
+    const spec = slot.kind === 'object' ? slot.spec : undefined;
+    const limit = spec?.totalManaValue ? Live.totalLimit(spec, item) : null;
+    const group = spec ? groupWords(limit !== null && spec.totalManaValue ? { ...spec, totalManaValue: { ...spec.totalManaValue, value: limit } } : spec) : '';
     const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${group ? ` (${group})` : ''}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
@@ -889,7 +900,9 @@ class Live {
    * Mana abilities used to pay a cost with no colour named (auto-pay): what each makes is settled
    * when the cost is paid, so a dual land or a filter land gives the colours the cost still needs.
    */
-  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; onSpent?: TiedMana['onSpent']; quiet?: boolean; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
+  /** Mana the sources settled late (see `flex`) added to each seat's pool since it was last reset (a cast counts what it spent). */
+  private flexAdded: Record<string, number> = {};
+  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; typeLine?: string; face?: number; index?: number; onSpent?: TiedMana['onSpent']; quiet?: boolean; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
 
   /** The result of one "add mana" instruction: settled by itself, by the colour named, or asked (106.1b: chosen as the ability resolves). */
   private pickYield(seat: SeatId, name: string, y: ManaYield, color: ManaKey | undefined): ManaPool {
@@ -935,9 +948,26 @@ class Live {
     if (!this.flex.length) return;
     const mine = this.flex.filter((f) => seat === undefined || f.seat === seat);
     this.flex = this.flex.filter((f) => !mine.includes(f));
+    // Paying a cost: every open choice is settled together, so the coloured symbols are all paid when they can be.
+    if (parts) {
+      for (const who of new Set(mine.map((f) => f.seat))) {
+        const open = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).filter((x) => !x.pool);
+        const fixed = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).reduce((p, x) => addPool(p, x.pool ?? {}), this.snap.pool?.[String(who)] ?? {});
+        settleYields(open.map((x) => x.made), fixed, parts).forEach((pool, i) => { if (pool) open[i].pool = pool; });
+      }
+    }
     for (const f of mine) {
       for (const part of f.parts) if (!part.pool) part.pool = bestYield(part.made, this.snap.pool?.[String(f.seat)], parts);
+      const key = String(f.seat);
+      const floating = poolTotal(this.snap.pool?.[key]);
       this.produce(f);
+      // Which permanent's mana is floating ("mana from a Treasure was spent"), as for a source settled at once.
+      const grew = poolTotal(this.snap.pool?.[key]) - floating;
+      if (grew > 0) {
+        this.flexAdded[key] = (this.flexAdded[key] ?? 0) + grew;
+        const earlier = floating > 0 ? this.snap.manaFrom?.[key] ?? [] : [];
+        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [...earlier, { iid: f.iid, typeLine: f.typeLine ?? '', face: f.face ?? 0, index: f.index ?? 0 }] } };
+      }
     }
   }
 
@@ -1354,12 +1384,13 @@ class Live {
         if (cast.manaSpent !== undefined) cast.manaSpent = costTotal(parts);
       }
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
+      this.flexAdded[String(seat)] = 0;
       const gives = this.payMana(seat, altPick ? altPick.mana : ownManaCost(def), def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(parts ? { parts } : {}), short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
       // 106.6: what the mana spent on it gives the spell ("that spell can't be countered").
       if (gives?.cantBeCountered) { cast.cantBeCountered = true; item = { ...item, cast: { ...(item.cast ?? cast), cantBeCountered: true } }; this.note(`${def.name} can't be countered (the mana spent on it says so)`); }
       if (gives?.keywords?.length) this.note(`${def.name}: the mana spent on it gives it ${gives.keywords.join(', ')} — remember it by hand`);
       spentOn = gives?.spent ?? [];
-      this.noteManaSpent(seat, cast, floating, parts ? costTotal(parts) : undefined, !!pay?.self);
+      this.noteManaSpent(seat, cast, floating + (this.flexAdded[String(seat)] ?? 0), parts ? costTotal(parts) : undefined, !!pay?.self);
     }
     this.flushFlex(seat);
     // 601.2a: a spell cast from the library leaves it at once (it isn't the top card any more): it waits
@@ -1486,7 +1517,7 @@ class Live {
     if (!up) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
     const was = publicName(this.table, iid);
     this.tapSources(seat, pay);
-    this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short });
+    this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short, for: { kind: 'face_up', iid } });
     const events: TableEvent[] = [{ type: 'flip', seat, iid, faceDown: false }];
     if (up.how === 'megamorph') events.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
     this.settleWith(events, [], [{ kind: 'turned_face_up', obj: objInfo(this.table, iid)! }]);
@@ -1771,7 +1802,9 @@ class Live {
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
     const costs = this.payCosts(seat, iid, a.costs, b.name, pay, x, { kind: 'ability', iid });
-    this.flushFlex(seat);
+    // A source tapped to pay a cost (no colour named) leaves the earlier sources' choices open too:
+    // they are all settled together by what that cost needs, not here.
+    if (!(auto && a.isManaAbility)) this.flushFlex(seat);
     // "Sacrifice a creature: … equal to its power": "it" is what was paid, as it last was (608.2h).
     const paid = costs.flatMap((e) => (e.type === 'move' && (e.sacrifice || e.to === 'exile' || e.to === 'graveyard' || e.to === 'hand') ? e.iids : [])).filter((y) => y !== iid);
     const paidSelf = costs.some((e) => e.type === 'move' && e.iids.includes(iid));
@@ -1803,7 +1836,7 @@ class Live {
       const watchTrigger = b.faces[face].abilities.find((t) => t.kind === 'triggered' && t.event.on === 'mana_spent');
       const onSpent: TiedMana['onSpent'] | undefined = watch && watch.kind === 'delayed' ? { what: (watch.event as { what?: ObjectSpec }).what, effects: watch.effects }
         : watchTrigger && watchTrigger.kind === 'triggered' && watchTrigger.event.on === 'mana_spent' ? { what: watchTrigger.event.what, effects: watchTrigger.effects } : undefined;
-      const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })) } : null;
+      const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), typeLine: selfInfo?.typeLine ?? '', face, index, ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })) } : null;
       if (entry) for (const part of entry.parts) { const now = settledYield(part.made, color); part.pool = now ?? (auto ? undefined : this.pickYield(seat, b.name, part.made, color)); }
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
@@ -2740,7 +2773,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       // Nothing of the action happens yet: ask, and replay it with the answer (Pending 'replay').
       const q = err.question;
       const base = asked ?? prior;
-      const pending: Pending = { kind: 'replay', seat: q.seat, text: q.text, action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
+      // What everyone reads ("waiting: …") never names a card still in a hand or library (the asked seat's own question does).
+      const pending: Pending = { kind: 'replay', seat: q.seat, text: publicWords(table, base, q.text, action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined), action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
       const { revealed: _shown, ...kept } = base;
       void _shown;
       const snap: RulesSnapshot = { ...kept, pending, private: { [String(q.seat)]: { question: q } } };
@@ -2751,6 +2785,27 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     if (typeof process !== 'undefined' && process.env?.ENGINE_DEBUG) console.error((err as Error).stack);
     return { events: [], error: (err as Error).message };
   }
+}
+
+/**
+ * A question's words as the other seats may read them: the name of a card that is in a hand or a
+ * library (or face down) and nowhere public is replaced by "a card". The choice "as it enters"
+ * (614.12) is asked before the card is on the battlefield for everyone to see. The card being cast
+ * is public as casting begins (601.2a), so a cast-time question may name it.
+ */
+export function publicWords(table: TableState, snap: RulesSnapshot | null | undefined, text: string, /** The card being cast, played or activated: public as that begins (601.2a). */ acting?: string): string {
+  const nameAt = (iid: string) => { const c = table.cards[iid]; return c ? table.defs[c.copyOf ?? c.defId]?.name ?? table.defs[c.defId]?.name : undefined; };
+  const hidden = new Set<string>();
+  for (const p of table.players) {
+    for (const iid of [...p.zones.hand, ...p.zones.library]) { const n = nameAt(iid); if (n && n.length > 2 && text.includes(n)) hidden.add(n); }
+  }
+  if (!hidden.size) return text;
+  const open = new Set<string>((snap?.stack.items ?? []).map((i) => i.source.name));
+  if (acting) { const n = nameAt(acting); if (n) open.add(n); }
+  for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) { if (table.cards[iid]?.faceDown) continue; const n = nameAt(iid); if (n) open.add(n); }
+  let out = text;
+  for (const n of [...hidden].sort((a, b) => b.length - a.length)) if (!open.has(n)) out = out.split(n).join('a card');
+  return out;
 }
 
 const kindsCache = new WeakMap<CardBehaviour, string[]>();

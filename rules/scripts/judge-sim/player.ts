@@ -17,7 +17,7 @@ import { spellCost } from '@/rules/engine/costs';
 import { landsLeft, timingProblem } from '@/rules/engine/timing';
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
-import { abilityMana } from '@/rules/engine/manaBoost';
+import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
 import type { StackItem } from '@/rules/stack/stack';
@@ -117,7 +117,8 @@ export class SeatPlayer {
         const makes = abilityMana(ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
         const tl = view.defs[c.defId]?.typeLine ?? '';
-        out.push({ iid, index, makes, rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+        const options = yieldColours(manaYields(ev, this.behaviourOf, this.seat, iid, a.effects));
+        out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
       });
     }
     void s;

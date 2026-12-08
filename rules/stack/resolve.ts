@@ -580,6 +580,17 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.controller === 'opponent' && it.controller === controller) return false;
   // "target activated ability" / "target triggered ability"; "with a single target".
   if (spec.abilityKind && it.kind !== spec.abilityKind) return false;
+  // "… that targets you or a creature you control": one of its targets is such a permanent, or such a player.
+  if (spec.targets) {
+    const want = spec.targets;
+    const hit = Object.values(it.targets).flat().some((t) => {
+      if ('seat' in t) return orPlayerCovers(want.orPlayer, t.seat, controller);
+      if (!('iid' in t) || zoneOf(table, t.iid)?.zone !== 'battlefield') return false;
+      const o = objInfo(table, t.iid);
+      return !!o && fitsObject({ ...want, quantifier: 'a', orPlayer: undefined }, o, { controller }) === true;
+    });
+    if (!hit) return false;
+  }
   if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length && !(spec.singleTarget && Object.values(it.targets).flat().length !== 1);
   const card = it.source.iid ? table.cards[it.source.iid] : undefined;
   // The half or face being cast gives the spell its types (709.3b, 712.8c): an Adventure is an instant or sorcery, not a creature spell.
@@ -723,6 +734,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** Per player: whether they did what the last "each player …" effect asked (sacrificed, discarded). */
   const didBy: Record<number, boolean> = {};
   const tally: Tally = { life_lost_this_way: 0, life_gained_this_way: 0, damage_dealt_this_way: 0, cards_drawn_this_way: 0, cards_discarded_this_way: 0, sacrificed_this_way: 0, destroyed_this_way: 0, discarded: [], discardedBy: {}, drawnBy: {}, exiled_this_way: 0 };
+  // A "when you do" ability after a roll: "where X is the result" is the roll that made it trigger.
+  if (context.die !== undefined) tally.die_result = context.die;
   const manual = (why: string) => { out.manual.push(`${item.source.name}: ${why}`); };
   const kw = (iid: string | null | undefined) => (iid ? ctx.keywordsOf?.(iid) ?? [] : []);
   // Libraries change as this item resolves (draws, scry); track them so later effects see the new top.
@@ -900,10 +913,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'that_player': {
         // "That player": the trigger's player, else the player an earlier part of this item targeted.
         const seat = context.player ?? Object.entries(item.targets).flatMap(([slot, ts]) => (ts ?? []).flatMap((t) => ('seat' in t && (legal[slot] ?? []).includes(t) ? [t.seat] : [])))[0];
+        // 800.4a: a player who has left the game isn't affected by anything: that part does nothing (it isn't unknown).
+        if (seat !== undefined && table.players[seat]?.lost) return [];
         return seat !== undefined && live.includes(seat) ? [seat] : null;
       }
       // "defending player" / "the player it's attacking": the player the attack trigger is about.
-      case 'defending_player': return context.player !== undefined && live.includes(context.player) ? [context.player] : null;
+      case 'defending_player': if (context.player !== undefined && table.players[context.player]?.lost) return []; return context.player !== undefined && live.includes(context.player) ? [context.player] : null;
       case 'target_player':
       case 'target_opponent': return (legal[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []));
       case 'its_controller': {
@@ -2320,7 +2335,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const n = amount(e.amount);
         const who = players(e.who, i);
         // "Exile the top card of each player's library": several libraries, when the cards simply stay exiled afterwards.
-        if (!from || !from.length || n === null || !who || who.length !== 1 || (from.length > 1 && (e.until === 'resolution' || e.rest))) return manual('exile the top cards; they may be played');
+        // The player whose library it names has left the game (800.4a): nothing to exile.
+        if (from && !from.length) return;
+        if (!from || n === null || !who || who.length !== 1 || (from.length > 1 && (e.until === 'resolution' || e.rest))) return manual('exile the top cards; they may be played');
         const cards = from.filter(hasCards).flatMap((seat) => library[seat].slice(0, n));
         // "Exile … face down": only the player allowed to play them may look (406.3).
         moveEach(cards, 'exile', undefined, e.faceDown ? { faceDown: true } : {});
@@ -2564,7 +2581,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 603.12: "When you do, …" triggers when the action before it was done; it goes on the stack
         // with its own targets, chosen then.
         if (tally.did === false) return;
-        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, ...(Array.isArray(lastAffected) && lastAffected.length && context.iid === undefined ? { iid: lastAffected[0], iids: lastAffected } : {}) } });
+        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(Array.isArray(lastAffected) && lastAffected.length && context.iid === undefined ? { iid: lastAffected[0], iids: lastAffected } : {}) } });
         return;
       }
       case 'remove_counters': {

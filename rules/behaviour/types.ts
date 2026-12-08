@@ -116,7 +116,7 @@ export interface ObjectSpec {
   /** "with {X} in its cost". */
   hasXInCost?: boolean;
   /** The target may be a player instead ("target opponent or planeswalker", "an opponent or a permanent they control"). */
-  orPlayer?: 'any' | 'opponent' | 'that_player';
+  orPlayer?: 'any' | 'opponent' | 'that_player' | 'you';
   /** "of the chosen type" / "of the chosen colour" (see the card's `as_enters_choose`). */
   ofChosen?: 'creature_type' | 'color' | 'card_type' | 'name';
   /** The card's exact English name is one of these ("a card named …"). */

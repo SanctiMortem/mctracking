@@ -1282,6 +1282,8 @@ function readTrigger(head: string): TriggerEvent | null {
     return o ? { on: 'tapped_for_mana', what: o } : null;
   }
   if (h === 'Whenever you attack') return { on: 'attack_declared', who: 'you' };
+  // A Curse: "whenever enchanted player is attacked" (once per attack on them, 303.4).
+  if (h === 'Whenever enchanted player is attacked') return { on: 'player_attacked', who: 'enchanted_player' };
   // "Whenever A or you cast a spell from anywhere other than your hand": either event.
   if ((m = h.match(/^(Whenever .+?) or (you cast .+)$/))) {
     const a = readTrigger(m[1]);
@@ -1417,6 +1419,10 @@ function readTrigger(head: string): TriggerEvent | null {
     const step = m[2] === 'end step' ? 'end' : m[2] === 'draw step' ? 'draw' : m[2].startsWith('combat') ? 'combat' : 'upkeep';
     const whose = m[1] === 'your' ? 'your' : m[1] === 'each' ? 'each' : 'opponent';
     return { on: 'step', step, whose };
+  }
+  // A Curse: "at the beginning of enchanted player's upkeep" (303.4).
+  if ((m = h.match(/^At the beginning of enchanted player's (upkeep|end step|draw step)$/))) {
+    return { on: 'step', step: m[1] === 'end step' ? 'end' : m[1] === 'draw step' ? 'draw' : 'upkeep', whose: 'enchanted_player' };
   }
   if ((m = h.match(/^Whenever (you|an opponent) (gains? life|draws? a card)$/))) {
     const w = m[1] === 'you' ? 'you' : 'opponent';
