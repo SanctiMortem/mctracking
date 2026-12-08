@@ -353,7 +353,69 @@ let readingDiesSelf = false;
 /** The keyword list of the card being read, for abilities quoted inside effects. */
 let activeCtx: ReaderContext | null = null;
 
+/**
+ * Effects the engine learnt in the second night pass: turning face down, exchanges (701.12), ending
+ * the combat phase, a bare "choose target opponent", distributing counters and removing any number of
+ * them, "doesn't untap during its controller's next untap step", "assigns no combat damage".
+ */
+const PASS2_EFFECT_READERS: Reader[] = [
+  (s) => {
+    const m = s.match(/^turn (.+?) face down$/i);
+    const what = m && actor(m[1]);
+    return what ? { kind: 'turn_face_down', what } : null;
+  },
+  (s) => {
+    // "Exchange your life total with this creature's toughness" / "… with target creature's toughness".
+    const m = s.match(/^exchange your life total with (.+?)(?:'s|') toughness$/i);
+    const what = m && actor(m[1].replace(/^this creature$/i, 'this'));
+    return what ? { kind: 'exchange_life', who: 'you', with: what } : null;
+  },
+  (s) => {
+    const m = s.match(/^exchange life totals with (target (?:player|opponent))$/i);
+    return m ? { kind: 'exchange_life', who: 'you', with: m[1].toLowerCase().replace(' ', '_') as Who } : null;
+  },
+  (s) => {
+    const m = s.match(/^exchange control of (.+?) and (.+)$/i);
+    const a = m && actor(m[1]);
+    const b = m && actor(m[2]);
+    return a && b ? { kind: 'exchange_control', a, b } : null;
+  },
+  (s) => (/^end the combat phase$/i.test(s) ? { kind: 'end_combat' } : null),
+  (s) => {
+    const m = s.match(/^choose (target (?:player|opponent))$/i);
+    return m ? { kind: 'target', who: m[1].toLowerCase().replace(' ', '_') as Who } : null;
+  },
+  (s) => {
+    // "Distribute two +1/+1 counters among one or two target creatures you control" (601.2d).
+    const m = s.match(/^distribute (\w+) ([+-]\d+\/[+-]\d+|[a-z][a-z ]*?) counters among (?:(one or two|one, two, or three|up to \w+|any number of) )?(target .+)$/i);
+    const n = m && readNumber(m[1]);
+    if (!m || typeof n !== 'number') return null;
+    const how = (m[3] ?? '').toLowerCase();
+    const max = how === 'one or two' ? 2 : how === 'one, two, or three' ? 3 : how.startsWith('up to') ? readNumber(how.slice(6)) : n;
+    const what = readObject(m[4]);
+    if (!what || what.quantifier !== 'target' || typeof max !== 'number') return null;
+    return { kind: 'add_counters', what: { ...what, count: Math.min(max, n), min: how.startsWith('up to') ? 0 : 1 }, counter: m[2], amount: n, distribute: true };
+  },
+  (s) => {
+    const m = s.match(/^remove any number of counters from (.+)$/i);
+    const what = m && actor(m[1]);
+    return what ? { kind: 'remove_counters', what, counter: 'any', amount: 'any_number' } : null;
+  },
+  (s) => {
+    // "That creature doesn't untap during its controller's next untap step."
+    const m = s.match(/^(.+?) (?:doesn't|don't) untap during (?:its controller's|their controllers?'|your) next untap steps?$/i);
+    const what = m && actor(m[1].replace(/^those creatures$/i, 'it'));
+    return what ? { kind: 'rule', rule: { kind: 'cant', what, action: 'untap' }, duration: 'until_controllers_next_untap' } : null;
+  },
+  (s) => {
+    const m = s.match(/^(.+?) assigns? no combat damage this (turn|combat)$/i);
+    const what = m && actor(m[1]);
+    return what && m ? { kind: 'rule', rule: { kind: 'cant', what, action: 'assign_combat_damage' }, duration: m[2].toLowerCase() === 'turn' ? 'end_of_turn' : 'this_combat' } : null;
+  },
+];
+
 const EFFECT_READERS: Reader[] = [
+  ...PASS2_EFFECT_READERS,
   (s): Effect | null => {
     // "draw that many cards": the number the trigger or the effect before it counted.
     const m = s.match(/^(?:(you|target player|each player|each opponent|that player) )?draws? (that many cards|half X cards, rounded (up|down))$/i);
@@ -1061,6 +1123,11 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
         last.noRegenerate = true;
         continue;
       }
+      // "If that creature would die this turn, exile it instead" belongs to the damage before it (614.6).
+      if (/^if (?:that creature|it|a (?:creature|permanent) dealt damage this way) would die this turn, exile it instead$/i.test(clause) && last?.kind === 'damage') {
+        last.exileIfWouldDie = true;
+        continue;
+      }
       // Flicker: "Exile X, then return it to the battlefield [transformed] under its owner's control."
       const ret = clause.match(RETURN_IT);
       if (ret && last?.kind === 'exile' && !last.until) {
@@ -1535,6 +1602,12 @@ function readStatic(line: string): StaticEffect | null {
   if (m) {
     const o = readObject(m[1]);
     if (o) return { kind: 'cant', what: o, action: m[2].replace(' ', '_') as 'block' };
+  }
+  // "This creature can block any number of creatures."
+  m = line.match(/^(.+?) can block any number of creatures$/);
+  if (m) {
+    const o = readObject(m[1]);
+    if (o) return { kind: 'extra_block', what: o, amount: 'any' };
   }
   m = line.match(/^(.+?) doesn't untap during (?:your|its controller's) untap step$/);
   if (m) {
