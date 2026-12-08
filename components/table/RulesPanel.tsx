@@ -23,6 +23,7 @@ import { canAct } from '@/rules/engine/autopass';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard } from './BoardCard';
+import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
@@ -644,9 +645,11 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
  * large so it can be read, and is picked; tap it again (or the large card) and it goes back. Choices
  * that aren't cards (a player, something on the stack) stay as rows under the strip.
  */
-function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf }: {
+function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, engine }: {
   ids: string[];
   state: TableState;
+  /** With the rules engine: a permanent's power and toughness as they are now (pumps, counters), as on the board. */
+  engine?: PtEngine;
   picked: string[];
   /** Absent: the cards are only shown (nothing to pick). */
   onToggle?: (id: string) => void;
@@ -666,12 +669,14 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf }
     if (can) { const was = picked.includes(id); onToggle!(id); setFocus(was ? null : id); }
     else setFocus((f) => (f === id ? null : id));
   };
+  const onField = (id: string) => state.players.some((pl) => pl.zones.battlefield.includes(id));
+  const ptNow = (id: string) => (onField(id) && mayRead(id) ? ptOf(state, id, engine) : undefined);
   const big = focus && cards.includes(focus) ? focus : null;
   return (
     <>
       {big ? (
         <Pressable onPress={() => press(big)} accessibilityRole="button" accessibilityLabel={`${label(big)}: put it back`} style={styles.choiceBig}>
-          <BoardCard def={defOf(big)} card={state.cards[big]} width={230} large peek={mayRead(big)} />
+          <BoardCard def={defOf(big)} card={state.cards[big]} width={230} large peek={mayRead(big)} pt={ptNow(big)} />
           {mayRead(big) && defOf(big)?.oracleText ? <Text style={styles.note}>{defOf(big)!.oracleText}</Text> : null}
           <Text style={styles.hint}>{picked.includes(big) ? 'Picked. Tap it to put it back.' : hintOf?.(big) ?? 'Tap it to put it back.'}</Text>
         </Pressable>
@@ -683,7 +688,7 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf }
             return (
               <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={label(id)}
                 style={[styles.choice, on && styles.choiceOn, focus === id && !on && styles.choiceLook, disabledOf?.(id) && styles.disabled]}>
-                <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} />
+                <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} pt={ptNow(id)} />
                 <Text style={styles.choiceName} numberOfLines={2}>{label(id)}</Text>
                 {hintOf?.(id) ? <Text style={styles.hint} numberOfLines={1}>{hintOf(id)}</Text> : null}
               </Pressable>
@@ -704,7 +709,7 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
   const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   return (
     <Panel visible={!rules.promptHidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
-      <QuestionBody key={pending?.text} q={q} state={state} answer={answer} />
+      <QuestionBody key={pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />
       {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : (
         <>
           {/* Never trapped by a question: the engine picks, or leave it to the players. */}
@@ -716,7 +721,7 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
   );
 }
 
-export function QuestionBody({ q, state, answer }: { q: Question; state: TableState; answer: (a: Answer) => void }) {
+export function QuestionBody({ q, state, answer, engine }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine }) {
   const styles = useThemedStyles(createStyles);
   const [picked, setPicked] = useState<string[]>([]);
   const [away, setAway] = useState<string[]>([]);
@@ -782,7 +787,7 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
       return (
         <>
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
-          <CardChoices ids={among} state={state} picked={picked} onToggle={(id) => toggle(id, max)} label={label} hintOf={(id) => (q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+          <CardChoices engine={engine} ids={among} state={state} picked={picked} onToggle={(id) => toggle(id, max)} label={label} hintOf={(id) => (q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
         </>
       );
@@ -793,7 +798,7 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
       return (
         <>
           <Text style={styles.hint}>{`Tap a card to put it ${q.away === 'bottom' ? 'on the bottom' : 'into your graveyard'}; the others stay on top, first = top.`}</Text>
-          <CardChoices ids={q.cards} state={state} picked={away} onToggle={(id) => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} label={label} hintOf={(id) => (away.includes(id) ? (q.away === 'bottom' ? 'bottom' : 'graveyard') : 'top')} />
+          <CardChoices engine={engine} ids={q.cards} state={state} picked={away} onToggle={(id) => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} label={label} hintOf={(id) => (away.includes(id) ? (q.away === 'bottom' ? 'bottom' : 'graveyard') : 'top')} />
           <Row primary label="Done" onPress={() => answer({ top, away })} />
         </>
       );
@@ -806,7 +811,7 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
         <>
           {/* Nothing to take (look at a hand, at the top card; order the rest): the cards are only shown. */}
           <Text style={styles.hint}>{q.max === 0 ? (q.rest === 'stay' ? 'Only you see these. Nothing moves.' : `They go ${q.rest.replace(/_/g, ' ')}.`) : `Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
-          <CardChoices ids={q.cards} state={state} picked={picked} label={label} {...(q.max === 0 ? {} : { onToggle: (id: string) => toggle(id, q.max), hintOf: (id: string) => (q.fit.includes(id) ? undefined : "doesn't fit"), disabledOf: (id: string) => !q.fit.includes(id) })} />
+          <CardChoices engine={engine} ids={q.cards} state={state} picked={picked} label={label} {...(q.max === 0 ? {} : { onToggle: (id: string) => toggle(id, q.max), hintOf: (id: string) => (q.fit.includes(id) ? undefined : "doesn't fit"), disabledOf: (id: string) => !q.fit.includes(id) })} />
           <Row primary label="Done" disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} />
         </>
       );
