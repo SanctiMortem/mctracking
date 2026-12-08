@@ -2467,11 +2467,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // ("Your opponents can't cast noncreature spells this turn" names the players and describes the spells:
         // still a rule about players. "Spells you control can't be countered this turn": about its controller's spells.)
         const aboutSpells = !!what && typeof what === 'object' && what.noun === 'spell';
-        if (!ruleWho && aboutSpells) { out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } }); return; }
+        if (!ruleWho && aboutSpells) { out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name, ...(e.next ? { next: true } : {}) } }); return; }
         if ((!what || typeof what !== 'object' || aboutSpells) && ruleWho) {
           const who = players(ruleWho, i);
           if (!who) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')} (who?)`);
-          for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { ...e.rule, who: 'you' } as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+          for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { ...e.rule, who: 'you' } as never, until: e.duration, by: me, turn: table.turn, source: item.source.name, ...(e.next ? { next: true } : {}) } });
           return;
         }
         if (!what || typeof what !== 'object') return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);

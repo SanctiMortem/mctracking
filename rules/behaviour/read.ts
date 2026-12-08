@@ -679,6 +679,12 @@ const EFFECT_READERS: Reader[] = [
     const o = m ? readObject(m[1]) : null;
     return m && o ? { kind: 'reselect_attack_target', what: o } : null;
   },
+  // "The next face-down creature spell you cast this turn costs {3} less to cast": a one-shot cost change (601.2f).
+  (s): Effect | null => {
+    const m = s.match(/^the next (.+? spell) you cast this turn costs ((?:\{[^}]+\})+) (less|more) to cast$/i);
+    const o = m ? readObject(`a ${m[1]}`) : null;
+    return m && o ? { kind: 'rule', rule: { kind: 'cost_change', what: { ...o, quantifier: 'each', noun: 'spell' }, delta: `${m[3].toLowerCase() === 'less' ? '-' : '+'}${m[2]}`, who: 'you' }, duration: 'end_of_turn', next: true } : null;
+  },
   // 500.8: "There is an additional combat phase after this phase."
   (s): Effect | null => (/^(?:there is an|after this phase, there is an) additional combat phase(?: after this (?:phase|one))?$/i.test(s) ? { kind: 'extra_combat' } : null),
   // "You may choose new targets for the copy/copies": the players change targets on the stack.
@@ -1279,6 +1285,11 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   // Rooms (709.5h): the door this line is printed on gets unlocked (the catalog says which door).
   if (/^When you unlock this door$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'this' } };
+  // 708.8: "When this is turned face up", "Whenever a permanent you control is turned face up".
+  if ((m = h.match(/^When(?:ever)? (.+?) is turned face up$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'turned_face_up', what: o } : null;
+  }
   if ((m = h.match(/^When (.+?) enters untapped$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'enters', what: o, untapped: true } : null;

@@ -134,12 +134,6 @@
    "missing": "unspent mana (amount and keeping it)"
   },
   {
-   "oracleId": "1e1a787a-2294-472d-908d-d4d72821a7cc",
-   "name": "Panoptic Projektor",
-   "batch": "top-018",
-   "missing": "next spell this turn costs less"
-  },
-  {
    "oracleId": "82563a5f-cae4-4ece-876c-0df245d2dc58",
    "name": "Raph & Mikey, Troublemakers",
    "batch": "top-018",

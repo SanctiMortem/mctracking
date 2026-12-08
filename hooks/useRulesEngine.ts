@@ -462,12 +462,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s || !card) return;
     // 702.37c / 702.168a: face down for {3}, nothing else about the card counts.
     if (a.kind === 'cast' && a.faceDown) {
-      const parts = parseCost('{3}');
+      const fd = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, null, [], { faceDown: true });
+      const parts = fd?.parts ?? parseCost('{3}');
       const go = () => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { faceDown: a.faceDown } });
-      if (payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
+      if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
       const sources = manaSources();
       const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: 3, lines: ['{3} (face down)'] });
+      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: fd && fd.lines.length > 1 ? ['{3} (face down)', ...fd.lines.slice(1)] : ['{3} (face down)'] });
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'

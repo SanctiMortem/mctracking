@@ -417,7 +417,7 @@ export type Effect =
   /** Do the effects this many times ("repeat this process X times"). */
   | { kind: 'repeat'; times: Amount; effects: Effect[] }
   /** A one-shot change to what's allowed: "target creature can't be blocked this turn". */
-  | { kind: 'rule'; rule: StaticEffect; duration: Duration }
+  | { kind: 'rule'; rule: StaticEffect; duration: Duration; /** "The next … spell you cast this turn costs {3} less": a `cost_change` used up by the first spell it applies to. */ next?: boolean }
   /** "becomes a 3/3 Elemental creature until end of turn", "becomes a copy of …". */
   | { kind: 'becomes'; exceptions?: CopyExceptions; what: ObjectSpec; power?: Amount; toughness?: Amount; addTypes?: string[]; setTypes?: string[]; /** Creature types or other subtypes added ("becomes a Frog"). */ addSubtypes?: string[]; colors?: string[]; keywords?: string[]; /** "loses all abilities" (layer 6). */ loseAbilities?: boolean; copyOf?: ObjectSpec; except?: string; duration: Duration;
       /** Subtypes that replace the ones it has ("becomes a Treasure artifact"); 'chosen_type': the creature type chosen for the source. */

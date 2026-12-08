@@ -181,7 +181,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       emblem: { who: 'Who', abilities: 'Ability[]' },
       level_up: { to: 'number' },
       repeat: { times: 'Amount', effects: 'Effect[]' },
-      rule: { rule: 'StaticEffect', duration: 'Duration' },
+      rule: { rule: 'StaticEffect', duration: 'Duration', next: 'boolean?' },
       becomes: {
         exceptions: 'CopyExceptions?', what: 'ObjectSpec', power: 'Amount?', toughness: 'Amount?', addTypes: 'string[]?', setTypes: 'string[]?', colors: 'string[]?',
         keywords: 'string[]?', copyOf: 'ObjectSpec?', except: 'string?', duration: 'Duration', loseAbilities: 'boolean?', addSubtypes: 'string[]?',

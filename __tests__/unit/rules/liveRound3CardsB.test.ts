@@ -186,3 +186,50 @@ describe('mana that can only turn permanents face up (106.6, 702.37e)', () => {
     expect(g.snap.tied?.['0']?.[0]?.mana).toEqual({ G: 2 });
   });
 });
+
+describe('"the next face-down creature spell you cast this turn costs {3} less"; face-up triggers twice', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Projector: ['Artifact', '{T}: The next face-down creature spell you cast this turn costs {3} less to cast.\nIf turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.'],
+    Lurker: ['Creature — Beast', 'Morph {G}\nWhen this creature is turned face up, you gain 3 life.', ['4', '4'], 5, '{4}{G}'],
+    Sneak: ['Creature — Rogue', 'Morph {G}', ['1', '1'], 2, '{1}{U}'],
+  };
+  const faceDown = (g: LiveTable, name: string, lands: string[]) => g.act({ kind: 'cast', seat: 0, iid: g.hand(name), info: { faceDown: 'morph' }, pay: { sources: lands.map((iid) => ({ iid, index: 0 })) } });
+
+  it('the first face-down spell is free, the second costs {3} again', () => {
+    const g = live(CARDS, [['Projector', 'Lurker', 'Sneak', 'Forest', 'Forest', 'Forest'], []]);
+    g.put(0, 'Projector', 'Forest', 'Forest', 'Forest').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Projector')[0], index: 0 });
+    settle(g);
+    faceDown(g, 'Lurker', []);
+    expect(g.snap.stack.items[0].cast?.manaSpent).toBe(0);
+    expect(notes(g)).not.toMatch(/doesn't cover|by hand/);
+    settle(g);
+    expect(g.t.players[0].zones.battlefield.filter((i) => g.t.cards[i].faceDown)).toHaveLength(1);
+    // Used up: the next one is {3}.
+    faceDown(g, 'Sneak', g.field('Forest'));
+    expect(g.snap.stack.items[0].cast?.manaSpent).toBe(3);
+    expect(g.field('Forest').every((i) => g.t.cards[i].tapped)).toBe(true);
+  });
+
+  it('a face-up spell does not use it', () => {
+    const g = live(CARDS, [['Projector', 'Sneak', 'Forest', 'Forest'], []]);
+    g.put(0, 'Projector', 'Forest', 'Forest').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Projector')[0], index: 0 });
+    settle(g);
+    castWith(g, 'Sneak', g.field('Forest'));
+    expect(g.snap.stack.items[0].cast?.manaSpent).toBe(2);
+    expect((g.snap.overlay.playerEffects ?? []).some((p) => p.next)).toBe(true);
+  });
+
+  it('"when this is turned face up" triggers an additional time', () => {
+    const g = live(CARDS, [['Projector', 'Lurker', 'Forest'], []]);
+    g.put(0, 'Projector', 'Lurker', 'Forest');
+    setup(g, { type: 'flip', seat: 0, iid: g.field('Lurker')[0], faceDown: true });
+    g.act({ kind: 'start' });
+    const lurker = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].faceDown)!;
+    g.act({ kind: 'turn_face_up', seat: 0, iid: lurker, pay: { sources: [{ iid: g.field('Forest')[0], index: 0 }] } });
+    expect(g.snap.stack.items).toHaveLength(2);
+    settle(g);
+    expect(g.t.players[0].life).toBe(46);
+  });
+});
