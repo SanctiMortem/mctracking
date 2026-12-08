@@ -860,7 +860,10 @@
   "table": {
     "cast": {
       "backFace": "the back face ·",
-      "backFaceByHand": "the back face · pay its cost by hand"
+      "backFaceByHand": "the back face · pay its cost by hand",
+      "aftermathOnly": "Aftermath: cast this half only from your graveyard (702.127b)",
+      "aftermath": "aftermath: from your graveyard, then exiled",
+      "omenThen": "then shuffled into your library"
     },
     "divide": {
       "confirm": "Confirm the division",
@@ -879,7 +882,8 @@
       "paysFirst": "pays {{n}} of this first",
       "notNeeded": "can pay for this; not needed",
       "willAsk": "the engine will ask if it may pay for this",
-      "cantPay": "can't pay for this"
+      "cantPay": "can't pay for this",
+      "keptApartCount": "{{n}} kept apart"
     },
     "status": {
       "aCard": "a card",

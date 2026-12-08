@@ -229,3 +229,38 @@ describe('words in both languages', () => {
     expect(tw('no.such.key')).toBe('no.such.key');
   });
 });
+
+describe('split cards with aftermath, and Omens, on the card menu', () => {
+  const AFTER = def('Spring // Mind', 'Sorcery // Sorcery', 'You gain 2 life.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nDraw two cards.', null, '{2}{G} // {4}{U}{U}');
+  const OMEN = def('Scout Drake // Far Sight', 'Creature — Dragon // Sorcery — Omen', 'Flying\n//\nDraw a card.', ['2', '2'], '{2}{G} // {G}');
+
+  it('the aftermath half is greyed out in the hand with why, and offered from the graveyard; an Omen says it is shuffled away', async () => {
+    const t = await game([AFTER, OMEN]);
+    t.onto('Forest', 'Forest');
+    t.nextTurn();
+    const split = toHand(t, AFTER.name);
+    expect(action(t, split, 'Cast').disabled).toBeUndefined();
+    expect(action(t, split, 'Cast Mind').disabled).toMatch(/only from your graveyard/);
+    act(() => { t.g().dispatch({ type: 'move', seat: 0, iids: [split], to: 'graveyard' }); });
+    expect(action(t, split, 'Cast Mind')).toMatchObject({ disabled: undefined, hint: 'Mind {4}{U}{U} · aftermath: from your graveyard, then exiled' });
+    const omen = toHand(t, OMEN.name);
+    expect(action(t, omen, 'Cast Far Sight').hint).toBe('Omen {G} · then shuffled into your library');
+  });
+});
+
+describe('mana for creature spells and an adventurer card', () => {
+  const ROGUE = def('Sly Rogue // Quick Theft', 'Creature — Faerie Rogue // Sorcery — Adventure', 'Flying\n//\nYou gain 3 life.', ['3', '1'], '{1}{G}{G} // {G}');
+
+  it("pays for the creature half, not for its Adventure (709.3b: the half's own types)", async () => {
+    const t = await game([HEIRLOOM, ROGUE]);
+    const [heirloom] = t.onto('Heirloom', 'Forest', 'Forest');
+    t.nextTurn();
+    const rogue = toHand(t, ROGUE.name);
+    expect(t.tapFor(heirloom)).toBe(true);
+    act(() => action(t, rogue, 'Cast Quick Theft').onPress());
+    expect(t.r().payAsk).toMatchObject({ half: 1, total: 1, tied: [{ pays: 'no', used: 0 }] });
+    act(() => t.r().closePay());
+    act(() => action(t, rogue, 'Cast').onPress());
+    expect(t.r().payAsk).toMatchObject({ half: 0, total: 2, tied: [{ pays: 'yes', used: 1 }] });
+  });
+});

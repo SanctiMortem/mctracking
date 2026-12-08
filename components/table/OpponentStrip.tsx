@@ -18,7 +18,9 @@ import { Sheet, tableStyles } from './Sheet';
 import { snapshotOf } from '@/rules/engine/live';
 import { turnMarks } from './turnMarks';
 import { combatLines } from './combatMarks';
-import { poolTotal } from '@/rules/engine/mana';
+import { poolText, poolTotal } from '@/rules/engine/mana';
+import { tiedLabel, tiedOf } from './tiedMana';
+import { tw } from './words';
 import { PlayerBadges } from './PlayerBadges';
 
 interface Props {
@@ -53,6 +55,9 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         const cmdr = commanderDamageLines(state, p.seat);
         // Floating mana is public (106.4): what they have left this step.
         const floating = poolTotal(snapshotOf(state)?.pool?.[String(p.seat)]);
+        // Mana kept apart from their pool (106.6: only for some things, or staying longer): public too.
+        const tied = tiedOf(snapshotOf(state), p.seat);
+        const tiedCount = tied.reduce((n, t) => n + poolTotal(t.mana), 0);
         // Combat (engine on): what they attack with, or block with, in red.
         const fight = combatLines(state, p.seat);
         return (
@@ -81,6 +86,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
             </View>
             <PlayerBadges state={state} seat={p.seat} compact />
             {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
+            {tiedCount ? <Text style={styles.floating} numberOfLines={2} accessibilityLabel={`${p.name}: ${tied.map((t) => `${poolText(t.mana)}, ${tiedLabel(t)}`).join('; ')}`}>{`◇ ${tw('mana.keptApartCount', { n: tiedCount })} · ${tiedLabel(tied[0])}${tied.length > 1 ? ' …' : ''}`}</Text> : null}
             {fight.attacking ? <Text style={styles.fight} numberOfLines={2}>{`⚔ ${fight.attacking}`}</Text> : null}
             {fight.blocking ? <Text style={styles.fight} numberOfLines={2}>{`🛡 ${fight.blocking}`}</Text> : null}
             {cmdr.map((line) => <Text key={line} style={styles.cmdr} numberOfLines={1}>{line}</Text>)}

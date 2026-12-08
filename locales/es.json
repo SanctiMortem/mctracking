@@ -860,7 +860,10 @@
   "table": {
     "cast": {
       "backFace": "la cara de atrás ·",
-      "backFaceByHand": "la cara de atrás · paga su coste a mano"
+      "backFaceByHand": "la cara de atrás · paga su coste a mano",
+      "aftermathOnly": "Secuela: lanza esta mitad solo desde tu cementerio (702.127b)",
+      "aftermath": "secuela: desde tu cementerio, luego se exilia",
+      "omenThen": "luego se baraja en tu biblioteca"
     },
     "divide": {
       "confirm": "Confirmar el reparto",
@@ -879,7 +882,8 @@
       "paysFirst": "paga {{n}} de esto primero",
       "notNeeded": "puede pagar esto; no hace falta",
       "willAsk": "el motor preguntará si puede pagar esto",
-      "cantPay": "no puede pagar esto"
+      "cantPay": "no puede pagar esto",
+      "keptApartCount": "{{n}} aparte"
     },
     "status": {
       "aCard": "una carta",

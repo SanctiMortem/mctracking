@@ -22,7 +22,7 @@ import { tw } from '@/components/table/words';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel } from '@/rules/engine/keywordAbilities';
-import { doorLocked, halvesOf, isModalDfc, layoutOf } from '@/rules/engine/halves';
+import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf } from '@/rules/engine/halves';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
@@ -542,7 +542,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
     // Floating mana that may only pay for this kind of thing pays first (106.6): the sheet shows what is left.
-    const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid };
+    // The spell as cast: a half has only its own types (709.3b), so mana "only for creature spells" doesn't pay for an Adventure.
+    const halfType = a.kind === 'cast' && (a.half === 0 || a.half === 1) ? halvesOf(def)?.[a.half]?.typeLine : undefined;
+    const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid, ...(halfType ? { typeLine: halfType } : {}) };
     const left = afterTied(parts, payFor);
     parts = left.parts;
     lines = [...lines, ...left.lines];
@@ -640,7 +642,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const layout = layoutOf(def);
         const dHalf = (k: number) => (halves ? why({ kind: 'cast', typeLine: halves[k].typeLine, half: k }) : d);
         if (halves && layout === 'split' && b && b.faces.length === 2) {
-          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: dHalf(k) ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
+          // 702.127: a half with aftermath is cast only from the graveyard (then exiled): greyed out anywhere else, with why.
+          const aftermath = (k: number) => b.faces[k].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'aftermath');
+          halves.forEach((h, k) => {
+            const dk = dHalf(k) ?? (aftermath(k) && zone !== 'graveyard' ? tw('cast.aftermathOnly') : undefined);
+            out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: dk ?? `${h.name} ${h.manaCost ?? ''}${aftermath(k) ? ` · ${tw('cast.aftermath')}` : ''}`.trim(), disabled: dk, onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } });
+          });
           if (zone === 'hand' && b.faces.some((f) => f.abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'fuse'))) {
             const df = dHalf(0) ?? dHalf(1);
             out.push({ label: 'Cast fused', hint: df ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: df, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
@@ -648,7 +655,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         } else if (halves && layout === 'adventure' && b && b.faces.length === 2) {
           const away = zone === 'exile' && (s.adventures ?? []).includes(iid);
           out.push({ label: 'Cast', hint: dHalf(0) ?? (away ? `${halves[0].name} ${halves[0].manaCost ?? ''} · back from its adventure`.trim() : `${halves[0].name} ${halves[0].manaCost ?? ''}`.trim()), disabled: dHalf(0), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 0 }); } });
-          if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · then exiled, to cast ${halves[0].name} later`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
+          if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · ${isOmen(def) ? tw('cast.omenThen') : `then exiled, to cast ${halves[0].name} later`}`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
         } else if (halves && layout === 'room') {
           halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
         } else out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
