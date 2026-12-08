@@ -290,6 +290,10 @@ export interface CopyExceptions {
   /** Enters with these extra counters. */
   counters?: { counter: string; amount: Amount };
   abilities?: Ability[];
+  /** "Except it's black": these colours instead of the original's ('white', …; [] = colourless). */
+  colors?: string[];
+  /** "… with no mana cost" (embalm, eternalize): its mana value is 0. */
+  noManaCost?: boolean;
 }
 
 export type Effect =

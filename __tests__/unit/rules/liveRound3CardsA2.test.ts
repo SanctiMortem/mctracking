@@ -86,3 +86,31 @@ describe('"exile all creatures except those that share a creature type with a cr
     expect(names(g, 'battlefield', 1)).toEqual([]);
   });
 });
+
+describe('eternalize and embalm: the token copy is black (white) and has no mana cost', () => {
+  const CARDS = { ...BASE, Zealot: ['Creature — Snake Druid', 'Eternalize {2}{G}{G}', ['1', '4'], 2, '{1}{G}'] as CardSpec, Scribe: ['Creature — Human Cleric', 'Embalm {W}', ['1', '1'], 2, '{1}{U}'] as CardSpec };
+  const run = (name: string) => {
+    const g = new LiveTable(CARDS, [[name], []]);
+    (g.t.defs[name] as { colors: string[] }).colors = name === 'Zealot' ? ['G'] : ['U'];
+    g.act({ kind: 'start' });
+    setup(g, { type: 'move', seat: 0, iids: [g.hand(name)], to: 'graveyard' });
+    const card = g.find(0, name, 'graveyard');
+    const index = g.behaviours[name]!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.zone === 'graveyard');
+    g.act({ kind: 'activate', seat: 0, iid: card, index, pay: { self: true } });
+    settle(g);
+    return { g, token: g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)! };
+  };
+
+  it('eternalize: a 4/4 black Zombie with mana value 0, and nothing left to do by hand', () => {
+    const { g, token } = run('Zealot');
+    expect(chars(g, token)).toMatchObject({ power: 4, toughness: 4, colors: ['B'], manaValue: 0 });
+    expect(chars(g, token).typeLine).toMatch(/Zombie Snake Druid|Snake Druid Zombie/);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('embalm: a white Zombie of its own size, mana value 0', () => {
+    const { g, token } = run('Scribe');
+    expect(chars(g, token)).toMatchObject({ power: 1, toughness: 1, colors: ['W'], manaValue: 0 });
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+});
