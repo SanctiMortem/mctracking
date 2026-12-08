@@ -1204,7 +1204,7 @@ class Live {
   private possibleAttackers(seat: SeatId, defender: SeatId): string[] {
     const mine = this.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => this.table.cards[iid]?.controller === seat);
     const chars = charsFor(this.view, this.behaviourOf);
-    return mine.filter((iid) => /\bcreature\b/i.test(chars(iid)?.typeLine ?? '') && !declareAttackers(this.view, this.behaviourOf, [{ iid, defender }], chars).problems.length);
+    return mine.filter((iid) => /\bcreature\b/i.test(chars(iid)?.typeLine ?? '') && !declareAttackers(this.view, this.behaviourOf, [{ iid, defender }], chars).problems.length && !attackProblems(this.view, this.behaviourOf, [{ iid, defender }]).length);
   }
 
   /** Ask the active player which creatures attack, and whom (only when there's a choice). */

@@ -438,6 +438,23 @@ function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {
   return fitsObject(spec, o, { controller: s.controller, sourceIid: s.sourceIid }) === true;
 }
 
+/**
+ * "You may cast spells from your hand without paying their mana costs", "you may cast Dragon spells
+ * without paying …": the card that lets `seat` cast this one for free now, or null. (118.9: an
+ * alternative cost, chosen as it's cast; "once each turn" is the players' to keep.)
+ */
+export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { source: string; oncePerTurn: boolean } | null {
+  const zone = zoneOfCard(view, iid);
+  for (const s of liveStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'free_cast' || !s.certain || !whoCoversSeat(e.who, seat, s.controller)) continue;
+    if (e.what.zone && e.what.zone !== zone) continue;
+    if (spellFits(view, e.what, iid, seat, s, zone, true) !== true) continue;
+    return { source: ruleSource(view, s), oncePerTurn: !!e.oncePerTurn };
+  }
+  return null;
+}
+
 /** "You may look at the top card of your library any time": the card that lets `seat` do so, or null. */
 export function looksAtTop(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): string | null {
   const s = liveStatics(view, behaviourOf).find((x) => x.effect.kind === 'look_at_top' && x.certain && whoCoversSeat(x.effect.who, seat, x.controller));
