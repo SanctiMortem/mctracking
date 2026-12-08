@@ -939,7 +939,9 @@ class Live {
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     // A spell the engine has nothing for (no record, pieces it can't read, an instant or sorcery with no effects): say so.
     if (!duringResolution || !built) {
-      if (b && idx < 0 && !enchant && !this.isPermanentCard(iid) && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
+      // (A spell that is only keywords, like one with just cascade and retrace, has nothing more to do.)
+      const onlyKeywords = !!b && (b.faces[face]?.abilities ?? []).length > 0 && (b.faces[face]?.abilities ?? []).every((a) => a.kind === 'keyword' || a.kind === 'triggered' || a.kind === 'static');
+      if (b && idx < 0 && !enchant && !onlyKeywords && !this.isPermanentCard(iid) && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
       else if (!this.isPermanentCard(iid)) this.sayIfUnknown(iid, b);
     }
     if (additional.length || altExtra.length || helped.length || offered.length) this.settleWith([...altExtra, ...additional, ...offered, ...helped], []);
