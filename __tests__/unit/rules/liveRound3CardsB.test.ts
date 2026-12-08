@@ -409,3 +409,61 @@ describe('exile; its owner may play it for as long as it stays exiled; {2} more 
     expect(g.snap.stack.items[0].cast?.manaSpent).toBe(2);
   });
 });
+
+describe('"as this enters, choose two players"; damage to one makes the other lose that much life (Sower-style)', () => {
+  const CARDS: Record<string, CardSpec> = { Sower: ['Creature — Demon', '', ['6', '6']] };
+  const records = { Sower: rec('Sower', [
+    { kind: 'replacement', effect: { kind: 'as_enters_choose', choice: 'player', count: 2 } },
+    { kind: 'triggered', event: { on: 'dealt_damage', what: 'chosen_players' }, effects: [{ kind: 'lose_life', who: 'other_chosen_player', amount: { ref: 'that_much' } }] },
+  ]) };
+
+  it('asks for exactly two of the three players, and links them', () => {
+    const g = live(CARDS, [['Sower', 'Shock', 'Shock', 'Shock'], [], []], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Sower');
+    let asked: { min: number; max: number; among: string[] } | null = null;
+    settle(g, (q) => { if (q.kind === 'choose_objects' && /choose 2 players/.test(q.text)) { asked = q; return ['p1', 'p2']; } return true; });
+    expect(asked).toMatchObject({ min: 2, max: 2, among: ['p0', 'p1', 'p2'] });
+    expect(g.t.cards[g.field('Sower')[0]].chosen?.players).toBe('1,2');
+    castSelf(g, 'Shock', 0, [{ seat: 1 }]);
+    settle(g);
+    expect(g.t.players.map((p) => p.life)).toEqual([40, 38, 38]);
+    castSelf(g, 'Shock', 0, [{ seat: 2 }]);
+    settle(g);
+    expect(g.t.players.map((p) => p.life)).toEqual([40, 36, 36]);
+    // A player who wasn't chosen: nothing.
+    castSelf(g, 'Shock', 0, [{ seat: 0 }]);
+    settle(g);
+    expect(g.t.players.map((p) => p.life)).toEqual([38, 36, 36]);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+});
+
+describe('"creatures you control with a Gizmo attached to them" as a number (attached-subtype filter)', () => {
+  const CARDS: Record<string, CardSpec> = { Gizmo: ['Artifact — Gizmo Equipment', ''], Hut: ['Land', ''] };
+  const fitted = { quantifier: 'each', types: ['creature'], controller: 'you', notThis: true, attachedWith: { quantifier: 'a', subtypes: ['Gizmo'] } } as const;
+  const records = { Gizmo: rec('Gizmo', [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'equipped', types: ['creature'] }, keywords: [], layer: '6', abilities: [
+    { kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [
+      { kind: 'draw', who: 'you', amount: { countOf: { ...fitted } } },
+      { kind: 'move', what: { quantifier: 'up_to', types: ['land'], noun: 'card', zone: 'hand', controller: 'you', countAmount: { countOf: { ...fitted } } }, from: 'hand', to: 'battlefield', tapped: true },
+    ] },
+  ] } }]) };
+
+  it('counts the other equipped creatures: draw that many, then put up to that many lands onto the battlefield tapped', () => {
+    const g = live(CARDS, [['Gizmo', 'Gizmo', 'Gizmo', 'Bear', 'Ogre', 'Elf', 'Giant', 'Hut', 'Hut', 'Hut'], []], records);
+    g.put(0, 'Gizmo', 'Gizmo', 'Gizmo', 'Bear', 'Ogre', 'Elf', 'Giant');
+    const [g1, g2, g3] = g.field('Gizmo');
+    setup(g, { type: 'attach', seat: 0, iid: g1, to: g.field('Bear')[0] }, { type: 'attach', seat: 0, iid: g2, to: g.field('Ogre')[0] }, { type: 'attach', seat: 0, iid: g3, to: g.field('Elf')[0] });
+    g.act({ kind: 'start' });
+    const hand = g.t.players[0].zones.hand.length;
+    passUntil(g, 'declare_attackers');
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear')[0]] });
+    let max = -1;
+    settle(g, (q) => { if (q.kind === 'choose_objects' && /Gizmo|Bear/.test(q.text) && q.among.some((i) => g.t.defs[g.t.cards[i].defId].name === 'Hut')) { max = q.max; return q.among.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Hut').slice(0, q.max); } return q.kind === 'choose_objects' ? [] : true; });
+    // Ogre and Elf carry one each (the Bear itself doesn't count, the Giant has none): X = 2.
+    expect(max).toBe(2);
+    expect(g.t.players[0].zones.hand.length).toBe(hand + 2 - 2);
+    expect(g.field('Hut').map((i) => g.t.cards[i].tapped)).toEqual([true, true]);
+    expect(notes(g)).not.toMatch(/by hand|can't check/);
+  });
+});

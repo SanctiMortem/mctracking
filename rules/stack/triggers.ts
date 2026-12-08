@@ -147,6 +147,8 @@ export interface Listener {
    * in any other zone (712.8a), the face being cast for a spell (712.8c). Absent (old callers): every face.
    */
   face?: number;
+  /** The players chosen as it entered ("choose two players"). */
+  chosenPlayers?: SeatId[];
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -166,7 +168,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
         const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
         if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && a.zone === zone)) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}) });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}) });
       }
     }
   }
@@ -185,9 +187,11 @@ const whoMatches = (who: string | undefined, seat: SeatId, listener: { controlle
   who === undefined || who === 'any' ? true : who === 'you' ? seat === listener.controller : who === 'opponent' ? seat !== listener.controller : null;
 
 /** A player given as a `Who` in an event ("whenever an opponent is dealt damage"): is `seat` one of them? null = can't tell. */
-const whoIs = (who: string, seat: SeatId | undefined, listener: { controller: SeatId }): boolean | null => {
+const whoIs = (who: string, seat: SeatId | undefined, listener: { controller: SeatId; chosenPlayers?: SeatId[] }): boolean | null => {
   if (seat === undefined) return false;
   switch (who) {
+    // "One of the chosen players" (chosen as the source entered).
+    case 'chosen_players': return !!listener.chosenPlayers?.includes(seat);
     case 'you': return seat === listener.controller;
     case 'opponent': case 'each_opponent': case 'any_opponent': case 'target_opponent': return seat !== listener.controller;
     case 'any': case 'each_player': case 'target_player': return true;

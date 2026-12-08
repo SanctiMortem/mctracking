@@ -415,6 +415,15 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'number', value: String(a) });
         } else if (e.choice === 'player' || e.choice === 'opponent') {
           const among = table.players.filter((p) => !p.lost && (e.choice === 'player' || p.seat !== c.controller)).map((p) => p.seat);
+          // "Choose two players": that many (all of them when there are no more than that), remembered together.
+          if ((e.count ?? 1) > 1) {
+            const n = Math.min(e.count!, among.length);
+            const a = among.length > n ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: n, max: n, text: `${who}: ${nameOf(table, iid)} enters — choose ${n} players` }) : among.map((s) => `p${s}`);
+            const picks = Array.isArray(a) ? [...new Set((a as unknown[]).flatMap((x) => (typeof x === 'string' && /^p\d+$/.test(x) && among.includes(Number(x.slice(1))) ? [Number(x.slice(1))] : [])))] : [];
+            if (picks.length !== n) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${n} players`);
+            else out.push({ type: 'choose', seat: c.controller, iid, key: 'players', value: picks.join(',') });
+            continue;
+          }
           const a = among.length > 1 ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}` }) : among.map((s) => `p${s}`);
           const pick = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : undefined;
           if (pick === undefined || !among.includes(pick)) { if (among.length) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`); }

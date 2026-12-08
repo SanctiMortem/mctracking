@@ -938,6 +938,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       // "enchanted player": the player the source Aura is attached to (remembered as its chosen player).
       case 'chosen_player': case 'enchanted_player': return chosenSeat !== undefined && live.includes(chosenSeat) ? [chosenSeat] : null;
+      // "Choose two players" as the source entered: those still in the game; "the other chosen player": not the event's one.
+      case 'chosen_players': case 'other_chosen_player': {
+        const v = item.source.iid ? table.cards[item.source.iid]?.chosen?.players : undefined;
+        if (v === undefined) return null;
+        return v.split(',').map(Number).filter((s) => live.includes(s) && !(w === 'other_chosen_player' && s === context.player));
+      }
       case 'controller_of_target':
       case 'owner_of_target': {
         const iid = firstTargetIid();

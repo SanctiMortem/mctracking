@@ -22,7 +22,7 @@ const CMP = `'<'|'<='|'=='|'>='|'>'|'!='`;
 
 const ENUMS: Record<string, string> = {
   Zone: ZONE,
-  Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'any_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'it'`,
+  Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'any_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'chosen_players'|'other_chosen_player'|'it'`,
   Duration: `'end_of_turn'|'permanent'|'until_your_next_turn'|'until_end_of_your_next_turn'|'this_combat'|'while_source_on_battlefield'|'until_your_next_end_step'|'rest_of_game'|'until_controllers_next_untap'`,
   Choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'number'|'basic_land_type'|'object'`,
 };
@@ -310,7 +310,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       search_limit: { who: PLAYER3, top: 'number' },
       turned_face_up_with_counters: { counter: 'string', amount: 'Amount' },
       as_transforms: { effects: 'Effect[]' },
-      as_enters_choose: { exclude: 'string[]?', choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'basic_land_type'|'number'|'option'`, options: 'string[]?' },
+      as_enters_choose: { exclude: 'string[]?', choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'basic_land_type'|'number'|'option'`, options: 'string[]?', count: 'number?' },
       enters_as_copy: { of: 'ObjectSpec', optional: 'boolean?', except: 'string?', exceptions: 'CopyExceptions?', duration: 'Duration?' },
       multiply: {
         source: 'ObjectSpec?', noncombatOnly: 'boolean?', during: `'your_turn'|'opponents_turns'?`, to: 'ObjectSpec / Who?', cause: 'TriggerEvent?',

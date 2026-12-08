@@ -3,6 +3,218 @@
  "createdAt": "2026-12-08T15:00:00.000Z",
  "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
  "records": {
+  "d5560aaa-7459-498f-b3c5-e096d8c75b51": {
+   "name": "Starfleet Communicator",
+   "typeLine": "Artifact — Communicator Equipment",
+   "faces": [
+    {
+     "name": "Starfleet Communicator",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "this"
+        },
+        "who": "you"
+       },
+       "zone": "stack",
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "attacks",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": {
+             "countOf": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ],
+              "controller": "you",
+              "notThis": true,
+              "attachedWith": {
+               "quantifier": "a",
+               "subtypes": [
+                "Communicator"
+               ]
+              }
+             }
+            }
+           },
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "up_to",
+             "types": [
+              "land"
+             ],
+             "noun": "card",
+             "zone": "hand",
+             "controller": "you",
+             "countAmount": {
+              "countOf": {
+               "quantifier": "each",
+               "types": [
+                "creature"
+               ],
+               "controller": "you",
+               "notThis": true,
+               "attachedWith": {
+                "quantifier": "a",
+                "subtypes": [
+                 "Communicator"
+                ]
+               }
+              }
+             }
+            },
+            "from": "hand",
+            "to": "battlefield",
+            "tapped": true
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery",
+       "keyword": "equip"
+      }
+     ]
+    }
+   ]
+  },
+  "c6aadaf0-eb47-4228-95e2-48e3ff7b6e2f": {
+   "name": "Sower of Discord",
+   "typeLine": "Creature — Demon",
+   "faces": [
+    {
+     "name": "Sower of Discord",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "player",
+        "count": 2
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": "chosen_players"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "other_chosen_player",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "2cfd5c18-47d0-4549-aacc-2428db21df2f": {
+   "name": "Soul Partition",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Soul Partition",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "owner_of_target",
+         "what": {
+          "quantifier": "that"
+         },
+         "mode": "play",
+         "until": "permanent",
+         "costChange": "+{2}",
+         "costChangeFor": "opponent"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
   "70113003-be5e-406a-9aec-cb480468c36d": {
    "name": "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
    "typeLine": "Legendary Creature — Human Avatar Soldier // Legendary Creature — Angel Nightmare Avatar",
