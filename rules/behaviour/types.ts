@@ -178,6 +178,8 @@ export interface ObjectSpec {
   manaSpentFrom?: ObjectSpec;
   /** The objects chosen must each have a different controller ("for each opponent, up to one target permanent that player controls"). */
   differentControllers?: boolean;
+  /** "Except those that share a creature type with a creature that convoked this spell": it shares none with them. */
+  notSharesCreatureTypeWith?: 'convoked';
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }

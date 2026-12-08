@@ -510,6 +510,11 @@ function fitsSpec(
     creatureTypesOf: (which) => {
       if (which === 'this') { const t = typesOf(extra.sourceIid); return t ? [t] : null; }
       if (which === 'that') return null;
+      // The creatures that convoked this spell: as they are now, or as they were when it was cast if they left (608.2h).
+      if (which === 'convoked') {
+        if (!extra.cast?.convoked) return null;
+        return extra.cast.convoked.flatMap((x) => { const t = zoneOf(table, x)?.zone === 'battlefield' ? typesOf(x) : extra.cast?.convokedTypes?.[x] ?? null; return t ? [t] : []; });
+      }
       // 903.3: your commander(s), wherever they are.
       const cmd = Object.keys(table.cards).filter((x) => table.cards[x].commander && table.cards[x].owner === controller).flatMap((x) => { const t = typesOf(x); return t ? [t] : []; });
       return cmd.length ? cmd : null;
@@ -527,6 +532,7 @@ const FITS_KEYS = new Set([
   'ofChosen', 'notOfChosen', 'notThat',
   'notThis', 'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
   'lacksCounter', 'sameNameAs', 'notNamed', 'manaCostIn', 'notController', 'createdWith', 'attachedWith',
+  'notSharesCreatureTypeWith',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
 const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'totalPower', 'differentControllers']);

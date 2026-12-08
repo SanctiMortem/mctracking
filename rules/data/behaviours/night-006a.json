@@ -831,6 +831,55 @@
      ]
     }
    ]
+  },
+  "39acc3d0-85fc-4814-93f2-e709c3b2c86b": {
+   "name": "Everything Comes to Dust",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Everything Comes to Dust",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "convoke",
+       "rule": "702.51"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "anyOf": [
+           {
+            "quantifier": "each",
+            "types": [
+             "creature"
+            ],
+            "notSharesCreatureTypeWith": "convoked"
+           },
+           {
+            "quantifier": "each",
+            "types": [
+             "artifact"
+            ]
+           },
+           {
+            "quantifier": "each",
+            "types": [
+             "enchantment"
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

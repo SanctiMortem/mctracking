@@ -50,3 +50,39 @@ describe('"as long as this creature is attacking, it gets +X/+0, where X is the 
     expect(notes(g)).not.toMatch(/can't tell|by hand/);
   });
 });
+
+describe('"exile all creatures except those that share a creature type with a creature that convoked this spell, all artifacts, and all enchantments"', () => {
+  const CARDS = { ...BASE, Reckoning: ['Sorcery', '', undefined, 4, '{4}'] as CardSpec, Golem: ['Artifact Creature — Elf Golem', '', ['3', '3']] as CardSpec };
+  const records = { Reckoning: rec('Reckoning', [{ kind: 'keyword', name: 'convoke', rule: '702.51' }, { kind: 'spell', effects: [{ kind: 'exile', what: { quantifier: 'each', noun: 'permanent', anyOf: [
+    { quantifier: 'each', types: ['creature'], notSharesCreatureTypeWith: 'convoked' }, { quantifier: 'each', types: ['artifact'] }, { quantifier: 'each', types: ['enchantment'] },
+  ] } }] }]) };
+  const start = () => {
+    const g = new LiveTable(CARDS, [['Reckoning', 'Elf', 'Bear', 'Forest'], ['Elf', 'Ogre', 'Relic', 'Shrine', 'Golem']], records);
+    g.put(0, 'Elf', 'Bear', 'Forest').put(1, 'Elf', 'Ogre', 'Relic', 'Shrine', 'Golem');
+    g.act({ kind: 'start' });
+    return g;
+  };
+
+  it('the Elf that convoked it spares every Elf (not the artifact one); the question is asked even when the mana is paid by hand', () => {
+    const g = start();
+    cast(g, 'Reckoning');
+    expect(g.question!.text).toMatch(/convoke: tap which creatures/);
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Elf')[0]] });
+    expect(g.t.cards[g.field('Elf')[0]].tapped).toBe(true);
+    settle(g);
+    expect(names(g, 'battlefield', 0).sort()).toEqual(['Elf', 'Forest']);
+    // The opponent's Elf shares the type; their Elf Golem is exiled as an artifact all the same.
+    expect(names(g, 'battlefield', 1)).toEqual(['Elf']);
+    expect(names(g, 'exile', 1).sort()).toEqual(['Golem', 'Ogre', 'Relic', 'Shrine']);
+    expect(notes(g)).not.toMatch(/can't check|by hand/);
+  });
+
+  it('nothing convoked it: every creature goes', () => {
+    const g = start();
+    cast(g, 'Reckoning');
+    g.act({ kind: 'answer', seat: 0, answer: [] });
+    settle(g);
+    expect(names(g, 'battlefield', 0)).toEqual(['Forest']);
+    expect(names(g, 'battlefield', 1)).toEqual([]);
+  });
+});

@@ -1356,13 +1356,17 @@ class Live {
       const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras);
       // 702.51 convoke, 702.126 improvise, 702.66 delve: part of the total paid by tapping or exiling, asked now.
       let parts = total?.parts;
-      if (parts && !pay?.self) {
+      // "… a creature that convoked this spell": the spell remembers which did (asked even when the mana is paid by hand).
+      const namesConvokers = JSON.stringify(spell ?? null).includes('"convoked"');
+      if (namesConvokers) { cast.convoked = []; cast.convokedTypes = {}; }
+      if (parts && (!pay?.self || namesConvokers)) {
         const chars = charsFor(this.view, this.behaviourOf);
         for (const help of payHelps(this.view, this.behaviourOf, seat, iid, parts, chars)) {
           const a = this.choose({ kind: 'choose_objects', seat, among: help.among, min: 0, max: help.max, none: 'Pay with mana', text: `${who}: ${def.name} — ${help.text}` }) as string[];
           const r = applyPayHelp(help, [...new Set(a.filter((x) => help.among.includes(x)))].slice(0, help.max), parts, chars);
           if (!r.used.length) continue;
           parts = r.parts;
+          if (help.keyword === 'convoke' && cast.convoked) { cast.convoked.push(...r.used); for (const x of r.used) { const o = chars(x); if (o) cast.convokedTypes![x] = creatureTypes(o); } }
           helped.push(help.keyword === 'delve' ? { type: 'move', seat, iids: r.used, to: 'exile' } : { type: 'tap', seat, iids: r.used, tapped: true });
           this.note(`${def.name}: ${help.keyword}, ${r.used.length} ${help.keyword === 'delve' ? 'card' : help.keyword === 'convoke' ? 'creature' : 'artifact'}${r.used.length === 1 ? '' : 's'} paid ${r.paid}`);
         }

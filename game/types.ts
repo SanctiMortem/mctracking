@@ -195,6 +195,9 @@ export interface CastInfo {
   face?: number;
   /** Rules engine: mana spent on it says it can't be countered (Cavern of Souls, 106.6). */
   cantBeCountered?: boolean;
+  /** Rules engine: the creatures tapped to convoke it (702.51), and each one's creature types as it was cast (['*']: every type). */
+  convoked?: string[];
+  convokedTypes?: Record<string, string[]>;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

@@ -50,6 +50,7 @@ const OBJECT_SPEC: Fields = {
   countAmount: 'Amount?', sameNameAs: `'that'|'this'?`, notNamed: 'string[]?', differentNames: 'boolean?', manaCostIn: 'string[]?', totalPower: 'StatTotal?',
   notController: `'you'?`, createdWith: `'this'?`, attachedWith: 'ObjectSpec?', nthThisTurn: 'number?', manaSpentFrom: 'ObjectSpec?',
   differentControllers: 'boolean?',
+  notSharesCreatureTypeWith: `'convoked'?`,
   other: 'string?',
 };
 
