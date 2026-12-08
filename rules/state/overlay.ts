@@ -180,6 +180,8 @@ export interface Delayed {
   step?: string;
   /** Triggers every time until then instead of once. */
   repeats?: boolean;
+  /** How long a repeating one lasts (603.7c); "this turn" when absent. */
+  until?: Duration;
 }
 
 /** A one-shot effect that lasts (611.2): what it changes on one permanent. */

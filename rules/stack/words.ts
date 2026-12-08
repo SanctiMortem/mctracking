@@ -57,6 +57,7 @@ export function conditionWords(c: Condition): string {
       return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${n}${specWords({ ...x.what, quantifier: 'a', controller: undefined }, !!n)}`.replace(/ a /, ' ');
     }
     case 'compare': return `${amountWords(k.left as Amount)} ${OPS[String(k.op)] ?? k.op} ${amountWords(k.right as Amount)}`;
+    case 'text': return String(k.text ?? 'what the card says');
     case 'not': return `not ${conditionWords(k.of as Condition)}`;
     case 'and': return (k.of as Condition[]).map(conditionWords).join(' and ');
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');

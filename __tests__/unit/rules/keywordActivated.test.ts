@@ -139,7 +139,7 @@ describe('keywords with activated abilities', () => {
     const attach = abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'reconfigure' && a.effects[0].kind === 'attach');
     const unattach = abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'reconfigure' && a.effects[0].kind === 'keyword_action');
     // Not attached: unattaching is refused.
-    expect(g.refusal({ kind: 'activate', seat: 0, iid: bunny, index: unattach, pay: { self: true } })).toMatch(/can't be activated now/);
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: bunny, index: unattach, pay: { self: true } })).toMatch(/activate only if|can't be activated now/);
     g.act({ kind: 'activate', seat: 0, iid: bunny, index: attach, pay: { self: true } });
     if (g.question?.kind === 'choose_objects') g.act({ kind: 'answer', seat: 0, answer: [bears] });
     resolveStack(g);

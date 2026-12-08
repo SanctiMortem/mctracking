@@ -20,7 +20,7 @@
  */
 import { conditionWords } from './words';
 import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
-import type { Ability, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
+import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
 import { tick } from '../engine/budget';
@@ -65,7 +65,19 @@ export type GameEvent =
   /** A Class became this level (716.2c: "When this Class becomes level N"). */
   | { kind: 'level'; obj: ObjInfo; level: number }
   /** A player's venture marker moved into a dungeon room (309.4c): the room's ability triggers. */
-  | { kind: 'room'; seat: SeatId; dungeon: string; room: string };
+  | { kind: 'room'; seat: SeatId; dungeon: string; room: string }
+  /** A card left a graveyard for another zone (null: it stopped existing). */
+  | { kind: 'left_graveyard'; obj: ObjInfo; to: ZoneId | null }
+  /** A card was milled (701.13): put from the top of `seat`'s library into their graveyard. */
+  | { kind: 'milled'; seat: SeatId; obj: ObjInfo }
+  /** A spell or ability chose this permanent or player as a target (601.2c, 603.3d). */
+  | { kind: 'targeted'; obj?: ObjInfo; seat?: SeatId; by: 'spell' | 'ability'; bySeat: SeatId; stackId?: string }
+  /** An ability of `obj` was activated (602.2); `mana`: a mana ability (605.1a). */
+  | { kind: 'activated'; seat: SeatId; obj: ObjInfo; mana: boolean; stackId?: string }
+  /** A spell was copied (707.10): not cast, but "cast or copy" triggers see it. */
+  | { kind: 'spell_copied'; seat: SeatId; obj: ObjInfo; stackId?: string }
+  /** One player was attacked (508.1): derived from `attack_declared`, one per defending player. */
+  | { kind: 'player_attacked'; seat: SeatId; by: SeatId };
 
 /** What happened this turn, for "once each turn", "first time each turn" and "if … this turn". */
 export interface TurnMemory {
@@ -114,6 +126,11 @@ export interface Listener {
   attachedTo?: string | null;
   /** A Class's level (716): abilities of a higher level don't work yet. */
   level?: number;
+  /**
+   * The face whose abilities it has: the face that is up on the battlefield (712.8d), the front face
+   * in any other zone (712.8a), the face being cast for a spell (712.8c). Absent (old callers): every face.
+   */
+  face?: number;
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -126,10 +143,14 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
       for (const iid of p.zones[zone]) {
         const c = table.cards[iid];
         if (!c) continue; // hidden from this phone (a placeholder id)
+        // 708.2: a face-down permanent has no abilities, so nothing of its hidden card triggers.
+        if (zone === 'battlefield' && c.faceDown) continue;
         const b = behaviourOf(defIdOf(c));
         if (!b) continue;
-        if (zone !== 'battlefield' && !b.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.zone === zone))) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}) });
+        // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
+        const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
+        if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && a.zone === zone)) continue;
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}) });
       }
     }
   }
@@ -147,15 +168,45 @@ export const STEP_OF: Record<string, Step> = {
 const whoMatches = (who: string | undefined, seat: SeatId, listener: { controller: SeatId }): boolean | null =>
   who === undefined || who === 'any' ? true : who === 'you' ? seat === listener.controller : who === 'opponent' ? seat !== listener.controller : null;
 
+/** A player given as a `Who` in an event ("whenever an opponent is dealt damage"): is `seat` one of them? null = can't tell. */
+const whoIs = (who: string, seat: SeatId | undefined, listener: { controller: SeatId }): boolean | null => {
+  if (seat === undefined) return false;
+  switch (who) {
+    case 'you': return seat === listener.controller;
+    case 'opponent': case 'each_opponent': case 'any_opponent': case 'target_opponent': return seat !== listener.controller;
+    case 'any': case 'each_player': case 'target_player': return true;
+    case 'each_other_player': return seat !== listener.controller;
+    default: return null;
+  }
+};
+
+/** 714.2b: the chapter numbers a Saga reached when lore counters took it from `before` to `after`. */
+export function chaptersReached(before: number, after: number, chapters: number[]): number[] {
+  return chapters.filter((n) => before < n && n <= after);
+}
+
+/**
+ * Events that follow from others in the same batch: each player attacked (from the attack
+ * declaration), so "whenever a player is attacked" triggers once per player.
+ */
+export function withDerived(events: GameEvent[]): GameEvent[] {
+  if (!events.some((e) => e.kind === 'attack_declared')) return events;
+  return events.flatMap((e): GameEvent[] => (e.kind === 'attack_declared' ? [e, ...[...new Set(e.defenders)].map((d) => ({ kind: 'player_attacked' as const, seat: d, by: e.seat }))] : [e]));
+}
+
 /** Does trigger event `te` match game event `ev` for this listener? null = can't tell. */
-export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null }, memory?: TurnMemory): boolean | null {
-  const view = { controller: listener.controller, sourceIid: listener.iid, ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}) };
+export function matches(
+  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null }, memory?: TurnMemory,
+  /** Works out a number a filter compares with ("with power greater than this creature's power"), when the caller can. */
+  amountOf?: (a: Amount) => number | null,
+): boolean | null {
+  const view = { controller: listener.controller, sourceIid: listener.iid, ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(amountOf ? { amount: amountOf } : {}) };
   const fits = (spec: ObjectSpec, obj: ObjInfo) => fitsObject({ ...spec, quantifier: spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier }, obj, view);
   switch (te.on) {
     case 'any_of': {
       let unsure = false;
       for (const sub of te.events) {
-        const m = matches(sub, ev, listener, memory);
+        const m = matches(sub, ev, listener, memory, amountOf);
         if (m) return true;
         if (m === null) unsure = true;
       }
@@ -163,7 +214,8 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
     }
     case 'enters':
       if (ev.kind !== 'enters') return false;
-      if (te.untapped) return null;
+      // "enters untapped": as it is once it has entered (614.1c: entering tapped is part of the event).
+      if (te.untapped && ev.obj.tapped !== false) return ev.obj.tapped === undefined ? null : false;
       if (te.from && te.from !== ev.from) return false;
       return fits(te.what, ev.obj);
     case 'landfall':
@@ -188,16 +240,25 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
         case 'your': return ev.activeSeat === listener.controller;
         case 'each': return true;
         case 'opponent': return ev.activeSeat !== listener.controller;
-        default: return null; // "enchanted player's upkeep", "the next end step": not from a permanent's own record
+        // "the next end step" on a permanent's own ability: every such step while it's there.
+        case 'next': return true;
+        case 'your_next': case 'that_turn': return ev.activeSeat === listener.controller;
+        default: return null; // "enchanted player's upkeep": the table doesn't attach Auras to players
       }
     }
     case 'cast': {
+      // Magecraft ("cast or copy"): a copy made on the stack counts too (707.10).
+      if (ev.kind === 'spell_copied') {
+        if (!te.orCopy) return false;
+        const w = whoMatches(te.who, ev.seat, listener);
+        if (w !== true) return w;
+        return fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...ev.obj, iid: undefined });
+      }
       if (ev.kind !== 'cast') return false;
-      if (te.orCopy) return null;
       const w = whoMatches(te.who, ev.seat, listener);
       if (w !== true) return w;
       if (te.what.quantifier === 'this') return ev.iid === listener.iid;
-      const spellFits = (typeLine: string) => fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...ev.obj, iid: undefined, typeLine });
+      const spellFits = (typeLine: string) => fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...ev.obj, iid: undefined, typeLine, ...(ev.info ? { castFrom: ev.info.from ?? 'hand' } : {}) });
       const now = spellFits(ev.obj.typeLine);
       if (!now) return now;
       // "their Nth <kind of> spell each turn": count matching spells this seat cast this turn.
@@ -244,14 +305,14 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
         // "on a permanent or player" / "on a player": the player part.
         if (ev.amount <= 0 || (te.counter && te.counter !== ev.counter)) return false;
         if (te.by && whoMatches(te.by, ev.by, listener) !== true) return whoMatches(te.by, ev.by, listener);
-        if (typeof te.what === 'string') return whoMatches(te.what, ev.seat, listener);
+        if (typeof te.what === 'string') return whoIs(te.what, ev.seat, listener);
         const orPlayer = (te.what as ObjectSpec & { orPlayer?: string }).orPlayer;
         return orPlayer ? whoMatches(orPlayer, ev.seat, listener) : false;
       }
       if (ev.kind !== 'counter_placed' || ev.amount <= 0) return false;
       if (te.counter && te.counter !== ev.counter && !ev.counts?.[te.counter]) return false;
       if (te.by && whoMatches(te.by, ev.by, listener) !== true) return whoMatches(te.by, ev.by, listener);
-      if (typeof te.what === 'string') return null;
+      if (typeof te.what === 'string') return false; // "on a player": a permanent isn't one
       return fits(te.what, ev.obj);
     }
     case 'discards': {
@@ -277,21 +338,27 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (attackingWhom === 'you' && ev.defender !== listener.controller) return false;
       if (attackingWhom === 'opponent' && ev.planeswalker) return false;
       if (te.how === 'alone') return ev.alone ? fits(what as ObjectSpec, ev.obj) : false;
+      // "attacks a player" (not a planeswalker or battle).
+      if (te.how && /^(a )?player$/i.test(te.how)) return ev.planeswalker ? false : fits(what as ObjectSpec, ev.obj);
+      if (te.how && /planeswalker/i.test(te.how)) return ev.planeswalker ? fits(what as ObjectSpec, ev.obj) : false;
       if (te.how) return null;
       return fits(what as ObjectSpec, ev.obj);
     }
     case 'attack_declared': {
+      // "Whenever you attack a player" (once for each player attacked): the derived per-player events.
+      if (te.perPlayerAttacked) return ev.kind === 'player_attacked' ? whoMatches(te.who, ev.by, listener) : false;
       if (ev.kind !== 'attack_declared') return false;
       const w = whoMatches(te.who, ev.seat, listener);
       if (w !== true) return w;
-      if (te.perPlayerAttacked) return null; // the caller expands per defender
       return ev.count >= (te.min ?? 1);
     }
     case 'player_attacked':
-      if (ev.kind !== 'attack_declared') return false;
-      if (te.who === 'you') return ev.defenders.includes(listener.controller);
-      if (te.who === 'opponent' || te.who === 'any') return null;
-      return null;
+      // One event per player attacked (see withDerived).
+      if (ev.kind !== 'player_attacked') return false;
+      if (te.who === 'you') return ev.seat === listener.controller;
+      if (te.who === 'opponent') return ev.seat !== listener.controller;
+      if (te.who === 'any') return true;
+      return null; // "enchanted player": the table doesn't attach Auras to players
     case 'blocks':
       return ev.kind === 'blocks' ? fits(te.what, ev.obj) : false;
     case 'becomes_blocked':
@@ -314,15 +381,58 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
     }
     case 'dealt_damage': {
       if (ev.kind !== 'damage' || ev.amount <= 0) return false;
-      if (typeof te.what === 'string') return te.what === 'you' ? ev.toSeat === listener.controller : null;
+      if (typeof te.what === 'string') return whoIs(te.what, ev.toSeat, listener);
       return ev.toObj ? fits(te.what, ev.toObj) : false;
     }
     case 'level_reached':
       return ev.kind === 'level' && ev.obj.iid === listener.iid && ev.level === te.level;
+    case 'leaves_graveyard': {
+      if (ev.kind !== 'left_graveyard') return false;
+      // "from your graveyard": whose graveyard it was is the card's owner (400.3).
+      const { controller, zone: _zone, ...what } = te.what;
+      void _zone;
+      if (controller && controller !== 'any') {
+        const mine = ev.obj.owner === listener.controller;
+        if (controller === 'you' ? !mine : controller === 'opponent' ? mine : false) return false;
+      }
+      return fits({ ...(what as ObjectSpec), noun: what.noun === 'card' ? undefined : what.noun }, ev.obj);
+    }
+    case 'mills': {
+      if (ev.kind !== 'milled') return false;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      return te.what ? fits({ ...te.what, noun: undefined, zone: undefined, controller: undefined }, ev.obj) : true;
+    }
+    case 'becomes_target': {
+      if (ev.kind !== 'targeted' || !ev.obj) return false;
+      if (te.by && te.by !== 'spell_or_ability' && te.by !== ev.by) return false;
+      const w = whoMatches(te.of, ev.bySeat, listener);
+      if (w !== true) return w;
+      return fits(te.what, ev.obj);
+    }
+    case 'activates': {
+      if (ev.kind !== 'activated') return false;
+      // `manaAbility: false` = "that isn't a mana ability"; true = only mana abilities; absent = either.
+      if (te.manaAbility !== undefined && te.manaAbility !== ev.mana) return false;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      return te.what ? fits(te.what, ev.obj) : true;
+    }
+    case 'chapter': {
+      // 714.2b: lore counters on this Saga reached (or passed) one of the chapter numbers.
+      if (ev.kind !== 'counter_placed' || ev.obj.iid !== listener.iid) return false;
+      const got = ev.counts ? ev.counts.lore ?? 0 : ev.counter === 'lore' ? ev.amount : 0;
+      if (got <= 0) return false;
+      const after = ev.obj.counters?.lore ?? got;
+      return chaptersReached(after - got, after, te.chapters).length > 0;
+    }
     case 'keyword_action':
       if (ev.kind !== 'keyword_action' || ev.name !== te.name.toLowerCase()) return false;
       if (te.what) return ev.obj ? fits(te.what, ev.obj) : false;
       return whoMatches(te.who, ev.seat, listener);
+    // "When that mana is spent": mana in the pool doesn't remember where it came from; the live table
+    // says so when the mana ability is used (rules/engine/live.ts).
+    case 'mana_spent': return false;
     default:
       // Kinds this detector doesn't see happen yet: no match, no guess.
       return false;
@@ -330,7 +440,7 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
 }
 
 /** The object or player an event is about, for "that creature" / "that player". */
-function contextOf(ev: GameEvent): TriggerContext {
+export function contextOf(ev: GameEvent): TriggerContext {
   switch (ev.kind) {
     case 'cast': return { player: ev.seat };
     case 'step': return { player: ev.activeSeat };
@@ -350,6 +460,11 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
     case 'room': return { player: ev.seat };
+    case 'milled': return { player: ev.seat, iid: ev.obj.iid };
+    case 'targeted': return { player: ev.bySeat, iid: ev.obj?.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
+    case 'activated': return { player: ev.seat, iid: ev.obj.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
+    case 'spell_copied': return { player: ev.seat, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
+    case 'player_attacked': return { player: ev.seat };
     default: return {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
@@ -367,7 +482,7 @@ function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[]): nu
   let extra = 0;
   for (const p of all) {
     if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
-    for (const f of p.behaviour.faces) for (const a of f.abilities) {
+    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) {
       if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers') continue;
       const e = a.effect;
       if (e.cause && !matches(e.cause, ev, { iid: p.iid, controller: p.controller })) continue;
@@ -383,6 +498,8 @@ export interface DetectOptions {
   condition?: (c: Condition, listener: Listener, context: TriggerContext) => boolean | null;
   /** The spell just cast, when its own "when you cast this" abilities should listen (zone 'stack'). */
   spell?: Listener;
+  /** Works out a number a listener's filter compares with (603.2: "a creature with power greater than this one's"). */
+  amount?: (a: Amount, listener: Listener) => number | null;
 }
 
 /**
@@ -395,7 +512,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
   const firedNow = new Set<string>();
 
-  for (const ev of events) {
+  for (const ev of withDerived(events)) {
     const back = LOOKS_BACK(ev);
     const listeners = [
       ...(back ? lookBack.filter((l) => l.zone === 'battlefield') : lookForward.filter((l) => l.zone === 'battlefield')),
@@ -406,12 +523,14 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       if (!l.behaviour) continue;
       l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability, index) => {
         if (a.kind !== 'triggered') return;
+        // 712.8: only the face it has now (up on the battlefield, the front elsewhere, the one being cast).
+        if (l.face !== undefined && face !== l.face) return;
         // A triggered mana ability (605.1b: on tapping for mana, only adds mana) doesn't use the stack:
         // the engine adds its mana as the mana ability resolves (rules/engine/manaBoost.ts).
         if (a.event.on === 'tapped_for_mana' && a.effects.length && a.effects.every((e) => e.kind === 'add_mana')) return;
         if ((a.zone ?? 'battlefield') !== l.zone) return;
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
-        const m = matches(a.event, ev, l, memory);
+        const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;
         const key = `${l.iid}:${face}:${index}`;
@@ -436,7 +555,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
           if (ok === false) return;
           if (ok === null) caveats.push(`only if: ${conditionWords(a.condition)} (603.4)`);
         }
-        if (a.optional) caveats.push('optional ("may")');
+        // (An optional "you may" is asked as the ability resolves, 603.5: not a caveat.)
 
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
         // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).

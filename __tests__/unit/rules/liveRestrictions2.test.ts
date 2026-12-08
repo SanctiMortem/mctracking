@@ -171,7 +171,7 @@ describe('lands from a graveyard or the top of the library; spells for free', ()
     const g = new LiveTable(CARDS, [['Augur', 'Bear']], records);
     g.put(0, 'Augur').act({ kind: 'start' });
     const [top, second] = g.t.players[0].zones.library;
-    expect(g.refusal({ kind: 'play_land', seat: 0, iid: second })).toMatch(/Play a land from your hand/);
+    expect(g.refusal({ kind: 'play_land', seat: 0, iid: second })).toMatch(/Only the top card of your library/);
     expect(playFrom(view(g), g.behaviourOf, 0, top, 'cast')).toBeNull();
     g.act({ kind: 'play_land', seat: 0, iid: top });
     expect(g.t.players[0].zones.battlefield).toContain(top);

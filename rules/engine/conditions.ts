@@ -12,7 +12,7 @@ import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
-import { compare, fitsObject, objInfo, type ObjInfo } from './objects';
+import { compare, fitsObject, hasType, objInfo, type ObjInfo } from './objects';
 
 export interface CondEnv {
   table: TableState;
@@ -69,13 +69,76 @@ function seatsOf(w: Who | undefined, env: CondEnv, pick?: SeatId): SeatId[] | nu
     case 'any_opponent': return pick !== undefined ? [pick] : null;
     case 'each_opponent': return live(env).filter((s) => s !== env.controller);
     case 'each_player': return live(env);
-    case 'that_player': return env.context?.player !== undefined ? [env.context.player] : null;
+    case 'each_other_player': return live(env).filter((s) => s !== env.controller);
+    case 'that_player': case 'defending_player': case 'attacking_player': return env.context?.player !== undefined ? [env.context.player] : null;
+    case 'its_controller': case 'its_owner': {
+      const c = env.context?.iid ? env.table.cards[env.context.iid] : undefined;
+      return c ? [w === 'its_owner' ? c.owner : c.controller] : null;
+    }
     default: return null;
   }
 }
 
+const PARTY = ['cleric', 'rogue', 'warrior', 'wizard'];
+
+/**
+ * 700.8: a player's party: up to one each of Cleric, Rogue, Warrior and Wizard among the creatures
+ * they control; a creature with several of those types fills one place (the best assignment counts).
+ */
+export function partySize(env: CondEnv, seat: SeatId): number {
+  const fills: number[][] = [];
+  for (const iid of env.table.players.flatMap((p) => p.zones.battlefield)) {
+    const o = info(env, iid);
+    if (!o || o.controller !== seat || !hasType(o.typeLine.split(/ — | - /)[0], 'creature')) continue;
+    const all = (o.keywords ?? []).includes('changeling') || o.allCreatureTypes === true;
+    const can = PARTY.flatMap((t, k) => (all || hasType(o.typeLine, t) ? [k] : []));
+    if (can.length) fills.push(can);
+  }
+  // A small matching: each class takes a creature, moving earlier picks when that frees one.
+  const taken: number[] = [-1, -1, -1, -1];
+  const place = (c: number, seen: Set<number>): boolean => {
+    for (const k of fills[c]) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (taken[k] < 0 || place(taken[k], seen)) { taken[k] = c; return true; }
+    }
+    return false;
+  };
+  let n = 0;
+  for (let c = 0; c < fills.length && n < 4; c++) if (place(c, new Set())) n++;
+  return n;
+}
+
+const turnEvents = (env: CondEnv) => (env.memory && env.memory.turn === env.table.turn ? env.memory.events : []);
+
+/** Cards in a zone other than the battlefield that fit `spec` ("creature cards in your graveyard"); null entries can't be judged. */
+function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo | null)[] {
+  const zone = spec.zone as 'graveyard' | 'hand' | 'exile' | 'library' | 'command';
+  const out: (ObjInfo | null)[] = [];
+  for (const p of env.table.players) {
+    // "in your graveyard" / "in an opponent's graveyard": whose zone it is (cards there have an owner, not a controller).
+    const whose = spec.controller ?? spec.owner;
+    if (whose === 'you' && p.seat !== env.controller) continue;
+    if (whose === 'opponent' && p.seat === env.controller) continue;
+    if (whose === 'any_opponent' && p.seat !== pick) continue;
+    if (whose === 'that_player' && p.seat !== env.context?.player) continue;
+    for (const iid of p.zones[zone] ?? []) {
+      const o = objInfo(env.table, iid);
+      if (!o) continue; // a card this phone can't see
+      const m = fitsObject({ ...spec, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+      if (m === true) out.push(o); else if (m === null) out.push(null);
+    }
+  }
+  return out;
+}
+
 /** Count permanents on the battlefield that fit `spec` (null if any can't be checked). */
 function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
+  if (spec.zone && spec.zone !== 'battlefield' && spec.zone !== 'stack') {
+    if (spec.controller === 'any_opponent' && pick === undefined) return null;
+    const objs = offBattlefield(spec, env, pick);
+    return objs.includes(null) ? null : objs.length;
+  }
   let n = 0;
   const controller = spec.controller === 'any_opponent' ? pick : undefined;
   if (spec.controller === 'any_opponent' && pick === undefined) return null;
@@ -87,6 +150,8 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     // "another creature" doesn't count the source itself.
     const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'another' ? s.quantifier : 'a' }, o, {
       controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
+      // "creatures with power greater than this creature's power": the number is worked out here.
+      amount: (a) => (JSON.stringify(a) === JSON.stringify({ countOf: spec }) ? null : evalAmount(a, env, pick)),
     });
     if (m === null) return null;
     if (m) n++;
@@ -101,6 +166,12 @@ function lifeThisTurn(env: CondEnv, seat: SeatId, sign: 1 | -1): number | null {
 
 export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | null {
   if (typeof a === 'number') return a;
+  const each = (spec: ObjectSpec) => env.table.players.flatMap((p) => p.zones.battlefield).flatMap((iid) => {
+    const o = info(env, iid);
+    if (!o) return [];
+    const m = fitsObject({ ...spec, quantifier: spec.quantifier === 'this' || spec.quantifier === 'that' ? spec.quantifier : 'a' }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+    return m === true ? [o] : m === null ? [null] : [];
+  });
   // X: the value chosen as the spell was cast (107.3), for the spell or the permanent it became.
   if (a === 'X') return castInfo(env)?.x ?? null;
   if (typeof a !== 'object') return null;
@@ -132,22 +203,33 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
         return ci.manaSpent ?? (ci.free ? 0 : null);
       }
       case 'spells_cast_this_turn': return one === null || !env.memory ? null : castsThisTurn(env.memory, env.table.turn, one).length;
+      case 'party_size': return one === null ? null : partySize(env, one);
+      // "the number of opponents you attacked this turn": the players your attacks were declared against.
+      case 'opponents_attacked_this_turn':
+        if (one === null || !env.memory) return null;
+        return new Set(turnEvents(env).flatMap((e) => (e.kind === 'attack_declared' && e.seat === one ? e.defenders : []))).size;
+      // How many times an ability of this card has resolved this turn, this time included (the live table counts them).
+      case 'times_resolved_this_turn':
+        if (!env.memory || !env.sourceIid) return null;
+        return env.memory.turn === env.table.turn ? env.memory.seen[`res:${env.sourceIid}`] ?? 0 : 0;
+      // "the number of colours among …".
+      case 'colors_among': {
+        if (typeof a.of !== 'object') return null;
+        const objs = a.of.zone && a.of.zone !== 'battlefield' ? offBattlefield(a.of, env, pick) : each(a.of);
+        return objs.includes(null) ? null : new Set((objs as ObjInfo[]).flatMap((o) => o.colors ?? [])).size;
+      }
       default: return null;
     }
   }
-  if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
+  if ('stat' in a && 'of' in a) {
     const iid = a.of.quantifier === 'this' ? env.sourceIid : a.of.quantifier === 'that' ? env.context?.iid : null;
-    const o = iid ? info(env, iid) : null;
-    return o?.[a.stat] ?? null;
+    if (!iid) return null;
+    // A card that isn't on the battlefield has its printed values (mana value of a card in a graveyard).
+    const o = env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(env, iid) : objInfo(env.table, iid);
+    return (a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat]) ?? null;
   }
-  const each = (spec: ObjectSpec) => env.table.players.flatMap((p) => p.zones.battlefield).flatMap((iid) => {
-    const o = info(env, iid);
-    if (!o) return [];
-    const m = fitsObject({ ...spec, quantifier: spec.quantifier === 'this' || spec.quantifier === 'that' ? spec.quantifier : 'a' }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
-    return m === true ? [o] : m === null ? [null] : [];
-  });
   if ('aggregate' in a) {
-    const objs = each(a.among);
+    const objs = a.among.zone && a.among.zone !== 'battlefield' ? offBattlefield(a.among, env, pick) : each(a.among);
     if (objs.includes(null)) return null;
     const vals = (objs as ObjInfo[]).map((o) => (a.stat === 'power' ? o.power : a.stat === 'toughness' ? o.toughness : o.manaValue));
     if (vals.some((v) => v === undefined)) return null;
@@ -160,7 +242,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     return o?.counters ? o.counters[a.counters] ?? 0 : null;
   }
   if ('distinct' in a) {
-    const objs = each(a.among);
+    const objs = a.among.zone && a.among.zone !== 'battlefield' ? offBattlefield(a.among, env, pick) : each(a.among);
     if (objs.includes(null)) return null;
     const key = (o: ObjInfo) => (a.distinct === 'name' ? o.name : a.distinct === 'power' ? o.power : a.distinct === 'color' ? undefined : o.typeLine.split(' — ')[0]);
     if (a.distinct === 'color') return new Set((objs as ObjInfo[]).flatMap((o) => o.colors ?? [])).size;
@@ -169,9 +251,19 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   }
   if ('multiply' in a) { const v = evalAmount(a.multiply, env, pick); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
   if ('sum' in a) { const vs = a.sum.map((x) => evalAmount(x, env, pick)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
-  if ('thisTurn' in a && !a.total) {
+  if ('thisTurn' in a) {
     if (!env.memory) return null;
-    return env.memory.events.filter((e) => matches(a.thisTurn, e, { iid: env.sourceIid ?? '', controller: env.controller }) === true).length;
+    const hits = turnEvents(env).filter((e) => matches(a.thisTurn, e, { iid: env.sourceIid ?? '', controller: env.controller }) === true);
+    if (!a.total) return hits.length;
+    // "the total mana value of spells you cast this turn": add up that stat of the objects involved.
+    let sum = 0;
+    for (const e of hits) {
+      const o = e.kind === 'damage' ? e.source : 'obj' in e ? e.obj : undefined;
+      const v = a.total === 'mana_value' ? o?.manaValue : o?.power;
+      if (v === undefined) return null;
+      sum += v;
+    }
+    return sum;
   }
   return null;
 }
@@ -181,8 +273,20 @@ function usesAnyOpponent(x: unknown): boolean {
   return JSON.stringify(x).includes('"any_opponent"');
 }
 
+/** A condition left in words: the few plain ones the table can answer; null for the rest (the player says). */
+function evalWords(text: string, env: CondEnv): boolean | null {
+  const t = text.trim().toLowerCase().replace(/\.$/, '');
+  const onField = (iid: string | null | undefined) => !!iid && env.table.players.some((p) => p.zones.battlefield.includes(iid));
+  // "this is on the battlefield" / "it's still on the battlefield" (the reader's "this" is the card itself).
+  if (/^(this|this \w+|it)( is|'s)( still)? on the battlefield$/.test(t)) return env.sourceIid ? onField(env.sourceIid) : null;
+  if (/^(this|this \w+|it)( is|'s)( still)? in (your|a|its owner's) graveyard$/.test(t)) return env.sourceIid ? env.table.players.some((p) => p.zones.graveyard.includes(env.sourceIid!)) : null;
+  if (/^it's your turn$/.test(t)) return env.table.activeSeat === env.controller;
+  if (/^it's not your turn$/.test(t)) return env.table.activeSeat !== env.controller;
+  return null;
+}
+
 export function evalCondition(c: Condition, env: CondEnv): boolean | null {
-  if (typeof c === 'string') return null;
+  if (typeof c === 'string') return evalWords(c, env);
   if (usesAnyOpponent(c) && c.kind !== 'and' && c.kind !== 'or' && c.kind !== 'not') {
     let unsure = false;
     for (const pick of live(env).filter((s) => s !== env.controller)) {
@@ -233,16 +337,41 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       return env.table.step === undefined ? null : env.table.activeSeat === env.controller && (env.table.step === 'main1' || env.table.step === 'main2');
     case 'first_combat_this_turn':
       if (!env.memory) return null;
-      return env.memory.events.filter((e) => e.kind === 'step' && e.step === 'beginning_of_combat').length <= 1;
+      return turnEvents(env).filter((e) => e.kind === 'step' && e.step === 'beginning_of_combat').length <= 1;
+    // "during your combat" / "if it's your combat phase".
+    case 'your_combat':
+      if (env.table.step === undefined) return null;
+      return env.table.activeSeat === env.controller && ['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat'].includes(env.table.step);
+    // 700.8: a full party is one each of Cleric, Rogue, Warrior and Wizard.
+    case 'full_party': return partySize(env, env.controller) === 4;
+    // "as long as this is attached to a creature" (an Equipment or Aura).
+    case 'attached': {
+      const card = env.sourceIid ? env.table.cards[env.sourceIid] : undefined;
+      return card ? !!card.attachedTo : null;
+    }
+    // 702.131c: the city's blessing, once a player has it, for the rest of the game (the engine gives it:
+    // rules/engine/keywordAbilities.ts `ascended`); ten permanents now is a sure yes even before that.
+    case 'city_blessing':
+      if (env.overlay?.cityBlessing?.[String(env.controller)]) return true;
+      if (env.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => env.table.cards[iid]?.controller === env.controller).length >= 10) return true;
+      return env.overlay ? false : null;
+    // 701.60: suspected is a designation the permanent remembers.
+    case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
+    case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }
     case 'that_is': {
       const iid = c.what.quantifier === 'this' ? env.sourceIid : env.context?.iid;
-      const o = iid ? info(env, iid) : null;
+      const card = iid ? env.table.cards[iid] : undefined;
+      // "if it's a creature card" about a face-down card (708.2, 701.40b): what the hidden card really is.
+      // Only the answer leaves here, never its name or text.
+      const o = !iid ? null : card?.faceDown && c.what.noun === 'card'
+        ? objInfo({ ...env.table, cards: { [iid]: { ...card, faceDown: false } } } as TableState, iid)
+        : env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(env, iid) : objInfo(env.table, iid);
       if (!o) return null;
-      return fitsObject({ ...c.what, quantifier: 'a' }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+      return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {
       if (!c.event || !env.memory) return null;
-      const evs = env.memory.turn === env.table.turn ? env.memory.events : [];
+      const evs = turnEvents(env);
       let unsure = false;
       for (const e of evs) {
         const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller });
@@ -253,19 +382,27 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     }
     // How it was cast (601.2), when the table recorded it; otherwise the players say.
     case 'kicked': { const ci = castInfo(env); return ci ? (ci.kicked ?? 0) > 0 : null; }
-    case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : null; }
-    case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : null; }
-    case 'was_cast': return castInfo(env) ? true : null;
+    case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : notCast(env); }
+    case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : notCast(env); }
+    case 'was_cast': return castInfo(env) ? true : notCast(env);
     // 702.148a: cast for its cleave cost.
-    // 702.143: cast for its foretell cost.
-    case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : null; }
-    case 'cleave_paid': { const ci = castInfo(env); return ci ? ci.alt === 'cleave' : null; }
-    // "only if this permanent is attached to a creature" (reconfigure, 702.151a).
-    // 702.131c: the city's blessing, once a player has it (the engine gives it: rules/engine/keywordAbilities.ts `ascended`).
-    case 'city_blessing': return env.overlay ? !!env.overlay.cityBlessing?.[String(env.controller)] : null;
-    case 'attached': return env.sourceIid ? !!env.table.cards[env.sourceIid]?.attachedTo : null;
+    case 'cleave_paid': { const ci = castInfo(env); return ci ? ci.alt === 'cleave' : notCast(env); }
+    case 'text': return evalWords(c.text, env);
     default:
-      // Facts the table doesn't record yet (exerted, the city's blessing…).
+      // Facts the table doesn't record (exerted, suspected, saddled, a gift promised, bargained, cleave paid,
+      // a condition in words): unknown, and the caller asks the player — never taken as true.
       return null;
   }
+}
+
+/**
+ * A permanent the engine saw enter without being cast (put onto the battlefield, a token): false for
+ * "if you cast it" questions. null when the engine has no record of how it got there.
+ */
+function notCast(env: CondEnv): false | null {
+  const iid = env.sourceIid;
+  if (!iid || env.cast) return null;
+  const card = env.table.cards[iid];
+  if (card?.isToken) return false;
+  return env.overlay?.entered?.[iid] && env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? false : null;
 }

@@ -13,8 +13,10 @@
  */
 import { withGrantedAbilities } from './statics';
 import type { SeatId, TableState } from '@/game/types';
-import type { CardBehaviour } from '../behaviour/types';
+import type { Ability, CardBehaviour } from '../behaviour/types';
 import type { StackState } from '../stack/stack';
+import { conditionWords } from '../stack/words';
+import { evalCondition } from './conditions';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
@@ -69,6 +71,31 @@ export function landsLeft(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   return 1 + extra + granted - played;
 }
 
+/** The turn-memory key of one activated ability of one permanent (this time on the battlefield), for "activate only once each turn". */
+export function activationKey(view: EngineView, iid: string, face: number, index: number): string {
+  return `act:${iid}:${view.overlay.entered?.[iid]?.seq ?? 0}:${face}:${index}`;
+}
+
+/** Does an "Activate only if …" restriction hold now (602.5b)? null = the engine can't tell. */
+export function restrictionHolds(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>, x?: number): boolean | null {
+  if (ability.restriction === undefined) return true;
+  // A restriction about X ("X can't be 0") waits for X: before it's chosen there is nothing to refuse.
+  if (x === undefined && JSON.stringify(ability.restriction).includes('"X"')) return true;
+  const memory = view.overlay.memory?.turn === view.table.turn ? view.overlay.memory : { turn: view.table.turn, events: [], fired: {}, seen: {} };
+  return evalCondition(ability.restriction, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory, infoOf: charsFor(view, behaviourOf), ...(x !== undefined ? { cast: { x } } : {}) });
+}
+
+/**
+ * Why this ability can't be activated now whatever the timing (602.5b): its "Activate only if …"
+ * doesn't hold, or it's "activate only once each turn" and was used. Null when it can (or the engine
+ * can't tell: then the player is asked as they activate it).
+ */
+export function activationProblem(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number, ability: Extract<Ability, { kind: 'activated' }>, name = 'This ability', x?: number): string | null {
+  if (ability.oncePerTurn && view.overlay.memory?.turn === view.table.turn && view.overlay.memory.fired[activationKey(view, iid, face, index)]) return `${name}: activate only once each turn (602.5b)`;
+  if (ability.restriction !== undefined && restrictionHolds(view, behaviourOf, seat, iid, ability, x) === false) return `${name}: activate only if ${conditionWords(ability.restriction)} (602.5b)`;
+  return null;
+}
+
 /** Why `seat` can't do this right now (one line, with the rule), or null when they can. */
 export function timingProblem(view: EngineView, rules: TimingState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, what: TimedAction): string | null {
   const { table } = view;
@@ -83,6 +110,13 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   // activated abilities can't be activated"): said with the card that makes it.
   const barred = what.kind === 'cast' ? castVerdict(view, behaviourOf, seat, iid).refuse : what.kind === 'activate' ? activateVerdict(view, behaviourOf, seat, iid, ability).refuse : undefined;
   if (barred) return barred;
+  // 708.2: a face-down permanent has no abilities to activate.
+  if (what.kind === 'activate' && card.faceDown && table.players.some((p) => p.zones.battlefield.includes(iid))) return 'A face-down permanent has no abilities (708.2): turn it face up first';
+  // 602.5b: "Activate only if …", "activate only once each turn" (mana abilities too).
+  if (what.kind === 'activate' && ability?.kind === 'activated') {
+    const p = activationProblem(view, behaviourOf, seat, iid, face, what.index, ability, b?.name);
+    if (p) return p;
+  }
   if (ability?.kind === 'activated' && ability.isManaAbility) return null; // 605.3a: the player's word
   if (rules.pending) return 'Answer the question first';
   if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';
