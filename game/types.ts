@@ -28,6 +28,8 @@ export interface CardFace {
   oracleText: string | null;
   imageNormal: string | null;
   imageSmall: string | null;
+  /** This face's own mana cost ("{1}{R}"), when known: a modal double-faced card's back face is cast for it (712.11b). */
+  manaCost?: string | null;
 }
 
 /** What a card is — shared by every copy of it in the game. */

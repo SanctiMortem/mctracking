@@ -6,6 +6,7 @@
  * the card itself, anywhere it is: +1/+1 and -1/-1 counters as one "+2/+2" chip, others with a
  * glyph and a count.
  */
+import { tw } from './words';
 import type { CardInstance, TableState } from '@/game';
 import { computeChars } from '@/rules/engine/characteristics';
 
@@ -113,6 +114,7 @@ const COUNTER_GLYPHS: Record<string, string> = {
   poison: '☣',
   shield: '🛡',
   stun: '💫',
+  finality: '⚰',
   time: '⏳',
   lore: '📜',
   oil: '🛢',
@@ -136,6 +138,9 @@ const COUNTER_GLYPHS: Record<string, string> = {
   'first strike': '🗡',
   'double strike': '⚔',
 };
+
+/** Counters with rules of their own: the words shown beside the count. */
+const COUNTER_RULES: Record<string, string> = { stun: 'status.stunCounter', shield: 'status.shieldCounter', finality: 'status.finalityCounter' };
 
 const titleCase = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
 
@@ -170,7 +175,9 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>): CounterIcon[
   for (const [kind, n] of Object.entries(card.counters)) {
     if (kind === '+1/+1' || kind === '-1/-1' || !n) continue;
     const glyph = manaCounter(kind) ?? COUNTER_GLYPHS[kind.toLowerCase()] ?? titleCase(kind.slice(0, 3));
-    out.push({ kind, glyph, text: String(n), line: `${n} ${kind} counter${n === 1 ? '' : 's'}` });
+    // What the counter does, for the ones with rules of their own (122.1c-d, 122.1h).
+    const does = COUNTER_RULES[kind.toLowerCase()];
+    out.push({ kind, glyph, text: String(n), line: `${n} ${kind} counter${n === 1 ? '' : 's'}${does ? ` · ${tw(does)}` : ''}` });
   }
   return out;
 }

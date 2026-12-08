@@ -10,7 +10,9 @@ import type { Question } from '../stack/resolve';
 import type { TableCatalog } from './catalog';
 import { rulesStep, snapshotOf, type RulesAction } from './live';
 
-const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all']);
+/** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
+const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock']);
+const HOST_ACTIONS = new Set(['start', 'stop']);
 
 function isAction(a: unknown): a is RulesAction {
   return !!a && typeof a === 'object' && typeof (a as { kind?: unknown }).kind === 'string';
@@ -32,6 +34,8 @@ export function rulesPlug(catalog: TableCatalog): RulesPlug {
     manualEvents: (a) => (isAction(a) && a.kind === 'manual' && Array.isArray(a.events) ? a.events : []),
     step(state: TableState, a: unknown, seat: SeatId, manual: TableEvent[]) {
       if (!isAction(a)) return { events: [], error: 'Not a rules action' };
+      // Only the actions listed above exist for a phone: a kind added to the engine later is refused until it is listed (never run unchecked).
+      if (!SEAT_ACTIONS.has(a.kind) && !HOST_ACTIONS.has(a.kind)) return { events: [], error: 'Not a rules action' };
       // A phone acts for its own seat only; start and stop are the host's (seat 0) choice.
       if (SEAT_ACTIONS.has(a.kind) && (a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       if ((a.kind === 'start' || a.kind === 'stop') && seat !== 0) return { events: [], error: 'Only the table host switches the rules engine' };

@@ -1324,10 +1324,17 @@ class Live {
     // The type of the spell as cast (a split card's half), for mana that pays only for some spells.
     const spellTypeLine = half?.typeLine;
     if (backDef && !cast.free && !duringResolution) {
-      // The table's card carries only the front face's mana cost: the back face's is the player's to pay.
+      // The back face's own mana cost, when the table's card carries it (712.11b); a deck loaded before
+      // faces had costs doesn't: then it is the player's to pay.
       this.tapSources(seat, pay);
+      const backCost = backDef.manaCost ?? null;
+      if (backCost && !pay?.self) {
+        const gives = this.payMana(seat, backCost, halfManaValue(backCost), castName, { x: cast.x, extra: cast.commanderTax, short: pay?.short, for: { kind: 'spell', iid, typeLine: backDef.typeLine ?? '' } });
+        if (gives?.cantBeCountered) { cast.cantBeCountered = true; item = { ...item, cast: { ...(item.cast ?? cast), cantBeCountered: true } }; this.note(`${castName} can't be countered (the mana spent on it says so)`); }
+        spentOn = gives?.spent ?? [];
+      }
       this.flushFlex(seat);
-      if (!pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand`);
+      if (!backCost && !pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand`);
     } else if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
       // 601.2f: the total cost, with the reductions and taxes the engine knows.
