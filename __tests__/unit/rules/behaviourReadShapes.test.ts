@@ -24,6 +24,9 @@ describe('object phrases', () => {
     expect(readObject('Attacking creatures you control')).toEqual({ quantifier: 'each', controller: 'you', is: ['attacking'], types: ['creature'] });
     expect(readObject('Snow lands your opponents control')).toEqual({ quantifier: 'each', controller: 'opponent', supertypes: ['snow'], types: ['land'] });
     expect(readObject('each non-Wurm creature')).toEqual({ quantifier: 'each', notSubtypes: ['Wurm'], types: ['creature'] });
+    // A card type or a subtype is not one flat filter; a type after subtypes is ("Angel or Human creature card").
+    expect(readObject('a creature or Wurm card')).toBeNull();
+    expect(readObject('target Angel or Human creature card')).toMatchObject({ subtypes: ['Angel', 'Human'] });
     // Not a creature type: nothing is read.
     expect(readObject('Players')).toBeNull();
     expect(readObject('creature')).toBeNull();
@@ -138,10 +141,10 @@ describe('effects', () => {
 
 describe('costs, keywords and riders', () => {
   it('reads a ward cost that is not mana', () => {
-    expect(abilities('Dread Thing', 'Ward—Sacrifice three nonland permanents.')[0]).toEqual({
+    expect(abilities('Dread Thing', 'Ward—Sacrifice three nonland permanents.')[0]).toMatchObject({
       kind: 'keyword', name: 'ward', rule: '702.21', cost: [{ kind: 'sacrifice', what: { quantifier: 'a', count: 3, noun: 'permanent', notTypes: ['land'] } }],
     });
-    expect(abilities('Bog Witch', 'Ward—Pay 3 life.')[0]).toEqual({ kind: 'keyword', name: 'ward', rule: '702.21', cost: [{ kind: 'pay_life', amount: 3 }] });
+    expect(abilities('Bog Witch', 'Ward—Pay 3 life.')[0]).toEqual({ kind: 'keyword', name: 'ward', param: 'Pay 3 life.', rule: '702.21', cost: [{ kind: 'pay_life', amount: 3 }] });
     expect(abilities('Plain Ward', 'Ward {2}')[0]).toEqual({ kind: 'keyword', name: 'ward', param: '{2}', rule: '702.21' });
   });
 
@@ -234,5 +237,39 @@ describe('quoted abilities gained', () => {
   it('reads "if this is suspected" as a condition', () => {
     const [a] = abilities('Fall Guy', 'Whenever another creature you control enters, if this creature is suspected, draw a card.');
     expect(a).toMatchObject({ kind: 'triggered', condition: { kind: 'suspected' } });
+  });
+});
+
+describe('more shapes', () => {
+  it('"A. If C, B instead." is one or the other', () => {
+    const [a] = abilities('Tear Pool', '{T}: Add {U}. If you played a land this turn, add {B} instead.', 'Land');
+    expect(a).toMatchObject({
+      kind: 'activated', isManaAbility: true,
+      effects: [{ kind: 'if', condition: { kind: 'this_turn', event: { on: 'land_played', who: 'you' } }, then: [{ kind: 'add_mana', produces: ['{B}'] }], else: [{ kind: 'add_mana', produces: ['{U}'] }] }],
+    });
+  });
+
+  it('reads a dig that reveals what it takes', () => {
+    expect(readEffects('Look at the top three cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.').effects).toEqual([
+      { kind: 'dig', who: 'you', amount: 3, take: { upTo: 1, to: 'hand', reveal: true, what: { quantifier: 'a', types: ['creature'], noun: 'card' }, optional: true }, rest: 'bottom_random' },
+    ]);
+  });
+
+  it('reads a land drop from hand, a blink of several, and other players discarding', () => {
+    expect(readEffects('Draw a card. You may put a land card from your hand onto the battlefield.').effects).toEqual([
+      { kind: 'draw', who: 'you', amount: 1 },
+      { kind: 'move', what: { quantifier: 'a', types: ['land'], noun: 'card', zone: 'hand', controller: 'you' }, from: 'hand', to: 'battlefield', optional: true },
+    ]);
+    const [a] = abilities('Rot Bat', 'Whenever an opponent discards a land card, you gain 1 life.');
+    expect(a).toMatchObject({ event: { on: 'discards', who: 'opponent', what: { quantifier: 'a', types: ['land'], noun: 'card' } } });
+  });
+
+  it('reads a tax on attacking you and a lock on activated abilities', () => {
+    expect(abilities('Toll Gate', "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.", 'Enchantment')[0]).toMatchObject({
+      kind: 'static', effect: { kind: 'cant', action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: '{2}' }] } },
+    });
+    expect(abilities('Hush', "Activated abilities of creatures your opponents control can't be activated.", 'Enchantment')[0]).toEqual({
+      kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', controller: 'opponent', types: ['creature'] }, action: 'activate_abilities' },
+    });
   });
 });

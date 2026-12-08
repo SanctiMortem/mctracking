@@ -496,6 +496,81 @@
    ],
    "notes": "Champion an Elf (702.72a) written out as its two triggered abilities, since the engine does not expand the keyword: enters → sacrifice unless you exile another Elf you control; leaves → the championed card returns under its owner's control. The keyword entry stays for \"has champion\" checks. If the engine later expands champion itself, drop the two written-out abilities."
   },
+  "46c99d67-8307-4af0-afd0-377714806614": {
+   "name": "Captain Howler, Sea Scourge",
+   "typeLine": "Legendary Creature — Shark Pirate",
+   "faces": [
+    {
+     "name": "Captain Howler, Sea Scourge",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{2}, Pay 2 life",
+       "rule": "702.21",
+       "cost": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "discards",
+        "who": "you",
+        "what": {
+         "quantifier": "one_or_more",
+         "noun": "card"
+        }
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": {
+          "multiply": {
+           "ref": "cards_discarded_this_way"
+          },
+          "by": 2
+         },
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "deals_combat_damage_to_player",
+          "what": {
+           "quantifier": "that"
+          }
+         },
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "repeatsUntil": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Ward—{2}, Pay 2 life: the cost is now also given as data (`cost`). `param` keeps the words, which is what the engine reads today."
+  },
   "1946ded1-5f53-409f-b0a6-5433bb0357d2": {
    "name": "The Ozolith",
    "typeLine": "Legendary Artifact",

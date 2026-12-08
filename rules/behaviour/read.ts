@@ -179,12 +179,17 @@ export function readObject(phrase: string): ObjectSpec | null {
   const all: string[] = [];
   const any: string[] = [];
   let sawOr = false;
+  // "a creature or Spacecraft card" (a card type or a subtype) is not one flat filter: such a phrase is not read.
+  let before: 'type' | 'sub' | null = null;
+  let orAfter: 'type' | 'sub' | null = null;
+  const seen = (k: 'type' | 'sub'): boolean => { const bad = orAfter !== null && orAfter !== k; orAfter = null; before = k; return bad; };
   for (const raw of words) {
     const bare = raw.replace(/,$/, '');
     const w = bare.replace(/s$/, (s) => (bare.endsWith('ss') ? s : ''));
     if (w !== bare || bare.endsWith('ves')) sawPlural = true;
     const sub = SUBTYPES.includes(bare) ? bare : SUBTYPES.includes(w) ? w : null;
     if (sub) {
+      if (seen('sub')) return null;
       (spec.subtypes ??= []).push(capitalFirst(sub));
       continue;
     }
@@ -194,6 +199,7 @@ export function readObject(phrase: string): ObjectSpec | null {
     }
     if (w === 'or') {
       sawOr = true;
+      orAfter = before;
       continue;
     }
     if (w === 'and') continue;
@@ -208,6 +214,7 @@ export function readObject(phrase: string): ObjectSpec | null {
     } else if (non && CARD_TYPES.includes(non[1])) {
       not.push(non[1]);
     } else if (CARD_TYPES.includes(w)) {
+      if (seen('type')) return null;
       (sawOr ? any : all).push(w);
     } else if (w === 'card' && spec.noun === 'permanent') {
       // "permanent card" (110.4b): a card that isn't an instant or sorcery.
@@ -228,6 +235,7 @@ export function readObject(phrase: string): ObjectSpec | null {
       (spec.is ??= []).push(w);
     } else if ((capitalised.has(bare) || capitalised.has(w)) && /^[a-z]+(?:-[a-z]+)?$/.test(bare)) {
       // "Bears" → Bear, "Elves" → Elf, "Wolves" → Wolf.
+      if (seen('sub')) return null;
       const one = bare.endsWith('ves') ? `${bare.slice(0, -3)}f` : bare.endsWith('s') && !bare.endsWith('ss') ? bare.slice(0, -1) : bare;
       (spec.subtypes ??= []).push(capitalFirst(one));
     } else {
@@ -339,7 +347,7 @@ const KEYWORDS_GRANTABLE =
 const TOKEN_KEYWORDS = `${KEYWORDS_GRANTABLE}|defender|prowess|flash|changeling|decayed|persist|undying|myriad|riot|mentor|training|exalted|devoid|banding|flanking|shadow|horsemanship|toxic \\d+|annihilator \\d+|afflict \\d+`;
 
 /** "return it to the battlefield [tapped] [and] [transformed] under its owner's control": from where depends on what came before. */
-const RETURN_IT = /^return (?:it|this|him|her|that card|that creature|those cards|them|that permanent) to the battlefield( tapped)?(?: and)?( transformed)? under (its owner's|their owners?'|his owner's|her owner's|your) control$/i;
+const RETURN_IT = /^return (?:it|this|him|her|that card|that creature|those cards|them|that permanent) to the battlefield( tapped)?(?: and)?( transformed)? under (its owner's|their owners?'s?|his owner's|her owner's|your) control$/i;
 /** True while reading the effects of "When this dies, …": "return it" then means from the graveyard. */
 let readingDiesSelf = false;
 /** The keyword list of the card being read, for abilities quoted inside effects. */
@@ -432,6 +440,12 @@ const EFFECT_READERS: Reader[] = [
     const abilities = o ? readLine(m[2], false, activeCtx) : [];
     if (!o || !abilities.length || JSON.stringify(abilities).includes('"unparsed"')) return null;
     return { kind: 'grant', what: o, keywords: [], abilities, duration: m[3] ? 'end_of_turn' : 'permanent' };
+  },
+  // Growth Spiral, Burgeoning: "[you may] put a land card from your hand onto the battlefield [tapped]".
+  (s): Effect | null => {
+    const m = s.match(/^(you may )?put (an? .+? card) from your hand onto the battlefield( tapped)?$/i);
+    const o = m && readObject(`${m[2]} from your hand`);
+    return m && o ? { kind: 'move', what: { ...o, quantifier: 'a' }, from: 'hand', to: 'battlefield', ...(m[3] ? { tapped: true } : {}), ...(m[1] ? { optional: true } : {}) } : null;
   },
   // 701.60: "suspect it", "suspect target creature".
   (s): Effect | null => {
@@ -868,7 +882,8 @@ function readDig(text: string): Effect | null {
   if (n === null) return null;
   let rest = m[3];
   let take: Extract<Effect, { kind: 'dig' }>['take'];
-  const tk = rest.match(/^(you may put|put) (.+?) (?:from among them |of them )?(into your hand|onto the battlefield(?: tapped)?)(?:,? and | ?\. ?|$)(.*)$/i);
+  const revealTake = rest.match(/^You may reveal (an? .+? card) from among them and put it into your hand(?:,? and | ?\. ?|$)(.*)$/i);
+  const tk = revealTake ? [revealTake[0], 'you may put', revealTake[1], 'into your hand', revealTake[2]] : rest.match(/^(you may put|put) (.+?) (?:from among them |of them )?(into your hand|onto the battlefield(?: tapped)?)(?:,? and | ?\. ?|$)(.*)$/i);
   if (tk) {
     let phrase = tk[2].replace(/ (?:from among them|of them)$/i, '');
     let upTo: number | 'any' = 1;
@@ -882,7 +897,7 @@ function readDig(text: string): Effect | null {
     const what = phrase ? readObject(phrase) : null;
     if (phrase && !what) return null;
     const to = /hand/i.test(tk[3]) ? 'hand' : 'battlefield';
-    take = { upTo, to, ...(what ? { what: { ...what, quantifier: 'a', count: undefined } } : {}), ...(/^you may/i.test(tk[1]) ? { optional: true } : {}), ...(/tapped/i.test(tk[3]) ? { tapped: true } : {}) };
+    take = { upTo, to, ...(revealTake ? { reveal: true } : {}), ...(what ? { what: { ...what, quantifier: 'a', count: undefined } } : {}), ...(/^you may/i.test(tk[1]) ? { optional: true } : {}), ...(/tapped/i.test(tk[3]) ? { tapped: true } : {}) };
     rest = tk[4].trim();
   }
   rest = rest.replace(/^(?:put )?the rest /i, '').replace(/\.$/, '');
@@ -1007,6 +1022,18 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   /** A clause left in the card's words. "… instead." rewrites the instruction before it, so that one can't stand as read either. */
   const addWords = (raw: string, newSentence: boolean) => {
     const last = effects[effects.length - 1];
+    // "Add {U}. If you played a land this turn, add {B} instead.": one or the other.
+    const alt = newSentence && last && last.kind !== 'unparsed' ? raw.trim().replace(/\.$/, '').match(/^If ([^,]+), (.+) instead$/i) : null;
+    if (alt) {
+      const c = readCondition(alt[1]);
+      const then = readEffects(alt[2]).effects;
+      if (typeof c !== 'string' && then.length && !JSON.stringify(then).includes('"unparsed"') && !JSON.stringify([last, then]).includes('target')) {
+        const e: Effect = { kind: 'if', condition: c, then, else: [last] };
+        RAW.set(e, `${RAW.get(last) ?? ''}. ${raw.trim()}`);
+        effects[effects.length - 1] = e;
+        return;
+      }
+    }
     if (newSentence && /\binstead\.?$/i.test(raw.trim()) && !/\bwould\b/i.test(raw) && last && last.kind !== 'unparsed' && RAW.has(last)) effects[effects.length - 1] = words(RAW.get(last)!);
     add(words(raw), raw);
   };
@@ -1152,9 +1179,10 @@ function readTrigger(head: string): TriggerEvent | null {
   if ((m = h.match(/^Whenever (a player|an opponent) casts their (second|third) spell each turn$/))) {
     return { on: 'cast', what: { quantifier: 'a', noun: 'spell' }, who: m[1] === 'a player' ? 'any' : 'opponent', nth: m[2] === 'second' ? 2 : 3 };
   }
-  if ((m = h.match(/^Whenever you (sacrifice|discard) (an? .+?)$/))) {
-    const o = readObject(m[2]);
-    if (o) return m[1] === 'sacrifice' ? { on: 'sacrifices', who: 'you', what: o } : { on: 'discards', who: 'you', what: o };
+  if ((m = h.match(/^Whenever (you|an opponent|a player) (sacrifices?|discards?) (an? .+?)$/))) {
+    const o = readObject(m[3]);
+    const w = m[1] === 'you' ? 'you' : m[1] === 'an opponent' ? 'opponent' : 'any';
+    if (o) return m[2].startsWith('sacrifice') ? { on: 'sacrifices', who: w, what: o } : { on: 'discards', who: w, what: o };
   }
   if ((m = h.match(/^At the beginning of (each combat|each end step|the end step|each upkeep|each player's upkeep|your first main phase|your second main phase)$/))) {
     const step = /combat/.test(m[1]) ? 'combat' : /end step/.test(m[1]) ? 'end' : /upkeep/.test(m[1]) ? 'upkeep' : /first/.test(m[1]) ? 'main1' : 'main2';
@@ -1284,6 +1312,15 @@ export function readCondition(text: string): Condition {
   }
   if (/^this was kicked$|^it was kicked$/i.test(text)) return { kind: 'kicked' };
   if (/^this is suspected$/i.test(text)) return { kind: 'suspected' };
+  if (/^you played a land this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'land_played', who: 'you' } };
+  if (/^you(?:'ve)? gained life this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'gains_life', who: 'you' } };
+  if (/^you attacked this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'attack_declared', who: 'you' } };
+  // "your opponents control seven or more lands": all of them together.
+  m = text.match(/^your opponents control (\w+) or more (.+)$/i);
+  if (m && typeof readNumber(m[1]) === 'number') {
+    const o = readObject(`each ${m[2]}`);
+    if (o) return { kind: 'compare', left: { countOf: { ...o, quantifier: 'each', controller: 'opponent' } }, op: '>=', right: readNumber(m[1]) as number };
+  }
   if (/^you cast it$/i.test(text)) return { kind: 'was_cast' };
   m = text.match(/^you control (\w+) or (more|fewer) (other )?(.+)$/i);
   if (m && typeof readNumber(m[1]) === 'number') {
@@ -1342,6 +1379,15 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^this's power and toughness are each equal to (.+)$/))) {
     const n = xAmount(m[1]);
     if (n) return st({ kind: 'set_pt', what: { quantifier: 'this' }, power: n, toughness: n, layer: '7a' });
+  }
+  // Linvala, Keeper of Silence; Cursed Totem.
+  if ((m = l.match(/^Activated abilities of (.+?) can't be activated$/))) {
+    const o = readObject(m[1]);
+    if (o) return st({ kind: 'cant', what: o, action: 'activate_abilities' });
+  }
+  // Propaganda, Ghostly Prison (508.1d: a cost to attack, per attacking creature).
+  if ((m = l.match(/^Creatures can't attack you(?: or planeswalkers you control)? unless their controller pays ((?:\{[^}]+\})+) for each (?:creature they control that's attacking you|of those creatures)$/))) {
+    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: m[1] }], per: { quantifier: 'each', types: ['creature'], controller: 'that_player', is: ['attacking'], attackingWhom: 'you' } } });
   }
   if ((m = l.match(/^(Players|Your opponents) can't gain life$/))) return st({ kind: 'cant', who: m[1] === 'Players' ? 'each_player' : 'each_opponent', action: 'gain_life' });
   // Crucible of Worlds, Courser of Kruphix; "You may look at the top card of your library any time."
@@ -1550,7 +1596,8 @@ function readKeywordLine(line: string, keywords: string[], rules: Map<string, st
     // A cost that isn't plain mana ("Ward—Pay 2 life."): structured, when every part of it is read.
     if (k === 'ward' && p.startsWith(`${k}—`) && !/^(\{[^}]+\})+\.?$/.test(param) && line.split(/[,;] /).length === 1) {
       const cost = readCosts(param.replace(/\.$/, ''));
-      if (cost.every((c) => c.kind !== 'unparsed')) { out.push({ kind: 'keyword', name: k, ...(rule ? { rule } : {}), cost }); continue; }
+      // `param` keeps the words: the engine's ward payment reads it today and leaves a worded cost to the players.
+      if (cost.every((c) => c.kind !== 'unparsed')) { out.push({ kind: 'keyword', name: k, param, ...(rule ? { rule } : {}), cost }); continue; }
     }
     out.push({ kind: 'keyword', name: k, ...(param ? { param } : {}), ...(rule ? { rule } : {}) });
   }
@@ -1710,8 +1757,9 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     if (/Exile this from your graveyard/i.test(line.slice(0, colon))) extra.zone = 'graveyard';
     const effects = guardThatMuch(resolveIt(readEffects(rest).effects, false), false);
     // Rule 605.1a: could add mana, has no target, isn't a loyalty ability. A rider ("… deals 1 damage to you") doesn't change that.
+    const addsMana = (e: Effect): boolean => e.kind === 'add_mana' || (e.kind === 'if' && e.then.every(addsMana) && !!e.else?.every(addsMana));
     const isManaAbility =
-      effects.some((e) => e.kind === 'add_mana') &&
+      effects.some(addsMana) &&
       !costs.some((c) => c.kind === 'loyalty') &&
       !/"(?:target|up_to_target|another_target|any_target|target_player|target_opponent)"/.test(JSON.stringify(effects));
     return [{ kind: 'activated', costs, effects, isManaAbility, ...(timing ? { timing } : {}), ...extra }];
