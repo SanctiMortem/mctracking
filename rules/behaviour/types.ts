@@ -407,7 +407,7 @@ export type Effect =
   /** For a while, damage dealt to `who` (and, with `permanentsToo`, to permanents they control) is multiplied ("deals double that damage instead"). */
   | { kind: 'multiply_damage'; who: Who; factor: number; permanentsToo?: boolean; duration: Duration }
   | { kind: 'extra_land'; who: Who; amount: number; duration: Duration }
-  | { kind: 'extra_turn'; who: Who }
+  | { kind: 'extra_turn'; who: Who; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   | { kind: 'extra_combat'; untap?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
   | { kind: 'remove_from_combat'; what: ObjectSpec }
   /** "When you do, …": a new trigger made on resolution, with its own targets (rule 603.12). */

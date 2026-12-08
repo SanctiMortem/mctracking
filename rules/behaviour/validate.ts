@@ -169,7 +169,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       grant_player: { who: 'Who', keywords: 'string[]', duration: 'Duration' },
       multiply_damage: { who: 'Who', factor: 'number', permanentsToo: 'boolean?', duration: 'Duration' },
       extra_land: { who: 'Who', amount: 'number', duration: 'Duration' },
-      extra_turn: { who: 'Who' },
+      extra_turn: { who: 'Who', noPowerUp: 'boolean?' },
       extra_combat: { untap: 'ObjectSpec?', thenMainPhase: 'boolean?' },
       remove_from_combat: { what: 'ObjectSpec' },
       reflexive: { effects: 'Effect[]' },
@@ -331,7 +331,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       triggered: { event: 'TriggerEvent', condition: 'Condition?', optional: 'boolean?', oncePerTurn: 'boolean?', firstTimeEachTurn: 'boolean?', conditionOnTrigger: 'boolean?', zone: 'Zone?', level: 'number?', chosen: 'string?', door: 'number?', effects: 'Effect[]' },
       activated: {
         costs: 'Cost[]', effects: 'Effect[]', isManaAbility: 'boolean', timing: `'sorcery'|'instant'?`, restriction: 'Condition?',
-        oncePerTurn: 'boolean?', zone: 'Zone?', costChange: 'CostChange?', level: 'number?', chosen: 'string?', door: 'number?',
+        oncePerTurn: 'boolean?', zone: 'Zone?', costChange: 'CostChange?', level: 'number?', chosen: 'string?', door: 'number?', keyword: 'string?',
       },
       static: { effect: 'StaticEffect', condition: 'Condition?', zone: 'Zone?', level: 'number?', chosen: 'string?', door: 'number?' },
       replacement: { effect: 'ReplacementEffect', level: 'number?', chosen: 'string?', door: 'number?' },

@@ -2487,7 +2487,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'extra_turn': {
         const who = players(e.who, i);
         if (!who) return manual('an extra turn (whose?)');
-        for (const seat of who) out.overlayEvents.push({ type: 'extra_turn', seat });
+        for (const seat of who) out.overlayEvents.push({ type: 'extra_turn', seat, ...(e.noPowerUp ? { noPowerUp: true } : {}) });
         return;
       }
       case 'rule': {

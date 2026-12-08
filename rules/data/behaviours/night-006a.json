@@ -1134,6 +1134,48 @@
      ]
     }
    ]
+  },
+  "da6e24a4-8adc-41a1-b5eb-3e31dc1250c9": {
+   "name": "Kang the Conqueror",
+   "typeLine": "Legendary Creature — Human Villain",
+   "faces": [
+    {
+     "name": "Kang the Conqueror",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}{U}{U}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "extra_turn",
+         "who": "you",
+         "noPowerUp": true
+        }
+       ],
+       "isManaAbility": false,
+       "keyword": "power-up"
+      }
+     ]
+    }
+   ]
   }
  }
 }

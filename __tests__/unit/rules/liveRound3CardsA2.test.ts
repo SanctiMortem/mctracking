@@ -215,3 +215,46 @@ describe('"its owner may play it for as long as it remains exiled; a spell cast 
     expect(names(g, 'battlefield', 1)).toEqual(['Ogre']);
   });
 });
+
+describe('power-up (702.193)', () => {
+  const CARDS = { ...BASE, Conqueror: ['Creature — Human Villain', '', ['4', '5'], 4, '{2}{U}{U}'] as CardSpec };
+  const records = { Conqueror: rec('Conqueror', [{ kind: 'activated', keyword: 'power-up', costs: [{ kind: 'mana', mana: '{5}{U}{U}{U}' }], isManaAbility: false,
+    effects: [{ kind: 'add_counters', what: { quantifier: 'this' }, counter: '+1/+1', amount: 1 }, { kind: 'extra_turn', who: 'you', noPowerUp: true }] }]) };
+
+  it('the turn it entered its cost is reduced by its mana cost; it is activated only once; the extra turn follows', () => {
+    const g = new LiveTable(CARDS, [['Conqueror'], []], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Conqueror'); settle(g);
+    const kang = g.field('Conqueror')[0];
+    g.act({ kind: 'activate', seat: 0, iid: kang, index: 0 });
+    // {5}{U}{U}{U} less {2}{U}{U} = {3}{U} (702.193b).
+    expect(notes(g)).toMatch(/power-up — it entered this turn, so its cost is reduced by its mana cost \{2\}\{U\}\{U\}: pay \{3\}\{U\}/);
+    settle(g);
+    expect(g.t.cards[kang].counters['+1/+1']).toBe(1);
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: kang, index: 0 })).toMatch(/can be activated only once \(702\.193a\)/);
+    // The extra turn: the same player again.
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    expect(g.t.activeSeat).toBe(0);
+    expect(g.t.turn).toBe(2);
+  });
+
+  it('on a later turn it costs its full cost; during the extra turn it grants, no power-up ability can be activated', () => {
+    const g = new LiveTable(CARDS, [['Conqueror', 'Conqueror'], []], records);
+    g.put(0, 'Conqueror', 'Conqueror');
+    g.act({ kind: 'start' });
+    const [first, second] = g.field('Conqueror');
+    g.act({ kind: 'activate', seat: 0, iid: first, index: 0 });
+    expect(notes(g)).not.toMatch(/reduced/);
+    settle(g);
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    expect(g.t.activeSeat).toBe(0);
+    // "During that turn, power-up abilities can't be activated": the other one's too.
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: second, index: 0 })).toMatch(/power-up abilities can't be activated this turn/);
+    // The opponent's turn passes (whoever holds priority passes), and on the next turn of ours it can be activated again.
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    for (let i = 0; i < 40 && g.t.activeSeat !== 0; i++) { if (g.snap.pending) g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: [] as never }); else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 1 }); }
+    expect(g.t.activeSeat).toBe(0);
+    expect(g.t.turn).toBe(4);
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: second, index: 0 })).toBeNull();
+  });
+});
