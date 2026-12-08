@@ -244,7 +244,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       grant_all: { removeAll: 'boolean?', keywordCost: `'its_mana_cost'?`, what: 'ObjectSpec', keywords: 'string[]', abilities: 'Ability[]?', remove: 'string[]?', layer: `'6'` },
       add_types: { what: 'ObjectSpec', types: 'string[]?', subtypes: `string[] / 'every_basic_land_type'|'every_creature_type'|'chosen_type'?`, layer: `'4'` },
       control: { what: 'ObjectSpec', who: 'Who', layer: `'2'` },
-      cost_change: { what: 'ObjectSpec', delta: 'string', extraCosts: 'Cost[]?', who: `${PLAYER3}?`, per: 'Amount?', condition: 'Condition?' },
+      cost_change: { what: 'ObjectSpec', delta: 'string', extraCosts: 'Cost[]?', who: `${PLAYER3}?`, per: 'Amount?', condition: 'Condition?', coloredOnly: 'boolean?', minimum: 'number?' },
       cant: {
         what: 'ObjectSpec?', who: 'Who?',
         action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'`,

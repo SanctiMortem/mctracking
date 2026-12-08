@@ -1,7 +1,7 @@
 {
  "batch": "night-002",
  "createdAt": "2026-12-08T09:00:00.000Z",
- "by": "night mana stream: \"N mana of any one color\" is one colour (add_mana.choice any_one_color), checked against card text",
+ "by": "night mana stream: \"N mana of any one color\" is one colour (add_mana.choice any_one_color); a reduction of coloured mana only (cost_change.coloredOnly); checked against card text",
  "records": {
   "716b3ea2-45b7-4a8f-af72-de7f4e510eff": {
    "name": "Goldspan Dragon",
@@ -982,6 +982,84 @@
     }
    ],
    "notes": "Identical records."
+  },
+  "bf418a2f-e639-4e52-9cad-5a0713a1829b": {
+   "name": "Morophon, the Boundless",
+   "typeLine": "Legendary Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Morophon, the Boundless",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "ofChosen": "creature_type"
+        },
+        "delta": "-{W}{U}{B}{R}{G}",
+        "who": "you",
+        "coloredOnly": true
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "ofChosen": "creature_type",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.delta",
+     "equals": "-{W}{U}{B}{R}{G}",
+     "says": "Reduction is at most one mana of each colour, never generic.",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.choice",
+     "equals": "creature_type",
+     "says": "The choice must be a creature type, not a card type or supertype.",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.what.quantifier",
+     "equals": "another_each",
+     "says": "Bonus covers only other creatures of the type, and ends when this leaves.",
+     "ruling": "2019-06-14"
+    }
+   ],
+   "notes": "Writers identical. Coloured-only reduction is carried by the coloured symbols in delta; applies to spells you cast of the chosen type."
   },
   "11323af4-b8b8-4ca9-932f-377c7fd77dea": {
    "name": "The Eternity Elevator",

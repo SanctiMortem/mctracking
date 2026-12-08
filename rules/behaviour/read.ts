@@ -670,7 +670,7 @@ const EFFECT_READERS: Reader[] = [
     if (m && readNumber(m[1]) !== null) {
       // "Three mana of any one color" is three of the same colour (not three free choices).
       const n = readNumber(m[1])!;
-      return { kind: 'add_mana', produces: [], amount: n, choice: m[3] ? 'commander_identity' : m[2] && n > 1 ? 'any_one_color' : 'any_color' };
+      return { kind: 'add_mana', produces: [], amount: n, choice: m[3] ? 'commander_identity' : m[2] && typeof n === 'number' && n > 1 ? 'any_one_color' : 'any_color' };
     }
     return null;
   },
