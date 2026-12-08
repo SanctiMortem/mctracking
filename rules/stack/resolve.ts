@@ -1454,11 +1454,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'prevent_damage': {
-        if (e.then?.length || (e.from && e.from.quantifier !== 'target')) return manual('prevent damage (by hand)');
+        // The source whose damage is prevented: a target, this permanent itself, or the object the ability is about.
+        const fromSelf = e.from?.quantifier === 'this' ? sourceOnBattlefield() : e.from?.quantifier === 'that' ? context.iid ?? null : undefined;
+        if (e.then?.length || (e.from && e.from.quantifier !== 'target' && !fromSelf)) return manual('prevent damage (by hand)');
         const amount = e.amount === 'all' ? 'all' as const : amount_(e.amount);
         if (amount === null) return manual('prevent damage (how much?)');
         const base = { until: e.duration, by: me, turn: table.turn, source: item.source.iid, amount, ...(e.combatOnly ? { combatOnly: true } : {}), ...(e.noncombatOnly ? { noncombatOnly: true } : {}) };
-        const from = e.from ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : [])) : [undefined];
+        const from = fromSelf ? [fromSelf] : e.from ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : [])) : [undefined];
         let tos: ({ toSeat: SeatId } | { toIid: string } | Record<string, never>)[] = [{}];
         if (typeof e.to === 'string') { const w = players(e.to, i); if (!w) return manual('prevent damage (to whom?)'); tos = w.map((x) => ({ toSeat: x })); }
         else if (e.to) { const o = objects(e.to, i); if (o === null) return manual('prevent damage (to what?)'); tos = o.map((x) => ({ toIid: x })); }

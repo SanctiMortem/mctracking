@@ -26,7 +26,7 @@ const CARDS: Record<string, CardSpec> = {
   Crucible: ['Artifact', ''],
   'Weird Relic': ['Artifact', 'Do something nobody can read, twice.'],
   // A name on the council's waiting list, with made-up text (the list is matched by name).
-  'Guardian Project': ['Enchantment', 'Whenever a creature you control enters, draw a card.'],
+  'Curse of Opulence': ['Enchantment', 'Whenever a creature you control enters, draw a card.'],
 };
 const life = (g: LiveTable, seat = 0) => g.t.players[seat].life;
 const notes = (g: LiveTable) => g.snap.notes.join('\n');
@@ -140,9 +140,9 @@ describe('a card the engine doesn\'t know says so (R12, R13)', () => {
   });
 
   it("a card on the council's waiting list (the reader's draft runs): the note says the engine doesn't know it fully", () => {
-    const g = new LiveTable(CARDS, [['Guardian Project']]).act({ kind: 'start' });
-    g.act({ kind: 'cast', seat: 0, iid: g.hand('Guardian Project') }).act({ kind: 'pass', seat: 0 });
-    expect(notes(g)).toMatch(/Guardian Project: the engine doesn't know this card fully yet .*by hand/);
+    const g = new LiveTable(CARDS, [['Curse of Opulence']]).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Curse of Opulence') }).act({ kind: 'pass', seat: 0 });
+    expect(notes(g)).toMatch(/Curse of Opulence: the engine doesn't know this card fully yet .*by hand/);
   });
 
   it('a step the resolver leaves to the players reads as an instruction', () => {

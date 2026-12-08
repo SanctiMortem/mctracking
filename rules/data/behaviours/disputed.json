@@ -2,12 +2,6 @@
  "disputed": [],
  "blocked": [
   {
-   "oracleId": "4f9e07ae-6341-4b46-9f77-f17ab659d266",
-   "name": "Guardian Project",
-   "batch": "top-017",
-   "missing": "condition: shares a name with another object"
-  },
-  {
    "oracleId": "73d8c33d-916a-4220-96ae-9622aad36210",
    "name": "Call the Coppercoats",
    "batch": "top-017",
@@ -38,12 +32,6 @@
    "missing": "for each colour, act on a permanent of that colour"
   },
   {
-   "oracleId": "fa53cc50-f06f-44b0-850f-cfa6e0caa4c5",
-   "name": "Cemetery Prowler",
-   "batch": "top-017",
-   "missing": "cost reduction per card type shared with exiled cards"
-  },
-  {
    "oracleId": "07f9c121-8a12-4f28-ae89-ec71f073b9ba",
    "name": "Chief Montgomery Scott",
    "batch": "top-017",
@@ -72,12 +60,6 @@
    "name": "Detective's Phoenix",
    "batch": "top-017",
    "missing": "cast from graveyard only with a named keyword cost"
-  },
-  {
-   "oracleId": "e633412b-e36b-4ec5-b0d0-7cb24c7503f4",
-   "name": "Dollmaker's Shop // Porcelain Gallery",
-   "batch": "top-017",
-   "missing": "attack trigger filtered by creature kind, once per player attacked"
   },
   {
    "oracleId": "39acc3d0-85fc-4814-93f2-e709c3b2c86b",
@@ -164,12 +146,6 @@
    "missing": "one play per permanent type each turn"
   },
   {
-   "oracleId": "83e047ac-aaa9-4bd8-9ea0-49761d39139c",
-   "name": "Myth Unbound",
-   "batch": "top-018",
-   "missing": "commander put into command zone trigger"
-  },
-  {
    "oracleId": "d04b6c2c-50fc-464d-9991-230efec70d2b",
    "name": "Nashi, Moon Sage's Scion",
    "batch": "top-018",
@@ -224,12 +200,6 @@
    "missing": "set creature type to a chosen type"
   },
   {
-   "oracleId": "ef1e2d3d-e977-4729-9430-eba6242e5dfe",
-   "name": "Rain of Riches",
-   "batch": "top-018",
-   "missing": "spell paid for with Treasure mana"
-  },
-  {
    "oracleId": "82563a5f-cae4-4ece-876c-0df245d2dc58",
    "name": "Raph & Mikey, Troublemakers",
    "batch": "top-018",
@@ -248,22 +218,10 @@
    "missing": "room door unlock trigger"
   },
   {
-   "oracleId": "3e7df01c-75af-440d-97fd-1b1b794281b9",
-   "name": "Reyhan, Last of the Abzan",
-   "batch": "top-019",
-   "missing": "put into command zone trigger"
-  },
-  {
    "oracleId": "9f013b5d-fff0-4c50-8621-158b6dc34834",
    "name": "Rhys, the Evermore",
    "batch": "top-019",
    "missing": "remove any number of counters of any kinds"
-  },
-  {
-   "oracleId": "06496a05-7f1a-402c-9594-304cd82bfefd",
-   "name": "Scourge of the Throne",
-   "batch": "top-019",
-   "missing": "first time each turn trigger; attacked player has most life"
   },
   {
    "oracleId": "c3936db3-d3b6-4a92-9773-6f3c52dc419d",
@@ -290,34 +248,10 @@
    "missing": "spell or ability that targets a player"
   },
   {
-   "oracleId": "7a3569a0-a55f-40c9-9588-92db35e26567",
-   "name": "Slaughter the Strong",
-   "batch": "top-019",
-   "missing": "chosen objects with total power limit"
-  },
-  {
-   "oracleId": "ce2fc562-7a71-4846-bfef-0a7c5f6c1ff3",
-   "name": "Smaug the Impenetrable",
-   "batch": "top-019",
-   "missing": "dealt noncombat damage trigger"
-  },
-  {
-   "oracleId": "20535126-f811-4386-bdce-d73f30691724",
-   "name": "Smaug, Wicked Worm",
-   "batch": "top-019",
-   "missing": "mana from a Treasure spent condition"
-  },
-  {
    "oracleId": "6b974499-bf1c-4e5b-a72c-c72220f4e591",
    "name": "Sméagol, Helpful Guide",
    "batch": "top-019",
    "missing": "reveal_until under your control"
-  },
-  {
-   "oracleId": "ab94985c-5a3e-42c7-be10-29c5b638346b",
-   "name": "Snort",
-   "batch": "top-019",
-   "missing": "only players who did so this way"
   },
   {
    "oracleId": "3319b2df-7354-44b5-afa1-b9bc4a577254",
@@ -356,12 +290,6 @@
    "missing": "attached-subtype filter"
   },
   {
-   "oracleId": "d4f5748f-bb0e-4c48-8802-45a7ad5a80a4",
-   "name": "Teysa, Opulent Oligarch",
-   "batch": "top-019",
-   "missing": "count of opponents who lost life this turn"
-  },
-  {
    "oracleId": "06c25d71-f3f4-4089-b9bc-de96fbad73a5",
    "name": "The Cyber-Controller",
    "batch": "top-020",
@@ -378,12 +306,6 @@
    "name": "The Irencrag",
    "batch": "top-020",
    "missing": "becomes a new card name"
-  },
-  {
-   "oracleId": "22e70ad0-1a9c-4d9e-8cc1-ebea485282ca",
-   "name": "The Lost and the Damned",
-   "batch": "top-020",
-   "missing": "enters from anywhere other than a zone"
   },
   {
    "oracleId": "1946ded1-5f53-409f-b0a6-5433bb0357d2",
@@ -404,40 +326,16 @@
    "missing": "loyalty abilities at instant speed"
   },
   {
-   "oracleId": "f00e4df1-13fb-4514-8abb-92954068689a",
-   "name": "Tiamat",
-   "batch": "top-020",
-   "missing": "search for cards with different names, not named this"
-  },
-  {
    "oracleId": "2993dc7d-723d-4a9b-94bd-4bb02a9f7243",
    "name": "Tishana's Tidebinder",
    "batch": "top-020",
    "missing": "source of the countered ability"
   },
   {
-   "oracleId": "9aaf1149-eccb-434a-a1a7-14b93fa50141",
-   "name": "Tombstone Stairwell",
-   "batch": "top-020",
-   "missing": "objects created with this"
-  },
-  {
-   "oracleId": "ad5d3e7e-bf8c-4fa3-a81e-1523aec2585f",
-   "name": "Toph, Earthbending Master",
-   "batch": "top-020",
-   "missing": "number of counters a player has"
-  },
-  {
    "oracleId": "1372dd15-cdb9-470c-b3e8-3423697e46e8",
    "name": "Tree of Redemption",
    "batch": "top-020",
    "missing": "exchange life total with a stat"
-  },
-  {
-   "oracleId": "a21d321b-2172-4577-a05b-399a019e3448",
-   "name": "Tyvar the Bellicose",
-   "batch": "top-020",
-   "missing": "mana ability resolves trigger; amount of mana produced"
   },
   {
    "oracleId": "54c18f09-5c5a-46e7-9f66-ff91bc12537c",
@@ -450,12 +348,6 @@
    "name": "Underworld Breach",
    "batch": "top-020",
    "missing": "grant a keyword with a computed cost to cards in a zone"
-  },
-  {
-   "oracleId": "4c6a0c30-b547-4eff-8ff4-0ca25803c076",
-   "name": "Urza's Saga",
-   "batch": "top-020",
-   "missing": "filter by exact mana cost"
   },
   {
    "oracleId": "cae3ec72-436d-4086-9dcb-17b3d92ad5c4",
@@ -488,24 +380,6 @@
    "missing": "block any number of creatures"
   },
   {
-   "oracleId": "2bace3ea-7d28-4a1c-857a-d3c3a1c11b59",
-   "name": "Wan Shi Tong, Librarian",
-   "batch": "top-021",
-   "missing": "trigger: a player searches their library"
-  },
-  {
-   "oracleId": "71c52bf5-2a5d-488e-8b15-7ef290e4b77d",
-   "name": "War Room",
-   "batch": "top-021",
-   "missing": "amount: colours in commander's colour identity"
-  },
-  {
-   "oracleId": "ce107656-f222-4d9a-9ba2-b33b4d47bdb5",
-   "name": "Wargling",
-   "batch": "top-021",
-   "missing": "trigger condition checked only when triggering, not on resolution"
-  },
-  {
    "oracleId": "0903b941-82f1-4d3e-9717-29ab7d0c8cef",
    "name": "Weathered Sentinels",
    "batch": "top-021",
@@ -524,28 +398,10 @@
    "missing": "one single opponent's permanent count compared with yours"
   },
   {
-   "oracleId": "8ec7c7ce-23a5-4ba7-8cfd-4caf8601a9c8",
-   "name": "Whisperwood Elemental",
-   "batch": "top-021",
-   "missing": "face-up filter on permanents"
-  },
-  {
-   "oracleId": "a450ef56-8511-43e0-bdca-0c25f54ba338",
-   "name": "Wild-Magic Sorcerer",
-   "batch": "top-021",
-   "missing": "first spell each turn (from a zone) has a keyword"
-  },
-  {
    "oracleId": "64df560a-905f-45d1-bc70-14d99e3112d3",
    "name": "Windcrag Siege",
    "batch": "top-021",
    "missing": "entering choice between named modes gating abilities"
-  },
-  {
-   "oracleId": "08becc07-28bc-4a2f-a6b0-28a2998d2f50",
-   "name": "Windfall",
-   "batch": "top-021",
-   "missing": "greatest number among players of cards discarded this way"
   },
   {
    "oracleId": "0f0f3712-8d13-41a5-b332-2ab34e48d79d",
