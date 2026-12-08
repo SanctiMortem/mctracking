@@ -43,6 +43,8 @@ export interface ReplaceCtx {
   notes: string[];
   /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
   castOf?: Record<string, CastInfo>;
+  /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
+  shieldUsed?: Record<number, number>;
 }
 
 const nameOf = (t: TableState, iid: string) => publicName(t, iid);
@@ -280,6 +282,11 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
   const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
+  // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
+  if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
+    ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
+    return 'exile';
+  }
   for (const r of reps) {
     const x = r.effect;
     if (x.kind !== 'instead' || !('on' in x.event)) continue;
@@ -386,9 +393,10 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           if (pick === undefined || !among.includes(pick)) { if (among.length) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`); }
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'player', value: String(pick) });
         } else {
-          const options = choiceOptions(table, e.choice).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
-          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${nameOf(table, iid)} enters — choose a ${what}` }) : undefined;
-          if (typeof a !== 'number' || !options[a]) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a ${what}`);
+          // "Choose Mardu or Jeskai", "your choice of a 3/3 with flying, …": the card's own options.
+          const options = (e.choice === 'option' ? e.options ?? [] : choiceOptions(table, e.choice)).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
+          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}` }) : undefined;
+          if (typeof a !== 'number' || !options[a]) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'option' ? `one of ${options.join(', ')}` : `a ${what}`}`);
           else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: options[a] });
         }
       }
@@ -409,7 +417,9 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const ex = { ...(inherited ?? {}), ...(e.exceptions ?? {}) };
         if (Object.keys(ex).length) ctx.overlayOut?.push({ type: 'copy_exceptions', iid, exceptions: ex });
         if (e.except && !e.exceptions) ctx.notes.push(`${nameOf(table, iid)}: copy "except ${e.except}" — apply that by hand`);
-        if (e.duration && e.duration !== 'permanent') ctx.notes.push(`${nameOf(table, iid)}: a copy that ends ${e.duration.replace(/_/g, ' ')} — undo it then`);
+        // "… until end of turn": the engine turns it back when the time is over (rules/engine/turn.ts).
+        if (e.duration === 'end_of_turn' && ctx.overlayOut) ctx.overlayOut.push({ type: 'effect', effect: { kind: 'copy', iid, was: null, until: e.duration, by: c.controller, turn: table.turn, source: iid } });
+        else if (e.duration && e.duration !== 'permanent') ctx.notes.push(`${nameOf(table, iid)}: a copy that ends ${e.duration.replace(/_/g, ' ')} — undo it then`);
       }
     }
     // 303.4f: an Aura put onto the battlefield without being cast: its controller chooses what it
@@ -480,6 +490,12 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     return !!victim && fitsObject({ ...spec, quantifier: 'a', orPlayer: undefined }, victim, persp(r)) === true;
   };
   const steps: Step[] = [];
+  /**
+   * Prevention that needs to know how much it prevented: a shield with a number ("prevent the next 3
+   * damage", 615.7: used up as it prevents) and "for each 1 damage prevented this way, …" (615.5).
+   * Applied after the doubling and other shields, in the order they were made.
+   */
+  const after: { all: boolean; seq?: number; left?: number; then?: Effect[]; controller: SeatId; source: string | null; sourceName: string }[] = [];
   for (const r of multiplies(reps, 'damage')) {
     const e = r.effect;
     if (!whoCovers(e.who ?? 'you', source.controller, r.controller)) continue;
@@ -500,7 +516,8 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if ((e.combatOnly && !combat) || (e.noncombatOnly && combat)) continue;
     if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: 'a' }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
-    if (e.then?.length) ctx.notes.push(`${nameOf(table, r.sourceIid)}: something happens when damage is prevented — do it by hand`);
+    // "… for each 1 damage prevented this way": applied last, so what it prevents is known (see below).
+    if (e.then?.length) { after.push({ all: true, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) }); continue; }
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
   }
   // 702.16e: damage from a source with the quality a permanent or player has protection from is prevented
@@ -522,9 +539,28 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) continue;
     if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) continue;
     if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) continue;
-    steps.push({ label: 'a prevention effect', apply: (n) => (x.amount === 'all' ? 0 : Math.max(0, n - (x.amount ?? 0))) });
+    if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) continue;
+    const all = x.amount === 'all' || x.amount === undefined;
+    if (all && !x.then?.length) { steps.push({ label: 'a prevention effect', apply: () => 0 }); continue; }
+    after.push({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, (x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') });
   }
-  return ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
+  let n = ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
+  for (const p of after) {
+    if (n <= 0) break;
+    const prevented = p.all ? n : Math.min(n, p.left ?? 0);
+    if (prevented <= 0) continue;
+    n -= prevented;
+    if (!p.all && p.seq !== undefined) {
+      (ctx.shieldUsed ??= {})[p.seq] = (ctx.shieldUsed[p.seq] ?? 0) + prevented;
+      ctx.overlayOut?.push({ type: 'prevent_used', seq: p.seq, amount: prevented });
+    }
+    // 615.5: the rest of the prevention effect happens right after, with the amount it prevented.
+    if (p.then?.length) {
+      if (ctx.overlayOut) ctx.overlayOut.push({ type: 'then_add', then: { effects: p.then, amount: prevented, controller: p.controller, source: p.source, sourceName: p.sourceName, ...('seat' in to ? { seat: to.seat } : { iid: to.iid }) } });
+      else ctx.notes.push(`${p.sourceName}: ${prevented} damage was prevented — do what it says for that by hand`);
+    }
+  }
+  return n;
 }
 
 /** A one-shot prevention effect from a resolving spell ("prevent all combat damage that would be dealt this turn"). */

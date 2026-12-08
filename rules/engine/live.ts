@@ -34,7 +34,7 @@ import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec, splitHalves } from './catalog';
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
 import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
-import { activeStatics, levelOf, withGrantedAbilities } from './statics';
+import { activeStatics, choiceAllows, levelOf, withGrantedAbilities } from './statics';
 import { detectAndRemember, isSaga, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
@@ -175,6 +175,14 @@ export interface RulesStepResult {
 const MAX_NOTES = 40;
 const MAX_HISTORY = 40;
 
+/** "Spend mana as though it were mana of any type": a mana cost with every coloured symbol turned generic ({1}{U}{U} → {3}; {X} stays). */
+export const anyTypeCost = (cost: string): string => {
+  const symbols = cost.match(/\{[^}]+\}/g) ?? [];
+  const xs = symbols.filter((x) => x === '{X}').join('');
+  const generic = symbols.filter((x) => x !== '{X}').reduce((n, x) => n + (/^\{\d+\}$/.test(x) ? Number(x.slice(1, -1)) : /^\{2\//.test(x) ? 2 : 1), 0);
+  return `${xs}{${generic}}`;
+};
+
 /**
  * The words of each mode (700.2): the card's bullet lines when they line up with the modes, else
  * what each mode does in a few words ("draw · gain life") — never just "Mode 1".
@@ -282,6 +290,33 @@ class Live {
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers(s.triggered);
     this.sacrificeFinishedSagas();
+    this.runPendingThen();
+  }
+
+  /**
+   * 615.5: what a prevention or replacement effect does right after it applied ("for each 1 damage
+   * prevented this way, create a token"): done at once, outside the stack, by the effect's controller.
+   */
+  private runPendingThen() {
+    for (let guard = 0; guard < 20; guard++) {
+      const p = this.snap.overlay.pendingThen?.[0];
+      if (!p) return;
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'then_done' }) };
+      // "For each 1 damage prevented this way": the number is known now.
+      const effects = JSON.parse(JSON.stringify(p.effects).replace(/\{"ref":"damage_prevented"\}/g, String(p.amount))) as Effect[];
+      const item: StackItem = {
+        id: `then:${this.snap.overlay.seq}`, kind: 'triggered', controller: p.controller, source: { iid: p.source, oracleId: null, name: p.sourceName }, ability: null,
+        effects, targets: {}, text: p.sourceName, origin: 'engine', edited: false,
+        context: { amount: p.amount, ...(p.iid ? { iid: p.iid } : {}), ...(p.seat !== undefined ? { player: p.seat } : {}) },
+      };
+      const r = resolveItem(this.table, item, {
+        keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf), overlay: this.snap.overlay,
+        memory: this.snap.overlay.memory, rules: this.rules, live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
+      });
+      this.note(...r.manual.map(asInstruction));
+      this.note(`${p.sourceName}: ${p.amount} damage prevented`);
+      this.settleWith(r.tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    }
   }
 
   /** "<Card>: the engine doesn't know this card yet — do what it says by hand", for a card it can't run as written. */
@@ -879,7 +914,9 @@ class Live {
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
     const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] }
-      : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] } : undefined;
+      : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] }
+      // "You may spend mana as though it were mana of any type to cast it": its cost, payable with any mana.
+      : grant?.anyManaType && !cast.free && !cast.alt && def.manaCost ? { alt: 'other' as const, label: def.name, mana: anyTypeCost(def.manaCost), costs: [] } : undefined;
     if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) throw new Error(`${def.name}: it can't be cast that way now`);
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
     // 702.143a: a foretold card is turned face up as it's cast.
@@ -1210,6 +1247,7 @@ class Live {
     // 716.2: a Class's abilities work from their level up; "Level N" can be activated only at level N−1.
     const levelUp = a.effects.find((e) => e.kind === 'level_up');
     if (!byHand && a.level !== undefined && a.level > levelOf(card)) throw new Error(`${b.name}: that ability works from level ${a.level} (716.2a)`);
+    if (!byHand && !choiceAllows(a, card)) throw new Error(`${b.name}: that ability belongs to ${a.chosen}, which wasn't chosen for it`);
     if (!byHand && levelUp && levelUp.kind === 'level_up' && levelOf(card) !== levelUp.to - 1) throw new Error(`${b.name}: it is level ${levelOf(card)}; level ${levelUp.to} comes after level ${levelUp.to - 1} (716.2b)`);
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
     // 113.6: an ability that works from a hand or graveyard (cycling 702.29a, unearth) only works there, for its owner.
@@ -1392,9 +1430,11 @@ class Live {
       const key = `res:${top.source.iid}`;
       this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [key]: (memory.seen[key] ?? 0) + 1 } } }) };
     }
+    // Prevention shields used up and what a prevention effect does next (615.5, 615.7), across this item's damage.
+    const shields = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number> };
     const ctx = () => ({
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
-      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory, rules: this.rules,
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
@@ -1411,6 +1451,14 @@ class Live {
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     const wereOnStack = new Set(this.stack.items.map((i) => i.id));
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
+    // 707.10c: copies whose controller chose new targets as they were made.
+    const freshCopies = this.stack.items.filter((i) => !wereOnStack.has(i.id));
+    for (const ct of r.copyTargets ?? []) {
+      const it = freshCopies[ct.nth];
+      if (!it) continue;
+      this.stack = applyStack(this.stack, { type: 'fix_targets', seat: it.controller, id: it.id, targets: ct.targets, reason: 'new targets for the copy (707.10c)' });
+      this.targeted(it.id, Object.entries(ct.targets).flatMap(([k, v]) => v.filter((t) => !(it.targets[k] ?? []).some((o) => JSON.stringify(o) === JSON.stringify(t)))));
+    }
     // 707.10: spell copies this resolution made ("whenever you cast or copy an instant or sorcery spell").
     const copied = r.stackEvents.some((e) => e.type === 'copy') ? this.stack.items.filter((i) => !wereOnStack.has(i.id) && i.kind === 'spell') : [];
     const src = top.source.iid;
@@ -1433,7 +1481,24 @@ class Live {
       // Flashback (702.34a): exiled instead.
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: exiledAfter(top.cast) ? 'exile' : 'graveyard', resolved: true }];
     }
-    this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    const onFieldBefore = new Set(this.table.players.flatMap((p) => p.zones.battlefield));
+    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], r.gameEvents, r.copies);
+    // 508.4: tokens created attacking are put into combat (never declared: no attack triggers). Several
+    // batches of the same token (one per opponent) take the new tokens in the order they were made.
+    if (r.tokensAttack?.length && this.snap.overlay.combat) {
+      let combat = this.snap.overlay.combat;
+      const groups = new Map<string, NonNullable<Resolution['tokensAttack']>>();
+      for (const ta of r.tokensAttack) groups.set(`${ta.defId}|${ta.seat}`, [...(groups.get(`${ta.defId}|${ta.seat}`) ?? []), ta]);
+      for (const group of groups.values()) {
+        const made = (this.table.players.flatMap((p) => p.zones.battlefield)).filter((x) => !onFieldBefore.has(x) && this.table.cards[x]?.isToken && (this.table.cards[x].copyOf ?? this.table.cards[x].defId) === group[0].defId && this.table.cards[x].controller === group[0].seat && !combat.attackers.some((a) => a.iid === x));
+        const each = Math.max(1, Math.floor(made.length / group.length));
+        made.forEach((iid, k) => {
+          const ta = group[Math.min(group.length - 1, Math.floor(k / each))];
+          combat = { ...combat, attackers: [...combat.attackers, { iid, defender: ta.defender, blockedBy: [], blocked: false, ...(ta.planeswalker && this.zoneOf(ta.planeswalker) === 'battlefield' ? { planeswalker: ta.planeswalker } : {}) }] };
+        });
+      }
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'combat', combat }) };
+    }
     if (copied.length && this.hears('cast+copy')) {
       this.fire(copied.map((i): GameEvent => {
         const d = i.source.iid ? this.table.defs[this.table.cards[i.source.iid]?.defId] : undefined;
@@ -1554,6 +1619,8 @@ class Live {
     const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
     if (r.advance.step === 'upkeep') this.snap = { ...this.snap, held: [] };
     this.pushTriggers(triggered);
+    // Prevention effects that do something for the damage they prevented in this step (615.5).
+    this.runPendingThen();
     if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.snap = { ...this.snap, cleanupAgain: true };
     // 514.3: a cleanup step where nothing happened ends the turn without anyone getting priority.
     else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);

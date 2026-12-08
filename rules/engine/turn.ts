@@ -17,7 +17,7 @@
  */
 import { publicName } from '@/game/faceDown';
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
-import type { OverlayEvent } from '../state/overlay';
+import { endingCopies, type OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import type { GameEvent } from '../stack/triggers';
 import type { CharsOf } from './characteristics';
@@ -195,6 +195,12 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
             question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} — your maximum hand size is ${limit.max}${limit.why.length ? ` (${limit.why.join(', ')})` : ''} (514.1)` },
           };
         }
+      }
+      // 707.2 with a duration: a permanent that became a copy "until end of turn" is itself again.
+      for (const c of endingCopies(view?.overlay, { type: 'cleanup', seat, turn })) {
+        if (!table.players.some((p) => p.zones.battlefield.includes(c.iid))) continue;
+        tableEvents.push({ type: 'become_copy', seat, iid: c.iid, of: c.was });
+        overlayEvents.push({ type: 'copy_exceptions', iid: c.iid, exceptions: null });
       }
       overlayEvents.push({ type: 'cleanup', seat, turn }); // 514.2
       break;

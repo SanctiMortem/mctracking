@@ -293,5 +293,7 @@ function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }
   void 0;
   if (got === c.expect) return { result: 'pass' };
   if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand', manual: lastManual };
+  // The test board had nothing its target could be: nothing happened, which says nothing about the ruling.
+  if (!got && c.expect && targetSlots(effects).some((sl) => sl.min > 0 && !(targets[sl.slot] ?? []).length)) return { result: 'cannot', why: 'no legal target on the test board' };
   return { result: 'fail', why: `the engine ${got ? 'did' : 'did not'} cause "${c.event}"` };
 }
