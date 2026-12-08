@@ -644,6 +644,31 @@ class Live {
   }
 
   /**
+   * Why a card an effect is about to cast as it resolves can't be cast (null when it can): its controller
+   * can't cast spells (101.2), or a target it needs has no legal choice (601.2c).
+   */
+  private uncastableNow(seat: SeatId, iid: string): string | null {
+    const card = this.table.cards[iid];
+    const zone = this.zoneOf(iid);
+    if (!card || !zone) return 'it is no longer there';
+    const barred = castVerdict(this.view, this.behaviourOf, seat, iid, zone as ZoneId);
+    if (barred.refuse) return barred.refuse;
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    const spell = b?.faces[0]?.abilities.find((a) => a.kind === 'spell');
+    const enchant = spell ? null : enchantSpec(b, 0);
+    const effects: Effect[] = spell?.kind === 'spell' ? spell.effects : enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [];
+    // Modes are weighed as it is cast (700.2a).
+    if (effects.some((e) => e.kind === 'choose_modes')) return null;
+    const def = this.table.defs[card.defId];
+    const item = { id: 'weighed', kind: 'spell', controller: seat, source: { iid, oracleId: def?.oracleId ?? null, name: def?.name ?? '' }, ability: null, effects, targets: {}, text: def?.name ?? '', origin: 'engine' } as unknown as StackItem;
+    for (const slot of targetSlots(effects)) {
+      if (slot.kind === 'player' || slot.min <= 0) continue;
+      if (!this.candidatesOf(item, slot).length) return 'no legal target for it (601.2c)';
+    }
+    return null;
+  }
+
+  /**
    * 601.2c / 602.2b: a spell or activated ability that needs a target can't be cast or activated
    * without a legal one for every required target. Checked once, as it's put on the stack (never
    * while a player answers a later target, which would leave them stuck on the question).
@@ -832,6 +857,8 @@ class Live {
       }
     }
     // 601.2b / 107.3: X is chosen as it's cast — for any spell with {X} in its cost or X in its effects (a Hydra too).
+    // 107.3b: cast without paying its mana cost (cascade, "you may cast it without paying"): X is 0, nothing to choose.
+    if (cast.x === undefined && cast.free && /\{X\}/.test(def.manaCost ?? '')) cast.x = 0;
     if (cast.x === undefined && !duringResolution && (/\{X\}/.test(def.manaCost ?? '') || (spell?.kind === 'spell' && JSON.stringify(spell.effects).includes('"X"')))) {
       cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
     }
@@ -1489,14 +1516,26 @@ class Live {
         return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
       }));
     }
+    // A card an effect casts as it resolves that can't be cast after all (601.2c: no legal target; "can't cast
+    // spells") isn't cast: cascade puts it on the bottom with the rest (702.85a), discover into the hand (701.57a).
+    const bottoms = (r.bottomRandom ?? []).map((b) => ({ ...b, iids: [...b.iids] }));
+    const casts = (r.casts ?? []).filter((c) => {
+      if (!this.table.cards[c.iid]) return false;
+      const why = this.uncastableNow(c.seat, c.iid);
+      if (!why) return true;
+      this.note(`${nameOfCard(this.table, c.iid)} isn't cast: ${why}`);
+      if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
+      if (c.otherwise === 'bottom_random') { const b = bottoms.find((x) => x.seat === c.seat); if (b) b.iids.push(c.iid); else bottoms.push({ seat: c.seat, iids: [c.iid] }); }
+      return false;
+    });
     // 702.85a: cascade's rest go to the bottom in a random order (recorded in the move, so a replay is the same).
-    for (const b of r.bottomRandom ?? []) {
+    for (const b of bottoms) {
       const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), defaultRng);
       if (iids.length) this.settleWith([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom' }], []);
     }
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
-    if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !(r.casts ?? []).length) this.autoPass();
-    for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
+    if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !casts.length) this.autoPass();
+    for (const c of casts) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
   }
 
   nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {}, combatAnswers: Answer[] = []) {

@@ -88,7 +88,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           text: `${seatName(h, h.me)}: cascade (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.` });
         if (a === undefined) return h.manual(`cascade: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
         cast = (a as string[]).includes(hit);
-        if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' } });
+        if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random' });
       }
       const rest = exiled.filter((x) => !(cast && x === hit));
       if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
@@ -356,7 +356,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: 'Put it into your hand',
           text: `${seatName(h, h.me)}: discover ${times} found ${nameOf(h, hit)}: cast it without paying its mana cost? (Otherwise it goes to your hand.)` });
         if (a === undefined) return h.manual(`discover ${times}: cast ${nameOf(h, hit)} without paying its mana cost, or put it into your hand; the other exiled cards go to the bottom in a random order`);
-        if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' } });
+        if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'hand' });
         else h.moveEach([hit], 'hand');
       }
       const rest = exiled.filter((x) => x !== hit);

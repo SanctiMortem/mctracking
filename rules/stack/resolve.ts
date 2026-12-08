@@ -327,7 +327,8 @@ export interface Resolution {
    */
   shuffles?: { seat: SeatId; thenTop?: string[] }[];
   /** Spells this resolution lets a player cast now (cast_free): the caller casts them with this info. */
-  casts?: { seat: SeatId; iid: string; info: CastInfo }[];
+  /** `otherwise`: where the card goes when it can't be cast after all (cascade: the bottom with the rest; discover: the hand). */
+  casts?: { seat: SeatId; iid: string; info: CastInfo; otherwise?: 'bottom_random' | 'hand' }[];
   /** Cards to put on the bottom of a library in a random order (cascade's rest, 702.85a): the engine has no randomness, the caller orders them. */
   bottomRandom?: { seat: SeatId; iids: string[] }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
