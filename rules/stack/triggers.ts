@@ -52,6 +52,8 @@ export type GameEvent =
   | { kind: 'player_counter_placed'; seat: SeatId; counter: string; amount: number; by: SeatId }
   /** A card went from a hand to a graveyard (discarding). */
   | { kind: 'discards'; seat: SeatId; obj: ObjInfo }
+  /** A card was discarded to pay a cycling cost (702.29c): "when you cycle this", "whenever you cycle a card". */
+  | { kind: 'cycled'; seat: SeatId; obj: ObjInfo }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
   | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[] }
@@ -258,6 +260,15 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (w !== true) return w;
       return te.what ? fits({ ...te.what, noun: undefined }, ev.obj) : true;
     }
+    case 'cycles': {
+      // 702.29c-d: "cycle or discard" triggers once for a cycled card (on the cycling, not again on its discard).
+      // (a cycled card is discarded too, so "cycle or discard" listens for the discard alone).
+      if (ev.kind !== (te.orDiscard ? 'discards' : 'cycled')) return false;
+      const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      if (te.what.quantifier === 'this') return ev.obj.iid === listener.iid;
+      return fits({ ...te.what, noun: undefined, zone: undefined }, ev.obj);
+    }
     case 'attacks': {
       if (ev.kind !== 'attacks') return false;
       // "attacks an opponent / you": whom it attacks is the event's defender, not part of the object.
@@ -313,7 +324,7 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (te.what) return ev.obj ? fits(te.what, ev.obj) : false;
       return whoMatches(te.who, ev.seat, listener);
     default:
-      // Kinds this detector doesn't see happen yet (cycling, sacrifices, counters placed…): no match, no guess.
+      // Kinds this detector doesn't see happen yet: no match, no guess.
       return false;
   }
 }
@@ -334,7 +345,7 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
-    case 'discards': return { player: ev.seat, iid: ev.obj.iid };
+    case 'discards': case 'cycled': return { player: ev.seat, iid: ev.obj.iid };
     case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined ? { lki: { power: ev.obj.power, ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}) } } : {}) };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };

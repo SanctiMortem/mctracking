@@ -79,6 +79,8 @@ export interface RulesOverlay {
   playerEffects?: PlayerEffect[];
   /** Steps, phases or turns a player skips the next time they come up (614.10: Blinding Angel's "skips their next combat phase"). */
   skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn' }[];
+  /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
+  cityBlessing?: Record<string, true>;
   seq: number;
 }
 
@@ -118,6 +120,8 @@ export type OverlayEvent =
   | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
   | { type: 'extra_turn'; seat: SeatId; used?: boolean }
+  /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
+  | { type: 'city_blessing'; seat: SeatId }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
   /** `seat` skips their next `what` (614.10); `used` when it was skipped. */
   | { type: 'skip'; seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; used?: boolean }
@@ -299,6 +303,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+    case 'city_blessing':
+      return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':
       return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}) };
     case 'effect':

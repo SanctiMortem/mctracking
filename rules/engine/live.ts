@@ -29,18 +29,20 @@ import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../s
 import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec, splitHalves } from './catalog';
-import { altCosts, overloaded } from './altCosts';
+import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
+import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
+import { evalCondition } from './conditions';
 import { levelOf, withGrantedAbilities } from './statics';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
-import { timingProblem, type TimedAction } from './timing';
+import { hasFlash, timingProblem, type TimedAction } from './timing';
 import { canAct } from './autopass';
 import { fitsObject, objInfo } from './objects';
 import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { costTotal, parseCost, partsText, payFromPool, poolText, type CostParts } from './mana';
-import { spellCost } from './costs';
+import { applyPayHelp, offeringChoices, payHelps, spellCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
@@ -439,7 +441,8 @@ class Live {
       }
       this.stack = applyStack(this.stack, { type: 'counter', id: item.id, by: c.controller });
       const src = item.kind === 'spell' ? item.source.iid : null;
-      if (src && this.zoneOf(src) && this.zoneOf(src) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }], []);
+      const to = exiledAfter(item.cast) ? 'exile' : 'graveyard';
+      if (src && this.zoneOf(src) && this.zoneOf(src) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[src].owner, iids: [src], to, resolved: true }], []);
       this.note(`${item.source.name}: countered by ward (${nameOfCard(this.table, iid)})`);
       return false;
     }
@@ -452,7 +455,7 @@ class Live {
    * once rather than as an ability on the stack (nobody can respond to it here).
    */
   private ninjutsu(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment) {
-    if (!this.table.players[seat].zones.hand.includes(iid)) throw new Error(`${name}: ninjutsu is activated from your hand`);
+    if (!this.table.players[seat].zones.hand.includes(iid) && !this.table.players[seat].zones.command.includes(iid)) throw new Error(`${name}: ninjutsu is activated from your hand`);
     const combat = this.snap.overlay.combat;
     const unblocked = (combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat);
     if (!combat || !unblocked.length) throw new Error(`${name}: you need an unblocked attacker to return (702.49a)`);
@@ -622,6 +625,11 @@ class Live {
       cast.half = a === 2 && canFuse ? 'fuse' : a === 1 ? 1 : 0;
     }
     const face = isSplit && cast.half !== undefined && cast.half !== 'fuse' ? cast.half : 0;
+    // 702.127: a half with aftermath is cast from the graveyard (and only from there), and exiled afterwards.
+    if (isSplit && b!.faces[face].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath')) {
+      if (zone !== 'graveyard' && !duringResolution) throw new Error(`${halves![face].name}: aftermath — cast this half only from your graveyard (702.127b)`);
+      cast.alt = 'aftermath';
+    }
     const idx = b?.faces[face].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
     // 601.2b: modes, X and optional costs are chosen as the spell is cast, so ask them now.
     const spell = b && idx >= 0 ? b.faces[face].abilities[idx] : null;
@@ -659,19 +667,49 @@ class Live {
         ? Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: how many times is ${def.name} kicked?` })) || 0)
         : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
     }
+    // 601.2b/f: additional mana chosen as it's cast: kicker (702.33), escalate (702.120: each mode beyond the
+    // first), spree (702.172: each chosen mode's own cost); offering (702.48) takes a sacrificed permanent's cost off.
+    const extras: ExtraCost[] = [];
+    const offered: TableEvent[] = [];
+    if (!duringResolution && !cast.free) {
+      const kw = (n: string) => { const k = b?.faces[face].abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === n); return k && k.kind === 'keyword' ? k : undefined; };
+      const mana = (p?: string) => (p && /^(\{[^}]+\})+$/.test(p.trim()) ? p.trim() : null);
+      if (kicker?.kind === 'keyword' && cast.kicked) {
+        const m = mana(kicker.param);
+        if (m) extras.push({ mana: m.repeat(cast.kicked), label: cast.kicked > 1 ? `kicked ${cast.kicked} times` : 'kicker' });
+        else this.note(`${def.name}: pay the kicker cost by hand (${kicker.param ?? 'see the card'})`);
+      }
+      const esc = mana(kw('escalate')?.param);
+      if (esc && modes && modes.length > 1) extras.push({ mana: esc.repeat(modes.length - 1), label: `escalate, ${modes.length} modes` });
+      const modal = spell?.kind === 'spell' ? spell.effects.find((e) => e.kind === 'choose_modes') : undefined;
+      if (modal?.kind === 'choose_modes' && modal.modeCosts && modes) for (const m of modes) { const c = mana(modal.modeCosts[m]); if (c) extras.push({ mana: c, label: `mode ${m + 1}` }); }
+      // 702.48a: "[quality] offering": you may sacrifice one; its mana cost comes off, and the spell may be cast like an instant.
+      const offer = kw('offering') ? offeringChoices(this.view, this.behaviourOf, seat, iid, charsFor(this.view, this.behaviourOf)) : [];
+      const sorcerySpeed = seat === this.table.activeSeat && (this.table.step === 'main1' || this.table.step === 'main2') && !this.stack.items.length;
+      if (offer.length) {
+        const a = this.choose({ kind: 'choose_objects', seat, among: offer, min: 0, max: 1, none: 'No offering', text: `${who}: ${def.name} — sacrifice which ${kw('offering')!.param} as its offering? Its mana cost comes off the total (702.48a)` }) as string[];
+        const pick = a.find((x) => offer.includes(x));
+        if (pick) {
+          extras.push({ mana: this.table.defs[this.table.cards[pick].copyOf ?? this.table.cards[pick].defId]?.manaCost ?? '', label: `offering: ${nameOfCard(this.table, pick)}`, reduce: true });
+          offered.push({ type: 'move', seat, iids: [pick], to: 'graveyard', sacrifice: true });
+        } else if (!sorcerySpeed && this.table.step !== undefined && !hasFlash(this.view, this.behaviourOf, seat, iid, true)) throw new Error(`${def.name}: at this time it can only be cast with its offering (702.48a)`);
+      }
+    }
     // 118.9: an alternative cost chosen as it's cast (overload, dash, "rather than pay its mana cost").
-    const ALT = ['overload', 'dash', 'other', 'flashback'];
+    const ALT: readonly string[] = ALT_KINDS;
     const halfCost = isSplit && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] } : undefined;
     if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) throw new Error(`${def.name}: it can't be cast that way now`);
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
+    // 702.143a: a foretold card is turned face up as it's cast.
+    if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name) : [];
     // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
     // engine works out, unless it's free or the player paid their own way (then their word: unknown).
     if (cast.manaSpent === undefined && !duringResolution) {
       if (cast.free) cast.manaSpent = 0;
-      else if (!pay?.self) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick); if (t) cast.manaSpent = costTotal(t.parts); }
+      else if (!pay?.self) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t) cast.manaSpent = costTotal(t.parts); }
     }
     // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
@@ -679,7 +717,8 @@ class Live {
     const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name, undefined, cast.x) : [];
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
-    const enchant = idx < 0 ? enchantSpec(b) : null;
+    // (702.146a: a disturbed card is cast as its back face: an Aura back face enchants its target.)
+    const enchant = idx < 0 ? enchantSpec(b, altPick?.alt === 'disturb' && b?.faces[1] ? 1 : 0) : null;
     const built = b && idx >= 0 ? stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }) : null;
     // 702.102c: fused, both halves' instructions, the left one first (each with its own targets).
     if (built && isSplit && cast.half === 'fuse') {
@@ -692,24 +731,41 @@ class Live {
       ? { ...built, ...(paidWith ? { context: { iid: paidWith, player: seat } } : {}) }
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [], targets, text: def.name, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
+    const helped: TableEvent[] = [];
     if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
       // 601.2f: the total cost, with the reductions and taxes the engine knows.
-      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick);
-      this.payMana(seat, altPick ? altPick.mana : def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(total ? { parts: total.parts } : {}), short: pay?.short });
+      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras);
+      // 702.51 convoke, 702.126 improvise, 702.66 delve: part of the total paid by tapping or exiling, asked now.
+      let parts = total?.parts;
+      if (parts && !pay?.self) {
+        const chars = charsFor(this.view, this.behaviourOf);
+        for (const help of payHelps(this.view, this.behaviourOf, seat, iid, parts, chars)) {
+          const a = this.choose({ kind: 'choose_objects', seat, among: help.among, min: 0, max: help.max, none: 'Pay with mana', text: `${who}: ${def.name} — ${help.text}` }) as string[];
+          const r = applyPayHelp(help, [...new Set(a.filter((x) => help.among.includes(x)))].slice(0, help.max), parts, chars);
+          if (!r.used.length) continue;
+          parts = r.parts;
+          helped.push(help.keyword === 'delve' ? { type: 'move', seat, iids: r.used, to: 'exile' } : { type: 'tap', seat, iids: r.used, tapped: true });
+          this.note(`${def.name}: ${help.keyword}, ${r.used.length} ${help.keyword === 'delve' ? 'card' : help.keyword === 'convoke' ? 'creature' : 'artifact'}${r.used.length === 1 ? '' : 's'} paid ${r.paid}`);
+        }
+        if (cast.manaSpent !== undefined) cast.manaSpent = costTotal(parts);
+      }
+      this.payMana(seat, altPick ? altPick.mana : def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(parts ? { parts } : {}), short: pay?.short });
     }
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
-    if (additional.length || altExtra.length) this.settleWith([...altExtra, ...additional], []);
+    if (additional.length || altExtra.length || helped.length || offered.length) this.settleWith([...altExtra, ...additional, ...offered, ...helped], []);
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
       if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
     }
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, def.typeLine ?? ''] } };
-    const ls = listenersOf(this.table, this.behaviourOf);
+    const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
+    // Keywords the spell has, printed or given while it's cast ("spells you cast with mana value 6 or greater have cascade").
+    const asCast = grantedSpellKeywords(this.view, this.behaviourOf, seat, iid, b, cast.x ?? 0);
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
-      ls, ls, b ? { iid, controller: seat, zone: 'stack', behaviour: b } : undefined);
+      [{ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords: asCast.keywords, ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
+      ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour } : undefined);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.pushTriggers(d.triggered);
     // A spell with a target slot left empty: ask now (601.2c).
@@ -925,6 +981,21 @@ class Live {
           out.push(...this.payCosts(seat, iid, c.options[Number.isInteger(k) && k >= 0 && k < c.options.length ? k : 0] ?? [], name, pay, x));
           break;
         }
+        case 'keyword': {
+          // 702.122a crew N: tap any number of other untapped creatures you control with total power N or
+          // greater; 702.184a station: tap another untapped creature you control. (Not a {T} cost of theirs:
+          // a creature that came in this turn can do it.)
+          if (c.name !== 'crew' && c.name !== 'station') { manual.push(`${c.name}${c.param ? ` ${c.param}` : ''}`); break; }
+          const can = fitting({ quantifier: 'another', types: ['creature'] }, 'battlefield').filter((x) => !this.table.cards[x].tapped);
+          const power = (x: string) => Math.max(0, chars(x)?.power ?? 0);
+          const need = c.name === 'crew' ? Number(c.param ?? 0) : 0;
+          if (!can.length || can.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: ${c.name === 'crew' ? `you need untapped creatures with total power ${need} or more to crew it (702.122a)` : 'you need another untapped creature to tap (702.184a)'}`);
+          const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: c.name === 'crew' ? can.length : 1, text: `${who}: ${c.name === 'crew' ? `crew ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}` }) as string[];
+          const ids = [...new Set(a.filter((x) => can.includes(x)))].slice(0, c.name === 'crew' ? can.length : 1);
+          if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, crew needs ${need} (702.122a)`);
+          out.push({ type: 'tap', seat, iids: ids, tapped: true });
+          break;
+        }
         default: manual.push(c.kind === 'unparsed' ? c.text : c.kind.replace(/_/g, ' '));
       }
     }
@@ -946,7 +1017,21 @@ class Live {
     if (!byHand && a.level !== undefined && a.level > levelOf(card)) throw new Error(`${b.name}: that ability works from level ${a.level} (716.2a)`);
     if (!byHand && levelUp && levelUp.kind === 'level_up' && levelOf(card) !== levelUp.to - 1) throw new Error(`${b.name}: it is level ${levelOf(card)}; level ${levelUp.to} comes after level ${levelUp.to - 1} (716.2b)`);
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
+    // 113.6: an ability that works from a hand or graveyard (cycling 702.29a, unearth) only works there, for its owner.
+    if (a.zone && a.zone !== 'battlefield' && (this.zoneOf(iid) !== a.zone || card.owner !== seat)) throw new Error(`${b.name}: ${a.keyword ?? 'that ability'} works only from your ${a.zone}`);
+    // 602.5b: "Activate only if …": refused when the engine can see it isn't so.
+    if (!byHand && a.restriction !== undefined && evalCondition(a.restriction, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory }) === false) throw new Error(`${b.name}: that ability can't be activated now (602.5b)`);
     if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
+    if (a.keyword === 'foretell') {
+      // 702.143a / 116.2h: a special action, any time you have priority during your turn: {2}, exile it
+      // from your hand face down. No stack; nobody else learns which card it is.
+      if (this.table.step !== undefined && this.table.activeSeat !== seat) throw new Error('Foretell only during your own turn (702.143a)');
+      this.tapSources(seat, pay);
+      this.payMana(seat, '{2}', 2, 'Foretell', { self: pay?.self, short: pay?.short });
+      this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile', faceDown: true }], []);
+      this.note(`${this.table.players[seat]?.name} foretold a card: it can be cast for its foretell cost on a later turn (702.143a)`);
+      return;
+    }
     // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);
     // the ability's effects use the same X.
     const needsX = !a.isManaAbility && a.costs.some((c) => /"X"|\{X\}/.test(JSON.stringify(c)));
@@ -965,6 +1050,9 @@ class Live {
       const was = charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith);
       item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) } } : {}) } };
     }
+    // 702.184a: the creature tapped to station is "that creature" for the ability.
+    const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;
+    if (crewedBy) item = { ...item, context: { iid: crewedBy, player: seat } };
     // 606.3: count this planeswalker's loyalty activation for the turn.
     if (a.costs.some((c) => c.kind === 'loyalty')) {
       const entered = this.snap.overlay.entered?.[iid]?.seq ?? 0;
@@ -994,7 +1082,9 @@ class Live {
     this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
     const top = topItem(this.stack);
     if (top && !byHand) this.requireTargets(top.id);
-    if (costs.length) this.settleWith(costs, []);
+    // 702.29c: discarding a card to pay for cycling is "cycling" it.
+    const cycled: GameEvent[] = a.keyword && /cycling$/.test(a.keyword) && a.zone === 'hand' ? [{ kind: 'cycled', seat, obj: objInfo(this.table, iid)! }] : [];
+    if (costs.length) this.settleWith(costs, [], cycled);
     if (top) this.chooseTargets(top.id);
   }
 
@@ -1093,13 +1183,17 @@ class Live {
       const permanent = this.isPermanentCard(src);
       if (permanent && r.outcome === 'resolved') {
         tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}), ...(top.cast?.faceDown ? { faceDown: true } : {}) }];
+        // 702.176a: its impending cost was paid: it enters with N time counters. 702.146a: disturbed, it enters transformed.
+        const time = top.cast?.alt === 'impending' ? impendingCounters(this.behaviourOf, this.table.cards[src].copyOf ?? this.table.cards[src].defId) : 0;
+        if (time) tableEvents.push({ type: 'counter', seat: top.controller, iid: src, kind: 'time', delta: time });
+        if (top.cast?.alt === 'disturb' && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
         if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
       }
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
       // Flashback (702.34a): exiled instead.
-      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: top.cast?.alt === 'flashback' ? 'exile' : 'graveyard', resolved: true }];
+      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: exiledAfter(top.cast) ? 'exile' : 'graveyard', resolved: true }];
     }
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
     // What a resolution changed that the table log can't show (pumps, granted keywords, one-shot rules): said in words.
@@ -1112,6 +1206,11 @@ class Live {
       if (ev.type === 'effect' && ev.effect.kind === 'rule' && ev.effect.rule.kind === 'cant') said.push(`${nameOfCard(this.table, ev.effect.iid)} can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}`);
     }
     if (said.length) this.note(`${top.source.name}: ${said.join('; ')}`);
+    // 702.185a: warped, the permanent is exiled at the beginning of the next end step (its owner may cast it on a later turn).
+    if (top.kind === 'spell' && top.cast?.alt === 'warp' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
+      this.note(`${top.source.name} was warped: it is exiled at the next end step, and its owner may cast it from exile on a later turn (702.185a)`);
+    }
     // 702.109a: dashed, it has haste and returns to its owner's hand at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'dash' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
@@ -1123,7 +1222,9 @@ class Live {
       if (e.type !== 'counter') continue;
       const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
       const iid = gone?.kind === 'spell' ? gone.source.iid : null;
-      if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to: 'graveyard', resolved: true }], []);
+      // 702.34a: a countered flashback spell is exiled, not put into the graveyard.
+      const to = exiledAfter(gone?.cast) ? 'exile' : 'graveyard';
+      if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to, resolved: true }], []);
     }
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
     // 106.3: mana a resolving spell or ability adds (Dark Ritual) goes into that player's floating mana.

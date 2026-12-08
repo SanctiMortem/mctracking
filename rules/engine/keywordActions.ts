@@ -15,6 +15,7 @@ import { EARTHBEND_TARGET, type KeywordHelpers } from '../stack/resolve';
 import { defIdOf, objInfo } from './objects';
 import { armyTokenDef, predefinedTokenDef } from './tokens';
 import { dungeonNamed, dungeons, isLastRoom } from './designations';
+import { keywordAbilityAction } from './keywordAbilities';
 
 type KeywordEffect = Extract<Effect, { kind: 'keyword_action' }>;
 
@@ -435,6 +436,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     }
 
     default:
+      // Keyword abilities' own resolutions (myriad, champion, cumulative upkeep…): rules/engine/keywordAbilities.ts.
+      if (keywordAbilityAction(e, i, h)) return;
       return h.manual(`${e.name}${e.param ? ` ${e.param}` : ''}${e.amount !== undefined && times !== 1 ? ` ${times}` : ''}${e.rule ? ` (${e.rule})` : ''} — do it by hand`);
   }
 }

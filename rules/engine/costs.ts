@@ -10,7 +10,8 @@ import { commanderTax } from '@/game/core';
 import type { SeatId } from '@/game/types';
 import { evalAmount, evalCondition } from './conditions';
 import { costTotal, parseCost, type CostParts } from './mana';
-import { fitsObject, objInfo } from './objects';
+import { fitsObject, hasType, objInfo } from './objects';
+import { charsFor, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics } from './statics';
 
@@ -28,7 +29,39 @@ const deltaOf = (d: string): number | null => {
   return m ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : null;
 };
 
-export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null): SpellCost | null {
+/** A cost added as the spell is cast (kicker, escalate, a spree mode), or taken off it (offering: the sacrificed permanent's mana cost). */
+export interface ExtraCost { mana: string; label: string; reduce?: boolean }
+
+/** "for artifacts", "for Vulcans" (affinity, 702.41a): the permanents counted. */
+function affinityCount(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, param: string): number | null {
+  const word = param.trim().replace(/^for /i, '').replace(/\.$/, '');
+  if (!/^[A-Za-z' -]+$/.test(word)) return null;
+  const one = word.replace(/ies$/i, 'y').replace(/(ch|sh|x|s)es$/i, '$1').replace(/ves$/i, 'f').replace(/s$/i, '');
+  const chars = charsFor(view, behaviourOf);
+  let n = 0;
+  for (const iid of view.table.players.flatMap((p) => p.zones.battlefield)) {
+    const c = chars(iid);
+    if (c && c.controller === seat && (hasType(c.typeLine, one) || hasType(c.typeLine, word) || (c.allCreatureTypes && /\bcreature\b/i.test(c.typeLine)))) n++;
+  }
+  return n;
+}
+
+/** 118.7c: take a mana cost off the parts: each colour from that colour, the excess (and generic) from the generic part. */
+function reduceBy(parts: CostParts, mana: string): number {
+  const off = parseCost(mana);
+  let generic = off.generic + off.hybrid.length;
+  for (const [k, n] of Object.entries(off.colored) as ['W', number][]) {
+    const have = parts.colored[k] ?? 0;
+    const take = Math.min(have, n);
+    if (take) parts.colored[k] = have - take;
+    generic += n - take;
+  }
+  const g = Math.min(parts.generic, generic);
+  parts.generic -= g;
+  return costTotal(off) - (generic - g);
+}
+
+export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null, extras: ExtraCost[] = []): SpellCost | null {
   const { table, overlay } = view;
   const card = table.cards[iid];
   const def = card ? table.defs[card.defId] : undefined;
@@ -41,6 +74,14 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   if (table.players[seat]?.zones.command.includes(iid)) {
     const tax = commanderTax(table, seat, card.defId);
     if (tax) { parts.generic += tax; lines.push(`+ ${tax} (commander tax)`); }
+  }
+  // 601.2f: additional costs chosen as it's cast (kicker 702.33, escalate 702.120, spree 702.172).
+  for (const e of extras.filter((x) => !x.reduce)) {
+    const more = parseCost(e.mana, x);
+    parts.generic += more.generic;
+    for (const [k, n] of Object.entries(more.colored) as ['W', number][]) parts.colored[k] = (parts.colored[k] ?? 0) + n;
+    parts.hybrid.push(...more.hybrid);
+    lines.push(`+ ${e.mana} (${e.label})`);
   }
   // Reductions and increases the catalog understands.
   const me = objInfo(table, iid);
@@ -61,6 +102,12 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
     if (a.kind === 'static' && a.effect.kind === 'cost_change' && (a.zone === 'stack' || (a.effect.what as { quantifier?: string }).quantifier === 'this')) consider(a.effect, iid, seat, true);
   }
+  // 702.41a: affinity for [type]: {1} less for each one you control.
+  for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
+    if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'affinity' || !a.param) continue;
+    const n = affinityCount(view, behaviourOf, seat, a.param);
+    if (n) changes.push({ n: -n, from: `affinity ${a.param}` });
+  }
   for (const c of changes) {
     // 601.2f: reductions only take generic mana, never below zero.
     const before = parts.generic;
@@ -68,7 +115,94 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     const applied = parts.generic - before;
     if (applied) lines.push(`${applied < 0 ? '−' : '+'} ${Math.abs(applied)} (${c.from})`);
   }
+  // 702.48a: offering: the sacrificed permanent's mana cost comes off the total (118.7c).
+  for (const e of extras.filter((x) => x.reduce)) {
+    const off = reduceBy(parts, e.mana);
+    if (off) lines.push(`− ${off} (${e.label})`);
+  }
   const total = costTotal(parts);
   if (lines.length > 1) lines.push(`= ${total}`);
   return { parts, total, lines, printed };
+}
+
+// ─── Paying part of a cost another way (702.51 convoke, 702.126 improvise, 702.66 delve) ──────────
+
+export interface PayHelp {
+  keyword: 'convoke' | 'improvise' | 'delve';
+  /** What may be tapped (or exiled, for delve) to pay. */
+  among: string[];
+  /** The most that can help: one per mana it can pay. */
+  max: number;
+  /** The question's words. */
+  text: string;
+}
+
+const COLOR_OF: Record<string, 'W' | 'U' | 'B' | 'R' | 'G'> = { W: 'W', U: 'U', B: 'B', R: 'R', G: 'G' };
+
+/**
+ * The ways this spell's cost can be paid without mana, in the order the phone asks them:
+ * convoke (tap untapped creatures you control: each pays one generic mana, or one coloured mana of
+ * its colour), improvise (tap untapped artifacts: one generic each), delve (exile cards from your
+ * graveyard: one generic each). They apply after the total cost is worked out (702.51b).
+ */
+export function payHelps(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, parts: CostParts, chars: CharsOf): PayHelp[] {
+  const card = view.table.cards[iid];
+  const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  const has = (k: string) => !!b?.faces[card!.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === k);
+  const mine = view.table.players.flatMap((p) => p.zones.battlefield).filter((x) => view.table.cards[x]?.controller === seat && !view.table.cards[x].tapped && x !== iid);
+  const out: PayHelp[] = [];
+  const coloured = Object.values(parts.colored).reduce((n, v) => n + (v ?? 0), 0);
+  if (has('convoke') && parts.generic + coloured > 0) {
+    const among = mine.filter((x) => /\bcreature\b/i.test(chars(x)?.typeLine ?? ''));
+    if (among.length) out.push({ keyword: 'convoke', among, max: Math.min(among.length, parts.generic + coloured), text: 'convoke: tap which creatures to help pay? (each pays {1}, or one mana of its colour, 702.51a)' });
+  }
+  if (has('improvise') && parts.generic > 0) {
+    const among = mine.filter((x) => /\bartifact\b/i.test(chars(x)?.typeLine ?? ''));
+    if (among.length) out.push({ keyword: 'improvise', among, max: Math.min(among.length, parts.generic), text: 'improvise: tap which artifacts to help pay? (each pays {1}, 702.126a)' });
+  }
+  if (has('delve') && parts.generic > 0) {
+    const among = (view.table.players[seat]?.zones.graveyard ?? []).filter((x) => x !== iid);
+    if (among.length) out.push({ keyword: 'delve', among, max: Math.min(among.length, parts.generic), text: 'delve: exile which cards from your graveyard to help pay? (each pays {1}, 702.66a)' });
+  }
+  return out;
+}
+
+/**
+ * Take what the chosen permanents (or cards) pay off the cost. Convoke: a creature pays a coloured
+ * mana of one of its colours when one is left, else a generic one; the ones that have nothing left
+ * to pay are returned in `unused` (they aren't tapped).
+ */
+export function applyPayHelp(help: PayHelp, chosen: string[], parts: CostParts, chars: CharsOf): { parts: CostParts; used: string[]; paid: string } {
+  const next: CostParts = { generic: parts.generic, colored: { ...parts.colored }, hybrid: parts.hybrid };
+  const used: string[] = [];
+  const paid: Record<string, number> = {};
+  // Creatures with fewer colours first, so a two-coloured one is left for whichever pip remains.
+  const order = help.keyword === 'convoke' ? [...chosen].sort((a, b) => (chars(a)?.colors.length ?? 0) - (chars(b)?.colors.length ?? 0)) : chosen;
+  const later: string[] = [];
+  for (const x of order) {
+    const colour = help.keyword === 'convoke' ? (chars(x)?.colors ?? []).map((c) => COLOR_OF[c]).find((c) => c && (next.colored[c] ?? 0) > 0) : undefined;
+    if (colour) { next.colored[colour] = (next.colored[colour] ?? 0) - 1; paid[colour] = (paid[colour] ?? 0) + 1; used.push(x); }
+    else later.push(x);
+  }
+  for (const x of later) {
+    if (next.generic <= 0) continue;
+    next.generic -= 1;
+    paid.generic = (paid.generic ?? 0) + 1;
+    used.push(x);
+  }
+  const words = `${paid.generic ? `{${paid.generic}}` : ''}${Object.entries(paid).filter(([k]) => k !== 'generic').map(([k, n]) => `{${k}}`.repeat(n)).join('')}`;
+  return { parts: next, used, paid: words };
+}
+
+/** 702.48a: what "[quality] offering" lets you sacrifice: your permanents of that quality. */
+export function offeringChoices(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, chars: CharsOf): string[] {
+  const card = view.table.cards[iid];
+  const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  const k = b?.faces[0].abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'offering');
+  const quality = k && k.kind === 'keyword' ? (k.param ?? '').trim() : '';
+  if (!quality || !/^[A-Za-z-]+$/.test(quality)) return [];
+  return view.table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
+    const c = chars(x);
+    return !!c && c.controller === seat && (hasType(c.typeLine, quality) || (!!c.allCreatureTypes && /\bcreature\b/i.test(c.typeLine)));
+  });
 }

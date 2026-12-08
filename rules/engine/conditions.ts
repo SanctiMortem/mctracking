@@ -114,7 +114,10 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;
     const one = who && who.length === 1 ? who[0] : null;
     switch (a.ref) {
-      case 'life_total': return one === null ? null : env.table.players[one]?.life ?? null;
+      // The goldfish (solo table, seat -1) keeps its life beside the table.
+      case 'life_total': return one === null ? null : one < 0 ? env.overlay?.goldfish?.life ?? null : env.table.players[one]?.life ?? null;
+      // 702.105a (dethrone): the most life any player still in the game has.
+      case 'greatest_life_total': return Math.max(...live(env).map((s) => env.table.players[s].life), ...(env.overlay?.goldfish ? [env.overlay.goldfish.life] : []));
       case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
@@ -253,6 +256,14 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : null; }
     case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : null; }
     case 'was_cast': return castInfo(env) ? true : null;
+    // 702.148a: cast for its cleave cost.
+    // 702.143: cast for its foretell cost.
+    case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : null; }
+    case 'cleave_paid': { const ci = castInfo(env); return ci ? ci.alt === 'cleave' : null; }
+    // "only if this permanent is attached to a creature" (reconfigure, 702.151a).
+    // 702.131c: the city's blessing, once a player has it (the engine gives it: rules/engine/keywordAbilities.ts `ascended`).
+    case 'city_blessing': return env.overlay ? !!env.overlay.cityBlessing?.[String(env.controller)] : null;
+    case 'attached': return env.sourceIid ? !!env.table.cards[env.sourceIid]?.attachedTo : null;
     default:
       // Facts the table doesn't record yet (exerted, the city's blessing…).
       return null;

@@ -98,7 +98,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
-  'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
+  'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'lacksCounter', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
   'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn', 'ofChosen', 'notOfChosen',
   // "a permanent or player": the object part is checked here; the player part by the caller.
   'orPlayer',
@@ -191,6 +191,10 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (!obj.counters) return null;
     const any = Object.values(obj.counters).some((n) => n > 0);
     if (spec.hasCounter === 'any' ? !any : !(obj.counters[spec.hasCounter] > 0)) return false;
+  }
+  if (spec.lacksCounter) {
+    if (!obj.counters) return null;
+    if (obj.counters[spec.lacksCounter] > 0) return false;
   }
   if (spec.noCounters) {
     if (!obj.counters) return null;

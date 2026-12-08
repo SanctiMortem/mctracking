@@ -19,6 +19,8 @@ import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics } from './statics';
+import { splitSecondOnStack } from './keywordAbilities';
+import { offeringChoices } from './costs';
 
 export type TimedAction =
   | { kind: 'cast' }
@@ -38,12 +40,14 @@ function kw(b: CardBehaviour | null, face: number, name: string): boolean {
 }
 
 /** Has the card flash, printed or given ("you may cast spells as though they had flash")? */
-export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, withoutOffering = false): boolean {
   const card = view.table.cards[iid];
   if (!card) return false;
   const def = view.table.defs[card.defId];
   const b = behaviourOf(card.copyOf ?? card.defId);
   if (kw(b, 0, 'flash') || /^flash\b/im.test(def?.oracleText ?? '')) return true;
+  // 702.48a: with something to offer, a spell with offering may be cast any time you could cast an instant.
+  if (!withoutOffering && kw(b, 0, 'offering') && offeringChoices(view, behaviourOf, seat, iid, charsFor(view, behaviourOf)).length) return true;
   const me = objInfo(view.table, iid);
   if (!me) return false;
   return activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
@@ -79,6 +83,9 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';
   if (step === 'cleanup' && !rules.cleanupAgain) return 'Nobody gets priority in the cleanup step (514.3)';
   if (rules.stack.priority !== seat) return 'Wait until you have priority (117)';
+  // 702.61a: while a spell with split second is on the stack, no other spells and no abilities that aren't mana abilities.
+  const split = what.kind === 'land' ? null : splitSecondOnStack(table, rules.stack, behaviourOf);
+  if (split) return `${split} has split second: no spells or abilities until it resolves (702.61a)`;
 
   const mine = seat === table.activeSeat;
   const empty = rules.stack.items.length === 0 && rules.stack.pendingTriggers.length === 0;
