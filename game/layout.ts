@@ -75,14 +75,20 @@ function clampX(x: number): number {
   return round(Math.min(Math.max(x, 0), 1 - CARD_WIDTH));
 }
 
-/** Nearest neat spot for a dragged card: rows snap, columns snap to half a slot from the centre. */
+/** Rows a dragged card may rest on between two lines: a quarter of a line apart, so a card can sit just above or below another. */
+const ROW_SNAPS = 4;
+
+/**
+ * Nearest neat spot for a dragged card: columns snap to half a slot from the centre; rows snap to a
+ * quarter of a line (cards placed by the table itself always start on a full line).
+ */
 export function snapPosition(pos: { x: number; y: number }): { x: number; y: number } {
-  let row = 0;
-  for (let i = 0; i < ROWS.length; i++) {
-    if (Math.abs(ROWS[i] - pos.y) < Math.abs(ROWS[row] - pos.y)) row = i;
-  }
+  const top = ROWS[0];
+  const bottom = ROWS[ROWS.length - 1];
+  const step = (ROWS[1] - ROWS[0]) / ROW_SNAPS;
+  const y = round(Math.min(Math.max(top + Math.round((pos.y - top) / step) * step, top), bottom));
   const half = COL_STEP / 2;
-  return { x: clampX(CENTER_X + Math.round((pos.x - CENTER_X) / half) * half), y: ROWS[row] };
+  return { x: clampX(CENTER_X + Math.round((pos.x - CENTER_X) / half) * half), y };
 }
 
 /** The part of a table placement looks at. */

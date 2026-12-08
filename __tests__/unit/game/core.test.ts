@@ -306,7 +306,7 @@ describe('helpers', () => {
   });
 
   it('snapPosition lands on a row', () => {
-    expect(snapPosition({ x: 0.33, y: 0.25 }).y).toBe(0.215);
+    expect(snapPosition({ x: 0.33, y: 0.22 }).y).toBe(0.215);
   });
 
   it('describes moves with card names', () => {

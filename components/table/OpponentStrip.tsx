@@ -64,8 +64,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         const fight = combatLines(state, p.seat);
         return (
           <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={styles.chip} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
-            {active ? <EdgeGlow color={T.turn} step={1.5} radius={8} strength={1.4} /> : null}
-            {marks.acting === p.seat ? <EdgeGlow color={T.priority} step={1.5} radius={8} inset={active ? 5 : 0} strength={1.3} /> : null}
+            {active ? <EdgeGlow color={T.turn} width={10} rings={10} radius={8} strength={0.5} /> : null}
+            {marks.acting === p.seat ? <EdgeGlow color={T.priority} width={8} rings={8} radius={8} inset={active ? 4 : 0} strength={0.45} /> : null}
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>

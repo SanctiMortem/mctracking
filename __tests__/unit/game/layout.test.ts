@@ -233,7 +233,11 @@ describe('determinism and dragging', () => {
   });
 
   it('a dragged card snaps to a row and to the slot grid', () => {
-    expect(snapPosition({ x: 0.33, y: 0.25 }).y).toBe(ROWS[1]);
+    expect(snapPosition({ x: 0.33, y: 0.22 }).y).toBe(ROWS[1]);
+    // Between two lines a card rests a quarter of a line apart, so it can sit just above another.
+    expect(snapPosition({ x: 0.33, y: 0.26 }).y).toBeCloseTo(ROWS[1] + (ROWS[2] - ROWS[1]) / 4, 4);
+    expect(snapPosition({ x: 0.33, y: -1 }).y).toBe(ROWS[0]);
+    expect(snapPosition({ x: 0.33, y: 9 }).y).toBe(ROWS[ROWS.length - 1]);
     expect(snapPosition({ x: CENTER_X + 0.004, y: 0.6 })).toEqual({ x: CENTER_X, y: ROWS[3] });
     expect(snapPosition({ x: slotX(1) - 0.003, y: 0.2 }).x).toBeCloseTo(slotX(1), 4);
     expect(snapPosition({ x: 2, y: 0.5 }).x).toBeLessThanOrEqual(1 - CARD_WIDTH);

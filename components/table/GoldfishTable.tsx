@@ -859,8 +859,8 @@ function Mat({
     <>
       <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
         {/* Whose turn (gold) and who is to act (the priority colour): a faint feathered glow, not a hard frame. */}
-        {turn ? <EdgeGlow color={T.turn} step={9} radius={32} /> : null}
-        {acting ? <EdgeGlow color={T.priority} step={7} radius={32} inset={turn ? 30 : 0} strength={0.9} /> : null}
+        {turn ? <EdgeGlow color={T.turn} width={64} rings={22} radius={32} strength={0.4} /> : null}
+        {acting ? <EdgeGlow color={T.priority} width={48} rings={18} radius={32} inset={turn ? 26 : 0} strength={0.36} /> : null}
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
       </View>
