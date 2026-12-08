@@ -35,6 +35,8 @@ import { tokenGroups } from './tokenGroups';
 import { ptOf, type PtView } from './pt';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
+import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
+import { isEmblem, permanentStatus } from './playerStatus';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -79,7 +81,8 @@ type SheetState =
   | { kind: 'stack' }
   | { kind: 'menu' }
   | { kind: 'modify' }
-  | { kind: 'life' };
+  | { kind: 'life' }
+  | { kind: 'badges' };
 
 interface Props {
   deck: TableDeck;
@@ -273,7 +276,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   const sick = useMemo(() => (rules ? sickCreatures(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
-  const typesFor = useCallback((iid: string) => typeChips(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
+  const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   const toggleTap = useCallback((iid: string) => {
@@ -344,6 +348,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           onExit={onExit}
           onLife={() => setSheet({ kind: 'life' })}
         />
+        {/* Your counters (energy, experience…), the monarch, emblems, effects on you: small badges; a tap says what each is. */}
+        <PlayerBadges state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} />
         {typeof header === 'function' ? header({ watch, home: () => watch(SEAT), openZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }) }) : header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
         {/* Solo: you lost (drew from an empty library, life 0…). Said plainly, so the table doesn't look frozen. */}
@@ -377,7 +383,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               onMore={openCard}
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
-              iconLines={(iid) => iconLines(state, iid, ptEngine)}
+              iconLines={(iid) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
             />
           ) : null}
@@ -471,6 +477,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         seat={sheet.kind === 'zone' ? sheet.seat ?? SEAT : SEAT}
         commanderDefIds={commanderDefIds}
         dispatch={dispatch}
+        engineActions={rules?.cardActions}
         onClose={(movedFromLibrary) => setSheet(movedFromLibrary ? { kind: 'shuffle-prompt' } : { kind: 'none' })}
       />
       <LookTop state={state} count={sheet.kind === 'look' ? sheet.count : null} dispatch={dispatch} onClose={close} />
@@ -481,6 +488,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} />
 
       <Sheet visible={sheet.kind === 'library'} title="Library" subtitle={`${libSize} cards`} onClose={close}>
+        {/* "You may play lands / cast spells from the top of your library": the engine's action for the top card, when a card allows it. */}
+        {rules && libSize > 0 && !mulligan && state.cards[me.zones.library[0]] ? rules.cardActions(me.zones.library[0]).map((a, i) => (
+          <SheetAction key={`top-${i}`} primary={!a.disabled} disabled={!!a.disabled} label={`${a.label} ${state.defs[state.cards[me.zones.library[0]].defId]?.name ?? 'the top card'}`} hint={a.hint} onPress={() => { a.onPress(); close(); }} />
+        )) : null}
         <SheetAction primary label="Draw 1" disabled={libSize === 0 || mulligan} onPress={() => { dispatch({ type: 'draw', seat: SEAT, count: 1 }); close(); }} />
         <SheetAction label="Draw…" disabled={libSize === 0 || mulligan} onPress={() => askNumber('Draw how many?', 2, (n) => dispatch({ type: 'draw', seat: SEAT, count: n }))} />
         <SheetAction label="Look at the top…" hint="scry, surveil" disabled={libSize === 0 || mulligan} onPress={() => askNumber('Look at how many?', 3, (n) => openPeek({ top: n }, { kind: 'look', count: n }))} />
@@ -502,6 +513,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         onPoison={(d) => dispatch({ type: 'poison', seat: SEAT, delta: d })}
         onClose={close}
       >
+        <SheetAction label="Counters and effects…" hint="energy, experience, rad; the monarch, emblems, effects on you" onPress={() => setSheet({ kind: 'badges' })} />
         {enemyCommanders(state, SEAT).length || commanderDamageLines(state, SEAT).length ? (
           <>
             <SectionLabel>Commander damage you took</SectionLabel>
@@ -509,6 +521,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           </>
         ) : null}
       </LifeSheet>
+
+      <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -817,7 +831,8 @@ function Mat({
   const ids = useMemo(() => (phasedOut?.length ? [...player.zones.battlefield, ...phasedOut] : player.zones.battlefield), [player.zones.battlefield, phasedOut]);
   const isPhased = (id: string) => !!phasedOut?.includes(id);
   // Identical tokens: the first stands for the group, with a count; the rest aren't drawn.
-  const groups = useMemo(() => (stackTokens ? tokenGroups(state, mat.seat) : new Map<string, string[]>()), [stackTokens, state, mat.seat]);
+  // (Phased-out tokens group among themselves: a hundred tokens phased out together stay one faded card with a count.)
+  const groups = useMemo(() => (stackTokens ? new Map([...tokenGroups(state, mat.seat), ...(phasedOut?.length ? tokenGroups(state, mat.seat, 'phased') : [])]) : new Map<string, string[]>()), [stackTokens, state, mat.seat, phasedOut]);
   const hidden = useMemo(() => new Set([...groups.values()].flatMap((g) => g.slice(1))), [groups]);
 
   // Attachments by host, drawn peeking out from behind it (toward its owner's far edge).
@@ -1043,7 +1058,8 @@ function Pile({
 function CommandPile({ state, width, onOpen }: { state: TableState; width: number; onOpen: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef('command');
-  const ids = state.players[SEAT].zones.command;
+  // Emblems live in the command zone too (114) but aren't commanders or cards: they show as badges, never in this pile.
+  const ids = state.players[SEAT].zones.command.filter((id) => !isEmblem(state, id));
   const w = ids.length > 1 ? width * 0.8 : width;
   const tax = ids.length ? commanderTax(state, SEAT, state.cards[ids[0]].defId) : 0;
   return (

@@ -557,9 +557,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // "You may play / cast that card" (an impulse draw, a card exiled from another player's library): a grant covers it wherever it is.
     const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid));
     if (!card || (card.controller !== SEAT && !grant) || s.stuck) return [];
+    // An emblem (114) isn't a card: it can't be cast, played or activated.
+    if (/^Emblem\b/.test(g.state.defs[card.defId]?.typeLine ?? '')) return [];
     const me = g.state.players[SEAT];
     const zone = (Object.keys(me.zones) as ZoneId[]).find((z) => me.zones[z].includes(iid))
       ?? (grant ? g.state.players.flatMap((p) => (Object.keys(p.zones) as ZoneId[]).filter((z) => p.zones[z].includes(iid)))[0] : undefined);
+    // Phased out (702.26b): it's treated as though it doesn't exist; nothing can be done with it until it phases in.
+    if ((zone as string) === 'phased') return [];
     const def = g.state.defs[card.defId];
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const out: CardAction[] = [];
@@ -629,12 +633,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
     // …and the keywords that work from a hand, graveyard or command zone (cycling 702.29, unearth, eternalize, commander ninjutsu).
-    if ((zone === 'hand' || zone === 'graveyard' || zone === 'command') && b && !onStack) {
+    if ((zone === 'hand' || zone === 'graveyard' || zone === 'command' || zone === 'exile') && b && !onStack) {
       const list = (b.faces[card.faceIndex] ?? b.faces[0]).abilities;
       list.forEach((a, index) => {
         if (a.kind !== 'activated' || a.zone !== zone) return;
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : a.keyword === 'foretell' ? 'pay {2}: exile it face down; cast it on a later turn for its foretell cost' : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
     // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.

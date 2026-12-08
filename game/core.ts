@@ -7,6 +7,7 @@
  * `apply` throws a TableError when an event is impossible (unknown card,
  * wrong zone, not a reordering of the library). It never checks Magic rules.
  */
+import { FACE_DOWN_COPY_DEF } from './faceDown';
 import { autoPlace } from './layout';
 import { STEPS } from './types';
 import type {
@@ -593,7 +594,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
 
     case 'become_copy': {
       requireOnBattlefield(state, event.iid);
-      if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');
+      // A copy of a face-down permanent (707.2, 708.2a): the nameless 2/2, which the table may not hold yet.
+      if (event.of === FACE_DOWN_COPY_DEF.id) d.addDef(FACE_DOWN_COPY_DEF);
+      else if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');
       const card = d.card(event.iid);
       if (event.of === null || event.of === card.defId) delete card.copyOf;
       else card.copyOf = event.of;
@@ -672,10 +675,12 @@ export function apply(state: TableState, event: TableEvent): TableState {
       requireOnBattlefield(state, event.iid);
       const source = state.cards[event.iid];
       const iid = mint(s);
-      const token = newInstance(iid, source.defId, event.seat, true);
-      token.faceIndex = source.faceIndex;
+      // A copy of a face-down permanent copies what it is face down: a nameless 2/2 (707.2, 708.2a), never the hidden card.
+      if (source.faceDown) d.addDef(FACE_DOWN_COPY_DEF);
+      const token = newInstance(iid, source.faceDown ? FACE_DOWN_COPY_DEF.id : source.defId, event.seat, true);
+      if (!source.faceDown) token.faceIndex = source.faceIndex;
       // A copy of a copy copies what that one copies (707.3).
-      if (source.copyOf) token.copyOf = source.copyOf;
+      if (source.copyOf && !source.faceDown) token.copyOf = source.copyOf;
       token.pos = event.pos ?? autoPlace(s.cards, s.defs, event.seat, source.defId);
       d.addCard(token);
       d.zone(event.seat, 'battlefield').push(iid);

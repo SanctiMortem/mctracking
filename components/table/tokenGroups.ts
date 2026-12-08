@@ -13,13 +13,16 @@ function keyOf(state: TableState, iid: string, hosts: Set<string>): string | nul
 }
 
 /** For one seat's battlefield: leader iid → every token in its group (leader first), for groups of 2 or more. */
-export function tokenGroups(state: TableState, seat: SeatId): Map<string, string[]> {
-  const ids = state.players[seat]?.zones.battlefield ?? [];
+export function tokenGroups(state: TableState, seat: SeatId, zone: 'battlefield' | 'phased' = 'battlefield'): Map<string, string[]> {
+  // `phased`: the seat's phased-out permanents (702.26), grouped among themselves the same way.
+  const ids = state.players[seat]?.zones[zone] ?? [];
   const hosts = new Set(ids.flatMap((id) => (state.cards[id]?.attachedTo ? [state.cards[id].attachedTo!] : [])));
   const byKey = new Map<string, string[]>();
   for (const id of ids) {
     const k = keyOf(state, id, hosts);
-    if (k) byKey.set(k, [...(byKey.get(k) ?? []), id]);
+    if (!k) continue;
+    const g = byKey.get(k);
+    if (g) g.push(id); else byKey.set(k, [id]);
   }
   const out = new Map<string, string[]>();
   for (const g of byKey.values()) if (g.length > 1) out.set(g[0], g);

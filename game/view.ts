@@ -140,6 +140,18 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
     const def = state.defs[card.defId];
     if (def) defs[def.id] = def;
   }
+  // The cards of the question the rules engine is asking THIS viewer (look at a player's hand, the
+  // top card of someone's library, a search): the asked seat alone gets them by id, to name and show
+  // them; where they are still shows a placeholder. Gone from the view once the question is answered.
+  if (viewer !== null) {
+    for (const iid of questionCardIds((state.rules as { private?: Record<string, { question?: unknown }> } | undefined)?.private?.[String(viewer)]?.question)) {
+      const card = state.cards[iid];
+      if (!card || cards[iid]) continue;
+      cards[iid] = card;
+      const def = state.defs[card.defId];
+      if (def) defs[def.id] = def;
+    }
+  }
   // Commander tax is keyed by card: keep only cards the viewer can see, or a
   // commander cast face down would be named here.
   for (const p of players) {
@@ -149,6 +161,19 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
     }
   }
   return { ...state, defs, cards, players, ...(state.rules ? { rules: rulesFor(state.rules, viewer) } : {}) };
+}
+
+/** Card ids a question shows its seat (rules/stack/resolve.ts `Question`: the cards looked at, searched, ordered or chosen among). */
+function questionCardIds(q: unknown): string[] {
+  if (!q || typeof q !== 'object') return [];
+  const x = q as { kind?: string; cards?: unknown; among?: unknown; unsure?: unknown };
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((i): i is string => typeof i === 'string') : []);
+  switch (x.kind) {
+    case 'dig': case 'order_library': return list(x.cards);
+    case 'search': return [...list(x.among), ...list(x.unsure)];
+    case 'choose_objects': return list(x.among);
+    default: return [];
+  }
 }
 
 /**
@@ -189,7 +214,10 @@ export function redact(event: TableEvent, viewer: Viewer, before: TableState, pe
       return { ...event, iid: id(event.iid), to: event.to === null ? null : id(event.to) };
     // Rules engine events.
     case 'goad':
+    case 'phase':
       return { ...event, iids: event.iids.map(id) };
+    case 'choose':
+      return { ...event, iid: id(event.iid) };
     case 'monstrous':
     case 'control':
     case 'become_copy':
@@ -199,6 +227,11 @@ export function redact(event: TableEvent, viewer: Viewer, before: TableState, pe
       return { ...event, found: event.found.map((f) => (event.reveal || (f.to !== 'hand' && f.to !== 'library') ? f : { ...f, iid: id(f.iid) })) };
     case 'reveal':
       return event; // shown to everyone (701.20)
+    case 'rules':
+      // The engine's state reaches a phone through its view only (`rulesFor`: its own question, nobody
+      // else's). The event just says "the engine moved": it never carries the snapshot (other seats'
+      // questions, and hundreds of KB sent twice on every step).
+      return event.state === null ? event : { ...event, state: {} };
     default:
       return event;
   }
@@ -296,9 +329,16 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
   const map = (s: SeatId) => (s === a ? b : s === b ? a : s);
   const cards: Record<string, CardInstance> = {};
   for (const [iid, c] of Object.entries(state.cards)) {
+    // Seats a card remembers: who goaded it (701.15), the player chosen for it.
+    const goaded = c.goadedBy?.some((s) => s === a || s === b);
+    const chosenSeat = c.chosen?.player !== undefined && (Number(c.chosen.player) === a || Number(c.chosen.player) === b);
     cards[iid] =
-      c.owner === a || c.owner === b || c.controller === a || c.controller === b
-        ? { ...c, owner: map(c.owner), controller: map(c.controller) }
+      c.owner === a || c.owner === b || c.controller === a || c.controller === b || goaded || chosenSeat
+        ? {
+            ...c, owner: map(c.owner), controller: map(c.controller),
+            ...(goaded ? { goadedBy: c.goadedBy!.map(map) } : {}),
+            ...(chosenSeat ? { chosen: { ...c.chosen, player: String(map(Number(c.chosen!.player))) } } : {}),
+          }
         : c;
   }
   const players = [...state.players];
@@ -314,6 +354,9 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
       return q.commanderDamage ? { ...q, commanderDamage: keys(q.commanderDamage) } : q;
     }),
     activeSeat: map(state.activeSeat),
+    // The monarch and the initiative are seats too.
+    ...(state.monarch !== undefined ? { monarch: map(state.monarch) } : {}),
+    ...(state.initiative !== undefined ? { initiative: map(state.initiative) } : {}),
   };
 }
 

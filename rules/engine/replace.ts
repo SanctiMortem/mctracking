@@ -17,7 +17,7 @@
  * Anything it can't do exactly is left as a note for the players.
  */
 import { keywordEntryEvents } from './keywordAbilities';
-import { publicName } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';

@@ -14,6 +14,7 @@
  *   704.6c  21+ combat damage from one commander → player loses (needs a ledger, see below)
  *   704.5f  creature with toughness 0 or less    → owner's graveyard (only when toughness is known)
  *   704.5i  planeswalker with 0 loyalty          → owner's graveyard (needs `previous`, see below)
+ *   704.5k  world rule                           → all but the newest world permanent go (needs the overlay's entry order)
  *   704.5j  legend rule                          → controller keeps one (a choice, so no events)
  *   704.5q  +1/+1 and -1/-1 counters annihilate  → remove N of each
  *   704.6d  commander in graveyard or exile      → owner MAY put it in the command zone
@@ -39,6 +40,7 @@
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { CardDef, CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
 import { permanentQualities, qualityHit, qualityWords } from '../engine/protection';
+import { faceDownName } from '@/game/faceDown';
 
 /** Commander identity across zone changes: the owner's seat plus the card definition. */
 export type CommanderKey = `${number}:${string}`;
@@ -94,7 +96,7 @@ interface Base {
 
 export type SbaProposal =
   | (Base & { kind: 'player_loses'; seat: SeatId; cause: 'life' | 'poison' | 'commander_damage' | 'empty_library'; commander?: CommanderKey })
-  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' | 'unattached_aura' })
+  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' | 'unattached_aura' | 'world_rule' })
   /** 704.5n: an Equipment or Fortification attached to something it can't be attached to becomes unattached. */
   | (Base & { kind: 'unattach'; iid: string })
   | (Base & { kind: 'legend_rule'; controller: SeatId; name: string; iids: string[] })
@@ -106,9 +108,13 @@ export const COMMANDER_DAMAGE_LIMIT = 21;
 
 // ─── Card characteristics as the table knows them ─────────────────────────────
 
-/** The face currently up: faces[faceIndex] when the card has faces. Null when face down. */
-function visible(card: CardInstance, def: CardDef): { name: string; typeLine: string } | null {
-  if (card.faceDown) return null;
+/**
+ * What the permanent is for the checks: the face currently up (faces[faceIndex] when the card has
+ * faces). Face down it's a 2/2 creature with no name and no types (708.2a) — still a creature, so
+ * 704.5f/g/h apply to it — and it's named only "Face-down creature N" (708: nobody else reads what it is).
+ */
+function visible(state: TableState, card: CardInstance, def: CardDef): { name: string; typeLine: string } {
+  if (card.faceDown) return { name: faceDownName(state, card.iid) ?? 'A face-down creature', typeLine: 'Creature' };
   const face = def.faces?.[card.faceIndex];
   return { name: face?.name ?? def.name, typeLine: face?.typeLine ?? def.typeLine ?? '' };
 }
@@ -120,6 +126,8 @@ function isType(typeLine: string, type: string): boolean {
 
 /** Printed toughness plus +1/+1 and -1/-1 counters; null when unknown or not a plain number ("*", "1+*"). */
 export function knownToughness(card: CardInstance, def: CardDef): number | null {
+  // 708.2a: face down it's a 2/2, whatever the card is.
+  if (card.faceDown) return 2 + (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
   // Back faces carry their own P/T, which CardFace doesn't store yet.
   if (card.faceIndex !== 0 || def.toughness == null || !/^-?\d+$/.test(def.toughness.trim())) return null;
   return Number(def.toughness) + (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
@@ -200,12 +208,13 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
   const onField = new Set(state.players.flatMap((p) => p.zones.battlefield));
   // Permanents on the battlefield of players still in the game.
   const legends = new Map<string, string[]>();
+  const worlds: string[] = [];
   for (const p of live) {
     for (const iid of p.zones.battlefield) {
       const card = state.cards[iid];
       const def = card && state.defs[card.copyOf ?? card.defId];
       if (!card || !def) continue;
-      const face = visible(card, def);
+      const face = visible(state, card, def);
 
       // 704.5q happens even to face-down permanents.
       const plus = card.counters['+1/+1'] ?? 0;
@@ -214,7 +223,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const n = Math.min(plus, minus);
         out.push({
           kind: 'annihilate_counters', iid, amount: n, rule: '704.5q',
-          reason: `${face?.name ?? 'A face-down permanent'} has both +1/+1 and -1/-1 counters`,
+          reason: `${face.name} has both +1/+1 and -1/-1 counters`,
           events: [
             { type: 'counter', seat: card.controller, iid, kind: '+1/+1', delta: -n },
             { type: 'counter', seat: card.controller, iid, kind: '-1/-1', delta: -n },
@@ -222,8 +231,6 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
-      if (!face) continue;
-
       // 704.5m: an Aura attached to nothing (or to something no longer on the battlefield).
       // (An Aura attached to a player, 303.4: remembered as its chosen player; it stays while that player is in the game.)
       const onPlayer = !card.attachedTo && card.chosen?.player !== undefined && !!state.players[Number(card.chosen.player)] && !state.players[Number(card.chosen.player)].lost;
@@ -242,7 +249,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const host = state.cards[card.attachedTo];
         const kws = options.keywordsOf(card.attachedTo);
         const hit = host && kws.some((k) => k.startsWith('protection from'))
-          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
+          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
           : null;
         if (hit) {
           const hostName = state.defs[host.copyOf ?? host.defId]?.name ?? 'that permanent';
@@ -267,7 +274,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       }
 
       if (isType(face.typeLine, 'Creature')) {
-        const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
+        const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay && !card.faceDown ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
         const dmg = options.overlay?.damage[iid] ?? 0;
         const indestructible = (options.keywordsOf?.(iid) ?? []).includes('indestructible');
         const toGraveyard = (cause: 'zero_toughness' | 'lethal_damage' | 'deathtouch', rule: string, reason: string) => out.push({
@@ -299,9 +306,28 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
+      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'World')) worlds.push(iid);
       if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary') && !options.legendRuleOff?.(iid)) {
         const k = `${card.controller}\u0000${face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
+      }
+    }
+  }
+  // 704.5k: two or more permanents with the supertype world: all but the one that has been a world
+  // permanent for the shortest time go to their owners' graveyards (a tie for shortest: all of them).
+  if (worlds.length > 1) {
+    const since = (iid: string) => options.overlay?.entered?.[iid]?.seq;
+    if (worlds.every((iid) => since(iid) !== undefined)) {
+      const newest = Math.max(...worlds.map((iid) => since(iid)!));
+      const keep = worlds.filter((iid) => since(iid) === newest);
+      for (const iid of worlds) {
+        if (keep.length === 1 && iid === keep[0]) continue;
+        const card = state.cards[iid];
+        out.push({
+          kind: 'to_graveyard', iid, owner: card.owner, cause: 'world_rule', rule: '704.5k',
+          reason: `${state.defs[card.copyOf ?? card.defId]?.name ?? 'A permanent'}: only the newest world permanent stays`,
+          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false,
+        });
       }
     }
   }

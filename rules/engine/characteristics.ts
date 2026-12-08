@@ -256,7 +256,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (!kinds.includes(s.effect.kind)) return;
     if (!s.certain) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: a condition the engine can't check`); return; }
     const what = 'what' in s.effect ? (s.effect.what as ObjectSpec | undefined) : undefined;
-    for (const iid of iids) {
+    // "This creature …" covers its source only, "equipped / enchanted creature" what it's attached to: no
+    // need to check every permanent on the battlefield against it (most statics are one of these).
+    const q = what?.quantifier;
+    const only = q === 'this' ? s.sourceIid : q === 'equipped' || q === 'enchanted' ? s.attachedTo ?? null : undefined;
+    for (const iid of only === undefined ? iids : only && work.has(only) ? [only] : []) {
       const m = covers(what, info(iid), s);
       if (m === null) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: check whether it affects ${table.defs[table.cards[iid].defId]?.name}`); continue; }
       if (m) fn(work.get(iid)!, iid);
@@ -379,10 +383,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   ]);
   // "Can't have or gain flying" (101.2): whatever gave it, the keyword isn't there. The keyword is the rule's `detail`.
   for (const s of late) {
-    apply(s, ['cant'], (w) => {
-      if (s.effect.kind !== 'cant' || s.effect.action !== 'have_keyword' || !s.effect.detail) return;
-      w.keywords.delete(s.effect.detail.toLowerCase());
-    });
+    // Only those rules: every other "can't" (can't block, can't attack you…) changes no characteristic, and
+    // checking each of them against every permanent on every table change made big boards slow.
+    if (s.effect.kind !== 'cant' || s.effect.action !== 'have_keyword' || !s.effect.detail) continue;
+    const kw = s.effect.detail.toLowerCase();
+    apply(s, ['cant'], (w) => { w.keywords.delete(kw); });
   }
 
   // Layer 7a: characteristic-defining P/T.

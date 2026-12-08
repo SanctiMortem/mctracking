@@ -2835,6 +2835,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
 }
 
 function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOverlay {
+  const bySeat = <V,>(r: Record<string, V>): Record<string, V> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(sw(Number(k))), v]));
   const to = (t: { seat: SeatId } | { iid: string }) => ('seat' in t ? { seat: sw(t.seat) } : t);
   const combat = (c: CombatState): CombatState => ({
     ...c, attackingSeat: sw(c.attackingSeat), attackers: c.attackers.map((a) => ({ ...a, defender: sw(a.defender) })),
@@ -2845,7 +2846,21 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     ...(o.combat ? { combat: combat(o.combat) } : {}),
     ...(o.lastCombat ? { lastCombat: combat(o.lastCombat) } : {}),
     // When each player's turn began (summoning sickness, 302.6), by seat.
-    ...(o.turnStarts ? { turnStarts: Object.fromEntries(Object.entries(o.turnStarts).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
+    ...(o.turnStarts ? { turnStarts: bySeat(o.turnStarts) } : {}),
+    // What the phone shows or offers by seat: "you may play it" grants, effects on players, skipped steps,
+    // the city's blessing, extra turns, who hurt whom, and who an effect gives control to.
+    ...(o.mayPlay ? { mayPlay: o.mayPlay.map((m) => ({ ...m, seat: sw(m.seat), ...(m.by !== undefined ? { by: sw(m.by) } : {}) })) } : {}),
+    ...(o.playerEffects ? { playerEffects: o.playerEffects.map((e) => ({ ...e, seat: sw(e.seat), ...(e.by !== undefined ? { by: sw(e.by) } : {}) })) } : {}),
+    ...(o.skips ? { skips: o.skips.map((s) => ({ ...s, seat: sw(s.seat) })) } : {}),
+    ...(o.cityBlessing ? { cityBlessing: bySeat(o.cityBlessing) } : {}),
+    ...(o.extraTurns ? { extraTurns: o.extraTurns.map(sw) } : {}),
+    ...(o.hurtBy ? { hurtBy: Object.fromEntries(Object.entries(o.hurtBy).map(([k, v]) => [String(sw(Number(k))), sw(v)])) as Record<SeatId, SeatId> } : {}),
+    ...(o.baseController ? { baseController: Object.fromEntries(Object.entries(o.baseController).map(([k, v]) => [k, sw(v)])) } : {}),
+    ...(o.effects ? { effects: o.effects.map((e) => ({
+      ...e, ...(e.by !== undefined ? { by: sw(e.by) } : {}),
+      ...(e.kind === 'control' ? { controller: sw(e.controller) } : {}),
+      ...(e.kind === 'prevent' && e.toSeat !== undefined ? { toSeat: sw(e.toSeat) } : {}),
+    }) as typeof e) } : {}),
   };
 }
 
