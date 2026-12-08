@@ -154,6 +154,42 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
     check(dealt?.length === 2 && dealt[0].sourceName === 'Cobra' && dealt[1].sourceName === 'Wall', `[block] what was dealt is on Ana's phone (${dealt?.map((d: any) => `${d.sourceName} ${d.amount}`).join(', ')})`);
     g.ws.close(); n.ws.close();
   }
+  // ── Tonight's table events by hand: phase out / in, a remembered choice, player counters, an emblem ──
+  {
+    const BEAR = card('Bear', 'Creature — Bear', '', ['2', '2']);
+    const tid = crypto.randomUUID();
+    const decks = [0, 1].map((i) => ({ deckId: `p${i}`, name: `P${i}`, commanders: [], library: [{ def: BEAR, quantity: 40 }] }));
+    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `p${i}`, deck: decks[i] })) }) });
+    const [g, n] = [new Phone('p0'), new Phone('p1')];
+    await g.connect(tid); await n.connect(tid);
+    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const bear = g.view.players[0].zones.hand[0];
+    const manual = (p: Phone, events: unknown[]) => p.act({ kind: 'rules', action: { kind: 'manual', seat: p.seat, events } });
+    await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'battlefield' }]);
+    const out = await manual(g, [{ type: 'phase', seat: 0, iids: [bear], out: true }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(out.t === 'update' && n.view.players[0].zones.phased?.includes(bear) && !n.view.players[0].zones.battlefield.includes(bear), `[phase] the Bear phased out on the other phone (${out.reason ?? 'ok'})`);
+    const theirs = await manual(n, [{ type: 'phase', seat: 1, iids: [bear], out: false }]);
+    check(theirs.t === 'reject', `[phase] Ana can't phase Gabo's Bear back in (${theirs.reason})`);
+    const back = await manual(g, [{ type: 'phase', seat: 0, iids: [bear], out: false }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(back.t === 'update' && n.view.players[0].zones.battlefield.includes(bear) && !(n.view.players[0].zones.phased ?? []).length, '[phase] and back in, on both phones');
+    const ch = await manual(g, [{ type: 'choose', seat: 0, iid: bear, key: 'creature_type', value: 'Elf' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(ch.t === 'update' && n.view.cards[bear]?.chosen?.creature_type === 'Elf', `[choose] the chosen type shows on the other phone (${n.view.cards[bear]?.chosen?.creature_type})`);
+    const pc = await manual(g, [{ type: 'player_counter', seat: 0, kind: 'energy', delta: 2 }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(pc.t === 'update' && n.view.players[0].counters?.energy === 2, `[player counters] 2 energy on the other phone (${n.view.players[0].counters?.energy})`);
+    const emblem = { id: 'token:Emblem — Test', name: 'Emblem — Test', typeLine: 'Emblem', oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: [] };
+    const em = await manual(g, [{ type: 'token_create', seat: 0, def: emblem, count: 1, emblem: true }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(em.t === 'update' && n.view.players[0].zones.command.some((i: string) => n.view.defs[n.view.cards[i]?.defId]?.typeLine === 'Emblem'), '[emblem] the emblem is in the command zone on the other phone');
+    const dz = await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'graveyard', destroy: true }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(dz.t === 'update' && n.view.players[0].zones.graveyard.includes(bear), '[destroy] a move marked destroy reaches the graveyard on the other phone');
+    g.ws.close(); n.ws.close();
+  }
   // ── Auto-pass, waiting info and commander damage: creature decks, no instants anywhere ──
   {
     const CMD = card('Cobra Commander', 'Legendary Creature — Snake', 'Haste', ['3', '3']);
