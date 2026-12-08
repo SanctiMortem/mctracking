@@ -5,6 +5,7 @@
  * mana that was never paid, and the replay rebuilding the same table. What it flags goes into the
  * game record for the human-style judges to rule on; it decides nothing by itself.
  */
+import { playerCant } from '../../engine/restrictions';
 import { apply, replay } from '@/game/core';
 import type { LogEntry, TableEngine } from '@/game/engine';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -225,6 +226,8 @@ export class Referee {
     const chars = charsFor(view, this.behaviourOf);
     for (const p of t.players) {
       if (p.lost) continue;
+      // "You can't lose the game" (104.3): none of these make that player lose.
+      if (playerCant(view, this.behaviourOf, p.seat, ['lose'])) continue;
       if (p.life <= 0) this.flag(t, 'sba', `${p.name} is at ${p.life} life and still in the game (704.5a)`);
       if (p.poison >= 10) this.flag(t, 'sba', `${p.name} has ${p.poison} poison and is still in the game (704.5c)`);
       for (const [k, n] of Object.entries(p.commanderDamage ?? {})) if (n >= 21) this.flag(t, 'sba', `${p.name} took ${n} from commander ${k} and is still in the game (704.6c)`);

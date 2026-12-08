@@ -313,6 +313,26 @@ describe('combat damage (510)', () => {
     expect(g.snap.overlay.damage[g.field('Squire', 1)[0]] ?? 0).toBe(0);
   });
 
+  it('"you can\'t lose the game" (104.3): 21 commander damage doesn\'t eliminate that player until the rule is gone', () => {
+    const g = new LiveTable({ ...CARDS, Guardian: ['Creature — Angel', '', ['0', '9']] }, [['Chief'], ['Guardian']], { ...RECORDS, Guardian: record('Guardian', [{ kind: 'static', effect: { kind: 'cant', who: 'you', action: 'lose' } }]) });
+    g.put(0, 'Chief').put(1, 'Guardian');
+    const chief = g.field('Chief')[0];
+    g.t = { ...g.t, cards: { ...g.t.cards, [chief]: { ...g.t.cards[chief], commander: true } } };
+    g.act({ kind: 'start' });
+    fight(g, ['Chief'], []);
+    finish(g);
+    for (let turn = 0; turn < 5 && Math.max(0, ...Object.values(g.t.players[1].commanderDamage ?? {})) < 21; turn++) {
+      g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+      for (let i = 0; i < 40 && g.t.activeSeat !== 1; i++) { if (g.question) answer(g, g.question.kind === 'choose_objects' ? [] : 0); else break; }
+      g.act({ kind: 'advance', seat: 1, until: 'next_turn' });
+      for (let i = 0; i < 40 && g.t.activeSeat !== 0; i++) { if (g.question) answer(g, g.question.kind === 'choose_objects' ? [] : 0); else break; }
+      fight(g, ['Chief'], []);
+      finish(g);
+    }
+    expect(Math.max(...Object.values(g.t.players[1].commanderDamage ?? {}))).toBeGreaterThanOrEqual(21);
+    expect(g.t.players[1].lost).toBeFalsy();
+  });
+
   it('commander damage (903.10a): tracked for a commander, face down too; not for another creature', () => {
     const g = table(['Chief', 'Bear'], []);
     const chief = g.field('Chief')[0];

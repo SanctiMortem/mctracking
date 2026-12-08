@@ -524,6 +524,8 @@ export function settle(
       }
       // "You can't lose the game" (104.3): the loss doesn't happen (conceding always does, 104.3a).
       if (e.type === 'player_lost' && e.reason !== 'conceded' && playerCant({ table: out.table, overlay }, behaviourOf, e.seat, ['lose'])) return [];
+      // … nor does 21 commander damage make them lose while that holds (704.6c is checked again when it ends).
+      if (e.type === 'commander_damage' && e.delta > 0 && playerCant({ table: out.table, overlay }, behaviourOf, e.to, ['lose'])) return [{ ...e, noLoss: true }];
       if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
       return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
     });

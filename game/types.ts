@@ -356,7 +356,7 @@ export type TableEvent =
    * Commander damage `to` took from one commander (`commander` = `${ownerSeat}:${defId}`), entered by
    * hand or dealt in combat by the rules engine. Reaching 21 makes `to` lose (704.6c).
    */
-  | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number }
+  | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number; /** Rules engine: the player can't lose the game right now (104.3), so 21 doesn't mark them lost here; the engine's own check does when that ends. */ noLoss?: boolean }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
   | { type: 'dice'; seat: SeatId; sides: number; result: number }

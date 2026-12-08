@@ -708,7 +708,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       p.commanderDamage = { ...(p.commanderDamage ?? {}), [event.commander]: now };
       if (!now) delete p.commanderDamage[event.commander];
       // 704.6c: 21 combat damage from one commander.
-      if (now >= COMMANDER_DAMAGE_TO_LOSE && !p.lost) p.lost = 'commander_damage';
+      if (now >= COMMANDER_DAMAGE_TO_LOSE && !p.lost && !event.noLoss) p.lost = 'commander_damage';
       break;
     }
 
