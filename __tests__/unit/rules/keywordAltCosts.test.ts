@@ -22,6 +22,7 @@ const CARDS: Record<string, CardSpec> = {
   'Unearth Truth': ['Sorcery', '', undefined, 1, '{G}'],
   'Hot Temper': ['Instant', 'Hot Temper deals 3 damage to any target.\nMadness {R}', undefined, 3, '{1}{R}{R}'],
   'Rummage': ['Sorcery', 'Discard a card.', undefined, 1, '{R}'],
+  'Far Sight': ['Sorcery', 'Foretell {1}{U}', undefined, 5, '{3}{U}{U}'],
 };
 const TRUTH = withKeywordAbilities({ oracleId: 'Unearth Truth', name: 'Unearth Truth', source: 'council', version: 1, schema: 1, faces: [{ name: 'Unearth Truth', abilities: [
   { kind: 'keyword', name: 'cleave', param: '{1}{B}{B}{G}' },
@@ -32,6 +33,11 @@ const costOf = (g: LiveTable, iid: string, alt: string) => {
   const view = { table: g.t, overlay: g.snap.overlay };
   return spellCost(view, g.behaviourOf, 0, iid, 0, altCosts(view, g.behaviourOf, 0, iid).find((a) => a.alt === alt))?.total;
 };
+// "Foretell {1}{U}. Draw a card. If this spell was foretold, draw two cards instead."
+const FAR_SIGHT = withKeywordAbilities({ oracleId: 'Far Sight', name: 'Far Sight', source: 'council', version: 1, schema: 1, faces: [{ name: 'Far Sight', abilities: [
+  { kind: 'keyword', name: 'foretell', param: '{1}{U}' },
+  { kind: 'spell', effects: [{ kind: 'if', condition: { kind: 'foretold' }, then: [{ kind: 'gain_life', who: 'you', amount: 7 }], else: [{ kind: 'gain_life', who: 'you', amount: 1 }] }] },
+] }] } as unknown as CardBehaviour);
 const alts = (g: LiveTable, iid: string, seat = 0) => altCosts({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf, seat, iid).map((a) => a.alt);
 
 describe('keywords that are other ways to cast', () => {
@@ -160,6 +166,36 @@ describe('keywords that are other ways to cast', () => {
     expect(h.t.players[1].life).toBe(40);
     expect(h.snap.stack.items).toHaveLength(0);
     expect(names(h, 'graveyard').sort()).toEqual(['Hot Temper', 'Rummage']);
+  });
+});
+
+describe('foretell (702.143)', () => {
+  it('pay {2} to exile it face down on your turn (no stack); cast it later for the foretell cost, and it knows it was foretold', () => {
+    const g = new LiveTable(CARDS, [['Far Sight'], ['Forest']], { 'Far Sight': FAR_SIGHT }).act({ kind: 'start' });
+    const idx = FAR_SIGHT.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'foretell');
+    g.act({ kind: 'activate', seat: 0, iid: g.hand('Far Sight'), index: idx, pay: { self: true } });
+    expect(g.snap.stack.items).toHaveLength(0);
+    const card = g.t.players[0].zones.exile[0];
+    expect(g.t.cards[card].faceDown).toBe(true);
+    // Nobody else is told which card it is.
+    expect(g.snap.notes.join(' ')).not.toMatch(/Far Sight/);
+    expect(g.snap.notes.join(' ')).toMatch(/foretold a card/);
+    expect(alts(g, card)).toEqual(['foretell']);
+    expect(costOf(g, card, 'foretell')).toBe(2);
+    g.act({ kind: 'cast', seat: 0, iid: card, info: { alt: 'foretell' }, pay: { self: true } });
+    expect(g.t.cards[card].faceDown).toBe(false);
+    expect(g.snap.stack.items[0].cast).toMatchObject({ alt: 'foretell', from: 'exile' });
+    resolveStack(g);
+    expect(g.t.players[0].life).toBe(47);
+    expect(names(g, 'graveyard')).toEqual(['Far Sight']);
+  });
+
+  it('not on another player\'s turn', () => {
+    const g = new LiveTable(CARDS, [['Forest'], ['Far Sight']], { 'Far Sight': FAR_SIGHT }).act({ kind: 'start' });
+    const idx = FAR_SIGHT.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'foretell');
+    g.act({ kind: 'pass', seat: 0 });
+    expect(g.snap.stack.priority).toBe(1);
+    expect(g.refusal({ kind: 'activate', seat: 1, iid: g.hand('Far Sight', 1), index: idx, pay: { self: true } })).toMatch(/only during your own turn/);
   });
 });
 

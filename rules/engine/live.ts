@@ -690,6 +690,8 @@ class Live {
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] } : undefined;
     if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) throw new Error(`${def.name}: it can't be cast that way now`);
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
+    // 702.143a: a foretold card is turned face up as it's cast.
+    if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name) : [];
     // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
     // engine works out, unless it's free or the player paid their own way (then their word: unknown).
@@ -967,6 +969,16 @@ class Live {
     // 602.5b: "Activate only if …": refused when the engine can see it isn't so.
     if (!byHand && a.restriction !== undefined && evalCondition(a.restriction, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory }) === false) throw new Error(`${b.name}: that ability can't be activated now (602.5b)`);
     if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
+    if (a.keyword === 'foretell') {
+      // 702.143a / 116.2h: a special action, any time you have priority during your turn: {2}, exile it
+      // from your hand face down. No stack; nobody else learns which card it is.
+      if (this.table.step !== undefined && this.table.activeSeat !== seat) throw new Error('Foretell only during your own turn (702.143a)');
+      this.tapSources(seat, pay);
+      this.payMana(seat, '{2}', 2, 'Foretell', { self: pay?.self, short: pay?.short });
+      this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile', faceDown: true }], []);
+      this.note(`${this.table.players[seat]?.name} foretold a card: it can be cast for its foretell cost on a later turn (702.143a)`);
+      return;
+    }
     // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);
     // the ability's effects use the same X.
     const needsX = !a.isManaAbility && a.costs.some((c) => /"X"|\{X\}/.test(JSON.stringify(c)));

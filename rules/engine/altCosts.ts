@@ -32,7 +32,7 @@ const describeCost = (c: Cost): string => {
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell'] as const;
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
 export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath';
@@ -76,6 +76,8 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       if (imp) out.push({ alt: 'impending', label: `Impending ${imp[1]} — ${imp[2]}`, mana: imp[2], costs: [] });
       // 702.148a: cleave: for this cost, the words in square brackets aren't there.
       if (k === 'cleave' && mana) out.push({ alt: 'cleave', label: `Cleave ${mana}`, mana, costs: [] });
+      // 702.143a: foretold (exiled face down from the hand on an earlier turn): cast from exile for the foretell cost.
+      if (k === 'foretell' && mana && card.faceDown && card.owner === seat && !!view.table.players[seat]?.zones.exile.includes(iid)) out.push({ alt: 'foretell', label: `Foretell ${mana} (on a later turn than it was foretold)`, mana, costs: [] });
       // 702.146a: disturb: cast transformed from the graveyard for this cost.
       if (k === 'disturb' && mana && inYard) out.push({ alt: 'disturb', label: `Disturb ${mana}`, mana, costs: [] });
     }

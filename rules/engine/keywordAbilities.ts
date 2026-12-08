@@ -219,6 +219,9 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     const cost = keywordCost(k);
     return cost ? [triggered({ on: 'discards', who: 'you', what: THIS }, [action('madness', '702.35', k.param ?? '')], { zone: 'graveyard' })] : [];
   },
+  // 702.143a: "During your turn, you may pay {2} and exile this card from your hand face down" (a special
+  // action, no stack: rules/engine/live.ts). Cast on a later turn for its foretell cost (rules/engine/altCosts.ts).
+  foretell: (k) => (keywordCost(k) ? [activated('foretell', [{ kind: 'mana', mana: '{2}' }], [], { zone: 'hand' })] : []),
   // 702.49d: commander ninjutsu works from the hand or the command zone (no commander tax: it isn't cast).
   'commander ninjutsu': (k) => {
     const cost = keywordCost(k);

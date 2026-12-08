@@ -257,6 +257,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : null; }
     case 'was_cast': return castInfo(env) ? true : null;
     // 702.148a: cast for its cleave cost.
+    // 702.143: cast for its foretell cost.
+    case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : null; }
     case 'cleave_paid': { const ci = castInfo(env); return ci ? ci.alt === 'cleave' : null; }
     // "only if this permanent is attached to a creature" (reconfigure, 702.151a).
     // 702.131c: the city's blessing, once a player has it (the engine gives it: rules/engine/keywordAbilities.ts `ascended`).
