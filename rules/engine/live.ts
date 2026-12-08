@@ -1287,8 +1287,13 @@ class Live {
         this.note(`${nameOfCard(this.table, a.iid)} doesn't attack: the cost wasn't paid`);
       }
     }
-    // Dropping unpaid attackers can leave "can't attack alone" broken: the engine tidies that up.
-    if (out.length !== decl.length && declareAttackers(this.view, this.behaviourOf, out, chars).problems.some((p) => /alone/.test(p))) return legalAttack(this.view, this.behaviourOf, out, chars).map((a) => (out.find((x) => x.iid === a.iid) ?? a));
+    // Dropping an unpaid attacker can leave a rule broken ("can't attack alone"; a goaded creature that could
+    // attack somebody else for free): the engine sets that right, so the step always starts.
+    if (out.length !== decl.length && declareAttackers(this.view, this.behaviourOf, out, chars).problems.length) {
+      const fixed = legalAttack(this.view, this.behaviourOf, out, chars).map((a) => (out.find((x) => x.iid === a.iid && x.defender === a.defender && x.planeswalker === a.planeswalker) ?? a));
+      for (const a of fixed) if (!out.includes(a)) this.note(`${nameOfCard(this.table, a.iid)} must attack if able: it attacks ${label(a)}`);
+      return fixed;
+    }
     return out;
   }
   /** Costs to attack the player agreed to pay in the declaration being made: charged once the step starts. */

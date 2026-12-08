@@ -142,4 +142,17 @@ describe('goad (701.15b) and attack requirements (508.1d)', () => {
     g.act({ kind: 'answer', seat: 0, answer: 0 }); // Ana, the goader: allowed, attacking Cara costs {2}
     expect(g.t.players[1].life).toBe(37);
   });
+
+  it('"attacks each combat if able", aimed at the player who taxes attacks, and the cost refused: it attacks the player it can attack for free', () => {
+    const g = three().put(0, 'Berserker').put(2, 'Tollgate').act({ kind: 'start' });
+    const [ber] = g.field('Berserker');
+    toQuestion(g);
+    g.act({ kind: 'answer', seat: 0, answer: [ber] });
+    g.act({ kind: 'answer', seat: 0, answer: 1 }); // Cara, who taxes attacks
+    expect(g.question).toMatchObject({ kind: 'pay', seat: 0 });
+    g.act({ kind: 'answer', seat: 0, answer: false });
+    expect(g.snap.pending).toBeUndefined();
+    expect(g.t.players[1].life).toBe(38);
+    expect(g.t.players[2].life).toBe(40);
+  });
 });
