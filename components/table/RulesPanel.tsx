@@ -639,6 +639,64 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
 
 // ─── Questions ────────────────────────────────────────────────────────────────
 
+/**
+ * Choices that are cards, shown as cards (not names): a strip like the hand. Tap one and it comes up
+ * large so it can be read, and is picked; tap it again (or the large card) and it goes back. Choices
+ * that aren't cards (a player, something on the stack) stay as rows under the strip.
+ */
+function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf }: {
+  ids: string[];
+  state: TableState;
+  picked: string[];
+  /** Absent: the cards are only shown (nothing to pick). */
+  onToggle?: (id: string) => void;
+  label: (id: string) => string;
+  hintOf?: (id: string) => string | undefined;
+  disabledOf?: (id: string) => boolean;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const [focus, setFocus] = useState<string | null>(null);
+  const defOf = (id: string) => { const c = state.cards[id]; return c ? state.defs[c.defId] : undefined; };
+  const cards = ids.filter((id) => !!defOf(id));
+  const others = ids.filter((id) => !defOf(id));
+  // A face-down permanent someone else controls keeps its back; everything else offered to you is yours to read.
+  const mayRead = (id: string) => { const c = state.cards[id]; return !(c?.faceDown && c.controller !== SEAT && state.players.some((pl) => pl.zones.battlefield.includes(id))); };
+  const press = (id: string) => {
+    const can = !!onToggle && !disabledOf?.(id);
+    if (can) { const was = picked.includes(id); onToggle!(id); setFocus(was ? null : id); }
+    else setFocus((f) => (f === id ? null : id));
+  };
+  const big = focus && cards.includes(focus) ? focus : null;
+  return (
+    <>
+      {big ? (
+        <Pressable onPress={() => press(big)} accessibilityRole="button" accessibilityLabel={`${label(big)}: put it back`} style={styles.choiceBig}>
+          <BoardCard def={defOf(big)} card={state.cards[big]} width={230} large peek={mayRead(big)} />
+          {mayRead(big) && defOf(big)?.oracleText ? <Text style={styles.note}>{defOf(big)!.oracleText}</Text> : null}
+          <Text style={styles.hint}>{picked.includes(big) ? 'Picked. Tap it to put it back.' : hintOf?.(big) ?? 'Tap it to put it back.'}</Text>
+        </Pressable>
+      ) : null}
+      {cards.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choiceStrip}>
+          {cards.map((id) => {
+            const on = picked.includes(id);
+            return (
+              <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={label(id)}
+                style={[styles.choice, on && styles.choiceOn, focus === id && !on && styles.choiceLook, disabledOf?.(id) && styles.disabled]}>
+                <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} />
+                <Text style={styles.choiceName} numberOfLines={2}>{label(id)}</Text>
+                {hintOf?.(id) ? <Text style={styles.hint} numberOfLines={1}>{hintOf(id)}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+      {others.map((id) => <Row key={id} label={label(id)} hint={hintOf?.(id)} selected={picked.includes(id)} disabled={disabledOf?.(id)} onPress={onToggle ? () => onToggle(id) : undefined} />)}
+    </>
+  );
+}
+
+
 export function QuestionPrompt({ state, rules }: { state: TableState; rules: RulesControls }) {
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
@@ -649,8 +707,8 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
       <QuestionBody key={pending?.text} q={q} state={state} answer={answer} />
       {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : (
         <>
-          {/* Never trapped by a question: the usual answer, or leave it to the players. */}
-          <Row label="Let the engine choose" hint="the usual answer" onPress={() => answer(defaultAnswer(q))} />
+          {/* Never trapped by a question: the engine picks, or leave it to the players. */}
+          <Row label="Let the engine choose" onPress={() => answer(defaultAnswer(q))} />
           <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} />
         </>
       )}
@@ -724,7 +782,7 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
       return (
         <>
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
-          {among.map((id) => <Row key={id} label={label(id)} hint={q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined} selected={picked.includes(id)} onPress={() => toggle(id, max)} />)}
+          <CardChoices ids={among} state={state} picked={picked} onToggle={(id) => toggle(id, max)} label={label} hintOf={(id) => (q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
         </>
       );
@@ -735,7 +793,7 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
       return (
         <>
           <Text style={styles.hint}>{`Tap a card to put it ${q.away === 'bottom' ? 'on the bottom' : 'into your graveyard'}; the others stay on top, first = top.`}</Text>
-          {q.cards.map((id) => <Row key={id} label={label(id)} hint={away.includes(id) ? (q.away === 'bottom' ? 'bottom' : 'graveyard') : 'top'} selected={away.includes(id)} onPress={() => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} />)}
+          <CardChoices ids={q.cards} state={state} picked={away} onToggle={(id) => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} label={label} hintOf={(id) => (away.includes(id) ? (q.away === 'bottom' ? 'bottom' : 'graveyard') : 'top')} />
           <Row primary label="Done" onPress={() => answer({ top, away })} />
         </>
       );
@@ -748,9 +806,7 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
         <>
           {/* Nothing to take (look at a hand, at the top card; order the rest): the cards are only shown. */}
           <Text style={styles.hint}>{q.max === 0 ? (q.rest === 'stay' ? 'Only you see these. Nothing moves.' : `They go ${q.rest.replace(/_/g, ' ')}.`) : `Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
-          {q.cards.map((id) => (q.max === 0
-            ? <Row key={id} label={label(id)} />
-            : <Row key={id} label={label(id)} hint={q.fit.includes(id) ? undefined : "doesn't fit"} disabled={!q.fit.includes(id)} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />))}
+          <CardChoices ids={q.cards} state={state} picked={picked} label={label} {...(q.max === 0 ? {} : { onToggle: (id: string) => toggle(id, q.max), hintOf: (id: string) => (q.fit.includes(id) ? undefined : "doesn't fit"), disabledOf: (id: string) => !q.fit.includes(id) })} />
           <Row primary label="Done" disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} />
         </>
       );
@@ -1097,6 +1153,12 @@ const createStyles = (t: AppTheme) => ({
   itemHead: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const },
   itemTop: { borderLeftWidth: 3, borderLeftColor: t.colors.priority, paddingLeft: 8 },
   peekCard: { alignItems: 'center' as const },
+  choiceStrip: { gap: 8, paddingVertical: 6, paddingHorizontal: 2 },
+  choice: { width: 104, alignItems: 'center' as const, gap: 3, padding: 4, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
+  choiceOn: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.surface, transform: [{ translateY: -6 }] },
+  choiceLook: { borderColor: t.colors.border?.default ?? t.colors.text.muted },
+  choiceName: { color: t.colors.text.primary, fontSize: 11, textAlign: 'center' as const },
+  choiceBig: { alignItems: 'center' as const, gap: 6, paddingVertical: 6 },
   peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   topWrap: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 260, zIndex: 24 },
   topCard: { flexDirection: 'row' as const, gap: 6, padding: 6, borderRadius: 10, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },

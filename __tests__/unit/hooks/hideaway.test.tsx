@@ -58,7 +58,9 @@ it('Mosswort Bridge: hides a card face down under it; with 12 power out, {G},{T}
   expect(new Set(t.g().state.players[0].zones.library.slice(-3))).toEqual(new Set(top4.filter((x) => x !== pick)));
   // Tucked under the Bridge on the board; its owner sees which card.
   render(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
-  expect(screen.getByLabelText(`Hidden under it: ${t.g().state.defs[t.g().state.cards[pick].defId].name}`)).toBeTruthy();
+  // Face down on the mat for everyone, its owner included (they look at it from the land's menu).
+  expect(screen.getByLabelText('A card hidden under it: open this card to look at it')).toBeTruthy();
+  expect(screen.queryByLabelText(`Hidden under it: ${t.g().state.defs[t.g().state.cards[pick].defId].name}`)).toBeNull();
   // 12 power, a Forest for {G}; next turn the Bridge is untapped.
   t.onto('Colossal Dreadmaw', 'Colossal Dreadmaw', 'Forest');
   t.nextTurn();

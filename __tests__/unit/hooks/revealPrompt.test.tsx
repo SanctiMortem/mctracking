@@ -25,10 +25,10 @@ describe('the reveal prompt', () => {
     const answer = jest.fn();
     render(<QuestionBody q={q} state={g.t} answer={answer} />);
     expect(screen.getByText(/Every player sees the card you pick; it stays in your hand/)).toBeTruthy();
-    expect(screen.getByText('Swamp')).toBeTruthy();
-    expect(screen.queryByText('Island')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Swamp' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Island' })).toBeNull();
     expect(screen.getByText("Don't reveal (it enters tapped)")).toBeTruthy();
-    fireEvent.press(screen.getByText('Swamp'));
+    fireEvent.press(screen.getByRole('button', { name: 'Swamp' }));
     fireEvent.press(screen.getByText('Reveal Swamp'));
     expect(answer).toHaveBeenCalledWith([g.hand('Swamp')]);
   });

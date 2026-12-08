@@ -852,7 +852,7 @@ function Mat({
     return m;
   }, [ids, state.cards]);
   const peekDir = mat.mirrored ? 1 : -1;
-  // Hideaway (702.75): the card each permanent exiled face down, tucked under it (its owner sees it).
+  // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
   const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
 
   return (
@@ -873,8 +873,8 @@ function Mat({
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased]} accessibilityLabel={isPhased(id) ? 'Phased out' : undefined}>
             {tucked[id] && state.cards[tucked[id]] ? (
               <View style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} pointerEvents="none"
-                accessibilityLabel={mine ? `Hidden under it: ${state.defs[state.cards[tucked[id]].defId]?.name ?? 'a card'}` : 'A card hidden under it'}>
-                <BoardCard def={state.defs[state.cards[tucked[id]].defId]} card={state.cards[tucked[id]]} width={CARD_W * 0.6} peek={mine} />
+                accessibilityLabel={mine ? 'A card hidden under it: open this card to look at it' : 'A card hidden under it'}>
+                <BoardCard def={state.defs[state.cards[tucked[id]].defId]} card={state.cards[tucked[id]]} width={CARD_W * 0.6} />
               </View>
             ) : null}
             {attached.map((aid, i) => (

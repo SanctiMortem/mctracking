@@ -60,6 +60,9 @@ interface CardMenuProps {
 export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions }: CardMenuProps) {
   const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
+  // Hideaway (702.75): the card exiled face down under this permanent; only its controller may look.
+  const [lookUnder, setLookUnder] = useState(false);
+  useEffect(() => setLookUnder(false), [iid]);
   const card = iid ? state.cards[iid] : undefined;
   const loc = iid ? locate(state, iid) : null;
   if (!iid || !card || !loc) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
@@ -67,6 +70,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const def = state.defs[card.defId];
   const face = faceOf(def, card.faceIndex);
   const zone = loc.zone;
+  const under = zone === 'battlefield' && card.controller === SEAT ? (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden?.[iid] : undefined;
   const isCommander = commanderDefIds.has(card.defId);
   const run = (e: TableEvent | TableEvent[]) => {
     dispatch(e);
@@ -119,6 +123,17 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
             <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
           <SheetAction label="Make a copy" hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
+          {under && state.cards[under] ? (
+            <>
+              <SheetAction label={lookUnder ? 'Hide the card under it' : 'Look at the card under it'} hint="only you see it" onPress={() => setLookUnder((v) => !v)} />
+              {lookUnder ? (
+                <View style={styles.preview}>
+                  <BoardCard def={state.defs[state.cards[under].defId]} card={state.cards[under]} width={Math.min(width, 220)} large peek />
+                  <Text style={styles.oracle}>{state.defs[state.cards[under].defId]?.name ?? ''}</Text>
+                </View>
+              ) : null}
+            </>
+          ) : null}
           {engineActions ? <SheetAction label="Phase out" hint="with what's attached; back in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
           {card.attachedTo ? (
             <SheetAction label="Unattach" onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
