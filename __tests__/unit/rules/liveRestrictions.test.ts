@@ -9,6 +9,7 @@
 import { apply } from '@/game';
 import type { TableEvent } from '@/game';
 import type { Ability, CardBehaviour, Effect, StaticEffect } from '@/rules/behaviour/types';
+import { timingProblem } from '@/rules/engine/timing';
 import { LiveTable, type CardSpec } from './liveTable';
 
 const rec = (name: string, abilities: Ability[]): CardBehaviour =>
@@ -144,6 +145,39 @@ describe("can't cast spells", () => {
     for (let i = 0; i < 4 && g.snap.stack.priority !== 1 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
     expect(g.snap.stack.priority).toBe(1);
     expect(castNo(g, 'Shock', 1)).toMatch(/You can't cast spells during combat \(Breaker\)/);
+  });
+});
+
+describe('the card menu and the table are told', () => {
+  const CARDS = { ...BASE, Hush: ['Instant', ''] as CardSpec, Vow: ['Enchantment', ''] as CardSpec, Tonic: ['Instant', 'You gain 3 life.'] as CardSpec, Jab: ['Instant', 'Each opponent loses 2 life.'] as CardSpec };
+  const records = {
+    Hush: spell('Hush', [{ kind: 'rule', rule: { kind: 'cant', who: 'each_opponent', action: 'cast_spells' }, duration: 'end_of_turn' }]),
+    // "Your opponents can't gain life. Your life total can't change."
+    Vow: rec('Vow', [stat({ kind: 'cant', who: 'each_opponent', action: 'gain_life' }), stat({ kind: 'cant', who: 'you', action: 'life_change' })]),
+  };
+
+  it('the menu\'s reason for a greyed-out Cast is the rule, with its card; the resolution says who can\'t cast', () => {
+    const g = new LiveTable(CARDS, [['Hush', 'Bear'], ['Shock']], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Hush'); settle(g);
+    expect(notes(g)).toMatch(/Hush: Ana can't cast spells until end of turn/);
+    const s = g.snap;
+    const why = (seat: number, name: string) => timingProblem({ table: g.t, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, g.behaviourOf, seat, g.hand(name, seat), { kind: 'cast' });
+    expect(why(1, 'Shock')).toBe("You can't cast spells (Hush)");
+    expect(why(0, 'Bear')).toBeNull();
+  });
+
+  it('life rules from a permanent\'s static abilities: opponents can\'t gain life, its controller\'s total can\'t change', () => {
+    const g = new LiveTable(CARDS, [['Vow', 'Bear'], ['Tonic', 'Jab']], records);
+    g.put(0, 'Vow').act({ kind: 'start' });
+    givePriorityToAna(g);
+    cast(g, 'Tonic', 1); settle(g);
+    expect(g.t.players[1].life).toBe(40);
+    expect(notes(g)).toMatch(/Ana's life total can't go up \(Vow\)/);
+    nextTurn(g);
+    cast(g, 'Jab', 1); settle(g);
+    expect(g.t.players[0].life).toBe(40);
+    expect(notes(g)).toMatch(/Gabo's life total can't go down \(Vow\)/);
   });
 });
 

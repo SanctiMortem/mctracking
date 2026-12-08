@@ -9,7 +9,7 @@
  */
 import { apply } from '@/game';
 import type { TableEvent } from '@/game';
-import type { Ability, CardBehaviour, Effect, StaticEffect } from '@/rules/behaviour/types';
+import type { Ability, CardBehaviour, Effect, ObjectSpec, StaticEffect } from '@/rules/behaviour/types';
 import { charsFor } from '@/rules/engine/characteristics';
 import { LiveTable, type CardSpec } from './liveTable';
 
@@ -18,7 +18,7 @@ const rec = (name: string, abilities: Ability[]): CardBehaviour =>
 const spell = (name: string, effects: Effect[]) => rec(name, [{ kind: 'spell', effects }]);
 const stat = (effect: StaticEffect): Ability => ({ kind: 'static', effect });
 const aura = (name: string, ...abilities: Ability[]) => rec(name, [{ kind: 'keyword', name: 'enchant', param: 'creature' } as Ability, ...abilities]);
-const target = { quantifier: 'target', types: ['creature'] } as const;
+const target: ObjectSpec = { quantifier: 'target', types: ['creature'] };
 
 const CARDS: Record<string, CardSpec> = {
   Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],

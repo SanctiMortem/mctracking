@@ -22,7 +22,7 @@ import { splitHalves } from '@/rules/engine/catalog';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
-import { activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
+import { activateVerdict, activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, needsChosenColor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
@@ -327,6 +327,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
       // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
       if (view && chars && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid)) continue;
+      // "Its activated abilities can't be activated", "your opponents can't activate abilities … during your turn": not a source now.
+      if (view && activateVerdict(view, catalog.behaviourOf, SEAT, iid).refuse) continue;
       // Its own mana abilities and granted ones (Goldspan's Treasures make two): the one that makes the most.
       const b = view ? withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId)) : catalog.behaviourOf(c.copyOf ?? c.defId);
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
