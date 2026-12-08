@@ -217,7 +217,9 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
       if (!face) continue;
 
       // 704.5m: an Aura attached to nothing (or to something no longer on the battlefield).
-      if (options.auras && /\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '') && (!card.attachedTo || !onField.has(card.attachedTo))) {
+      // (An Aura attached to a player, 303.4: remembered as its chosen player; it stays while that player is in the game.)
+      const onPlayer = !card.attachedTo && card.chosen?.player !== undefined && !!state.players[Number(card.chosen.player)] && !state.players[Number(card.chosen.player)].lost;
+      if (options.auras && !onPlayer && /\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '') && (!card.attachedTo || !onField.has(card.attachedTo))) {
         out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m',
           reason: `${face.name} isn't attached to anything`,

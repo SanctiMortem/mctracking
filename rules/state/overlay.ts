@@ -182,6 +182,8 @@ export interface Delayed {
   repeats?: boolean;
   /** How long a repeating one lasts (603.7c); "this turn" when absent. */
   until?: Duration;
+  /** The player the creating effect was about ("whenever a creature deals combat damage to that player this turn"). */
+  player?: SeatId;
 }
 
 /** A one-shot effect that lasts (611.2): what it changes on one permanent. */

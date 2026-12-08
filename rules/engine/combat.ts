@@ -591,6 +591,8 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
   out.overlayEvents.push({ type: 'combat', combat: next });
   for (const [blocker, attackers] of perBlocker) for (const at of attackers) out.gameEvents.push({ kind: 'blocks', obj: ctx.chars(blocker)!, attacker: ctx.chars(at)! });
   for (const [at, bs] of by) out.gameEvents.push({ kind: 'becomes_blocked', obj: ctx.chars(at)!, by: bs.map((b) => ctx.chars(b)!) });
+  // 509.1h: an attacker with no blockers is an unblocked creature ("attacks and isn't blocked" triggers now).
+  for (const a of next.attackers) { const o = a.blocked ? null : ctx.chars(a.iid); if (o) out.gameEvents.push({ kind: 'unblocked', obj: o, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}) }); }
   return out;
 }
 

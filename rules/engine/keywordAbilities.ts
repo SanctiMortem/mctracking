@@ -23,7 +23,7 @@ import type { OverlayEvent } from '../state/overlay';
 import { activeStatics, covers, withGrantedAbilities } from './statics';
 import type { Listener } from '../stack/triggers';
 import { charsFor, printedKeywords } from './characteristics';
-import { defIdOf, fitsObject, objInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
 
@@ -167,6 +167,12 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     const n = numberOf(k);
     return n === null ? [] : [activated('crew', [{ kind: 'keyword', name: 'crew', param: String(n) }], [{ kind: 'becomes', what: THIS, addTypes: ['artifact', 'creature'], duration: 'end_of_turn' }])];
   },
+  // 702.171a: "Tap any number of other untapped creatures you control with total power N or greater: This
+  // permanent becomes saddled until end of turn. Activate only as a sorcery."
+  saddle: (k) => {
+    const n = numberOf(k);
+    return n === null ? [] : [activated('saddle', [{ kind: 'keyword', name: 'saddle', param: String(n) }], [action('saddle', '702.171')], { timing: 'sorcery' })];
+  },
   // 702.184a: "Tap another untapped creature you control: Put a number of charge counters on this permanent
   // equal to the tapped creature's power. Activate only as a sorcery." (The tapped creature is "that creature".)
   station: () => [activated('station', [{ kind: 'keyword', name: 'station' }], [{ kind: 'add_counters', what: THIS, counter: 'charge', amount: { stat: 'power', of: THAT } }], { timing: 'sorcery' })],
@@ -298,7 +304,7 @@ export function keywordLabel(a: Ability, abilities: Ability[]): string | null {
   if (a.kind !== 'activated' || !a.keyword) return null;
   if (a.keyword === 'equip') return `Equip ${a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('')}`.trim();
   const k = abilities.find((x): x is KeywordAbility => x.kind === 'keyword' && (x.name.toLowerCase() === a.keyword || x.name.toLowerCase() === `commander ${a.keyword}`));
-  const what = a.keyword === 'crew' ? `: tap creatures with total power ${k?.param ?? 'N'} or more`
+  const what = a.keyword === 'crew' || a.keyword === 'saddle' ? `: tap creatures with total power ${k?.param ?? 'N'} or more`
     : a.keyword === 'station' ? ': tap another creature, charge counters equal to its power'
     : a.keyword === 'reconfigure' ? (a.effects[0]?.kind === 'attach' ? ': attach to a creature' : ': unattach')
     : /cycling$/.test(a.keyword) ? ', discard this' : '';
@@ -419,18 +425,22 @@ export function keywordEntryEvents(
  * cast ("spells you cast with mana value 6 or greater have cascade", 702.85): the same trigger a
  * printed cascade gets, for the cast that is happening now. Also says which keywords the spell has.
  */
-export function grantedSpellKeywords(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, b: CardBehaviour | null, x = 0): { behaviour: CardBehaviour | null; keywords: string[] } {
+export function grantedSpellKeywords(
+  view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, b: CardBehaviour | null, x = 0,
+  /** What the cast knows about the spell (where it was cast from, whose mana paid) and the spells its controller cast earlier this turn. */
+  spell: { info?: Partial<ObjInfo>; earlier?: ObjInfo[] } = {},
+): { behaviour: CardBehaviour | null; keywords: string[] } {
   const card = view.table.cards[iid];
   const def = card ? view.table.defs[defIdOf(card)] : undefined;
   const printed = (b?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []));
   if (!card || !def) return { behaviour: b, keywords: printed };
   const base = objInfo(view.table, iid);
   const xs = (def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0;
-  const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? def.manaValue ?? 0) + x * xs } : null;
+  const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? def.manaValue ?? 0) + x * xs, ...(spell.info ?? {}) } : null;
   const given: string[] = [];
   if (me) for (const s of activeStatics(view, behaviourOf)) {
     if (s.effect.kind !== 'grant_all' || s.effect.what.noun !== 'spell' || !s.certain) continue;
-    if (fitsObject({ ...s.effect.what, quantifier: 'a', noun: undefined, zone: undefined }, me, { controller: s.controller, sourceIid: s.sourceIid }) === true) given.push(...s.effect.keywords.map((k) => k.toLowerCase()));
+    if (fitsObject({ ...s.effect.what, quantifier: 'a', noun: undefined, zone: undefined }, me, { controller: s.controller, sourceIid: s.sourceIid, ...(spell.earlier ? { earlierSpells: spell.earlier } : {}) }) === true) given.push(...s.effect.keywords.map((k) => k.toLowerCase()));
   }
   const extra = given.filter((k) => k === 'cascade' && !printed.includes('cascade'))
     .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));

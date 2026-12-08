@@ -6,7 +6,7 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (286)
+## Blocked on vocabulary (259)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
@@ -16,7 +16,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Nicol Bolas, the Ravager // Nicol Bolas, the Arisen** — all but the bottom card of a library
 - **Seize the Spotlight** — all opponents choose first, then effects grouped by choice
 - **Baleful Mastery** — alternative cost was paid condition
-- **War Room** — amount: colours in commander's colour identity
 - **Priest of Forgotten Gods** — any number of target players
 - **Corrupted Shapeshifter** — as it enters, choose one of several size-and-keyword sets
 - **Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel** — as this transforms (not a trigger)
@@ -24,7 +23,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Starfleet Communicator** — attached-subtype filter
 - **Sphere of Safety** — attack restriction covering your planeswalkers
 - **Promise of Loyalty** — attack restriction covering your planeswalkers; restriction while a counter remains
-- **Dollmaker's Shop // Porcelain Gallery** — attack trigger filtered by creature kind, once per player attacked
 - **Kazuul, Tyrant of the Cliffs** — attacks on you or your planeswalkers (being the defending player)
 - **Norn's Annex** — attacks on you or your planeswalkers (being the defending player)
 - **Animate Dead** — aura swaps its own enchant ability
@@ -43,9 +41,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Flame of Anor** — choose more modes on a condition (not all)
 - **Sower of Discord** — choose two players as enters
 - **Eerie Ultimatum** — chosen cards must have different names
-- **Slaughter the Strong** — chosen objects with total power limit
 - **Leyline of the Guildpact** — colour-setting static (is all colors, layer 5)
-- **Myth Unbound** — commander put into command zone trigger
 - **Seasoned Cryomancer** — computed number of targets
 - **Comet Storm** — computed number of targets
 - **Spinerock Knoll** — condition on damage dealt to a player this turn
@@ -53,7 +49,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Kodama of the East Tree** — condition: not put onto the battlefield by this ability
 - **Tataru Taru** — condition: not the event player's own turn
 - **Defense Grid** — condition: not the spell controller's turn
-- **Guardian Project** — condition: shares a name with another object
 - **Carpet of Flowers** — condition: this ability hasn't made mana this turn; count over target opponent's permanents
 - **Court of Grace** — condition: you are the monarch
 - **Chief Montgomery Scott** — conditional second counter kind on entering
@@ -74,12 +69,10 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Throne of Eldraine** — cost payable only with mana of the chosen colour
 - **Henzie "Toolbox" Torre** — cost reduction for a keyword cost
 - **Forensic Gadgeteer** — cost reduction for activated abilities of other permanents
-- **Cemetery Prowler** — cost reduction per card type shared with exiled cards
 - **Training Grounds** — cost reduction with a minimum of one mana
 - **Thran Power Suit** — count of Auras and Equipment attached to a creature
 - **Drown in the Loch** — count of cards in target's controller's graveyard
 - **Smuggler's Share** — count of opponents meeting a this-turn threshold
-- **Teysa, Opulent Oligarch** — count of opponents who lost life this turn
 - **Mechanized Production** — count of permanents sharing one name
 - **Cut a Deal** — count of players who did something this way
 - **Thousand-Year Storm** — count of spells cast before this one this turn
@@ -90,7 +83,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Angel's Grace** — damage cannot reduce life total below 1
 - **Shatterskull Smashing // Shatterskull, the Hammer Pass** — damage divided among targets
 - **Myr Battlesphere** — damage to the player or planeswalker this is attacking
-- **Smaug the Impenetrable** — dealt noncombat damage trigger
 - **Summon: Fenrir** — delayed 'next spell you cast this turn' trigger; that permanent enters with an extra counter
 - **Magus Lucea Kane** — delayed trigger that expires at end of turn
 - **Expressive Iteration** — dig split across three destinations
@@ -107,7 +99,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Windcrag Siege** — entering choice between named modes gating abilities
 - **Frostcliff Siege** — entering choice between named modes gating abilities
 - **Elesh Norn, Mother of Machines** — entering permanents don't cause opponents' triggers
-- **The Lost and the Damned** — enters from anywhere other than a zone
 - **Vesuva** — enters tapped as a copy
 - **Xantcha, Sleeper Agent** — enters under an opponent's control; any player may activate
 - **Woe Strider** — enters with counters only if it escaped
@@ -126,17 +117,12 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Peregrin Took** — extra token added when creating tokens
 - **Cloud, Midgar Mercenary** — extra trigger for own and attached Equipment's abilities
 - **The Cyber-Controller** — face-down permanents with set characteristics
-- **Whisperwood Elemental** — face-up filter on permanents
-- **Urza's Saga** — filter by exact mana cost
 - **Kor Spiritdancer** — filter: attached to this (count of Auras/Equipment on it)
 - **Sage's Reverie** — filter: Aura attached to a creature
 - **Void Winnower** — filter: even or odd mana value
 - **Wave Goodbye** — filter: without a given counter kind
-- **Wild-Magic Sorcerer** — first spell each turn (from a zone) has a keyword
-- **Scourge of the Throne** — first time each turn trigger; attacked player has most life
 - **Call the Spirit Dragons** — for each colour, act on a permanent of that colour
 - **Underworld Breach** — grant a keyword with a computed cost to cards in a zone
-- **Windfall** — greatest number among players of cards discarded this way
 - **Jace's Archivist** — greatest number of cards one player discarded this way
 - **The Soul Stone** — harness and harnessed-only ability
 - **Moonsilver Key** — has a mana ability filter
@@ -154,8 +140,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Darksteel Mutation** — loses other card types and creature types
 - **Kenrith's Transformation** — loses other card types and creature types
 - **The Wandering Emperor** — loyalty abilities at instant speed
-- **Tyvar the Bellicose** — mana ability resolves trigger; amount of mana produced
-- **Smaug, Wicked Worm** — mana from a Treasure spent condition
 - **Kinnan, Bonder Prodigy** — mana of a type the tapped permanent produced
 - **Overgrown Zealot** — mana spendable only on turning face up
 - **Muraganda Raceway** — max speed
@@ -172,16 +156,13 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Talion, the Kindly Lord** — number choice within a range
 - **Tibalt's Trickery** — number chosen at random; reveal-until by different name
 - **Painful Truths** — number of colours of mana spent to cast (converge)
-- **Toph, Earthbending Master** — number of counters a player has
 - **Twenty-Toed Toad** — number of counters of any kind on a permanent
-- **Tombstone Stairwell** — objects created with this
 - **Ripples of Potential** — objects that got a counter this way
 - **As Foretold** — once-per-turn alternative cost for spells you cast
 - **Knight of the White Orchid** — one opponent's permanent count compared with yours
 - **Muldrotha, the Gravetide** — one play per permanent type each turn
 - **Weathered Wayfarer** — one single opponent's permanent count compared with yours
 - **Land Tax** — one single opponent's permanent count compared with yours
-- **Snort** — only players who did so this way
 - **Gemstone Caverns** — opening-hand start with condition, counter and follow-up cost
 - **Mangara, the Diplomat** — opponent attacks you with N or more creatures
 - **Trouble in Pairs** — opponent attacks you with N or more creatures; skip extra turns
@@ -209,7 +190,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Deflecting Palm** — prevent only the next damage from a chosen source
 - **Commander's Plate** — protection from colours outside commander's identity
 - **Devoted Druid** — put a counter on itself as a cost
-- **Reyhan, Last of the Abzan** — put into command zone trigger
 - **The Ozolith** — put the counters a departed object had onto another
 - **Ojer Axonil, Deepest Might // Temple of Power** — raise damage to a minimum amount; condition on damage dealt by your sources this turn
 - **Crystalline Giant** — random counter kind from a list
@@ -235,7 +215,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Mirror Box** — same name as another object
 - **Hoarding Broodlord** — search exiling the card face down
 - **Praetor's Grasp** — search exiling the card face down; searching an opponent's library
-- **Tiamat** — search for cards with different names, not named this
 - **Beseech the Mirror** — search to exile face down
 - **Myriad Landscape** — searched cards must share a land type
 - **Wheel of Misfortune** — secret simultaneous number choice
@@ -246,7 +225,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Braids, Arisen Nightmare** — shares a card type with another object
 - **Tishana's Tidebinder** — source of the countered ability
 - **Siren Stormtamer** — spell or ability that targets a player
-- **Rain of Riches** — spell paid for with Treasure mana
 - **Opal Palace** — spell paid with this mana enters with counters
 - **Agatha's Soul Cauldron** — spend mana as any colour on abilities; grant activated abilities of exiled cards
 - **Chromatic Orrery** — spend mana as though any color
@@ -267,13 +245,11 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Not Dead After All** — token created attached to an object
 - **Stridehangar Automaton** — token creation adds a different extra token
 - **Printlifter Ooze** — token enters with counters
-- **Wargling** — trigger condition checked only when triggering, not on resolution
 - **Kutzil, Malamet Exemplar** — trigger filtered by power above base power
 - **Archivist of Oghma** — trigger on a player searching their library
 - **Kaya's Ghostform** — trigger on being put into exile
 - **Forsaken Monument** — trigger on tapping for colourless mana
 - **Midnight Clock** — trigger when the Nth counter is put on
-- **Wan Shi Tong, Librarian** — trigger: a player searches their library
 - **Baral, Chief of Compliance** — trigger: a spell or ability counters a spell
 - **Laelia, the Blade Reforged** — trigger: cards exiled from a library or graveyard
 - **Magda, the Hoardmaster** — trigger: commit a crime

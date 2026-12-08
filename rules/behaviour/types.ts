@@ -96,7 +96,7 @@ export interface ObjectSpec {
   /** "with power 4 or greater", "with mana value 3 or less". */
   stat?: { stat: 'power' | 'toughness' | 'mana_value'; op: Comparison; value: Amount };
   /** States that must hold. */
-  is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic')[];
+  is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up')[];
   /** "with a +1/+1 counter on it". */
   /** A counter kind, or 'any' for a counter of any kind. */
   hasCounter?: string;
@@ -150,6 +150,28 @@ export interface ObjectSpec {
   enteredThisTurn?: boolean;
   /** "that came under your control this turn" (it entered, or its controller changed, this turn). */
   controlledThisTurn?: boolean;
+  /** How many, when the number is worked out ("up to X target creatures, where X is …"): overrides `count`. */
+  countAmount?: Amount;
+  /** Has the same name as the object the ability is about / as this card ("with the same name as that creature"). */
+  sameNameAs?: 'that' | 'this';
+  /** Its name is none of these ("not named Tiamat"). */
+  notNamed?: string[];
+  /** The objects chosen must all have different names (a limit on the whole choice). */
+  differentNames?: boolean;
+  /** Its printed mana cost is one of these ("with mana cost {0} or {1}"). */
+  manaCostIn?: string[];
+  /** The chosen objects' powers add up to this at most / at least (a limit on the whole choice). */
+  totalPower?: { op: Comparison; value: Amount };
+  /** "a card you didn't control": its controller (its owner, off the battlefield) isn't you. */
+  notController?: 'you';
+  /** "with a Communicator attached to it": something fitting this is attached to it. */
+  attachedWith?: ObjectSpec;
+  /** "tokens created with this": tokens an ability of this permanent made (the engine notes it as they are created). */
+  createdWith?: 'this';
+  /** For a spell: it is the Nth spell fitting the rest of this description its controller cast this turn ("the first spell you cast from exile each turn"). */
+  nthThisTurn?: number;
+  /** For a spell: mana from a permanent fitting this was spent to cast it ("that mana from a Treasure was spent to cast"). */
+  manaSpentFrom?: ObjectSpec;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }
@@ -163,16 +185,24 @@ export type Amount =
   /** "the greatest power among creatures you control" / "the total power of …". */
   | { aggregate: 'greatest' | 'total'; stat: 'power' | 'toughness' | 'mana_value'; among: ObjectSpec }
   /** "for each burden counter on this". */
-  | { counters: string; on: ObjectSpec }
+  | { counters: string; /** A permanent, or a player ("the number of experience counters you have", poison included). */ on: ObjectSpec | Who }
   | { devotion: string[] | 'chosen_color' }
   /** How many different names / powers / card types / colours there are among these ("lands with different names"). */
   | { distinct: 'name' | 'power' | 'card_type' | 'color'; among: ObjectSpec }
   /** How many times this happened so far this turn ("cards you've discarded this turn"). */
   | { thisTurn: TriggerEvent; /** Add up this stat of the objects involved instead of counting them. */ total?: 'mana_value' | 'power' }
   /** "the number of opponents you have" / players in the game. */
-  | { countPlayers: 'opponents' | 'players' }
+  | { countPlayers: 'opponents' | 'players'; /** Only the players for whom this holds, each taken as "that player" ("each opponent who lost life this turn"). */ where?: Condition }
+  /** How many card types the object the ability is about (a spell being cast) shares with these cards ("for each card type they share with cards exiled with this"). */
+  | { sharedCardTypes: { with: ObjectSpec } }
   /** A number produced earlier in the same ability: "that much", "the life lost this way". */
-  | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'die_result' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' | 'life_lost_this_turn' | 'mana_spent_to_cast' | 'damage_prevented' | 'times_resolved_this_turn' | 'life_gained_this_turn' | 'opponents_attacked_this_turn' | 'party_size' | 'destroyed_this_way' | 'sacrificed_this_way' | 'commander_casts' | /** The highest life total among the players still in the game (dethrone). */ 'greatest_life_total'; of?: ObjectSpec | Who }
+  | { ref: 'that_much' | 'life_lost_this_way' | 'life_gained_this_way' | 'damage_dealt_this_way' | 'cards_discarded_this_way' | 'cards_drawn_this_way' | 'number_chosen' | 'die_result' | 'times_kicked' | 'spells_cast_this_turn' | 'cards_in_hand' | 'life_total' | 'colors_among' | 'life_lost_this_turn' | 'mana_spent_to_cast' | 'damage_prevented' | 'times_resolved_this_turn' | 'life_gained_this_turn' | 'opponents_attacked_this_turn' | 'party_size' | 'destroyed_this_way' | 'sacrificed_this_way' | 'commander_casts' | /** The highest life total among the players still in the game (dethrone). */ 'greatest_life_total'
+      /** The most cards any one player discarded as this resolved (Windfall). */
+      | 'greatest_discarded_this_way'
+      /** The mana the mana ability that triggered this produced. */
+      | 'mana_produced'
+      /** The number of colours in your commanders' colour identity (903.4). */
+      | 'commander_identity_colors'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
   | { sum: Amount[] }
   | { text: string };
@@ -197,6 +227,10 @@ export type Condition =
   | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
   | { kind: 'that_is'; what: ObjectSpec }
+  /** It is this step or phase now ("during the declare attackers step"); `whose`: of your turn / an opponent's turn only. */
+  | { kind: 'step'; step: 'upkeep' | 'draw' | 'main1' | 'main2' | 'combat' | 'declare_attackers' | 'declare_blockers' | 'combat_damage' | 'end_combat' | 'end'; whose?: 'your' | 'opponent' }
+  /** Mana from a permanent fitting `what` was spent to cast it (the spell the ability is about, else this). */
+  | { kind: 'mana_spent_from'; what: ObjectSpec }
   /** Something happened earlier this turn: give the `event` ("you created a token this turn"); `happened` is the worded fallback. */
   | { kind: 'this_turn'; event?: TriggerEvent; happened?: string }
   | { kind: 'and' | 'or'; of: Condition[] }
@@ -252,6 +286,12 @@ export type Effect =
   | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean }
   | { kind: 'exile'; what: ObjectSpec; /** "until this leaves the battlefield". */ until?: 'source_leaves' | 'end_of_turn' | 'next_end_step'; faceDown?: boolean }
   | { kind: 'sacrifice'; who: Who; what: ObjectSpec }
+  /**
+   * Each of `who` chooses permanents to keep among their `among` (one choice per `keep` entry, each
+   * with its own limits), then sacrifices the rest of their `among` ("chooses any number of creatures
+   * with total power 4 or less, then sacrifices all other creatures").
+   */
+  | { kind: 'sacrifice_rest'; who: Who; among: ObjectSpec; keep: ObjectSpec[] }
   | { kind: 'bounce'; what: ObjectSpec; to: 'hand' | 'library_top' | 'library_bottom' }
   | { kind: 'counter_spell'; what: ObjectSpec }
   | { kind: 'tap' | 'untap'; what: ObjectSpec }
@@ -320,7 +360,7 @@ export type Effect =
   | { kind: 'turn_face_up'; what: ObjectSpec }
   | { kind: 'look_at'; who: Who; what: 'hand' | 'top_of_library' | ObjectSpec; of?: Who }
   | { kind: 'gain_control'; what: ObjectSpec; duration: Duration }
-  | { kind: 'attach'; what: ObjectSpec; to: ObjectSpec }
+  | { kind: 'attach'; what: ObjectSpec; to: ObjectSpec; /** An Aura with "enchant player": the player it becomes attached to (303.4), instead of `to`. */ player?: Who }
   | { kind: 'fight'; a: ObjectSpec; b: ObjectSpec }
   | { kind: 'prevent_damage'; to?: ObjectSpec | Who; from?: ObjectSpec; amount: Amount | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; duration: Duration; /** Happens each time damage is prevented this way (`{ ref: 'damage_prevented' }`). */ then?: Effect[] }
   | { kind: 'phase_out'; what: ObjectSpec }
@@ -368,10 +408,18 @@ export type Effect =
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */
 export type TriggerEvent =
-  | { on: 'enters'; what: ObjectSpec; /** "enters untapped". */ untapped?: boolean; /** "enters from exile / from a graveyard". */ from?: Zone }
+  | { on: 'enters'; what: ObjectSpec; /** "enters untapped". */ untapped?: boolean; /** "enters from exile / from a graveyard". */ from?: Zone; /** "enters from anywhere other than your hand". */ notFrom?: Zone }
   | { on: 'dies'; what: ObjectSpec }
   | { on: 'leaves'; what: ObjectSpec; /** "leaves the battlefield without dying". */ withoutDying?: boolean; /** Only when it goes to one of these zones ("dies or is put into exile"). */ to?: Zone[] }
-  | { on: 'attacks'; what: ObjectSpec; /** "attacks alone", "attacks a player". */ how?: string }
+  | { on: 'attacks'; what: ObjectSpec; /** "attacks alone", "attacks a player". */ how?: string; /** "attack a player": not a planeswalker or battle. */ target?: 'player'; /** With "one or more": once for each player attacked (not once for the whole attack). */ perPlayerAttacked?: boolean }
+  /** "attacks and isn't blocked": as blockers are declared and it has none (509.1h). */
+  | { on: 'becomes_unblocked'; what: ObjectSpec; /** Only when it attacks a player. */ attacking?: 'player' }
+  /** "is put into the command zone" from anywhere (903.9a-b both). */
+  | { on: 'put_into_command_zone'; what: ObjectSpec; from?: Zone | 'anywhere' }
+  /** "Whenever a player searches their library" (701.19). */
+  | { on: 'searches_library'; who: 'you' | 'opponent' | 'any' }
+  /** "Whenever a mana ability of … resolves" (605): `{ ref: 'mana_produced' }` is the mana it made. */
+  | { on: 'mana_ability_resolves'; what: ObjectSpec }
   | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec }
   /** "Whenever you attack" (with at least `min` creatures). */
   | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean }
@@ -381,7 +429,7 @@ export type TriggerEvent =
   | { on: 'land_played'; who: 'you' | 'opponent' | 'any'; from?: Zone }
   | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent' }
   | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean }
-  | { on: 'dealt_damage'; what: ObjectSpec | Who }
+  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean }
   | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean }
   | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat' | 'main1' | 'main2' | 'end_combat' | 'untap'; whose: 'your' | 'each' | 'opponent' | 'enchanted_player' | 'next' | 'your_next' | /** The extra turn this ability just granted. */ 'that_turn' }
   | { on: 'draws'; who: 'you' | 'opponent' | 'any'; nth?: number; /** "except the first one they draw in each of their draw steps". */ exceptFirstInDrawStep?: boolean }
@@ -540,6 +588,8 @@ export type Ability =
       oncePerTurn?: boolean;
       /** "…for the first time each turn": only the first such event in a turn counts. Not the same as `oncePerTurn`, which lets any one event that turn trigger it. */
       firstTimeEachTurn?: boolean;
+      /** "Whenever this attacks while …": the condition is checked only as it triggers, not again as it resolves (not an intervening "if", 603.4). */
+      conditionOnTrigger?: boolean;
       /** Zone the card must be in for this to trigger, when not the battlefield. */
       zone?: Zone;
       /** Class cards: works only at this level or higher. */

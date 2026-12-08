@@ -142,6 +142,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         for (const x of plan.stays) by.set(x.why, [...(by.get(x.why) ?? []), nameOf(table, x.iid)]);
         for (const [why, names] of by) ctx.notes.push(`${names.join(', ')} ${names.length > 1 ? "don't" : "doesn't"} untap (${why})`);
         out.push(...untapOrUnstun(e.seat, plan.untap));
+        // 701.43a: that was the exerted permanent's "next untap step": the note comes off (tapped or not).
+        for (const iid of table.players.flatMap((p) => p.zones.battlefield)) if (table.cards[iid]?.controller === e.seat && table.cards[iid].chosen?.exerted !== undefined) out.push({ type: 'choose', seat: e.seat, iid, key: 'exerted', value: null });
         break;
       }
       case 'tap': {

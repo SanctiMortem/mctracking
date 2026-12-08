@@ -46,7 +46,11 @@ export function timestampOf(overlay: RulesOverlay, iid: string): number {
 export const effectTimestamp = (seq: number): number => seq * 100;
 
 /** Static abilities of permanents on the battlefield (and the command zone / graveyard when the record says so). */
-export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): ActiveStatic[] {
+/**
+ * A static whose "as long as …" condition the engine can't judge is left out (never applied on a guess);
+ * `includeUncertain` lists those too, marked `certain: false`, for telling the players about them.
+ */
+export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain = false): ActiveStatic[] {
   const out: ActiveStatic[] = [];
   const { table, overlay } = view;
   for (const p of table.players) {
@@ -65,7 +69,7 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
           if (a.condition !== undefined) {
             const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, memory: overlay.memory });
             if (ok === false) continue;
-            if (ok === null) certain = false;
+            if (ok === null) { if (!includeUncertain) continue; certain = false; }
           }
           out.push({ sourceIid: iid, controller: zone === 'battlefield' ? c.controller : c.owner, attachedTo: c.attachedTo, effect: a.effect, timestamp: timestampOf(overlay, iid), certain });
         }

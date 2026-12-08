@@ -79,6 +79,8 @@ export function readObject(phrase: string): ObjectSpec | null {
   // "they", "those creatures": the group the instruction before was about (see `resolveIt`).
   if (p === 'they' || p === 'them' || p === 'those creatures' || p === 'those permanents') { const o: ObjectSpec = { quantifier: 'that' }; THEY_REFS.add(o); return o; }
   if (p === 'this') return { quantifier: 'this' };
+  // "your commander" (903.3): wherever it is, so it is yours by owner.
+  if (p === 'your commander') return { quantifier: 'a', is: ['commander'], owner: 'you' };
   const that = p.match(/^that (creature|permanent|artifact|land|enchantment|planeswalker)$/);
   if (that) return that[1] === 'permanent' ? { quantifier: 'that' } : { quantifier: 'that', types: [that[1]] };
   if (p === 'all graveyards') return { quantifier: 'each', noun: 'graveyard' };
@@ -222,6 +224,8 @@ export function readObject(phrase: string): ObjectSpec | null {
       not.push('instant', 'sorcery');
     } else if (bare === 'face-down') {
       (spec.is ??= []).push('face_down');
+    } else if (bare === 'face-up') {
+      (spec.is ??= []).push('face_up');
     } else if (NOUNS.includes(w)) {
       spec.noun = w as ObjectSpec['noun'];
     } else if (w === 'token') {
@@ -786,6 +790,10 @@ function xAmount(phrase: string): Amount | null {
   if ((m = p.match(/^that (?:creature|card|spell|permanent)'s (power|toughness|mana value)$/i))) return { stat: m[1].toLowerCase().replace(' ', '_') as 'power', of: { quantifier: 'that' } };
   if ((m = p.match(/^your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))?$/i))) return { devotion: [m[1].toLowerCase(), ...(m[2] ? [m[2].toLowerCase()] : [])] };
   if ((m = p.match(/^the number of ([+-]1\/[+-]1|\w+) counters on (?:this|it)$/i))) return { counters: m[1].toLowerCase(), on: { quantifier: 'this' } };
+  // Counters a player has (122.1): "the number of experience counters you have".
+  if ((m = p.match(/^the number of (experience|energy|poison|rad) counters you have$/i))) return { counters: m[1].toLowerCase(), on: 'you' };
+  // 903.4: "the number of colors in your commanders' color identity".
+  if (/^the number of colors in your commanders?'s? color identity$/i.test(p)) return { ref: 'commander_identity_colors' };
   m = p.match(/^the number of (.+)$/i);
   if (m) {
     const o = readObject(`each ${m[1]}`);
@@ -1147,6 +1155,54 @@ function readTrigger(head: string): TriggerEvent | null {
     return o ? { on: 'tapped_for_mana', what: o } : null;
   }
   if (h === 'Whenever you attack') return { on: 'attack_declared', who: 'you' };
+  // "Whenever A or you cast a spell from anywhere other than your hand": either event.
+  if ((m = h.match(/^(Whenever .+?) or (you cast .+)$/))) {
+    const a = readTrigger(m[1]);
+    const b = readTrigger(`Whenever ${m[2]}`);
+    return a && b ? { on: 'any_of', events: [a, b] } : null;
+  }
+  // "enters from anywhere other than your hand", "cast a spell from anywhere other than your hand".
+  if ((m = h.match(/^(?:When|Whenever) (.+?) enters from anywhere other than (?:your|a|its owner's) hand$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'enters', what: o, notFrom: 'hand' } : null;
+  }
+  if ((m = h.match(/^Whenever (you|an opponent|a player) casts? (an? .+?) from anywhere other than (?:your|their) hand$/))) {
+    const o = readObject(m[2]);
+    return o ? { on: 'cast', what: { ...o, notCastFrom: ['hand'] }, who: m[1] === 'you' ? 'you' : m[1] === 'an opponent' ? 'opponent' : 'any' } : null;
+  }
+  // 903.9: "is put into the command zone [from anywhere]", "dies or is put into the command zone" (then from the battlefield).
+  if ((m = h.match(/^Whenever (.+?) dies or is put into the command zone$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'any_of', events: [{ on: 'dies', what: o }, { on: 'put_into_command_zone', what: o, from: 'battlefield' }] } : null;
+  }
+  if ((m = h.match(/^Whenever (.+?) is put into the command zone(?: from (anywhere|the battlefield))?$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'put_into_command_zone', what: o, from: m[2] === 'the battlefield' ? 'battlefield' : 'anywhere' } : null;
+  }
+  // "Whenever this is dealt damage / combat damage / noncombat damage".
+  if ((m = h.match(/^Whenever (.+?) is dealt (combat |noncombat )?damage$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'dealt_damage', what: o, ...(m[2] ? { combat: m[2].trim() === 'combat' } : {}) } : null;
+  }
+  // 701.19: "Whenever an opponent searches their library".
+  if ((m = h.match(/^Whenever (you|an opponent|a player) search(?:es)? (?:your|their) library$/))) {
+    return { on: 'searches_library', who: m[1] === 'you' ? 'you' : m[1] === 'an opponent' ? 'opponent' : 'any' };
+  }
+  // 509.1h: "Whenever this attacks [a player] and isn't blocked".
+  if ((m = h.match(/^Whenever (.+?) attacks( a player)? and isn't blocked$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'becomes_unblocked', what: o, ...(m[2] ? { attacking: 'player' as const } : {}) } : null;
+  }
+  // "Whenever one or more non-Toy creatures you control attack a player": once for each player attacked.
+  if ((m = h.match(/^Whenever one or more (other )?(.+?) attack a player$/))) {
+    const o = readObject(`each ${m[2]}`);
+    return o ? { on: 'attacks', what: { ...o, quantifier: 'one_or_more', ...(m[1] ? { notThis: true } : {}) }, target: 'player', perPlayerAttacked: true } : null;
+  }
+  // 605: "Whenever a mana ability of this creature resolves".
+  if ((m = h.match(/^Whenever a mana ability of (.+?) resolves$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'mana_ability_resolves', what: o } : null;
+  }
   // "Whenever one or more [other] Dragons you control attack / die / enter": once for the batch (603.2c).
   if ((m = h.match(/^Whenever one or more (other )?(.+?) (attack|die|enter|leave the battlefield|deal combat damage to a player)$/))) {
     const o = readObject(`each ${m[2]}`);
@@ -1277,6 +1333,8 @@ function readCosts(text: string): Cost[] {
       const o = readObject(count === 1 ? `a ${m[2]}` : `each ${m[2]}`);
       if (o) return { kind: 'tap_other', what: { ...o, quantifier: 'a', ...(count > 1 ? { count } : {}), is: [...(o.is ?? []), 'untapped'] } };
     }
+    m = p.match(/^Pay life equal to (.+)$/i);
+    if (m) { const n = xAmount(m[1]); if (n) return { kind: 'pay_life', amount: n }; }
     m = p.match(/^Pay (\w+) life$/i);
     if (m && readNumber(m[1]) !== null) return { kind: 'pay_life', amount: readNumber(m[1])! };
     m = p.match(/^Discard (\w+) cards?$/i);
@@ -1322,6 +1380,20 @@ export function readCondition(text: string): Condition {
     if (o) return { kind: 'compare', left: { countOf: { ...o, quantifier: 'each', controller: 'opponent' } }, op: '>=', right: readNumber(m[1]) as number };
   }
   if (/^you cast it$/i.test(text)) return { kind: 'was_cast' };
+  // "it had one or more +1/+1 counters on it" / "it had no -1/-1 counters on it" (as it last was, 603.10a).
+  m = text.match(/^it had (one or more|no) ([+-]1\/[+-]1|\w+) counters on it$/i);
+  if (m) return { kind: 'compare', left: { counters: m[2].toLowerCase(), on: { quantifier: 'that' } }, op: /^no$/i.test(m[1]) ? '==' : '>=', right: /^no$/i.test(m[1]) ? 0 : 1 };
+  // "it's attacking the player with the most life or tied for most life" (as dethrone, 702.105a).
+  if (/^(?:it's|this is|it is) attacking the player with the most life or tied for (?:the )?most life$/i.test(text)) return { kind: 'compare', left: { ref: 'life_total', of: 'that_player' }, op: '>=', right: { ref: 'greatest_life_total' } };
+  // "mana from a Treasure was spent to cast it".
+  m = text.match(/^mana from (an? .+?) was spent to cast (?:it|this|this spell)$/i);
+  if (m) {
+    const o = readObject(m[1]);
+    if (o) return { kind: 'mana_spent_from', what: { ...o, quantifier: 'a' } };
+  }
+  // "it's the declare attackers step" and the like.
+  m = text.match(/^it's (?:the|your) (declare attackers step|declare blockers step|combat damage step|upkeep|end step|draw step)$/i);
+  if (m) return stepCondition(m[1], /^it's your/i.test(text));
   m = text.match(/^you control (\w+) or (more|fewer) (other )?(.+)$/i);
   if (m && typeof readNumber(m[1]) === 'number') {
     const o = readObject(`${m[3] ? 'another' : 'a'} ${m[4]}`);
@@ -1334,6 +1406,12 @@ export function readCondition(text: string): Condition {
     if (o) return { kind: 'controls', who: 'you', what: o, atLeast: 1 };
   }
   return text;
+}
+
+/** A step named in words, as a condition ("during the declare attackers step", "during your upkeep"). */
+function stepCondition(words: string, yours = false): Condition {
+  const step = ({ 'declare attackers step': 'declare_attackers', 'declare blockers step': 'declare_blockers', 'combat damage step': 'combat_damage', upkeep: 'upkeep', 'end step': 'end', 'draw step': 'draw' } as const)[words.toLowerCase() as 'upkeep'];
+  return { kind: 'step', step, ...(yours ? { whose: 'your' as const } : {}) };
 }
 
 /** Statics and replacements written as whole sentences. Tried before triggers and costs. */
@@ -1698,8 +1776,21 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
   const ONCE = / This ability triggers only once each turn\.$/;
   const trig = line.replace(ONCE, '').match(/^((?:When|Whenever|At) [^,]+), (?:if ([^,]+), )?(.+)$/);
   if (trig) {
-    const event = readTrigger(trig[1]);
+    // "Whenever this attacks while you control …", "When this enters during the declare attackers step": a
+    // condition that is part of the event, checked only as it triggers (not an intervening "if", 603.4).
+    let head = trig[1];
+    let whileCondition: Condition | undefined;
+    const whileM = head.match(/^(Whenever .+? attacks) while (.+)$/);
+    const duringM = head.match(/^(When(?:ever)? .+? enters) during (?:the|(your)) (declare attackers step|declare blockers step|combat damage step|upkeep|end step|draw step)$/);
+    if (whileM && readTrigger(whileM[1])) { head = whileM[1]; whileCondition = readCondition(whileM[2]); }
+    else if (duringM && readTrigger(duringM[1])) { head = duringM[1]; whileCondition = stepCondition(duringM[3], !!duringM[2]); }
+    const event = readTrigger(head);
     if (!event) return [{ kind: 'unparsed', text: rawLine }];
+    // "Whenever you cast a spell, if mana from a Treasure was spent to cast it": a fact about the spell, so part of what is cast.
+    let ifCondition: Condition | undefined = trig[2] ? readCondition(trig[2]) : undefined;
+    if (event.on === 'cast' && ifCondition && typeof ifCondition === 'object' && ifCondition.kind === 'mana_spent_from') { event.what = { ...event.what, manaSpentFrom: ifCondition.what }; ifCondition = undefined; }
+    const conditions = [ifCondition, whileCondition].filter((c): c is Condition => c !== undefined);
+    const condition: Condition | undefined = conditions.length > 1 ? { kind: 'and', of: conditions } : conditions[0];
     const selfIs = (on: string) => event.on === on && (event as { what?: ObjectSpec }).what?.quantifier === 'this';
     readingDiesSelf = selfIs('dies');
     const { effects: read, optional } = readEffects(trig[3]);
@@ -1708,7 +1799,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     const counted = ['deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'gains_life', 'loses_life'].includes(event.on) || (event as { what?: ObjectSpec }).what?.quantifier === 'one_or_more';
     const effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);
     return [{
-      kind: 'triggered', event, ...(trig[2] ? { condition: readCondition(trig[2]) } : {}), ...(optional ? { optional } : {}),
+      kind: 'triggered', event, ...(condition !== undefined ? { condition } : {}), ...(whileCondition !== undefined && ifCondition === undefined ? { conditionOnTrigger: true } : {}), ...(optional ? { optional } : {}),
       ...(ONCE.test(line) ? { oncePerTurn: true } : {}),
       // "When you cast this spell": it triggers from the stack.
       ...(selfIs('cast') ? { zone: 'stack' as const } : {}), effects,

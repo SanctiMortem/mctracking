@@ -1,0 +1,1175 @@
+{
+ "batch": "night-003",
+ "createdAt": "2026-12-08T09:00:00.000Z",
+ "by": "night events stream: records for cards the new trigger events, amounts and filters make whole, checked against card text and rules",
+ "records": {
+  "83e047ac-aaa9-4bd8-9ea0-49761d39139c": {
+   "name": "Myth Unbound",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Myth Unbound",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "delta": "-{1}",
+        "who": "you",
+        "per": {
+         "ref": "commander_casts",
+         "of": {
+          "quantifier": "that"
+         }
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_command_zone",
+        "what": {
+         "quantifier": "a",
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "from": "anywhere"
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "3e7df01c-75af-440d-97fd-1b1b794281b9": {
+   "name": "Reyhan, Last of the Abzan",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Reyhan, Last of the Abzan",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": 3
+       }
+      },
+      {
+       "kind": "triggered",
+       "optional": true,
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasCounter": "+1/+1"
+          }
+         },
+         {
+          "on": "put_into_command_zone",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasCounter": "+1/+1"
+          },
+          "from": "battlefield"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "counters": "+1/+1",
+          "on": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "partner",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ]
+  },
+  "ce2fc562-7a71-4846-bfef-0a7c5f6c1ff3": {
+   "name": "Smaug the Impenetrable",
+   "typeLine": "Legendary Creature — Dragon",
+   "faces": [
+    {
+     "name": "Smaug the Impenetrable",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": {
+         "quantifier": "this"
+        },
+        "combat": false
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "ref": "that_much"
+         },
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a21d321b-2172-4577-a05b-399a019e3448": {
+   "name": "Tyvar the Bellicose",
+   "typeLine": "Legendary Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Tyvar the Bellicose",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "subtypes": [
+          "Elf"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "deathtouch"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "layer": "6",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "oncePerTurn": true,
+          "event": {
+           "on": "mana_ability_resolves",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "this"
+            },
+            "counter": "+1/+1",
+            "amount": {
+             "ref": "mana_produced"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "ce107656-f222-4d9a-9ba2-b33b4d47bdb5": {
+   "name": "Wargling",
+   "typeLine": "Creature — Wolf",
+   "faces": [
+    {
+     "name": "Wargling",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "conditionOnTrigger": true,
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "atLeast": 1
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ad5d3e7e-bf8c-4fa3-a81e-1523aec2585f": {
+   "name": "Toph, Earthbending Master",
+   "typeLine": "Legendary Creature — Human Warrior Ally",
+   "faces": [
+    {
+     "name": "Toph, Earthbending Master",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": "you",
+         "counter": "experience",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "rule": "701.66",
+         "amount": {
+          "counters": "experience",
+          "on": "you"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "06496a05-7f1a-402c-9594-304cd82bfefd": {
+   "name": "Scourge of the Throne",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Scourge of the Throne",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "dethrone",
+       "rule": "702.105"
+      },
+      {
+       "kind": "triggered",
+       "firstTimeEachTurn": true,
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_total",
+         "of": "that_player"
+        },
+        "op": ">=",
+        "right": {
+         "ref": "greatest_life_total"
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ef1e2d3d-e977-4729-9430-eba6242e5dfe": {
+   "name": "Rain of Riches",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Rain of Riches",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "layer": "6",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you",
+         "nthThisTurn": 1,
+         "manaSpentFrom": {
+          "quantifier": "a",
+          "subtypes": [
+           "Treasure"
+          ]
+         }
+        },
+        "keywords": [
+         "cascade"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "a450ef56-8511-43e0-bdca-0c25f54ba338": {
+   "name": "Wild-Magic Sorcerer",
+   "typeLine": "Creature — Orc Shaman Sorcerer",
+   "faces": [
+    {
+     "name": "Wild-Magic Sorcerer",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "layer": "6",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you",
+         "castFrom": [
+          "exile"
+         ],
+         "nthThisTurn": 1
+        },
+        "keywords": [
+         "cascade"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "08becc07-28bc-4a2f-a6b0-28a2998d2f50": {
+   "name": "Windfall",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Windfall",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_player",
+         "amount": "hand"
+        },
+        {
+         "kind": "draw",
+         "who": "each_player",
+         "amount": {
+          "ref": "greatest_discarded_this_way"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ab94985c-5a3e-42c7-be10-29c5b638346b": {
+   "name": "Snort",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Snort",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "may",
+           "who": "that_player",
+           "effects": [
+            {
+             "kind": "discard",
+             "who": "that_player",
+             "amount": "hand"
+            },
+            {
+             "kind": "draw",
+             "who": "that_player",
+             "amount": 5
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "did"
+           },
+           "then": [
+            {
+             "kind": "damage",
+             "to": "that_player",
+             "amount": 5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "rule": "702.34",
+       "param": "{5}{R}"
+      }
+     ]
+    }
+   ]
+  },
+  "d4f5748f-bb0e-4c48-8802-45a7ad5a80a4": {
+   "name": "Teysa, Opulent Oligarch",
+   "typeLine": "Legendary Creature — Human Advisor",
+   "faces": [
+    {
+     "name": "Teysa, Opulent Oligarch",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "investigate",
+         "rule": "701.16",
+         "who": "you",
+         "amount": {
+          "countPlayers": "opponents",
+          "where": {
+           "kind": "compare",
+           "left": {
+            "ref": "life_lost_this_turn",
+            "of": "that_player"
+           },
+           "op": ">=",
+           "right": 1
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "oncePerTurn": true,
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "subtypes": [
+          "Clue"
+         ]
+        },
+        "from": "battlefield"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spirit",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "white",
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "4f9e07ae-6341-4b46-9f77-f17ab659d266": {
+   "name": "Guardian Project",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Guardian Project",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "nontoken"
+         ],
+         "controller": "you"
+        }
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "or",
+         "of": [
+          {
+           "kind": "controls",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ],
+            "sameNameAs": "that",
+            "notThat": true
+           },
+           "atLeast": 1
+          },
+          {
+           "kind": "controls",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "zone": "graveyard",
+            "sameNameAs": "that"
+           },
+           "atLeast": 1
+          }
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f00e4df1-13fb-4514-8abb-92954068689a": {
+   "name": "Tiamat",
+   "typeLine": "Legendary Creature — Dragon God",
+   "faces": [
+    {
+     "name": "Tiamat",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "was_cast"
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "subtypes": [
+           "Dragon"
+          ],
+          "count": 5,
+          "notNamed": [
+           "Tiamat"
+          ],
+          "differentNames": true
+         },
+         "to": "hand",
+         "upTo": true,
+         "reveal": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "4c6a0c30-b547-4eff-8ff4-0ca25803c076": {
+   "name": "Urza's Saga",
+   "typeLine": "Enchantment Land — Urza's Saga",
+   "faces": [
+    {
+     "name": "Urza's Saga",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [],
+         "duration": "permanent",
+         "abilities": [
+          {
+           "kind": "activated",
+           "costs": [
+            {
+             "kind": "tap"
+            }
+           ],
+           "effects": [
+            {
+             "kind": "add_mana",
+             "produces": [
+              "{C}"
+             ]
+            }
+           ],
+           "isManaAbility": true
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [],
+         "duration": "permanent",
+         "abilities": [
+          {
+           "kind": "activated",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{2}"
+            },
+            {
+             "kind": "tap"
+            }
+           ],
+           "effects": [
+            {
+             "kind": "create_token",
+             "who": "you",
+             "amount": 1,
+             "token": {
+              "name": "Construct",
+              "power": "0",
+              "toughness": "0",
+              "colors": [
+               "colorless"
+              ],
+              "types": [
+               "artifact",
+               "creature",
+               "Construct"
+              ],
+              "abilities": [
+               {
+                "kind": "static",
+                "effect": {
+                 "kind": "pump_all",
+                 "what": {
+                  "quantifier": "this"
+                 },
+                 "power": {
+                  "countOf": {
+                   "quantifier": "each",
+                   "types": [
+                    "artifact"
+                   ],
+                   "controller": "you"
+                  }
+                 },
+                 "toughness": {
+                  "countOf": {
+                   "quantifier": "each",
+                   "types": [
+                    "artifact"
+                   ],
+                   "controller": "you"
+                  }
+                 },
+                 "layer": "7c"
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "isManaAbility": false
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "types": [
+           "artifact"
+          ],
+          "manaCostIn": [
+           "{0}",
+           "{1}"
+          ]
+         },
+         "to": "battlefield",
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "7a3569a0-a55f-40c9-9588-92db35e26567": {
+   "name": "Slaughter the Strong",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Slaughter the Strong",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "sacrifice_rest",
+         "who": "each_player",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "keep": [
+          {
+           "quantifier": "any_number",
+           "types": [
+            "creature"
+           ],
+           "totalPower": {
+            "op": "<=",
+            "value": 4
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "9aaf1149-eccb-434a-a1a7-14b93fa50141": {
+   "name": "Tombstone Stairwell",
+   "typeLine": "World Enchantment",
+   "faces": [
+    {
+     "name": "Tombstone Stairwell",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "cumulative upkeep",
+       "rule": "702.24",
+       "param": "{1}{B}"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "countOf": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 1
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "create_token",
+           "who": "that_player",
+           "token": {
+            "name": "Tombspawn",
+            "power": "2",
+            "toughness": "2",
+            "colors": [
+             "black"
+            ],
+            "types": [
+             "creature",
+             "Zombie"
+            ],
+            "keywords": [
+             "haste"
+            ]
+           },
+           "amount": {
+            "countOf": {
+             "quantifier": "each",
+             "noun": "card",
+             "types": [
+              "creature"
+             ],
+             "zone": "graveyard",
+             "owner": "that_player"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "step",
+          "step": "end",
+          "whose": "each"
+         },
+         {
+          "on": "leaves",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "noun": "token",
+          "createdWith": "this"
+         },
+         "noRegenerate": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "fa53cc50-f06f-44b0-850f-cfa6e0caa4c5": {
+   "name": "Cemetery Prowler",
+   "typeLine": "Creature — Wolf",
+   "faces": [
+    {
+     "name": "Cemetery Prowler",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "graveyard"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you",
+        "per": {
+         "sharedCardTypes": {
+          "with": {
+           "quantifier": "each",
+           "noun": "card",
+           "zone": "exile",
+           "exiledWith": "this"
+          }
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
