@@ -175,10 +175,12 @@ describe('"prevent half that damage, rounded up" for you and your permanents; do
     expect(g.t.players[1].life).toBe(34);
     cast(g, 'Zap', 0, { targets: { t0: [{ iid: g.field('Ogre', 1)[0] }] } }); settle(g);
     expect(names(g, 'graveyard', 1)).toContain('Ogre');
+    g.act({ kind: 'hold', seat: 1 });
     g.act({ kind: 'pass', seat: 0 });
     cast(g, 'Zap', 1, { targets: { t0: [{ seat: 0 }] } }); settle(g);
     // 3 would be dealt: 2 prevented (half, rounded up), 1 dealt.
     expect(g.t.players[0].life).toBe(39);
+    g.act({ kind: 'hold', seat: 1 });
     g.act({ kind: 'pass', seat: 0 });
     const bear = g.field('Bear')[0];
     cast(g, 'Zap', 1, { targets: { t0: [{ iid: bear }] } }); settle(g);

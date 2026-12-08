@@ -100,6 +100,8 @@ describe('keywords that are rules', () => {
   it('"hexproof from black": a black spell of an opponent can\'t target it; its controller\'s can', () => {
     const g = black(new LiveTable(CARDS, [['Dark Doom'], ['Ward Knight', 'Dark Doom']]).put(1, 'Ward Knight').act({ kind: 'start' }), 'Dark Doom');
     expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Dark Doom'), pay: { self: true } })).toMatch(/no legal target/);
+    // The opponent raises a hand for its next priority (no stop in the active player's main phase otherwise).
+    g.act({ kind: 'hold', seat: 1 });
     g.act({ kind: 'pass', seat: 0 });
     // Its own controller may target it (hexproof only stops opponents).
     g.act({ kind: 'cast', seat: 1, iid: g.hand('Dark Doom', 1), targets: { t0: [{ iid: g.field('Ward Knight', 1)[0] }] }, pay: { self: true } });

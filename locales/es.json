@@ -925,6 +925,14 @@
       "stunCounter": "en vez de enderezarse, se quita uno",
       "shieldCounter": "el próximo daño o destrucción quita uno en su lugar",
       "finalityCounter": "se exilia si fuera a morir"
+    },
+    "hold": {
+      "button": "Esperar",
+      "buttonOn": "Esperando",
+      "label": "Guardar mi próxima prioridad: parar por mí la próxima vez, aunque el juego pasaría",
+      "labelOn": "Guardando tu próxima prioridad. Toca para bajar la mano",
+      "you": "Tendrás una parada en tu próxima prioridad",
+      "others": "Mano levantada: {{names}}"
     }
   }
 }

@@ -156,6 +156,7 @@ describe('protection at the table', () => {
     g.answer([g.field(1, 'Sprite')]);
     g.passAll();
     expect(g.refusal(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Zap'), pay: tap(g, 0, 'Island') })).toMatch(/no legal target/);
+    g.act(1, { kind: 'hold', seat: 1 });
     g.act(0, { kind: 'pass', seat: 0 });
     g.act(1, { kind: 'cast', seat: 1, iid: g.hand(1, 'Zap'), pay: tap(g, 1, 'Island') });
     expect(among(g)).toEqual([g.field(1, 'Sprite')]);

@@ -45,6 +45,8 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
   check(a.view.players[1].life === 38 && b.view.players[1].life === 38, `Shock resolved on both phones (life ${b.view.players[1].life})`);
   const opt = b.view.players[b.seat].zones.hand.find((i: string) => b.view.defs[b.view.cards[i]?.defId]?.name === 'Opt');
   const show = (m: Msg) => console.log('   ', m.t, m.reason ?? '', JSON.stringify({ pri: b.view.rules?.stack?.priority, items: b.view.rules?.stack?.items?.map((i: any) => i.source.name), pending: b.view.rules?.pending }));
+  // Ana raises a hand (no stop in Gabo's main phase otherwise), then Gabo passes: priority to Ana.
+  check((await b.act({ kind: 'rules', action: { kind: 'hold', seat: 1 } })).t !== 'reject', '[hold] Ana raises a hand for her next priority');
   show(await a.act({ kind: 'rules', action: { kind: 'pass', seat: 0 } })); // priority to Ana
   show(await b.act({ kind: 'rules', action: { kind: 'cast', seat: 1, iid: opt } }));
   for (let k = 0; k < 3 && !b.view.rules?.pending; k++) {
@@ -222,6 +224,14 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
     check(g.view.players[1].commanderDamage?.[key] === 3 && n.view.players[1].commanderDamage?.[key] === 3, `[commander damage] 3 from the commander on both phones (${n.view.players[1].commanderDamage?.[key]})`);
     check(g.view.step === 'main2' && n.view.step === 'main2', `[auto-pass] combat ran on to main 2 by itself (${g.view.step})`);
     // Not Ana's turn: the server refuses her moving the turn on, by the engine and by hand.
+    // A raised hand: Ana can raise only her own; Gabo's phone sees it.
+    const h0 = await n.act({ kind: 'rules', action: { kind: 'hold', seat: 0 } });
+    check(h0.t === 'reject', `[hold] Ana can't raise Gabo's hand (${h0.reason})`);
+    await n.act({ kind: 'rules', action: { kind: 'hold', seat: 1 } });
+    await new Promise((r) => setTimeout(r, 200));
+    check(JSON.stringify(g.view.rules?.holds) === '[1]', `[hold] Gabo's phone sees Ana's raised hand (${JSON.stringify(g.view.rules?.holds)})`);
+    await n.act({ kind: 'rules', action: { kind: 'hold', seat: 1, on: false } });
+    await new Promise((r) => setTimeout(r, 200));
     const r1 = await n.act({ kind: 'rules', action: { kind: 'advance', seat: 1, until: 'next_turn' } });
     check(r1.t === 'reject' && /active player/.test(r1.reason ?? ''), `[turn] Ana can't end Gabo's turn through the engine (${r1.reason})`);
     const r2 = await n.act({ kind: 'events', events: [{ type: 'next_turn', seat: 1 }] });
