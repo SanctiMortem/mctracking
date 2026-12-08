@@ -529,6 +529,18 @@ export function settle(
       }
       // "You can't lose the game" (104.3): the loss doesn't happen (conceding always does, 104.3a).
       if (e.type === 'player_lost' && e.reason !== 'conceded' && playerCant({ table: out.table, overlay }, behaviourOf, e.seat, ['lose'])) return [];
+      // "As this is turned face up, put five +1/+1 counters on it" (614.1c): with the turning, by any route
+      // (its own morph cost, or an effect that turns it face up).
+      if (e.type === 'flip' && e.faceDown === false) {
+        const c = out.table.cards[e.iid];
+        const more: TableEvent[] = [];
+        for (const a of (c ? behaviourOf(c.copyOf ?? c.defId) : null)?.faces[0]?.abilities ?? []) {
+          if (a.kind !== 'replacement' || a.effect.kind !== 'turned_face_up_with_counters') continue;
+          if (typeof a.effect.amount === 'number') more.push({ type: 'counter', seat: e.seat, iid: e.iid, kind: a.effect.counter, delta: a.effect.amount });
+          else out.notes.push(`${out.table.defs[c!.defId]?.name ?? 'That permanent'}: put the ${a.effect.counter} counters it gets as it is turned face up on it by hand`);
+        }
+        if (more.length) return [e, ...more];
+      }
       // … nor does 21 commander damage make them lose while that holds (704.6c is checked again when it ends).
       if (e.type === 'commander_damage' && e.delta > 0 && playerCant({ table: out.table, overlay }, behaviourOf, e.to, ['lose'])) return [{ ...e, noLoss: true }];
       if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
