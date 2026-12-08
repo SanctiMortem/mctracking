@@ -30,7 +30,7 @@ import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec, splitHalves } from './catalog';
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
-import { grantedListeners } from './keywordAbilities';
+import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
 import { evalCondition } from './conditions';
 import { withGrantedAbilities } from './statics';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
@@ -748,9 +748,11 @@ class Live {
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, def.typeLine ?? ''] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
+    // Keywords the spell has, printed or given while it's cast ("spells you cast with mana value 6 or greater have cascade").
+    const asCast = grantedSpellKeywords(this.view, this.behaviourOf, seat, iid, b, cast.x ?? 0);
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
-      ls, ls, b ? { iid, controller: seat, zone: 'stack', behaviour: b } : undefined);
+      [{ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords: asCast.keywords, ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
+      ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour } : undefined);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.pushTriggers(d.triggered);
     // A spell with a target slot left empty: ask now (601.2c).

@@ -16,6 +16,7 @@
  * the order that's best for that player and says so in `notes`.
  * Anything it can't do exactly is left as a note for the players.
  */
+import { keywordEntryEvents } from './keywordAbilities';
 import { publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
@@ -276,6 +277,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       if (Number.isFinite(start) && start > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: start });
       else ctx.notes.push(`${nameOf(table, iid)}: put its starting loyalty counters on it by hand (306.5b)`);
     }
+    // Keywords that change how a permanent enters (riot, 702.136a): rules/engine/keywordAbilities.ts.
+    out.push(...keywordEntryEvents(iid, me, ctx));
     const own = reps.filter((r) => r.sourceIid === iid);
     const others = reps.filter((r) => r.sourceIid !== iid);
     for (const r of [...own, ...others]) {

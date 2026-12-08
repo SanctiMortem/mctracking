@@ -16,12 +16,14 @@
  * Keywords that are only deck-building rules (partner, companion, "choose a background") or are
  * handled where they act (flying in combat, flash in timing, flashback in altCosts) are not listed.
  */
-import type { SeatId, TableState } from '@/game/types';
+import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, Cost, Effect, ObjectSpec, TokenSpec } from '../behaviour/types';
-import type { KeywordHelpers } from '../stack/resolve';
+import type { Answer, KeywordHelpers, Question } from '../stack/resolve';
+import type { OverlayEvent } from '../state/overlay';
+import { activeStatics } from './statics';
 import type { Listener } from '../stack/triggers';
 import { charsFor, printedKeywords } from './characteristics';
-import { defIdOf } from './objects';
+import { defIdOf, fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
 
@@ -392,6 +394,49 @@ export function ascended(view: EngineView, behaviourOf: BehaviourOf): SeatId[] {
     if (mine.some((iid) => chars!(iid)?.keywords.includes('ascend'))) out.push(p.seat);
   }
   return out;
+}
+
+/**
+ * 702.136a riot: "This permanent enters with your choice of a +1/+1 counter or haste." Printed, or
+ * given by a static ability that applies as it enters ("nontoken creatures you control have riot").
+ * The choice is asked as it enters; the counter is part of entering, haste lasts while it stays.
+ */
+export function keywordEntryEvents(
+  iid: string, me: { keywords?: string[]; controller: SeatId; typeLine: string },
+  ctx: { view: EngineView; choose?: (q: Question) => Answer; notes: string[]; overlayOut?: OverlayEvent[] },
+): TableEvent[] {
+  if (!(me.keywords ?? []).includes('riot')) return [];
+  const { table } = ctx.view;
+  const name = table.defs[table.cards[iid]?.defId]?.name ?? 'It';
+  if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot — it enters with your choice of a +1/+1 counter or haste: do it by hand (702.136a)`); return []; }
+  const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot — ${name} enters with a +1/+1 counter or with haste? (702.136a)` });
+  if (Number(a) === 1) { ctx.overlayOut.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: ['haste'], until: 'permanent', by: me.controller, turn: table.turn, source: iid } }); return []; }
+  return [{ type: 'counter', seat: me.controller, iid, kind: '+1/+1', delta: 1 }];
+}
+
+/**
+ * A spell's behaviour with the triggered abilities of keywords a static ability gives it while it is
+ * cast ("spells you cast with mana value 6 or greater have cascade", 702.85): the same trigger a
+ * printed cascade gets, for the cast that is happening now. Also says which keywords the spell has.
+ */
+export function grantedSpellKeywords(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, b: CardBehaviour | null, x = 0): { behaviour: CardBehaviour | null; keywords: string[] } {
+  const card = view.table.cards[iid];
+  const def = card ? view.table.defs[defIdOf(card)] : undefined;
+  const printed = (b?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []));
+  if (!card || !def) return { behaviour: b, keywords: printed };
+  const base = objInfo(view.table, iid);
+  const xs = (def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0;
+  const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? def.manaValue ?? 0) + x * xs } : null;
+  const given: string[] = [];
+  if (me) for (const s of activeStatics(view, behaviourOf)) {
+    if (s.effect.kind !== 'grant_all' || s.effect.what.noun !== 'spell' || !s.certain) continue;
+    if (fitsObject({ ...s.effect.what, quantifier: 'a', noun: undefined, zone: undefined }, me, { controller: s.controller, sourceIid: s.sourceIid }) === true) given.push(...s.effect.keywords.map((k) => k.toLowerCase()));
+  }
+  const extra = given.filter((k) => k === 'cascade' && !printed.includes('cascade'))
+    .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));
+  if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };
+  const from: CardBehaviour = b ?? ({ oracleId: card.defId, name: def.name, faces: [{ name: def.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
+  return { behaviour: { ...from, faces: from.faces.map((f, k) => (k === 0 ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour, keywords: [...new Set([...printed, ...given])] };
 }
 
 // ─── Granted keywords ─────────────────────────────────────────────────────────
