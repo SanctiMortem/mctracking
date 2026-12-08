@@ -578,8 +578,10 @@ function printed(v: string | null | undefined): number | null {
  * pumps. Null when the printed value isn't a plain number ("*", back faces).
  */
 export function currentPT(card: CardInstance, def: CardDef, o?: RulesOverlay): { power: number; toughness: number } | null {
-  if (card.faceIndex !== 0) return null;
-  const p = printed(def.power), t = printed(def.toughness);
+  // 712.8: the face that's up has its own power and toughness (a back face's, when the table's card data has them).
+  const face = card.faceIndex !== 0 ? def.faces?.[card.faceIndex] : undefined;
+  if (card.faceIndex !== 0 && !face) return null;
+  const p = printed(face ? face.power : def.power), t = printed(face ? face.toughness : def.toughness);
   if (p === null || t === null) return null;
   const c = (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
   let power = p + c, toughness = t + c;

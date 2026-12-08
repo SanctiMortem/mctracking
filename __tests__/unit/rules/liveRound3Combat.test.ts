@@ -592,3 +592,38 @@ describe('numbers worked out as an ability resolves', () => {
     expect(notes(g)).not.toMatch(/by hand/);
   });
 });
+
+describe('a permanent on its back face (712.8)', () => {
+  const cards: Record<string, CardSpec> = { ...CARDS, Noble: ['Legendary Creature — Human Noble', '', ['2', '2']] };
+  const noble = rec('Noble', [], [{ name: 'Panther', abilities: [{ kind: 'keyword', name: 'double strike' }] }]);
+  const faces = (pt: boolean) => [
+    { name: 'Noble', typeLine: 'Legendary Creature — Human Noble', oracleText: '', imageNormal: null, imageSmall: null },
+    { name: 'Panther', typeLine: 'Legendary Creature — Cat Warrior', oracleText: 'Double strike', imageNormal: null, imageSmall: null, ...(pt ? { power: '3', toughness: '3' } : {}) },
+  ];
+  const make = (pt: boolean) => {
+    const g = table([['Noble'], []], cards, { Noble: noble }).put(0, 'Noble');
+    g.t = { ...g.t, defs: { ...g.t.defs, Noble: { ...g.t.defs.Noble, faces: faces(pt) } } };
+    const [n] = g.field('Noble');
+    commander(g, n);
+    setup(g, { type: 'transform', seat: 0, iid: n });
+    return { g, n };
+  };
+
+  it('it has that face\'s power and toughness; a commander that changed face still deals commander damage under its own name', () => {
+    const { g, n } = make(true);
+    g.act({ kind: 'start' });
+    expect(charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(n)).toMatchObject({ name: 'Panther', power: 3, toughness: 3 });
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: n, defender: 1 }] });
+    until(g, (x) => x.t.step === 'main2', (q) => (q.kind === 'choose_option' ? 0 : []));
+    // Double strike: 3 + 3, all of it commander damage from the one commander.
+    expect(g.t.players[1].life).toBe(34);
+    expect(g.t.players[1].commanderDamage).toEqual({ '0:Noble': 6 });
+  });
+
+  it('on a table whose card data lacks the back face\'s numbers, the engine says so instead of silently dealing nothing', () => {
+    const { g, n } = make(false);
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: n, defender: 1 }] });
+    expect(notes(g)).toMatch(/doesn't know its power and toughness/);
+  });
+});

@@ -28,6 +28,11 @@ export interface CardFace {
   oracleText: string | null;
   imageNormal: string | null;
   imageSmall: string | null;
+  /** Rules engine: this face's own printed values (712.8: a back face's power, toughness, loyalty, mana cost). Absent on tables made before they were kept. */
+  power?: string | null;
+  toughness?: string | null;
+  loyalty?: string | null;
+  manaCost?: string | null;
 }
 
 /** What a card is — shared by every copy of it in the game. */
