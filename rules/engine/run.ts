@@ -23,6 +23,7 @@ import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
 import { objInfo, type ObjInfo } from './objects';
 import { tick } from './budget';
+import { grantedListeners } from './keywordAbilities';
 
 export interface EngineView {
   table: TableState;
@@ -354,7 +355,8 @@ export function settle(
     const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
     if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
-    const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], listenersOf(before, behaviourOf), listenersOf(synced, behaviourOf), behaviourOf);
+    const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
+      grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
     out.table = synced;
     out.overlay = d.overlay;
     out.triggered.push(...d.triggered);

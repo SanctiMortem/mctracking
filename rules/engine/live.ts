@@ -30,6 +30,7 @@ import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec, splitHalves } from './catalog';
 import { altCosts, overloaded } from './altCosts';
+import { grantedListeners } from './keywordAbilities';
 import { withGrantedAbilities } from './statics';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
@@ -694,7 +695,7 @@ class Live {
     }
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, def.typeLine ?? ''] } };
-    const ls = listenersOf(this.table, this.behaviourOf);
+    const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
     const d = detectAndRemember(this.view,
       [{ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
       ls, ls, b ? { iid, controller: seat, zone: 'stack', behaviour: b } : undefined);
@@ -896,6 +897,8 @@ class Live {
     const a = b?.faces[face]?.abilities[index];
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
+    // 113.6: an ability that works from a hand or graveyard (cycling 702.29a, unearth) only works there, for its owner.
+    if (a.zone && a.zone !== 'battlefield' && (this.zoneOf(iid) !== a.zone || card.owner !== seat)) throw new Error(`${b.name}: ${a.keyword ?? 'that ability'} works only from your ${a.zone}`);
     if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
     // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);
     // the ability's effects use the same X.
@@ -936,7 +939,9 @@ class Live {
     this.stack = applyStack(this.stack, byHand ? { type: 'fix_add', seat, item, reason: 'activated by hand' } : { type: 'push', seat, item });
     const top = topItem(this.stack);
     if (top && !byHand) this.requireTargets(top.id);
-    if (costs.length) this.settleWith(costs, []);
+    // 702.29c: discarding a card to pay for cycling is "cycling" it.
+    const cycled: GameEvent[] = a.keyword && /cycling$/.test(a.keyword) && a.zone === 'hand' ? [{ kind: 'cycled', seat, obj: objInfo(this.table, iid)! }] : [];
+    if (costs.length) this.settleWith(costs, [], cycled);
     if (top) this.chooseTargets(top.id);
   }
 

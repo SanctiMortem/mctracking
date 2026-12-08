@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
@@ -378,6 +379,13 @@ function fitsSpec(
     }
   }
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
+  // "with power less than this creature's power" (mentor, 702.134a): the source's value as it is now.
+  const sv = spec.stat?.value;
+  if (spec.stat && sv && typeof sv === 'object' && 'stat' in sv && 'of' in sv && sv.of.quantifier === 'this' && extra.sourceIid) {
+    const src = extra.charsOf?.(extra.sourceIid) ?? objInfo(table, extra.sourceIid);
+    const v = sv.stat === 'power' ? src?.power : sv.stat === 'toughness' ? src?.toughness : src?.manaValue;
+    if (typeof v === 'number') spec = { ...spec, stat: { ...spec.stat, value: v } };
+  }
   const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
   if (checked.is) checked.is = checked.is.filter((x) => x !== 'attacking' && x !== 'blocking');
   return fitsObject(checked, info, { controller, sourceIid: extra.sourceIid ?? null }) !== false;
@@ -403,11 +411,13 @@ const STACK_NOUNS = new Set(['spell', 'spell_or_ability', 'ability']);
  * Whether a permanent can't be targeted by `by`'s spells and abilities: shroud (702.18a), hexproof
  * when `by` is an opponent (702.11b). Keywords as they are now (granted ones included) when known.
  */
-export function shielded(table: TableState, iid: string, by: SeatId, charsOf?: (iid: string) => ObjInfo | null): boolean {
+export function shielded(table: TableState, iid: string, by: SeatId, charsOf?: (iid: string) => ObjInfo | null, item?: Pick<StackItem, 'kind' | 'source'>): boolean {
   const c = table.cards[iid];
   if (!c || !table.players.some((p) => p.zones.battlefield.includes(iid))) return false;
   const kws = (charsOf?.(iid)?.keywords ?? []).map((k) => k.toLowerCase());
   if (kws.includes('shroud')) return true;
+  // 702.11d: "hexproof from [quality]": only an opponent's spells and abilities of that quality.
+  if (c.controller !== by && item && hexproofFrom(table, iid, kws, item)) return true;
   return c.controller !== by && kws.includes('hexproof');
 }
 
@@ -446,7 +456,7 @@ export function targetLegal(
   if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
   if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
   // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
-  if ('iid' in t && shielded(table, t.iid, item.controller, extra.charsOf)) return false;
+  if ('iid' in t && shielded(table, t.iid, item.controller, extra.charsOf, item)) return false;
   const e = item.effects[slot.effectIndex];
   if ('seat' in t) {
     if (!live.includes(t.seat)) return false;
@@ -724,13 +734,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }) };
     (out.gameEvents ??= []).push(ev);
     if ('seat' in t && t.seat !== me) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: me });
-    if ('seat' in t) life(t.seat, -n);
+    // 702.90b / 702.80a: damage from a source with infect gives a player poison counters, and from infect
+    // or wither puts -1/-1 counters on a creature, instead of the usual result (120.3b, 120.3d): combat or not.
+    const infect = kw(src).includes('infect'), wither = kw(src).includes('wither');
+    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n }); else life(t.seat, -n); }
     else {
       const tl = typeLineOf(table, t.iid).toLowerCase();
       // 120.3c: damage to a planeswalker removes loyalty; 120.3e: damage to a creature is marked.
       if (/\bplaneswalker\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: me, iid: t.iid, kind: 'loyalty', delta: -n });
       if (/\b(creature|battle)\b/.test(tl)) {
-        out.overlayEvents.push({ type: 'damage', iid: t.iid, amount: n, ...(kw(src).includes('deathtouch') ? { deathtouch: true } : {}) });
+        if ((infect || wither) && /\bcreature\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: me, iid: t.iid, kind: '-1/-1', delta: n });
+        out.overlayEvents.push({ type: 'damage', iid: t.iid, amount: (infect || wither) && /\bcreature\b/.test(tl) ? 0 : n, ...(kw(src).includes('deathtouch') ? { deathtouch: true } : {}) });
       }
     }
     tally.damage_dealt_this_way += n;

@@ -19,6 +19,7 @@ import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics } from './statics';
+import { splitSecondOnStack } from './keywordAbilities';
 
 export type TimedAction =
   | { kind: 'cast' }
@@ -77,6 +78,9 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';
   if (step === 'cleanup' && !rules.cleanupAgain) return 'Nobody gets priority in the cleanup step (514.3)';
   if (rules.stack.priority !== seat) return 'Wait until you have priority (117)';
+  // 702.61a: while a spell with split second is on the stack, no other spells and no abilities that aren't mana abilities.
+  const split = what.kind === 'land' ? null : splitSecondOnStack(table, rules.stack, behaviourOf);
+  if (split) return `${split} has split second: no spells or abilities until it resolves (702.61a)`;
 
   const mine = seat === table.activeSeat;
   const empty = rules.stack.items.length === 0 && rules.stack.pendingTriggers.length === 0;

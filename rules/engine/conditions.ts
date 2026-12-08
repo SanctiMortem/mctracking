@@ -114,7 +114,10 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;
     const one = who && who.length === 1 ? who[0] : null;
     switch (a.ref) {
-      case 'life_total': return one === null ? null : env.table.players[one]?.life ?? null;
+      // The goldfish (solo table, seat -1) keeps its life beside the table.
+      case 'life_total': return one === null ? null : one < 0 ? env.overlay?.goldfish?.life ?? null : env.table.players[one]?.life ?? null;
+      // 702.105a (dethrone): the most life any player still in the game has.
+      case 'greatest_life_total': return Math.max(...live(env).map((s) => env.table.players[s].life), ...(env.overlay?.goldfish ? [env.overlay.goldfish.life] : []));
       case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
