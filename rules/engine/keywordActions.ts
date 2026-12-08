@@ -88,16 +88,31 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       // Exiled face up: everyone sees them (the list is the question's words and the log's).
       h.out.tableEvents.push({ type: 'reveal', seat: h.me, iids: exiled });
       h.moveEach(exiled, 'exile');
+      // "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped": after the
+      // last card is exiled, before deciding whether to cast (one land per permanent that says so).
+      const landed: string[] = [];
+      if (name === 'cascade') for (const by of h.ctx.rules?.cascadeLands?.(h.me) ?? []) {
+        const lands = exiled.filter((x) => isLandCard(h, x) && !landed.includes(x));
+        if (!lands.length) break;
+        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: lands, min: 0, max: 1, none: 'No land',
+          text: `${seatName(h, h.me)}: ${by} — as you cascade, put a land card from among the exiled cards onto the battlefield tapped?` });
+        if (a === undefined) { h.manual(`${by}: you may put a land card from among the cards exiled by cascade onto the battlefield tapped`); break; }
+        const land = (a as string[]).find((x) => lands.includes(x));
+        if (!land) continue;
+        landed.push(land);
+        h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [land], to: 'battlefield', put: true }, { type: 'tap', seat: h.me, iids: [land], tapped: true });
+        h.moved[land] = 'battlefield';
+      }
       let cast = false;
       if (hit) {
-        const others = exiled.filter((x) => x !== hit).map((x) => nameOf(h, x));
+        const others = exiled.filter((x) => x !== hit && !landed.includes(x)).map((x) => nameOf(h, x));
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: "Don't cast it",
           text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.` });
         if (a === undefined) return h.manual(`${label}: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
         cast = (a as string[]).includes(hit);
-        if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random' });
+        if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random', mvMax: mv - 1 });
       }
-      const rest = exiled.filter((x) => !(cast && x === hit));
+      const rest = exiled.filter((x) => !(cast && x === hit) && !landed.includes(x));
       if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
       return;
     }
@@ -364,7 +379,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: 'Put it into your hand',
           text: `${seatName(h, h.me)}: discover ${times} found ${nameOf(h, hit)}: cast it without paying its mana cost? (Otherwise it goes to your hand.)` });
         if (a === undefined) return h.manual(`discover ${times}: cast ${nameOf(h, hit)} without paying its mana cost, or put it into your hand; the other exiled cards go to the bottom in a random order`);
-        if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'hand' });
+        if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'hand', mvMax: times });
         else h.moveEach([hit], 'hand');
       }
       const rest = exiled.filter((x) => x !== hit);

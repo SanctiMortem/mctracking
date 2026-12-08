@@ -493,6 +493,25 @@ export interface TableRules {
   cantWin(seat: SeatId): string | null;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
+  /** Permanents of `seat` that say "as you cascade, you may put a land card from among the exiled cards onto the battlefield tapped" (by name, one entry each). */
+  cascadeLands?(seat: SeatId): string[];
+}
+
+const AS_YOU_CASCADE = /^as you cascade, you may put a land card from among the exiled cards onto the battlefield tapped/i;
+/** "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped": `seat`'s permanents that say so and still have their abilities. */
+export function cascadeLandSources(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): string[] {
+  const out: string[] = [];
+  let chars: ReturnType<typeof charsFor> | null = null;
+  for (const iid of view.table.players[seat]?.zones.battlefield ?? []) {
+    const c = view.table.cards[iid];
+    if (!c || c.faceDown) continue;
+    const abilities = behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities ?? [];
+    if (!abilities.some((a) => a.kind === 'unparsed' && AS_YOU_CASCADE.test(a.text))) continue;
+    chars ??= charsFor(view, behaviourOf);
+    if (chars(iid)?.noAbilities) continue;
+    out.push(publicName(view.table, iid) || 'a permanent');
+  }
+  return out;
 }
 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
@@ -502,5 +521,6 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
+    cascadeLands: (seat) => cascadeLandSources(view, behaviourOf, seat),
   };
 }

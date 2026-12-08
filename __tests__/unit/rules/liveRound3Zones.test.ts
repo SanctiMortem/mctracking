@@ -1,0 +1,205 @@
+/**
+ * Round 3 of the zone-change audit (docs/JUDGE_ROUND3_ZONES.md): what scenes with the pod's real
+ * cards got wrong, each pinned here on the phone path with made-up cards (records given directly,
+ * or read from made-up text).
+ */
+import type { CardBehaviour } from '@/rules/behaviour/types';
+import { board, cast, type CardSpec, etb, kw, names, notes, rec, settle, setup, spell, table, type LiveTable, type Q } from './liveZonesKit';
+
+/** Put these cards from seat 0's hand on top of the library, the first one on top. */
+function stack(g: LiveTable, ...top: string[]) {
+  for (const n of [...top].reverse()) setup(g, { type: 'move', seat: 0, iids: [g.hand(n)], to: 'library', where: 'top' });
+  return g;
+}
+/** Answers: cast the cascade hit, the named option when one is asked, the first legal choice otherwise; remembers the questions. */
+const answering = (asked: string[] = [], option = 0, land = true) => (q: Q): unknown => {
+  asked.push(q.text);
+  if (q.kind === 'choose_objects' && /as you cascade/i.test(q.text)) return land ? q.among.slice(0, 1) : [];
+  if (q.kind === 'choose_objects') return q.among.slice(0, Math.max(1, q.min));
+  if (q.kind === 'choose_option') return option;
+  if (q.kind === 'order_items') return q.items.map((i) => i.id);
+  if (q.kind === 'number') return 0;
+  return true;
+};
+
+describe('cascade with the pod\'s cards (702.85)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Agent: ['Creature — Human Rogue', '', ['2', '2'], 3, '{1}{G}{U}'],
+    Raider: ['Creature — Elf Berserker', '', ['3', '2'], 4, '{2}{R}{G}'],
+    Golem: ['Artifact Creature — Golem', '', ['7', '7'], 8, '{8}'],
+    Herald: ['Creature — Naga', '', ['3', '1'], 5, '{3}{G}{U}'],
+    Bloomcaller: ['Creature — Elemental', '', ['4', '2'], 3, '{G}{U}{R}'],
+    'Rip // Mend': ['Instant // Instant', 'Destroy target artifact.\n//\nYou gain 4 life.', undefined, 3, '{1}{R} // {W}'],
+    'Dusty Hall // Grand Vault': ['Enchantment — Room // Enchantment — Room', 'When you unlock this door, you gain 1 life.\n//\nWhen you unlock this door, you gain 5 life.', undefined, 8, '{1}{W} // {4}{W}{W}'],
+    'Slow Knight // Sudden Strike': ['Creature — Knight // Instant — Adventure', 'Vigilance\n//\nYou gain 2 life.', ['2', '2'], 2, '{1}{W} // {W}'],
+  };
+  const records: Record<string, CardBehaviour> = {
+    Agent: rec('Agent', [kw('cascade')]),
+    Raider: rec('Raider', [kw('cascade')]),
+    Golem: rec('Golem', [kw('cascade')]),
+    // "Spells you cast with mana value 6 or greater have cascade."
+    Herald: rec('Herald', [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', noun: 'spell', controller: 'you', stat: { stat: 'mana_value', op: '>=', value: 6 } }, keywords: ['cascade'], layer: '6' } }]),
+    // The reader leaves this sentence as it is; the engine knows it by its words.
+    Bloomcaller: rec('Bloomcaller', [{ kind: 'unparsed', text: 'As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped.' }]),
+  };
+
+  it('a spell that has cascade and is given cascade triggers once per instance (702.85c)', () => {
+    const g = table(CARDS, [['Golem', 'Herald', 'Bear', 'Elf'], []], records);
+    g.put(0, 'Herald');
+    stack(g, 'Bear', 'Elf');
+    g.act({ kind: 'start' });
+    cast(g, 'Golem');
+    expect(g.stackNames()).toEqual(['Golem', 'Golem', 'Golem']);
+    settle(g, answering());
+    expect(board(g)[0].battlefield).toEqual(['Bear 2/2', 'Elf 1/1', 'Golem 7/7 cascade', 'Herald 3/1']);
+  });
+
+  it('"as you cascade, you may put a land card from among the exiled cards onto the battlefield tapped": asked before the cast, the land is not put on the bottom', () => {
+    const asked: string[] = [];
+    const g = table(CARDS, [['Agent', 'Bloomcaller', 'Elf'], []], records);
+    g.put(0, 'Bloomcaller');
+    // Library: Forest, Forest (the kit's), then the Elf under them.
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Elf')], to: 'library', where: 'top' });
+    const forests = g.t.players[0].zones.library.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Forest').slice(0, 2);
+    setup(g, { type: 'move', seat: 0, iids: forests, to: 'library', where: 'top' });
+    const before = names(g, 'library').length;
+    g.act({ kind: 'start' });
+    cast(g, 'Agent');
+    settle(g, answering(asked));
+    expect(asked[0]).toMatch(/Bloomcaller — as you cascade, put a land card/);
+    expect(asked[1]).toMatch(/cascade .* cast Elf/);
+    expect(board(g)[0].battlefield).toEqual(['Agent 2/2 cascade', 'Bloomcaller 4/2', 'Elf 1/1', 'Forest T']);
+    // Three cards left the library (two Forests and the Elf); one Forest went back to the bottom.
+    expect(names(g, 'library').length).toBe(before - 2);
+    expect(names(g, 'exile')).toEqual([]);
+  });
+
+  it('declining the land leaves every exiled land on the bottom', () => {
+    const g = table(CARDS, [['Agent', 'Bloomcaller', 'Elf'], []], records);
+    g.put(0, 'Bloomcaller');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Elf')], to: 'library', where: 'top' });
+    setup(g, { type: 'move', seat: 0, iids: g.t.players[0].zones.library.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Forest').slice(0, 1), to: 'library', where: 'top' });
+    const before = names(g, 'library').length;
+    g.act({ kind: 'start' });
+    cast(g, 'Agent');
+    settle(g, answering([], 0, false));
+    expect(board(g)[0].battlefield).toEqual(['Agent 2/2 cascade', 'Bloomcaller 4/2', 'Elf 1/1']);
+    expect(names(g, 'library').length).toBe(before - 1);
+  });
+
+  it('cascading into a split card asks which half (709.3); the other half is not cast', () => {
+    const asked: string[] = [];
+    const g = table(CARDS, [['Raider', 'Rip // Mend', 'Relic'], []], { Raider: records.Raider }, false);
+    g.put(0, 'Relic');
+    stack(g, 'Rip // Mend');
+    g.act({ kind: 'start' });
+    cast(g, 'Raider');
+    settle(g, answering(asked, 1));
+    expect(asked.some((t) => /cast which half of Rip \/\/ Mend/.test(t))).toBe(true);
+    expect(g.t.players[0].life).toBe(44);
+    expect(names(g, 'graveyard')).toEqual(['Rip // Mend']);
+  });
+
+  it('a split card with one half that has no legal target is still cast as the other half (601.2c)', () => {
+    const asked: string[] = [];
+    const g = table(CARDS, [['Raider', 'Rip // Mend'], []], { Raider: records.Raider }, false);
+    stack(g, 'Rip // Mend');
+    g.act({ kind: 'start' });
+    cast(g, 'Raider');
+    settle(g, answering(asked));
+    // No artifact to destroy: only the other half is on offer, so nothing is asked and it is cast.
+    expect(asked.some((t) => /cast which half/.test(t))).toBe(false);
+    expect(g.t.players[0].life).toBe(44);
+    expect(notes(g)).not.toMatch(/isn't cast/);
+  });
+
+  it('a split card whose halves together cost too much is passed over (its mana value off the stack is both halves\')', () => {
+    const g = table(CARDS, [['Agent', 'Rip // Mend', 'Elf'], []], { Agent: records.Agent }, false);
+    stack(g, 'Rip // Mend', 'Elf');
+    g.act({ kind: 'start' });
+    cast(g, 'Agent');
+    settle(g, answering());
+    expect(board(g)[0].battlefield).toEqual(['Agent 2/2 cascade', 'Elf 1/1']);
+    expect(names(g, 'library')).toContain('Rip // Mend');
+  });
+
+  it('cascading into a Room asks which door, and only a door that costs less is offered (702.85a, 709.5)', () => {
+    const asked: string[] = [];
+    const g = table({ ...CARDS, Colossus: ['Artifact Creature — Golem', '', ['9', '9'], 9, '{9}'] }, [['Colossus', 'Dusty Hall // Grand Vault'], []], { Colossus: rec('Colossus', [kw('cascade')]) }, false);
+    stack(g, 'Dusty Hall // Grand Vault');
+    g.act({ kind: 'start' });
+    cast(g, 'Colossus');
+    settle(g, answering(asked, 1));
+    expect(asked.some((t) => /cast which door/.test(t))).toBe(true);
+    const room = g.field('Dusty Hall // Grand Vault')[0];
+    expect(g.t.cards[room].chosen).toMatchObject({ door1: '1' });
+    expect(g.t.cards[room].chosen?.door0).toBeUndefined();
+    expect(g.t.players[0].life).toBe(45);
+  });
+
+  it('cascading into an adventurer card offers the creature or its Adventure', () => {
+    const asked: string[] = [];
+    const g = table(CARDS, [['Raider', 'Slow Knight // Sudden Strike'], []], { Raider: records.Raider }, false);
+    stack(g, 'Slow Knight // Sudden Strike');
+    g.act({ kind: 'start' });
+    cast(g, 'Raider');
+    settle(g, answering(asked, 1));
+    expect(asked.some((t) => /cast which part of Slow Knight \/\/ Sudden Strike/.test(t))).toBe(true);
+    expect(g.t.players[0].life).toBe(42);
+    // The Adventure resolved: the card waits in exile (715.3d).
+    expect(names(g, 'exile')).toEqual(['Slow Knight // Sudden Strike']);
+  });
+});
+
+describe('numbers counted as a card leaves or a spell resolves', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Hydra: ['Creature — Hydra', '', ['0', '0'], 2, '{X}{G}{G}'],
+    Tempest: ['Sorcery', '', undefined, 4, '{2}{R}{R}'],
+    Titan: ['Creature — Giant', '', ['9', '9'], 9],
+    Spark: ['Instant', '', undefined, 1, '{R}'],
+  };
+  const records: Record<string, CardBehaviour> = {
+    // "When this dies, create a 1/1 Snake for each +1/+1 counter on it."
+    Hydra: rec('Hydra', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: { counters: '+1/+1', on: { quantifier: 'this' } }, token: { name: 'Snake', power: '1', toughness: '1', colors: ['green'], types: ['creature', 'Snake'] } }] }]),
+    // "Deals damage to each creature your opponents control equal to the total mana value of other spells you've cast this turn."
+    Tempest: spell('Tempest', [{ kind: 'damage', to: { quantifier: 'each', types: ['creature'], controller: 'opponent' }, amount: { thisTurn: { on: 'cast', what: { quantifier: 'a', noun: 'spell', notThis: true }, who: 'you' }, total: 'mana_value' } }]),
+    Spark: spell('Spark', [{ kind: 'gain_life', who: 'you', amount: 1 }]),
+  };
+
+  it('"for each +1/+1 counter on it" in its own dies trigger counts the counters it had (608.2h)', () => {
+    const g = table(CARDS, [['Hydra', 'Murder'], []], records, false);
+    g.put(0, 'Hydra');
+    const hydra = g.field('Hydra')[0];
+    setup(g, { type: 'counter', seat: 0, iid: hydra, kind: '+1/+1', delta: 4 });
+    g.act({ kind: 'start' });
+    cast(g, 'Murder', 0, [hydra]);
+    settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Snake 1/1 token', 'Snake 1/1 token', 'Snake 1/1 token', 'Snake 1/1 token']);
+  });
+
+  it('with no counters it makes no token at all', () => {
+    const g = table(CARDS, [['Hydra'], []], records, false);
+    g.act({ kind: 'start' });
+    cast(g, 'Hydra'); // X = 0 is answered by `settle` when asked; a 0/0 dies at once
+    settle(g, (q) => (q.kind === 'number' ? 0 : true));
+    expect(names(g, 'graveyard')).toEqual(['Hydra']);
+    expect(board(g)[0].battlefield).toBeUndefined();
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"other spells you\'ve cast this turn" leaves the spell itself out of the total', () => {
+    const g = table(CARDS, [['Tempest', 'Spark'], ['Titan', 'Bear']], records);
+    g.put(1, 'Titan', 'Bear');
+    g.act({ kind: 'start' });
+    cast(g, 'Spark');
+    settle(g);
+    cast(g, 'Tempest');
+    settle(g);
+    // 1 damage (the Spark), not 5: both creatures live.
+    expect(board(g)[1].battlefield).toEqual(['Bear 2/2', 'Titan 9/9']);
+    const titan = g.field('Titan', 1)[0];
+    expect(g.t.cards[titan].damage ?? g.snap.overlay.damage?.[titan]).toBe(1);
+  });
+});
+
+void etb;

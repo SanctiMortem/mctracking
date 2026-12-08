@@ -773,15 +773,22 @@ class Live {
    * Why a card an effect is about to cast as it resolves can't be cast (null when it can): its controller
    * can't cast spells (101.2), or a target it needs has no legal choice (601.2c).
    */
-  private uncastableNow(seat: SeatId, iid: string): string | null {
+  private uncastableNow(seat: SeatId, iid: string, half?: number): string | null {
     const card = this.table.cards[iid];
     const zone = this.zoneOf(iid);
     if (!card || !zone) return 'it is no longer there';
     const barred = castVerdict(this.view, this.behaviourOf, seat, iid, zone as ZoneId);
     if (barred.refuse) return barred.refuse;
     const b = this.behaviourOf(card.copyOf ?? card.defId);
-    const spell = b?.faces[0]?.abilities.find((a) => a.kind === 'spell');
-    const enchant = spell ? null : enchantSpec(b, 0);
+    // 709.3: a split or adventurer card is cast as either half: it can be cast when one of them can.
+    const two = layoutOf(this.table.defs[card.defId]);
+    if (half === undefined && (two === 'split' || two === 'adventure') && b?.faces.length === 2) {
+      const first = this.uncastableNow(seat, iid, 0);
+      return first && this.uncastableNow(seat, iid, 1) ? first : null;
+    }
+    const k = half ?? 0;
+    const spell = b?.faces[k]?.abilities.find((a) => a.kind === 'spell');
+    const enchant = spell ? null : enchantSpec(b, k);
     const effects: Effect[] = spell?.kind === 'spell' ? spell.effects : enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [];
     // Modes are weighed as it is cast (700.2a).
     if (effects.some((e) => e.kind === 'choose_modes')) return null;
@@ -1105,7 +1112,7 @@ class Live {
 
   // ── Actions ──
 
-  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment) {
+  cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment, /** Cast by an effect that limits the spell's mana value (cascade, discover): the most it may be. */ mvMax?: number) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     // A card with two halves (split, adventurer, Room): each half has its own timing, checked once the half is known.
@@ -1147,16 +1154,21 @@ class Live {
     const isAdventure = layout === 'adventure' && !!b && b.faces.length === 2 && spellFace(1);
     const isRoom = layout === 'room';
     const twoWay = !!halves && (isSplit || isAdventure || isRoom);
-    if (twoWay && !duringResolution) {
+    if (twoWay) {
       const state = { stack: this.stack, pending: this.snap.pending, cleanupAgain: this.snap.cleanupAgain };
-      const problem = (k: number) => timingProblem(this.view, state, this.behaviourOf, seat, iid, { kind: 'cast', typeLine: halves![k].typeLine, half: k });
+      // 608.2g: a spell an effect casts as it resolves ignores timing (cascade into a sorcery half), but the player still picks the half.
+      const problem = (k: number) => (duringResolution ? null : timingProblem(this.view, state, this.behaviourOf, seat, iid, { kind: 'cast', typeLine: halves![k].typeLine, half: k }));
+      // 702.85a / 701.57a: the spell as cast must itself be within the mana value the effect allows.
+      const within = (k: number) => mvMax === undefined || (isAdventure && k === 0 ? def.manaValue ?? halfManaValue(halves![0].manaCost) : halfManaValue(halves![k].manaCost)) <= mvMax;
       // An adventurer card exiled "on an adventure" is cast from there as the permanent only.
       const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
       // 702.127b: a half with aftermath is cast only from the graveyard.
       const aftermath = (k: number) => isSplit && b!.faces[k].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
-      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined));
+      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && within(k)
+        && !(duringResolution && (isSplit || isAdventure) && this.uncastableNow(seat, iid, k)));
       if (cast.half === undefined) {
         const open = can.filter((k) => !problem(k));
+        if (!open.length && duringResolution) { this.note(`${def.name} isn't cast: neither part can be cast this way`); return; }
         if (!open.length) throw new Error(problem(can[0])!);
         const canFuse = isSplit && zone === 'hand' && open.length === 2 && b!.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'fuse'));
         const choices: { half: 0 | 1 | 'fuse'; label: string }[] = [
@@ -2165,7 +2177,7 @@ class Live {
     }
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
     if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !casts.length) this.autoPass();
-    for (const c of casts) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
+    for (const c of casts) this.cast(c.seat, c.iid, {}, c.info, undefined, true, undefined, c.mvMax);
   }
 
   nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {}, combatAnswers: Answer[] = []) {

@@ -205,7 +205,8 @@ function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }
   const toYard = on === 'dies' || on === 'sacrifices' || on === 'put_into_graveyard' || on === 'discards' || on === 'mills';
   const objectEvent = toYard || ['enters', 'leaves', 'attacks', 'blocks', 'becomes_blocked', 'deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'becomes_tapped', 'untaps', 'counter_placed', 'becomes_target', 'token_created', 'landfall', 'turned_face_up'].includes(on ?? '');
   const context = a.kind !== 'triggered' ? undefined
-    : leavesSelf ? { player: 0, iid: me }
+    // As it last existed (608.2h): a 2/2 with two +1/+1 counters ("a token for each counter it had").
+    : leavesSelf ? { player: 0, iid: me, lki: { ...(pt ? { power: 4, toughness: 4 } : {}), counters: { '+1/+1': 2 } } }
     : !objectEvent ? { player: 1, amount: 2 }
     : toYard ? { player: 1, iid: table.players[1].zones.graveyard[0], amount: 2 }
     : { player: 1, iid: table.players[1].zones.battlefield[0], amount: 2 };

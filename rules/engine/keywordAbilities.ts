@@ -442,7 +442,8 @@ export function grantedSpellKeywords(
     if (s.effect.kind !== 'grant_all' || s.effect.what.noun !== 'spell' || !s.certain) continue;
     if (fitsObject({ ...s.effect.what, quantifier: 'a', noun: undefined, zone: undefined }, me, { controller: s.controller, sourceIid: s.sourceIid, ...(spell.earlier ? { earlierSpells: spell.earlier } : {}) }) === true) given.push(...s.effect.keywords.map((k) => k.toLowerCase()));
   }
-  const extra = given.filter((k) => k === 'cascade' && !printed.includes('cascade'))
+  // 702.85c: each instance triggers separately, so a spell that already has cascade gets one more trigger per grant.
+  const extra = given.filter((k) => k === 'cascade')
     .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));
   if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };
   const from: CardBehaviour = b ?? ({ oracleId: card.defId, name: def.name, faces: [{ name: def.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
