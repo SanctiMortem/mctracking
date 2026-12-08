@@ -389,3 +389,56 @@ describe('a mana ability that does something else too (605.3b: at once, no stack
     expect(g.t.players[0].life).toBe(42);
   });
 });
+
+describe('"when that mana is spent to cast …": the mana is followed to what it pays for', () => {
+  const CARDS: Record<string, CardSpec> = {
+    ...BASE,
+    Pathway: ['Land', ''],
+    Elder: ['Legendary Creature — Bear Druid', '', ['2', '2'], 2, '{1}{G}'],
+    Growth: ['Sorcery', 'You gain 1 life.', undefined, 1, '{G}'],
+    Seer: ['Creature — Human Wizard', '', ['1', '1'], 1, '{G}'],
+  };
+  const records = {
+    Pathway: rec('Pathway', [tapFor([
+      mana({ produces: ['{G}'] }),
+      { kind: 'delayed', event: { on: 'mana_spent', what: { quantifier: 'a', types: ['creature'], noun: 'spell', sharesCreatureTypeWith: 'commander' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 2 }] } as unknown as Effect,
+    ])]),
+  };
+  const setup = (hand: string[]) => {
+    const g = new LiveTable(CARDS, [['Pathway', 'Forest', 'Elder', ...hand], []], records).put(0, 'Pathway', 'Forest');
+    const elder = g.hand('Elder');
+    g.t = { ...g.t, cards: { ...g.t.cards, [elder]: { ...g.t.cards[elder], commander: true } } };
+    return g.act({ kind: 'start' });
+  };
+  const paying = (g: LiveTable) => ({ sources: [{ iid: g.field('Pathway')[0], index: 0 }, { iid: g.field('Forest')[0], index: 0 }] });
+
+  it('spent on a creature spell that shares a type with the commander: the ability triggers, above the spell', () => {
+    const g = setup(['Bear']);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: paying(g) });
+    expect(g.stackNames()).toEqual(['Bear', 'Pathway (mana spent)']);
+    expect(pool(g)).toEqual({});
+    expect(tied(g)).toHaveLength(0);
+    settle(g);
+    expect(g.t.players[0].life).toBe(42);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it("spent on a sorcery, or on a creature that shares no type: nothing triggers", () => {
+    const g = setup(['Growth', 'Seer']);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Growth'), pay: { sources: [{ iid: g.field('Pathway')[0], index: 0 }] } });
+    expect(g.stackNames()).toEqual(['Growth']);
+    settle(g);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Seer'), pay: { sources: [{ iid: g.field('Forest')[0], index: 0 }] } });
+    expect(g.stackNames()).toEqual(['Seer']);
+  });
+
+  it('floated by hand it is kept apart, said once, and pays for anything', () => {
+    const g = setup(['Growth']);
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Pathway')[0], index: 0 });
+    expect(tied(g)[0]).toMatchObject({ mana: { G: 1 }, source: 'Pathway' });
+    expect(notes(g)).toMatch(/Pathway: Gabo adds G \(its ability triggers when/);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Growth') });
+    expect(tied(g)).toHaveLength(0);
+    expect(notes(g)).not.toMatch(/doesn't cover/);
+  });
+});

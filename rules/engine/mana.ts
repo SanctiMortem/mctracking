@@ -334,6 +334,8 @@ export interface TiedMana {
   only?: string;
   grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean };
   persists?: string;
+  /** "When that mana is spent to cast …": what it must pay for, and what happens then (a trigger). */
+  onSpent?: { what?: unknown; effects: unknown[] };
   /** The turn it was made in (mana that lasts "until end of turn"). */
   turn: number;
 }
