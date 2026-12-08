@@ -71,7 +71,7 @@ export function manaOptions(effects: Effect[]): ManaKey[] {
   const out = new Set<ManaKey>();
   for (const e of effects) {
     // "In any combination of colors": it stays "any" in the pool, each mana's colour chosen as it's spent.
-    if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color' || e.choice === 'any_combination') continue;
+    if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color' || e.choice === 'any_combination' || e.choice === 'each_color_among') continue;
     if (e.choice === 'one_of') for (const sym of e.produces) { const s = sym.replace(/[{}]/g, ''); if ((MANA_KEYS as readonly string[]).includes(s) && s !== 'any') out.add(s as ManaKey); }
     else for (const c of COLORS) out.add(c);
   }

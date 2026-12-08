@@ -23,6 +23,7 @@ import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTo
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { abilityMana, manaFromTapping, needsChosenColor } from '@/rules/engine/manaBoost';
+import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
 
 export interface CardAction {
@@ -60,7 +61,9 @@ export interface RulesControls {
   /** A spell with {X}: set X on the pay sheet. */
   setPayX: (x: number) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
-  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse' }) => void;
+  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise' }) => void;
+  /** Turn one of your face-down permanents face up (pay sheet for its cost; no stack). */
+  turnFaceUp: (iid: string) => void;
   /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
   peek: { iid: string; caption?: string; ability?: string } | null;
   showPeek: (p: { iid: string; caption?: string; ability?: string } | null) => void;
@@ -136,7 +139,10 @@ export interface PayHow {
 
 /** Cast or activate waiting on its mana (the pay sheet). */
 export interface PayAsk {
-  kind: 'cast' | 'activate';
+  /** 'turn_up': turning a face-down permanent face up (its morph / disguise cost, 116.2b). */
+  kind: 'cast' | 'activate' | 'turn_up';
+  /** Cast face down for {3} (morph, megamorph, disguise). */
+  faceDown?: 'morph' | 'megamorph' | 'disguise';
   iid: string;
   index?: number;
   face?: number;
@@ -412,11 +418,21 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     });
   }, [catalog]);
 
-  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse' }) => {
+  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise' }) => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     const card = g.state.cards[a.iid];
     if (!catalog || !s || !card) return;
+    // 702.37c / 702.168a: face down for {3}, nothing else about the card counts.
+    if (a.kind === 'cast' && a.faceDown) {
+      const parts = parseCost('{3}');
+      const go = () => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { faceDown: a.faceDown } });
+      if (payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
+      const sources = manaSources();
+      const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
+      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: 3, lines: ['{3} (face down)'] });
+      return;
+    }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
       ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}), ...(a.alt || a.half !== undefined ? { info: { ...(a.alt ? { alt: a.alt.alt } : {}), ...(a.half !== undefined ? { half: a.half } : {}) } } : {}) })
       : act({ kind: 'activate', seat: SEAT, iid: a.iid, index: a.index!, face: a.face, ...(pay ? { pay } : {}) }));
@@ -456,9 +472,24 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
+    if (ask.kind === 'turn_up') { act({ kind: 'turn_face_up', seat: SEAT, iid: ask.iid, pay: p }); return; }
+    if (ask.kind === 'cast' && ask.faceDown) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { faceDown: ask.faceDown } }); return; }
     if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p, ...(ask.x !== undefined ? { x: ask.x } : {}) });
   }, [act]);
+
+  const turnFaceUp = useCallback((iid: string) => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    if (!catalog || !s) return;
+    const up = faceUpCost(g.state, catalog.behaviourOf, iid, s.overlay.castOf?.[iid]?.faceDown);
+    if (!up) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
+    const parts = parseCost(up.cost);
+    if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
+    const sources = manaSources(iid);
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
+    setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost] });
+  }, [catalog, act, manaSources]);
 
   const cardActions = useCallback((iid: string): CardAction[] => {
     const g = gameRef.current;
@@ -497,6 +528,20 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
         }
       }
+    }
+    // 702.37c / 702.168a: morph, megamorph, disguise: cast face down for {3} from the hand.
+    if (zone === 'hand' && !onStack) {
+      const up = faceUpCost(g.state, catalog.behaviourOf, iid);
+      if (up && up.how !== 'manifest' && up.how !== 'cloak') {
+        const d = why({ kind: 'cast' });
+        out.push({ label: 'Cast face down · {3}', hint: d ?? `a 2/2 with no name; turn it face up for ${up.cost}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, faceDown: up.how as 'morph' }); } });
+      }
+    }
+    // Your face-down permanent: turn it face up (116.2b special action, no stack).
+    if (zone === 'battlefield' && card.faceDown) {
+      const up = faceUpCost(g.state, catalog.behaviourOf, iid, s.overlay.castOf?.[iid]?.faceDown);
+      const d = s.stack.priority !== SEAT ? 'Wait until you have priority (116.2b)' : s.pending ? 'Answer the question first' : !up ? "It can't be turned face up (no morph or disguise; not a creature card)" : undefined;
+      out.push({ label: up ? `Turn face up · ${up.cost}` : 'Turn face up', hint: d ?? 'a special action: no stack', disabled: d, onPress: () => turnFaceUp(iid) });
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
     if (zone === 'hand' && b && !onStack) {
@@ -543,7 +588,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
-  }, [catalog, act, dispatch, castOrActivate, floatSources]);
+  }, [catalog, act, dispatch, castOrActivate, floatSources, turnFaceUp]);
 
   const doCount = useCallback((ask: CountAsk, n: number) => {
     const g = gameRef.current;
@@ -559,8 +604,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
-    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, manaSheet, floatSources, floatMana],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
+    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, manaSheet, floatSources, floatMana, turnFaceUp],
   );
   return { game: catalog ? wrapped : game, rules };
 }

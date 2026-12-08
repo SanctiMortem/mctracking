@@ -8,6 +8,7 @@
  *    don't use the stack (605.4a): the mana is added at once, as the ability that triggered them resolves.
  * "A land" means lands only (a Treasure isn't one); "a permanent" includes Treasures.
  */
+import { publicName } from '@/game/faceDown';
 import type { SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { charsFor } from './characteristics';
@@ -64,12 +65,27 @@ function extraMana(effects: Effect[], made: ManaPool): ManaPool | null {
 export function abilityMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, effects: Effect[], color?: ManaKey): ManaPool | null {
   const chars = charsFor(view, behaviourOf);
   const env = { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: chars, ...(color && color !== 'any' && color !== 'C' ? { chosenColor: color } : {}) };
-  const made = manaFromEffects(effects, (a) => evalAmount(a, env));
+  // "For each color among permanents you control, add one mana of that color" (Bloom Tender, Faeburrow
+  // Elder): the distinct colours now (after layers; lands are colourless), one mana of each.
+  const resolved = effects.map((e) => {
+    if (e.kind !== 'add_mana' || e.choice !== 'each_color_among') return e;
+    const spec = e.among ?? { quantifier: 'each' as const, noun: 'permanent', controller: 'you' as const };
+    const found = new Set<string>();
+    for (const x of view.table.players.flatMap((p) => p.zones.battlefield)) {
+      const o = chars(x);
+      if (!o || fitsObject({ ...spec, quantifier: 'a' }, o, { controller: seat, sourceIid: iid }) !== true) continue;
+      for (const c of o.colors ?? []) { const k = COLOR_KEY[c.toLowerCase()]; if (k) found.add(k); }
+    }
+    return { ...e, choice: undefined, produces: ['W', 'U', 'B', 'R', 'G'].filter((k) => found.has(k)).map((k) => `{${k}}`) };
+  });
+  const made = manaFromEffects(resolved as Effect[], (a) => evalAmount(a, env));
   if (!made || !color || color === 'any' || !made.any) return made;
   // The colour chosen: the "any" it made is that colour (106.4).
   const { any, ...rest } = made;
   return addPool(rest, { [color]: any } as ManaPool);
 }
+
+const COLOR_KEY: Record<string, ManaKey> = { w: 'W', u: 'U', b: 'B', r: 'R', g: 'G', white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 
 /** Does this mana ability's amount depend on a colour chosen as it resolves (Nykthos: "choose a color … devotion to that color")? */
 export const needsChosenColor = (effects: Effect[]) => effects.some((e) => e.kind === 'add_mana' && e.choice === 'chosen_color' && !e.produces.length);
@@ -87,7 +103,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
   const chars = charsFor(view, behaviourOf);
   const obj = chars(iid);
   const why: string[] = [];
-  const name = (x: string) => view.table.defs[view.table.cards[x]?.defId]?.name ?? 'a card';
+  const name = (x: string) => publicName(view.table, x);
   let mine = made;
   if (!obj) return { pools: { [String(seat)]: made }, why };
   // Replacements first (616): "it produces twice / three times as much of that mana instead".

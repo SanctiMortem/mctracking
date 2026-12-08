@@ -22,6 +22,8 @@ export interface ObjInfo {
   isToken?: boolean;
   tapped?: boolean;
   commander?: boolean;
+  /** Face down (708): Yarus's "face-down creatures you control". */
+  faceDown?: boolean;
   power?: number;
   toughness?: number;
   counters?: Record<string, number>;
@@ -87,6 +89,8 @@ const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
   'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
+  // "a permanent or player": the object part is checked here; the player part by the caller.
+  'orPlayer',
 ]);
 
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell. */
@@ -136,6 +140,11 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (i === 'tapped' && obj.tapped !== true) return obj.tapped === undefined ? null : false;
     if (i === 'untapped' && obj.tapped !== false) return obj.tapped === undefined ? null : false;
     if (i === 'commander' && !obj.commander) return false;
+    if (i === 'face_down') {
+      if (obj.faceDown === undefined) return null;
+      if (!obj.faceDown) return false;
+      continue;
+    }
     if (i === 'attacking' || i === 'blocking' || i === 'modified') {
       const v = obj[i];
       if (v === undefined) return null;
@@ -194,10 +203,11 @@ export function objInfo(
   if (!c || !d) return null;
   const face = d.faces?.[c.faceIndex];
   return {
-    iid, name: face?.name ?? d.name, controller: c.controller, owner: c.owner,
+    // 708.2: face down it has no name, no colour, no mana cost (and the shared state must not carry them).
+    iid, name: c.faceDown ? '' : face?.name ?? d.name, controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
-    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, counters: c.counters, colors: d.colors ?? [],
-    ...(typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
+    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
+    ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),
     ...(extra.keywords ? { keywords: extra.keywords } : {}),
   };

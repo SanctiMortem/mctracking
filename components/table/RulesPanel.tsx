@@ -8,6 +8,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
+import { viewerName } from '@/game/faceDown';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,7 +33,7 @@ const STEP_LABEL: Record<Step, string> = {
   main2: 'Main 2', end: 'End step', cleanup: 'Cleanup',
 };
 
-const nameOf = (state: TableState, iid: string) => state.defs[state.cards[iid]?.defId]?.name ?? 'a card';
+const nameOf = (state: TableState, iid: string) => viewerName(state, iid);
 
 // ─── Bar ──────────────────────────────────────────────────────────────────────
 
@@ -288,7 +289,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const short = paid < ask.total;
   const covers = payFromPool(paying, ask.parts) !== null;
   const name = nameOf(state, ask.iid);
-  const verb = ask.kind === 'cast' ? 'cast' : 'activate';
+  const verb = ask.kind === 'cast' ? 'cast' : ask.kind === 'turn_up' ? 'turn face up' : 'activate';
   const groups = payGroups(state, ask.sources);
   const use = (g: PayGroup, color?: ManaKey) => {
     const next = g.sources.find((s) => !picked.includes(s.iid));
@@ -305,7 +306,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
   return (
-    <Panel visible title={`Pay to ${verb} ${name}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
+    <Panel visible title={ask.kind === 'turn_up' ? `Pay to turn ${name} face up` : `Pay to ${verb} ${name}${ask.faceDown ? ' face down' : ''}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
       {ask.x !== undefined ? (
         <View style={styles.payLine} accessibilityLabel={`X is ${ask.x}`}>
           <Text style={styles.payCount}>X</Text>
@@ -456,6 +457,86 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
       })}
       {only ? <Row label="All mana sources" onPress={() => rules.openManaSheet(true)} /> : null}
       <Row label="Done" onPress={close} />
+    </Panel>
+  );
+}
+
+// ─── Modify creatures by hand ────────────────────────────────────────────────
+
+const COUNTER_KINDS = ['+1/+1', '-1/-1', 'flying', 'first strike', 'double strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance'];
+const KEYWORDS = ['flying', 'first strike', 'double strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance'];
+
+/**
+ * "Modify creatures": counters on several creatures at once (ordinary counter events: "whenever you put
+ * counters" triggers see them), or +X/+Y / keywords until end of turn or for as long as they stay (like an
+ * Aura; not counters). All your creatures, all creatures, or the ones picked.
+ */
+export function ModifySheet({ state, rules, visible, onClose, dispatch }: { state: TableState; rules: RulesControls; visible: boolean; onClose: () => void; dispatch: (e: import('@/game').TableEvent[]) => boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const [which, setWhich] = useState<'mine' | 'all' | 'pick'>('mine');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [mode, setMode] = useState<'counters' | 'pump' | 'keyword'>('counters');
+  const [kind, setKind] = useState('+1/+1');
+  const [n, setN] = useState(1);
+  const [pt, setPt] = useState<[number, number]>([1, 1]);
+  const [kw, setKw] = useState<string[]>([]);
+  const [until, setUntil] = useState<'end_of_turn' | 'permanent'>('end_of_turn');
+  useEffect(() => { if (visible) { setPicked([]); setKw([]); } }, [visible]);
+  if (!visible) return null;
+  const isCreature = (iid: string) => /\bCreature\b/.test((state.cards[iid]?.faceDown ? 'Creature' : state.defs[state.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0]);
+  const all = state.players.flatMap((p) => p.zones.battlefield).filter(isCreature);
+  const mine = all.filter((iid) => state.cards[iid].controller === SEAT);
+  const targets = which === 'mine' ? mine : which === 'all' ? all : picked;
+  const apply = () => {
+    if (!targets.length) return;
+    if (mode === 'counters') dispatch(targets.map((iid) => ({ type: 'counter' as const, seat: state.cards[iid].controller, iid, kind, delta: n })));
+    else rules.act({ kind: 'modify', seat: SEAT, iids: targets, ...(mode === 'pump' ? { power: pt[0], toughness: pt[1] } : { keywords: kw }), until });
+    onClose();
+  };
+  const stepper = (label: string, v: number, set: (x: number) => void, min = -20) => (
+    <View style={styles.stepper} accessibilityLabel={`${label} ${v}`}>
+      <Text style={styles.hint}>{label}</Text>
+      <Row label="−" disabled={v <= min} onPress={() => set(v - 1)} />
+      <Text style={styles.stepperValue}>{v > 0 && min < 0 ? `+${v}` : v}</Text>
+      <Row label="+" onPress={() => set(v + 1)} />
+    </View>
+  );
+  const verb = mode === 'counters' ? `Put ${n} ${kind} counter${n > 1 ? 's' : ''}` : mode === 'pump' ? `${pt[0] >= 0 ? '+' : ''}${pt[0]}/${pt[1] >= 0 ? '+' : ''}${pt[1]}` : kw.join(', ') || 'Choose keywords';
+  return (
+    <Panel visible title="Modify creatures" subtitle="By hand, through the engine: counters trigger what cares about them" onClose={onClose}>
+      <View style={styles.payLine}>
+        <Row label={`My creatures (${mine.length})`} selected={which === 'mine'} onPress={() => setWhich('mine')} />
+        <Row label={`All creatures (${all.length})`} selected={which === 'all'} onPress={() => setWhich('all')} />
+        <Row label="Choose…" selected={which === 'pick'} onPress={() => setWhich('pick')} />
+      </View>
+      {which === 'pick' ? all.map((iid) => (
+        <Row key={iid} label={nameOf(state, iid)} hint={state.cards[iid].controller === SEAT ? undefined : state.players[state.cards[iid].controller]?.name} selected={picked.includes(iid)} onPress={() => setPicked((p) => (p.includes(iid) ? p.filter((x) => x !== iid) : [...p, iid]))} />
+      )) : null}
+      <View style={styles.payLine}>
+        <Row label="Counters" selected={mode === 'counters'} onPress={() => setMode('counters')} />
+        <Row label="+X/+Y" selected={mode === 'pump'} onPress={() => setMode('pump')} />
+        <Row label="Keyword" selected={mode === 'keyword'} onPress={() => setMode('keyword')} />
+      </View>
+      {mode === 'counters' ? (
+        <>
+          <View style={styles.payLine}>{COUNTER_KINDS.map((k) => <Row key={k} label={k} selected={kind === k} onPress={() => setKind(k)} />)}</View>
+          {stepper('How many', n, (x) => setN(Math.max(1, x)), 1)}
+        </>
+      ) : null}
+      {mode === 'pump' ? (
+        <>
+          {stepper('Power', pt[0], (x) => setPt([x, pt[1]]))}
+          {stepper('Toughness', pt[1], (x) => setPt([pt[0], x]))}
+        </>
+      ) : null}
+      {mode === 'keyword' ? <View style={styles.payLine}>{KEYWORDS.map((k) => <Row key={k} label={k} selected={kw.includes(k)} onPress={() => setKw((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]))} />)}</View> : null}
+      {mode !== 'counters' ? (
+        <View style={styles.payLine}>
+          <Row label="Until end of turn" selected={until === 'end_of_turn'} onPress={() => setUntil('end_of_turn')} />
+          <Row label="Stays (like an Aura)" selected={until === 'permanent'} onPress={() => setUntil('permanent')} />
+        </View>
+      ) : null}
+      <Row primary label={`${verb} · ${targets.length} creature${targets.length === 1 ? '' : 's'}`} disabled={!targets.length || (mode === 'keyword' && !kw.length)} onPress={apply} />
     </Panel>
   );
 }

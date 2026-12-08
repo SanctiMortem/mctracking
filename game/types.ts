@@ -161,6 +161,11 @@ export interface CastInfo {
   commanderTax?: number;
   /** A split card (709.3): the half cast (0 or 1), or 'fuse' for both (702.102). */
   half?: 0 | 1 | 'fuse';
+  /**
+   * Cast face down for {3} (morph 702.37c, megamorph, disguise 702.168a), or put onto the battlefield
+   * face down (manifest 701.40, cloak 701.58): how, for turning it face up and for disguise/cloak's ward {2}.
+   */
+  faceDown?: 'morph' | 'megamorph' | 'disguise' | 'manifest' | 'cloak';
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

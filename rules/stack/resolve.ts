@@ -310,6 +310,8 @@ export interface Resolution {
   shuffles?: { seat: SeatId; thenTop?: string[] }[];
   /** Spells this resolution lets a player cast now (cast_free): the caller casts them with this info. */
   casts?: { seat: SeatId; iid: string; info: CastInfo }[];
+  /** Cards to put on the bottom of a library in a random order (cascade's rest, 702.85a): the engine has no randomness, the caller orders them. */
+  bottomRandom?: { seat: SeatId; iids: string[] }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
   copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
 }
@@ -429,6 +431,14 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   return true;
 }
 
+/** Does a description's "or player" part ("target opponent or creature …") cover this seat? */
+export function orPlayerCovers(orPlayer: string | undefined, seat: SeatId, controller: SeatId): boolean {
+  if (!orPlayer) return false;
+  if (orPlayer === 'opponent' || orPlayer === 'each_opponent' || orPlayer === 'target_opponent') return seat !== controller;
+  if (orPlayer === 'you') return seat === controller;
+  return true;
+}
+
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
   extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
@@ -440,7 +450,8 @@ export function targetLegal(
   const e = item.effects[slot.effectIndex];
   if ('seat' in t) {
     if (!live.includes(t.seat)) return false;
-    if (slot.kind === 'object') return false;
+    // "target opponent, creature an opponent controls, or planeswalker an opponent controls" (All Will Be One).
+    if (slot.kind === 'object') return orPlayerCovers(slot.spec?.orPlayer, t.seat, item.controller);
     return !(whoOf(e) === 'target_opponent' && t.seat === item.controller);
   }
   if (slot.kind === 'player') return false;
@@ -632,6 +643,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'that') {
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       const that = context.iid ?? firstTargetIid();
+      // An activated ability or spell with no target: "that land" is what this item's last effect acted on
+      // (Fabled Passage: "search … put it onto the battlefield tapped … untap that land").
+      if (!that && Array.isArray(lastAffected) && lastAffected.length) return lastAffected.filter((x) => inZone(x));
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
     }
     const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone)
@@ -763,7 +777,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (!who || who.length !== 1) return null;
       // As things are now, this item's own changes so far included (608.2c).
       const now = ctx.charsAfter && out.overlayEvents.length ? ctx.charsAfter(out.overlayEvents) : null;
-      const n = zonesOf(who[0]).battlefield.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], undefined, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length;
+      // Its own moves too (608.2c): a land it just put onto the battlefield counts, one it sacrificed doesn't.
+      const field = zonesOf(who[0]).battlefield.filter((iid) => (zoneNow(iid) ?? 'battlefield') === 'battlefield')
+        .concat(Object.entries(moved).filter(([iid, z]) => z === 'battlefield' && table.cards[iid]?.owner === who[0] && !zonesOf(who[0]).battlefield.includes(iid)).map(([iid]) => iid));
+      const n = field.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length;
       if (c.atLeast !== undefined) return n >= c.atLeast;
       if (c.exactly !== undefined) return n === c.exactly;
       if (c.fewerThan !== undefined) return n < c.fewerThan;
@@ -853,7 +870,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (n === null) return manual(`deal ${amountWords(e.amount)} damage`);
         if (e.source && e.source.quantifier !== 'this') return manual(`deal ${n} damage (from another source)`);
         let targets: Target[];
-        if (typeof e.to === 'object') {
+        if (typeof e.to === 'object' && e.to.orPlayer && TARGETED_OBJECT.has(e.to.quantifier)) {
+          // A target that may be a player or an object: whichever was chosen (still there).
+          targets = (legal[`t${i}`] ?? []).filter((t) => 'seat' in t || ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone'));
+        } else if (typeof e.to === 'object') {
           const iids = objects(e.to, i);
           if (iids === null) return manual(`deal ${n} damage (choose to what)`);
           targets = iids.map((iid) => ({ iid }));
@@ -916,6 +936,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.kind === 'exile') return moveEach(iids, 'exile');
         if (e.to === 'hand') return moveEach(iids, 'hand');
         return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
+      }
+      case 'turn_face_up': {
+        // "Then turn it face up" (Yarus returning a dead face-down creature; "turn target face-down creature face up").
+        const iids = objects(e.what, i);
+        if (iids === null) return manual('turn it face up');
+        for (const iid of iids) {
+          if (!table.cards[iid]?.faceDown && moved[iid] !== 'battlefield') continue;
+          out.tableEvents.push({ type: 'flip', seat: table.cards[iid].controller, iid, faceDown: false });
+          (out.gameEvents ??= []).push({ kind: 'turned_face_up', obj: { ...objInfo(table, iid)!, faceDown: false } });
+        }
+        return;
       }
       case 'tap':
       case 'untap': {
@@ -1328,6 +1359,25 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who || who.length !== 1) return manual('cast a spell for free (who?)');
         const seat = who[0];
         const zone = (e.what.zone ?? 'hand') as ZoneId;
+        // Hideaway (702.75): "play the exiled card": only the card this permanent exiled, a land too.
+        const hiddenCard = item.source.iid ? ctx.overlay?.hidden?.[item.source.iid] : undefined;
+        if (zone === 'exile' && (e.what.exiledWith === 'this' || e.what.quantifier === 'that') && item.source.iid) {
+          if (!hiddenCard || zoneNow(hiddenCard) !== 'exile') return;
+          const o = objInfo(table, hiddenCard);
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: play ${o?.name || 'the exiled card'} without paying its mana cost?` });
+          if (a === undefined) return manual('you may play the exiled card without paying its mana cost');
+          if (!a) return;
+          if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0])) {
+            // Playing a land (305.1): it's your land for the turn.
+            out.tableEvents.push({ type: 'flip', seat, iid: hiddenCard, faceDown: false }, { type: 'move', seat, iids: [hiddenCard], to: 'battlefield', played: true });
+            moved[hiddenCard] = 'battlefield';
+          } else {
+            out.tableEvents.push({ type: 'flip', seat, iid: hiddenCard, faceDown: false });
+            (out.casts ??= []).push({ seat, iid: hiddenCard, info: { free: true, from: 'exile' } });
+          }
+          out.overlayEvents.push({ type: 'hidden', source: item.source.iid, iid: null });
+          return;
+        }
         // Spells only (not lands), within the mana value limit ("X or less") once X is known.
         const st = e.what.stat;
         const limit = st?.stat === 'mana_value' ? amount(st.value) : null;

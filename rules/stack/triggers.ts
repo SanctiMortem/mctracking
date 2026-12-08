@@ -41,7 +41,15 @@ export type GameEvent =
   | { kind: 'tapped'; obj: ObjInfo; tapped: boolean; forMana?: boolean }
   | { kind: 'sacrificed'; seat: SeatId; obj: ObjInfo }
   | { kind: 'land_played'; seat: SeatId; obj: ObjInfo }
-  | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId }
+  /**
+   * Counters were put on a permanent by one event (122.6): one per permanent, `amount` all it got,
+   * `counts` by kind when it got several kinds at once.
+   */
+  | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId; counts?: Record<string, number> }
+  /** A face-down permanent was turned face up (708.8, 116.2b). */
+  | { kind: 'turned_face_up'; obj: ObjInfo }
+  /** Counters were put on a player (poison, 122.1f): "on a permanent or player" triggers see it. */
+  | { kind: 'player_counter_placed'; seat: SeatId; counter: string; amount: number; by: SeatId }
   /** A card went from a hand to a graveyard (discarding). */
   | { kind: 'discards'; seat: SeatId; obj: ObjInfo }
   // Combat (rules/engine/combat.ts).
@@ -213,6 +221,9 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
     case 'tapped_for_mana':
       if (ev.kind !== 'tapped' || !ev.tapped || !ev.forMana) return false;
       return fits(te.what, ev.obj);
+    case 'turned_face_up':
+      if (ev.kind !== 'turned_face_up') return false;
+      return fits(te.what, ev.obj);
     case 'land_played': {
       if (ev.kind !== 'land_played') return false;
       return whoMatches(te.who, ev.seat, listener);
@@ -222,8 +233,16 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (ev.kind !== 'tapped' || ev.tapped !== (te.on === 'becomes_tapped')) return false;
       return fits(te.what, ev.obj);
     case 'counter_placed': {
+      if (ev.kind === 'player_counter_placed') {
+        // "on a permanent or player" / "on a player": the player part.
+        if (ev.amount <= 0 || (te.counter && te.counter !== ev.counter)) return false;
+        if (te.by && whoMatches(te.by, ev.by, listener) !== true) return whoMatches(te.by, ev.by, listener);
+        if (typeof te.what === 'string') return whoMatches(te.what, ev.seat, listener);
+        const orPlayer = (te.what as ObjectSpec & { orPlayer?: string }).orPlayer;
+        return orPlayer ? whoMatches(orPlayer, ev.seat, listener) : false;
+      }
       if (ev.kind !== 'counter_placed' || ev.amount <= 0) return false;
-      if (te.counter && te.counter !== ev.counter) return false;
+      if (te.counter && te.counter !== ev.counter && !ev.counts?.[te.counter]) return false;
       if (te.by && whoMatches(te.by, ev.by, listener) !== true) return whoMatches(te.by, ev.by, listener);
       if (typeof te.what === 'string') return null;
       return fits(te.what, ev.obj);
@@ -307,6 +326,7 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'damage': return { player: ev.toSeat ?? ev.toObj?.controller, iid: ev.toObj?.iid ?? ev.source.iid, amount: ev.amount };
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
+    case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };

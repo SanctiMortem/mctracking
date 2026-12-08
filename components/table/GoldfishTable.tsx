@@ -41,7 +41,7 @@ import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CardPeek, CountPrompt, ManaSheet, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
+import { AbilityPicker, CardPeek, CountPrompt, ManaSheet, ModifySheet, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -78,6 +78,7 @@ type SheetState =
   | { kind: 'shuffle-prompt' }
   | { kind: 'stack' }
   | { kind: 'menu' }
+  | { kind: 'modify' }
   | { kind: 'life' };
 
 interface Props {
@@ -377,7 +378,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
               iconLines={(iid) => iconLines(state, iid, ptEngine)}
-              engineMain={rules ? (iid) => rules.cardActions(iid).find((x) => x.label === 'Cast' || x.label === 'Play land') ?? null : undefined}
+              engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} /> : null}
@@ -461,6 +462,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       {rules ? <CountPrompt rules={rules} /> : null}
       {rules ? <PaySheet state={state} rules={rules} /> : null}
       {rules ? <ManaSheet state={state} rules={rules} /> : null}
+      {rules ? <ModifySheet state={state} rules={rules} visible={sheet.kind === 'modify'} onClose={close} dispatch={(events) => dispatch(events)} /> : null}
       {rules ? <CardPeek state={state} rules={rules} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
@@ -516,6 +518,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       <Sheet visible={sheet.kind === 'menu'} title="More" onClose={close}>
         <SheetAction label="Untap all" disabled={mulligan} onPress={() => { dispatch({ type: 'untap_all', seat: SEAT }); close(); }} />
         <SheetAction label="Create a token…" disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />
+        {rules ? <SheetAction label="Modify creatures…" hint="counters, +X/+Y or keywords on many at once" disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} /> : null}
         <SheetAction label="Roll a die or flip a coin…" onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label="Game log" onPress={() => setSheet({ kind: 'log' })} />
         <SheetAction label="Discard at random" disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
@@ -686,6 +689,24 @@ interface TableProps {
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
+/**
+ * The focus panel's main action with the rules engine on: Cast / Play land from the hand or command
+ * zone; on the battlefield the card's {T} ability (one non-mana one: activate it, as Fabled Passage's
+ * search; several: the tap picker), else "Mana" for a mana source. null: no engine action (plain Tap).
+ */
+function focusMain(rules: RulesControls, iid: string) {
+  const actions = rules.cardActions(iid);
+  const play = actions.find((x) => x.label === 'Cast' || x.label === 'Play land');
+  if (play) return play;
+  const taps = rules.tapAbilities(iid);
+  if (taps.length && rules.snap) {
+    const other = taps.filter((t) => !t.mana);
+    if (other.length === 1 && taps.length === 1) return { label: 'Activate', hint: other[0].label, disabled: other[0].disabled, onPress: () => rules.castOrActivate({ kind: 'activate', iid, index: other[0].index, face: other[0].face }) };
+    if (other.length) return { label: 'Use {T} ability', hint: `${taps.length} abilities`, onPress: () => rules.pickTap(iid) };
+  }
+  return actions.find((x) => x.label === 'Mana') ?? null;
+}
+
 function Table({ state, table, camera, focused, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
@@ -806,6 +827,8 @@ function Mat({
     return m;
   }, [ids, state.cards]);
   const peekDir = mat.mirrored ? 1 : -1;
+  // Hideaway (702.75): the card each permanent exiled face down, tucked under it (its owner sees it).
+  const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
 
   return (
     <>
@@ -821,6 +844,12 @@ function Mat({
         const o = cardOrigin(mat, card.pos);
         return (
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }]}>
+            {tucked[id] && state.cards[tucked[id]] ? (
+              <View style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} pointerEvents="none"
+                accessibilityLabel={mine ? `Hidden under it: ${state.defs[state.cards[tucked[id]].defId]?.name ?? 'a card'}` : 'A card hidden under it'}>
+                <BoardCard def={state.defs[state.cards[tucked[id]].defId]} card={state.cards[tucked[id]]} width={CARD_W * 0.6} peek={mine} />
+              </View>
+            ) : null}
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
                 <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
