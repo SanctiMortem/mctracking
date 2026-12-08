@@ -423,9 +423,11 @@ export interface TiedMana {
   chosen?: Record<string, string>;
   spendOn?: unknown[];
   spendOnly?: string;
+  /** It may pay for turning a permanent face up (702.37e), whatever else it may pay for. */
+  faceUp?: boolean;
   /** What it may be spent on, in words, for the notes and the question ("creature spells of the chosen type"). */
   only?: string;
-  grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean };
+  grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean; entersWith?: { counter: string; amount: unknown; ifSpell?: unknown } };
   persists?: string;
   /** "When that mana is spent to cast …": what it must pay for, and what happens then (a trigger). */
   onSpent?: { what?: unknown; effects: unknown[] };

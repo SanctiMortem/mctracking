@@ -666,6 +666,34 @@ const EFFECT_READERS: Reader[] = [
     const m = s.replace(/^take /i, 'you take ').match(/^(you|target player|target opponent) takes? an extra turn after this one$/i);
     return m ? { kind: 'extra_turn', who: m[1].toLowerCase() === 'you' ? 'you' : m[1].toLowerCase() === 'target player' ? 'target_player' : 'target_opponent' } : null;
   },
+  // 119.5: "That player's life total becomes 1." / "Your life total becomes 10."
+  (s): Effect | null => {
+    const m = s.match(/^(your|that player's|target player's|target opponent's|each player's|each opponent's|defending player's) life total becomes (\w+)$/i);
+    const n = m ? readNumber(m[2]) : null;
+    const w = m ? who(m[1].toLowerCase() === 'your' ? 'you' : m[1].replace(/'s$/i, '')) : null;
+    return m && w && n !== null ? { kind: 'set_life', who: w, amount: n } : null;
+  },
+  // 508.7: "Reselect which player or permanent target attacking creature is attacking."
+  (s): Effect | null => {
+    const m = s.match(/^reselect which player or permanent (.+?) is attacking$/i);
+    const o = m ? readObject(m[1]) : null;
+    return m && o ? { kind: 'reselect_attack_target', what: o } : null;
+  },
+  // "The next face-down creature spell you cast this turn costs {3} less to cast": a one-shot cost change (601.2f).
+  (s): Effect | null => {
+    const m = s.match(/^the next (.+? spell) you cast this turn costs ((?:\{[^}]+\})+) (less|more) to cast$/i);
+    const o = m ? readObject(`a ${m[1]}`) : null;
+    return m && o ? { kind: 'rule', rule: { kind: 'cost_change', what: { ...o, quantifier: 'each', noun: 'spell' }, delta: `${m[3].toLowerCase() === 'less' ? '-' : '+'}${m[2]}`, who: 'you' }, duration: 'end_of_turn', next: true } : null;
+  },
+  // "Counter target spell or ability that targets you or a creature you control."
+  (s): Effect | null => {
+    const m = s.match(/^counter (target (?:[a-z]+ )*?(?:spell or ability|spell|ability)) that targets (you or )?(an? .+|you)$/i);
+    if (!m) return null;
+    const what = /spell or ability$/i.test(m[1]) ? { quantifier: 'target' as const, noun: 'spell_or_ability' as const } : readObject(m[1]);
+    const aimed = /^you$/i.test(m[3]) ? null : readObject(m[3]);
+    if (!what || !aimed) return null;
+    return { kind: 'counter_spell', what: { ...what, targets: { ...aimed, quantifier: 'a', ...(m[2] ? { orPlayer: 'you' as const } : {}) } } };
+  },
   // 500.8: "There is an additional combat phase after this phase."
   (s): Effect | null => (/^(?:there is an|after this phase, there is an) additional combat phase(?: after this (?:phase|one))?$/i.test(s) ? { kind: 'extra_combat' } : null),
   // "You may choose new targets for the copy/copies": the players change targets on the stack.
@@ -1062,7 +1090,8 @@ const RAW = new WeakMap<Effect, string>();
 function guardThatMuch(effects: Effect[], ok: boolean): Effect[] {
   let blocked = !ok;
   return effects.map((e) => {
-    const uses = JSON.stringify(e).includes('"that_much"');
+    // (A "when you … this way" trigger that carries its own number has what "that many" points at.)
+    const uses = JSON.stringify(e).includes('"that_much"') && !(e.kind === 'reflexive' && e.amount !== undefined);
     const out: Effect = uses && blocked && RAW.has(e) ? { kind: 'unparsed', text: RAW.get(e)! } : e;
     if (['unparsed', 'discard', 'sacrifice', 'mill', 'destroy', 'exile', 'may'].includes(out.kind)) blocked = true;
     return out;
@@ -1203,6 +1232,16 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
         const inner = readEffects(reflex[1]).effects;
         if (inner.length && !JSON.stringify(inner).includes('"unparsed"')) { add({ kind: 'reflexive', effects: inner }, rawClause); continue; }
       }
+      // "When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun
+      // counter on each of them": a reflexive trigger that carries the number (603.12).
+      const reflexN = clause.match(/^When you discard one or more ((?:[a-z]+ )?)cards this way, (.+)$/i);
+      if (reflexN && effects.length) {
+        const of = readObject(`a ${reflexN[1]}card`);
+        const many = /\bup to that many target\b/i.test(reflexN[2]);
+        const inner = readEffects(reflexN[2].replace(/\bup to that many target (\w+?)s\b/i, 'up to one target $1').replace(/ on each of them\b/i, ' on it')).effects;
+        if (many) for (const x of inner) { const w = (x as { what?: ObjectSpec }).what; if (w && w.quantifier === 'up_to_target') { delete w.count; w.countAmount = { ref: 'that_much' }; } }
+        if (of && inner.length && !JSON.stringify(inner).includes('"unparsed"')) { add({ kind: 'reflexive', effects: inner, amount: { ref: 'cards_discarded_this_way', of: { ...of, quantifier: 'a' } } }, rawClause); continue; }
+      }
       // "(Then) if you control three or more Bears, draw two cards": a condition checked as it resolves
       // (608.2c). One instruction: read whole, or left whole in the card's words.
       const cond = clause.match(/^(?:then )?if (.+?), (.+)$/i);
@@ -1224,6 +1263,8 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
           if (spend[2]) last.grantsSpell = { cantBeCountered: true };
           continue;
         }
+        // "… only to turn permanents face up" (702.37e's special action).
+        if (/^turn (?:permanents|creatures) face up$/i.test(spend[1]) && !spend[2]) { last.spendOnFaceUp = true; continue; }
         last.spendOnly = spend[1];
         if (spend[2]) last.rider = spend[2];
         continue;
@@ -1264,6 +1305,11 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   // Rooms (709.5h): the door this line is printed on gets unlocked (the catalog says which door).
   if (/^When you unlock this door$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'this' } };
+  // 708.8: "When this is turned face up", "Whenever a permanent you control is turned face up".
+  if ((m = h.match(/^When(?:ever)? (.+?) is turned face up$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'turned_face_up', what: o } : null;
+  }
   if ((m = h.match(/^When (.+?) enters untapped$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'enters', what: o, untapped: true } : null;
@@ -1786,10 +1832,23 @@ function readStatic(line: string): StaticEffect | null {
     const o = readObject(m[1]);
     if (o) return { kind: 'cant', what: { ...o, quantifier: 'each' }, action: 'have_combat_damage_prevented' };
   }
+  // 508.1c / 509.1b: "This creature can only attack alone." / "… can't attack alone." / "… can't block alone."
+  m = line.match(/^(.+?) (can only|can't) (attack|block) alone$/);
+  if (m) {
+    const o = readObject(m[1]);
+    if (o) return { kind: 'cant', what: o, action: m[3] as 'attack', detail: m[2] === 'can only' ? 'unless_alone' : 'alone' };
+  }
   m = line.match(/^(.+?) can't (block|attack|be blocked|be countered)$/);
   if (m) {
     const o = readObject(m[1]);
     if (o) return { kind: 'cant', what: o, action: m[2].replace(' ', '_') as 'block' };
+  }
+  // 702.3b: "This creature can attack as though it didn't have defender." / "… can attack players who attacked you
+  // during their last turn as though it didn't have defender."
+  m = line.match(/^(.+?) can attack (players who attacked you during their last turn )?as though it didn't have defender$/);
+  if (m) {
+    const o = readObject(m[1]);
+    if (o) return { kind: 'attack_despite_defender', what: o, ...(m[2] ? { whom: 'attacked_you_last_turn' as const } : {}) };
   }
   // "This creature can block any number of creatures."
   m = line.match(/^(.+?) can block any number of creatures$/);
@@ -1826,7 +1885,8 @@ function resolveIt(effects: Effect[], aboutOther: boolean, isSpell = false): Eff
     if (THEY_REFS.has(o) && group) { THEY_REFS.delete(o); Object.assign(o, JSON.parse(JSON.stringify(group))); return; }
     Object.values(o).forEach(walk);
   };
-  for (const e of effects) {
+  const flat = effects.flatMap((e) => (e.kind === 'reflexive' ? e.effects : [e]));
+  for (const e of flat) {
     walk(e);
     const what = (e as { what?: unknown }).what;
     if (what && typeof what === 'object' && !THEY_REFS.has(what)) group = ['each', 'another_each'].includes((what as ObjectSpec).quantifier) ? (what as ObjectSpec) : null;
@@ -1847,6 +1907,13 @@ function aboutOtherObject(ev: TriggerEvent): boolean {
 /** Keyword abilities with an optional parameter: "Ward {2}", "Protection from red", "Equip {1}". */
 function readKeywordLine(line: string, keywords: string[], rules: Map<string, string>): Ability[] | null {
   const out: Ability[] = [];
+  // 702.138: "Escape—{3}{B}{B}, Exile four other cards from your graveyard."
+  const esc = line.match(/^Escape—((?:\{[^}]+\})+), Exile (\w+) other cards? from your graveyard\.?$/i);
+  const escN = esc ? readNumber(esc[2]) : null;
+  if (esc && typeof escN === 'number' && keywords.includes('escape')) {
+    const rule = rules.get('escape');
+    return [{ kind: 'keyword', name: 'escape', param: esc[1], ...(rule ? { rule } : {}), cost: [{ kind: 'mana', mana: esc[1] }, { kind: 'exile', what: { quantifier: 'another', noun: 'card', zone: 'graveyard', controller: 'you', count: escN } }] }];
+  }
   for (const part of line.split(/[,;] /)) {
     const p = part.toLowerCase();
     const k = keywords.find((kw) => p === kw || p.startsWith(`${kw} `) || p.startsWith(`${kw}—`));

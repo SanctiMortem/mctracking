@@ -340,13 +340,13 @@ export interface PayFor { kind: 'spell' | 'ability' | /** Turning a face-down pe
  * "… of the chosen type", "… or activate abilities of Dragons"). null when only the card's words
  * say (the player is asked).
  */
-export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<TiedMana, 'spendOn' | 'spendOnly' | 'sourceIid' | 'chosen'>, seat: SeatId, what: PayFor | undefined): boolean | null {
-  if (!t.spendOn && !t.spendOnly) return true;
+export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<TiedMana, 'spendOn' | 'spendOnly' | 'sourceIid' | 'chosen' | 'faceUp'>, seat: SeatId, what: PayFor | undefined): boolean | null {
+  if (!t.spendOn && !t.spendOnly && !t.faceUp) return true;
   if (!what) return false;
-  // "Spend this mana only to turn permanents face up": that special action and nothing else.
-  if (!t.spendOn && FACE_UP_ONLY.test(t.spendOnly ?? '')) return what.kind === 'face_up';
-  if (what.kind === 'face_up') return t.spendOn ? false : null;
-  if (!t.spendOn) return null;
+  // "Spend this mana only to turn permanents face up": that special action, and nothing else it doesn't also name.
+  const faceUpOnly = !!t.faceUp || (!t.spendOn && FACE_UP_ONLY.test(t.spendOnly ?? ''));
+  if (what.kind === 'face_up') return faceUpOnly ? true : t.spendOn ? false : t.spendOnly ? null : false;
+  if (!t.spendOn) return faceUpOnly ? false : t.spendOnly ? null : false;
   const onField = view.table.players.some((p) => p.zones.battlefield.includes(what.iid));
   const obj = (onField ? charsFor(view, behaviourOf)(what.iid) : null) ?? objInfo(view.table, what.iid);
   if (!obj) return false;
@@ -370,5 +370,5 @@ export function manaUsableFor(view: EngineView, behaviourOf: BehaviourOf, seat: 
   const adds = JSON.stringify(effects).includes('"spendOn') ? effects.flatMap((e) => (e.kind === 'add_mana' ? [e] : e.kind === 'if' ? [...e.then, ...(e.else ?? [])].filter((x): x is AddMana => x.kind === 'add_mana') : [])) : [];
   if (!adds.length) return true;
   const chosen = view.table.cards[iid]?.chosen;
-  return adds.some((e) => tiedMayPay(view, behaviourOf, { spendOn: e.spendOn, spendOnly: e.spendOnly, sourceIid: iid, ...(chosen ? { chosen } : {}) }, seat, what) !== false);
+  return adds.some((e) => tiedMayPay(view, behaviourOf, { spendOn: e.spendOn, spendOnly: e.spendOnly, ...(e.spendOnFaceUp ? { faceUp: true } : {}), sourceIid: iid, ...(chosen ? { chosen } : {}) }, seat, what) !== false);
 }

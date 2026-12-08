@@ -19,7 +19,7 @@
 import { keywordEntryEvents } from './keywordAbilities';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
-import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
+import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
@@ -299,7 +299,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const fromBattlefield = table.players.some((p) => p.zones.battlefield.includes(iid));
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
-  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
+  // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)
+  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
   // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
   if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
     ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
@@ -329,6 +330,9 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
         if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
         else ctx.notes.push(`${nameOf(table, r.sourceIid)}: also ${y.kind.replace(/_/g, ' ')}`);
       }
+      // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
+      const srcCard = table.cards[r.sourceIid];
+      if (srcCard && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(srcCard))?.faces ?? '').includes('"exiledWith"')) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: r.sourceIid });
       return 'exile';
     }
     ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
@@ -362,6 +366,12 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     }
     // Keywords that change how a permanent enters (riot, 702.136a): rules/engine/keywordAbilities.ts.
     out.push(...keywordEntryEvents(iid, me, ctx));
+    // 106.6: counters the mana spent on the spell says it enters with ("for each time it's been cast from the command zone").
+    for (const w of ctx.castOf?.[iid]?.entersWith ?? []) {
+      const n = evalAmount(w.amount as Amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, context: { iid }, cast: ctx.castOf![iid] });
+      if (n === null) ctx.notes.push(`${nameOf(table, iid)}: the mana spent on it gives it extra ${w.counter} counters as it enters — add them by hand`);
+      else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: w.counter, delta: n });
+    }
     const own = reps.filter((r) => r.sourceIid === iid);
     const others = reps.filter((r) => r.sourceIid !== iid);
     for (const r of [...own, ...others]) {
@@ -393,6 +403,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         }
         tapped = true;
       }
+      // 723.3a: "enters prepared": the designation (its controller may cast a copy of its prepare spell, 723.3c).
+      if (e.kind === 'enters_prepared' && r.sourceIid === iid) out.push({ type: 'choose', seat: c.controller, iid, key: 'prepared', value: '1' });
       if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; break; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : {}) });
@@ -409,6 +421,15 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'number', value: String(a) });
         } else if (e.choice === 'player' || e.choice === 'opponent') {
           const among = table.players.filter((p) => !p.lost && (e.choice === 'player' || p.seat !== c.controller)).map((p) => p.seat);
+          // "Choose two players": that many (all of them when there are no more than that), remembered together.
+          if ((e.count ?? 1) > 1) {
+            const n = Math.min(e.count!, among.length);
+            const a = among.length > n ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: n, max: n, text: `${who}: ${nameOf(table, iid)} enters — choose ${n} players` }) : among.map((s) => `p${s}`);
+            const picks = Array.isArray(a) ? [...new Set((a as unknown[]).flatMap((x) => (typeof x === 'string' && /^p\d+$/.test(x) && among.includes(Number(x.slice(1))) ? [Number(x.slice(1))] : [])))] : [];
+            if (picks.length !== n) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${n} players`);
+            else out.push({ type: 'choose', seat: c.controller, iid, key: 'players', value: picks.join(',') });
+            continue;
+          }
           const a = among.length > 1 ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}` }) : among.map((s) => `p${s}`);
           const pick = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : undefined;
           if (pick === undefined || !among.includes(pick)) { if (among.length) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`); }
@@ -558,6 +579,8 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: 'a' }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
     // "… for each 1 damage prevented this way": applied last, so what it prevents is known (see below).
+    // "Prevent 1 of that damage" (615.1): that much comes off each such damage; it isn't used up.
+    if (typeof e.amount === 'number' && !e.then?.length) { const k = e.amount; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent ${k})`, apply: (n) => Math.max(0, n - k) }); continue; }
     if (e.then?.length) { after.push({ all: true, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) }); continue; }
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
   }

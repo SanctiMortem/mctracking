@@ -446,6 +446,28 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   return null;
 }
 
+/**
+ * "You may play cards exiled with this" (a permanent's static ability, 607.2a): the permission it gives
+ * `seat` for this card now, in the shape of an effect's "you may play that card" (the card may sit in
+ * another player's exile). null when no such ability covers it.
+ */
+export function exiledWithGrant(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { iids: string[]; seat: SeatId; mode: 'play' | 'cast'; until: 'permanent'; lifeForCost?: boolean } | null {
+  const { table, overlay } = view;
+  const card = table.cards[iid];
+  const link = card?.chosen?.exiledWith ?? overlay.exiledWith?.[iid];
+  if (!card || !link || !table.players.some((p) => p.zones.exile.includes(iid))) return null;
+  const o = objInfo(table, iid);
+  if (!o) return null;
+  for (const s of liveStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'play_from' || e.zone !== 'exile' || e.what.exiledWith !== 'this' || s.sourceIid !== link || !s.certain || !whoCoversSeat(e.who, seat, s.controller)) continue;
+    if (e.ownTurnOnly && table.activeSeat !== seat) continue;
+    if (!playFromFits({ ...e.what, exiledWith: undefined }, o, s)) continue;
+    return { iids: [iid], seat, mode: e.mode, until: 'permanent', ...(e.lifeForCost ? { lifeForCost: true } : {}) };
+  }
+  return null;
+}
+
 function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {
   if (what.quantifier === 'this') return o.iid === s.sourceIid;
   const spec: ObjectSpec = { ...what, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined, owner: undefined, count: undefined };

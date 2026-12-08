@@ -135,6 +135,8 @@ export type OverlayEvent =
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
   | { type: 'city_blessing'; seat: SeatId }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
+  /** A one-shot effect on a player is used up ("the next spell you cast this turn costs less"): by its `seq`. */
+  | { type: 'player_effect_remove'; seq: number }
   /** `seat` skips their next `what` (614.10); `used` when it was skipped. */
   | { type: 'skip'; seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; used?: boolean }
   /** A regeneration shield on `iid` was used up (701.15): the oldest one goes. */
@@ -187,6 +189,8 @@ export interface PlayerEffect {
   damageFactor?: number;
   /** … and damage dealt to permanents this player controls too. */
   damagePermanentsToo?: boolean;
+  /** "The next … spell you cast this turn costs less": the effect ends with the first spell it applies to. */
+  next?: boolean;
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
@@ -206,6 +210,8 @@ export interface MayPlay {
   limit?: number;
   /** A spell cast this way is paid for with life equal to its mana value rather than its mana cost (118.9). */
   lifeForCost?: boolean;
+  /** A spell cast this way costs this much more ("{2}"). */
+  extra?: string;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
@@ -363,6 +369,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       };
     case 'player_effect':
       return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
+    case 'player_effect_remove':
+      return { ...o, playerEffects: (o.playerEffects ?? []).filter((x) => x.seq !== e.seq) };
     case 'effect_used':
       return { ...o, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
     case 'skip': {

@@ -24,6 +24,8 @@ export interface SpellCost {
   lines: string[];
   /** As printed, or "{n}" when only the mana value is known. */
   printed: string;
+  /** One-shot effects that changed it ("the next creature spell you cast this turn costs {3} less"): used up when the spell is cast. */
+  usedEffects?: number[];
 }
 
 /** "-{1}", "+{2}", "-{W}{U}{B}{R}{G}": the sign and the mana, as written. */
@@ -65,14 +67,14 @@ function reduceBy(parts: CostParts, mana: string): number {
   return costTotal(off) - (generic - g);
 }
 
-export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null, extras: ExtraCost[] = []): SpellCost | null {
+export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean; /** A spell that isn't the card as printed (a copy of a prepare spell, 723.3c): what it is, for the cost changes that look at it. */ spell?: { name: string; typeLine: string; manaValue: number } } = {}): SpellCost | null {
   const { table, overlay } = view;
   const card = table.cards[iid];
   const def = card ? table.defs[card.defId] : undefined;
   if (!card || !def) return null;
   // 118.9: an alternative cost replaces the mana cost (commander tax and changes still apply, 118.9d, 903.8).
   // A card with two halves and no half named is cast as its first (an adventurer card's permanent half).
-  const printed = alt ? alt.mana : ownManaCost(def) ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
+  const printed = as.faceDown ? '{3}' : alt ? alt.mana : ownManaCost(def) ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
   const parts = parseCost(printed, x);
   const lines = [printed];
   // 903.8: commander tax.
@@ -88,8 +90,20 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     parts.hybrid.push(...more.hybrid);
     lines.push(`+ ${e.mana} (${e.label})`);
   }
+  // "A spell cast this way costs {2} more": the permission it is cast with says so (a card waiting in exile).
+  if (!table.players[seat]?.zones.hand.includes(iid) && !table.players[seat]?.zones.command.includes(iid)) {
+    const grant = (overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && m.extra);
+    if (grant?.extra) {
+      const more = parseCost(grant.extra);
+      parts.generic += more.generic;
+      for (const [k, n] of Object.entries(more.colored) as ['W', number][]) parts.colored[k] = (parts.colored[k] ?? 0) + n;
+      parts.hybrid.push(...more.hybrid);
+      lines.push(`+ ${grant.extra} (cast this way)`);
+    }
+  }
   // Reductions and increases the catalog understands.
-  const me = objInfo(table, iid);
+  const real = objInfo(table, iid);
+  const me = real && as.spell ? { ...real, name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
   const changes: { sign: 1 | -1; mana: string; times: number; from: string; coloredOnly?: boolean }[] = [];
   let minimum = 0;
   let minimumFrom = '';
@@ -107,8 +121,16 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     changes.push({ ...d, times: per, from, ...(e.coloredOnly ? { coloredOnly: true } : {}) });
   };
   for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid) consider(s.effect, s.sourceIid, s.controller, false);
+  // "The next face-down creature spell you cast this turn costs {3} less": an effect on the player, used up by this spell.
+  const usedEffects: number[] = [];
+  for (const pe of overlay.playerEffects ?? []) {
+    if (pe.seat !== seat || pe.rule?.kind !== 'cost_change') continue;
+    const before = changes.length;
+    consider({ ...pe.rule, who: 'any' }, '', seat, false);
+    if (changes.length > before) { changes[changes.length - 1].from = pe.source ?? 'an effect'; if (pe.next) usedEffects.push(pe.seq); }
+  }
   // The card's own "costs {1} less for each …" (it works while the spell is being cast).
-  const own = behaviourOf(card.copyOf ?? card.defId);
+  const own = as.faceDown || as.spell ? null : behaviourOf(card.copyOf ?? card.defId);
   for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
     if (a.kind === 'static' && a.effect.kind === 'cost_change' && (a.zone === 'stack' || (a.effect.what as { quantifier?: string }).quantifier === 'this')) consider(a.effect, iid, seat, true);
   }
@@ -146,7 +168,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   if (minimum && costTotal(parts) < minimum) { const add = minimum - costTotal(parts); parts.generic += add; lines.push(`+ ${add} (${minimumFrom}: at least ${minimum})`); }
   const total = costTotal(parts);
   if (lines.length > 1) lines.push(`= ${total}`);
-  return { parts, total, lines, printed };
+  return { parts, total, lines, printed, ...(usedEffects.length ? { usedEffects } : {}) };
 }
 
 // ─── Paying part of a cost another way (702.51 convoke, 702.126 improvise, 702.66 delve) ──────────

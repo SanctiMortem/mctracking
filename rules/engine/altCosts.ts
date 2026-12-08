@@ -11,6 +11,8 @@ import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
 import { freeCast } from './restrictions';
+import { activeStatics } from './statics';
+import { fitsObject, objInfo } from './objects';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -27,13 +29,14 @@ const describeCost = (c: Cost): string => {
   if (c.kind === 'pay_life') return `pay ${c.amount} life`;
   if (c.kind === 'sacrifice') return `sacrifice ${typeof c.what.count === 'number' && c.what.count > 1 ? c.what.count : 'a'} ${(c.what.types ?? ['permanent']).join(' ')}${typeof c.what.count === 'number' && c.what.count > 1 ? 's' : ''}`;
   if (c.kind === 'discard') return 'discard a card';
+  if (c.kind === 'exile') return `exile ${typeof c.what.count === 'number' ? c.what.count : 'a'} other card${c.what.count === 1 ? '' : 's'} from your ${c.what.zone ?? 'graveyard'}`;
   return c.kind.replace(/_/g, ' ');
 };
 
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape'] as const;
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
 export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath';
@@ -68,6 +71,11 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
         if (mana) out.push({ alt: 'flashback', label: `Flashback ${mana}`, mana, costs: [] });
         else if (costs) out.push({ alt: 'flashback', label: `Flashback (${costs.map(describeCost).join(', ')})`, mana: costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}', costs: costs.filter((c) => c.kind !== 'mana') });
       }
+      // 702.138a: escape, cast from the graveyard for its escape cost (mana plus exiling other cards from it).
+      if (k === 'escape' && inYard) {
+        const costs = keywordCost(a);
+        if (costs) out.push({ alt: 'escape', label: `Escape (${costs.map((c) => (c.kind === 'mana' ? c.mana : describeCost(c))).join(', ')})`, mana: costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}', costs: costs.filter((c) => c.kind !== 'mana') });
+      }
       // 702.81a: retrace, cast from the graveyard for its mana cost by also discarding a land card.
       if (k === 'retrace' && inYard) out.push({ alt: 'retrace', label: 'Retrace (discard a land card)', mana: view.table.defs[card.defId]?.manaCost ?? '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
       // 702.185a: warp, from the hand; the permanent is exiled at the beginning of the next end step.
@@ -89,6 +97,23 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       const mana = e.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
       const rest = e.costs.filter((c) => c.kind !== 'mana');
       out.push({ alt: 'other', label: `For ${mana}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana, costs: rest });
+    }
+  }
+  // "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus …"
+  // (a permanent's static ability gives cards in its controller's graveyard a keyword to cast them with).
+  const def = view.table.defs[card.copyOf ?? card.defId];
+  if (view.table.players[seat]?.zones.graveyard.includes(iid) && def?.manaCost) {
+    const me = objInfo(view.table, iid);
+    for (const s of activeStatics(view, behaviourOf)) {
+      const e = s.effect;
+      if (e.kind !== 'grant_all' || e.what.zone !== 'graveyard' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !me) continue;
+      if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
+      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+      const rest = e.keywordExtraCosts ?? [];
+      for (const k of e.keywords.map((x) => x.toLowerCase())) {
+        if ((k !== 'escape' && k !== 'flashback') || out.some((o) => o.alt === k)) continue;
+        out.push({ alt: k, label: `${k === 'escape' ? 'Escape' : 'Flashback'} ${def.manaCost}${rest.length ? `, ${rest.map(describeCost).join(', ')}` : ''} (${from})`, mana: def.manaCost, costs: rest });
+      }
     }
   }
   // "You may cast spells from your hand without paying their mana costs" (a permanent's standing permission).

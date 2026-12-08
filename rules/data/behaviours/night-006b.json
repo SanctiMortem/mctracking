@@ -1,0 +1,761 @@
+{
+ "batch": "night-006b",
+ "createdAt": "2026-12-08T15:00:00.000Z",
+ "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
+ "records": {
+  "67c603cc-ad66-4a1c-8386-5901c9c01bfb": {
+   "name": "Variable Chaser // Arc of Fortune",
+   "typeLine": "Creature — Human Wizard // Sorcery",
+   "faces": [
+    {
+     "name": "Variable Chaser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "prowess",
+       "rule": "702.108"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_prepared"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Arc of Fortune",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_player",
+         "effects": [
+          {
+           "kind": "may",
+           "who": "that_player",
+           "effects": [
+            {
+             "kind": "discard",
+             "who": "that_player",
+             "amount": "hand"
+            },
+            {
+             "kind": "draw",
+             "who": "that_player",
+             "amount": 7
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "cae3ec72-436d-4086-9dcb-17b3d92ad5c4": {
+   "name": "Valgavoth, Terror Eater",
+   "typeLine": "Legendary Creature — Elder Demon",
+   "faces": [
+    {
+     "name": "Valgavoth, Terror Eater",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "Sacrifice three nonland permanents.",
+       "rule": "702.21",
+       "cost": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "count": 3
+         }
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "put_into_graveyard",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "owner": "opponent",
+          "notController": "you"
+         },
+         "from": "anywhere"
+        },
+        "effects": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "that"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "card",
+         "exiledWith": "this"
+        },
+        "zone": "exile",
+        "mode": "play",
+        "ownTurnOnly": true,
+        "lifeForCost": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "27e0948b-9916-473b-8d8c-a51bdfbc7457": {
+   "name": "Underworld Breach",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Underworld Breach",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "card",
+         "notTypes": [
+          "land"
+         ],
+         "zone": "graveyard",
+         "controller": "you"
+        },
+        "keywords": [
+         "escape"
+        ],
+        "keywordCost": "its_mana_cost",
+        "layer": "6",
+        "keywordExtraCosts": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "another",
+           "noun": "card",
+           "zone": "graveyard",
+           "controller": "you",
+           "count": 3
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "d5560aaa-7459-498f-b3c5-e096d8c75b51": {
+   "name": "Starfleet Communicator",
+   "typeLine": "Artifact — Communicator Equipment",
+   "faces": [
+    {
+     "name": "Starfleet Communicator",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "this"
+        },
+        "who": "you"
+       },
+       "zone": "stack",
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "attacks",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": {
+             "countOf": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ],
+              "controller": "you",
+              "notThis": true,
+              "attachedWith": {
+               "quantifier": "a",
+               "subtypes": [
+                "Communicator"
+               ]
+              }
+             }
+            }
+           },
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "up_to",
+             "types": [
+              "land"
+             ],
+             "noun": "card",
+             "zone": "hand",
+             "controller": "you",
+             "countAmount": {
+              "countOf": {
+               "quantifier": "each",
+               "types": [
+                "creature"
+               ],
+               "controller": "you",
+               "notThis": true,
+               "attachedWith": {
+                "quantifier": "a",
+                "subtypes": [
+                 "Communicator"
+                ]
+               }
+              }
+             }
+            },
+            "from": "hand",
+            "to": "battlefield",
+            "tapped": true
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{1}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ]
+  },
+  "c6aadaf0-eb47-4228-95e2-48e3ff7b6e2f": {
+   "name": "Sower of Discord",
+   "typeLine": "Creature — Demon",
+   "faces": [
+    {
+     "name": "Sower of Discord",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "player",
+        "count": 2
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": "chosen_players"
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "other_chosen_player",
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "2cfd5c18-47d0-4549-aacc-2428db21df2f": {
+   "name": "Soul Partition",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Soul Partition",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "may_play",
+         "who": "owner_of_target",
+         "what": {
+          "quantifier": "that"
+         },
+         "mode": "play",
+         "until": "permanent",
+         "costChange": "+{2}",
+         "costChangeFor": "opponent"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "70113003-be5e-406a-9aec-cb480468c36d": {
+   "name": "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
+   "typeLine": "Legendary Creature — Human Avatar Soldier // Legendary Creature — Angel Nightmare Avatar",
+   "faces": [
+    {
+     "name": "Sephiroth, Fabled SOLDIER",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "another",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "target_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "ref": "times_resolved_this_turn"
+          },
+          "op": "==",
+          "right": 4
+         },
+         "then": [
+          {
+           "kind": "transform",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sephiroth, One-Winged Angel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_transforms",
+        "effects": [
+         {
+          "kind": "emblem",
+          "who": "you",
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "a",
+              "types": [
+               "creature"
+              ]
+             }
+            },
+            "effects": [
+             {
+              "kind": "lose_life",
+              "who": "target_opponent",
+              "amount": 1
+             },
+             {
+              "kind": "gain_life",
+              "who": "you",
+              "amount": 1
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "any_number",
+            "types": [
+             "creature"
+            ],
+            "notThis": true
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": {
+            "ref": "sacrificed_this_way"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44": {
+   "name": "Reidane, God of the Worthy // Valkmira, Protector's Shield",
+   "typeLine": "Legendary Creature — God // Legendary Artifact",
+   "faces": [
+    {
+     "name": "Reidane, God of the Worthy",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "what": {
+         "quantifier": "each",
+         "controller": "opponent",
+         "supertypes": [
+          "snow"
+         ],
+         "types": [
+          "land"
+         ]
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "mana_value",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "delta": "+{2}",
+        "who": "opponent"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Valkmira, Protector's Shield",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "prevent",
+        "damageFrom": {
+         "quantifier": "a",
+         "controller": "opponent"
+        },
+        "damageTo": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you",
+         "orPlayer": "you"
+        },
+        "amount": 1
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_target",
+        "what": {
+         "quantifier": "another",
+         "noun": "permanent",
+         "controller": "you",
+         "orPlayer": "you"
+        },
+        "by": "spell_or_ability",
+        "of": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "that_player",
+         "costs": [
+          {
+           "kind": "mana",
+           "mana": "{1}"
+          }
+         ],
+         "effects": [
+          {
+           "kind": "counter_spell",
+           "what": {
+            "quantifier": "that",
+            "noun": "spell_or_ability"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "aa6723a2-75da-49f5-a1ba-cbfa82c55301": {
+   "name": "Opal Palace",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Opal Palace",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": true,
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "commander_identity",
+         "grantsSpell": {
+          "entersWith": {
+           "counter": "+1/+1",
+           "amount": {
+            "ref": "commander_casts",
+            "of": {
+             "quantifier": "that"
+            }
+           },
+           "ifSpell": {
+            "quantifier": "a",
+            "is": [
+             "commander"
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

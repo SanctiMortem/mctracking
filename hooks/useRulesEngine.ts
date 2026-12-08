@@ -23,10 +23,11 @@ import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf } from '@/rules/engine/halves';
+import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
-import { activateVerdict, activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
+import { activateVerdict, activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
@@ -486,14 +487,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s || !card) return;
     // 702.37c / 702.168a: face down for {3}, nothing else about the card counts.
     if (a.kind === 'cast' && a.faceDown) {
+      const fd = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, null, [], { faceDown: true });
       // Mana kept apart that may pay for anything (it only stays longer) pays first, as the engine spends it.
-      const left = afterTied(parseCost('{3}'));
+      const left = afterTied(fd?.parts ?? parseCost('{3}'));
       const parts = left.parts;
       const go = () => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { faceDown: a.faceDown } });
       if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
       const sources = manaSources();
       const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: ['{3} (face down)', ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: ['{3} (face down)', ...(fd && fd.lines.length > 1 ? fd.lines.slice(1) : []), ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     // 712.11b: a modal double-faced card cast as its back face: that face's own name and mana cost.
@@ -578,7 +580,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const left = afterTied(parseCost(up.cost));
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
-    const sources = manaSources(iid);
+    const sources = manaSources(iid, { kind: 'face_up', iid });
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
@@ -605,7 +607,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s) return [];
     const card = g.state.cards[iid];
     // "You may play / cast that card" (an impulse draw, a card exiled from another player's library): a grant covers it wherever it is.
-    const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid));
+    const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid)) ?? exiledWithGrant({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid) ?? undefined;
     if (!card || (card.controller !== SEAT && !grant) || s.stuck) return [];
     // An emblem (114) isn't a card: it can't be cast, played or activated.
     if (/^Emblem\b/.test(g.state.defs[card.defId]?.typeLine ?? '')) return [];
@@ -698,6 +700,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       });
     }
     // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.
+    // 723.3c: a prepared permanent: its controller may cast a copy of its prepare spell.
+    const prep = zone === 'battlefield' && !card.faceDown && isPrepared(card) ? prepareSpellOf(def) : null;
+    if (prep && !onStack) {
+      const d = why({ kind: 'cast', typeLine: prep.typeLine, half: 1 });
+      out.push({ label: `Cast ${prep.name}`, hint: d ?? `${prep.manaCost} · its prepare spell (it stops being prepared)`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt: { alt: 'other', label: prep.name, mana: prep.manaCost || '{0}', costs: [] } }); } });
+    }
     if (zone === 'battlefield' && !card.faceDown && layoutOf(def) === 'room') {
       const halves = halvesOf(def)!;
       const main = g.state.step === undefined || g.state.step === 'main1' || g.state.step === 'main2';

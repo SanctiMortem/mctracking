@@ -44,6 +44,10 @@ export type Who =
   | 'attacking_player'
   | 'chosen_player'
   | 'enchanted_player'
+  /** The players chosen as the source entered ("choose two players"): in an event, any one of them. */
+  | 'chosen_players'
+  /** The chosen player(s) other than the one the event is about ("the other chosen player"). */
+  | 'other_chosen_player'
   | 'it'; // the card itself ("this creature")
 
 export type Comparison = '<' | '<=' | '==' | '>=' | '>' | '!=';
@@ -116,7 +120,7 @@ export interface ObjectSpec {
   /** "with {X} in its cost". */
   hasXInCost?: boolean;
   /** The target may be a player instead ("target opponent or planeswalker", "an opponent or a permanent they control"). */
-  orPlayer?: 'any' | 'opponent' | 'that_player' | 'you';
+  orPlayer?: 'any' | 'opponent' | 'that_player' | /** "you or a permanent you control". */ 'you';
   /** "of the chosen type" / "of the chosen colour" (see the card's `as_enters_choose`). */
   ofChosen?: 'creature_type' | 'color' | 'card_type' | 'name';
   /** The card's exact English name is one of these ("a card named …"). */
@@ -333,11 +337,13 @@ export type Effect =
       /** What the mana may be spent on: spells (noun 'spell') and/or abilities (noun 'ability') matching a filter. */
       spendOn?: ObjectSpec[];
       /** What spending it gives the spell paid for. */
-      grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean };
+      grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean; /** "If you spend this mana to cast your commander, it enters with …": counters the permanent enters with when the spell fits `ifSpell` (`{ quantifier: 'that' }` in the amount is that permanent). */ entersWith?: { counter: string; amount: Amount; ifSpell?: ObjectSpec } };
       /** "You don't lose this mana as steps and phases end" until then. */
       persists?: Duration;
       /** What using the mana does to the spell ("that spell can't be countered"). */
       rider?: string;
+      /** "Spend this mana only to turn permanents face up" (with `spendOn`: that as well). */
+      spendOnFaceUp?: boolean;
     }
   | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec; /** Whole zones shuffled in ("hand and graveyard"). */ zones?: Zone[] }
@@ -362,7 +368,7 @@ export type Effect =
   /** Exile cards from the top of a library and let someone play/cast them. */
   | { kind: 'impulse'; who: Who; from: Who; amount: Amount; mode: 'play' | 'cast'; /** 'resolution': only while this ability resolves. */ until: Duration | 'end_of_next_turn' | 'resolution'; free?: boolean; what?: ObjectSpec; faceDown?: boolean; anyManaType?: boolean; /** Where unplayed cards go afterwards, when not left in exile. */ rest?: 'bottom_random' | 'bottom_any_order' | 'graveyard'; /** How many of them may be played in all ("you may play one of those cards"). */ limit?: number; /** What a spell cast this way costs rather than its mana cost ("pay life equal to its mana value"). */ altCosts?: Cost[] }
   /** Permission to play/cast specific cards (from exile, graveyard, …). */
-  | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean; anyManaType?: boolean; /** "+{2}". */ costChange?: string }
+  | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean; anyManaType?: boolean; /** "+{2}". */ costChange?: string; /** "A spell cast by an opponent this way costs {2} more": `costChange` applies only when the player allowed is an opponent of this effect's controller. */ costChangeFor?: 'opponent' }
   /** Cast (or, with mode 'play', also play as a land) right now without paying. */
   | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean }
   /** Roll a die; the result is `{ ref: 'die_result' }`. `results` lists what each range does, when the card has a table. */
@@ -401,7 +407,7 @@ export type Effect =
   | { kind: 'extra_combat'; untap?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
   | { kind: 'remove_from_combat'; what: ObjectSpec }
   /** "When you do, …": a new trigger made on resolution, with its own targets (rule 603.12). */
-  | { kind: 'reflexive'; effects: Effect[] }
+  | { kind: 'reflexive'; effects: Effect[]; /** "When you discard one or more nonland cards this way, … that many": the number the new trigger carries (`{ ref: 'that_much' }` inside it); it triggers only when this is 1 or more. */ amount?: Amount }
   | { kind: 'win_game' | 'lose_game'; who: Who }
   | { kind: 'set_life'; who: Who; amount: Amount }
   /** A keyword action with its own rule (701): proliferate, investigate, amass, goad, manifest, explore, connive… */
@@ -415,7 +421,7 @@ export type Effect =
   /** Do the effects this many times ("repeat this process X times"). */
   | { kind: 'repeat'; times: Amount; effects: Effect[] }
   /** A one-shot change to what's allowed: "target creature can't be blocked this turn". */
-  | { kind: 'rule'; rule: StaticEffect; duration: Duration }
+  | { kind: 'rule'; rule: StaticEffect; duration: Duration; /** "The next … spell you cast this turn costs {3} less": a `cost_change` used up by the first spell it applies to. */ next?: boolean }
   /** "becomes a 3/3 Elemental creature until end of turn", "becomes a copy of …". */
   | { kind: 'becomes'; exceptions?: CopyExceptions; what: ObjectSpec; power?: Amount; toughness?: Amount; addTypes?: string[]; setTypes?: string[]; /** Creature types or other subtypes added ("becomes a Frog"). */ addSubtypes?: string[]; colors?: string[]; keywords?: string[]; /** "loses all abilities" (layer 6). */ loseAbilities?: boolean; copyOf?: ObjectSpec; except?: string; duration: Duration;
       /** Subtypes that replace the ones it has ("becomes a Treasure artifact"); 'chosen_type': the creature type chosen for the source. */
@@ -526,7 +532,7 @@ export type StaticEffect =
   | { kind: 'pump_all'; what: ObjectSpec; power: number | Amount; toughness: number | Amount; layer: '7c' }
   /** "This creature's power and toughness are each equal to …" (7a when it's a characteristic-defining ability, else 7b). */
   | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b' }
-  | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6' }
+  | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6'; /** With `keywordCost`: what the granted keyword costs besides ("… plus exile three other cards from your graveyard"). */ keywordExtraCosts?: Cost[] }
   | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
   | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition; /** "This effect reduces only the amount of colored mana you pay": a coloured reduction never comes off the generic part (otherwise 118.7c). */ coloredOnly?: boolean; /** "Each spell that would cost less than N mana to cast costs N" (applied last, 601.2f). */ minimum?: number }
@@ -579,7 +585,7 @@ export type StaticEffect =
   /** "assigns combat damage equal to its toughness rather than its power". */
   | { kind: 'damage_by_toughness'; what: ObjectSpec }
   /** "can attack as though it didn't have defender". */
-  | { kind: 'attack_despite_defender'; what: ObjectSpec }
+  | { kind: 'attack_despite_defender'; what: ObjectSpec; /** "… can attack players who attacked you during their last turn as though …": only those players. */ whom?: 'attacked_you_last_turn' }
   /** "You may have it assign its combat damage as though it weren't blocked" (510.1c). */
   | { kind: 'assign_as_unblocked'; what: ObjectSpec }
   | { kind: 'no_max_hand_size'; who: Who }
@@ -588,7 +594,7 @@ export type StaticEffect =
   | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
   | { kind: 'extra_land'; who: Who; amount: number }
   /** "You may play lands / cast spells from the top of your library / your graveyard." */
-  | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean }
+  | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean; /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost" (118.9). */ lifeForCost?: boolean }
   | { kind: 'look_at_top'; who: Who }
   /** "You may cast spells as though they had flash." */
   | { kind: 'cast_as_though_flash'; who: Who; what: ObjectSpec }
@@ -634,13 +640,17 @@ export type ReplacementEffect =
   /** A player searching a library looks only at its top N cards. */
   | { kind: 'search_limit'; who: 'you' | 'opponent' | 'any'; top: number }
   | { kind: 'turned_face_up_with_counters'; counter: string; amount: Amount }
-  | { kind: 'as_enters_choose'; /** Options that may not be chosen ("a colour other than green"). */ exclude?: string[]; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'basic_land_type' | 'number' | /** One of the card's own named options ("choose Khans or Dragons"): abilities with `chosen` work only for theirs. */ 'option'; /** The names to choose from, for 'option'. */ options?: string[] }
+  | { kind: 'as_enters_choose'; /** Options that may not be chosen ("a colour other than green"). */ exclude?: string[]; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'basic_land_type' | 'number' | /** One of the card's own named options ("choose Khans or Dragons"): abilities with `chosen` work only for theirs. */ 'option'; /** The names to choose from, for 'option'. */ options?: string[]; /** "Choose two players": how many (with 'player' / 'opponent'); they are `chosen_players`. */ count?: number }
   | { kind: 'enters_as_copy'; of: ObjectSpec; optional?: boolean; except?: string; exceptions?: CopyExceptions; duration?: Duration }
   /** Doubling Season, Hardened Scales (plus 1), Panharmonicon (triggers, plus 1). */
   | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string }
   /** "If X would happen, Y instead." `event` says what is replaced. */
   | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
-  | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean; noncombatOnly?: boolean; /** What happens after preventing (`{ ref: 'damage_prevented' }` is the amount). */ then?: Effect[] }
+  /** "This creature enters prepared" (723.3a): a preparation card's permanent enters with the prepared designation. */
+  | { kind: 'enters_prepared' }
+  /** "As this transforms into [this face], …" (not a trigger: it happens with the transformation, on the face it turns to). */
+  | { kind: 'as_transforms'; effects: Effect[] }
+  | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean; noncombatOnly?: boolean; /** What happens after preventing (`{ ref: 'damage_prevented' }` is the amount). */ then?: Effect[]; /** "Prevent 1 of that damage": only this much of each such damage (615.1); absent: all of it. */ amount?: number }
   | { kind: 'unparsed'; text: string };
 
 export type Ability =
@@ -713,6 +723,8 @@ export interface CardBehaviour {
 
 /** Fields that hold words for a person, not data for the engine. */
 const FREE_TEXT = new Set(['other', 'spendOnly', 'rider', 'detail', 'except', 'altCost', 'happened', 'would', 'how']);
+/** Words in free-text fields that the engine does act on (combat: rules/engine/combat.ts, rules/stack/triggers.ts). */
+const KNOWN_WORDS: Record<string, RegExp> = { how: /^(alone|(a )?player|(a )?planeswalker)$/i, detail: /^(alone|unless_alone|more_than_one)$/ };
 /** Fields that hold a Condition, which may be a plain string. */
 const CONDITION_FIELDS = new Set(['condition', 'restriction', 'unless', 'allIf', 'filter']);
 
@@ -726,6 +738,8 @@ export function looseEnds(value: unknown): string[] {
   const out: string[] = [];
   const walk = (v: unknown, key: string, parent: Record<string, unknown> | null): void => {
     if (typeof v === 'string') {
+      // (The few words the engine acts on in those fields aren't loose: "attacks alone", "can only attack alone".)
+      if (KNOWN_WORDS[key]?.test(v)) return;
       if (FREE_TEXT.has(key) || CONDITION_FIELDS.has(key)) out.push(v);
       // A condition in words inside and/or/not.
       else if (key === 'of' && parent && (parent.kind === 'and' || parent.kind === 'or' || parent.kind === 'not')) out.push(v);

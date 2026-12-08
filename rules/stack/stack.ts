@@ -82,6 +82,8 @@ export interface TriggerContext {
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
   die?: number;
+  /** A "when you do" trigger (603.12): "it" right after its own targeted effect is that target. */
+  reflexive?: boolean;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

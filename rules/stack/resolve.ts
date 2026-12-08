@@ -64,6 +64,12 @@ function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'attach' && TARGETED_OBJECT.has(e.to.quantifier)) return e.to;
   // "This becomes a copy of target creature": the target is what gets copied.
   if (e.kind === 'becomes' && e.copyOf && TARGETED_OBJECT.has(e.copyOf.quantifier) && !TARGETED_OBJECT.has(e.what.quantifier)) return e.copyOf;
+  // "Choose target creature you control. Destroy all creatures with power less than that creature's power": the
+  // target is inside the number the filter compares with.
+  if ('what' in e && e.what && typeof e.what === 'object' && !TARGETED_OBJECT.has((e.what as ObjectSpec).quantifier)) {
+    const v = (e.what as ObjectSpec).stat?.value;
+    if (v && typeof v === 'object' && 'stat' in v && 'of' in v && TARGETED_OBJECT.has(v.of.quantifier)) return v.of;
+  }
   if ('what' in e && e.what && typeof e.what === 'object') return e.what as ObjectSpec;
   if (e.kind === 'damage' && typeof e.to === 'object' && (TARGETED_OBJECT.has(e.to.quantifier) || !(e.source && TARGETED_OBJECT.has(e.source.quantifier)))) return e.to;
   // "Target creature you control deals damage equal to its power to …" (Chandra's Ignition): the target is the source.
@@ -361,6 +367,8 @@ export interface ResolveContext {
   damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number) => number;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
   rules?: import('../engine/restrictions').TableRules;
+  /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
+  asTransforms?: (iid: string) => Effect[];
 }
 
 export interface Resolution {
@@ -440,7 +448,7 @@ function rollThen(after: Effect[]): string | null {
  */
 function fitsSpec(
   table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined,
-  extra: { /** Cards the resolving item itself exiled so far. */ exiledNow?: string[]; overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; chosen?: Record<string, string>; /** How the item was cast (its X). */ cast?: CastInfo; /** What the item's trigger was about ("that creature's mana value"). */ context?: TriggerContext; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void } = {},
+  extra: { /** Cards the resolving item itself exiled so far. */ exiledNow?: string[]; overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; chosen?: Record<string, string>; /** How the item was cast (its X). */ cast?: CastInfo; /** What the item's trigger was about ("that creature's mana value"). */ context?: TriggerContext; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void; /** The resolving item's own numbers ("that creature's power" of its target), tried when the table alone can't say. */ amount?: (a: Amount) => number | null } = {},
 ): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
   if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
@@ -506,7 +514,7 @@ function fitsSpec(
     ...(extra.context?.player !== undefined ? { thatPlayer: extra.context.player } : {}),
     // "with the same name as that creature": the object the item is about.
     ...(checked.sameNameAs === 'that' && extra.context?.iid ? { thatIid: extra.context.iid } : {}),
-    amount: (a) => evalAmount(a, env),
+    amount: (a) => evalAmount(a, env) ?? (extra.amount && typeof a === 'object' && 'stat' in a && 'of' in a ? extra.amount(a) : null),
     creatureTypesOf: (which) => {
       if (which === 'this') { const t = typesOf(extra.sourceIid); return t ? [t] : null; }
       if (which === 'that') return null;
@@ -580,14 +588,14 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.controller === 'opponent' && it.controller === controller) return false;
   // "target activated ability" / "target triggered ability"; "with a single target".
   if (spec.abilityKind && it.kind !== spec.abilityKind) return false;
-  // "… that targets you or a creature you control": one of its targets is such a permanent, or such a player.
-  if (spec.targets) {
+  // "that targets you or a creature you control": one of its targets is such a player or permanent (115.1).
+  if (spec.targets && spec.targets.quantifier !== 'this') {
     const want = spec.targets;
     const hit = Object.values(it.targets).flat().some((t) => {
       if ('seat' in t) return orPlayerCovers(want.orPlayer, t.seat, controller);
-      if (!('iid' in t) || zoneOf(table, t.iid)?.zone !== 'battlefield') return false;
+      if (!('iid' in t)) return false;
       const o = objInfo(table, t.iid);
-      return !!o && fitsObject({ ...want, quantifier: 'a', orPlayer: undefined }, o, { controller }) === true;
+      return !!o && zoneOf(table, t.iid)?.zone === (want.zone ?? 'battlefield') && fitsObject({ ...want, quantifier: 'a', orPlayer: undefined, zone: undefined }, o, { controller, sourceIid: null }) !== false;
     });
     if (!hit) return false;
   }
@@ -934,6 +942,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       // "enchanted player": the player the source Aura is attached to (remembered as its chosen player).
       case 'chosen_player': case 'enchanted_player': return chosenSeat !== undefined && live.includes(chosenSeat) ? [chosenSeat] : null;
+      // "Choose two players" as the source entered: those still in the game; "the other chosen player": not the event's one.
+      case 'chosen_players': case 'other_chosen_player': {
+        const v = item.source.iid ? table.cards[item.source.iid]?.chosen?.players : undefined;
+        if (v === undefined) return null;
+        return v.split(',').map(Number).filter((s) => live.includes(s) && !(w === 'other_chosen_player' && s === context.player));
+      }
       case 'controller_of_target':
       case 'owner_of_target': {
         const iid = firstTargetIid();
@@ -986,7 +1000,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** A creature this item itself just suspected counts as suspected for its later effects (608.2c: "suspect …, then goad all suspected creatures"). */
   const withOwnMarks = (iid: string, spec: ObjectSpec): ObjectSpec => (spec.is?.includes('suspected') && out.tableEvents.some((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'suspected' && !!ev.value)
     ? { ...spec, is: spec.is.filter((x) => x !== 'suspected') } : spec);
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -1025,6 +1039,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && !firstTargetIid()) return [...createdNow];
     if (spec.quantifier === 'that' && context.iids?.length) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
+      // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
+      // (In a "when you do" trigger, "it" after one of its own targeted effects is that target, not what the first ability was about.)
+      if (i > 0 && zone === 'battlefield' && !spec.types && !spec.anyTypes) {
+        const before = (legal[`t${i - 1}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
+        if (before.length > 1) return before.filter((x) => inZone(x));
+        if (context.reflexive) for (let j = i - 1; j >= 0; j--) {
+          const own = (legal[`t${j}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
+          if (own.length) return own.filter((x) => inZone(x));
+        }
+      }
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       let that = context.iid ?? firstTargetIid();
       // "That land" on an attack trigger that targeted a land: when the description says what it is and the
@@ -1726,7 +1750,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'counter_spell': {
-        for (const t of legal[`t${i}`] ?? []) {
+        // "Counter that spell or ability" on a trigger: the one its event was about, if it is still on the stack (it has no target).
+        const those: Target[] = e.what.quantifier === 'that' ? (context.stackId && ctx.stackItems?.some((x) => x.id === context.stackId) ? [{ stackId: context.stackId }] : []) : legal[`t${i}`] ?? [];
+        for (const t of those) {
           if (!('stackId' in t)) continue;
           // 101.2: a spell that can't be countered stays on the stack.
           const safe = ctx.rules?.uncounterable(t.stackId);
@@ -2378,8 +2404,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const thatZone = e.what.quantifier === 'that' ? zoneNow(context.iid ?? firstTargetIid() ?? '') : undefined;
         const iids = justMoved.length ? justMoved : objects({ ...e.what, zone: e.what.zone ?? (e.what.exiledWith ? 'exile' : thatZone && thatZone !== 'battlefield' && thatZone !== 'gone' ? (thatZone as Zone) : 'graveyard') }, i);
         if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
-        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}) } });
-        if (e.costChange) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
+        // "A spell cast (by an opponent) this way costs {2} more": part of the permission, added when the cost is worked out (601.2f).
+        const more = e.costChange && /^\+(\{[^}]+\})+$/.test(e.costChange) && (e.costChangeFor !== 'opponent' || who[0] !== me) ? e.costChange.slice(1) : undefined;
+        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(more ? { extra: more } : {}) } });
+        if (e.costChange && !more && !(e.costChangeFor === 'opponent' && who[0] === me)) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
         return;
       }
       case 'copy_spell': {
@@ -2478,11 +2506,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // ("Your opponents can't cast noncreature spells this turn" names the players and describes the spells:
         // still a rule about players. "Spells you control can't be countered this turn": about its controller's spells.)
         const aboutSpells = !!what && typeof what === 'object' && what.noun === 'spell';
-        if (!ruleWho && aboutSpells) { out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } }); return; }
+        if (!ruleWho && aboutSpells) { out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name, ...(e.next ? { next: true } : {}) } }); return; }
         if ((!what || typeof what !== 'object' || aboutSpells) && ruleWho) {
           const who = players(ruleWho, i);
           if (!who) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')} (who?)`);
-          for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { ...e.rule, who: 'you' } as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+          for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { ...e.rule, who: 'you' } as never, until: e.duration, by: me, turn: table.turn, source: item.source.name, ...(e.next ? { next: true } : {}) } });
           return;
         }
         if (!what || typeof what !== 'object') return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
@@ -2574,14 +2602,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const c = table.cards[iid];
           if (!c || zoneNow(iid) !== 'battlefield' || (table.defs[c.defId]?.faces?.length ?? 0) < 2) continue;
           out.tableEvents.push({ type: 'transform', seat: c.controller, iid });
+          // "As this transforms into …": part of the transformation itself (no trigger, nothing to respond to).
+          const extra = ctx.asTransforms?.(iid) ?? [];
+          if (extra.length) run(extra, false);
         }
         return;
       }
       case 'reflexive': {
         // 603.12: "When you do, …" triggers when the action before it was done; it goes on the stack
         // with its own targets, chosen then.
-        if (tally.did === false) return;
-        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(Array.isArray(lastAffected) && lastAffected.length && context.iid === undefined ? { iid: lastAffected[0], iids: lastAffected } : {}) } });
+        if (tally.did === false && e.amount === undefined) return;
+        // "When you discard one or more nonland cards this way, … that many": the number goes with the new trigger.
+        const carried = e.amount !== undefined ? amount(e.amount) : undefined;
+        if (carried === null) return manual('a "when you do" trigger whose number the engine can\'t work out');
+        if (carried !== undefined && carried <= 0) return;
+        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(Array.isArray(lastAffected) && lastAffected.length && context.iid === undefined ? { iid: lastAffected[0], iids: lastAffected } : {}) } });
         return;
       }
       case 'remove_counters': {

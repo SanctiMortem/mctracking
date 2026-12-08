@@ -41,6 +41,14 @@ export function amountWords(a: Amount | undefined): string {
   if ('sum' in a) return a.sum.map(amountWords).join(' + ');
   if ('text' in a) return a.text;
   if ('countPlayers' in a) return `the number of ${a.countPlayers}`;
+  // "the number of different card types among cards in your graveyard".
+  if ('distinct' in a) {
+    const z = a.among.zone && a.among.zone !== 'battlefield' ? a.among.zone : null;
+    const permanent = (a.among.anyTypes ?? []).length >= 5 && !a.among.anyTypes!.includes('instant');
+    const where = z ? `${permanent ? 'permanent ' : ''}cards in ${a.among.controller === 'you' || a.among.owner === 'you' ? 'your' : 'a'} ${z}` : specWords(a.among, true);
+    return `the number of different ${a.distinct === 'card_type' ? `${permanent ? 'permanent ' : 'card '}types` : `${a.distinct}s`} among ${where}`;
+  }
+  if ('devotion' in a) return `your devotion to ${Array.isArray(a.devotion) ? a.devotion.join(' and ') : 'the chosen colour'}`;
   return 'a number';
 }
 
@@ -56,7 +64,12 @@ export function conditionWords(c: Condition): string {
       const n = x.atLeast !== undefined ? `${x.atLeast} or more ` : x.fewerThan !== undefined ? `fewer than ${x.fewerThan} ` : x.exactly !== undefined ? `exactly ${x.exactly} ` : '';
       return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${n}${specWords({ ...x.what, quantifier: 'a', controller: undefined }, !!n)}`.replace(/ a /, ' ');
     }
-    case 'compare': return `${amountWords(k.left as Amount)} ${OPS[String(k.op)] ?? k.op} ${amountWords(k.right as Amount)}`;
+    case 'compare': {
+      // "An opponent controls more lands than you": one single opponent's count against yours.
+      const l = k.left as { countOf?: ObjectSpec }, r = k.right as { countOf?: ObjectSpec };
+      if (k.op === '>' && l?.countOf?.controller === 'any_opponent' && r?.countOf?.controller === 'you') return `an opponent controls more ${specWords({ ...l.countOf, quantifier: 'each', controller: undefined }, true)} than you`;
+      return `${amountWords(k.left as Amount)} ${OPS[String(k.op)] ?? k.op} ${amountWords(k.right as Amount)}`;
+    }
     case 'text': return String(k.text ?? 'what the card says');
     case 'not': return `not ${conditionWords(k.of as Condition)}`;
     case 'and': return (k.of as Condition[]).map(conditionWords).join(' and ');
