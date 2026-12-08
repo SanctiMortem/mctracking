@@ -3,6 +3,7 @@
  * Made-up cards with the same wording or the same record shape (never a printed card's text).
  */
 
+import { spellCost } from '@/rules/engine/costs';
 import { LiveTable, type CardSpec } from './liveTable';
 import { BASE, cast, chars, names, notes, rec, settle, setup, spell, toQuestion } from './liveRound3Kit';
 
@@ -183,5 +184,34 @@ describe('"prevent half that damage, rounded up" for you and your permanents; do
     cast(g, 'Zap', 1, { targets: { t0: [{ iid: bear }] } }); settle(g);
     expect(g.field('Bear')).toEqual([bear]);
     expect(g.snap.overlay.damage[bear]).toBe(1);
+  });
+});
+
+describe('"its owner may play it for as long as it remains exiled; a spell cast this way costs {2} more"', () => {
+  const CARDS = { ...BASE, Seizure: ['Sorcery', ''] as CardSpec };
+  const records = { Seizure: spell('Seizure', [
+    { kind: 'target', who: 'target_opponent' },
+    { kind: 'look_at', who: 'you', what: 'hand', of: 'that_player' },
+    { kind: 'may', who: 'you', effects: [{ kind: 'exile', what: { quantifier: 'chosen', noun: 'card', notTypes: ['land'], zone: 'hand', controller: 'that_player' } }],
+      ifDo: [{ kind: 'may_play', who: 'that_player', what: { quantifier: 'that' }, mode: 'play', until: 'permanent', costChange: '+{2}' }] },
+  ]) };
+
+  it('the exiled card is its owner\'s to cast, for its cost plus {2} (on the pay sheet, not "by hand")', () => {
+    const g = new LiveTable({ ...CARDS, Ogre: ['Creature — Ogre', '', ['4', '4'], 4, '{2}{R}{R}'] }, [['Seizure'], ['Ogre', 'Forest']], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Seizure');
+    const ogre = g.hand('Ogre', 1);
+    settle(g, (q) => (q.kind === 'dig' ? { top: [], away: [] } : q.kind === 'choose_objects' ? [ogre] : true));
+    expect(names(g, 'exile', 1)).toEqual(['Ogre']);
+    expect(notes(g)).not.toMatch(/by hand/);
+    expect(g.snap.overlay.mayPlay).toMatchObject([{ iids: [ogre], seat: 1, costMore: '{2}' }]);
+    const cost = spellCost({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf, 1, ogre)!;
+    expect(cost.total).toBe(6);
+    expect(cost.lines).toEqual(['{2}{R}{R}', '+ {2} (cast this way)', '= 6']);
+    // On their turn the owner casts it from exile.
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    g.act({ kind: 'cast', seat: 1, iid: ogre, pay: { self: true } });
+    settle(g);
+    expect(names(g, 'battlefield', 1)).toEqual(['Ogre']);
   });
 });

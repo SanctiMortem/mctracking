@@ -2397,8 +2397,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const thatZone = e.what.quantifier === 'that' ? zoneNow(context.iid ?? firstTargetIid() ?? '') : undefined;
         const iids = justMoved.length ? justMoved : objects({ ...e.what, zone: e.what.zone ?? (e.what.exiledWith ? 'exile' : thatZone && thatZone !== 'battlefield' && thatZone !== 'gone' ? (thatZone as Zone) : 'graveyard') }, i);
         if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
-        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}) } });
-        if (e.costChange) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
+        // "A spell cast this way costs {2} more to cast": kept with the permission, charged as it is cast (601.2f).
+        const more = e.costChange?.match(/^\+((?:\{[^}X]+\})+)$/)?.[1];
+        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(more ? { costMore: more } : {}) } });
+        if (e.costChange && !more) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
         return;
       }
       case 'copy_spell': {

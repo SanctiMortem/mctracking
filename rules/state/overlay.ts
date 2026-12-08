@@ -210,6 +210,8 @@ export interface MayPlay {
   limit?: number;
   /** A spell cast this way is paid for with life equal to its mana value rather than its mana cost (118.9). */
   lifeForCost?: boolean;
+  /** "A spell cast this way costs {2} more to cast": added to its total cost (601.2f). */
+  costMore?: string;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */

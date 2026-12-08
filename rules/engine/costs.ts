@@ -88,6 +88,15 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     parts.hybrid.push(...more.hybrid);
     lines.push(`+ ${e.mana} (${e.label})`);
   }
+  // "A spell cast this way costs {2} more to cast": the permission it is cast with says so (601.2f).
+  const way = table.players[seat]?.zones.hand.includes(iid) ? undefined : (overlay.mayPlay ?? []).find((g) => g.seat === seat && g.iids.includes(iid) && g.costMore);
+  if (way?.costMore) {
+    const more = parseCost(way.costMore);
+    parts.generic += more.generic;
+    for (const [k, n] of Object.entries(more.colored) as ['W', number][]) parts.colored[k] = (parts.colored[k] ?? 0) + n;
+    parts.hybrid.push(...more.hybrid);
+    lines.push(`+ ${way.costMore} (cast this way)`);
+  }
   // Reductions and increases the catalog understands.
   const me = objInfo(table, iid);
   const changes: { sign: 1 | -1; mana: string; times: number; from: string; coloredOnly?: boolean }[] = [];
