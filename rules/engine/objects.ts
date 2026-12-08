@@ -432,7 +432,8 @@ export function objInfo(
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
     ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
-    ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
+    // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
+    ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !face?.manaCost ? { manaValue: 0 } : {}),
     ...(c.faceDown ? {} : { hasXInCost: /\{X\}/.test(d.manaCost ?? ''), manaCost: d.manaCost ?? '' }),
     ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.
