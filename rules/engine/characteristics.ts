@@ -406,7 +406,13 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // its other types" on a planeswalker) has none of its own: the number is 0 (107.2), before anything is added.
   for (const iid of iids) {
     const w = work.get(iid)!;
-    if (w.power === undefined && w.toughness === undefined && w.types.some((t) => t.toLowerCase() === 'creature')) { w.power = 0; w.toughness = 0; w.pt.push({ kind: 'set', power: 0, toughness: 0 }); }
+    if (w.power !== undefined || w.toughness !== undefined || !w.types.some((t) => t.toLowerCase() === 'creature')) continue;
+    // (Not a creature card's own face whose size the table doesn't carry, like a back face: that stays unknown.)
+    const c = table.cards[iid];
+    const d = table.defs[defIdOf(c)];
+    const own = c.faceDown ? 'Creature' : d?.faces?.[c.faceIndex]?.typeLine ?? ownTypeLine(d);
+    if (/\bcreature\b/i.test((own ?? '').split(/ — | - /)[0])) continue;
+    w.power = 0; w.toughness = 0; w.pt.push({ kind: 'set', power: 0, toughness: 0 });
   }
   // Layer 7a: characteristic-defining P/T.
   for (const s of late) {
