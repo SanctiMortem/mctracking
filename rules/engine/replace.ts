@@ -367,7 +367,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; break; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
-        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : {}) });
+        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }

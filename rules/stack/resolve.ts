@@ -428,6 +428,8 @@ function fitsSpec(
   };
   const fit = fitsObject(checked, info, {
     controller, sourceIid: extra.sourceIid ?? null, unsure, ...(extra.chosen ? { chosen: extra.chosen } : {}),
+    // "A creature that player controls": the player the item's trigger is about.
+    ...(extra.context?.player !== undefined ? { thatPlayer: extra.context.player } : {}),
     amount: (a) => evalAmount(a, env),
     creatureTypesOf: (which) => {
       if (which === 'this') { const t = typesOf(extra.sourceIid); return t ? [t] : null; }
@@ -788,7 +790,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const unsureSaid = new Set<string>();
   /** A part of a description the engine couldn't check: said once, as something for the players to check. */
   const unsureFilter = (why: string) => { if (!unsureSaid.has(why)) { unsureSaid.add(why); out.manual.push(`${item.source.name}: the engine can't check ${why} — check by hand that what it affects fits`); } };
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), ...(item.context ? { context: item.context } : {}) });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
