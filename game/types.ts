@@ -282,7 +282,7 @@ export type TableEvent =
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string }
-  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number }
+  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean }
   | { type: 'attach'; seat: SeatId; iid: string; to: string | null }
   | { type: 'arrange'; seat: SeatId; iid: string; pos: { x: number; y: number } }
   | {
@@ -342,9 +342,9 @@ export type TableEvent =
   | { type: 'dungeon_completed'; seat: SeatId }
   /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
   | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
-  | { type: 'poison'; seat: SeatId; delta: number }
+  | { type: 'poison'; seat: SeatId; delta: number; /** Rules engine: the player who gives the counters ("if you would put counters on a player"). */ by?: SeatId }
   /** Counters a player has other than poison (122.1: energy, experience, rad, ticket…). */
-  | { type: 'player_counter'; seat: SeatId; kind: string; delta: number }
+  | { type: 'player_counter'; seat: SeatId; kind: string; delta: number; /** Rules engine: the player who gives the counters. */ by?: SeatId }
   /**
    * Commander damage `to` took from one commander (`commander` = `${ownerSeat}:${defId}`), entered by
    * hand or dealt in combat by the rules engine. Reaching 21 makes `to` lose (704.6c).

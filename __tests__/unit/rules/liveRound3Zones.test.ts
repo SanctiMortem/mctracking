@@ -4,7 +4,9 @@
  * or read from made-up text).
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { board, cast, type CardSpec, etb, kw, names, notes, rec, settle, setup, spell, table, type LiveTable, type Q } from './liveZonesKit';
+import { readCard } from '@/rules/behaviour/read';
+import { keywordMatcher } from '@/rules/oracle/analyze';
+import { board, cast, chars, type CardSpec, etb, kw, names, notes, printed, rec, settle, setup, spell, table, type LiveTable, type Q } from './liveZonesKit';
 
 /** Put these cards from seat 0's hand on top of the library, the first one on top. */
 function stack(g: LiveTable, ...top: string[]) {
@@ -199,6 +201,181 @@ describe('numbers counted as a card leaves or a spell resolves', () => {
     expect(board(g)[1].battlefield).toEqual(['Bear 2/2', 'Titan 9/9']);
     const titan = g.field('Titan', 1)[0];
     expect(g.t.cards[titan].damage ?? g.snap.overlay.damage?.[titan]).toBe(1);
+  });
+});
+
+describe('who puts the counters, and how (614)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Raider: ['Legendary Creature — Praetor', '', ['6', '6'], 6],
+    Season: ['Enchantment', ''],
+    Mage: ['Legendary Planeswalker — Mage', '', undefined, 3],
+    Gift: ['Instant', ''],
+    Venom: ['Sorcery', ''],
+    Stinger: ['Creature — Insect', '', ['1', '1'], 1],
+  };
+  const records: Record<string, CardBehaviour> = {
+    // "If you would put one or more counters on a permanent or player, put twice that many instead. If an opponent would, they put half that many, rounded down."
+    Raider: rec('Raider', [
+      { kind: 'replacement', effect: { kind: 'multiply', what: 'counters', factor: 2, who: 'you' } },
+      { kind: 'replacement', effect: { kind: 'multiply', what: 'counters', factor: 0.5, round: 'down', who: 'opponent' } },
+    ]),
+    // "If an effect would put counters on a permanent you control, it puts twice that many."
+    Season: rec('Season', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'counters', factor: 2, filter: { quantifier: 'a', noun: 'permanent', controller: 'you' }, effectOnly: true } }]),
+    Mage: rec('Mage', [{ kind: 'activated', costs: [{ kind: 'loyalty', amount: 1 }], effects: [{ kind: 'gain_life', who: 'you', amount: 2 }], isManaAbility: false, timing: 'sorcery' }]),
+    // "Put two +1/+1 counters on target creature."
+    Gift: spell('Gift', [{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: 2 }]),
+    // "Target player gets two poison counters."
+    Venom: spell('Venom', [{ kind: 'add_counters', what: 'target_player', counter: 'poison', amount: 2 }]),
+    Stinger: rec('Stinger', [kw('infect')]),
+  };
+
+  it('"if YOU would put counters": doubled on an opponent\'s creature too; an opponent putting counters on yours puts half', () => {
+    const g = table(CARDS, [['Raider', 'Gift', 'Bear'], ['Gift', 'Ogre']], records);
+    g.put(0, 'Raider', 'Bear').put(1, 'Ogre');
+    const bear = g.field('Bear')[0], ogre = g.field('Ogre', 1)[0];
+    g.act({ kind: 'start' });
+    cast(g, 'Gift', 0, [ogre]); settle(g);
+    expect(g.t.cards[ogre].counters['+1/+1']).toBe(4);
+    g.act({ kind: 'pass', seat: 0 }); // seat 1 gets priority in seat 0's main phase
+    cast(g, 'Gift', 1, [bear]); settle(g);
+    expect(g.t.cards[bear].counters['+1/+1']).toBe(1);
+  });
+
+  it('counters on a player follow the same rule: poison you give is doubled, poison an opponent gives you is halved', () => {
+    const g = table(CARDS, [['Raider', 'Venom'], ['Venom']], records);
+    g.put(0, 'Raider');
+    g.act({ kind: 'start' });
+    cast(g, 'Venom', 0, [{ seat: 1 }]); settle(g);
+    expect(g.t.players[1].poison).toBe(4);
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g);
+    cast(g, 'Venom', 1, [{ seat: 0 }]); settle(g);
+    expect(g.t.players[0].poison).toBe(1);
+  });
+
+  it('infect damage from an opponent\'s creature gives half the poison (rounded down)', () => {
+    const g = table(CARDS, [['Raider'], ['Stinger']], records);
+    g.put(0, 'Raider').put(1, 'Stinger');
+    const stinger = g.field('Stinger', 1)[0];
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g);
+    g.act({ kind: 'advance', seat: 1, until: 'main2', attackers: [{ iid: stinger, defender: 0 }] }); settle(g, (q) => (q.kind === 'choose_objects' ? [] : q.kind === 'choose_option' ? 0 : true));
+    expect(g.t.players[0].poison).toBe(0);
+    expect(g.t.players[0].life).toBe(40);
+  });
+
+  it('"if an EFFECT would put counters" doubles a planeswalker\'s starting loyalty but not the loyalty put as a cost; "if you would put" doubles both', () => {
+    const g = table(CARDS, [['Season', 'Mage']], records);
+    g.put(0, 'Season');
+    printed(g, 'Mage', { loyalty: '3' }).act({ kind: 'start' });
+    cast(g, 'Mage'); settle(g);
+    const mage = g.field('Mage')[0];
+    expect(g.t.cards[mage].counters.loyalty).toBe(6);
+    g.act({ kind: 'activate', seat: 0, iid: mage, index: 0 }); settle(g);
+    expect(g.t.cards[mage].counters.loyalty).toBe(7);
+
+    const h = table(CARDS, [['Raider', 'Mage']], records);
+    h.put(0, 'Raider');
+    printed(h, 'Mage', { loyalty: '3' }).act({ kind: 'start' });
+    cast(h, 'Mage'); settle(h);
+    const m2 = h.field('Mage')[0];
+    expect(h.t.cards[m2].counters.loyalty).toBe(6);
+    h.act({ kind: 'activate', seat: 0, iid: m2, index: 0 }); settle(h);
+    expect(h.t.cards[m2].counters.loyalty).toBe(8);
+  });
+
+  it('the reader marks "if an effect would put … counters" as about effects only', () => {
+    const b = readCard({ oracle_id: 'id-Twin Season', name: 'Twin Season', type_line: 'Enchantment', oracle_text: 'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.' }, { keywords: keywordMatcher([]) });
+    expect(b?.faces[0].abilities[0]).toMatchObject({ kind: 'replacement', effect: { kind: 'multiply', what: 'counters', factor: 2, effectOnly: true } });
+  });
+});
+
+describe('counters a permanent had, and counters it enters with', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Vault: ['Legendary Artifact', ''],
+    Exile: ['Instant', ''],
+    Unsummon: ['Instant', ''],
+    Weaver: ['Legendary Creature — Elf Noble', '', ['2', '3'], 3],
+    Hydra: ['Creature — Hydra', '', ['0', '0'], 2, '{X}{G}{G}'],
+    Raise: ['Sorcery', ''],
+    Mage: ['Legendary Planeswalker — Mage', '', undefined, 3],
+    Gift: ['Legendary Artifact — Equipment', ''],
+  };
+  const records: Record<string, CardBehaviour> = {
+    // "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on this."
+    Vault: rec('Vault', [{ kind: 'triggered', event: { on: 'leaves', what: { quantifier: 'a', types: ['creature'], controller: 'you' } }, condition: { kind: 'that_is', what: { quantifier: 'that', hasCounter: 'any' } }, effects: [{ kind: 'move_counters', from: { quantifier: 'that' }, to: { quantifier: 'this' }, counter: 'any', amount: 'all' }] }]),
+    Exile: spell('Exile', [{ kind: 'exile', what: { quantifier: 'target', types: ['creature'] } }]),
+    Unsummon: spell('Unsummon', [{ kind: 'bounce', what: { quantifier: 'target', types: ['creature'] } }]),
+    // "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's toughness."
+    Weaver: rec('Weaver', [{ kind: 'replacement', effect: { kind: 'enters_with_counters', what: { quantifier: 'another_each', controller: 'you', types: ['creature'] }, counter: '+1/+1', amount: { stat: 'toughness', of: { quantifier: 'this' } } } }]),
+    Hydra: rec('Hydra', [{ kind: 'replacement', effect: { kind: 'enters_with_counters', counter: '+1/+1', amount: 'X' } }]),
+    // "Return target creature card from your graveyard to the battlefield."
+    Raise: spell('Raise', [{ kind: 'return_from_graveyard', what: { quantifier: 'target', types: ['creature'], noun: 'card', zone: 'graveyard', controller: 'you' }, to: 'battlefield' }]),
+    Mage: rec('Mage', [{ kind: 'activated', costs: [{ kind: 'loyalty', amount: 1 }], effects: [{ kind: 'gain_life', who: 'you', amount: 2 }], isManaAbility: false, timing: 'sorcery' }]),
+    // "Equipped creature gets +1/+1 for each counter on it. Equipped permanent isn't a planeswalker and is a creature in addition to its other types."
+    Gift: rec('Gift', [
+      { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'equipped', types: ['creature'] }, power: { counters: 'any', on: { quantifier: 'equipped' } }, toughness: { counters: 'any', on: { quantifier: 'equipped' } }, layer: '7c' } },
+      { kind: 'static', effect: { kind: 'animate', what: { quantifier: 'equipped', noun: 'permanent' }, addTypes: ['creature'], removeTypes: ['planeswalker'], layer: '4' } },
+    ]),
+  };
+
+  it('"if it had counters on it, put those counters on this": the counters of a creature that was exiled, of every kind (608.2h)', () => {
+    const g = table(CARDS, [['Vault', 'Exile', 'Bear']], records);
+    g.put(0, 'Vault', 'Bear');
+    const bear = g.field('Bear')[0];
+    setup(g, { type: 'counter', seat: 0, iid: bear, kind: '+1/+1', delta: 2 }, { type: 'counter', seat: 0, iid: bear, kind: 'flying', delta: 1 });
+    g.act({ kind: 'start' });
+    cast(g, 'Exile', 0, [bear]); settle(g);
+    expect(g.t.cards[g.field('Vault')[0]].counters).toEqual({ '+1/+1': 2, flying: 1 });
+    expect(notes(g)).not.toMatch(/only if/);
+  });
+
+  it('… and of one returned to its owner\'s hand at a table with several phones (the card has a new id there)', () => {
+    const g = table(CARDS, [['Vault', 'Unsummon', 'Bear', 'Elf'], []], records);
+    g.put(0, 'Vault', 'Bear', 'Elf');
+    const bear = g.field('Bear')[0];
+    setup(g, { type: 'counter', seat: 0, iid: bear, kind: '+1/+1', delta: 3 });
+    g.act({ kind: 'start' });
+    cast(g, 'Unsummon', 0, [bear]); settle(g);
+    expect(g.t.cards[g.field('Vault')[0]].counters).toEqual({ '+1/+1': 3 });
+    // A creature with no counters leaving doesn't trigger it.
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: g.field('Elf'), to: 'graveyard' }] });
+    expect(g.snap.stack.items).toHaveLength(0);
+  });
+
+  it('"enters with counters equal to THIS creature\'s toughness" reads the creature that says so, not the one entering', () => {
+    const g = table(CARDS, [['Weaver', 'Ogre', 'Bear']], records);
+    g.put(0, 'Weaver');
+    g.act({ kind: 'start' });
+    cast(g, 'Ogre'); settle(g);
+    cast(g, 'Bear'); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Bear 5/5 +1/+1×3', 'Ogre 7/7 +1/+1×3', 'Weaver 2/3']);
+  });
+
+  it('a creature with "enters with X counters" that returns from the graveyard has X = 0, with no note (107.3m)', () => {
+    const g = table(CARDS, [['Hydra', 'Raise', 'Weaver']], records);
+    g.put(0, 'Weaver');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Hydra')], to: 'graveyard' });
+    const hydra = g.find(0, 'Hydra', 'graveyard');
+    g.act({ kind: 'start' });
+    cast(g, 'Raise', 0, [hydra]); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Hydra 3/3 +1/+1×3', 'Weaver 2/3']);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('a planeswalker made a creature by an Equipment is a 0/0 that gets +1/+1 for each counter on it (208.3)', () => {
+    const g = table(CARDS, [['Mage', 'Gift']], records);
+    printed(g, 'Mage', { loyalty: '3' });
+    g.put(0, 'Gift');
+    g.act({ kind: 'start' });
+    cast(g, 'Mage'); settle(g);
+    const mage = g.field('Mage')[0];
+    setup(g, { type: 'attach', seat: 0, iid: g.field('Gift')[0], to: mage });
+    g.act({ kind: 'manual', seat: 0, events: [] });
+    expect(chars(g, mage)).toMatchObject({ power: 3, toughness: 3 });
+    expect(chars(g, mage)?.typeLine).toMatch(/Creature/);
+    expect(chars(g, mage)?.typeLine).not.toMatch(/Planeswalker/);
+    // It stays on the battlefield (not a 0/0 put into the graveyard).
+    expect(g.field('Mage')).toHaveLength(1);
   });
 });
 

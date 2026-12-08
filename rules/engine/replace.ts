@@ -43,6 +43,8 @@ export interface ReplaceCtx {
   notes: string[];
   /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
   castOf?: Record<string, CastInfo>;
+  /** Permanents entering now that weren't cast (returned from a graveyard, exile or a library): X is 0 for them (107.3m). */
+  notCast?: string[];
   /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
   shieldUsed?: Record<number, number>;
   /**
@@ -196,17 +198,36 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         const target = chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
+          // "If an effect would put counters": not the ones put as a cost (a loyalty ability's +N, 606.4).
+          .filter((r) => !(e.cost && r.effect.effectOnly))
           .filter((r) => {
             if (!target) return false;
             // "… on you" (counters a player gets: poison, energy) is not about permanents.
             if ((r.effect as { to?: unknown }).to !== undefined && !r.effect.filter) return false;
             const f = r.effect.filter;
             if (f && typeof f !== 'string') return covers(f, target, r) === true;
-            return whoCovers(r.effect.who ?? 'you', target.controller, r.controller);
+            // "If you / an opponent would put counters on a permanent or player": who puts them, whoever controls the permanent.
+            return whoCovers(r.effect.who ?? 'you', e.seat, r.controller);
           })
           .map((r) => stepOf(r, table));
         const owner = target?.controller ?? e.seat;
         out.push({ ...e, delta: ordered(e.delta, steps, owner, `${e.delta} ${e.kind} counter(s) on ${nameOf(table, e.iid)}`, 'max', ctx) });
+        break;
+      }
+      case 'poison': case 'player_counter': {
+        // Counters on a player (122.1): "if you would put counters on a permanent or player" (by who gives them, when the
+        // engine knows), "if you would get counters" (`to`: who gets them).
+        if (e.delta <= 0) { out.push(e); break; }
+        const kind = e.type === 'poison' ? 'poison' : e.kind;
+        const steps = multiplies(reps, 'counters')
+          .filter((r) => (!r.effect.counter || r.effect.counter === kind) && !r.effect.filter)
+          .filter((r) => {
+            const to = (r.effect as { to?: unknown }).to;
+            if (to !== undefined) return typeof to === 'string' && whoCovers(to as 'you' | 'opponent' | 'any', e.seat, r.controller);
+            return e.by !== undefined && whoCovers(r.effect.who ?? 'you', e.by, r.controller);
+          })
+          .map((r) => stepOf(r, table));
+        out.push({ ...e, delta: ordered(e.delta, steps, e.seat, `${e.delta} ${kind} counter(s)`, e.type === 'poison' ? 'min' : 'max', ctx) });
         break;
       }
       case 'life': {
@@ -395,7 +416,11 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; break; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
-        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : {}) });
+        // Another permanent's rule ("each other creature you control enters with counters equal to THIS creature's
+        // toughness"): "this" is the permanent that says so, "that" the one entering.
+        const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
+          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: chars }
+          : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }

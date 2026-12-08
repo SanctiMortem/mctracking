@@ -1207,7 +1207,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 702.90b / 702.80a: damage from a source with infect gives a player poison counters, and from infect
     // or wither puts -1/-1 counters on a creature, instead of the usual result (120.3b, 120.3d): combat or not.
     const infect = kw(src).includes('infect'), wither = kw(src).includes('wither');
-    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n }); else life(t.seat, -n); }
+    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n, by: me }); else life(t.seat, -n); }
     else {
       // What it is now, after layers (a land that became a creature takes damage like one).
       const tl = (ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
@@ -1605,7 +1605,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const who = players(e.what, i);
           if (!who || n === null) return manual(`give ${amountWords(e.amount)} ${e.counter} counter(s)`);
           // 122.1: poison is the table's own; energy, experience and the like are kept by kind.
-          for (const seat of who) out.tableEvents.push(e.counter === 'poison' ? { type: 'poison', seat, delta: n } : { type: 'player_counter', seat, kind: e.counter, delta: n });
+          for (const seat of who) out.tableEvents.push(e.counter === 'poison' ? { type: 'poison', seat, delta: n, ...(n > 0 ? { by: me } : {}) } : { type: 'player_counter', seat, kind: e.counter, delta: n, ...(n > 0 ? { by: me } : {}) });
           return;
         }
         const iids = objects(e.what, i);
@@ -2613,6 +2613,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'move_counters': {
+        // "Put those counters on this" about a permanent that left the battlefield: the counters it had as it
+        // last existed there (608.2h) are put on the other; nothing is left to remove.
+        if (e.from.quantifier === 'that' && context.iid && context.lki && zoneNow(context.iid) !== 'battlefield') {
+          const onto = objects(e.to, i, me, 'put the counters onto');
+          if (onto === null) return manual(`put the counters it had onto ${describeSpec(e.to)}`);
+          for (const [k, n] of Object.entries(context.lki.counters ?? {})) if (onto[0] && n > 0 && (e.counter === 'any' || e.counter === k)) out.tableEvents.push({ type: 'counter', seat: me, iid: onto[0], kind: k, delta: n });
+          return;
+        }
         // 122.5: remove from one, put the same number on the other (it's putting counters: doublers apply).
         const fromIds = objects(e.from, i);
         const toIds = objects(e.to, i, me, 'move the counters onto');

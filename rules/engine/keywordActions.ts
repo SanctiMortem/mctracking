@@ -522,7 +522,7 @@ function proliferate(h: KeywordHelpers) {
     if (!among.includes(x)) continue;
     if (/^p\d+$/.test(x)) {
       const seat = Number(x.slice(1));
-      for (const kind of playerKinds(seat)) h.out.tableEvents.push(kind === 'poison' ? { type: 'poison', seat, delta: 1 } : { type: 'player_counter', seat, kind, delta: 1 });
+      for (const kind of playerKinds(seat)) h.out.tableEvents.push(kind === 'poison' ? { type: 'poison', seat, delta: 1, by: h.me } : { type: 'player_counter', seat, kind, delta: 1, by: h.me });
       continue;
     }
     for (const kind of kinds(x)) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: x, kind, delta: 1 });

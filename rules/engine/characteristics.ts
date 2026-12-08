@@ -425,6 +425,18 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     } }])),
   ]);
 
+  // 208.3: a permanent that became a creature with no power or toughness of its own (a planeswalker made a
+  // creature by an Equipment) is 0/0 before what modifies it.
+  // (Not a card printed as a creature whose size the table doesn't know, like a back face: that stays unknown.)
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (w.power !== undefined || w.toughness !== undefined || ![...w.types].some((t) => t.toLowerCase() === 'creature')) continue;
+    const c = table.cards[iid];
+    const d = c ? table.defs[c.copyOf ?? c.defId] : undefined;
+    const printedLine = c?.faceDown ? 'Creature' : d?.faces?.[c?.faceIndex ?? 0]?.typeLine ?? d?.typeLine ?? '';
+    if (/\bcreature\b/i.test(printedLine.split(' — ')[0])) continue;
+    w.power = 0; w.toughness = 0; w.pt.push({ kind: 'set', power: 0, toughness: 0 });
+  }
   // Layer 7c: modifications — anthems, counters, pumps.
   for (const s of late) {
     apply(s, ['pump_all'], (w) => {

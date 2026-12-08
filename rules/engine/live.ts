@@ -1646,7 +1646,7 @@ class Live {
         case 'loyalty': {
           const n = typeof c.amount === 'number' ? c.amount : (c.amount === '-X' ? -1 : 1) * num('X', 'X');
           if (n < 0 && (card.counters.loyalty ?? 0) < -n) throw new Error(`${name}: not enough loyalty`);
-          if (n) out.push({ type: 'counter', seat, iid, kind: 'loyalty', delta: n });
+          if (n) out.push({ type: 'counter', seat, iid, kind: 'loyalty', delta: n, ...(n > 0 ? { cost: true } : {}) });
           break;
         }
         case 'tap_other': {
