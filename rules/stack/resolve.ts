@@ -22,7 +22,7 @@
 import { halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
-import { FACE_DOWN_COPY_DEF } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
@@ -1013,7 +1013,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "It gains haste until end of turn" right after "create a token": the tokens this item just made
     // (only for effects that live beside the table: keywords, +N/+N, counters).
     if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && !firstTargetIid()) return [...createdNow];
-    if (spec.quantifier === 'that' && context.iids?.length) return context.iids.filter((x) => inZone(x));
+    // (A trigger about several objects — "one or more Cats die" — whose effect then speaks of the card it just
+    // exiled, "exile this, then return it": none of the trigger's objects is there, so the words below decide.)
+    if (spec.quantifier === 'that' && context.iids?.length && (zone === 'battlefield' || context.iids.some((x) => inZone(x)))) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       let that = context.iid ?? firstTargetIid();
@@ -2939,7 +2941,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   try {
     if (item.optional) {
-      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name} — ${item.effects.map(effectWords).join(', then ')}?` });
+      // Which object "it" is, when the trigger is about another one (several creatures died at once: one question each).
+      const about = context.iid && context.iid !== item.source.iid && table.cards[context.iid] ? publicName(table, context.iid, '') : '';
+      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name}${about ? ` (${about})` : ''} — ${item.effects.map(effectWords).join(', then ')}?` });
       if (a === undefined) manual('optional ("you may"): the controller decides');
       else if (!a) optionalDeclined = true;
     }

@@ -1313,6 +1313,11 @@ class Live {
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
     // is "that creature" for the spell (Life's Legacy draws its power).
     const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name, undefined, cast.x) : [];
+    // "As an additional cost to cast this spell, …" written on a permanent card as a rule about its own cost
+    // (a kind of cost the engine can't charge yet, like behold): said, never skipped in silence.
+    if (!duringResolution) for (const x of b?.faces[0]?.abilities ?? []) {
+      if (x.kind === 'static' && x.zone === 'stack' && x.effect.kind === 'cost_change' && x.effect.what.quantifier === 'this' && x.effect.extraCosts?.length) this.note(`${def.name}: pay its additional cost by hand (${x.effect.extraCosts.map((k) => (k.kind === 'keyword' ? `${k.name}${k.param ? ` ${k.param}` : ''}` : k.kind === 'exile' ? 'exile it' : costWords(k))).join(', ')})`);
+    }
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     // (702.146a: a disturbed card is cast as its back face: an Aura back face enchants its target.)
@@ -1725,12 +1730,14 @@ class Live {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     // 708.2: a face-down permanent has no abilities (only the special action of turning it face up).
-    if (card.faceDown && this.zoneOf(iid) === 'battlefield') throw new Error('A face-down permanent has no abilities (708.2): turn it face up first');
     // The face that's up (a modal double-faced land played as its back face, 712.12).
     const face = faceAsked ?? card.faceIndex;
     // Its own abilities, then the ones other permanents grant it (Goldspan's Treasures).
     const b = withGrantedAbilities(this.view, this.behaviourOf, iid, this.behaviourOf(card.copyOf ?? card.defId));
     const a = b?.faces[face]?.abilities[index];
+    // 708.2: a face-down permanent has none of its card's abilities (only the special action of turning it face
+    // up); an ability it was given while face down (a face-down Forest land's mana, 305.6) is its own.
+    if (card.faceDown && this.zoneOf(iid) === 'battlefield' && a?.kind !== 'activated') throw new Error('A face-down permanent has no abilities (708.2): turn it face up first');
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     // 602.2: only a permanent's controller can activate its abilities.
     if (!byHand && this.zoneOf(iid) === 'battlefield' && card.controller !== seat && !/any player may activate/i.test(this.table.defs[card.defId]?.oracleText ?? '')) throw new Error(`${b.name}: only its controller can activate its abilities (602.2)`);

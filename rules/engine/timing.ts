@@ -112,7 +112,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   const barred = what.kind === 'cast' ? castVerdict(view, behaviourOf, seat, iid).refuse : what.kind === 'activate' ? activateVerdict(view, behaviourOf, seat, iid, ability).refuse : undefined;
   if (barred) return barred;
   // 708.2: a face-down permanent has no abilities to activate.
-  if (what.kind === 'activate' && card.faceDown && table.players.some((p) => p.zones.battlefield.includes(iid))) return 'A face-down permanent has no abilities (708.2): turn it face up first';
+  if (what.kind === 'activate' && card.faceDown && ability?.kind !== 'activated' && table.players.some((p) => p.zones.battlefield.includes(iid))) return 'A face-down permanent has no abilities (708.2): turn it face up first';
   // 602.5b: "Activate only if …", "activate only once each turn" (mana abilities too).
   if (what.kind === 'activate' && ability?.kind === 'activated') {
     const p = activationProblem(view, behaviourOf, seat, iid, face, what.index, ability, b?.name);

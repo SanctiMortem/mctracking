@@ -4,6 +4,8 @@
  * or read from made-up text).
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
+import RECORDS from '@/rules/data/records.json';
+import { behaviourFor, type CouncilRecords } from '@/rules/engine/catalog';
 import { readCard } from '@/rules/behaviour/read';
 import { keywordMatcher } from '@/rules/oracle/analyze';
 import { board, cast, chars, type CardSpec, etb, kw, names, notes, printed, rec, settle, setup, spell, table, type LiveTable, type Q } from './liveZonesKit';
@@ -376,6 +378,84 @@ describe('counters a permanent had, and counters it enters with', () => {
     expect(chars(g, mage)?.typeLine).not.toMatch(/Planeswalker/);
     // It stays on the battlefield (not a 0/0 put into the graveyard).
     expect(g.field('Mage')).toHaveLength(1);
+  });
+});
+
+describe('cards that come back', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Pride: ['Legendary Creature — Cat Warrior', '', ['1', '2'], 2],
+    Kitten: ['Creature — Cat', '', ['1', '1'], 1],
+    Gardener: ['Legendary Creature — Treefolk', '', ['5', '5'], 5],
+    Packlord: ['Creature — Elf Warrior', '', ['5', '5'], 4],
+    Honoured: ['Creature — Elf Warrior', '', ['6', '6'], 4, '{3}{G}'],
+  };
+  const records: Record<string, CardBehaviour> = {
+    // "Whenever one or more other Cats you control die, you may exile this, then return it to the battlefield under its owner's control."
+    Pride: rec('Pride', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'one_or_more', controller: 'you', subtypes: ['Cat'], notThis: true } }, optional: true, effects: [{ kind: 'exile', what: { quantifier: 'this' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' }] }]),
+    // "Whenever another nontoken creature you control dies, you may return it to the battlefield face down. It's a Forest land."
+    Gardener: rec('Gardener', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'], is: ['nontoken'], controller: 'you' } }, optional: true, effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'that' }, to: 'battlefield', faceDown: true, underControlOf: 'its_owner' }, { kind: 'becomes', what: { quantifier: 'that' }, setTypes: ['land', 'Forest'], duration: 'permanent' }] }]),
+    // "As an additional cost to cast this spell, behold an Elf and exile it."
+    Honoured: rec('Honoured', [{ kind: 'static', effect: { kind: 'cost_change', what: { quantifier: 'this' }, delta: '', extraCosts: [{ kind: 'keyword', name: 'behold', param: 'Elf' }, { kind: 'exile', what: { quantifier: 'that' } }] }, zone: 'stack' }]),
+  };
+
+  it('"exile this, then return it" on a trigger about other creatures dying really brings it back (new object: no counters, nothing attached)', () => {
+    const g = table({ ...CARDS, Blade: ['Artifact — Equipment', 'Equipped creature gets +1/+1.\nEquip {1}'] }, [['Pride', 'Kitten', 'Murder', 'Blade'], []], records);
+    g.put(0, 'Pride', 'Kitten', 'Blade');
+    const pride = g.field('Pride')[0], kitten = g.field('Kitten')[0];
+    setup(g, { type: 'counter', seat: 0, iid: pride, kind: '+1/+1', delta: 2 }, { type: 'attach', seat: 0, iid: g.field('Blade')[0], to: pride });
+    g.act({ kind: 'start' });
+    cast(g, 'Murder', 0, [kitten]); settle(g);
+    expect(names(g, 'exile')).toEqual([]);
+    expect(board(g)[0].battlefield).toEqual(['Blade', 'Pride 1/2']);
+  });
+
+  it('several creatures die at once: each "you may return it" question names its creature; the one returned face down is a Forest land that taps for {G} (305.6, 708.2)', () => {
+    const asked: string[] = [];
+    const g = table(CARDS, [['Gardener', 'Bear', 'Ogre']], records, false);
+    g.put(0, 'Gardener', 'Bear', 'Ogre');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.field('Bear')[0], g.field('Ogre')[0]], to: 'graveyard', destroy: true }] });
+    settle(g, (q) => { asked.push(q.text); return q.kind === 'may' ? /\(Ogre\)/.test(q.text) : q.kind === 'order_items' ? q.items.map((i) => i.id) : true; });
+    expect(asked.filter((t) => /Gardener \((Bear|Ogre)\)/.test(t))).toHaveLength(2);
+    expect(names(g, 'graveyard')).toEqual(['Bear']);
+    const land = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].faceDown)!;
+    expect(chars(g, land)?.typeLine).toBe('Land — Forest');
+    // The card's own abilities are gone; the land type's mana ability is the first one it has.
+    g.act({ kind: 'activate', seat: 0, iid: land, index: 0 });
+    expect(g.snap.pool?.['0']).toMatchObject({ G: 1 });
+  });
+
+  it('a face-down creature still has no abilities to activate (708.2)', () => {
+    const g = table({ ...CARDS, Dork: ['Creature — Elf Druid', '{T}: Add {G}.', ['1', '1'], 1] }, [['Dork']], {}, false);
+    g.put(0, 'Dork');
+    setup(g, { type: 'flip', seat: 0, iid: g.field('Dork')[0], faceDown: true });
+    g.act({ kind: 'start' });
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: g.field('Dork')[0], index: 0 })).toMatch(/face-down permanent has no abilities/);
+  });
+
+  it('champion (702.72) on the council record is one trigger: one creature is exiled, and it returns when the champion leaves', () => {
+    const real = behaviourFor({ id: 'Packlord', name: "Wren's Run Packmaster", typeLine: 'Creature — Elf Warrior', oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [] }, RECORDS as unknown as CouncilRecords)!;
+    expect(real.source).toBe('council');
+    const g = table(CARDS, [['Packlord', 'Elf', 'Elf']], {}, false);
+    g.behaviours.Packlord = real;
+    g.put(0, 'Elf', 'Elf');
+    g.act({ kind: 'start' });
+    cast(g, 'Packlord');
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    expect(names(g, 'exile')).toEqual(['Elf']);
+    expect(g.field('Elf')).toHaveLength(1);
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: g.field('Packlord'), to: 'graveyard', destroy: true }] });
+    settle(g);
+    expect(names(g, 'exile')).toEqual([]);
+    expect(g.field('Elf')).toHaveLength(2);
+  });
+
+  it('an additional cost the engine can\'t charge is said, not skipped in silence', () => {
+    const g = table(CARDS, [['Honoured', 'Elf']], records, false);
+    g.put(0, 'Elf');
+    g.act({ kind: 'start' });
+    cast(g, 'Honoured'); settle(g);
+    expect(notes(g)).toMatch(/Honoured: pay its additional cost by hand \(behold Elf, exile it\)/);
   });
 });
 

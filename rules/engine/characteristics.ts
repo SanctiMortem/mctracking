@@ -302,7 +302,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     }) })),
     ...effects.flatMap((e): Step[] => (e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
       const w = work.get(e.iid)!;
-      if (e.setTypes) w.types = e.setTypes.map(cap);
+      // "It's a Forest land": Forest is a land type, a subtype (205.3i), and its only one ("no other types").
+      if (e.setTypes) { w.types = e.setTypes.filter((t) => CARD_TYPES.has(t.toLowerCase())).map(cap); const subs = e.setTypes.filter((t) => !CARD_TYPES.has(t.toLowerCase())).map(cap); if (subs.length) w.subtypes = subs; }
       // "It becomes a Bear in addition to its other types": a creature type is a subtype (205.3).
       for (const t of e.addTypes ?? []) {
         if (!CARD_TYPES.has(t.toLowerCase())) { if (!w.subtypes.includes(cap(t))) w.subtypes.push(cap(t)); continue; }
