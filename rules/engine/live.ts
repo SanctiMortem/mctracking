@@ -19,7 +19,7 @@ import { defaultRng, shuffled } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, type CombatState, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
-  resolveItem, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
+  orPlayerCovers, resolveItem, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
@@ -383,6 +383,10 @@ class Live {
     const pool = this.table.players.flatMap((p) => p.zones[zone as 'battlefield'] ?? []);
     const chars = charsFor(this.view, this.behaviourOf);
     const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars }));
+    if (slot.kind === 'object' && slot.spec?.orPlayer) {
+      const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller));
+      return [...seats.map((s) => `p${s}`), ...objects];
+    }
     if (slot.kind !== 'any') return objects;
     // "Any target": players too (the goldfish at a solo table).
     const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])];
@@ -483,6 +487,13 @@ class Live {
         this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets: { ...item.targets, [slot.slot]: [] }, reason: 'no legal target' });
         if (slot.min > 0) this.note(`${item.source.name}: no legal target`);
       }
+      this.askNextTargets();
+      return;
+    }
+    // A trigger with one required target and one legal choice: no choice to make (All Will Be One with only
+    // the goldfish to hit, a hundred times over), so it's taken without asking.
+    if (item.kind === 'triggered' && among.length === 1 && slot.min === 1 && slot.max === 1) {
+      this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets: { ...item.targets, [slot.slot]: [this.targetOf(among[0])] }, reason: 'the only legal target' });
       this.askNextTargets();
       return;
     }

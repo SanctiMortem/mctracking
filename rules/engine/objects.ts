@@ -87,6 +87,8 @@ const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
   'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
+  // "a permanent or player": the object part is checked here; the player part by the caller.
+  'orPlayer',
 ]);
 
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell. */

@@ -145,7 +145,19 @@ export function applyTableEvents(
       while (j < events.length && events[j].type === 'counter') j++;
       const run = events.slice(i, j) as Extract<TableEvent, { type: 'counter' }>[];
       for (const c of run) t = applyRecorded(t, c);
-      for (const c of run) if (c.delta > 0 && t.cards[c.iid]) happened.push({ kind: 'counter_placed', obj: info(t, c.iid)!, counter: c.kind, amount: c.delta, by: c.seat });
+      // One "counters were put" event per permanent for the run (Voja: X counters on each creature is one
+      // trigger per creature, "that much" = all it got), by kind too when it got several kinds.
+      const per = new Map<string, { by: SeatId; counts: Record<string, number> }>();
+      for (const c of run) {
+        if (c.delta <= 0 || !t.cards[c.iid]) continue;
+        const p = per.get(c.iid) ?? { by: c.seat, counts: {} };
+        p.counts[c.kind] = (p.counts[c.kind] ?? 0) + c.delta;
+        per.set(c.iid, p);
+      }
+      for (const [iid, p] of per) {
+        const kinds = Object.keys(p.counts);
+        happened.push({ kind: 'counter_placed', obj: info(t, iid)!, counter: kinds[0], amount: kinds.reduce((n, k) => n + p.counts[k], 0), by: p.by, ...(kinds.length > 1 ? { counts: p.counts } : {}) });
+      }
       i = j - 1;
       continue;
     }
@@ -191,6 +203,8 @@ export function applyTableEvents(
       }
     }
     if (e.type === 'life' && e.delta !== 0) happened.push({ kind: 'life', seat: e.seat, delta: e.delta });
+    // Poison counters on a player (122.1f), put by the player whose turn it is (combat, their spells) as far as the table knows.
+    if (e.type === 'poison' && e.delta > 0) happened.push({ kind: 'player_counter_placed', seat: e.seat, counter: 'poison', amount: e.delta, by: t.activeSeat });
     // 502.3: the untap step untaps the active player's permanents: "whenever … becomes untapped" sees it.
     if (e.type === 'untap_all') {
       for (const iid of t.players.flatMap((p) => p.zones.battlefield)) if (before.cards[iid]?.tapped && !t.cards[iid].tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: false });
@@ -295,7 +309,10 @@ export function settle(
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });
       if (e.seat !== GOLDFISH) continue;
       if (e.type === 'life' && e.delta) { overlay = applyOverlay(overlay, { type: 'goldfish', life: e.delta }); fishLife.push({ kind: 'life', seat: GOLDFISH, delta: e.delta }); }
-      if (e.type === 'poison' && e.delta) overlay = applyOverlay(overlay, { type: 'goldfish', poison: e.delta });
+      if (e.type === 'poison' && e.delta) {
+        overlay = applyOverlay(overlay, { type: 'goldfish', poison: e.delta });
+        if (e.delta > 0) fishLife.push({ kind: 'player_counter_placed', seat: GOLDFISH, counter: 'poison', amount: e.delta, by: out.table.activeSeat });
+      }
     }
     const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
     // How things entered (tapped, with counters): part of the same event (614.1c).

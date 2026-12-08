@@ -431,6 +431,14 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   return true;
 }
 
+/** Does a description's "or player" part ("target opponent or creature …") cover this seat? */
+export function orPlayerCovers(orPlayer: string | undefined, seat: SeatId, controller: SeatId): boolean {
+  if (!orPlayer) return false;
+  if (orPlayer === 'opponent' || orPlayer === 'each_opponent' || orPlayer === 'target_opponent') return seat !== controller;
+  if (orPlayer === 'you') return seat === controller;
+  return true;
+}
+
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
   extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
@@ -442,7 +450,8 @@ export function targetLegal(
   const e = item.effects[slot.effectIndex];
   if ('seat' in t) {
     if (!live.includes(t.seat)) return false;
-    if (slot.kind === 'object') return false;
+    // "target opponent, creature an opponent controls, or planeswalker an opponent controls" (All Will Be One).
+    if (slot.kind === 'object') return orPlayerCovers(slot.spec?.orPlayer, t.seat, item.controller);
     return !(whoOf(e) === 'target_opponent' && t.seat === item.controller);
   }
   if (slot.kind === 'player') return false;
@@ -861,7 +870,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (n === null) return manual(`deal ${amountWords(e.amount)} damage`);
         if (e.source && e.source.quantifier !== 'this') return manual(`deal ${n} damage (from another source)`);
         let targets: Target[];
-        if (typeof e.to === 'object') {
+        if (typeof e.to === 'object' && e.to.orPlayer && TARGETED_OBJECT.has(e.to.quantifier)) {
+          // A target that may be a player or an object: whichever was chosen (still there).
+          targets = (legal[`t${i}`] ?? []).filter((t) => 'seat' in t || ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone'));
+        } else if (typeof e.to === 'object') {
           const iids = objects(e.to, i);
           if (iids === null) return manual(`deal ${n} damage (choose to what)`);
           targets = iids.map((iid) => ({ iid }));
