@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -503,7 +504,10 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.abilityKind && it.kind !== spec.abilityKind) return false;
   if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length && !(spec.singleTarget && Object.values(it.targets).flat().length !== 1);
   const card = it.source.iid ? table.cards[it.source.iid] : undefined;
-  const front = (card ? typeLineOf(table, it.source.iid!) : '').split(' — ')[0].toLowerCase();
+  // The half or face being cast gives the spell its types (709.3b, 712.8c): an Adventure is an instant or sorcery, not a creature spell.
+  const def = card ? table.defs[defIdOf(card)] : undefined;
+  const half = it.cast?.half === 0 || it.cast?.half === 1 ? halvesOf(def)?.[it.cast.half].typeLine : it.cast?.face === 1 ? def?.faces?.[1]?.typeLine ?? undefined : undefined;
+  const front = (half ?? (card ? typeLineOf(table, it.source.iid!) : '')).split(' — ')[0].toLowerCase();
   const has = (x: string) => new RegExp(`\\b${x.toLowerCase()}\\b`).test(front);
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;

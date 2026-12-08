@@ -116,6 +116,19 @@ describe('adventurer cards', () => {
     expect(g.snap.adventures ?? []).toEqual([]);
   });
 
+  it('on the stack the Adventure is an instant spell, not a creature spell (for what can counter it)', () => {
+    const CARDS2 = { ...CARDS, Scatter: ['Instant', 'Counter target creature spell.', undefined, 2, '{1}{U}'] as CardSpec, Negation: ['Instant', 'Counter target noncreature spell.', undefined, 2, '{1}{U}'] as CardSpec };
+    const g = new LiveTable(CARDS2, [[ROGUE], ['Bear', 'Scatter', 'Negation']]).put(1, 'Bear').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand(ROGUE), info: { half: 1 }, pay: { self: true } });
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] });
+    g.act({ kind: 'pass', seat: 0 });
+    expect(g.refusal({ kind: 'cast', seat: 1, iid: g.hand('Scatter', 1), pay: { self: true } })).toMatch(/no legal target/);
+    g.act({ kind: 'cast', seat: 1, iid: g.hand('Negation', 1), pay: { self: true } });
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    expect(names(g, 'graveyard')).toEqual([ROGUE]);
+    expect(names(g, 'battlefield', 1)).toContain('Bear');
+  });
+
   it('timing follows the part: a sorcery Adventure is refused on the stack of another spell; an instant one is not', () => {
     const g = setup();
     g.act({ kind: 'cast', seat: 0, iid: g.hand(ROGUE), info: { half: 0 }, pay: { self: true } });

@@ -292,7 +292,13 @@ export function manaYields(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
         if (e.choice === 'any_color') { if (n === 1) same(from.length ? from : FIVE, 1); else push({ split: { n, among: from.length ? from : [...FIVE] } }); break; }
         if (e.choice === 'any_type') { const six = [...FIVE, 'C' as ManaKey]; if (n === 1) same(six, 1); else push({ split: { n, among: six } }); break; }
         // 903.9 (Command Tower, Arcane Signet): only the colours of your commanders' identity; none: no mana.
-        if (e.choice === 'commander_identity') { const id = commanderIdentity(view, seat); if (!id.length) push({ fixed: {} }); else if (n === 1) same(id, 1); else push({ split: { n, among: id } }); break; }
+        // (A table with no commanders, a deck being goldfished without one: any colour, as before.)
+        if (e.choice === 'commander_identity') {
+          const has = Object.values(view.table.cards).some((c) => c.commander && c.owner === seat);
+          const id = has ? commanderIdentity(view, seat) : [...FIVE];
+          if (!id.length) push({ fixed: {} }); else if (n === 1) same(id, 1); else push({ split: { n, among: id } });
+          break;
+        }
         if (e.choice === 'opponent_lands_could_produce' || e.choice === 'your_lands_could_produce') {
           if (depth > 1) { push({ fixed: {} }); break; }
           const types = landsCouldProduce(view, behaviourOf, seat, e.choice === 'your_lands_could_produce' ? 'you' : 'opponent', depth);

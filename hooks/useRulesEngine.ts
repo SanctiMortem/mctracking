@@ -20,11 +20,11 @@ import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, layoutOf } from '@/rules/engine/halves';
-import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
+import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { activateVerdict, activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
-import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
+import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
 
@@ -417,6 +417,28 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     return act({ kind: 'activate', seat: SEAT, iid, index: src.index, face: src.face, ...(color ? { color } : {}) });
   }, [act]);
 
+  /**
+   * What is left of a cost once the floating mana tied to this kind of spell or ability has paid its
+   * part (106.6: the engine spends it first), with the line that says so for the sheet.
+   */
+  const afterTied = useCallback((parts: CostParts, payFor: PayFor): { parts: CostParts; lines: string[] } => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    const tied = s?.tied?.[String(SEAT)] ?? [];
+    if (!catalog || !s || !tied.length) return { parts, lines: [] };
+    const view = { table: g.state, overlay: s.overlay };
+    let rest = parts;
+    const lines: string[] = [];
+    for (const t of tied) {
+      if (tiedMayPay(view, catalog.behaviourOf, t, SEAT, payFor) !== true) continue;
+      const r = payPartly(t.mana, rest);
+      if (!r.used) continue;
+      rest = r.rest;
+      lines.push(`− ${r.used} (${poolText(t.mana)} from ${t.source})`);
+    }
+    return { parts: rest, lines };
+  }, [catalog]);
+
   /** The pay sheet for a spell with {X}: X changed on the sheet, the cost worked out again. */
   const setPayX = useCallback((xAsked: number) => {
     setPayAsk((ask) => {
@@ -427,10 +449,11 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
       const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x, ask.alt) : { parts: parseCost(ask.cost, x), lines: [ask.cost] };
       if (!sc) return ask;
-      const suggested = suggestSources(s.pool?.[String(SEAT)], sc.parts, ask.sources);
-      return { ...ask, x, parts: sc.parts, lines: sc.lines, total: costTotal(sc.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
+      const left = afterTied(sc.parts, { kind: ask.kind === 'cast' ? 'spell' : 'ability', iid: ask.iid });
+      const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, ask.sources);
+      return { ...ask, x, parts: left.parts, lines: [...sc.lines, ...left.lines], total: costTotal(left.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
     });
-  }, [catalog]);
+  }, [catalog, afterTied]);
 
   const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise' }) => {
     const g = gameRef.current;
@@ -475,12 +498,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (ab?.kind === 'activated' && !ab.isManaAbility) cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
     }
     if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
+    // Floating mana that may only pay for this kind of thing pays first (106.6): the sheet shows what is left.
+    const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid };
+    const left = afterTied(parts, payFor);
+    parts = left.parts;
+    lines = [...lines, ...left.lines];
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
     if (!hasX && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
-    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid });
+    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}) });
-  }, [catalog, act, manaSources]);
+  }, [catalog, act, manaSources, afterTied]);
 
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
     setPayAsk(null);

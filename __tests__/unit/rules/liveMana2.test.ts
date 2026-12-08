@@ -274,6 +274,19 @@ describe('lands that make what other lands could, and the commander\'s identity'
     expect(pool(g)).toEqual({ W: 1 });
   });
 
+  it('a colourless commander: the land makes no mana; a table with no commander at all: any colour, as before', () => {
+    const CARDS2 = { ...CARDS, Golem: ['Legendary Artifact Creature — Golem', '', ['3', '3'], 3, '{3}'] as CardSpec };
+    const g = new LiveTable(CARDS2, [['Tower', 'Golem'], []]).put(0, 'Tower');
+    const golem = g.hand('Golem');
+    g.t = { ...g.t, cards: { ...g.t.cards, [golem]: { ...g.t.cards[golem], commander: true } } };
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Tower')[0], index: 0, color: 'G' });
+    expect(pool(g)).toEqual({});
+    const h = new LiveTable(CARDS2, [['Tower'], []]).put(0, 'Tower').act({ kind: 'start' });
+    h.act({ kind: 'activate', seat: 0, iid: h.field('Tower')[0], index: 0, color: 'G' });
+    expect(pool(h)).toEqual({ G: 1 });
+  });
+
   it('"lands you control have {T}: add any colour": a Forest can be tapped for blue', () => {
     const g = new LiveTable(CARDS, [['Lantern', 'Forest'], []]).put(0, 'Lantern', 'Forest').act({ kind: 'start' });
     g.act({ kind: 'activate', seat: 0, iid: g.field('Forest')[0], index: 1, color: 'U' });
