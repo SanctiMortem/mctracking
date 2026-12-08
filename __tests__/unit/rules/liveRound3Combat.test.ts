@@ -191,6 +191,23 @@ describe('commander rules (903)', () => {
   });
 });
 
+describe('the commander\'s zone choice (903.9b)', () => {
+  it('a commander put into its owner\'s hand from the command zone: no "command zone instead?" question, and casting it from hand costs no tax', () => {
+    const cards: Record<string, CardSpec> = { ...CARDS, Beacon: ['Artifact', ''] };
+    const beacon = rec('Beacon', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'move', what: { quantifier: 'chosen', noun: 'card', is: ['commander'], controller: 'you', zone: 'command' }, from: 'command', to: 'hand' }], isManaAbility: false }]);
+    const g = table([['Hero', 'Beacon'], []], cards, { Beacon: beacon }).put(0, 'Beacon');
+    const hero = commander(g, g.hand('Hero'), true);
+    main1(g);
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Beacon')[0], index: 0, pay: { self: true } });
+    settle(g, (q) => { expect(q.text).not.toMatch(/903\.9b/); return q.kind === 'choose_objects' ? [hero] : true; });
+    expect(g.t.players[0].zones.hand).toContain(hero);
+    cast(g, 'Hero');
+    settle(g);
+    expect(g.t.players[0].zones.battlefield).toContain(hero);
+    expect(g.t.players[0].commanderCasts).toEqual({});
+  });
+});
+
 describe('a player leaving the game (800.4)', () => {
   it('the active player loses in their own turn: their spell leaves the stack and priority goes to the next player, never to them (800.4j)', () => {
     const g = table([['Bolt', 'Bear'], ['Bolt'], []]).put(0, 'Bear');
@@ -280,6 +297,39 @@ describe('combat restrictions read from the card', () => {
     until(g, (x) => x.t.step === 'main2', (q) => (q.kind === 'choose_option' ? 0 : []));
     expect(g.t.players[1].life).toBe(1);
     expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"goad all creatures your opponents control. Until your next turn, those creatures can\'t block": the goaded ones can\'t block', () => {
+    const cards2: Record<string, CardSpec> = { ...CARDS, Taunt: ['Sorcery', ''] };
+    const taunt = spell('Taunt', [
+      { kind: 'keyword_action', name: 'goad', what: { quantifier: 'each', controller: 'opponent', types: ['creature'] }, rule: '701.15' },
+      { kind: 'rule', rule: { kind: 'cant', what: { quantifier: 'that' }, action: 'block' }, duration: 'until_your_next_turn' },
+    ]);
+    const g = table([['Taunt', 'Bear'], ['Wolf'], []], cards2, { Taunt: taunt }).put(0, 'Bear').put(1, 'Wolf');
+    const [bear] = g.field('Bear'), [wolf] = g.field('Wolf', 1);
+    main1(g);
+    cast(g, 'Taunt');
+    settle(g);
+    expect(g.t.cards[wolf].goadedBy).toEqual([0]);
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: bear, defender: 1 }] });
+    // No block is asked of Ana (her only creature can't block): the Bear connects.
+    until(g, (x) => x.t.step === 'main2', (q) => { expect(q.text).not.toMatch(/block with/); return q.kind === 'choose_option' ? 0 : []; });
+    expect(g.t.players[1].life).toBe(38);
+  });
+
+  it('"as long as this is attacking, it gets +X/+0, where X is the number of lands defending player controls": counted per defender', () => {
+    const cards2: Record<string, CardSpec> = { ...CARDS, Raider: ['Creature — Human Peasant', '', ['0', '4']] };
+    const raider = rec('Raider', [{ kind: 'static', condition: { kind: 'that_is', what: { quantifier: 'this', is: ['attacking'] } }, effect: { kind: 'pump_all', what: { quantifier: 'this' }, power: { countOf: { quantifier: 'each', types: ['land'], controller: 'defending_player' } }, toughness: 0, layer: '7c' } }]);
+    const g = table([['Raider'], ['Forest', 'Forest', 'Forest'], ['Forest']], cards2, { Raider: raider }).put(0, 'Raider').put(1, 'Forest', 'Forest', 'Forest').put(2, 'Forest');
+    const [r] = g.field('Raider');
+    const powerNow = () => charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(r)?.power;
+    main1(g);
+    expect(powerNow()).toBe(0);
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: r, defender: 1 }] });
+    expect(g.t.players[1].life).toBe(37);
+    expect(notes(g)).not.toMatch(/can't tell/);
+    // Out of combat again: no bonus.
+    expect(powerNow()).toBe(0);
   });
 
   it('declaring an attack nobody can block or answer stops after that combat, in the same turn', () => {
@@ -378,5 +428,102 @@ describe('the stack: copies with an exception, counterspells with a rider, targe
     g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
     settle(g);
     expect(g.t.players[1].life).toBe(37);
+  });
+});
+
+describe('hidden information in questions', () => {
+  it('riot asked for a creature put onto the battlefield face down: the question never names the hidden card', () => {
+    const cards: Record<string, CardSpec> = { ...CARDS, Drums: ['Enchantment', ''], Veil: ['Sorcery', ''], Secret: ['Instant', 'Draw a card.'] };
+    const records: Record<string, CardBehaviour> = {
+      // Nontoken creatures you control have riot.
+      Drums: rec('Drums', [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', types: ['creature'], controller: 'you', is: ['nontoken'] }, keywords: ['riot'], layer: '6' } }]),
+      // Manifest a card from your hand.
+      Veil: spell('Veil', [{ kind: 'keyword_action', name: 'manifest', who: 'you', what: { quantifier: 'chosen', noun: 'card', zone: 'hand', controller: 'you' }, rule: '701.40' }]),
+    };
+    const g = table([['Drums', 'Veil', 'Secret'], []], cards, records).put(0, 'Drums');
+    main1(g);
+    cast(g, 'Veil');
+    const texts: string[] = [];
+    settle(g, (q) => { texts.push(q.text); return q.kind === 'choose_objects' ? [g.hand('Secret')] : q.kind === 'choose_option' ? 0 : true; });
+    const riot = texts.find((x) => /riot/.test(x));
+    expect(riot).toBeDefined();
+    expect(riot).not.toMatch(/Secret/);
+    expect(notes(g)).not.toMatch(/Secret/);
+  });
+});
+
+describe('numbers worked out as an ability resolves', () => {
+  const cards: Record<string, CardSpec> = {
+    ...CARDS,
+    Hydra: ['Creature — Hydra', '', ['0', '0'], 2, '{X}{G}{G}'],
+    Hoard: ['Sorcery', ''],
+    Kill: ['Instant', 'Destroy target creature.'],
+    Storm: ['Creature — Dinosaur', '', ['6', '6']],
+    Rite: ['Sorcery', 'Draw a card.', undefined, 3, '{2}{B}'],
+  };
+  const records: Record<string, CardBehaviour> = {
+    ...RECORDS,
+    // Enters with X +1/+1 counters; when it dies, a 1/1 Snake for each +1/+1 counter on it.
+    Hydra: rec('Hydra', [
+      { kind: 'replacement', effect: { kind: 'enters_with_counters', counter: '+1/+1', amount: 'X' } },
+      { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: { counters: '+1/+1', on: { quantifier: 'this' } }, token: { name: 'Snake', power: '1', toughness: '1', colors: ['green'], types: ['creature', 'Snake'] } }] },
+    ]),
+    // A Treasure for each artifact your opponents control.
+    Hoard: spell('Hoard', [{ kind: 'create_token', who: 'you', amount: { countOf: { quantifier: 'each', controller: 'opponent', types: ['artifact'] } }, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }]),
+    // On attack: exile the top card of each player's library; cast any of them now without paying.
+    Storm: rec('Storm', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'impulse', who: 'you', from: 'each_player', amount: 1, mode: 'cast', until: 'resolution', free: true }] }]),
+  };
+
+  it('"create X tokens" with X = 0 creates none', () => {
+    const g = table([['Hoard'], []], cards, records);
+    main1(g);
+    cast(g, 'Hoard');
+    settle(g);
+    expect(names(g, 'battlefield')).toEqual([]);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"when this dies, a token for each +1/+1 counter on it": the counters it had as it died (603.10a)', () => {
+    const g = table([['Hydra'], ['Kill']], cards, records);
+    main1(g);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Hydra'), pay: { self: true }, info: { x: 2 } });
+    settle(g);
+    const [hydra] = g.field('Hydra');
+    expect(g.t.cards[hydra].counters['+1/+1']).toBe(2);
+    while (g.snap.stack.priority !== 1) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    cast(g, 'Kill', 1);
+    settle(g, (q) => (q.kind === 'choose_objects' ? [hydra] : true));
+    expect(names(g, 'battlefield')).toEqual(['Snake', 'Snake']);
+    // With X = 0 it dies at once and leaves nothing.
+    const h = table([['Hydra'], []], cards, records);
+    main1(h);
+    h.act({ kind: 'cast', seat: 0, iid: h.hand('Hydra'), pay: { self: true }, info: { x: 0 } });
+    settle(h);
+    expect(names(h, 'graveyard')).toEqual(['Hydra']);
+    expect(names(h, 'battlefield')).toEqual([]);
+  });
+
+  it('"exile the top card of each player\'s library, you may cast any of them without paying": other players\' cards are cast by the attacker and go to their owners\' graveyards', () => {
+    const g = table([['Storm', 'Bear'], ['Rite'], ['Bolt']], cards, records).put(0, 'Storm');
+    const [storm] = g.field('Storm');
+    // Tops of the libraries: Gabo's Bear (after his draw), Ana's Rite, Cara's Bolt.
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Bear')], to: 'library', where: 'top' });
+    setup(g, { type: 'move', seat: 1, iids: [g.hand('Rite', 1)], to: 'library', where: 'top' });
+    setup(g, { type: 'move', seat: 2, iids: [g.hand('Bolt', 2)], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    const hand = g.t.players[0].zones.hand.length;
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: storm, defender: 1 }] });
+    until(g, (x) => x.t.step === 'main2', (q) => {
+      if (/cast any of them/.test(q.text)) return (q as { among: string[] }).among;
+      if (q.kind === 'choose_objects' && /target/.test(q.text)) return ['p2'];
+      return q.kind === 'choose_option' ? 0 : [];
+    });
+    // The Rite drew Gabo a card; the Bolt hit Cara; both went to their owners' graveyards.
+    expect(g.t.players[0].zones.hand.length).toBe(hand + 1);
+    expect(g.t.players[2].life).toBe(37);
+    expect(names(g, 'graveyard', 1)).toEqual(['Rite']);
+    expect(names(g, 'graveyard', 2)).toEqual(['Bolt']);
+    expect(g.t.players[1].life).toBe(34);
+    expect(notes(g)).not.toMatch(/by hand/);
   });
 });

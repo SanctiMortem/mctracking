@@ -771,7 +771,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
     // "the number of oil counters on this", counting the ones this item already put there (608.2c).
-    if (typeof a === 'object' && 'counters' in a && typeof a.on === 'object' && a.on.quantifier === 'this' && item.source.iid && table.cards[item.source.iid]) return countersNow(item.source.iid, a.counters);
+    if (typeof a === 'object' && 'counters' in a && typeof a.on === 'object' && a.on.quantifier === 'this' && item.source.iid && table.cards[item.source.iid]) {
+      // 603.10a / 608.2h: "when this dies, … for each +1/+1 counter on it": the counters it had as it left the battlefield.
+      if (context.lki?.counters && context.iid === item.source.iid && zoneNow(item.source.iid) !== 'battlefield') return context.lki.counters[a.counters] ?? 0;
+      return countersNow(item.source.iid, a.counters);
+    }
     if (a === 'X') {
       // Recorded when it was cast; otherwise ask.
       if (xValue === undefined && item.cast?.x !== undefined) xValue = item.cast.x;
@@ -1231,6 +1235,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * order, so the next ones are known — unless a replacement effect makes more tokens first).
    */
   const mintTokens = (seat: SeatId, def: CardDef, count: number, tapped = false): string[] => {
+    // "Create X tokens" with X = 0 creates none (the table's own event makes at least one, so it isn't sent).
+    if (count <= 0) { lastAffected = '@created'; createdNow = []; return []; }
     const before = out.tableEvents.reduce((k, ev) => k + (ev.type === 'token_create' ? Math.max(1, ev.count) : ev.type === 'copy' ? 1 : 0), 0);
     out.tableEvents.push({ type: 'token_create', seat, def, count, ...(tapped ? { tapped: true } : {}) });
     lastAffected = '@created';
@@ -1661,6 +1667,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         const n = amount(e.amount);
         if (who && n !== null && e.token.copyOf) {
+          if (n <= 0) return; // no copies at all
           // "a token that's a copy of …" (707.2): the token is that card, from wherever it is now (it may have died).
           const q = e.token.copyOf.quantifier;
           const attached = item.source.iid ? table.cards[item.source.iid]?.attachedTo ?? null : null;
@@ -2331,7 +2338,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const n = amount(e.amount);
         const who = players(e.who, i);
         // "Exile the top card of each player's library": several libraries, when the cards simply stay exiled afterwards.
-        if (!from || !from.length || n === null || !who || who.length !== 1 || (from.length > 1 && (e.until === 'resolution' || e.rest))) return manual('exile the top cards; they may be played');
+        if (!from || !from.length || n === null || !who || who.length !== 1 || (from.length > 1 && e.rest)) return manual('exile the top cards; they may be played');
         const cards = from.filter(hasCards).flatMap((seat) => library[seat].slice(0, n));
         // "Exile … face down": only the player allowed to play them may look (406.3).
         moveEach(cards, 'exile', undefined, e.faceDown ? { faceDown: true } : {});
@@ -2442,8 +2449,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         damageTo({ iid: a }, pb, b);
         return;
       }
-      case 'keyword_action':
-        return keywordAction(e, i, kh);
+      case 'keyword_action': {
+        const done = keywordAction(e, i, kh);
+        // "Goad all creatures your opponents control. Until your next turn, those creatures can't block": "those" are the ones just goaded.
+        if (e.name === 'goad' && e.what && typeof e.what === 'object' && e.what.quantifier === 'each') { const got = objects(e.what, i); if (got?.length) lastAffected = got; }
+        return done;
+      }
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');

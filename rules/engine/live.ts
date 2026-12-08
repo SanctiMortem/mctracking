@@ -1331,7 +1331,7 @@ class Live {
       // The table's card carries only the front face's mana cost: the back face's is the player's to pay.
       this.tapSources(seat, pay);
       this.flushFlex(seat);
-      if (!pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand`);
+      if (!pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand${cast.commanderTax ? ` (plus {${cast.commanderTax}} commander tax, 903.8)` : ''}`);
     } else if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
       // 601.2f: the total cost, with the reductions and taxes the engine knows.

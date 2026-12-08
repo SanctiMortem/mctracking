@@ -26,6 +26,7 @@ import { charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
+import { publicName } from '@/game/faceDown';
 
 export type KeywordAbility = Extract<Ability, { kind: 'keyword' }>;
 
@@ -413,7 +414,8 @@ export function keywordEntryEvents(
 ): TableEvent[] {
   if (!(me.keywords ?? []).includes('riot')) return [];
   const { table } = ctx.view;
-  const name = table.defs[table.cards[iid]?.defId]?.name ?? 'It';
+  // (A face-down creature — manifested, cloaked, cast for its morph — is named only as that: 708.2, no hidden card is told.)
+  const name = publicName(table, iid, 'It');
   if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot — it enters with your choice of a +1/+1 counter or haste: do it by hand (702.136a)`); return []; }
   const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot — ${name} enters with a +1/+1 counter or with haste? (702.136a)` });
   if (Number(a) === 1) { ctx.overlayOut.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: ['haste'], until: 'permanent', by: me.controller, turn: table.turn, source: iid } }); return []; }

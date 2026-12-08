@@ -22,8 +22,14 @@ Comprehensive Rules. Tests: `__tests__/unit/rules/liveRound3Combat.test.ts` (mad
 | 12 | Mana Drain, Arcane Denial | The delayed part ("add {C} equal to that spell's mana value", "its controller may draw") was left by hand | A delayed trigger made by a counterspell remembers the countered spell's card | two "counter target spell …" tests |
 | 13 | Lab Bolt at a creature given hexproof by Tyvar's Stand | An answer naming a target that was not offered was accepted (the spell then fizzled) | A target answer must be one of the offered ones (115.1) | "only a target that was offered is accepted" |
 | 14 | Lab Bear attacking a player with no blockers, via a scripted declaration | A scripted "advance to declare attackers" overran into the next turn and reused the declaration when the combat finished by itself (scripts and sims only; phones declare through questions) | The advance stops once its step has come and gone | "declaring an attack nobody can block" |
+| 15 | Taunt from the Rampart | "Goad all creatures your opponents control. Until your next turn, those creatures can't block": they were goaded but could still block | "Those creatures" after goading each are the ones just goaded | "goad all creatures … those creatures can't block" |
+| 16 | Command Beacon | Putting the commander into the hand from the command zone asked "put it in the command zone instead? (903.9b)"; a yes left it where it was | The choice isn't asked for a commander leaving the command zone | "the commander's zone choice (903.9b)" |
+| 17 | Elturel Survivors | "As long as this creature is attacking, it gets +X/+0, where X is the number of lands defending player controls": the engine "couldn't tell" and left it at 0 power, so it dealt nothing | Static abilities know whether their permanent is attacking or blocking, and who the defending player of an attacking creature is (506.4) | "as long as this is attacking … defending player controls" |
+| 18 | Rhythm of the Wild + a manifested card (sim 506) | The riot question named the face-down card ("riot — Heroic Intervention enters with …") on every phone | A face-down permanent is named only as face-down in that question | "hidden information in questions" |
+| 19 | Hooded Hydra | "When this dies, a Snake for each +1/+1 counter on it": always one Snake — the counters were read off the card in the graveyard (none), and "create 0 tokens" made one token | A dies trigger counts the counters the permanent had as it left (603.10a); creating zero tokens creates none (this also hit every "a token for each …" that counted zero) | "numbers worked out as an ability resolves" (2 tests) |
+| 20 | Etali, Primal Storm | "Exile the top card of each player's library, you may cast any of them without paying" was left by hand | Done by the engine: the cards are exiled from every library, the attacker picks which to cast free (X = 0), other players' cards go to their owners' graveyards | "exile the top card of each player's library" |
 
-Smaller wording fixes: the stale note "can't attack the same player twice in a turn (not checked)" is gone (Bloodthirster: it is checked); "X can't be countered: it stays on the stack" no longer ends in "do it by hand".
+Smaller wording fixes: the stale note "can't attack the same player twice in a turn (not checked)" is gone (Bloodthirster: it is checked); "X can't be countered: it stays on the stack" no longer ends in "do it by hand"; the note for a back face cast from the command zone now says the commander tax to add.
 
 ## Checked and right (one line each)
 
@@ -84,3 +90,16 @@ Smaller wording fixes: the stale note "can't attack the same player twice in a t
 - Magmakin Artillerist: discarding to hand size triggers in the cleanup step; players get priority, a second cleanup follows (514.3a). Reliquary Tower: no discard.
 - Wilderness Reclamation at the end step; Temporal Tribulation cast in an end step returns at the next player's end step.
 - Teferi's Protection: can't be targeted or damaged, permanents phase in at the caster's untap, effects end as their turn begins.
+
+## Simulated games (judge-sim)
+
+Seeds 501–504 (Kaalia, Skullbriar, Goro-Goro, Beorn) and two extra games, 505 (Marisi, Arcades, Kitt Kanto, Scion) and 506 (Captain Howler, Esika, Kambal, Yarus). Every engine-gap, sba and refusal was read:
+
+- "The floating mana doesn't cover …" (most of the engine-gap lines): the simulated player tapped lands of the wrong colours; the engine says so and carries on. Not an engine fault.
+- Master of Cruelties (502, 504): fixed above (#9). The card is still on the council's waiting list, so its "not fully known" note still shows until that list is updated.
+- Elturel Survivors (503): fixed above (#17).
+- Riot question naming a face-down card (506): fixed above (#18).
+- Curse of Opulence (501, 504): the referee's "Aura attached to nothing (704.5m)" is about an Aura on a player, which the table records on the Aura itself; the engine keeps it on the battlefield, correctly. Its extra Gold for other attackers is still by hand (council list).
+- Refusals: Deadly Rollick, Aura Mutation, Cosmic Rebirth with no legal target (correct, 601.2c). In 506, ten "that card has no such ability" refusals when the simulated player paid with a Mountain that had lost its abilities to Ultima, Origin of Oblivion while Chromatic Lantern was out: the simulated player and the engine disagree on that land's ability list. Not investigated further (mana, outside this pass); worth a look.
+- Left by hand, other streams: Opal Palace counters, Valgavoth, Gisela's halving note in the sim (the scene above shows it applied), Solidarity of Heroes (strive), Weathered Sentinels, Ancient Brass Dragon's total, Seasoned Cryomancer, Crystalline Giant's random counter.
+- "Pay 2 life to have Breeding Pool enter untapped?" is flagged as hidden information because the land is still in the hand while the question is asked; a land being played is public, left as is.
