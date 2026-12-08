@@ -4,6 +4,7 @@
  * "Virtual table" Labs switch is on. English only, like the rest of Labs.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { withPrintedValues } from '@/game/printedValues';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -71,6 +72,9 @@ export default function GoldfishScreen() {
         // A game of this deck saved on this phone (closed mid-game): offered before anything else.
         const saved = await loadSoloGame(String(deckId));
         if (cancelled) return;
+        // A game saved before the card data carried printed power, toughness, loyalty and mana costs:
+        // take them from the deck as it loads now, so the rules engine knows them on resume.
+        if (saved) saved.state = withPrintedValues(saved.state, [...res.data.library.map((c) => c.def), ...res.data.commanders]);
         if (await isRulesEngineEnabled()) {
           // The saved game's cards too (tokens, and cards since taken out of the list), so it resumes with their records.
           const listed = [...res.data.library.map((c) => c.def), ...res.data.commanders];

@@ -283,6 +283,8 @@ interface ScryfallCard {
   color_identity?: string[];
   power?: string;
   toughness?: string;
+  loyalty?: string;
+  mana_cost?: string;
   image_uris?: ScryfallImageUris;
   card_faces?: ScryfallCardFace[];
 }
@@ -342,6 +344,44 @@ export async function fetchCardFacesByIds(
           ...(f.mana_cost ? { manaCost: f.mana_cost } : {}),
         })),
       );
+    }
+  }
+  return out;
+}
+
+/** What the rules engine needs printed on a card: its mana cost and, for a creature or planeswalker, power / toughness / loyalty. */
+export interface ScryfallRulesFields {
+  /** '' for a card with no mana cost (a land): never null, so a filled row can be told from one never fetched. */
+  manaCost: string;
+  power: string | null;
+  toughness: string | null;
+  loyalty: string | null;
+}
+
+/**
+ * Printed mana cost, power, toughness and loyalty of the given cards, by Scryfall id (the front
+ * face's for a card with two). Throws if Scryfall is unreachable.
+ */
+export async function fetchRulesFieldsByIds(scryfallIds: string[]): Promise<Map<string, ScryfallRulesFields>> {
+  const out = new Map<string, ScryfallRulesFields>();
+  for (let i = 0; i < scryfallIds.length; i += COLLECTION_BATCH) {
+    if (i > 0) await sleep(REQUEST_GAP_MS);
+    const batch = scryfallIds.slice(i, i + COLLECTION_BATCH);
+    const res = await scryfallFetch('/cards/collection', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifiers: batch.map((id) => ({ id })) }),
+    });
+    if (!res.ok) throw new Error(`Scryfall /cards/collection failed: HTTP ${res.status}`);
+    const data = (await res.json()) as { data?: ScryfallCard[] };
+    for (const card of data.data ?? []) {
+      const front = card.card_faces?.[0];
+      out.set(card.id, {
+        manaCost: card.mana_cost ?? front?.mana_cost ?? '',
+        power: card.power ?? front?.power ?? null,
+        toughness: card.toughness ?? front?.toughness ?? null,
+        loyalty: card.loyalty ?? front?.loyalty ?? null,
+      });
     }
   }
   return out;

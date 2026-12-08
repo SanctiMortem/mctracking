@@ -13,7 +13,7 @@ import { cards, decks } from '@/db/schema';
 import type { CardDef, TableDeck } from '@/game/types';
 import { db } from '@/services/db';
 import { getDeckCommanderCards, getDecklist, type DecklistCard } from '@/services/decklists';
-import { fetchCardFacesByIds, type ScryfallFaceData } from '@/services/scryfall';
+import { fetchCardFacesByIds, fetchRulesFieldsByIds, type ScryfallFaceData } from '@/services/scryfall';
 
 /** Scryfall's `small` image (146×204) sits next to `normal` with the same path. */
 export function smallImageUrl(normal: string | null): string | null {
@@ -70,20 +70,40 @@ async function loadFaces(cardIds: string[]): Promise<Map<string, ScryfallFaceDat
 async function loadRulesFields(cardIds: string[]): Promise<Map<string, Partial<CardDef>>> {
   const out = new Map<string, Partial<CardDef>>();
   if (cardIds.length === 0) return out;
+  let rows: { id: string; scryfallId: string; oracleId: string | null; power: string | null; toughness: string | null; loyalty: string | null; manaCost: string | null }[] = [];
   try {
-    const rows = await db
-      .select({ id: cards.id, oracleId: cards.oracleId, power: cards.power, toughness: cards.toughness, loyalty: cards.loyalty, manaCost: cards.manaCost })
+    rows = await db
+      .select({ id: cards.id, scryfallId: cards.scryfallId, oracleId: cards.oracleId, power: cards.power, toughness: cards.toughness, loyalty: cards.loyalty, manaCost: cards.manaCost })
       .from(cards)
       .where(inArray(cards.id, cardIds));
-    for (const r of rows) out.set(r.id, { oracleId: r.oracleId, power: r.power, toughness: r.toughness, loyalty: r.loyalty, manaCost: r.manaCost });
   } catch {
     try {
-      const rows = await db.select({ id: cards.id, oracleId: cards.oracleId }).from(cards).where(inArray(cards.id, cardIds));
-      for (const r of rows) out.set(r.id, { oracleId: r.oracleId });
+      const only = await db.select({ id: cards.id, oracleId: cards.oracleId }).from(cards).where(inArray(cards.id, cardIds));
+      for (const r of only) out.set(r.id, { oracleId: r.oracleId });
     } catch (e) {
       console.error('[tableDeck] rules fields', e);
     }
+    return out;
   }
+  // Rows cached before these columns were kept have none of them (a filled row has a mana cost, '' for
+  // a land): fetch them now, so creatures have their power and toughness, and keep them for next time.
+  const missing = rows.filter((r) => r.manaCost === null);
+  if (missing.length) {
+    try {
+      const fresh = await fetchRulesFieldsByIds(missing.map((r) => r.scryfallId));
+      const filled = missing.flatMap((r) => { const f = fresh.get(r.scryfallId); return f ? [{ r, f }] : []; });
+      for (const { r, f } of filled) Object.assign(r, f);
+      // Kept in the card cache (best effort; a failure only means fetching again next time).
+      const CHUNK = 20;
+      for (let i = 0; i < filled.length; i += CHUNK) {
+        await Promise.all(filled.slice(i, i + CHUNK).map(({ r, f }) =>
+          db.update(cards).set({ manaCost: f.manaCost, power: f.power, toughness: f.toughness, loyalty: f.loyalty }).where(eq(cards.id, r.id)).catch((e) => console.error('[tableDeck] keep rules fields', e))));
+      }
+    } catch (e) {
+      console.error('[tableDeck] rules fields refetch failed', e);
+    }
+  }
+  for (const r of rows) out.set(r.id, { oracleId: r.oracleId, power: r.power, toughness: r.toughness, loyalty: r.loyalty, manaCost: r.manaCost });
   return out;
 }
 
