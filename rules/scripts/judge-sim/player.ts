@@ -491,6 +491,7 @@ export class SeatPlayer {
       case 'choose_option': return this.option(view, q, s, chars);
       case 'choose_objects': {
         // Players ("target which player?").
+        if (!q.among.length) { set('nothing to choose'); return []; }
         if (q.among.every((a) => /^p\d+$/.test(a))) {
           const helpful = /draw|gain|create/i.test(this.cardTextOfPending(view, s));
           const opps = q.among.filter((a) => a !== `p${this.seat}`);
