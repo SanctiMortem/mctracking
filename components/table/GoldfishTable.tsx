@@ -41,7 +41,7 @@ import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CardPeek, CountPrompt, ManaSheet, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
+import { AbilityPicker, CardPeek, CountPrompt, ManaSheet, ModifySheet, PaySheet, PriorityAlert, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, WaitingBar } from './RulesPanel';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
@@ -78,6 +78,7 @@ type SheetState =
   | { kind: 'shuffle-prompt' }
   | { kind: 'stack' }
   | { kind: 'menu' }
+  | { kind: 'modify' }
   | { kind: 'life' };
 
 interface Props {
@@ -461,6 +462,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       {rules ? <CountPrompt rules={rules} /> : null}
       {rules ? <PaySheet state={state} rules={rules} /> : null}
       {rules ? <ManaSheet state={state} rules={rules} /> : null}
+      {rules ? <ModifySheet state={state} rules={rules} visible={sheet.kind === 'modify'} onClose={close} dispatch={(events) => dispatch(events)} /> : null}
       {rules ? <CardPeek state={state} rules={rules} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
@@ -516,6 +518,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       <Sheet visible={sheet.kind === 'menu'} title="More" onClose={close}>
         <SheetAction label="Untap all" disabled={mulligan} onPress={() => { dispatch({ type: 'untap_all', seat: SEAT }); close(); }} />
         <SheetAction label="Create a token…" disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />
+        {rules ? <SheetAction label="Modify creatures…" hint="counters, +X/+Y or keywords on many at once" disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} /> : null}
         <SheetAction label="Roll a die or flip a coin…" onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label="Game log" onPress={() => setSheet({ kind: 'log' })} />
         <SheetAction label="Discard at random" disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />

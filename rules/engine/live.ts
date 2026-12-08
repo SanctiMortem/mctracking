@@ -125,6 +125,12 @@ export type RulesAction =
   | { kind: 'play_land'; seat: SeatId; iid: string; face?: number }
   /** The same ability of several identical permanents at once (Treasures: tap, sacrifice, add mana ×N). */
   | { kind: 'activate_many'; seat: SeatId; iids: string[]; index: number; face?: number }
+  /**
+   * A change made by hand to several permanents (the "Modify creatures" tool): +X/+Y and/or keywords,
+   * until end of turn or for as long as each stays (like an Aura; not a counter). Not counters: those are
+   * ordinary counter events, so "whenever you put counters" triggers see them.
+   */
+  | { kind: 'modify'; seat: SeatId; iids: string[]; power?: number; toughness?: number; keywords?: string[]; until: 'end_of_turn' | 'permanent' }
   /** Turn a face-down permanent face up (116.2b special action, no stack): pays its morph / disguise cost, or a manifested creature card's mana cost. */
   | { kind: 'turn_face_up'; seat: SeatId; iid: string; pay?: Payment }
   /**
@@ -722,6 +728,22 @@ class Live {
     const d = detectAndRemember(this.view, [{ kind: 'cast', seat, iid, obj: { iid, name: '', controller: seat, owner: card.owner, typeLine: 'Creature', power: 2, toughness: 2 }, priorCasts: prior, info: cast }], ls, ls);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.pushTriggers(d.triggered);
+  }
+
+  /** The "Modify creatures" tool: pumps and keywords by hand, on the overlay like any effect (and said in the notes). */
+  modify(seat: SeatId, iids: string[], power: number, toughness: number, keywords: string[], until: 'end_of_turn' | 'permanent') {
+    const on = iids.filter((iid) => this.zoneOf(iid) === 'battlefield');
+    if (!on.length) throw new Error('Choose permanents on the battlefield');
+    if (!power && !toughness && !keywords.length) throw new Error('Nothing to change');
+    const ev: OverlayEvent[] = [];
+    for (const iid of on) {
+      if (power || toughness) ev.push({ type: 'pump', iid, power, toughness, until, by: seat, turn: this.table.turn });
+      if (keywords.length) ev.push({ type: 'effect', effect: { kind: 'grant', iid, keywords, until, by: seat, turn: this.table.turn } });
+    }
+    this.settleWith([], ev);
+    const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
+    const what = [power || toughness ? `${sign(power)}/${sign(toughness)}` : '', keywords.join(', ')].filter(Boolean).join(' and ');
+    this.note(`By hand: ${on.length === 1 ? nameOfCard(this.table, on[0]) : `${on.length} permanents`} get${on.length === 1 ? 's' : ''} ${what}${until === 'end_of_turn' ? ' until end of turn' : ' (stays, like an Aura)'}`);
   }
 
   /**
@@ -1438,6 +1460,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'cancel': break;
         case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
         case 'turn_face_up': live.turnFaceUp(action.seat, action.iid, action.pay); break;
+        case 'modify': live.modify(action.seat, action.iids, action.power ?? 0, action.toughness ?? 0, action.keywords ?? [], action.until); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
     }));
@@ -1578,7 +1601,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': case 'modify': return { ...action, seat: sw(action.seat) };
   }
 }
 
