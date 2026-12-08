@@ -23,13 +23,15 @@ import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableC
 
 const SEAT = 0;
 
-export const ZONE_LABEL: Record<ZoneId, string> = {
+export const ZONE_LABEL: Record<ZoneId, string> & { phased: string } = {
   library: 'Library',
   hand: 'Hand',
   battlefield: 'Battlefield',
   graveyard: 'Graveyard',
   exile: 'Exile',
   command: 'Command zone',
+  // Rules engine: a phased-out permanent (702.26). Not a real zone: it's on the board, faded.
+  phased: 'Phased out',
 };
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
@@ -85,7 +87,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
 
   return (
-    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}`} onClose={onClose}>
+    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${Object.entries(card.chosen ?? {}).map(([k, v]) => (k === 'level' ? ` · level ${v}` : k === 'player' ? ` · chose ${state.players[Number(v)]?.name ?? 'a player'}` : ` · chose ${v}`)).join('')}`} onClose={onClose}>
       <View style={styles.preview}>
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
@@ -94,6 +96,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {(engineActions?.(iid) ?? []).map((a, i) => (
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(); }} />
       ))}
+
+      {(zone as string) === 'phased' && (
+        <SheetAction primary label="Phase in" hint="it comes back as it was; it would by itself in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
+      )}
 
       {zone === 'battlefield' && (
         <>
@@ -104,6 +110,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
             <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
           <SheetAction label="Make a copy" hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
+          {engineActions ? <SheetAction label="Phase out" hint="with what's attached; back in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
           {card.attachedTo ? (
             <SheetAction label="Unattach" onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
           ) : (

@@ -812,7 +812,10 @@ function Mat({
   const player = state.players[mat.seat];
   const turn = marks?.turn === mat.seat;
   const acting = marks?.acting === mat.seat;
-  const ids = player.zones.battlefield;
+  // Phased-out permanents (702.26) stay where they were, faded: they're treated as though they don't exist.
+  const phasedOut = player.zones.phased;
+  const ids = useMemo(() => (phasedOut?.length ? [...player.zones.battlefield, ...phasedOut] : player.zones.battlefield), [player.zones.battlefield, phasedOut]);
+  const isPhased = (id: string) => !!phasedOut?.includes(id);
   // Identical tokens: the first stands for the group, with a count; the rest aren't drawn.
   const groups = useMemo(() => (stackTokens ? tokenGroups(state, mat.seat) : new Map<string, string[]>()), [stackTokens, state, mat.seat]);
   const hidden = useMemo(() => new Set([...groups.values()].flatMap((g) => g.slice(1))), [groups]);
@@ -843,7 +846,7 @@ function Mat({
         const attached = attachments.get(id) ?? [];
         const o = cardOrigin(mat, card.pos);
         return (
-          <View key={id} style={[styles.slot, { left: o.x, top: o.y }]}>
+          <View key={id} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased]} accessibilityLabel={isPhased(id) ? 'Phased out' : undefined}>
             {tucked[id] && state.cards[tucked[id]] ? (
               <View style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} pointerEvents="none"
                 accessibilityLabel={mine ? `Hidden under it: ${state.defs[state.cards[tucked[id]].defId]?.name ?? 'a card'}` : 'A card hidden under it'}>
@@ -855,7 +858,7 @@ function Mat({
                 <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
               </View>
             ))}
-            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={kwFor?.(id)} types={typesFor?.(id)} />
+            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}
@@ -1230,6 +1233,7 @@ const createStyles = tableStyles((T) => ({
   slot: { position: 'absolute' },
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
+  phased: { opacity: 0.3 },
   countBadge: { position: 'absolute' as const, right: -6, top: -6, minWidth: 26, paddingHorizontal: 5, height: 22, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.accent, borderWidth: 1, borderColor: T.bg },
   countBadgeText: { color: T.onAccent, fontSize: 13, fontWeight: '800' as const },
   dock: {

@@ -50,7 +50,18 @@ export interface Perspective {
   thatPlayer?: SeatId;
   /** What the source (an Aura or Equipment) is attached to, for "equipped / enchanted creature". undefined = unknown. */
   attachedTo?: string | null;
+  /** What was chosen for the source ("the chosen creature type"): overrides what the source's card remembers. */
+  chosen?: Record<string, string>;
 }
+
+/**
+ * The table the engine is working on, so "of the chosen type" can read what a source remembers
+ * (`CardInstance.chosen`) without every caller passing it. Set wherever the engine picks up a table
+ * (rules/engine/characteristics.ts `charsFor`, run.ts as events apply).
+ */
+let choiceTable: TableState | null = null;
+export function rememberTable(table: TableState): void { choiceTable = table; }
+const chosenFor = (p: Perspective): Record<string, string> | undefined => p.chosen ?? (p.sourceIid ? choiceTable?.cards[p.sourceIid]?.chosen : undefined);
 
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
 
@@ -88,7 +99,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
-  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
+  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn', 'ofChosen', 'notOfChosen',
   // "a permanent or player": the object part is checked here; the player part by the caller.
   'orPlayer',
 ]);
@@ -120,6 +131,19 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   const isSub = (t: string) => subtypes.includes(t.toLowerCase()) || (changeling && !NON_CREATURE_SUBTYPES.has(t.toLowerCase()));
   if (spec.subtypes && !spec.subtypes.some(isSub)) return false;
   if (spec.notSubtypes && spec.notSubtypes.some(isSub)) return false;
+  // "of the chosen type / colour / card type / name" (the source's `as it enters, choose …`, or a choice as it resolved).
+  for (const [want, kind] of [[true, spec.ofChosen], [false, spec.notOfChosen]] as const) {
+    if (!kind) continue;
+    const value = chosenFor(p)?.[kind];
+    if (value === undefined) return null; // nothing chosen (yet): the players judge
+    const CODES: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+    const is = kind === 'creature_type' ? isSub(value)
+      : kind === 'color' ? (obj.colors ? obj.colors.includes(CODES[value] ?? value) : null)
+      : kind === 'card_type' ? types.includes(value.toLowerCase())
+      : obj.name ? obj.name === value : null;
+    if (is === null) return null;
+    if (is !== want) return false;
+  }
   if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
   if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;
   const whose = (w: string | undefined, seat: SeatId | undefined): boolean | null => {

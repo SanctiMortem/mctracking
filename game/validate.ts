@@ -72,6 +72,10 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return event.reason === 'conceded' ? null : 'Only the rules engine decides that a player lost';
     case 'goad':
       return first(event.iids.map((iid) => mine(iid, { battlefield: true, anyController: true })));
+    case 'phase':
+      return first(event.iids.map((iid) => mine(iid)));
+    case 'choose':
+      return mine(event.iid);
     case 'monstrous':
     case 'become_copy':
       return mine(event.iid, { battlefield: true });

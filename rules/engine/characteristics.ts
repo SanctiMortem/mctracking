@@ -22,7 +22,7 @@ import type { SeatId, TableState } from '@/game/types';
 import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
 import { turnMeta, type RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo, rememberTable } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
 import { tick } from './budget';
@@ -158,6 +158,16 @@ export function computeChars(view: EngineView, behaviourOf: BehaviourOf): Comput
 function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   tick('working out the cards (layers)');
   const { table, overlay } = view;
+  rememberTable(table);
+  // "Protection from the chosen colour", "is the chosen type": the words filled in with what the source remembers.
+  const withChoice = (k: string, source: string | null | undefined): string => {
+    if (!/\bchosen\b/.test(k)) return k;
+    const ch = source ? table.cards[source]?.chosen : undefined;
+    return k.replace(/the chosen (color|colour|creature type|card type|type|name|player)/, (m, what: string) => {
+      const key = what === 'colour' ? 'color' : what === 'type' ? (ch?.creature_type !== undefined ? 'creature_type' : 'card_type') : what.replace(' ', '_');
+      return ch?.[key] ?? m;
+    });
+  };
   const nameOf = (iid: string | null | undefined) => (iid ? table.defs[table.cards[iid]?.defId]?.name ?? undefined : undefined);
   const warnings: string[] = [];
   const iids = table.players.flatMap((p) => p.zones.battlefield);
@@ -250,7 +260,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         const subs = e.subtypes === 'every_basic_land_type' ? BASIC_TYPES : Array.isArray(e.subtypes) ? e.subtypes : [];
         // "Creatures you control are every creature type" (Maskwood Nexus): like changeling for every type check.
         if (e.subtypes === 'every_creature_type') w.allCreatureTypes = true;
-        if (e.subtypes === 'chosen_type') warnings.push('a type-changing effect needs a choice');
+        if (e.subtypes === 'chosen_type') {
+          const t = table.cards[s.sourceIid]?.chosen?.creature_type;
+          if (!t) warnings.push(`${nameOf(s.sourceIid) ?? 'A permanent'}: no creature type was chosen for it`);
+          else if (!w.subtypes.includes(t)) w.subtypes.push(t);
+        }
         for (const t of subs) if (!w.subtypes.includes(t)) w.subtypes.push(t);
       } else if (e.kind === 'animate') {
         if (e.removeTypes) w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
@@ -282,7 +296,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (s.effect.kind !== 'grant_all') return;
       if (s.effect.removeAll) w.keywords.clear();
       for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
-      for (const k of s.effect.keywords) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
+      for (const raw of s.effect.keywords) { const k = withChoice(raw.toLowerCase(), s.sourceIid).toLowerCase(); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     });
   }
   // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword.
@@ -302,7 +316,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (e.removeAll) w.keywords.clear();
       for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
       const from: KeywordSource = { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) };
-      for (const k of e.keywords) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), from); }
+      for (const raw of e.keywords) { const k = withChoice(raw.toLowerCase(), e.source).toLowerCase(); w.keywords.add(k); w.kw.set(k, from); }
     }
     if (e.kind === 'becomes') for (const k of e.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) }); }
   }

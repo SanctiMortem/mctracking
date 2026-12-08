@@ -21,7 +21,9 @@ import { evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
-import { objInfo, type ObjInfo } from './objects';
+import { objInfo, rememberTable, type ObjInfo } from './objects';
+import { publicName } from '@/game/faceDown';
+import { playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 
 export interface EngineView {
@@ -105,7 +107,34 @@ function leaveGame(out: Settled, seats: SeatId[]) {
 function applyRecorded(t: TableState, e: TableEvent): TableState {
   const next = apply(t, e);
   recorder?.push(e);
+  rememberTable(next);
   return next;
+}
+
+/**
+ * Regeneration (701.15): a permanent with a regeneration shield that would be destroyed isn't; the
+ * shield is used up, the permanent is tapped, its damage is removed and it leaves combat (614.8).
+ */
+function regenerate(events: TableEvent[], view: EngineView, notes: string[]): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+  const shields = new Map<string, number>();
+  for (const x of view.overlay.effects ?? []) if (x.kind === 'regen') shields.set(x.iid, (shields.get(x.iid) ?? 0) + 1);
+  if (!shields.size || !events.some((e) => e.type === 'move' && e.destroy && !e.noRegen)) return { events, overlayEvents: [] };
+  const overlayEvents: OverlayEvent[] = [];
+  const out: TableEvent[] = [];
+  for (const e of events) {
+    if (e.type !== 'move' || !e.destroy || e.noRegen) { out.push(e); continue; }
+    const saved = e.iids.filter((iid) => (shields.get(iid) ?? 0) > 0 && view.table.players.some((p) => p.zones.battlefield.includes(iid)));
+    const rest = e.iids.filter((iid) => !saved.includes(iid));
+    if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) });
+    for (const iid of saved) {
+      shields.set(iid, shields.get(iid)! - 1);
+      const c = view.table.cards[iid];
+      if (!c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });
+      overlayEvents.push({ type: 'regen_used', iid }, { type: 'heal', iid }, { type: 'leave_combat', iids: [iid] });
+      notes.push(`${publicName(view.table, iid)} regenerated: tapped, its damage removed, out of combat (701.15)`);
+    }
+  }
+  return { events: out, overlayEvents };
 }
 export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
   const outer = recorder;
@@ -167,6 +196,8 @@ export function applyTableEvents(
     for (const iid of new Set([...zb.keys(), ...za.keys()])) {
       const from = zb.get(iid) ?? null, to = za.get(iid) ?? null;
       if (from === to) continue;
+      // 702.26d: phasing out or in isn't a zone change: nothing leaves, enters or triggers.
+      if ((from as string) === 'phased' || (to as string) === 'phased') continue;
       const gone = to === null; // a token that stopped existing
       const toZone: ZoneId | null = gone && e.type === 'move' ? e.to : to;
       // A spell cast at the table (601): reported before it lands, with how it was cast.
@@ -288,6 +319,10 @@ export function settle(
     let overlay = out.overlay;
     const seqBefore = overlay.seq;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
+    // 701.15 / 614.8: regeneration replaces destruction.
+    const regen = regenerate(events, { table: out.table, overlay }, out.notes);
+    events = regen.events;
+    for (const e of regen.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
     const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
@@ -301,6 +336,13 @@ export function settle(
       return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
     };
     const replaced = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
+      // "Your life total can't change", "players can't gain life" (119.7-8): the life event doesn't happen.
+      if (e.type === 'life' && e.delta !== 0) {
+        const rule = playerCant({ table: out.table, overlay }, behaviourOf, e.seat, ['life_change', e.delta > 0 ? 'gain_life' : 'lose_life']);
+        if (rule) { out.notes.push(`${out.table.players[e.seat]?.name}'s life total ${e.delta > 0 ? "can't go up" : "can't go down"} (${ruleSource({ table: out.table, overlay }, rule)})`); return []; }
+      }
+      // "You can't lose the game" (104.3): the loss doesn't happen (conceding always does, 104.3a).
+      if (e.type === 'player_lost' && e.reason !== 'conceded' && playerCant({ table: out.table, overlay }, behaviourOf, e.seat, ['lose'])) return [];
       if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
       return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
     });
@@ -382,6 +424,8 @@ export function settle(
     const decided: TableEvent[] = [];
     const rest: SbaProposal[] = [];
     for (const p of proposals) {
+      // "You can't lose the game": the state-based action doesn't apply to them.
+      if (p.kind === 'player_loses' && playerCant({ table: out.table, overlay: out.overlay }, behaviourOf, p.seat, ['lose'])) continue;
       if (p.kind === 'legend_rule' && options.choose) {
         const who = out.table.players[p.controller]?.name;
         const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard` }) as string[];

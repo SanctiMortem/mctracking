@@ -60,6 +60,8 @@ export type GameEvent =
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
   /** A keyword action was done (701: investigate, proliferate, connive, explore, …; also 'monarch', 'initiative'). */
   | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo }
+  /** A Class became this level (716.2c: "When this Class becomes level N"). */
+  | { kind: 'level'; obj: ObjInfo; level: number }
   /** A player's venture marker moved into a dungeon room (309.4c): the room's ability triggers. */
   | { kind: 'room'; seat: SeatId; dungeon: string; room: string };
 
@@ -108,6 +110,8 @@ export interface Listener {
   behaviour: CardBehaviour | null;
   /** What it is attached to (Auras, Equipment), for "equipped / enchanted creature" triggers. */
   attachedTo?: string | null;
+  /** A Class's level (716): abilities of a higher level don't work yet. */
+  level?: number;
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -123,7 +127,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         const b = behaviourOf(defIdOf(c));
         if (!b) continue;
         if (zone !== 'battlefield' && !b.faces.some((f) => f.abilities.some((a) => a.kind === 'triggered' && a.zone === zone))) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}) });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}) });
       }
     }
   }
@@ -301,6 +305,8 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
       if (typeof te.what === 'string') return te.what === 'you' ? ev.toSeat === listener.controller : null;
       return ev.toObj ? fits(te.what, ev.toObj) : false;
     }
+    case 'level_reached':
+      return ev.kind === 'level' && ev.obj.iid === listener.iid && ev.level === te.level;
     case 'keyword_action':
       if (ev.kind !== 'keyword_action' || ev.name !== te.name.toLowerCase()) return false;
       if (te.what) return ev.obj ? fits(te.what, ev.obj) : false;
@@ -387,6 +393,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // the engine adds its mana as the mana ability resolves (rules/engine/manaBoost.ts).
         if (a.event.on === 'tapped_for_mana' && a.effects.length && a.effects.every((e) => e.kind === 'add_mana')) return;
         if ((a.zone ?? 'battlefield') !== l.zone) return;
+        if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
         const m = matches(a.event, ev, l, memory);
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;
@@ -419,14 +426,15 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? `${key}:${ev.toSeat ?? ev.toObj?.iid}` : key;
         if (what?.quantifier === 'one_or_more') {
           const prev = batchFired.get(batchKey);
-          if (prev) { prev.context.amount = (prev.context.amount ?? 1) + 1; delete prev.context.iid; return; }
+          // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
+          if (prev) { prev.context.amount = (prev.context.amount ?? 1) + 1; if (context.iid) prev.context.iids = [...(prev.context.iids ?? []), context.iid]; delete prev.context.iid; return; }
         }
         const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward);
         firedNow.add(key);
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
           tick('triggered abilities');
-          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1 } : {}) }, caveats };
+          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1, ...(context.iid ? { iids: [context.iid] } : {}) } : {}) }, caveats };
           if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(batchKey, t);
           out.triggered.push(t);
         }

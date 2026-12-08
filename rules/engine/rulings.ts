@@ -121,6 +121,17 @@ function observed(kind: string, happened: GameEvent[], table: TableState, events
 }
 
 export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }>, oracleId = rec.name): Verdict {
+  const full = causesOn(rec, c, oracleId, false);
+  // "Each player who can't … does X instead": that only happens to a player with nothing to give, so
+  // when the stock board (everyone has creatures) doesn't cause it, try again with the opponent's side bare.
+  if (full.result === 'fail' && c.expect) {
+    const bare = causesOn(rec, c, oracleId, true);
+    if (bare.result === 'pass') return bare;
+  }
+  return full;
+}
+
+function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }>, oracleId: string, bare: boolean): Verdict {
   const a: Ability | undefined = rec.faces[c.face]?.abilities[c.ability];
   if (!a || (a.kind !== 'spell' && a.kind !== 'triggered' && a.kind !== 'activated')) return { result: 'cannot', why: 'not an ability that resolves' };
   const behaviour = { oracleId, name: rec.name, faces: rec.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour;
@@ -149,12 +160,13 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   };
   // A board where most conditions can hold: the opponent has more lands and creatures; artifacts and enchantments on both sides.
   for (const seat of [0, 1] as SeatId[]) {
-    take(seat, 'Grizzly Bears', 'battlefield', seat === 1 ? 3 : 2); take(seat, 'Forest', 'battlefield', seat === 1 ? 3 : 2);
+    if (!(bare && seat === 1)) take(seat, 'Grizzly Bears', 'battlefield', seat === 1 ? 3 : 2);
+    take(seat, 'Forest', 'battlefield', seat === 1 ? 3 : 2);
     take(seat, 'Mind Stone', 'battlefield'); take(seat, 'Oath', 'battlefield');
     take(seat, 'Grizzly Bears', 'hand'); take(seat, 'Forest', 'hand', 2); take(seat, 'Grizzly Bears', 'graveyard'); take(seat, 'Forest', 'graveyard');
   }
   // A token on each side ("for each token you control").
-  for (const seat of [0, 1] as SeatId[]) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier', colors: ['W'] }, count: 1 }], [], () => null).table;
+  for (const seat of ([0, 1] as SeatId[]).filter((x) => !(bare && x === 1))) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier', colors: ['W'] }, count: 1 }], [], () => null).table;
   const me = table.players[0].zones.library.find((i) => table.cards[i].defId === rec.name)!;
   take(0, rec.name, isPermanent ? 'battlefield' : 'hand');
   // One Bear on each side entered this turn ("each creature that entered this turn", Oran-Rief).

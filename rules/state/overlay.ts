@@ -73,6 +73,10 @@ export interface RulesOverlay {
   extraCombats?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
+  /** Effects on a player for a while: keywords ("you gain protection from everything"), rules ("your life total can't change"), extra land plays. */
+  playerEffects?: PlayerEffect[];
+  /** Steps, phases or turns a player skips the next time they come up (614.10: Blinding Angel's "skips their next combat phase"). */
+  skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn' }[];
   seq: number;
 }
 
@@ -111,7 +115,33 @@ export type OverlayEvent =
   /** An additional combat phase after this one (500.8); `used` when it starts. */
   | { type: 'extra_combat'; used?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
-  | { type: 'extra_turn'; seat: SeatId; used?: boolean };
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean }
+  | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
+  /** `seat` skips their next `what` (614.10); `used` when it was skipped. */
+  | { type: 'skip'; seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; used?: boolean }
+  /** A regeneration shield on `iid` was used up (701.15): the oldest one goes. */
+  | { type: 'regen_used'; iid: string }
+  /** Remove a permanent from combat (506.4: "remove target creature from combat", regeneration). */
+  | { type: 'leave_combat'; iids: string[] }
+  /** Damage marked on `iid` is removed (regeneration, 701.15a). */
+  | { type: 'heal'; iid: string };
+
+/** An effect on a player that lasts a while (611.2): keywords they gain, a rule about them, extra land plays. */
+export interface PlayerEffect {
+  seat: SeatId;
+  until: Duration;
+  by?: SeatId;
+  turn?: number;
+  seq: number;
+  /** The card that made it, by name (for notes). */
+  source?: string;
+  /** "You gain hexproof / protection from everything." */
+  keywords?: string[];
+  /** "Your life total can't change", "can't cast spells": a `cant` rule about this player. */
+  rule?: import('../behaviour/types').StaticEffect;
+  /** "You may play an additional land this turn." */
+  extraLands?: number;
+}
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
 export interface MayPlay {
@@ -155,6 +185,8 @@ export type Continuous = {
   seq: number;
 } & (
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean }
+  /** A regeneration shield (701.15): the next time this permanent would be destroyed this turn, it's tapped, healed and removed from combat instead. */
+  | { kind: 'regen' }
   | { kind: 'control'; controller: SeatId }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }
@@ -227,15 +259,42 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+        ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
       };
+    case 'player_effect':
+      return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
+    case 'skip': {
+      const skips = [...(o.skips ?? [])];
+      if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });
+      return { ...o, seq, skips };
+    }
+    case 'regen_used': {
+      const k = (o.effects ?? []).findIndex((x) => x.kind === 'regen' && x.iid === e.iid);
+      return k < 0 ? { ...o, seq } : { ...o, seq, effects: (o.effects ?? []).filter((_, i) => i !== k) };
+    }
+    case 'heal': {
+      const { [e.iid]: _d, ...damage } = o.damage;
+      const { [e.iid]: _t, ...deathtouch } = o.deathtouch;
+      void _d; void _t;
+      return { ...o, seq, damage, deathtouch };
+    }
+    case 'leave_combat': {
+      if (!o.combat) return { ...o, seq };
+      const gone = new Set(e.iids);
+      return { ...o, seq, combat: {
+        ...o.combat,
+        attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
+        blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b))),
+      } };
+    }
     case 'extra_combat':
       return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
     case 'control_changed': {
@@ -342,13 +401,16 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
 
 /** Drop entries for objects no longer on the battlefield (they became new objects, 400.7). */
 export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
-  const here = new Set(table.players.flatMap((p) => p.zones.battlefield));
+  const inPlay = new Set(table.players.flatMap((p) => p.zones.battlefield));
+  // 702.26: a phased-out permanent is the same object when it phases in: what's known about it stays
+  // (when it entered, effects with a duration, how it was cast). Only combat forgets it (506.4).
+  const here = new Set([...inPlay, ...table.players.flatMap((p) => p.zones.phased ?? [])]);
   const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => here.has(k)));
   const combat = o.combat && {
     ...o.combat,
-    // 506.4: a permanent that leaves the battlefield is removed from combat.
-    attackers: o.combat.attackers.filter((a) => here.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => here.has(b)) })),
-    blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => here.has(b))),
+    // 506.4: a permanent that leaves the battlefield (or phases out) is removed from combat.
+    attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
+    blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => inPlay.has(b))),
   };
   return {
     ...o, damage: keep(o.damage), deathtouch: keep(o.deathtouch), pumps: o.pumps.filter((p) => here.has(p.iid)),

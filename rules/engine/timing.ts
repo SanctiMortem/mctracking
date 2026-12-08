@@ -59,7 +59,9 @@ export function landsLeft(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const extra = activeStatics(view, behaviourOf)
     .filter((s) => s.effect.kind === 'extra_land' && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'))
     .reduce((n, s) => n + (s.effect.kind === 'extra_land' ? s.effect.amount : 0), 0);
-  return 1 + extra - played;
+  // "You may play an additional land this turn" from a resolved spell or ability.
+  const granted = (overlay.playerEffects ?? []).filter((e) => e.seat === seat).reduce((n, e) => n + (e.extraLands ?? 0), 0);
+  return 1 + extra + granted - played;
 }
 
 /** Why `seat` can't do this right now (one line, with the rule), or null when they can. */

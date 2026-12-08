@@ -140,7 +140,13 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
   const out: SbaProposal[] = [];
   const gone = new Set(options.eliminated ?? []);
   const live = state.players.filter((p) => !gone.has(p.seat) && !p.lost);
-  const loses = (seat: SeatId, reason: 'life' | 'poison' | 'commander_damage' | 'empty_library'): TableEvent[] => [{ type: 'player_lost', seat, reason }];
+  // A player who loses for two reasons at once (0 life and 10 poison) still leaves the game once.
+  const losing = new Set<SeatId>();
+  const loses = (seat: SeatId, reason: 'life' | 'poison' | 'commander_damage' | 'empty_library'): TableEvent[] => {
+    if (losing.has(seat)) return [];
+    losing.add(seat);
+    return [{ type: 'player_lost', seat, reason }];
+  };
 
   // Players: 704.5a, 704.5c, 704.6c. One proposal per cause, all checked at once (704.3).
   for (const p of live) {
@@ -221,7 +227,8 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const indestructible = (options.keywordsOf?.(iid) ?? []).includes('indestructible');
         const toGraveyard = (cause: 'zero_toughness' | 'lethal_damage' | 'deathtouch', rule: string, reason: string) => out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause, rule, reason,
-          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }],
+          // 704.5g/h destroy the creature (regeneration can replace that); 704.5f just puts it there.
+          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard', ...(cause === 'zero_toughness' ? {} : { destroy: true }) }],
           optional: false,
         });
         if (t !== null && t <= 0) toGraveyard('zero_toughness', '704.5f', `${face.name} has toughness ${t}`);

@@ -20,7 +20,7 @@ import { publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
-import type { Answer, Question } from '../stack/resolve';
+import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
@@ -313,7 +313,27 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
-      if (e.kind === 'as_enters_choose' && r.sourceIid === iid) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a ${e.choice.replace(/_/g, ' ')}`);
+      if (e.kind === 'as_enters_choose' && r.sourceIid === iid) {
+        // 614.12: chosen as it enters; the permanent remembers it ("the chosen type").
+        const who = table.players[c.controller]?.name;
+        const what = e.choice.replace(/_/g, ' ');
+        if (e.choice === 'number') {
+          const a = ctx.choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number` });
+          if (typeof a !== 'number') ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a number`);
+          else out.push({ type: 'choose', seat: c.controller, iid, key: 'number', value: String(a) });
+        } else if (e.choice === 'player' || e.choice === 'opponent') {
+          const among = table.players.filter((p) => !p.lost && (e.choice === 'player' || p.seat !== c.controller)).map((p) => p.seat);
+          const a = among.length > 1 ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}` }) : among.map((s) => `p${s}`);
+          const pick = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : undefined;
+          if (pick === undefined || !among.includes(pick)) { if (among.length) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`); }
+          else out.push({ type: 'choose', seat: c.controller, iid, key: 'player', value: String(pick) });
+        } else {
+          const options = choiceOptions(table, e.choice).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
+          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${nameOf(table, iid)} enters — choose a ${what}` }) : undefined;
+          if (typeof a !== 'number' || !options[a]) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a ${what}`);
+          else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: options[a] });
+        }
+      }
       if (e.kind === 'enters_as_copy' && r.sourceIid === iid) {
         // Clone (707.2, 614.1c): as it enters, its controller chooses what it copies; it enters as that.
         const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !entered.includes(x)).filter((x) => {

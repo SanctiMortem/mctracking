@@ -49,6 +49,8 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
         if (!b || c.faceDown) continue;
         for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
           if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== zone) continue;
+          // 716.2a: a Class's ability works from its level up.
+          if (a.level !== undefined && a.level > levelOf(c)) continue;
           let certain = true;
           if (a.condition !== undefined) {
             const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, memory: overlay.memory });
@@ -65,8 +67,17 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
     if (e.kind !== 'rule' || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
     out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: e.seq, certain: true });
   }
+  // Rules about a player for a while ("your life total can't change", "target player can't cast spells
+  // this turn"): a static with no source permanent, from that player's point of view.
+  for (const e of overlay.playerEffects ?? []) {
+    if (!e.rule) continue;
+    out.push({ sourceIid: '', controller: e.seat, attachedTo: null, effect: e.rule, timestamp: e.seq, certain: true });
+  }
   return out.sort((x, y) => x.timestamp - y.timestamp);
 }
+
+/** A Class's level (716): 1 until it levels up. */
+export const levelOf = (c: { chosen?: Record<string, string> } | undefined): number => Number(c?.chosen?.level ?? 1) || 1;
 
 /** Replacement effects of permanents on the battlefield. */
 export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
@@ -77,7 +88,7 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
     const b = behaviourOf(c.defId);
     if (!b || c.faceDown) continue;
     for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
-      if (a.kind === 'replacement') out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
+      if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c))) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
     }
   }
   return out;

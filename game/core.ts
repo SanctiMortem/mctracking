@@ -232,6 +232,7 @@ function resetForZoneChange(card: CardInstance) {
   delete card.copyOf;
   delete card.monstrous;
   delete card.goadedBy;
+  delete card.chosen;
   card.tapped = false;
   card.faceDown = false;
   card.faceIndex = 0;
@@ -257,9 +258,10 @@ function moveOne(
   fromList.splice(fromList.indexOf(iid), 1);
 
   const card = d.card(iid);
-  const leavingBattlefield = from === 'battlefield' && to !== 'battlefield';
+  // A phased-out permanent moved by hand leaves like any permanent (a token stops existing).
+  const leavingBattlefield = (from === 'battlefield' || (from as string) === 'phased') && to !== 'battlefield';
 
-  if (from === 'battlefield') {
+  if (from === 'battlefield' || (from as string) === 'phased') {
     // Anything attached to this card falls off but stays in play.
     for (const other of Object.values(d.next.cards)) {
       if (other.attachedTo === iid) {
@@ -459,6 +461,40 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'phase': {
+      // 702.26: the permanents and everything attached to them (702.26h) move between the battlefield
+      // and their controller's phased-out list, as they are: no zone change, nothing resets.
+      const from = event.out ? 'battlefield' : 'phased';
+      const here = new Set(state.players.flatMap((p) => (from === 'battlefield' ? p.zones.battlefield : p.zones.phased ?? [])));
+      const going = new Set<string>();
+      const add = (iid: string) => {
+        if (going.has(iid) || !here.has(iid)) return;
+        going.add(iid);
+        for (const o of Object.values(state.cards)) if (o.attachedTo === iid) add(o.iid);
+      };
+      for (const iid of event.iids) add(iid);
+      for (const iid of going) {
+        const loc = requireLocation(d.next, iid);
+        const list = d.zone(loc.seat, loc.zone);
+        list.splice(list.indexOf(iid), 1);
+        const owner = d.player(state.cards[iid].controller);
+        if (event.out) {
+          if (!owner.zones.phased) owner.zones.phased = [];
+          d.zone(owner.seat, 'phased' as ZoneId).push(iid);
+        } else d.zone(owner.seat, 'battlefield').push(iid);
+      }
+      break;
+    }
+
+    case 'choose': {
+      requireLocation(state, event.iid);
+      const card = d.card(event.iid);
+      const chosen = { ...(card.chosen ?? {}) };
+      if (event.value === null) delete chosen[event.key]; else chosen[event.key] = event.value;
+      if (Object.keys(chosen).length) card.chosen = chosen; else delete card.chosen;
+      break;
+    }
+
     case 'goad': {
       for (const iid of event.iids) requireOnBattlefield(state, iid);
       for (const iid of event.iids) {
@@ -598,10 +634,27 @@ export function apply(state: TableState, event: TableEvent): TableState {
       for (let i = 0; i < Math.max(1, event.count); i++) {
         const iid = mint(s);
         const token = newInstance(iid, event.def.id, event.seat, true);
+        if (event.emblem) {
+          // 114: an emblem lives in the command zone; it isn't a permanent or a card.
+          d.addCard(token);
+          d.zone(event.seat, 'command').push(iid);
+          continue;
+        }
         token.pos = event.positions?.[i] ?? autoPlace(s.cards, s.defs, event.seat, event.def.id);
+        if (event.tapped) token.tapped = true;
         d.addCard(token);
         d.zone(event.seat, 'battlefield').push(iid);
       }
+      break;
+    }
+
+    case 'player_counter': {
+      if (!state.players[event.seat]) throw new TableError('No such seat');
+      const p = d.player(event.seat);
+      const counters = { ...(p.counters ?? {}) };
+      counters[event.kind] = Math.max(0, (counters[event.kind] ?? 0) + event.delta);
+      if (!counters[event.kind]) delete counters[event.kind];
+      p.counters = counters;
       break;
     }
 

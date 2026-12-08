@@ -157,8 +157,8 @@ export class Scene {
     const out: string[] = [`turn ${this.t.turn} ${this.t.step ?? ''} active ${this.t.activeSeat}`];
     for (const p of this.t.players) {
       out.push(`${p.name}: life ${p.life}`);
-      for (const z of ['battlefield', 'hand', 'graveyard', 'exile', 'library'] as ZoneId[]) {
-        const cards = p.zones[z].map((i) => {
+      for (const z of ['battlefield', 'phased', 'hand', 'graveyard', 'exile', 'command', 'library'] as ZoneId[]) {
+        const cards = (p.zones[z] ?? []).map((i) => {
           const c = this.t.cards[i];
           const ch = z === 'battlefield' && this.snap ? this.chars(i) : null;
           const bits = [c.tapped ? 'T' : '', c.faceDown ? 'facedown' : '', Object.entries(c.counters).filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(','), c.attachedTo ? `→${this.name(c.attachedTo)}` : '', ch?.power !== undefined ? `${ch.power}/${ch.toughness}` : '', ch?.keywords?.length ? ch.keywords.join('+') : ''].filter(Boolean).join(' ');
