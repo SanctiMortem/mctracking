@@ -87,6 +87,12 @@ export interface CardInstance {
   monstrous?: true;
   /** Goaded by these seats (701.15): until each one's next turn, it attacks each combat if able, and not them if able. */
   goadedBy?: SeatId[];
+  /**
+   * Rules engine: choices made for this permanent and what it remembers while it stays (607): the
+   * creature type, colour, card type, card name, player or number chosen as it entered or as an
+   * ability resolved ("creature_type" → "Elf"), and a Class's level ("level" → "2"). Cleared when it changes zones.
+   */
+  chosen?: Record<string, string>;
 }
 
 export interface PlayerState {
@@ -96,14 +102,21 @@ export interface PlayerState {
   poison: number;
   /** Rules engine: this player lost or conceded (104.3, 800.4); they take no more part. */
   lost?: LossReason;
+  /** Counters this player has other than poison (energy, experience…), by kind. */
+  counters?: Record<string, number>;
   /** How many times this player tried to draw from an empty library, over the game (for 704.5b). */
   failedDraws?: number;
   /** Venturing (701.49): the dungeon this player is in and the room they are on. */
   dungeon?: { name: string; room: string };
   /** Dungeons this player completed (309.7), for "if you've completed a dungeon". */
   dungeonsDone?: string[];
-  /** Card ids per zone. Library: index 0 is the top card. */
-  zones: Record<ZoneId, string[]>;
+  /**
+   * Card ids per zone. Library: index 0 is the top card.
+   * `phased` (rules engine, present only once something phased out): this player's phased-out
+   * permanents (702.26). They keep everything about them (counters, attachments, tapped) but are in
+   * no real zone: treated as though they don't exist until they phase in.
+   */
+  zones: Record<ZoneId, string[]> & { phased?: string[] };
   /**
    * Combat damage this player took from each commander over the game (903.10a), keyed
    * `${ownerSeat}:${defId}` (rules/sba/commander.ts `commanderKey`). 21 from one → they lose (704.6c).
@@ -151,7 +164,7 @@ export interface CastInfo {
   /** Times kicked: 1 for kicker, more for multikicker (702.33). */
   kicked?: number;
   /** An alternative or additional cost it was cast with. */
-  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'other';
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other';
   /** Without paying its mana cost (118.9). */
   free?: boolean;
   /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
@@ -166,6 +179,22 @@ export interface CastInfo {
    * face down (manifest 701.40, cloak 701.58): how, for turning it face up and for disguise/cloak's ward {2}.
    */
   faceDown?: 'morph' | 'megamorph' | 'disguise' | 'manifest' | 'cloak';
+  /**
+   * Rules engine: type lines of the permanents whose mana abilities paid for it ("mana from a Treasure
+   * was spent to cast it"), and their ids. `manaFromUnsure`: other mana was floating too and not all of
+   * it was spent, so the engine can't say which mana paid.
+   */
+  manaFrom?: string[];
+  manaFromIds?: string[];
+  manaFromUnsure?: boolean;
+  /** Bargained (702.166a): whether the optional sacrifice was paid as it was cast (absent: the engine didn't ask). */
+  bargained?: boolean;
+  /** Gift (702.174): the opponent promised a gift as it was cast; null: asked, and no gift was promised. */
+  gift?: SeatId | null;
+  /** Rules engine: a modal double-faced card cast as its back face (712.11b); it enters with that face up. */
+  face?: number;
+  /** Rules engine: mana spent on it says it can't be countered (Cavern of Souls, 106.6). */
+  cantBeCountered?: boolean;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
@@ -225,6 +254,9 @@ export type TableEvent =
       positions?: ({ x: number; y: number } | null)[];
       /** Rules engine: these permanents were sacrificed (701.21), not just put there. */
       sacrifice?: boolean;
+      /** Rules engine: these permanents are being destroyed (701.8): regeneration can replace it; `noRegen`: "can't be regenerated". */
+      destroy?: boolean;
+      noRegen?: boolean;
       /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
       played?: boolean;
       /** Rules engine: put there by a spell's or ability's effect (Kaalia), not played or cast. */
@@ -259,6 +291,10 @@ export type TableEvent =
       def: CardDef;
       count: number;
       positions?: ({ x: number; y: number } | null)[];
+      /** Rules engine: the tokens enter tapped ("create a tapped Treasure token"), however many replacement effects make. */
+      tapped?: boolean;
+      /** Rules engine: an emblem (114): made in the command zone, where it stays for the rest of the game. */
+      emblem?: boolean;
     }
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
   | { type: 'top_revealed'; seat: SeatId; on: boolean }
@@ -285,6 +321,13 @@ export type TableEvent =
   | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
   | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
+  /**
+   * Phasing (702.26): these permanents phase out (with everything attached to them, 702.26h) or
+   * phase back in. Not a zone change: nothing triggers, counters and attachments stay.
+   */
+  | { type: 'phase'; seat: SeatId; iids: string[]; out: boolean }
+  /** A choice remembered on a permanent ("creature_type" → "Elf"; "level" → "2"); `value: null` forgets it. */
+  | { type: 'choose'; seat: SeatId; iid: string; key: string; value: string | null }
   /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
   | { type: 'goad'; seat: SeatId; iids: string[] }
   /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
@@ -300,6 +343,8 @@ export type TableEvent =
   /** The rules engine's state after a step (null: the engine was switched off). Never sent by a phone. */
   | { type: 'rules'; seat: SeatId; state: EngineSnapshot | null }
   | { type: 'poison'; seat: SeatId; delta: number }
+  /** Counters a player has other than poison (122.1: energy, experience, rad, ticket…). */
+  | { type: 'player_counter'; seat: SeatId; kind: string; delta: number }
   /**
    * Commander damage `to` took from one commander (`commander` = `${ownerSeat}:${defId}`), entered by
    * hand or dealt in combat by the rules engine. Reaching 21 makes `to` lose (704.6c).

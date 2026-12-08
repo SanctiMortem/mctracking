@@ -56,6 +56,11 @@ export interface StackItem {
   optional?: boolean;
   /** For a spell: how it was cast (X, kicker, from where, for free, mana spent). */
   cast?: CastInfo;
+  /**
+   * A copy of a spell (707.10): it wasn't cast, it isn't the card. As it resolves the card stays put;
+   * a copy of a permanent spell becomes a token (707.10f).
+   */
+  copy?: boolean;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
@@ -68,6 +73,13 @@ export interface TriggerContext {
   /** The object involved; for a death, the card now in the graveyard. */
   iid?: string;
   amount?: number;
+  /**
+   * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
+   * to the sacrificed creature's power" reads this once the creature is gone.
+   */
+  lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
+  /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
+  exiledWith?: string[];
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
@@ -107,7 +119,8 @@ export type StackEvent =
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
   | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled' }
   /** Countered by a spell or ability (counter_spell effect). */
-  | { type: 'counter'; id: string; by: SeatId }
+  /** `exiled`: the spell was exiled from the stack, not countered ("exile target spell": works on one that can't be countered). */
+  | { type: 'counter'; id: string; by: SeatId; exiled?: boolean }
   // ── Fixes: any seat may make them; each is logged with who and why ──
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
@@ -268,7 +281,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     case 'counter': {
       const i = find(s, event.id);
       const [item] = s.items.splice(i, 1);
-      s.history.push({ item, outcome: 'countered', by: event.by });
+      s.history.push(event.exiled ? { item, outcome: 'removed', by: event.by, reason: 'exiled' } : { item, outcome: 'countered', by: event.by });
       break;
     }
     case 'fix_remove': {
@@ -331,7 +344,10 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
         tick('copying a spell');
         s.items.push(mint(s, {
           ...original, controller: event.by, origin: 'engine', edited: false,
-          text: `${original.text} (copy)`, cast: undefined, source: { ...original.source },
+          text: `${original.text} (copy)`, source: { ...original.source },
+          // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
+          cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
+          ...(original.kind === 'spell' ? { copy: true } : {}),
         }));
       }
       s.passed = [];

@@ -96,7 +96,7 @@ describe('effects', () => {
       kind: 'add_mana', produces: [], amount: 1, choice: 'opponent_lands_could_produce',
     });
     const [a] = abilities('{T}: Add one mana of any color. Spend this mana only to cast a legendary spell.', 'Land');
-    expect(a).toEqual(expect.objectContaining({ isManaAbility: true, effects: [expect.objectContaining({ spendOnly: 'cast a legendary spell' })] }));
+    expect(a).toEqual(expect.objectContaining({ isManaAbility: true, effects: [expect.objectContaining({ spendOn: [{ quantifier: 'a', noun: 'spell', supertypes: ['legendary'] }] })] }));
   });
 });
 

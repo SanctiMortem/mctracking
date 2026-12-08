@@ -12,10 +12,12 @@
  *   - a card or ability the engine can't read could be any of the above
  * Mana isn't counted (pools aren't tracked): having the card is enough.
  */
+import { loyaltyAnyTime } from './timing';
 import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import { hasFlash } from './timing';
 import { charsFor, summoningSick } from './characteristics';
+import { activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
@@ -58,10 +60,10 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId)
         if (unreadActivated(a)) return true;
         if (a.kind !== 'activated' || a.isManaAbility || a.timing === 'sorcery') continue;
         if ((a.zone ?? 'battlefield') !== 'battlefield') continue;
-        if (a.costs.some((x) => x.kind === 'loyalty')) continue; // 606.3: sorcery speed
+        if (a.costs.some((x) => x.kind === 'loyalty') && !loyaltyAnyTime(view, behaviourOf, seat, iid)) continue; // 606.3: sorcery speed, unless a static lifts it
         if (a.costs.some((x) => x.kind === 'tap') && c.tapped) continue;
         // 302.6: a summoning-sick creature can't pay {T} or {Q}.
-        if (a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap') && summoningSick(view, chars(), iid)) continue;
+        if (a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap') && summoningSick(view, chars(), iid) && !activatesAsThoughHaste(view, behaviourOf, iid)) continue;
         return true;
       }
     }

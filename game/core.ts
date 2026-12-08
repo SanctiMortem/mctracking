@@ -7,6 +7,7 @@
  * `apply` throws a TableError when an event is impossible (unknown card,
  * wrong zone, not a reordering of the library). It never checks Magic rules.
  */
+import { FACE_DOWN_COPY_DEF } from './faceDown';
 import { autoPlace } from './layout';
 import { STEPS } from './types';
 import type {
@@ -232,6 +233,7 @@ function resetForZoneChange(card: CardInstance) {
   delete card.copyOf;
   delete card.monstrous;
   delete card.goadedBy;
+  delete card.chosen;
   card.tapped = false;
   card.faceDown = false;
   card.faceIndex = 0;
@@ -257,9 +259,10 @@ function moveOne(
   fromList.splice(fromList.indexOf(iid), 1);
 
   const card = d.card(iid);
-  const leavingBattlefield = from === 'battlefield' && to !== 'battlefield';
+  // A phased-out permanent moved by hand leaves like any permanent (a token stops existing).
+  const leavingBattlefield = (from === 'battlefield' || (from as string) === 'phased') && to !== 'battlefield';
 
-  if (from === 'battlefield') {
+  if (from === 'battlefield' || (from as string) === 'phased') {
     // Anything attached to this card falls off but stays in play.
     for (const other of Object.values(d.next.cards)) {
       if (other.attachedTo === iid) {
@@ -391,6 +394,16 @@ export function apply(state: TableState, event: TableEvent): TableState {
           throw new TableError('Only cards from your hand go to the bottom now');
         }
       }
+      // 903.8 (rules engine only): a commander spell cast from the command zone that left the stack without
+      // resolving (countered) was still cast: it counts for the tax, like one that reached the battlefield.
+      if (event.resolved && event.to !== 'battlefield') {
+        for (const iid of event.iids) {
+          if (requireLocation(d.next, iid).zone !== 'command') continue;
+          const c = d.next.cards[iid];
+          const owner = d.player(c.owner);
+          owner.commanderCasts[c.defId] = (owner.commanderCasts[c.defId] ?? 0) + 1;
+        }
+      }
       event.iids.forEach((iid, i) =>
         moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters),
       );
@@ -459,6 +472,40 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'phase': {
+      // 702.26: the permanents and everything attached to them (702.26h) move between the battlefield
+      // and their controller's phased-out list, as they are: no zone change, nothing resets.
+      const from = event.out ? 'battlefield' : 'phased';
+      const here = new Set(state.players.flatMap((p) => (from === 'battlefield' ? p.zones.battlefield : p.zones.phased ?? [])));
+      const going = new Set<string>();
+      const add = (iid: string) => {
+        if (going.has(iid) || !here.has(iid)) return;
+        going.add(iid);
+        for (const o of Object.values(state.cards)) if (o.attachedTo === iid) add(o.iid);
+      };
+      for (const iid of event.iids) add(iid);
+      for (const iid of going) {
+        const loc = requireLocation(d.next, iid);
+        const list = d.zone(loc.seat, loc.zone);
+        list.splice(list.indexOf(iid), 1);
+        const owner = d.player(state.cards[iid].controller);
+        if (event.out) {
+          if (!owner.zones.phased) owner.zones.phased = [];
+          d.zone(owner.seat, 'phased' as ZoneId).push(iid);
+        } else d.zone(owner.seat, 'battlefield').push(iid);
+      }
+      break;
+    }
+
+    case 'choose': {
+      requireLocation(state, event.iid);
+      const card = d.card(event.iid);
+      const chosen = { ...(card.chosen ?? {}) };
+      if (event.value === null) delete chosen[event.key]; else chosen[event.key] = event.value;
+      if (Object.keys(chosen).length) card.chosen = chosen; else delete card.chosen;
+      break;
+    }
+
     case 'goad': {
       for (const iid of event.iids) requireOnBattlefield(state, iid);
       for (const iid of event.iids) {
@@ -502,8 +549,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const to = STEPS.indexOf(event.step);
       // Steps only move forward; cleanup may repeat (514.3a), and so may combat damage after first strike (510.4).
       const repeats = ((event.step === 'cleanup' || event.step === 'combat_damage') && s.step === event.step)
-        // 500.8: an additional combat phase starts again after the end of combat.
-        || (event.step === 'beginning_of_combat' && s.step === 'end_of_combat');
+        // 500.8: an additional combat phase starts again after the end of combat, or after a main phase.
+        || (event.step === 'beginning_of_combat' && (s.step === 'end_of_combat' || s.step === 'main2'));
       if (to < 0 || (to <= from && !repeats)) {
         throw new TableError(`Can't go from ${s.step ?? 'no step'} to ${event.step}`);
       }
@@ -547,7 +594,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
 
     case 'become_copy': {
       requireOnBattlefield(state, event.iid);
-      if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');
+      // A copy of a face-down permanent (707.2, 708.2a): the nameless 2/2, which the table may not hold yet.
+      if (event.of === FACE_DOWN_COPY_DEF.id) d.addDef(FACE_DOWN_COPY_DEF);
+      else if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');
       const card = d.card(event.iid);
       if (event.of === null || event.of === card.defId) delete card.copyOf;
       else card.copyOf = event.of;
@@ -598,10 +647,27 @@ export function apply(state: TableState, event: TableEvent): TableState {
       for (let i = 0; i < Math.max(1, event.count); i++) {
         const iid = mint(s);
         const token = newInstance(iid, event.def.id, event.seat, true);
+        if (event.emblem) {
+          // 114: an emblem lives in the command zone; it isn't a permanent or a card.
+          d.addCard(token);
+          d.zone(event.seat, 'command').push(iid);
+          continue;
+        }
         token.pos = event.positions?.[i] ?? autoPlace(s.cards, s.defs, event.seat, event.def.id);
+        if (event.tapped) token.tapped = true;
         d.addCard(token);
         d.zone(event.seat, 'battlefield').push(iid);
       }
+      break;
+    }
+
+    case 'player_counter': {
+      if (!state.players[event.seat]) throw new TableError('No such seat');
+      const p = d.player(event.seat);
+      const counters = { ...(p.counters ?? {}) };
+      counters[event.kind] = Math.max(0, (counters[event.kind] ?? 0) + event.delta);
+      if (!counters[event.kind]) delete counters[event.kind];
+      p.counters = counters;
       break;
     }
 
@@ -609,10 +675,12 @@ export function apply(state: TableState, event: TableEvent): TableState {
       requireOnBattlefield(state, event.iid);
       const source = state.cards[event.iid];
       const iid = mint(s);
-      const token = newInstance(iid, source.defId, event.seat, true);
-      token.faceIndex = source.faceIndex;
+      // A copy of a face-down permanent copies what it is face down: a nameless 2/2 (707.2, 708.2a), never the hidden card.
+      if (source.faceDown) d.addDef(FACE_DOWN_COPY_DEF);
+      const token = newInstance(iid, source.faceDown ? FACE_DOWN_COPY_DEF.id : source.defId, event.seat, true);
+      if (!source.faceDown) token.faceIndex = source.faceIndex;
       // A copy of a copy copies what that one copies (707.3).
-      if (source.copyOf) token.copyOf = source.copyOf;
+      if (source.copyOf && !source.faceDown) token.copyOf = source.copyOf;
       token.pos = event.pos ?? autoPlace(s.cards, s.defs, event.seat, source.defId);
       d.addCard(token);
       d.zone(event.seat, 'battlefield').push(iid);

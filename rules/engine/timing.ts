@@ -13,15 +13,21 @@
  */
 import { withGrantedAbilities } from './statics';
 import type { SeatId, TableState } from '@/game/types';
-import type { CardBehaviour } from '../behaviour/types';
+import type { Ability, CardBehaviour } from '../behaviour/types';
 import type { StackState } from '../stack/stack';
+import { conditionWords } from '../stack/words';
+import { evalCondition } from './conditions';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics } from './statics';
+import { activeStatics, covers } from './statics';
+import { splitSecondOnStack } from './keywordAbilities';
+import { offeringChoices } from './costs';
+import { activateVerdict, castVerdict } from './restrictions';
 
 export type TimedAction =
-  | { kind: 'cast' }
+  /** `typeLine` / `half`: the half being cast of a split, adventurer or Room card (its own type decides the timing; flash is the first half's). */
+  | { kind: 'cast'; typeLine?: string; half?: number }
   | { kind: 'land' }
   | { kind: 'activate'; index: number; face?: number };
 
@@ -38,12 +44,14 @@ function kw(b: CardBehaviour | null, face: number, name: string): boolean {
 }
 
 /** Has the card flash, printed or given ("you may cast spells as though they had flash")? */
-export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, withoutOffering = false): boolean {
   const card = view.table.cards[iid];
   if (!card) return false;
   const def = view.table.defs[card.defId];
   const b = behaviourOf(card.copyOf ?? card.defId);
   if (kw(b, 0, 'flash') || /^flash\b/im.test(def?.oracleText ?? '')) return true;
+  // 702.48a: with something to offer, a spell with offering may be cast any time you could cast an instant.
+  if (!withoutOffering && kw(b, 0, 'offering') && offeringChoices(view, behaviourOf, seat, iid, charsFor(view, behaviourOf)).length) return true;
   const me = objInfo(view.table, iid);
   if (!me) return false;
   return activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
@@ -59,7 +67,34 @@ export function landsLeft(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const extra = activeStatics(view, behaviourOf)
     .filter((s) => s.effect.kind === 'extra_land' && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'))
     .reduce((n, s) => n + (s.effect.kind === 'extra_land' ? s.effect.amount : 0), 0);
-  return 1 + extra - played;
+  // "You may play an additional land this turn" from a resolved spell or ability.
+  const granted = (overlay.playerEffects ?? []).filter((e) => e.seat === seat).reduce((n, e) => n + (e.extraLands ?? 0), 0);
+  return 1 + extra + granted - played;
+}
+
+/** The turn-memory key of one activated ability of one permanent (this time on the battlefield), for "activate only once each turn". */
+export function activationKey(view: EngineView, iid: string, face: number, index: number): string {
+  return `act:${iid}:${view.overlay.entered?.[iid]?.seq ?? 0}:${face}:${index}`;
+}
+
+/** Does an "Activate only if …" restriction hold now (602.5b)? null = the engine can't tell. */
+export function restrictionHolds(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>, x?: number): boolean | null {
+  if (ability.restriction === undefined) return true;
+  // A restriction about X ("X can't be 0") waits for X: before it's chosen there is nothing to refuse.
+  if (x === undefined && JSON.stringify(ability.restriction).includes('"X"')) return true;
+  const memory = view.overlay.memory?.turn === view.table.turn ? view.overlay.memory : { turn: view.table.turn, events: [], fired: {}, seen: {} };
+  return evalCondition(ability.restriction, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory, infoOf: charsFor(view, behaviourOf), ...(x !== undefined ? { cast: { x } } : {}) });
+}
+
+/**
+ * Why this ability can't be activated now whatever the timing (602.5b): its "Activate only if …"
+ * doesn't hold, or it's "activate only once each turn" and was used. Null when it can (or the engine
+ * can't tell: then the player is asked as they activate it).
+ */
+export function activationProblem(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number, ability: Extract<Ability, { kind: 'activated' }>, name = 'This ability', x?: number): string | null {
+  if (ability.oncePerTurn && view.overlay.memory?.turn === view.table.turn && view.overlay.memory.fired[activationKey(view, iid, face, index)]) return `${name}: activate only once each turn (602.5b)`;
+  if (ability.restriction !== undefined && restrictionHolds(view, behaviourOf, seat, iid, ability, x) === false) return `${name}: activate only if ${conditionWords(ability.restriction)} (602.5b)`;
+  return null;
 }
 
 /** Why `seat` can't do this right now (one line, with the rule), or null when they can. */
@@ -72,11 +107,25 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   const b = what.kind === 'activate' ? withGrantedAbilities(view, behaviourOf, iid, behaviourOf(card.copyOf ?? card.defId)) : behaviourOf(card.copyOf ?? card.defId);
   const face = what.kind === 'activate' ? what.face ?? card.faceIndex : 0;
   const ability = what.kind === 'activate' ? b?.faces[face]?.abilities[what.index] : undefined;
+  // 101.2: a "can't" rule comes first ("your opponents can't cast spells during your turn", "its
+  // activated abilities can't be activated"): said with the card that makes it.
+  const barred = what.kind === 'cast' ? castVerdict(view, behaviourOf, seat, iid).refuse : what.kind === 'activate' ? activateVerdict(view, behaviourOf, seat, iid, ability).refuse : undefined;
+  if (barred) return barred;
+  // 708.2: a face-down permanent has no abilities to activate.
+  if (what.kind === 'activate' && card.faceDown && table.players.some((p) => p.zones.battlefield.includes(iid))) return 'A face-down permanent has no abilities (708.2): turn it face up first';
+  // 602.5b: "Activate only if …", "activate only once each turn" (mana abilities too).
+  if (what.kind === 'activate' && ability?.kind === 'activated') {
+    const p = activationProblem(view, behaviourOf, seat, iid, face, what.index, ability, b?.name);
+    if (p) return p;
+  }
   if (ability?.kind === 'activated' && ability.isManaAbility) return null; // 605.3a: the player's word
   if (rules.pending) return 'Answer the question first';
   if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';
   if (step === 'cleanup' && !rules.cleanupAgain) return 'Nobody gets priority in the cleanup step (514.3)';
   if (rules.stack.priority !== seat) return 'Wait until you have priority (117)';
+  // 702.61a: while a spell with split second is on the stack, no other spells and no abilities that aren't mana abilities.
+  const split = what.kind === 'land' ? null : splitSecondOnStack(table, rules.stack, behaviourOf);
+  if (split) return `${split} has split second: no spells or abilities until it resolves (702.61a)`;
 
   const mine = seat === table.activeSeat;
   const empty = rules.stack.items.length === 0 && rules.stack.pendingTriggers.length === 0;
@@ -95,9 +144,9 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   }
   if (what.kind === 'cast') {
     const def = table.defs[card.defId];
-    const typeLine = charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
+    const typeLine = what.typeLine ?? charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
     if (/\bInstant\b/.test(typeLine.split(' — ')[0])) return null; // 117.1a
-    if (hasFlash(view, behaviourOf, seat, iid)) return null; // 702.8a
+    if (!what.half && hasFlash(view, behaviourOf, seat, iid)) return null; // 702.8a
     return sorcery(/\bSorcery\b/.test(typeLine) ? '307.1' : '301.1');
   }
   // 702.49a: ninjutsu, once blockers are declared, with an unblocked attacker of yours.
@@ -114,9 +163,17 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
       const allowed = loyaltyAllowance(view, seat);
       if (used >= allowed) return `${table.defs[card.defId]?.name ?? 'This planeswalker'} has already used ${allowed > 1 ? `${allowed} loyalty abilities` : 'a loyalty ability'} this turn (606.3)`;
     }
-    if (ability.timing === 'sorcery' || loyalty) return sorcery(loyalty ? '606.3' : '602.5d');
+    // "You may activate her loyalty abilities any time you could cast an instant" (while the static says so).
+    const anyTime = loyalty && loyaltyAnyTime(view, behaviourOf, seat, iid);
+    if (ability.timing === 'sorcery' || (loyalty && !anyTime)) return sorcery(loyalty ? '606.3' : '602.5d');
   }
   return null;
+}
+
+/** "You may activate her loyalty abilities any time you could cast an instant": does a static say so for this planeswalker now? */
+export function loyaltyAnyTime(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+  const me = charsFor(view, behaviourOf)(iid);
+  return !!me && activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'activate_loyalty_as_though_flash' && s.certain && s.controller === seat && covers(s.effect.what, me, s) === true);
 }
 
 /** How many loyalty abilities this planeswalker (this time on the battlefield) activated this turn (606.3). */

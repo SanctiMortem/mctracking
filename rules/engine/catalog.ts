@@ -8,6 +8,8 @@ import { readCard, readObject } from '../behaviour/read';
 import type { CardBehaviour, ObjectSpec } from '../behaviour/types';
 import KEYWORDS from '../data/keywords.json';
 import { compileMatch, type MatchIndex } from '../match/compile';
+import { expandFace } from './keywordAbilities';
+import { layoutOf } from './halves';
 import { keywordMatcher } from '../oracle/analyze';
 import type { BehaviourOf } from './run';
 import { tokenBehaviour } from './tokens';
@@ -45,7 +47,7 @@ function withIntrinsicMana(b: CardBehaviour, def: CardDef): CardBehaviour {
  * index, so the menu can activate them and the stack resolves them. "Equip {2}": {2}, sorcery speed,
  * attach this to target creature you control; "Equip legendary creature {1}" narrows the target.
  */
-function withKeywordAbilities(b: CardBehaviour): CardBehaviour {
+export function withKeywordAbilities(b: CardBehaviour, def?: CardDef): CardBehaviour {
   let changed = false;
   const faces = b.faces.map((f) => ({
     ...f,
@@ -79,7 +81,15 @@ function withKeywordAbilities(b: CardBehaviour): CardBehaviour {
       : [];
     return { ...f, abilities: [...f.abilities, ...Array.from({ length: n }, () => trigger), ...hideaway] };
   });
-  return changed ? ({ ...b, faces: withCascade } as CardBehaviour) : b;
+  // Every other keyword that stands for abilities (cycling, exalted, undying, crew…): appended after the rest.
+  const expanded = withCascade.map((f, i) => {
+    const front = i === 0 || !def?.faces?.[i];
+    const face = { name: f.name, typeLine: def?.faces?.[i]?.typeLine ?? def?.typeLine ?? '', manaCost: front ? def?.manaCost ?? null : null, manaValue: front ? def?.manaValue ?? null : null };
+    const abilities = expandFace(f.abilities, face);
+    if (abilities !== f.abilities) changed = true;
+    return abilities === f.abilities ? f : { ...f, abilities };
+  });
+  return changed ? ({ ...b, faces: expanded } as CardBehaviour) : b;
 }
 
 /**
@@ -95,7 +105,21 @@ export function enchantSpec(b: CardBehaviour | null, face = 0): ObjectSpec | nul
 /** A card's behaviour: its council record, else the reader's draft of its text. */
 export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const b = behaviourBase(def, records);
-  return b ? withKeywordAbilities(withIntrinsicMana(b, def)) : null;
+  return b ? withKeywordAbilities(withIntrinsicMana(asRoom(b, def), def), def) : null;
+}
+
+/**
+ * A Room (709.5) is one permanent with two doors: both doors' abilities sit on its one face, each
+ * marked with its door, and work only while that door is unlocked (`CardInstance.chosen.door0` /
+ * `door1`). "When you unlock this door" is the door the line is printed on.
+ */
+export function asRoom(b: CardBehaviour, def: CardDef): CardBehaviour {
+  if (layoutOf(def) !== 'room' || b.faces.length !== 2) return b;
+  const abilities = b.faces.flatMap((f, door) => f.abilities.map((a) => {
+    if (a.kind !== 'triggered' && a.kind !== 'activated' && a.kind !== 'static' && a.kind !== 'replacement') return a;
+    return a.kind === 'triggered' && a.event.on === 'unlocked' ? { ...a, door, event: { ...a.event, door } } : { ...a, door };
+  }));
+  return { ...b, faces: [{ ...b.faces[0], name: def.name, abilities }] } as CardBehaviour;
 }
 
 /**

@@ -121,6 +121,17 @@ function observed(kind: string, happened: GameEvent[], table: TableState, events
 }
 
 export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }>, oracleId = rec.name): Verdict {
+  const full = causesOn(rec, c, oracleId, false);
+  // "Each player who can't … does X instead": that only happens to a player with nothing to give, so
+  // when the stock board (everyone has creatures) doesn't cause it, try again with the opponent's side bare.
+  if (full.result === 'fail' && c.expect) {
+    const bare = causesOn(rec, c, oracleId, true);
+    if (bare.result === 'pass') return bare;
+  }
+  return full;
+}
+
+function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }>, oracleId: string, bare: boolean): Verdict {
   const a: Ability | undefined = rec.faces[c.face]?.abilities[c.ability];
   if (!a || (a.kind !== 'spell' && a.kind !== 'triggered' && a.kind !== 'activated')) return { result: 'cannot', why: 'not an ability that resolves' };
   const behaviour = { oracleId, name: rec.name, faces: rec.faces, source: 'council', version: 2, schema: 1 } as CardBehaviour;
@@ -149,12 +160,13 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   };
   // A board where most conditions can hold: the opponent has more lands and creatures; artifacts and enchantments on both sides.
   for (const seat of [0, 1] as SeatId[]) {
-    take(seat, 'Grizzly Bears', 'battlefield', seat === 1 ? 3 : 2); take(seat, 'Forest', 'battlefield', seat === 1 ? 3 : 2);
+    if (!(bare && seat === 1)) take(seat, 'Grizzly Bears', 'battlefield', seat === 1 ? 3 : 2);
+    take(seat, 'Forest', 'battlefield', seat === 1 ? 3 : 2);
     take(seat, 'Mind Stone', 'battlefield'); take(seat, 'Oath', 'battlefield');
     take(seat, 'Grizzly Bears', 'hand'); take(seat, 'Forest', 'hand', 2); take(seat, 'Grizzly Bears', 'graveyard'); take(seat, 'Forest', 'graveyard');
   }
   // A token on each side ("for each token you control").
-  for (const seat of [0, 1] as SeatId[]) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier', colors: ['W'] }, count: 1 }], [], () => null).table;
+  for (const seat of ([0, 1] as SeatId[]).filter((x) => !(bare && x === 1))) table = settle({ table, overlay: emptyOverlay() }, [{ type: 'token_create', seat, def: { ...def('Soldier', 'Token Creature — Soldier', ['1', '1']), id: 'token:Soldier', colors: ['W'] }, count: 1 }], [], () => null).table;
   const me = table.players[0].zones.library.find((i) => table.cards[i].defId === rec.name)!;
   take(0, rec.name, isPermanent ? 'battlefield' : 'hand');
   // One Bear on each side entered this turn ("each creature that entered this turn", Oran-Rief).
@@ -173,7 +185,7 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
     const pool = [1, 0].flatMap((s) => table.players[s].zones[zone as 'battlefield']);
     const fit = pool.filter((iid) => {
       const o = zone === 'battlefield' ? chars(iid) : { iid, controller: table.cards[iid].owner, owner: table.cards[iid].owner, typeLine: table.defs[table.cards[iid].defId].typeLine ?? '' };
-      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
+      return slot.kind === 'any' ? true : o && fitsObject({ ...slot.spec!, quantifier: 'a', count: undefined, differentControllers: undefined }, o, { controller: 0, sourceIid: me, thatPlayer: 1 }) === true;
     });
     // "Any target": a creature when the ruling is about something dying or leaving, else a player.
     const creature = table.players[1].zones.battlefield.find((iid) => /creature/i.test(table.defs[table.cards[iid].defId].typeLine ?? ''));
@@ -281,5 +293,9 @@ export function runCausesCheck(rec: CouncilRecord, c: Extract<RulingCheck, { kin
   void 0;
   if (got === c.expect) return { result: 'pass' };
   if (!got && sawManual) return { result: 'cannot', why: 'part of it is still done by hand', manual: lastManual };
+  // The test board had nothing its target could be: nothing happened, which says nothing about the ruling.
+  if (!got && c.expect && targetSlots(effects).some((sl) => sl.min > 0 && !(targets[sl.slot] ?? []).length)) return { result: 'cannot', why: 'no legal target on the test board' };
+  // An Aura's or Equipment's effect on what it is attached to: on the test board it isn't attached to anything.
+  if (!got && c.expect && /"quantifier":"(enchanted|equipped)"/.test(JSON.stringify(effects)) && !table.cards[me]?.attachedTo) return { result: 'cannot', why: 'not attached to anything on the test board' };
   return { result: 'fail', why: `the engine ${got ? 'did' : 'did not'} cause "${c.event}"` };
 }

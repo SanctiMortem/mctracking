@@ -6,12 +6,13 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
+import { ownName, ownTypeLine } from './halves';
 import type { CardInstance, SeatId, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
 /** '' for a card this phone can't see (a placeholder id in another player's hand or library): no behaviour. */
 export const defIdOf = (c: Pick<CardInstance, 'defId' | 'copyOf'> | undefined): string => (c ? c.copyOf ?? c.defId : '');
-import type { Comparison, ObjectSpec } from '../behaviour/types';
+import type { Amount, Comparison, ObjectSpec } from '../behaviour/types';
 
 export interface ObjInfo {
   iid?: string;
@@ -40,6 +41,29 @@ export interface ObjInfo {
   attacking?: boolean;
   blocking?: boolean;
   modified?: boolean;
+  /** Whom it is attacking (a seat), when it is attacking and the caller knows the combat. */
+  attackingSeat?: SeatId;
+  /** It attacked this turn (508.1), when the caller has the turn's memory. */
+  attackedThisTurn?: boolean;
+  /** For a card in a library: where it is. */
+  libraryPosition?: 'top' | 'bottom' | 'middle';
+  /** For a spell: the zone it was cast from. */
+  castFrom?: string;
+  /** Its mana cost has {X} in it. */
+  hasXInCost?: boolean;
+  /** It was exiled with these cards' abilities (the sources that exiled it), when the caller tracks that. */
+  exiledWith?: string[];
+  /** Its printed mana cost ("{1}{G}"; '' for none, as a land), when known. */
+  manaCost?: string;
+  /** For a token: the permanent whose ability created it, when the engine noted it. */
+  createdWith?: string;
+  /** For a spell: type lines of the permanents whose mana paid for it; `manaFromUnsure`: other mana was floating too, so the engine can't tell which was spent. */
+  manaFrom?: string[];
+  manaFromUnsure?: boolean;
+  /** Goaded now (701.15): by an effect (the table remembers who goaded it) or by a static ability ("enchanted creature is goaded"). */
+  goaded?: boolean;
+  /** Suspected (701.60). */
+  suspected?: boolean;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -50,7 +74,38 @@ export interface Perspective {
   thatPlayer?: SeatId;
   /** What the source (an Aura or Equipment) is attached to, for "equipped / enchanted creature". undefined = unknown. */
   attachedTo?: string | null;
+  /** What was chosen for the source ("the chosen creature type"): overrides what the source's card remembers. */
+  chosen?: Record<string, string>;
+  /** Works out a number the description compares with ("power less than this creature's power"); absent or null = unknown. */
+  amount?: (a: Amount) => number | null;
+  /**
+   * The creature types (lower case, one list per card; ['*'] = every type) of your commander(s), of the
+   * source, or of the object the ability is about, for "shares a creature type with …". null = unknown.
+   */
+  creatureTypesOf?: (which: 'commander' | 'this' | 'that') => string[][] | null;
+  /** Collects, in plain words, each part of a description the engine couldn't judge (so callers can say it). */
+  unsure?: string[];
+  /** For "the first spell you cast … each turn": the spells its controller cast earlier this turn. Absent = unknown. */
+  earlierSpells?: ObjInfo[];
+  /** The name of the object the ability is about / of the source, for "with the same name as …" (default: read from the table). */
+  nameOf?: (which: 'that' | 'this') => string | null;
 }
+
+/**
+ * The table the engine is working on, so "of the chosen type" can read what a source remembers
+ * (`CardInstance.chosen`) without every caller passing it. Set wherever the engine picks up a table
+ * (rules/engine/characteristics.ts `charsFor`, run.ts as events apply).
+ */
+let choiceTable: TableState | null = null;
+export function rememberTable(table: TableState): void { choiceTable = table; }
+/** The table the engine last picked up (see `rememberTable`), for the few facts a snapshot doesn't carry. */
+export function rememberedTable(): TableState | null { return choiceTable; }
+/** The player an Aura is attached to ("enchant player", 303.4): remembered on the Aura as its chosen player. null = none known. */
+export function enchantedPlayerOf(iid: string | null | undefined): SeatId | null {
+  const v = iid ? choiceTable?.cards[iid]?.chosen?.player : undefined;
+  return v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v);
+}
+const chosenFor = (p: Perspective): Record<string, string> | undefined => p.chosen ?? (p.sourceIid ? choiceTable?.cards[p.sourceIid]?.chosen : undefined);
 
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
 
@@ -60,12 +115,20 @@ const NON_CREATURE_SUBTYPES = new Set(['plains', 'island', 'swamp', 'mountain', 
   'equipment', 'vehicle', 'treasure', 'food', 'clue', 'blood', 'gold', 'map', 'powerstone', 'incubator', 'fortification', 'contraption', 'attraction', 'bobblehead', 'junk', 'lander', 'spacecraft',
   'adventure', 'arcane', 'chorus', 'lesson', 'omen', 'trap']);
 
-export function splitType(typeLine: string): { types: string[]; subtypes: string[] } {
+// Type lines repeat endlessly (every filter check of every permanent, on every table change): split each once.
+const splitCache = new Map<string, { types: readonly string[]; subtypes: readonly string[] }>();
+
+export function splitType(typeLine: string): { types: readonly string[]; subtypes: readonly string[] } {
+  const hit = splitCache.get(typeLine);
+  if (hit) return hit;
   const [front, back = ''] = typeLine.split(/ — | - /);
-  return {
+  const split = {
     types: front.toLowerCase().split(/\s+/).filter(Boolean),
     subtypes: back.toLowerCase().split(/\s+/).filter(Boolean),
   };
+  if (splitCache.size > 4000) splitCache.clear();
+  splitCache.set(typeLine, split);
+  return split;
 }
 
 export function hasType(typeLine: string, t: string): boolean {
@@ -87,22 +150,50 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
-  'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
-  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
+  'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'lacksCounter', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
+  'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn', 'ofChosen', 'notOfChosen',
   // "a permanent or player": the object part is checked here; the player part by the caller.
   'orPlayer',
+  'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
+  'sameNameAs', 'notNamed', 'manaCostIn', 'notController', 'createdWith', 'nthThisTurn', 'manaSpentFrom', 'attachedWith',
+  // How many, not which: the caller counts ("one or two targets", "up to X").
+  'min', 'countAmount',
+  // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
+  'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower',
 ]);
 
-/** Does `obj` fit `spec` from this perspective? null = the engine can't tell. */
+/** The filters fitsObject can judge (given the information), for callers that pass only those on. */
+export const JUDGED_KEYS: ReadonlySet<string> = HANDLED;
+
+/** Limits on a whole choice rather than on each object ("that share a creature type", "with total mana value 5 or less"), in words. */
+export function groupWords(spec: ObjectSpec | undefined): string {
+  if (!spec) return '';
+  const out: string[] = [];
+  if (spec.shareCreatureType) out.push('they must share a creature type');
+  if (spec.differentNames) out.push('they must all have different names');
+  if (spec.totalPower) out.push(`their powers must add up to ${spec.totalPower.op === '<=' ? 'at most' : spec.totalPower.op === '>=' ? 'at least' : spec.totalPower.op} ${typeof spec.totalPower.value === 'number' ? spec.totalPower.value : 'the amount the card says'}`);
+  if (spec.differentControllers) out.push('at most one for each player');
+  if (spec.totalManaValue) out.push(`their mana values must add up to ${spec.totalManaValue.op === '<=' ? 'at most' : spec.totalManaValue.op === '>=' ? 'at least' : spec.totalManaValue.op} ${typeof spec.totalManaValue.value === 'number' ? spec.totalManaValue.value : 'the amount the card says'}`);
+  return out.join('; ');
+}
+
+/** A card's creature types from its type line (lower case); ['*'] when it is every creature type. */
+export function creatureTypes(o: Pick<ObjInfo, 'typeLine' | 'keywords' | 'allCreatureTypes'>): string[] {
+  if ((o.keywords ?? []).includes('changeling') || o.allCreatureTypes) return ['*'];
+  return splitType(o.typeLine).subtypes.filter((t) => !NON_CREATURE_SUBTYPES.has(t));
+}
+
+/** Does `obj` fit `spec` from this perspective? null = the engine can't tell (`p.unsure` gets the reason). */
 export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): boolean | null {
-  for (const k of Object.keys(spec)) if (!HANDLED.has(k)) return null;
+  const dunno = (why: string): null => { if (p.unsure && !p.unsure.includes(why)) p.unsure.push(why); return null; };
+  for (const k of Object.keys(spec)) if (!HANDLED.has(k) && (spec as unknown as Record<string, unknown>)[k] !== undefined) return dunno(k === 'other' ? `"${spec.other}"` : `"${k.replace(/([A-Z])/g, ' $1').toLowerCase()}"`);
   switch (spec.quantifier) {
     case 'this': if (!obj.iid || obj.iid !== p.sourceIid) return false; break;
     case 'another': case 'another_each': case 'another_target': case 'up_to_another_target':
       if (obj.iid && obj.iid === p.sourceIid) return false; break;
     case 'that': if (p.thatIid !== undefined && obj.iid !== p.thatIid) return false; break;
     case 'equipped': case 'enchanted':
-      if (p.attachedTo === undefined) return null;
+      if (p.attachedTo === undefined) return dunno('what it is attached to');
       if (!obj.iid || obj.iid !== p.attachedTo) return false; break;
     default: break;
   }
@@ -120,15 +211,32 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   const isSub = (t: string) => subtypes.includes(t.toLowerCase()) || (changeling && !NON_CREATURE_SUBTYPES.has(t.toLowerCase()));
   if (spec.subtypes && !spec.subtypes.some(isSub)) return false;
   if (spec.notSubtypes && spec.notSubtypes.some(isSub)) return false;
+  // "of the chosen type / colour / card type / name" (the source's `as it enters, choose …`, or a choice as it resolved).
+  for (const [want, kind] of [[true, spec.ofChosen], [false, spec.notOfChosen]] as const) {
+    if (!kind) continue;
+    const chosen = chosenFor(p)?.[kind];
+    if (chosen === undefined) return null; // nothing chosen (yet): the players judge
+    const CODES: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+    // Several values when each player chose one ("a type chosen this way"): any of them.
+    const values = chosen.split('|');
+    const one = (value: string) => (kind === 'creature_type' ? isSub(value)
+      : kind === 'color' ? (obj.colors ? obj.colors.includes(CODES[value] ?? value) : null)
+      : kind === 'card_type' ? types.includes(value.toLowerCase())
+      : obj.name ? obj.name === value : null);
+    const each = values.map(one);
+    const is = each.some((x) => x === true) ? true : each.some((x) => x === null) ? null : false;
+    if (is === null) return null;
+    if (is !== want) return false;
+  }
   if (spec.supertypes && !spec.supertypes.every((t) => types.includes(t))) return false;
   if (spec.notSupertypes && spec.notSupertypes.some((t) => types.includes(t))) return false;
   const whose = (w: string | undefined, seat: SeatId | undefined): boolean | null => {
     if (w === undefined || w === 'any') return true;
-    if (seat === undefined) return null;
+    if (seat === undefined) return dunno('who controls it');
     if (w === 'you') return seat === p.controller;
     if (w === 'opponent' || w === 'any_opponent') return seat !== p.controller;
-    if (w === 'that_player') return p.thatPlayer === undefined ? null : seat === p.thatPlayer;
-    return null;
+    if (w === 'that_player') return p.thatPlayer === undefined ? dunno('which player "that player" is') : seat === p.thatPlayer;
+    return dunno(`"${w.replace(/_/g, ' ')}"`);
   };
   const c = whose(spec.controller, obj.controller);
   if (c !== true) return c;
@@ -137,49 +245,142 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   for (const i of spec.is ?? []) {
     if (i === 'token' && !obj.isToken) return false;
     if (i === 'nontoken' && obj.isToken) return false;
-    if (i === 'tapped' && obj.tapped !== true) return obj.tapped === undefined ? null : false;
-    if (i === 'untapped' && obj.tapped !== false) return obj.tapped === undefined ? null : false;
+    if (i === 'tapped' && obj.tapped !== true) return obj.tapped === undefined ? dunno('whether it is tapped') : false;
+    if (i === 'untapped' && obj.tapped !== false) return obj.tapped === undefined ? dunno('whether it is tapped') : false;
     if (i === 'commander' && !obj.commander) return false;
     if (i === 'face_down') {
-      if (obj.faceDown === undefined) return null;
+      if (obj.faceDown === undefined) return dunno('whether it is face down');
       if (!obj.faceDown) return false;
+      continue;
+    }
+    // 708.2: face up = not face down.
+    if (i === 'face_up') {
+      if (obj.faceDown === undefined) return dunno('whether it is face down');
+      if (obj.faceDown) return false;
       continue;
     }
     if (i === 'attacking' || i === 'blocking' || i === 'modified') {
       const v = obj[i];
-      if (v === undefined) return null;
+      if (v === undefined) return dunno(`whether it is ${i}`);
       if (!v) return false;
       continue;
     }
-    if (!['token', 'nontoken', 'tapped', 'untapped', 'commander'].includes(i)) return null;
+    // 700.6: historic = legendary, an artifact, or a Saga.
+    if (i === 'historic') { if (!(types.includes('legendary') || types.includes('artifact') || subtypes.includes('saga'))) return false; continue; }
+    // 701.15 / 701.60: designations the permanent carries.
+    if (i === 'goaded' || i === 'suspected') { if (!obj[i]) return false; continue; }
+    // "enchanted" / "equipped": an Aura / Equipment is attached to it (301.5, 303.4).
+    if (i === 'enchanted' || i === 'equipped') {
+      const on = attachedTo(obj.iid);
+      if (on === null) return dunno(`whether it is ${i}`);
+      if (!on.some((t) => hasType(t, i === 'enchanted' ? 'aura' : 'equipment'))) return false;
+      continue;
+    }
+    if (!['token', 'nontoken', 'tapped', 'untapped', 'commander'].includes(i)) return dunno(`"${i}"`);
   }
   if (spec.stat) {
-    const v = spec.stat.value;
+    // A number, or one worked out from the table ("power less than this creature's power", "mana value X or less").
+    const v = typeof spec.stat.value === 'number' ? spec.stat.value : p.amount ? p.amount(spec.stat.value) : null;
     const got = spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : obj.manaValue;
-    if (typeof v !== 'number' || got === undefined) return null;
+    if (v === null || got === undefined) return dunno(v === null ? `the number its ${spec.stat.stat.replace('_', ' ')} is compared with` : `its ${spec.stat.stat.replace('_', ' ')}`);
     if (!compare(got, spec.stat.op, v)) return false;
   }
+  if (spec.hasKeywordAny) {
+    if (!obj.keywords) return dunno('its keywords');
+    if (!spec.hasKeywordAny.some((k) => obj.keywords!.includes(k.toLowerCase()))) return false;
+  }
+  if (spec.attackedThisTurn && obj.attackedThisTurn !== true) return obj.attackedThisTurn === undefined ? dunno('whether it attacked this turn') : false;
+  if (spec.attackingWhom) {
+    if (obj.attacking === false) return false;
+    if (obj.attackingSeat === undefined) return dunno('whom it is attacking');
+    if (spec.attackingWhom === 'you' && obj.attackingSeat !== p.controller) return false;
+    if (spec.attackingWhom === 'opponent' && obj.attackingSeat === p.controller) return false;
+    if (spec.attackingWhom === 'that_player') { if (p.thatPlayer === undefined) return dunno('which player "that player" is'); if (obj.attackingSeat !== p.thatPlayer) return false; }
+  }
+  if (spec.position) {
+    if (!obj.libraryPosition) return dunno('where in the library it is');
+    if (obj.libraryPosition !== spec.position) return false;
+  }
+  if (spec.castFrom || spec.notCastFrom) {
+    if (!obj.castFrom) return dunno('where it was cast from');
+    if (spec.castFrom && !spec.castFrom.includes(obj.castFrom as never)) return false;
+    if (spec.notCastFrom && spec.notCastFrom.includes(obj.castFrom as never)) return false;
+  }
+  if (spec.hasXInCost && obj.hasXInCost !== true) return obj.hasXInCost === undefined ? dunno('its mana cost') : false;
+  if (spec.exiledWith) {
+    if (!obj.exiledWith) return dunno('which card exiled it');
+    if (!p.sourceIid || !obj.exiledWith.includes(p.sourceIid)) return false;
+  }
+  if (spec.sharesCreatureTypeWith) {
+    const others = p.creatureTypesOf?.(spec.sharesCreatureTypeWith) ?? null;
+    if (others === null) return dunno(`the creature types of ${spec.sharesCreatureTypeWith === 'commander' ? 'your commander' : spec.sharesCreatureTypeWith === 'this' ? 'this card' : 'that card'}`);
+    const mine = creatureTypes(obj);
+    const shares = (theirs: string[]) => (mine.includes('*') ? theirs.length > 0 : theirs.includes('*') ? mine.length > 0 : mine.some((t) => theirs.includes(t)));
+    if (!others.some(shares)) return false;
+  }
   if (spec.hasCounter) {
-    if (!obj.counters) return null;
+    if (!obj.counters) return dunno('its counters');
     const any = Object.values(obj.counters).some((n) => n > 0);
     if (spec.hasCounter === 'any' ? !any : !(obj.counters[spec.hasCounter] > 0)) return false;
   }
-  if (spec.noCounters) {
+  if (spec.lacksCounter) {
     if (!obj.counters) return null;
+    if (obj.counters[spec.lacksCounter] > 0) return false;
+  }
+  if (spec.noCounters) {
+    if (!obj.counters) return dunno('its counters');
     if (Object.values(obj.counters).some((n) => n > 0)) return false;
   }
   const CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
   if (spec.colors || spec.notColors) {
-    if (!obj.colors) return null;
+    if (!obj.colors) return dunno('its colours');
     const has = (c: string) => (c === 'colorless' ? obj.colors!.length === 0 : c === 'multicolored' ? obj.colors!.length > 1 : obj.colors!.includes(CODE[c] ?? c));
     if (spec.colors && !spec.colors.some(has)) return false;
     if (spec.notColors && spec.notColors.some(has)) return false;
   }
   // "that entered this turn", "that came under your control this turn": unknown → ask, never guess.
-  if (spec.enteredThisTurn && obj.enteredThisTurn !== true) return obj.enteredThisTurn === undefined ? null : false;
-  if (spec.controlledThisTurn && obj.controlledThisTurn !== true) return obj.controlledThisTurn === undefined ? null : false;
-  if (spec.named && (!obj.name || !spec.named.includes(obj.name))) return obj.name ? false : null;
-  if (spec.hasKeyword && !(obj.keywords ?? []).includes(spec.hasKeyword.toLowerCase())) return obj.keywords ? false : null;
+  if (spec.enteredThisTurn && obj.enteredThisTurn !== true) return obj.enteredThisTurn === undefined ? dunno('whether it entered this turn') : false;
+  if (spec.controlledThisTurn && obj.controlledThisTurn !== true) return obj.controlledThisTurn === undefined ? dunno('whether it came under your control this turn') : false;
+  if (spec.named && (!obj.name || !spec.named.includes(obj.name))) return obj.name ? false : dunno('its name');
+  // "not named X": a face-down permanent has no name (708.2), so it isn't named X.
+  if (spec.notNamed && obj.name === undefined) return dunno('its name');
+  if (spec.notNamed && obj.name && spec.notNamed.includes(obj.name)) return false;
+  // "with the same name as that creature" (201.2: an object with no name shares a name with nothing).
+  if (spec.sameNameAs) {
+    const other = p.nameOf ? p.nameOf(spec.sameNameAs) : nameOnTable(spec.sameNameAs === 'this' ? p.sourceIid : p.thatIid);
+    if (other === null || obj.name === undefined) return dunno(`the name of ${spec.sameNameAs === 'this' ? 'this card' : 'that card'}`);
+    if (!obj.name || obj.name !== other) return false;
+  }
+  if (spec.manaCostIn) {
+    if (obj.manaCost === undefined) return dunno('its mana cost');
+    if (!spec.manaCostIn.includes(obj.manaCost)) return false;
+  }
+  if (spec.attachedWith) {
+    const on = attachedTo(obj.iid);
+    if (on === null) return dunno('what is attached to it');
+    const each = on.map((typeLine) => fitsObject({ ...spec.attachedWith!, quantifier: 'a', controller: undefined, noun: undefined }, { controller: obj.controller, typeLine }, { controller: p.controller }));
+    if (!each.some((x) => x === true)) return each.some((x) => x === null) ? dunno('what is attached to it') : false;
+  }
+  if (spec.notController === 'you' && obj.controller === p.controller) return false;
+  // "tokens created with this": the engine notes the maker on each token as it is created.
+  if (spec.createdWith === 'this' && (!obj.isToken || !p.sourceIid || obj.createdWith !== p.sourceIid)) return false;
+  // "that mana from a Treasure was spent to cast".
+  if (spec.manaSpentFrom) {
+    if (!obj.manaFrom) return dunno("which permanents' mana paid for it");
+    const each = obj.manaFrom.map((typeLine) => fitsObject({ ...spec.manaSpentFrom!, quantifier: 'a', controller: undefined, noun: undefined }, { controller: obj.controller, typeLine }, { controller: p.controller }));
+    if (!each.some((x) => x === true)) return each.some((x) => x === null) ? dunno("which permanents' mana paid for it") : false;
+    // Mana from elsewhere was floating too and not all of it was spent: the engine can't say which paid.
+    if (obj.manaFromUnsure && !each.every((x) => x === true)) return dunno("which permanents' mana paid for it");
+  }
+  // "the first spell you cast from exile each turn": count the earlier ones that fit the same words.
+  if (spec.nthThisTurn !== undefined) {
+    if (!p.earlierSpells) return dunno('the spells cast earlier this turn');
+    const rest: ObjectSpec = { ...spec, nthThisTurn: undefined, quantifier: 'a' };
+    const earlier = p.earlierSpells.map((o) => fitsObject(rest, o, { ...p, earlierSpells: undefined, unsure: undefined }));
+    if (earlier.some((x) => x === null)) return dunno('the spells cast earlier this turn');
+    if (earlier.filter((x) => x === true).length + 1 !== spec.nthThisTurn) return false;
+  }
+  if (spec.hasKeyword && !(obj.keywords ?? []).includes(spec.hasKeyword.toLowerCase())) return obj.keywords ? false : dunno('its keywords');
   if (spec.lacksKeyword && (obj.keywords ?? []).includes(spec.lacksKeyword.toLowerCase())) return false;
   if (spec.anyOf) {
     let unsure = false;
@@ -193,6 +394,28 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   return true;
 }
 
+/** Type lines of the permanents attached to `iid` on the table the engine holds (Auras, Equipment); null when it can't see. */
+function attachedTo(iid: string | undefined): string[] | null {
+  const t = choiceTable;
+  if (!t || !iid || !t.cards[iid]) return null;
+  const out: string[] = [];
+  for (const p of t.players) for (const x of p.zones.battlefield) {
+    const c = t.cards[x];
+    if (!c || c.attachedTo !== iid) continue;
+    const d = t.defs[defIdOf(c)];
+    out.push(c.faceDown ? 'Creature' : d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '');
+  }
+  return out;
+}
+
+/** A card's name as the table has it now ('' face down: no name, 708.2); null when the engine can't see it. */
+function nameOnTable(iid: string | null | undefined): string | null {
+  const c = iid ? choiceTable?.cards[iid] : undefined;
+  const d = c && choiceTable?.defs[defIdOf(c)];
+  if (!c || !d) return null;
+  return c.faceDown ? '' : d.faces?.[c.faceIndex]?.name ?? d.name;
+}
+
 /** A snapshot of a card on the table, with power/toughness and keywords if the caller knows them. */
 export function objInfo(
   table: TableState, iid: string,
@@ -204,10 +427,16 @@ export function objInfo(
   const face = d.faces?.[c.faceIndex];
   return {
     // 708.2: face down it has no name, no colour, no mana cost (and the shared state must not carry them).
-    iid, name: c.faceDown ? '' : face?.name ?? d.name, controller: c.controller, owner: c.owner,
-    typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
+    // An adventurer card is only its permanent half off the stack; a Room's doors share one type line (rules/engine/halves.ts).
+    iid, name: c.faceDown ? '' : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
+    typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
+    ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
     ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
+    ...(c.faceDown ? {} : { hasXInCost: /\{X\}/.test(d.manaCost ?? ''), manaCost: d.manaCost ?? '' }),
+    ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.createdWith } : {}),
+    // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.
+    ...(c.chosen?.exiledWith ? { exiledWith: [c.chosen.exiledWith] } : {}),
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),
     ...(extra.keywords ? { keywords: extra.keywords } : {}),
   };

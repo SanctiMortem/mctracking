@@ -8,7 +8,9 @@
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
+import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
+import { freeCast } from './restrictions';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -23,23 +25,62 @@ export interface AltCost {
 const describeCost = (c: Cost): string => {
   if (c.kind === 'tap_other') return `tap ${typeof c.what.count === 'number' ? c.what.count : 'a'} untapped ${c.what.hasKeyword ? `${c.what.hasKeyword} ` : ''}creature${c.what.count === 1 ? '' : 's'}`;
   if (c.kind === 'pay_life') return `pay ${c.amount} life`;
-  if (c.kind === 'sacrifice') return 'sacrifice a permanent';
+  if (c.kind === 'sacrifice') return `sacrifice ${typeof c.what.count === 'number' && c.what.count > 1 ? c.what.count : 'a'} ${(c.what.types ?? ['permanent']).join(' ')}${typeof c.what.count === 'number' && c.what.count > 1 ? 's' : ''}`;
+  if (c.kind === 'discard') return 'discard a card';
   return c.kind.replace(/_/g, ' ');
 };
+
+const MANA = /^(\{[^}]+\})+$/;
+
+/** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell'] as const;
+
+/** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
+export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath';
+
+/** The number of time counters an impending permanent enters with (702.176a), from its keyword. */
+export function impendingCounters(behaviourOf: BehaviourOf, defId: string): number {
+  for (const a of behaviourOf(defId)?.faces[0].abilities ?? []) {
+    const m = a.kind === 'keyword' && a.name.toLowerCase() === 'impending' ? (a.param ?? '').match(/^(\d+)/) : null;
+    if (m) return Number(m[1]);
+  }
+  return 0;
+}
 
 /** The alternative costs `seat` could cast this card with right now. */
 export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): AltCost[] {
   const card = view.table.cards[iid];
   const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
-  if (!b) return [];
+  if (!card) return [];
   const out: AltCost[] = [];
-  for (const a of b.faces[card.faceIndex]?.abilities ?? b.faces[0].abilities) {
-    if (a.kind === 'keyword' && a.param && /^(\{[^}]+\})+$/.test(a.param)) {
+  for (const a of b ? b.faces[card.faceIndex]?.abilities ?? b.faces[0].abilities : []) {
+    if (a.kind === 'keyword') {
       const k = a.name.toLowerCase();
-      if (k === 'overload') out.push({ alt: 'overload', label: `Overload ${a.param}`, mana: a.param, costs: [] });
-      if (k === 'dash') out.push({ alt: 'dash', label: `Dash ${a.param}`, mana: a.param, costs: [] });
-      // 702.34a: flashback, cast from the graveyard for this cost; exiled as it leaves the stack.
-      if (k === 'flashback' && view.table.players[seat]?.zones.graveyard.includes(iid)) out.push({ alt: 'flashback', label: `Flashback ${a.param}`, mana: a.param, costs: [] });
+      const mana = a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
+      const inYard = !!view.table.players[seat]?.zones.graveyard.includes(iid);
+      const inHand = !!view.table.players[seat]?.zones.hand.includes(iid);
+      if (k === 'overload' && mana) out.push({ alt: 'overload', label: `Overload ${mana}`, mana, costs: [] });
+      if (k === 'dash' && mana) out.push({ alt: 'dash', label: `Dash ${mana}`, mana, costs: [] });
+      // 702.34a: flashback, cast from the graveyard for this cost (mana, or the record's worded cost:
+      // "Flashback—Sacrifice three creatures"); exiled as it leaves the stack.
+      if (k === 'flashback' && inYard) {
+        const costs = mana ? null : keywordCost(a);
+        if (mana) out.push({ alt: 'flashback', label: `Flashback ${mana}`, mana, costs: [] });
+        else if (costs) out.push({ alt: 'flashback', label: `Flashback (${costs.map(describeCost).join(', ')})`, mana: costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}', costs: costs.filter((c) => c.kind !== 'mana') });
+      }
+      // 702.81a: retrace, cast from the graveyard for its mana cost by also discarding a land card.
+      if (k === 'retrace' && inYard) out.push({ alt: 'retrace', label: 'Retrace (discard a land card)', mana: view.table.defs[card.defId]?.manaCost ?? '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
+      // 702.185a: warp, from the hand; the permanent is exiled at the beginning of the next end step.
+      if (k === 'warp' && mana && inHand) out.push({ alt: 'warp', label: `Warp ${mana}`, mana, costs: [] });
+      // 702.176a: "Impending N—[cost]": it enters with N time counters and isn't a creature while it has one.
+      const imp = k === 'impending' ? (a.param ?? '').match(/^(\d+)\s*[—-]\s*((?:\{[^}]+\})+)$/) : null;
+      if (imp) out.push({ alt: 'impending', label: `Impending ${imp[1]} — ${imp[2]}`, mana: imp[2], costs: [] });
+      // 702.148a: cleave: for this cost, the words in square brackets aren't there.
+      if (k === 'cleave' && mana) out.push({ alt: 'cleave', label: `Cleave ${mana}`, mana, costs: [] });
+      // 702.143a: foretold (exiled face down from the hand on an earlier turn): cast from exile for the foretell cost.
+      if (k === 'foretell' && mana && card.faceDown && card.owner === seat && !!view.table.players[seat]?.zones.exile.includes(iid)) out.push({ alt: 'foretell', label: `Foretell ${mana} (on a later turn than it was foretold)`, mana, costs: [] });
+      // 702.146a: disturb: cast transformed from the graveyard for this cost.
+      if (k === 'disturb' && mana && inYard) out.push({ alt: 'disturb', label: `Disturb ${mana}`, mana, costs: [] });
     }
     if (a.kind === 'static' && a.effect.kind === 'alt_cost' && (a.zone ?? 'stack') === 'stack' && !a.effect.what) {
       const e = a.effect;
@@ -50,6 +91,9 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       out.push({ alt: 'other', label: `For ${mana}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana, costs: rest });
     }
   }
+  // "You may cast spells from your hand without paying their mana costs" (a permanent's standing permission).
+  const free = freeCast(view, behaviourOf, seat, iid);
+  if (free) out.push({ alt: 'other', label: `Without paying its mana cost (${free.source}${free.oncePerTurn ? ', once each turn' : ''})`, mana: '{0}', costs: [] });
   return out;
 }
 

@@ -111,7 +111,7 @@ describe('targets on resolution (608.2b)', () => {
     const target = bearOf(t, 1);
     const blade = { ...stackItemFrom({ behaviour: DOOM, index: 0, sourceIid: null, controller: 0, targets: { t0: [{ iid: target }] } }), id: 's1', edited: false };
     const r = resolveItem(t, blade);
-    expect(r.tableEvents).toEqual([{ type: 'move', seat: 1, iids: [target], to: 'graveyard' }]);
+    expect(r.tableEvents).toEqual([{ type: 'move', seat: 1, iids: [target], to: 'graveyard', destroy: true }]);
     expect(replay(t, r.tableEvents).players[1].zones.graveyard).toEqual([target]);
 
     t = apply(t, { type: 'move', seat: 1, iids: [target], to: 'hand' }); // bounced in response

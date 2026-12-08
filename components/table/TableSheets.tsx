@@ -17,19 +17,22 @@ import {
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
+import { permanentStatus } from './playerStatus';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 
 const SEAT = 0;
 
-export const ZONE_LABEL: Record<ZoneId, string> = {
+export const ZONE_LABEL: Record<ZoneId, string> & { phased: string } = {
   library: 'Library',
   hand: 'Hand',
   battlefield: 'Battlefield',
   graveyard: 'Graveyard',
   exile: 'Exile',
   command: 'Command zone',
+  // Rules engine: a phased-out permanent (702.26). Not a real zone: it's on the board, faded.
+  phased: 'Phased out',
 };
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
@@ -83,9 +86,17 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
 
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
+  // An emblem (114) stays in the command zone for the rest of the game: read it, nothing else.
+  if (/^Emblem\b/.test(def?.typeLine ?? '')) {
+    return (
+      <Sheet visible title={face.name} subtitle="Emblem · stays for the rest of the game" onClose={onClose}>
+        {face.oracleText ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
+      </Sheet>
+    );
+  }
 
   return (
-    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}`} onClose={onClose}>
+    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${Object.entries(card.chosen ?? {}).map(([k, v]) => (k === 'level' ? ` · level ${v}` : k === 'suspected' ? ' · suspected' : k === 'player' ? ` · chose ${state.players[Number(v)]?.name ?? 'a player'}` : ` · chose ${v}`)).join('')}`} onClose={onClose}>
       <View style={styles.preview}>
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
@@ -94,6 +105,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {(engineActions?.(iid) ?? []).map((a, i) => (
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(); }} />
       ))}
+
+      {(zone as string) === 'phased' && (
+        <SheetAction primary label="Phase in" hint="it comes back as it was; it would by itself in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
+      )}
 
       {zone === 'battlefield' && (
         <>
@@ -104,6 +119,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
             <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
           <SheetAction label="Make a copy" hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
+          {engineActions ? <SheetAction label="Phase out" hint="with what's attached; back in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
           {card.attachedTo ? (
             <SheetAction label="Unattach" onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
           ) : (
@@ -171,9 +187,14 @@ interface ZoneBrowserProps {
   commanderDefIds: Set<string>;
   /** Whose zone (default: this phone's seat). Another player's graveyard or exile is read-only. */
   seat?: number;
+  /**
+   * Rules engine: what the engine can do with a card from here (flashback, unearth, escape, a
+   * foretold card, "you may play it" from exile, lands from the graveyard), shown for the picked card.
+   */
+  engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void; disabled?: string }[];
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions }: ZoneBrowserProps) {
   const readOnly = seat !== SEAT;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -224,6 +245,14 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
     { label: 'Library bottom', to: 'library', where: 'bottom' },
   ];
   const targets = allTargets.filter((t) => t.to !== zone);
+  // The engine's actions for the picked card (in another player's zone too: a card you were told you may play).
+  const actions = selected && zone !== 'library' ? engineActions?.(selected) ?? [] : [];
+  // "You may play it this turn", a chosen name…: what the engine remembers about the picked card.
+  const status = selected ? permanentStatus(state, selected).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')) : [];
+  const statusRows = status.map((line) => <Text key={line} style={styles.empty}>{line}</Text>);
+  const actionRows = actions.map((a, i) => (
+    <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(false); }} />
+  ));
 
   return (
     <Sheet visible title={title} subtitle={`${state.players[seat]?.zones[zone].length ?? 0} cards${readOnly ? ' · newest first · tap to read' : ''}`} onClose={close} scroll={false}>
@@ -262,12 +291,16 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
           {!state.cards[selected].faceDown && state.defs[state.cards[selected].defId]?.oracleText ? (
             <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
           ) : null}
+          {statusRows}
+          {actionRows}
         </View>
       ) : selected ? (
         <View style={styles.moveBar}>
           <Text style={styles.moveTitle} numberOfLines={1}>
             {state.defs[state.cards[selected].defId]?.name} →
           </Text>
+          {statusRows}
+          {actionRows}
           <ChipRow>
             {targets.map((t) => (
               <Chip key={t.label} label={t.label} onPress={() => move(selected, t.to, t.where)} />

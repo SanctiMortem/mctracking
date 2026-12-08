@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { BoardGame } from '@/components/table/GoldfishTable';
-import type { TableEvent } from '@/game';
+import type { TableEvent, ZoneId } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
@@ -18,11 +18,13 @@ import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
-import { splitHalves } from '@/rules/engine/catalog';
-import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
+import { keywordLabel } from '@/rules/engine/keywordAbilities';
+import { doorLocked, halvesOf, isModalDfc, layoutOf } from '@/rules/engine/halves';
+import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
-import { abilityMana, manaFromTapping, needsChosenColor } from '@/rules/engine/manaBoost';
+import { activateVerdict, activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
+import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
 
@@ -139,8 +141,10 @@ export interface PayHow {
 
 /** Cast or activate waiting on its mana (the pay sheet). */
 export interface PayAsk {
-  /** 'turn_up': turning a face-down permanent face up (its morph / disguise cost, 116.2b). */
-  kind: 'cast' | 'activate' | 'turn_up';
+  /** 'turn_up': turning a face-down permanent face up (its morph / disguise cost, 116.2b). 'unlock': a Room's locked door (709.5e). */
+  kind: 'cast' | 'activate' | 'turn_up' | 'unlock';
+  /** For 'unlock': the door (0 left, 1 right). */
+  door?: number;
   /** Cast face down for {3} (morph, megamorph, disguise). */
   faceDown?: 'morph' | 'megamorph' | 'disguise';
   iid: string;
@@ -189,6 +193,9 @@ function abilityWords(abilities: CardBehaviour['faces'][number]['abilities'], te
   let k = 0;
   abilities.forEach((a, index) => {
     if (a.kind !== 'activated') return;
+    // A keyword the engine spelled out (crew, station, reconfigure): named by its keyword, not by a line of text.
+    const kw = keywordLabel(a, abilities);
+    if (kw) { out.set(index, kw); return; }
     const intrinsic = a.isManaAbility && !(lines[k] ?? '').includes('Add');
     if (intrinsic) {
       const mana = a.effects.flatMap((e) => (e.kind === 'add_mana' ? e.produces : []));
@@ -314,7 +321,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   }, [catalog]);
 
   /** Untapped permanents of this phone's seat with a mana ability paid by {T} (and maybe sacrificing itself). */
-  const manaSources = useCallback((exclude?: string): ManaSource[] => {
+  const manaSources = useCallback((exclude?: string, payFor?: PayFor): ManaSource[] => {
     const g = gameRef.current;
     if (!catalog) return [];
     const out: ManaSource[] = [];
@@ -325,12 +332,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const c = g.state.cards[iid];
       if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
       // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
-      if (view && chars && summoningSick(view, chars, iid)) continue;
+      if (view && chars && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid)) continue;
+      // "Its activated abilities can't be activated", "your opponents can't activate abilities … during your turn": not a source now.
+      if (view && activateVerdict(view, catalog.behaviourOf, SEAT, iid).refuse) continue;
       // Its own mana abilities and granted ones (Goldspan's Treasures make two): the one that makes the most.
       const b = view ? withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId)) : catalog.behaviourOf(c.copyOf ?? c.defId);
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
+        // 106.6: mana that may only be spent on something else isn't a source for this cost.
+        if (view && !manaUsableFor(view, catalog.behaviourOf, SEAT, iid, a.effects, payFor)) return;
         // Counted on the table as it is ("{G} for each Elf you control": Elvish Archdruid makes 5 with 5 Elves).
         const printed = view ? abilityMana(view, catalog.behaviourOf, SEAT, iid, a.effects) : manaFromEffects(a.effects);
         if (!printed || !poolTotal(printed)) return;
@@ -339,7 +350,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const had = out.findIndex((s) => s.iid === iid);
         if (had >= 0 && poolTotal(out[had].makes) >= poolTotal(makes)) return;
         const tl = g.state.defs[c.defId]?.typeLine ?? '';
-        const options = manaOptions(a.effects);
+        // The colours it can be tapped for (a dual, any colour, the commander's identity, what an opponent's lands could make).
+        const options = view ? yieldColours(manaYields(view, catalog.behaviourOf, SEAT, iid, a.effects)) : manaOptions(a.effects);
         const src = { iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 };
         if (had >= 0) out[had] = src; else out.push(src);
       });
@@ -373,8 +385,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         if (a.kind !== 'activated' || !a.isManaAbility || (a.zone && a.zone !== 'battlefield')) return;
         const taps = a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap');
         if (taps && c.tapped && a.costs.some((x) => x.kind === 'tap')) return;
-        const options = manaOptions(a.effects);
-        const chosen = needsChosenColor(a.effects);
+        const yields = manaYields(view, catalog.behaviourOf, SEAT, iid, a.effects);
+        const options = yieldColours(yields);
+        // "Choose a color" with an amount that depends on it (Nykthos); not a colour chosen as it entered (a Thriving land).
+        const chosen = needsChosenColor(a.effects) && !!yields?.some((y) => 'oneOf' in y.made && y.made.labels);
         const boost = (made: ManaPool | null) => (made && a.costs.some((x) => x.kind === 'tap') ? manaFromTapping(view, catalog.behaviourOf, SEAT, iid, made).pools[String(SEAT)] ?? made : made);
         let makes: ManaPool | null;
         let perColor: FloatSource['perColor'];
@@ -385,7 +399,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         } else makes = boost(abilityMana(view, catalog.behaviourOf, SEAT, iid, a.effects));
         const cost = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('') || undefined;
         const sacrifice = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
-        const disabled = taps && summoningSick(view, chars, iid) ? `${def?.name ?? 'It'} has summoning sickness: it can't use {T} abilities yet (302.6)` : undefined;
+        const disabled = taps && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid) ? `${def?.name ?? 'It'} has summoning sickness: it can't use {T} abilities yet (302.6)` : undefined;
         const name = def?.name ?? 'A card';
         const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '']);
         const had = by.get(key);
@@ -403,6 +417,28 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     return act({ kind: 'activate', seat: SEAT, iid, index: src.index, face: src.face, ...(color ? { color } : {}) });
   }, [act]);
 
+  /**
+   * What is left of a cost once the floating mana tied to this kind of spell or ability has paid its
+   * part (106.6: the engine spends it first), with the line that says so for the sheet.
+   */
+  const afterTied = useCallback((parts: CostParts, payFor: PayFor): { parts: CostParts; lines: string[] } => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    const tied = s?.tied?.[String(SEAT)] ?? [];
+    if (!catalog || !s || !tied.length) return { parts, lines: [] };
+    const view = { table: g.state, overlay: s.overlay };
+    let rest = parts;
+    const lines: string[] = [];
+    for (const t of tied) {
+      if (tiedMayPay(view, catalog.behaviourOf, t, SEAT, payFor) !== true) continue;
+      const r = payPartly(t.mana, rest);
+      if (!r.used) continue;
+      rest = r.rest;
+      lines.push(`− ${r.used} (${poolText(t.mana)} from ${t.source})`);
+    }
+    return { parts: rest, lines };
+  }, [catalog]);
+
   /** The pay sheet for a spell with {X}: X changed on the sheet, the cost worked out again. */
   const setPayX = useCallback((xAsked: number) => {
     setPayAsk((ask) => {
@@ -413,10 +449,11 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
       const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x, ask.alt) : { parts: parseCost(ask.cost, x), lines: [ask.cost] };
       if (!sc) return ask;
-      const suggested = suggestSources(s.pool?.[String(SEAT)], sc.parts, ask.sources);
-      return { ...ask, x, parts: sc.parts, lines: sc.lines, total: costTotal(sc.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
+      const left = afterTied(sc.parts, { kind: ask.kind === 'cast' ? 'spell' : 'ability', iid: ask.iid });
+      const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, ask.sources);
+      return { ...ask, x, parts: left.parts, lines: [...sc.lines, ...left.lines], total: costTotal(left.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
     });
-  }, [catalog]);
+  }, [catalog, afterTied]);
 
   const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise' }) => {
     const g = gameRef.current;
@@ -448,7 +485,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const hasX = a.kind === 'cast' ? !a.alt && /\{X\}/.test(def?.manaCost ?? '') : /\{X\}/.test(abilityCost);
     const xMin = hasX && xCantBeZero(def) ? 1 : 0;
     if (a.kind === 'cast') {
-      const halves = a.half !== undefined ? splitHalves(def) : null;
+      const halves = a.half !== undefined ? halvesOf(def) : null;
       const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
       const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : null));
       if (!sc) { go(); return; }
@@ -461,18 +498,24 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (ab?.kind === 'activated' && !ab.isManaAbility) cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
     }
     if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
+    // Floating mana that may only pay for this kind of thing pays first (106.6): the sheet shows what is left.
+    const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid };
+    const left = afterTied(parts, payFor);
+    parts = left.parts;
+    lines = [...lines, ...left.lines];
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
     if (!hasX && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
-    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined);
+    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}) });
-  }, [catalog, act, manaSources]);
+  }, [catalog, act, manaSources, afterTied]);
 
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
     if (ask.kind === 'turn_up') { act({ kind: 'turn_face_up', seat: SEAT, iid: ask.iid, pay: p }); return; }
+    if (ask.kind === 'unlock') { act({ kind: 'unlock', seat: SEAT, iid: ask.iid, door: ask.door, pay: p }); return; }
     if (ask.kind === 'cast' && ask.faceDown) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { faceDown: ask.faceDown } }); return; }
     if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p, ...(ask.x !== undefined ? { x: ask.x } : {}) });
@@ -491,22 +534,51 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost] });
   }, [catalog, act, manaSources]);
 
+  /** Unlock a Room's door (709.5e: a special action): the pay sheet for that door's mana cost. */
+  const unlockDoor = useCallback((iid: string, door: number) => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    const card = g.state.cards[iid];
+    const halves = card ? halvesOf(g.state.defs[card.copyOf ?? card.defId]) : null;
+    if (!catalog || !s || !halves) return;
+    const cost = halves[door]?.manaCost ?? '{0}';
+    const parts = parseCost(cost);
+    if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }
+    const sources = manaSources(iid);
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
+    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`] });
+  }, [catalog, act, manaSources]);
+
   const cardActions = useCallback((iid: string): CardAction[] => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     if (!catalog || !s) return [];
     const card = g.state.cards[iid];
-    if (!card || card.controller !== SEAT || s.stuck) return [];
+    // "You may play / cast that card" (an impulse draw, a card exiled from another player's library): a grant covers it wherever it is.
+    const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid));
+    if (!card || (card.controller !== SEAT && !grant) || s.stuck) return [];
+    // An emblem (114) isn't a card: it can't be cast, played or activated.
+    if (/^Emblem\b/.test(g.state.defs[card.defId]?.typeLine ?? '')) return [];
     const me = g.state.players[SEAT];
-    const zone = (Object.keys(me.zones) as (keyof typeof me.zones)[]).find((z) => me.zones[z].includes(iid));
+    const zone = (Object.keys(me.zones) as ZoneId[]).find((z) => me.zones[z].includes(iid))
+      ?? (grant ? g.state.players.flatMap((p) => (Object.keys(p.zones) as ZoneId[]).filter((z) => p.zones[z].includes(iid)))[0] : undefined);
+    // Phased out (702.26b): it's treated as though it doesn't exist; nothing can be done with it until it phases in.
+    if ((zone as string) === 'phased') return [];
     const def = g.state.defs[card.defId];
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const out: CardAction[] = [];
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
     const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
     const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
-    if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
-      if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+    // "You may play lands from your graveyard", "you may play lands and cast spells from the top of your library".
+    if (zone && zone !== 'hand' && zone !== 'battlefield' && !onStack) {
+      const from = playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, isLand ? 'land' : 'cast');
+      const where = from?.zone === 'library' ? 'the top of your library' : `your ${from?.zone}`;
+      if (from && isLand) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      if (from && !isLand && zone === 'library') { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
+    }
+    if (zone && zone !== 'battlefield' && (zone !== 'library' || grant) && !onStack) {
+      if (isLand && (zone === 'hand' || grant?.mode === 'play')) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       // 712.12: a modal double-faced card with a land back face can be played as that land.
       const back = def?.faces?.[1];
       if (!isLand && zone === 'hand' && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
@@ -515,14 +587,30 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       }
       if (!isLand) {
         const d = why({ kind: 'cast' });
-        // 709.3: a split card offers each half, and both when it has fuse and is in your hand.
-        const halves = splitHalves(def);
-        if (halves && b && b.faces.length === 2) {
-          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: d ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
+        // 709.3: a split card offers each half, and both when it has fuse and is in your hand. An adventurer
+        // card offers the permanent and its Adventure (only the permanent once it's exiled on an adventure);
+        // a Room (709.5) offers each door. Each half is greyed out by its own timing.
+        const halves = halvesOf(def);
+        const layout = layoutOf(def);
+        const dHalf = (k: number) => (halves ? why({ kind: 'cast', typeLine: halves[k].typeLine, half: k }) : d);
+        if (halves && layout === 'split' && b && b.faces.length === 2) {
+          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: dHalf(k) ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
           if (zone === 'hand' && b.faces.some((f) => f.abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'fuse'))) {
-            out.push({ label: 'Cast fused', hint: d ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
+            const df = dHalf(0) ?? dHalf(1);
+            out.push({ label: 'Cast fused', hint: df ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: df, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
           }
+        } else if (halves && layout === 'adventure' && b && b.faces.length === 2) {
+          const away = zone === 'exile' && (s.adventures ?? []).includes(iid);
+          out.push({ label: 'Cast', hint: dHalf(0) ?? (away ? `${halves[0].name} ${halves[0].manaCost ?? ''} · back from its adventure`.trim() : `${halves[0].name} ${halves[0].manaCost ?? ''}`.trim()), disabled: dHalf(0), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 0 }); } });
+          if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · then exiled, to cast ${halves[0].name} later`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
+        } else if (halves && layout === 'room') {
+          halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
         } else out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
+        if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
+          const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });
+          out.push({ label: `Cast ${back.name}`, hint: db ?? 'the back face · pay its cost by hand', disabled: db, onPress: () => { act({ kind: 'cast', seat: SEAT, iid, info: { face: 1 } }); } });
+        }
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
@@ -544,11 +632,23 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       out.push({ label: up ? `Turn face up · ${up.cost}` : 'Turn face up', hint: d ?? 'a special action: no stack', disabled: d, onPress: () => turnFaceUp(iid) });
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
-    if (zone === 'hand' && b && !onStack) {
-      (b.faces[card.faceIndex] ?? b.faces[0]).abilities.forEach((a, index) => {
-        if (a.kind !== 'activated' || a.zone !== 'hand') return;
+    // …and the keywords that work from a hand, graveyard or command zone (cycling 702.29, unearth, eternalize, commander ninjutsu).
+    if ((zone === 'hand' || zone === 'graveyard' || zone === 'command' || zone === 'exile') && b && !onStack) {
+      const list = (b.faces[card.faceIndex] ?? b.faces[0]).abilities;
+      list.forEach((a, index) => {
+        if (a.kind !== 'activated' || a.zone !== zone) return;
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : 'from your hand'), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : a.keyword === 'foretell' ? 'pay {2}: exile it face down; cast it on a later turn for its foretell cost' : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+      });
+    }
+    // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.
+    if (zone === 'battlefield' && !card.faceDown && layoutOf(def) === 'room') {
+      const halves = halvesOf(def)!;
+      const main = g.state.step === undefined || g.state.step === 'main1' || g.state.step === 'main2';
+      const d = s.pending ? 'Answer the question first' : s.stack.priority !== SEAT ? 'Wait until you have priority (117)' : g.state.activeSeat !== SEAT ? 'Only on your turn (709.5e)' : !main ? 'Only in a main phase (709.5e)' : s.stack.items.length ? 'Only when the stack is empty (709.5e)' : undefined;
+      halves.forEach((h, door) => {
+        if (card.chosen?.[`door${door}`] === '1') return;
+        out.push({ label: `Unlock ${h.name}${h.manaCost ? ` · ${h.manaCost}` : ''}`, hint: d ?? 'a special action: no stack', disabled: d, onPress: () => unlockDoor(iid, door) });
       });
     }
     if (zone === 'battlefield' && b) {
@@ -561,7 +661,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         out.push({ label: 'Mana', hint: ready.length ? `into your floating mana · ${ready.map((m) => makesWords(m.makes)).join(' or ')}` : mana[0].disabled, disabled: ready.length ? undefined : mana[0].disabled, onPress: () => setManaSheet(iid) });
       }
       face.abilities.forEach((a, index) => {
-        if (a.kind !== 'activated' || a.isManaAbility) return;
+        if (a.kind !== 'activated' || a.isManaAbility || (a.zone && a.zone !== 'battlefield') || doorLocked(card.chosen, a)) return;
         const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
         out.push({ label: 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
@@ -588,7 +688,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
-  }, [catalog, act, dispatch, castOrActivate, floatSources, turnFaceUp]);
+  }, [catalog, act, dispatch, castOrActivate, floatSources, turnFaceUp, unlockDoor]);
 
   const doCount = useCallback((ask: CountAsk, n: number) => {
     const g = gameRef.current;

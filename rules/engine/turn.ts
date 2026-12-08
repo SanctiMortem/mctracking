@@ -17,7 +17,7 @@
  */
 import { publicName } from '@/game/faceDown';
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
-import type { OverlayEvent } from '../state/overlay';
+import { endingCopies, type OverlayEvent } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import type { GameEvent } from '../stack/triggers';
 import type { CharsOf } from './characteristics';
@@ -25,6 +25,7 @@ import { combatDamage, declareAttackers, declareBlockers, needsSecondDamageStep,
 import { applyStack, type StackState } from '../stack/stack';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
 import { activeStatics } from './statics';
+import { untapDuring } from './restrictions';
 
 export const MAX_HAND_SIZE = 7; // 402.2
 
@@ -123,14 +124,40 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   else if (now === 'combat_damage') step = 'end_of_combat';
   // 500.8: an additional combat phase straight after this one.
   else if (now === 'end_of_combat' && (view?.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
+  // 500.8: "after this main phase, an additional combat phase followed by an additional main phase":
+  // from the second main phase the turn goes back into combat, then to a main phase again.
+  else if (now === 'main2' && (view?.overlay.extraCombatsAfterMain ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true, afterMain: true }); }
   else step = STEPS[STEPS.indexOf(now) + 1];
+  // 614.10: a step or phase a player was told to skip (Blinding Angel's "skips their next combat phase")
+  // or always skips (a static "skip your draw step") doesn't happen: go straight on to what follows.
+  const skips = (what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main') => {
+    const once = (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === what);
+    if (once) { overlayEvents.push({ type: 'skip', seat, what, used: true }); return true; }
+    return !!view && !!combat?.behaviourOf && activeStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'));
+  };
+  if (!newTurn) {
+    if (step === 'upkeep' && skips('upkeep')) step = 'draw';
+    if (step === 'draw' && skips('draw')) step = 'main1';
+    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skips('combat')) step = 'main2';
+  }
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 
   const turn = newTurn ? table.turn + 1 : table.turn;
   switch (step) {
     case 'untap':
-      // 502.3 (phasing, 502.1, and day/night, 502.2, aren't modelled yet).
+      // 502.1: the active player's phased-out permanents phase in first (those phased out on their own:
+      // what's attached to them comes along, 702.26h), then 502.3 everything untaps. (Day/night, 502.2, isn't modelled.)
+      {
+        const phased = table.players[seat]?.zones.phased ?? [];
+        const all = new Set(table.players.flatMap((p) => p.zones.phased ?? []));
+        const direct = phased.filter((iid) => { const host = table.cards[iid]?.attachedTo; return !host || !all.has(host); });
+        if (direct.length) tableEvents.push({ type: 'phase', seat, iids: direct, out: false });
+      }
+      if (skips('untap')) { manual.push(`${table.players[seat]?.name} skips this untap step`); break; }
+      // (What "doesn't untap" and stun counters, 122.1d, are sorted out as the event is replaced: rules/engine/replace.ts.)
       tableEvents.push({ type: 'untap_all', seat });
+      // "Untap all permanents you control during each other player's untap step" (Seedborn Muse).
+      if (view && combat?.behaviourOf) tableEvents.push(...untapDuring(view, combat.behaviourOf, seat));
       break;
     case 'draw':
       // 103.8a: in a two-player game the starting player skips the first draw. Multiplayer doesn't.
@@ -168,6 +195,12 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
             question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} — your maximum hand size is ${limit.max}${limit.why.length ? ` (${limit.why.join(', ')})` : ''} (514.1)` },
           };
         }
+      }
+      // 707.2 with a duration: a permanent that became a copy "until end of turn" is itself again.
+      for (const c of endingCopies(view?.overlay, { type: 'cleanup', seat, turn })) {
+        if (!table.players.some((p) => p.zones.battlefield.includes(c.iid))) continue;
+        tableEvents.push({ type: 'become_copy', seat, iid: c.iid, of: c.was });
+        overlayEvents.push({ type: 'copy_exceptions', iid: c.iid, exceptions: null });
       }
       overlayEvents.push({ type: 'cleanup', seat, turn }); // 514.2
       break;

@@ -14,6 +14,7 @@
  *   704.6c  21+ combat damage from one commander → player loses (needs a ledger, see below)
  *   704.5f  creature with toughness 0 or less    → owner's graveyard (only when toughness is known)
  *   704.5i  planeswalker with 0 loyalty          → owner's graveyard (needs `previous`, see below)
+ *   704.5k  world rule                           → all but the newest world permanent go (needs the overlay's entry order)
  *   704.5j  legend rule                          → controller keeps one (a choice, so no events)
  *   704.5q  +1/+1 and -1/-1 counters annihilate  → remove N of each
  *   704.6d  commander in graveyard or exile      → owner MAY put it in the command zone
@@ -38,6 +39,8 @@
  */
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { CardDef, CardInstance, SeatId, TableEvent, TableState } from '@/game/types';
+import { permanentQualities, qualityHit, qualityWords } from '../engine/protection';
+import { faceDownName } from '@/game/faceDown';
 
 /** Commander identity across zone changes: the owner's seat plus the card definition. */
 export type CommanderKey = `${number}:${string}`;
@@ -71,6 +74,13 @@ export interface SbaOptions {
   typeLineOf?: (iid: string) => string | null;
   /** Check 704.5m (an Aura attached to nothing goes to the graveyard): the rules engine attaches Auras. */
   auras?: boolean;
+  /**
+   * Why an Aura or Equipment can no longer be attached to its host (303.4c: the host stopped being what
+   * the Aura can enchant; 301.5c: the equipped permanent isn't a creature), or null while it's legal.
+   */
+  attachmentIllegal?: (iid: string, host: string) => string | null;
+  /** "The legend rule doesn't apply to …": permanents 704.5j leaves alone. */
+  legendRuleOff?: (iid: string) => boolean;
 }
 
 interface Base {
@@ -86,7 +96,9 @@ interface Base {
 
 export type SbaProposal =
   | (Base & { kind: 'player_loses'; seat: SeatId; cause: 'life' | 'poison' | 'commander_damage' | 'empty_library'; commander?: CommanderKey })
-  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' | 'unattached_aura' })
+  | (Base & { kind: 'to_graveyard'; iid: string; owner: SeatId; cause: 'zero_toughness' | 'zero_loyalty' | 'lethal_damage' | 'deathtouch' | 'unattached_aura' | 'world_rule' })
+  /** 704.5n: an Equipment or Fortification attached to something it can't be attached to becomes unattached. */
+  | (Base & { kind: 'unattach'; iid: string })
   | (Base & { kind: 'legend_rule'; controller: SeatId; name: string; iids: string[] })
   | (Base & { kind: 'annihilate_counters'; iid: string; amount: number })
   | (Base & { kind: 'commander_to_command_zone'; iid: string; owner: SeatId; from: 'graveyard' | 'exile' });
@@ -96,9 +108,13 @@ export const COMMANDER_DAMAGE_LIMIT = 21;
 
 // ─── Card characteristics as the table knows them ─────────────────────────────
 
-/** The face currently up: faces[faceIndex] when the card has faces. Null when face down. */
-function visible(card: CardInstance, def: CardDef): { name: string; typeLine: string } | null {
-  if (card.faceDown) return null;
+/**
+ * What the permanent is for the checks: the face currently up (faces[faceIndex] when the card has
+ * faces). Face down it's a 2/2 creature with no name and no types (708.2a) — still a creature, so
+ * 704.5f/g/h apply to it — and it's named only "Face-down creature N" (708: nobody else reads what it is).
+ */
+function visible(state: TableState, card: CardInstance, def: CardDef): { name: string; typeLine: string } {
+  if (card.faceDown) return { name: faceDownName(state, card.iid) ?? 'A face-down creature', typeLine: 'Creature' };
   const face = def.faces?.[card.faceIndex];
   return { name: face?.name ?? def.name, typeLine: face?.typeLine ?? def.typeLine ?? '' };
 }
@@ -110,6 +126,8 @@ function isType(typeLine: string, type: string): boolean {
 
 /** Printed toughness plus +1/+1 and -1/-1 counters; null when unknown or not a plain number ("*", "1+*"). */
 export function knownToughness(card: CardInstance, def: CardDef): number | null {
+  // 708.2a: face down it's a 2/2, whatever the card is.
+  if (card.faceDown) return 2 + (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
   // Back faces carry their own P/T, which CardFace doesn't store yet.
   if (card.faceIndex !== 0 || def.toughness == null || !/^-?\d+$/.test(def.toughness.trim())) return null;
   return Number(def.toughness) + (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
@@ -129,6 +147,9 @@ export function deriveCommanderDefIds(state: TableState): Record<SeatId, string[
       const c = state.cards[iid];
       if (c && c.owner === p.seat && !c.isToken) ids.add(c.defId);
     }
+    // The cards the table marked as commanders when it was made, wherever they are now (a commander
+    // spell that was countered never reached the battlefield and isn't in the command zone any more).
+    for (const c of Object.values(state.cards)) if (c.commander && c.owner === p.seat && !c.isToken) ids.add(c.defId);
     out[p.seat] = [...ids];
   }
   return out;
@@ -140,7 +161,13 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
   const out: SbaProposal[] = [];
   const gone = new Set(options.eliminated ?? []);
   const live = state.players.filter((p) => !gone.has(p.seat) && !p.lost);
-  const loses = (seat: SeatId, reason: 'life' | 'poison' | 'commander_damage' | 'empty_library'): TableEvent[] => [{ type: 'player_lost', seat, reason }];
+  // A player who loses for two reasons at once (0 life and 10 poison) still leaves the game once.
+  const losing = new Set<SeatId>();
+  const loses = (seat: SeatId, reason: 'life' | 'poison' | 'commander_damage' | 'empty_library'): TableEvent[] => {
+    if (losing.has(seat)) return [];
+    losing.add(seat);
+    return [{ type: 'player_lost', seat, reason }];
+  };
 
   // Players: 704.5a, 704.5c, 704.6c. One proposal per cause, all checked at once (704.3).
   for (const p of live) {
@@ -181,12 +208,13 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
   const onField = new Set(state.players.flatMap((p) => p.zones.battlefield));
   // Permanents on the battlefield of players still in the game.
   const legends = new Map<string, string[]>();
+  const worlds: string[] = [];
   for (const p of live) {
     for (const iid of p.zones.battlefield) {
       const card = state.cards[iid];
       const def = card && state.defs[card.copyOf ?? card.defId];
       if (!card || !def) continue;
-      const face = visible(card, def);
+      const face = visible(state, card, def);
 
       // 704.5q happens even to face-down permanents.
       const plus = card.counters['+1/+1'] ?? 0;
@@ -195,7 +223,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const n = Math.min(plus, minus);
         out.push({
           kind: 'annihilate_counters', iid, amount: n, rule: '704.5q',
-          reason: `${face?.name ?? 'A face-down permanent'} has both +1/+1 and -1/-1 counters`,
+          reason: `${face.name} has both +1/+1 and -1/-1 counters`,
           events: [
             { type: 'counter', seat: card.controller, iid, kind: '+1/+1', delta: -n },
             { type: 'counter', seat: card.controller, iid, kind: '-1/-1', delta: -n },
@@ -203,10 +231,10 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
-      if (!face) continue;
-
       // 704.5m: an Aura attached to nothing (or to something no longer on the battlefield).
-      if (options.auras && /\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '') && (!card.attachedTo || !onField.has(card.attachedTo))) {
+      // (An Aura attached to a player, 303.4: remembered as its chosen player; it stays while that player is in the game.)
+      const onPlayer = !card.attachedTo && card.chosen?.player !== undefined && !!state.players[Number(card.chosen.player)] && !state.players[Number(card.chosen.player)].lost;
+      if (options.auras && !onPlayer && /\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '') && (!card.attachedTo || !onField.has(card.attachedTo))) {
         out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m',
           reason: `${face.name} isn't attached to anything`,
@@ -215,13 +243,44 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         });
       }
 
+      // 702.16c-d, 704.5m-n: an Aura, Equipment or Fortification attached to a permanent that has protection
+      // from one of its qualities: the Aura goes to the graveyard, the others become unattached and stay.
+      if (options.auras && card.attachedTo && onField.has(card.attachedTo) && options.keywordsOf) {
+        const host = state.cards[card.attachedTo];
+        const kws = options.keywordsOf(card.attachedTo);
+        const hit = host && kws.some((k) => k.startsWith('protection from'))
+          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
+          : null;
+        if (hit) {
+          const hostName = state.defs[host.copyOf ?? host.defId]?.name ?? 'that permanent';
+          const reason = `${hostName} has protection from ${qualityWords(hit)}: ${face.name} can't be attached to it`;
+          if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) {
+            out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
+          } else {
+            out.push({ kind: 'unattach', iid, rule: '704.5n', reason, events: [{ type: 'attach', seat: card.controller, iid, to: null }], optional: false });
+          }
+        }
+      }
+
+      // 704.5m / 704.5n: attached to something it can't be attached to any more ("enchant creature you
+      // control" on a creature someone took; Equipment on a permanent that stopped being a creature).
+      if (options.auras && options.attachmentIllegal && card.attachedTo && onField.has(card.attachedTo) && !out.some((p) => 'iid' in p && p.iid === iid && (p.kind === 'to_graveyard' || p.kind === 'unattach'))) {
+        const why = options.attachmentIllegal(iid, card.attachedTo);
+        if (why) {
+          const reason = `${face.name} can't stay attached: ${why}`;
+          if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
+          else out.push({ kind: 'unattach', iid, rule: '704.5n', reason, events: [{ type: 'attach', seat: card.controller, iid, to: null }], optional: false });
+        }
+      }
+
       if (isType(face.typeLine, 'Creature')) {
-        const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
+        const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay && !card.faceDown ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
         const dmg = options.overlay?.damage[iid] ?? 0;
         const indestructible = (options.keywordsOf?.(iid) ?? []).includes('indestructible');
         const toGraveyard = (cause: 'zero_toughness' | 'lethal_damage' | 'deathtouch', rule: string, reason: string) => out.push({
           kind: 'to_graveyard', iid, owner: card.owner, cause, rule, reason,
-          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }],
+          // 704.5g/h destroy the creature (regeneration can replace that); 704.5f just puts it there.
+          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard', ...(cause === 'zero_toughness' ? {} : { destroy: true }) }],
           optional: false,
         });
         if (t !== null && t <= 0) toGraveyard('zero_toughness', '704.5f', `${face.name} has toughness ${t}`);
@@ -247,9 +306,28 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
-      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary')) {
+      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'World')) worlds.push(iid);
+      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary') && !options.legendRuleOff?.(iid)) {
         const k = `${card.controller}\u0000${face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
+      }
+    }
+  }
+  // 704.5k: two or more permanents with the supertype world: all but the one that has been a world
+  // permanent for the shortest time go to their owners' graveyards (a tie for shortest: all of them).
+  if (worlds.length > 1) {
+    const since = (iid: string) => options.overlay?.entered?.[iid]?.seq;
+    if (worlds.every((iid) => since(iid) !== undefined)) {
+      const newest = Math.max(...worlds.map((iid) => since(iid)!));
+      const keep = worlds.filter((iid) => since(iid) === newest);
+      for (const iid of worlds) {
+        if (keep.length === 1 && iid === keep[0]) continue;
+        const card = state.cards[iid];
+        out.push({
+          kind: 'to_graveyard', iid, owner: card.owner, cause: 'world_rule', rule: '704.5k',
+          reason: `${state.defs[card.copyOf ?? card.defId]?.name ?? 'A permanent'}: only the newest world permanent stays`,
+          events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false,
+        });
       }
     }
   }

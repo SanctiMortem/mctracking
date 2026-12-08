@@ -61,7 +61,8 @@ export function oracleCards(): Map<string, ScryCard> {
 }
 
 export function appDecks(): AppDeck[] {
-  const file = path.join(GEN, 'app-decks.json');
+  // APP_DECKS: another export to read (a fresh one being compared with the last).
+  const file = process.env.APP_DECKS ?? path.join(GEN, 'app-decks.json');
   if (!fs.existsSync(file)) throw new Error(`No ${file}. Run: DATABASE_URL=<prod, read-only> npx tsx rules/scripts/app-decks.ts`);
   return (JSON.parse(fs.readFileSync(file, 'utf8')) as { decks: AppDeck[] }).decks;
 }

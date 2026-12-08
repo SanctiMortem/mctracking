@@ -35,7 +35,7 @@ export function amountWords(a: Amount | undefined): string {
   if ('countOf' in a) return `the number of ${specWords(a.countOf, true)}`;
   if ('stat' in a && 'of' in a) return `${a.of.quantifier === 'this' ? "this's" : 'its'} ${a.stat.replace('_', ' ')}`;
   if ('aggregate' in a) return `the ${a.aggregate} ${a.stat.replace('_', ' ')} among ${specWords(a.among, true)}`;
-  if ('counters' in a) return `the number of ${a.counters} counters on ${specWords(a.on)}`;
+  if ('counters' in a) return typeof a.on === 'string' ? `the number of ${a.counters} counters ${a.on === 'you' ? 'you have' : `${a.on.replace(/_/g, ' ')} has`}` : `the number of ${a.counters} counters on ${specWords(a.on)}`;
   if ('ref' in a) return a.ref.replace(/_/g, ' ');
   if ('multiply' in a) return `${amountWords(a.multiply)} × ${a.by}`;
   if ('sum' in a) return a.sum.map(amountWords).join(' + ');
@@ -57,6 +57,7 @@ export function conditionWords(c: Condition): string {
       return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${n}${specWords({ ...x.what, quantifier: 'a', controller: undefined }, !!n)}`.replace(/ a /, ' ');
     }
     case 'compare': return `${amountWords(k.left as Amount)} ${OPS[String(k.op)] ?? k.op} ${amountWords(k.right as Amount)}`;
+    case 'text': return String(k.text ?? 'what the card says');
     case 'not': return `not ${conditionWords(k.of as Condition)}`;
     case 'and': return (k.of as Condition[]).map(conditionWords).join(' and ');
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');
@@ -66,23 +67,77 @@ export function conditionWords(c: Condition): string {
   }
 }
 
-/** What an effect does, in a few words, for "do it?" questions ("put a creature card onto the battlefield"). */
+const an = (w: string) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
+const whoWords = (w: unknown) => (w === 'you' || w === undefined ? '' : `${String(w).replace(/_/g, ' ')}: `);
+
+/** "a 1/1 white Soldier creature token with flying", "a Treasure token", "a token that's a copy of it". */
+function tokenWords(t: { name?: string; power?: string; toughness?: string; colors?: string[]; types?: string[]; keywords?: string[]; copyOf?: ObjectSpec; tapped?: boolean; attacking?: boolean } | undefined, n: Amount | undefined): string {
+  if (!t) return 'a token';
+  const many = n !== 1;
+  const count = many ? `${amountWords(n)} ` : '';
+  const state = `${t.tapped ? ' tapped' : ''}${t.tapped && t.attacking ? ' and' : ''}${t.attacking ? ' attacking' : ''}`;
+  if (t.copyOf) return `${many ? count : 'a '}token${many ? 's' : ''} that${many ? ' are copies' : "'s a copy"} of ${specWords(t.copyOf)}${state}`;
+  const size = t.power !== undefined && t.toughness !== undefined ? `${t.power}/${t.toughness} ` : '';
+  const types = (t.types ?? []).filter((x) => x !== t.name && x !== 'token').join(' ');
+  const body = `${size}${(t.colors ?? []).join(' and ')} ${t.name ?? ''} ${size ? types : ''} token${many ? 's' : ''}`.replace(/\s+/g, ' ').trim();
+  return `${many ? count : `${an(body).split(' ')[0]} `}${body}${t.keywords?.length ? ` with ${t.keywords.join(', ')}` : ''}${state}`;
+}
+
+/** What an effect does, in a few words, for "do it?" questions and the options of a choice ("put a creature card onto the battlefield"). */
 export function effectWords(e: import('../behaviour/types').Effect): string {
   const x = e as { kind: string } & Record<string, unknown>;
   const what = x.what && typeof x.what === 'object' ? specWords(x.what as ObjectSpec) : '';
+  const n = x.amount as Amount | undefined;
+  const s = n === 1 ? '' : 's';
+  const who = whoWords(x.who);
+  const all = (list: unknown) => ((list as import('../behaviour/types').Effect[] | undefined) ?? []).map(effectWords).join(', then ');
   switch (x.kind) {
-    case 'move': return `put ${what} onto the ${String(x.to).replace(/_/g, ' ')}${x.tapped ? ' tapped' : ''}${x.attacking ? ' and attacking' : ''}`;
-    case 'draw': return `draw ${amountWords(x.amount as Amount)} card${x.amount === 1 ? '' : 's'}`;
-    case 'gain_life': return `gain ${amountWords(x.amount as Amount)} life`;
-    case 'lose_life': return `lose ${amountWords(x.amount as Amount)} life`;
-    case 'sacrifice': return `sacrifice ${what}`;
+    case 'move': return `put ${what} ${x.to === 'battlefield' ? 'onto the battlefield' : x.to === 'hand' ? 'into your hand' : `into the ${String(x.to).replace(/_/g, ' ')}`}${x.tapped ? ' tapped' : ''}${x.attacking ? ' and attacking' : ''}`;
+    case 'draw': return `${who}draw ${amountWords(n)} card${s}`;
+    case 'mill': return `${who}mill ${amountWords(n)} card${s}`;
+    case 'discard': return `${who}discard ${n === ('hand' as unknown) ? 'your hand' : `${amountWords(n)} card${s}`}`;
+    case 'scry': case 'surveil': return `${who}${x.kind} ${amountWords(n)}`;
+    case 'gain_life': return `${who}gain ${amountWords(n)} life`;
+    case 'lose_life': return `${who}lose ${amountWords(n)} life`;
+    case 'set_life': return `${who}life total becomes ${amountWords(n)}`;
+    case 'sacrifice': return `${who}sacrifice ${what}`;
     case 'destroy': return `destroy ${what}`;
     case 'exile': return `exile ${what}`;
-    case 'create_token': return `create ${amountWords(x.amount as Amount)} ${(x.token as { name?: string })?.name ?? ''} token${x.amount === 1 ? '' : 's'}`;
-    case 'add_counters': return `put ${amountWords(x.amount as Amount)} ${x.counter} counter${x.amount === 1 ? '' : 's'} on ${what}`;
-    case 'damage': return `deal ${amountWords(x.amount as Amount)} damage`;
-    case 'search_library': return `search your library for ${what}`;
-    case 'pay': return `pay ${((x.costs as { kind: string; amount?: number }[]) ?? []).map((c) => (c.kind === 'pay_life' ? `${c.amount} life` : c.kind.replace(/_/g, ' '))).join(', ')}`;
+    case 'bounce': return `return ${what} to ${x.to === 'hand' ? "its owner's hand" : `the ${String(x.to).replace('library_', '')} of its owner's library`}`;
+    case 'tap': case 'untap': case 'regenerate': case 'transform': return `${x.kind} ${what}`;
+    case 'phase_out': return `${what} phases out`;
+    case 'counter_spell': return `counter ${what}`;
+    case 'gain_control': return `gain control of ${what}`;
+    case 'pump': return `${what} gets ${sign(x.power as Amount)}/${sign(x.toughness as Amount)}`;
+    case 'grant': return `${what} gains ${((x.keywords as string[]) ?? []).join(', ') || 'an ability'}`;
+    case 'grant_player': return `${who}gain ${((x.keywords as string[]) ?? []).join(', ')}`;
+    case 'create_token': return `${who}create ${tokenWords(x.token as never, n)}`;
+    case 'add_counters': return `put ${n === 1 ? an(String(x.counter)) : `${amountWords(n)} ${x.counter}`} counter${s} on ${what || String(x.what ?? 'it').replace(/_/g, ' ')}`;
+    case 'remove_counters': return `remove ${n === ('all' as unknown) ? 'all' : n === ('any_number' as unknown) ? 'any number of' : amountWords(n)} ${x.counter === 'any' ? '' : `${x.counter} `}counter${s} from ${what}`;
+    case 'damage': return `deal ${amountWords(n)} damage to ${typeof x.to === 'object' ? specWords(x.to as ObjectSpec) : String(x.to).replace(/_/g, ' ')}`;
+    case 'search_library': return `${who}search your library for ${what}`;
+    case 'return_from_graveyard': return `return ${what} from a graveyard to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
+    case 'add_mana': return `add ${((x.produces as string[]) ?? []).join(x.choice === 'one_of' ? ' or ' : '') || (x.choice ? `mana (${String(x.choice).replace(/_/g, ' ')})` : 'mana')}`;
+    case 'keyword_action': return `${String(x.name)}${x.param ? ` ${String(x.param)}` : ''}${typeof n === 'number' && n !== 1 ? ` ${n}` : ''}`;
+    case 'attach': return `attach ${what} to ${specWords(x.to as ObjectSpec)}`;
+    case 'fight': return `${specWords(x.a as ObjectSpec)} fights ${specWords(x.b as ObjectSpec)}`;
+    case 'extra_turn': return `${who}take an extra turn`;
+    case 'may': return `${who}may ${all(x.effects)}`;
+    case 'if': return all(x.then);
+    case 'for_each': return `for each ${typeof x.of === 'object' ? specWords({ ...(x.of as ObjectSpec), quantifier: 'a' }).replace(/^an? /, '') : String(x.of).replace(/^each_/, '').replace(/_/g, ' ')}: ${all(x.effects)}`;
+    case 'unparsed': return String(x.text ?? 'what the card says');
+    case 'pay': return `pay ${((x.costs as { kind: string; amount?: number; mana?: string }[]) ?? []).map((c) => (c.kind === 'pay_life' ? `${c.amount} life` : c.kind === 'mana' ? String(c.mana) : c.kind.replace(/_/g, ' '))).join(', ')}`;
     default: return x.kind.replace(/_/g, ' ');
   }
+}
+const sign = (a: Amount) => (typeof a === 'number' ? (a >= 0 ? `+${a}` : `−${-a}`) : `+${amountWords(a)}`);
+
+/**
+ * The words of each option of a choice: the card's own bullet lines when there is one per option
+ * (700.2), else what each option does in plain words. Never bare effect names.
+ */
+export function optionWords(oracleText: string | null | undefined, options: import('../behaviour/types').Effect[][]): string[] {
+  const lines = (oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, ''));
+  if (lines.length === options.length) return lines;
+  return options.map((o, k) => o.map(effectWords).join(', then ') || `Option ${k + 1}`);
 }

@@ -128,6 +128,12 @@ export function describe(before: TableState, event: TableEvent): string {
     }
     case 'control':
       return `${before.players[event.controller]?.name ?? 'A player'} now controls ${before.defs[before.cards[event.iid]?.defId]?.name ?? 'a permanent'}`;
+    case 'choose':
+      return event.key === 'level'
+        ? `${cardName(before, event.iid)} is now level ${event.value}`
+        : event.value === null ? '' : `Chose ${event.value} for ${cardName(before, event.iid)}`;
+    case 'phase':
+      return `${names(before, event.iids)} phased ${event.out ? 'out' : 'in'}`;
     case 'goad':
       return `Goaded ${event.iids.map((i) => before.defs[before.cards[i]?.defId]?.name ?? 'a creature').join(', ')}`;
     case 'monstrous':
@@ -143,6 +149,8 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'life':
       // Whose life, when the table has more than one player (the line's actor may be someone else).
       return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
+    case 'player_counter':
+      return `${event.kind[0].toUpperCase()}${event.kind.slice(1)} counters ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
     case 'poison':
       return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     case 'commander_damage': {

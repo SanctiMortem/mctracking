@@ -12,8 +12,11 @@ import { publicName } from '@/game/faceDown';
 import type { SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { charsFor } from './characteristics';
-import { evalAmount } from './conditions';
-import { addPool, manaFromEffects, MANA_KEYS, poolTotal, type ManaKey, type ManaPool } from './mana';
+import { evalAmount, evalCondition } from './conditions';
+import { addPool, FIVE, MANA_KEYS, poolTotal, settledYield, symbolsPool, type ManaKey, type ManaPool, type ManaYield, type TiedMana } from './mana';
+import type { ObjectSpec } from '../behaviour/types';
+import { commanderColours, hasCommander } from './identity';
+import { objInfo } from './objects';
 import { fitsObject } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements } from './statics';
@@ -23,6 +26,10 @@ export interface ManaMade {
   pools: Record<string, ManaPool>;
   /** "Mirari's Wake: +1 G" lines, for the log. */
   why: string[];
+  /** How many times over the mana was made (Mana Reflection ×2, two of them ×4): 1 when nothing multiplies it. */
+  factor: number;
+  /** What triggered mana abilities added on top, per seat (it is plain mana: no strings of the source's attached). */
+  extra: Record<string, ManaPool>;
 }
 
 const scale = (p: ManaPool, k: number): ManaPool => Object.fromEntries(Object.entries(p).map(([key, n]) => [key, (n ?? 0) * k])) as ManaPool;
@@ -63,26 +70,18 @@ function extraMana(effects: Effect[], made: ManaPool): ManaPool | null {
  * abilities (`manaFromTapping`). null when the engine can't count it: the player adds it by hand.
  */
 export function abilityMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, effects: Effect[], color?: ManaKey): ManaPool | null {
-  const chars = charsFor(view, behaviourOf);
-  const env = { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: chars, ...(color && color !== 'any' && color !== 'C' ? { chosenColor: color } : {}) };
-  // "For each color among permanents you control, add one mana of that color" (Bloom Tender, Faeburrow
-  // Elder): the distinct colours now (after layers; lands are colourless), one mana of each.
-  const resolved = effects.map((e) => {
-    if (e.kind !== 'add_mana' || e.choice !== 'each_color_among') return e;
-    const spec = e.among ?? { quantifier: 'each' as const, noun: 'permanent', controller: 'you' as const };
-    const found = new Set<string>();
-    for (const x of view.table.players.flatMap((p) => p.zones.battlefield)) {
-      const o = chars(x);
-      if (!o || fitsObject({ ...spec, quantifier: 'a' }, o, { controller: seat, sourceIid: iid }) !== true) continue;
-      for (const c of o.colors ?? []) { const k = COLOR_KEY[c.toLowerCase()]; if (k) found.add(k); }
-    }
-    return { ...e, choice: undefined, produces: ['W', 'U', 'B', 'R', 'G'].filter((k) => found.has(k)).map((k) => `{${k}}`) };
-  });
-  const made = manaFromEffects(resolved as Effect[], (a) => evalAmount(a, env));
-  if (!made || !color || color === 'any' || !made.any) return made;
-  // The colour chosen: the "any" it made is that colour (106.4).
-  const { any, ...rest } = made;
-  return addPool(rest, { [color]: any } as ManaPool);
+  const yields = manaYields(view, behaviourOf, seat, iid, effects, color);
+  if (!yields) return null;
+  // A summary for the sheets: a choice still open counts as that much mana "of a colour to name".
+  let out: ManaPool = {};
+  for (const y of yields) {
+    const done = settledYield(y.made, color);
+    if (done) out = addPool(out, done);
+    else if ('oneOf' in y.made) out = addPool(out, { any: Math.max(0, ...y.made.oneOf.map((p) => poolTotal(p))) });
+    else if ('split' in y.made) out = addPool(out, { any: y.made.split.n });
+  }
+  for (const k of MANA_KEYS) if (!out[k]) delete out[k];
+  return out;
 }
 
 const COLOR_KEY: Record<string, ManaKey> = { w: 'W', u: 'U', b: 'B', r: 'R', g: 'G', white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
@@ -105,7 +104,9 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
   const why: string[] = [];
   const name = (x: string) => publicName(view.table, x);
   let mine = made;
-  if (!obj) return { pools: { [String(seat)]: made }, why };
+  let factor = 1;
+  const extras: Record<string, ManaPool> = {};
+  if (!obj) return { pools: { [String(seat)]: made }, why, factor, extra: extras };
   // Replacements first (616): "it produces twice / three times as much of that mana instead".
   for (const r of activeReplacements(view, behaviourOf)) {
     const e = r.effect;
@@ -116,6 +117,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
     if (spec && fitsObject({ ...spec, quantifier: 'a', controller: undefined }, obj, { controller: r.controller, sourceIid: r.sourceIid }) === false) continue;
     const k = e.factor ?? 2;
     mine = scale(mine, k);
+    factor *= k;
     why.push(`${name(r.sourceIid)}: ×${k}`);
   }
   const pools: Record<string, ManaPool> = { [String(seat)]: mine };
@@ -127,6 +129,8 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
       for (const a of b?.faces[card.faceIndex]?.abilities ?? b?.faces[0]?.abilities ?? []) {
         if (!isManaTrigger(a) || a.kind !== 'triggered' || a.event.on !== 'tapped_for_mana') continue;
         const what = a.event.what;
+        // "Whenever you tap a land for {C}": only when that mana is part of what it made.
+        if (a.event.forMana && !((made as Record<string, number | undefined>)[a.event.forMana.replace(/[{}]/g, '')] ?? 0)) continue;
         const fits = fitsObject(what, obj, { controller: card.controller, sourceIid: src, attachedTo: card.attachedTo ?? null });
         if (fits === false || fits === null) continue;
         const extra = extraMana(a.effects, made);
@@ -134,9 +138,232 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
         // "Its controller / that player adds": the one who tapped; "add" alone: the trigger's controller.
         const who = a.effects.some((e) => e.kind === 'add_mana' && (e.who === 'that_player' || e.who === 'its_controller')) ? seat : card.controller;
         pools[String(who)] = addPool(pools[String(who)], extra);
+        extras[String(who)] = addPool(extras[String(who)], extra);
         why.push(`${name(src)}: +${poolTotal(extra)}`);
       }
     }
   }
-  return { pools, why };
+  return { pools, why, factor, extra: extras };
+}
+
+// ─── A mana ability's choices (106.1, 106.4, 605.3) ──────────────────────────
+
+type AddMana = Extract<Effect, { kind: 'add_mana' }>;
+
+/** 903.4: the colours in the colour identity of `seat`'s commanders. */
+export const commanderIdentity = (view: EngineView, seat: SeatId): ManaKey[] => commanderColours(view.table, seat);
+
+/**
+ * The types of mana lands `whose` controls could produce (106.7): every type any of their mana
+ * abilities could make, whether or not it can be activated now. A land that itself says "any type a
+ * land … could produce" is followed once (two Exotic Orchards facing each other make nothing).
+ */
+function landsCouldProduce(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, whose: 'opponent' | 'you', depth: number): Set<ManaKey> {
+  const out = new Set<ManaKey>();
+  const chars = charsFor(view, behaviourOf);
+  for (const p of view.table.players) for (const x of p.zones.battlefield) {
+    const c = view.table.cards[x];
+    const o = chars(x);
+    if (!c || !o || !/\bland\b/i.test(o.typeLine) || (whose === 'you' ? c.controller !== seat : c.controller === seat)) continue;
+    const b = behaviourOf(c.copyOf ?? c.defId);
+    for (const a of b?.faces[c.faceIndex]?.abilities ?? b?.faces[0]?.abilities ?? []) {
+      if (a.kind !== 'activated' || !a.isManaAbility) continue;
+      for (const y of manaYields(view, behaviourOf, c.controller, x, a.effects, undefined, depth + 1) ?? []) {
+        const pools = 'fixed' in y.made ? [y.made.fixed] : 'oneOf' in y.made ? y.made.oneOf : [Object.fromEntries(y.made.split.among.map((k) => [k, 1])) as ManaPool];
+        for (const pool of pools) for (const k of MANA_KEYS) if (pool[k]) { if (k === 'any') FIVE.forEach((f) => out.add(f)); else out.add(k); }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The "add mana" instructions of a mana ability, in order: "choose a color" before them is the
+ * choice the instruction itself leaves; "if you control a creature with power 4 or greater, add two
+ * instead" is judged on the table as it is (605.3b: it resolves at once). Null when something else is
+ * in there, or a condition can't be judged.
+ */
+function addManaOf(effects: Effect[], env: Parameters<typeof evalCondition>[1]): AddMana[] | null {
+  const out: AddMana[] = [];
+  for (const e of effects) {
+    if (e.kind === 'add_mana') { out.push(e); continue; }
+    if (e.kind === 'choose' && e.choice === 'color') continue;
+    if (e.kind === 'if' && manaOnly([...e.then, ...(e.else ?? [])])) {
+      const holds = evalCondition(e.condition, env);
+      if (holds === null) return null;
+      const inner = addManaOf(holds ? e.then : e.else ?? [], env);
+      if (!inner) return null;
+      out.push(...inner);
+      continue;
+    }
+    // Anything else ("this land deals 1 damage to you") isn't mana: the table does it (restOfManaAbility).
+  }
+  return out;
+}
+
+const manaOnly = (effects: Effect[]): boolean => effects.every((e) => e.kind === 'add_mana' || (e.kind === 'choose' && e.choice === 'color') || (e.kind === 'if' && manaOnly([...e.then, ...(e.else ?? [])])));
+
+/**
+ * What a mana ability does besides adding mana: a painland's damage, "you gain 2 life". ("When that
+ * mana is spent …" is left out: the pool doesn't follow mana to what it pays for.)
+ */
+export function restOfManaAbility(effects: Effect[]): Effect[] {
+  if (effects.length === 1 && effects[0].kind === 'choose_one' && effects[0].options.every((o) => o.length === 1 && o[0].kind === 'add_mana')) return [];
+  return effects.filter((e) => !manaOnly([e]) && !(e.kind === 'delayed' && (e.event as { on?: string }).on === 'mana_spent'));
+}
+
+/**
+ * What a mana ability of `iid` makes as `seat` activates it now, one entry per "add" instruction,
+ * each with the choice it leaves (see ManaYield). Counted on the table as it is. `color`: the colour
+ * named for "choose a color" (Nykthos); without it, each colour's amount is an option. Null when
+ * the engine can't count it (the player adds it by hand).
+ */
+export function manaYields(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, effects: Effect[], color?: ManaKey, depth = 0): { effect: AddMana; made: ManaYield }[] | null {
+  // "{T}: Add {U} or one mana of the chosen color" written as a choice between two instructions.
+  if (effects.length === 1 && effects[0].kind === 'choose_one' && effects[0].options.every((o) => o.length === 1 && o[0].kind === 'add_mana')) {
+    const each = effects[0].options.map((o) => manaYields(view, behaviourOf, seat, iid, o, color, depth));
+    if (each.some((y) => !y || y.length !== 1)) return null;
+    const pools = each.flatMap((y) => { const m = y![0].made; return 'fixed' in m ? [m.fixed] : 'oneOf' in m ? m.oneOf : []; });
+    const seen = new Set<string>();
+    return [{ effect: effects[0].options[0][0] as AddMana, made: { oneOf: pools.filter((p) => { const k = JSON.stringify(p); if (seen.has(k) || !poolTotal(p)) return false; seen.add(k); return true; }) } }];
+  }
+  const chars = charsFor(view, behaviourOf);
+  const card = view.table.cards[iid];
+  const envFor = (c?: ManaKey) => ({ table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: chars, ...(c ? { chosenColor: c } : {}) });
+  const list = addManaOf(effects, envFor());
+  if (!list) return null;
+  const count = (e: AddMana, c?: ManaKey): number | null => (typeof e.amount === 'number' ? e.amount : e.amount === undefined ? 1 : evalAmount(e.amount, envFor(c)));
+  const listed = (e: AddMana): ManaKey[] => [...new Set(e.produces.flatMap((p) => Object.keys(symbolsPool(p)) as ManaKey[]))].filter((k) => k !== 'any');
+  const out: { effect: AddMana; made: ManaYield }[] = [];
+  for (const e of list) {
+    if (e.who && e.who !== 'you') continue;
+    const named = color && color !== 'any' && color !== 'C' ? color : undefined;
+    const n0 = count(e, named);
+    const push = (made: ManaYield) => out.push({ effect: e, made });
+    const same = (among: readonly ManaKey[], n: number) => push({ oneOf: among.map((k) => ({ [k]: n }) as ManaPool) });
+    switch (e.choice) {
+      case undefined: {
+        if (n0 === null) return null;
+        const n = Math.max(0, n0);
+        push({ fixed: e.produces.reduce((p, sym) => addPool(p, symbolsPool(sym, n)), {} as ManaPool) });
+        break;
+      }
+      case 'chosen_color': {
+        if (e.produces.length) { if (n0 === null) return null; push({ fixed: e.produces.reduce((p, sym) => addPool(p, symbolsPool(sym, Math.max(0, n0))), {} as ManaPool) }); break; }
+        // The colour chosen as the permanent entered (a Thriving land, Utopia Sprawl), else one named now (Nykthos).
+        const was = COLOR_KEY[(card?.chosen?.color ?? '').toLowerCase()];
+        const one = was ?? named;
+        if (one) { const n = count(e, one); if (n === null) return null; push({ fixed: n > 0 ? { [one]: n } as ManaPool : {} }); break; }
+        const each = FIVE.map((k) => [k, count(e, k)] as const);
+        if (each.some(([, n]) => n === null)) return null;
+        push({ oneOf: each.map(([k, n]) => ((n ?? 0) > 0 ? { [k]: n } : {}) as ManaPool), labels: ['White', 'Blue', 'Black', 'Red', 'Green'] });
+        break;
+      }
+      case 'each_color_among': {
+        const spec = e.among ?? { quantifier: 'each' as const, noun: 'permanent', controller: 'you' as const };
+        const found = new Set<string>();
+        for (const x of view.table.players.flatMap((p) => p.zones.battlefield)) {
+          const o = chars(x);
+          if (!o || fitsObject({ ...spec, quantifier: 'a' }, o, { controller: seat, sourceIid: iid }) !== true) continue;
+          for (const c of o.colors ?? []) { const k = COLOR_KEY[c.toLowerCase()]; if (k) found.add(k); }
+        }
+        push({ fixed: Object.fromEntries(FIVE.filter((k) => found.has(k)).map((k) => [k, Math.max(0, n0 ?? 1)])) as ManaPool });
+        break;
+      }
+      default: {
+        if (n0 === null) return null;
+        const n = Math.max(0, n0);
+        if (!n) { push({ fixed: {} }); break; }
+        const from = listed(e);
+        if (e.choice === 'one_of') { push({ oneOf: e.produces.map((sym) => symbolsPool(sym, n)) }); break; }
+        if (e.choice === 'any_one_color') { same(from.length ? from : FIVE, n); break; }
+        if (e.choice === 'any_combination') { push({ split: { n, among: from.length ? from : [...FIVE] } }); break; }
+        if (e.choice === 'any_color') { if (n === 1) same(from.length ? from : FIVE, 1); else push({ split: { n, among: from.length ? from : [...FIVE] } }); break; }
+        if (e.choice === 'any_type') { const six = [...FIVE, 'C' as ManaKey]; if (n === 1) same(six, 1); else push({ split: { n, among: six } }); break; }
+        // 903.9 (Command Tower, Arcane Signet): only the colours of your commanders' identity; none: no mana.
+        // (A table with no commanders, a deck being goldfished without one: any colour, as before.)
+        if (e.choice === 'commander_identity') {
+          const has = hasCommander(view.table, seat);
+          const id = has ? commanderIdentity(view, seat) : [...FIVE];
+          if (!id.length) push({ fixed: {} }); else if (n === 1) same(id, 1); else push({ split: { n, among: id } });
+          break;
+        }
+        if (e.choice === 'opponent_lands_could_produce' || e.choice === 'your_lands_could_produce') {
+          if (depth > 1) { push({ fixed: {} }); break; }
+          const types = landsCouldProduce(view, behaviourOf, seat, e.choice === 'your_lands_could_produce' ? 'you' : 'opponent', depth);
+          // "Any color that a land an opponent controls could produce" names colours; "any type" (your own lands) counts colourless too.
+          const among = MANA_KEYS.filter((k) => k !== 'any' && types.has(k) && (e.choice === 'your_lands_could_produce' || k !== 'C'));
+          if (!among.length) push({ fixed: {} }); else same(among, n);
+          break;
+        }
+        if (e.choice === 'colors_among') {
+          const spec = e.among;
+          if (!spec) return null;
+          const found = new Set<ManaKey>();
+          for (const x of view.table.players.flatMap((p) => p.zones.battlefield)) {
+            const o = chars(x);
+            if (!o || fitsObject({ ...spec, quantifier: 'a' }, o, { controller: seat, sourceIid: iid }) !== true) continue;
+            for (const c of o.colors ?? []) { const k = COLOR_KEY[c.toLowerCase()]; if (k) found.add(k); }
+          }
+          const among = FIVE.filter((k) => found.has(k));
+          if (!among.length) push({ fixed: {} }); else same(among, n);
+          break;
+        }
+        // "That land produced" and anything newer: its colour is named as it's spent.
+        push({ fixed: { any: n } });
+      }
+    }
+  }
+  return out.length ? out : null;
+}
+
+/** The colours the pay sheet and the Mana sheet offer for a source: when every result is mana of one colour (or type). Empty: nothing to pick there. */
+export function yieldColours(yields: { made: ManaYield }[] | null): ManaKey[] {
+  const out = new Set<ManaKey>();
+  for (const y of yields ?? []) {
+    if (!('oneOf' in y.made) || y.made.oneOf.length < 2) continue;
+    const keys = y.made.oneOf.map((p) => { const ks = MANA_KEYS.filter((k) => p[k]); return ks.length === 1 ? ks[0] : null; });
+    if (keys.some((k) => !k || k === 'any')) return [];
+    for (const k of keys) out.add(k!);
+  }
+  return MANA_KEYS.filter((k) => out.has(k));
+}
+
+/** What a cost is paid for, for mana that may only be spent on certain things (106.6). */
+export interface PayFor { kind: 'spell' | 'ability'; iid: string; /** The type line of the face being cast, when it isn't the card's front. */ typeLine?: string }
+
+/**
+ * May mana with these strings be spent on that (106.6)? Mana with no restriction pays for anything;
+ * restricted mana pays only for a spell or ability its filter fits ("only to cast creature spells",
+ * "… of the chosen type", "… or activate abilities of Dragons"). null when only the card's words
+ * say (the player is asked).
+ */
+export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<TiedMana, 'spendOn' | 'spendOnly' | 'sourceIid' | 'chosen'>, seat: SeatId, what: PayFor | undefined): boolean | null {
+  if (!t.spendOn && !t.spendOnly) return true;
+  if (!what) return false;
+  if (!t.spendOn) return null;
+  const onField = view.table.players.some((p) => p.zones.battlefield.includes(what.iid));
+  const obj = (onField ? charsFor(view, behaviourOf)(what.iid) : null) ?? objInfo(view.table, what.iid);
+  if (!obj) return false;
+  let unsure = false;
+  for (const spec of t.spendOn as ObjectSpec[]) {
+    if ((spec.noun === 'ability') !== (what.kind === 'ability')) continue;
+    if (what.kind === 'ability' && spec.zone === 'battlefield' && !onField) continue;
+    const { noun: _n, zone: _z, abilityKind: _k, ...rest } = spec as ObjectSpec & { abilityKind?: string };
+    void _n; void _z; void _k;
+    // A spell's type is the face being cast (an adventure is an instant or sorcery, not the creature).
+    const seen = what.typeLine ? { ...obj, typeLine: what.typeLine } : obj;
+    const fit = fitsObject({ ...rest, quantifier: 'a', controller: undefined }, seen, { controller: seat, sourceIid: t.sourceIid ?? null, ...(t.chosen ? { chosen: t.chosen } : {}) });
+    if (fit === true) return true;
+    if (fit === null) unsure = true;
+  }
+  return unsure ? null : false;
+}
+
+/** Could the mana this ability makes pay for that? False only when every "add" in it is tied to something else. */
+export function manaUsableFor(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, effects: Effect[], what: PayFor | undefined): boolean {
+  const adds = JSON.stringify(effects).includes('"spendOn"') ? effects.flatMap((e) => (e.kind === 'add_mana' ? [e] : e.kind === 'if' ? [...e.then, ...(e.else ?? [])].filter((x): x is AddMana => x.kind === 'add_mana') : [])) : [];
+  if (!adds.length) return true;
+  const chosen = view.table.cards[iid]?.chosen;
+  return adds.some((e) => tiedMayPay(view, behaviourOf, { spendOn: e.spendOn, spendOnly: e.spendOnly, sourceIid: iid, ...(chosen ? { chosen } : {}) }, seat, what) !== false);
 }

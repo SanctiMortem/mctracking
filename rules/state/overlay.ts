@@ -38,6 +38,12 @@ export interface RulesOverlay {
   memory?: TurnMemory;
   /** Hideaway (702.75): the card each permanent exiled face down "underneath" it, by the permanent. */
   hidden?: Record<string, string>;
+  /**
+   * Cards a permanent's ability exiled (607.2a, linked abilities): exiled card → the permanent, for
+   * "the exiled card" / "cards exiled with this". Kept while the card stays in exile; a permanent that
+   * enters with that id later is a new object and starts with none (400.7).
+   */
+  exiledWith?: Record<string, string>;
   /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
   entered?: Record<string, { turn: number; seq: number }>;
   /** The current combat (rules/engine/combat.ts). */
@@ -71,8 +77,18 @@ export interface RulesOverlay {
   goldfish?: { life: number; poison: number };
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
+  /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
+  extraCombatsAfterMain?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
+  /** Effects on a player for a while: keywords ("you gain protection from everything"), rules ("your life total can't change"), extra land plays. */
+  playerEffects?: PlayerEffect[];
+  /** Steps, phases or turns a player skips the next time they come up (614.10: Blinding Angel's "skips their next combat phase"). */
+  skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn' }[];
+  /** Effects of a prevention or replacement that are done right after it applied (615.5), in order. */
+  pendingThen?: PendingThen[];
+  /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
+  cityBlessing?: Record<string, true>;
   seq: number;
 }
 
@@ -101,17 +117,77 @@ export type OverlayEvent =
   /** The tokens a delayed trigger is about, once they exist ("sacrifice it at the next end step"). */
   | { type: 'delayed_bind'; id: string; iids: string[] }
   | { type: 'delayed_remove'; id: string }
+  /** These permanents left the battlefield (400.7): delayed triggers that were about them as permanents lose them. */
+  | { type: 'delayed_forget'; iids: string[] }
   | { type: 'cast_info'; iid: string; info: CastInfo }
   /** Hideaway: `iid` was exiled face down with `source` (null: no longer linked). */
   | { type: 'hidden'; source: string; iid: string | null }
+  /** `source`'s ability exiled these cards (607.2a); with no `iids`: a new object has that id, the old links end. */
+  | { type: 'exiled_with'; source: string; iids?: string[] }
   | { type: 'may_play'; grant: MayPlay }
   | { type: 'may_play_used'; iid: string }
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean }
+  | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
-  | { type: 'extra_turn'; seat: SeatId; used?: boolean };
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean }
+  /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
+  | { type: 'city_blessing'; seat: SeatId }
+  | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
+  /** `seat` skips their next `what` (614.10); `used` when it was skipped. */
+  | { type: 'skip'; seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; used?: boolean }
+  /** A regeneration shield on `iid` was used up (701.15): the oldest one goes. */
+  | { type: 'regen_used'; iid: string }
+  /** Remove a permanent from combat (506.4: "remove target creature from combat", regeneration). */
+  | { type: 'leave_combat'; iids: string[] }
+  /** Damage marked on `iid` is removed (regeneration, 701.15a). */
+  | { type: 'heal'; iid: string }
+  /** Something that may be done only once each turn was done ("do this only once each turn"): counted in the turn's memory. */
+  | { type: 'seen'; key: string; turn: number }
+  /** A one-shot effect is over before its time (a prevention shield used up, "exile it instead" applied): by its `seq`. */
+  | { type: 'effect_remove'; seq: number }
+  /** A prevention shield with a number ("prevent the next 3 damage") prevented `amount` of it (615.7). */
+  | { type: 'prevent_used'; seq: number; amount: number }
+  /** Something a replacement or prevention effect does right after it applied (615.5); `then_done` once the engine did the first one. */
+  | { type: 'then_add'; then: PendingThen }
+  | { type: 'then_done' }
+  /** A one-shot effect was used up ("the next time … would deal damage, prevent it"): the effect numbered `seq` ends. */
+  | { type: 'effect_used'; seq: number };
+
+/** "For each 1 damage prevented this way, …": effects waiting to be done at once, outside the stack (615.5). */
+export interface PendingThen {
+  effects: Effect[];
+  /** `{ ref: 'damage_prevented' }`. */
+  amount: number;
+  controller: SeatId;
+  source: string | null;
+  sourceName: string;
+  /** What the damage would have been dealt to ("that creature", "that player"). */
+  iid?: string;
+  seat?: SeatId;
+}
+
+/** An effect on a player that lasts a while (611.2): keywords they gain, a rule about them, extra land plays. */
+export interface PlayerEffect {
+  seat: SeatId;
+  until: Duration;
+  by?: SeatId;
+  turn?: number;
+  seq: number;
+  /** The card that made it, by name (for notes). */
+  source?: string;
+  /** "You gain hexproof / protection from everything." */
+  keywords?: string[];
+  /** "Your life total can't change", "can't cast spells": a `cant` rule about this player. */
+  rule?: import('../behaviour/types').StaticEffect;
+  /** "You may play an additional land this turn." */
+  extraLands?: number;
+  /** Damage dealt to this player is multiplied by this ("deals double that damage instead"), for as long as the effect lasts. */
+  damageFactor?: number;
+  /** … and damage dealt to permanents this player controls too. */
+  damagePermanentsToo?: boolean;
+}
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
 export interface MayPlay {
@@ -122,6 +198,14 @@ export interface MayPlay {
   by?: SeatId;
   turn?: number;
   free?: boolean;
+  /** What it costs instead of its mana cost ("{2}" for a card exiled by airbend, 701.65a). */
+  cost?: string;
+  /** "You may spend mana as though it were mana of any type to cast it." */
+  anyManaType?: boolean;
+  /** How many of these cards may be played this way in all ("you may play one of them"). */
+  limit?: number;
+  /** A spell cast this way is paid for with life equal to its mana value rather than its mana cost (118.9). */
+  lifeForCost?: boolean;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
@@ -135,6 +219,12 @@ export interface Delayed {
   effects: Effect[];
   /** What "it" / "them" means: the objects the creating effect was about. */
   objects: string[];
+  /**
+   * The ones that were on the battlefield when it was made: once one leaves the battlefield it is a new
+   * object wherever it goes (400.7), and "it" no longer means that card ("sacrifice it at the next end step"
+   * misses a creature that was flickered meanwhile).
+   */
+  tracked?: string[];
   /** Waiting for the tokens the same resolution created. */
   bindCreated?: boolean;
   /** When it was made, so "the next end step" isn't the current one. */
@@ -142,6 +232,10 @@ export interface Delayed {
   step?: string;
   /** Triggers every time until then instead of once. */
   repeats?: boolean;
+  /** How long a repeating one lasts (603.7c); "this turn" when absent. */
+  until?: Duration;
+  /** The player the creating effect was about ("whenever a creature deals combat damage to that player this turn"). */
+  player?: SeatId;
 }
 
 /** A one-shot effect that lasts (611.2): what it changes on one permanent. */
@@ -152,15 +246,45 @@ export type Continuous = {
   turn?: number;
   /** For "for as long as …" durations: the source that must stay. */
   source?: string | null;
+  /** "For as long as it has a … counter on it": applies only while `iid` has a counter of this kind. */
+  whileCounter?: string;
   seq: number;
 } & (
-  | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean }
+  | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
+  /** A regeneration shield (701.15): the next time this permanent would be destroyed this turn, it's tapped, healed and removed from combat instead. */
+  | { kind: 'regen' }
+  /** "If it would die this turn, exile it instead" (614.1a). */
+  | { kind: 'exile_instead' }
   | { kind: 'control'; controller: SeatId }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }
-  | { kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean }
-  /** Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent. */
-  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean }
+  | {
+      kind: 'becomes'; power?: number; toughness?: number; addTypes?: string[]; setTypes?: string[]; addSubtypes?: string[]; colors?: string[]; keywords?: string[]; loseAbilities?: boolean;
+      /** Subtypes that replace the ones it had ("becomes a Treasure artifact": its creature types go, 205.1a). */
+      setSubtypes?: string[];
+      /** Supertypes that replace the ones it had ("becomes a legendary …"). */
+      setSupertypes?: string[];
+      /** Colours it has as well as its own ("becomes blue in addition to its other colors"). */
+      addColors?: string[];
+      /** A new name (layer 3 in practice: "becomes a legendary Equipment artifact named Excalibur"). */
+      name?: string;
+      /** Abilities it has after losing the others ("… with '{T}, Sacrifice this: Add one mana of any color'"). */
+      abilities?: import('../behaviour/types').Ability[];
+    }
+  /**
+   * Damage prevention from a resolved spell or ability (615). `iid` is '' when it isn't about one permanent.
+   * `fromSpec`: only damage from sources that fit (as `by` sees them). `then`: what happens each time
+   * damage is prevented this way (`sourceName` names the card for it).
+   */
+  | { kind: 'prevent'; toSeat?: SeatId; toIid?: string; fromIid?: string; fromSpec?: import('../behaviour/types').ObjectSpec; amount?: number | 'all'; combatOnly?: boolean; noncombatOnly?: boolean; then?: Effect[]; sourceName?: string;
+      /** "The next time …": used up by the first damage it prevents (the `effect_used` event removes it). */
+      once?: boolean;
+      /** "… deals that much damage to that source's controller": the card that deals it back, by name. */
+      reflect?: string }
+  /** It became a copy of something for a while (707.2, layer 1): when this ends it is `was` again (null: itself). */
+  | { kind: 'copy'; was: string | null }
+  /** "If it would die this turn, exile it instead" (614.6): a replacement on this one object. */
+  | { kind: 'exile_if_dies' }
 );
 
 type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
@@ -197,12 +321,18 @@ function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'c
     case 'cleanup':
       if (p.until === 'end_of_turn' || p.until === 'this_combat') return true;
       // "until the end of your next turn": the cleanup of a later turn of the same player.
-      return p.until === 'until_end_of_your_next_turn' && at.seat !== undefined && at.seat === p.by && (at.turn ?? 0) > (p.turn ?? 0);
+      // "During its controller's next untap step" (`by` is that controller): over once a later turn of theirs ends.
+      return (p.until === 'until_end_of_your_next_turn' || p.until === 'until_controllers_next_untap') && at.seat !== undefined && at.seat === p.by && (at.turn ?? 0) > (p.turn ?? 0);
     case 'end_combat':
       return p.until === 'this_combat';
     case 'turn_started':
       return p.until === 'until_your_next_turn' && (at.seat === undefined || p.by === undefined || p.by === at.seat);
   }
+}
+
+/** Copies made for a while that end at this moment (cleanup, a turn starting): each turns back into `was` (rules/engine/turn.ts). */
+export function endingCopies(o: RulesOverlay | undefined, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'turn_started'; seat?: SeatId }): { iid: string; was: string | null }[] {
+  return (o?.effects ?? []).flatMap((x) => (x.kind === 'copy' && ends(x, at) ? [{ iid: x.iid, was: x.was }] : []));
 }
 
 export function emptyOverlay(): RulesOverlay {
@@ -227,15 +357,64 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+        ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
+        ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
       };
+    case 'player_effect':
+      return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
+    case 'effect_used':
+      return { ...o, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
+    case 'skip': {
+      const skips = [...(o.skips ?? [])];
+      if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });
+      return { ...o, seq, skips };
+    }
+    case 'regen_used': {
+      const k = (o.effects ?? []).findIndex((x) => x.kind === 'regen' && x.iid === e.iid);
+      return k < 0 ? { ...o, seq } : { ...o, seq, effects: (o.effects ?? []).filter((_, i) => i !== k) };
+    }
+    case 'seen': {
+      const m = o.memory && o.memory.turn === e.turn ? o.memory : { turn: e.turn, events: [], fired: {}, seen: {} };
+      return { ...o, seq, memory: { ...m, seen: { ...m.seen, [e.key]: (m.seen[e.key] ?? 0) + 1 } } };
+    }
+    case 'then_add':
+      return { ...o, seq, pendingThen: [...(o.pendingThen ?? []), e.then] };
+    case 'then_done':
+      return { ...o, seq, pendingThen: (o.pendingThen ?? []).slice(1) };
+    case 'effect_remove':
+      return { ...o, seq, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
+    case 'prevent_used':
+      return { ...o, seq, effects: (o.effects ?? []).flatMap((x) => {
+        if (x.seq !== e.seq || x.kind !== 'prevent' || typeof x.amount !== 'number') return [x];
+        const left = x.amount - e.amount;
+        return left > 0 ? [{ ...x, amount: left }] : [];
+      }) };
+    case 'heal': {
+      const { [e.iid]: _d, ...damage } = o.damage;
+      const { [e.iid]: _t, ...deathtouch } = o.deathtouch;
+      void _d; void _t;
+      return { ...o, seq, damage, deathtouch };
+    }
+    case 'leave_combat': {
+      if (!o.combat) return { ...o, seq };
+      const gone = new Set(e.iids);
+      return { ...o, seq, combat: {
+        ...o.combat,
+        attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
+        blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b))),
+      } };
+    }
     case 'extra_combat':
+      if (e.afterMain) return { ...o, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)) };
       return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+    case 'city_blessing':
+      return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
     case 'control_changed': {
@@ -248,13 +427,30 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'may_play':
       return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), e.grant] };
     case 'may_play_used':
-      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid) })).filter((m) => m.iids.length) };
+      // "You may play one of those cards": a permission with a limit is used up with the card (the others stay exiled).
+      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => (m.iids.includes(e.iid) ? { ...m, iids: m.limit !== undefined && m.limit <= 1 ? [] : m.iids.filter((x) => x !== e.iid), ...(m.limit !== undefined ? { limit: m.limit - 1 } : {}) } : m)).filter((m) => m.iids.length) };
     case 'cast_info':
       return { ...o, seq, castOf: { ...(o.castOf ?? {}), [e.iid]: e.info } };
     case 'hidden': {
       const hidden = { ...(o.hidden ?? {}) };
       if (e.iid) hidden[e.source] = e.iid; else delete hidden[e.source];
       return { ...o, seq, hidden };
+    }
+    case 'exiled_with': {
+      const kept = Object.entries(o.exiledWith ?? {}).filter(([, s]) => e.iids || s !== e.source);
+      return { ...o, seq, exiledWith: Object.fromEntries([...kept, ...(e.iids ?? []).map((iid) => [iid, e.source] as const)]) };
+    }
+    case 'delayed_forget': {
+      if (!o.delayed?.some((d) => d.tracked?.some((x) => e.iids.includes(x)))) return o;
+      const gone = new Set(e.iids);
+      const delayed = o.delayed.flatMap((d) => {
+        if (!d.tracked?.some((x) => gone.has(x))) return [d];
+        const lost = new Set(d.tracked.filter((x) => gone.has(x)));
+        const objects = d.objects.filter((x) => !lost.has(x));
+        // With nothing left to be about, it would do nothing when it triggered: dropped.
+        return objects.length ? [{ ...d, objects, tracked: d.tracked.filter((x) => !lost.has(x)) }] : [];
+      });
+      return { ...o, seq, delayed };
     }
     case 'delayed_add':
       return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };
@@ -342,13 +538,17 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
 
 /** Drop entries for objects no longer on the battlefield (they became new objects, 400.7). */
 export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
-  const here = new Set(table.players.flatMap((p) => p.zones.battlefield));
+  const inPlay = new Set(table.players.flatMap((p) => p.zones.battlefield));
+  // 702.26: a phased-out permanent is the same object when it phases in: what's known about it stays
+  // (when it entered, effects with a duration, how it was cast). Only combat forgets it (506.4).
+  const here = new Set([...inPlay, ...table.players.flatMap((p) => p.zones.phased ?? [])]);
   const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => here.has(k)));
+  const inExile = new Set(o.exiledWith ? table.players.flatMap((p) => p.zones.exile) : []);
   const combat = o.combat && {
     ...o.combat,
-    // 506.4: a permanent that leaves the battlefield is removed from combat.
-    attackers: o.combat.attackers.filter((a) => here.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => here.has(b)) })),
-    blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => here.has(b))),
+    // 506.4: a permanent that leaves the battlefield (or phases out) is removed from combat.
+    attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
+    blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => inPlay.has(b))),
   };
   return {
     ...o, damage: keep(o.damage), deathtouch: keep(o.deathtouch), pumps: o.pumps.filter((p) => here.has(p.iid)),
@@ -357,6 +557,8 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
     ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
     ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
+    // A card that left exile is no longer "the exiled card" (400.7).
+    ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
     ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),

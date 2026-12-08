@@ -631,7 +631,7 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
     case 'pay':
       return (<><Row primary label={`Pay ${q.costs}`} onPress={() => answer(true)} /><Row label="Don't pay" onPress={() => answer(false)} /></>);
     case 'choose_option':
-      return <>{q.options.map((o, i) => <Row key={o} label={o} onPress={() => answer(i)} />)}</>;
+      return <OptionList options={q.options} state={state} answer={answer} />;
     case 'roll':
       return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
@@ -696,13 +696,66 @@ export function QuestionBody({ q, state, answer }: { q: Question; state: TableSt
       const rest = q.cards.filter((c) => !picked.includes(c));
       return (
         <>
-          <Text style={styles.hint}>{`Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
-          {q.cards.map((id) => <Row key={id} label={label(id)} hint={q.fit.includes(id) ? undefined : "doesn't fit"} disabled={!q.fit.includes(id)} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
+          {/* Nothing to take (look at a hand, at the top card; order the rest): the cards are only shown. */}
+          <Text style={styles.hint}>{q.max === 0 ? (q.rest === 'stay' ? 'Only you see these. Nothing moves.' : `They go ${q.rest.replace(/_/g, ' ')}.`) : `Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
+          {q.cards.map((id) => (q.max === 0
+            ? <Row key={id} label={label(id)} />
+            : <Row key={id} label={label(id)} hint={q.fit.includes(id) ? undefined : "doesn't fit"} disabled={!q.fit.includes(id)} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />))}
           <Row primary label="Done" disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} />
         </>
       );
     }
   }
+}
+
+/** Lists longer than this get a search box and show the likely answers first. */
+const LONG_LIST = 12;
+/** Rows drawn before searching (a creature-type question has about 300 options). */
+const LIST_SHOWN = 40;
+
+/**
+ * The options of a "choose one" question, in the order to show them: for a long list (choose a
+ * creature type, name a card) the ones found on your own cards first (their types and names), then
+ * the rest as given; filtered by what's typed. Each keeps its index in the question: that's the answer.
+ */
+export function orderedOptions(options: string[], state: TableState, search: string): { option: string; index: number; mine: boolean }[] {
+  const all = options.map((option, index) => ({ option, index, mine: false }));
+  const q = search.trim().toLowerCase();
+  if (options.length > LONG_LIST) {
+    const words = new Set<string>();
+    for (const c of Object.values(state.cards)) {
+      if (c.owner !== SEAT) continue;
+      const d = state.defs[c.defId];
+      for (const tl of [d?.typeLine, ...(d?.faces ?? []).map((f) => f.typeLine)]) for (const w of (tl ?? '').split(/[^A-Za-z'-]+/)) if (w) words.add(w.toLowerCase());
+      if (d?.name) words.add(d.name.toLowerCase());
+    }
+    for (const o of all) o.mine = words.has(o.option.toLowerCase());
+  }
+  const hits = q ? all.filter((o) => o.option.toLowerCase().includes(q)) : all;
+  // Starts-with matches before the others; within that, yours first; otherwise the question's order.
+  const rank = (o: { option: string; mine: boolean }) => (q && o.option.toLowerCase().startsWith(q) ? 0 : 2) + (o.mine ? 0 : 1);
+  return [...hits].sort((a, b) => rank(a) - rank(b) || a.index - b.index);
+}
+
+/** "Choose one": plain rows; a long list (creature types) gets a search box, the types in your own deck first, and scrolls. */
+export function OptionList({ options, state, answer }: { options: string[]; state: TableState; answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const { theme } = useTheme();
+  const [search, setSearch] = useState('');
+  const long = options.length > LONG_LIST;
+  const list = useMemo(() => orderedOptions(options, state, search), [options, state, search]);
+  const shown = long ? list.slice(0, LIST_SHOWN) : list;
+  return (
+    <>
+      {long ? (
+        <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={`Search ${options.length} options`} placeholderTextColor={theme.colors.text.muted}
+          autoCorrect={false} autoCapitalize="none" accessibilityLabel="Search the options" testID="option-search" />
+      ) : null}
+      {shown.map((o) => <Row key={`${o.index}`} label={o.option} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
+      {long && !list.length ? <Text style={styles.hint}>Nothing matches. Check the spelling.</Text> : null}
+      {long && list.length > shown.length ? <Text style={styles.hint}>{`${list.length - shown.length} more: type to find one`}</Text> : null}
+    </>
+  );
 }
 
 /**
