@@ -14,7 +14,8 @@ export const ability = (g: LiveTable, name: string, keyword: string) =>
 /** From the first main phase: go to combat and declare these attackers (all at `defender` when there are several opponents). */
 export function attack(g: LiveTable, attackers: string[], defender?: number) {
   const seat = g.t.activeSeat;
-  for (let i = 0; i < 6 && g.t.step !== 'beginning_of_combat' && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? seat });
+  // (A player who could act gets a stop at the beginning of combat: pass that too.)
+  for (let i = 0; i < 8 && !g.snap.pending && g.t.step !== 'declare_attackers'; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? seat });
   if (g.question?.kind !== 'choose_objects') throw new Error(`not asked for attackers: ${JSON.stringify(g.question)} at ${g.t.step}`);
   g.act({ kind: 'answer', seat, answer: attackers });
   if (g.question?.kind === 'choose_option' && /attacks? whom/.test(g.question.text)) {

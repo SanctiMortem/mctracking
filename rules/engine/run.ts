@@ -23,7 +23,7 @@ import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
 import { objInfo, type ObjInfo } from './objects';
 import { tick } from './budget';
-import { grantedListeners } from './keywordAbilities';
+import { ascended, grantedListeners } from './keywordAbilities';
 
 export interface EngineView {
   table: TableState;
@@ -359,6 +359,11 @@ export function settle(
       grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
     out.table = synced;
     out.overlay = d.overlay;
+    // 702.131b: ascend. "Any time you control ten or more permanents": no stack, checked like a state-based action.
+    for (const seat of ascended({ table: out.table, overlay: out.overlay }, behaviourOf)) {
+      out.overlay = applyOverlay(out.overlay, { type: 'city_blessing', seat });
+      out.notes.push(`${out.table.players[seat]?.name} has the city's blessing for the rest of the game (ascend, 702.131b)`);
+    }
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
     out.happened.push(...extra, ...happened);

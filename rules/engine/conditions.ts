@@ -256,6 +256,10 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'cast_from_graveyard': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'graveyard' : null; }
     case 'cast_from_hand': { const ci = castInfo(env); return ci ? (ci.from ?? 'hand') === 'hand' : null; }
     case 'was_cast': return castInfo(env) ? true : null;
+    // "only if this permanent is attached to a creature" (reconfigure, 702.151a).
+    // 702.131c: the city's blessing, once a player has it (the engine gives it: rules/engine/keywordAbilities.ts `ascended`).
+    case 'city_blessing': return env.overlay ? !!env.overlay.cityBlessing?.[String(env.controller)] : null;
+    case 'attached': return env.sourceIid ? !!env.table.cards[env.sourceIid]?.attachedTo : null;
     default:
       // Facts the table doesn't record yet (exerted, the city's blessing…).
       return null;

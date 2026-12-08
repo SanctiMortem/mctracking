@@ -159,7 +159,71 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     { condition: { kind: 'compare', left: { ref: 'life_total', of: 'that_player' }, op: '>=', right: { ref: 'greatest_life_total' } } })],
   // 702.116a: myriad (token copies attacking each other opponent, exiled at end of combat).
   myriad: () => [triggered({ on: 'attacks', what: THIS }, [action('myriad', '702.116')])],
+  // 702.122a: "Tap any number of other untapped creatures you control with total power N or greater: This
+  // permanent becomes an artifact creature until end of turn."
+  crew: (k) => {
+    const n = numberOf(k);
+    return n === null ? [] : [activated('crew', [{ kind: 'keyword', name: 'crew', param: String(n) }], [{ kind: 'becomes', what: THIS, addTypes: ['artifact', 'creature'], duration: 'end_of_turn' }])];
+  },
+  // 702.184a: "Tap another untapped creature you control: Put a number of charge counters on this permanent
+  // equal to the tapped creature's power. Activate only as a sorcery." (The tapped creature is "that creature".)
+  station: () => [activated('station', [{ kind: 'keyword', name: 'station' }], [{ kind: 'add_counters', what: THIS, counter: 'charge', amount: { stat: 'power', of: THAT } }], { timing: 'sorcery' })],
+  // 702.53a: "[Cost], Discard this card: Search your library for a card with the same mana value as the
+  // discarded card, reveal that card, and put it into your hand. Then shuffle. Activate only as a sorcery."
+  transmute: (k, face) => {
+    const cost = keywordCost(k);
+    if (!cost || typeof face.manaValue !== 'number') return [];
+    return [activated('transmute', [...cost, DISCARD_THIS],
+      [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', noun: 'card', stat: { stat: 'mana_value', op: '==', value: face.manaValue } }, to: 'hand', reveal: true, shuffle: true }],
+      { zone: 'hand', timing: 'sorcery' })];
+  },
+  // 702.72a: "When this permanent enters, sacrifice it unless you exile another [object] you control" and
+  // "When this permanent leaves the battlefield, return the exiled card to the battlefield under its owner's control."
+  champion: (k) => (k.param ? [triggered({ on: 'enters', what: THIS }, [action('champion', '702.72', k.param)])] : []),
+  // 702.24a: "At the beginning of your upkeep, if this permanent is on the battlefield, put an age counter on
+  // this permanent. Then you may pay [cost] for each age counter on it. If you don't, sacrifice it."
+  'cumulative upkeep': (k) => {
+    const cost = keywordCost(k);
+    return cost ? [triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [action('cumulative upkeep', '702.24', k.param ?? '')])] : [];
+  },
+  // 702.151a: "[Cost]: Attach this permanent to another target creature you control. Activate only as a
+  // sorcery" and "[Cost]: Unattach this permanent. Activate only if this permanent is attached to a creature
+  // and only as a sorcery." 702.151b: while attached that way it isn't a creature.
+  reconfigure: (k) => {
+    const cost = keywordCost(k);
+    if (!cost) return [];
+    return [
+      activated('reconfigure', cost, [{ kind: 'attach', what: THIS, to: { quantifier: 'another_target', types: ['creature'], controller: 'you' } }], { timing: 'sorcery' }),
+      activated('reconfigure', cost, [action('unattach', '702.151')], { timing: 'sorcery', restriction: { kind: 'attached' } }),
+      { kind: 'static', effect: { kind: 'animate', what: THIS, removeTypes: ['creature'], layer: '4' }, condition: { kind: 'attached' } },
+    ];
+  },
+  // 702.129a / 702.128a: "[Cost], Exile this card from your graveyard: Create a token that's a copy of this
+  // card, except it's black, it's 4/4, it has no mana cost, and it's a Zombie in addition to its other types.
+  // Activate only as a sorcery." (Embalm: white, its own size.) The colour is left as a note: copies keep theirs here.
+  eternalize: (k) => graveyardCopy(k, 'eternalize', { addSubtypes: ['Zombie'], power: 4, toughness: 4 }, 'black'),
+  embalm: (k) => graveyardCopy(k, 'embalm', { addSubtypes: ['Zombie'] }, 'white'),
+  // 702.49d: commander ninjutsu works from the hand or the command zone (no commander tax: it isn't cast).
+  'commander ninjutsu': (k) => {
+    const cost = keywordCost(k);
+    return cost ? [activated('ninjutsu', cost, [], { zone: 'hand' }), activated('ninjutsu', cost, [], { zone: 'command' })] : [];
+  },
+  // 702.84a: "[Cost]: Return this card from your graveyard to the battlefield. It gains haste. Exile it at
+  // the beginning of the next end step. If it would leave the battlefield, exile it instead of putting it
+  // anywhere else. Activate only as a sorcery."
+  unearth: (k) => {
+    const cost = keywordCost(k);
+    return cost ? [activated('unearth', cost, [action('unearth', '702.84')], { zone: 'graveyard', timing: 'sorcery' })] : [];
+  },
 };
+
+function graveyardCopy(k: KeywordAbility, name: string, exceptions: NonNullable<TokenSpec['exceptions']>, colour: string): Ability[] {
+  const cost = keywordCost(k);
+  if (!cost) return [];
+  return [activated(name, [...cost, { kind: 'exile', what: THIS }],
+    [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: THIS, exceptions } }, { kind: 'unparsed', text: `the ${name}d token is ${colour} and has no mana cost` }],
+    { zone: 'graveyard', timing: 'sorcery' })];
+}
 
 for (const name of ['typecycling', 'landcycling', 'basic landcycling', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'wizardcycling', 'slivercycling', 'halflingcycling']) {
   KEYWORD_ABILITIES[name] = typecycling;
@@ -211,8 +275,13 @@ export function grantedKeywordAbilities(has: string[], printed: string[], face: 
 /** What the card menu calls an expanded keyword ability: "Cycling {2}", "Crew 3". */
 export function keywordLabel(a: Ability, abilities: Ability[]): string | null {
   if (a.kind !== 'activated' || !a.keyword) return null;
-  const k = abilities.find((x): x is KeywordAbility => x.kind === 'keyword' && x.name.toLowerCase() === a.keyword);
-  return `${cap(a.keyword)}${k?.param ? ` ${k.param}` : ''}`;
+  if (a.keyword === 'equip') return `Equip ${a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('')}`.trim();
+  const k = abilities.find((x): x is KeywordAbility => x.kind === 'keyword' && (x.name.toLowerCase() === a.keyword || x.name.toLowerCase() === `commander ${a.keyword}`));
+  const what = a.keyword === 'crew' ? `: tap creatures with total power ${k?.param ?? 'N'} or more`
+    : a.keyword === 'station' ? ': tap another creature, charge counters equal to its power'
+    : a.keyword === 'reconfigure' ? (a.effects[0]?.kind === 'attach' ? ': attach to a creature' : ': unattach')
+    : /cycling$/.test(a.keyword) ? ', discard this' : '';
+  return `${cap(k?.name.toLowerCase() ?? a.keyword)}${k?.param ? ` ${k.param}` : ''}${what}`;
 }
 
 // ─── Keywords that are rules, not abilities ──────────────────────────────────
@@ -288,6 +357,24 @@ export function splitSecondOnStack(table: TableState, stack: { items: { kind: st
   return null;
 }
 
+/**
+ * 702.131b: the players who get the city's blessing now: they control ten or more permanents, one of
+ * them with ascend, and don't have it yet. (An instant or sorcery with ascend gives it as it resolves,
+ * 702.131a: that part is the spell's own effect, not handled here.)
+ */
+export function ascended(view: EngineView, behaviourOf: BehaviourOf): SeatId[] {
+  const out: SeatId[] = [];
+  let chars: ReturnType<typeof charsFor> | null = null;
+  for (const p of view.table.players) {
+    if (p.lost || view.overlay.cityBlessing?.[String(p.seat)]) continue;
+    const mine = view.table.players.flatMap((x) => x.zones.battlefield).filter((iid) => view.table.cards[iid]?.controller === p.seat);
+    if (mine.length < 10) continue;
+    chars ??= charsFor(view, behaviourOf);
+    if (mine.some((iid) => chars!(iid)?.keywords.includes('ascend'))) out.push(p.seat);
+  }
+  return out;
+}
+
 // ─── Granted keywords ─────────────────────────────────────────────────────────
 
 /** Could any of these keywords stand for abilities? (A quick no for the usual flying / haste.) */
@@ -360,7 +447,66 @@ export function keywordAbilityAction(e: KeywordEffect, i: number, h: KeywordHelp
   return true;
 }
 
+/** "an Elf", "a creature", "a Faerie or Elemental": what champion exiles. */
+function championSpec(param: string): ObjectSpec | null {
+  const words = param.trim().replace(/^an? /i, '').split(/ or /i).map((w) => w.trim()).filter(Boolean);
+  if (!words.length || words.some((w) => !/^[A-Za-z-]+$/.test(w))) return null;
+  if (words.length === 1 && TYPE_WORDS.includes(words[0].toLowerCase())) return { quantifier: 'another', types: [words[0].toLowerCase()] };
+  return { quantifier: 'another', subtypes: words.map(cap) };
+}
+
 const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) => void> = {
+  // 702.72a: sacrifice it unless you exile another [object] you control; it comes back when this leaves.
+  champion(e, _i, h) {
+    const src = h.item.source.iid;
+    const spec = championSpec(e.param ?? '');
+    if (!src || h.zoneNow(src) !== 'battlefield') return;
+    if (!spec) return h.manual(`champion ${e.param}: sacrifice it unless you exile another ${e.param} you control (it returns when this leaves the battlefield)`);
+    const among = h.table.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== src && h.zoneNow(x) === 'battlefield' && h.fits(x, { ...spec, controller: 'you' }, h.me));
+    const a = among.length ? h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: 1, none: `Sacrifice ${cardName(h, src)}`, text: `${seatName(h, h.me)}: champion ${e.param} — exile which one? (It returns when ${cardName(h, src)} leaves the battlefield.)` }) : [];
+    if (a === undefined) return h.manual(`champion ${e.param}: sacrifice it unless you exile another ${e.param} you control`);
+    const pick = (a as string[]).find((x) => among.includes(x));
+    if (!pick) { h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true }); h.moved[src] = 'graveyard'; return; }
+    h.moveEach([pick], 'exile');
+    h.out.overlayEvents.push({ type: 'delayed_add', delayed: {
+      id: `${h.item.id}:champion`, controller: h.me, source: src, sourceName: h.item.source.name,
+      event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' }],
+      objects: [pick], turn: h.table.turn, ...(h.table.step ? { step: h.table.step } : {}),
+    } });
+  },
+  // 702.24a: an age counter, then pay the cost once for each age counter or sacrifice it.
+  'cumulative upkeep'(e, _i, h) {
+    const src = h.item.source.iid;
+    if (!src || h.zoneNow(src) !== 'battlefield') return;
+    h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src, kind: 'age', delta: 1 });
+    const n = h.countersNow(src, 'age');
+    const cost = keywordCost({ kind: 'keyword', name: 'cumulative upkeep', param: e.param });
+    const life = cost?.length === 1 && cost[0].kind === 'pay_life' && typeof cost[0].amount === 'number' ? cost[0].amount * n : null;
+    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})`;
+    const a = h.ask({ kind: 'pay', seat: h.me, costs: words, text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)` });
+    if (a === undefined) return h.manual(`cumulative upkeep: pay ${words} or sacrifice ${cardName(h, src)}`);
+    if (a === true) { if (life !== null) h.out.tableEvents.push({ type: 'life', seat: h.me, delta: -life }); return; }
+    h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true });
+    h.moved[src] = 'graveyard';
+  },
+  // 702.151a: unattach this permanent (it is a creature again, 702.151b).
+  unattach(_e, _i, h) {
+    const src = h.item.source.iid;
+    if (src && h.zoneNow(src) === 'battlefield' && h.table.cards[src]?.attachedTo) h.out.tableEvents.push({ type: 'attach', seat: h.me, iid: src, to: null });
+  },
+  // 702.84a: back from the graveyard with haste; exiled at the next end step.
+  unearth(_e, _i, h) {
+    const src = h.item.source.iid;
+    if (!src || h.zoneNow(src) !== 'graveyard') return;
+    h.moveEach([src], 'battlefield');
+    h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: h.me, turn: h.table.turn, source: src } });
+    h.out.overlayEvents.push({ type: 'delayed_add', delayed: {
+      id: `${h.item.id}:unearth`, controller: h.me, source: src, sourceName: h.item.source.name,
+      event: { on: 'step', step: 'end', whose: 'next' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }],
+      objects: [src], turn: h.table.turn, ...(h.table.step ? { step: h.table.step } : {}),
+    } });
+    h.manual(`${cardName(h, src)} was unearthed: if it would leave the battlefield, exile it instead (702.84a)`);
+  },
   // 702.123a: "you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature tokens."
   fabricate(e, _i, h) {
     const n = Number(e.param ?? 1);

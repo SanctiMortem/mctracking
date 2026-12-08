@@ -73,6 +73,8 @@ export interface RulesOverlay {
   extraCombats?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
+  /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
+  cityBlessing?: Record<string, true>;
   seq: number;
 }
 
@@ -111,7 +113,9 @@ export type OverlayEvent =
   /** An additional combat phase after this one (500.8); `used` when it starts. */
   | { type: 'extra_combat'; used?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
-  | { type: 'extra_turn'; seat: SeatId; used?: boolean };
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean }
+  /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
+  | { type: 'city_blessing'; seat: SeatId };
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
 export interface MayPlay {
@@ -234,6 +238,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+    case 'city_blessing':
+      return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':
       return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
     case 'effect':

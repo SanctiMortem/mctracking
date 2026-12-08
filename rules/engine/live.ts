@@ -31,6 +31,7 @@ import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec, splitHalves } from './catalog';
 import { altCosts, overloaded } from './altCosts';
 import { grantedListeners } from './keywordAbilities';
+import { evalCondition } from './conditions';
 import { withGrantedAbilities } from './statics';
 import { detectAndRemember, keywordsOf, recording, settle, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
@@ -441,7 +442,7 @@ class Live {
    * once rather than as an ability on the stack (nobody can respond to it here).
    */
   private ninjutsu(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment) {
-    if (!this.table.players[seat].zones.hand.includes(iid)) throw new Error(`${name}: ninjutsu is activated from your hand`);
+    if (!this.table.players[seat].zones.hand.includes(iid) && !this.table.players[seat].zones.command.includes(iid)) throw new Error(`${name}: ninjutsu is activated from your hand`);
     const combat = this.snap.overlay.combat;
     const unblocked = (combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat);
     if (!combat || !unblocked.length) throw new Error(`${name}: you need an unblocked attacker to return (702.49a)`);
@@ -880,6 +881,21 @@ class Live {
           if (c.what.quantifier === 'this') out.push({ type: 'move', seat, iids: [iid], to: 'hand' });
           else manual.push('return a permanent to your hand');
           break;
+        case 'keyword': {
+          // 702.122a crew N: tap any number of other untapped creatures you control with total power N or
+          // greater; 702.184a station: tap another untapped creature you control. (Not a {T} cost of theirs:
+          // a creature that came in this turn can do it.)
+          if (c.name !== 'crew' && c.name !== 'station') { manual.push(`${c.name}${c.param ? ` ${c.param}` : ''}`); break; }
+          const can = fitting({ quantifier: 'another', types: ['creature'] }, 'battlefield').filter((x) => !this.table.cards[x].tapped);
+          const power = (x: string) => Math.max(0, chars(x)?.power ?? 0);
+          const need = c.name === 'crew' ? Number(c.param ?? 0) : 0;
+          if (!can.length || can.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: ${c.name === 'crew' ? `you need untapped creatures with total power ${need} or more to crew it (702.122a)` : 'you need another untapped creature to tap (702.184a)'}`);
+          const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: c.name === 'crew' ? can.length : 1, text: `${who}: ${c.name === 'crew' ? `crew ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}` }) as string[];
+          const ids = [...new Set(a.filter((x) => can.includes(x)))].slice(0, c.name === 'crew' ? can.length : 1);
+          if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, crew needs ${need} (702.122a)`);
+          out.push({ type: 'tap', seat, iids: ids, tapped: true });
+          break;
+        }
         default: manual.push(c.kind === 'unparsed' ? c.text : c.kind.replace(/_/g, ' '));
       }
     }
@@ -899,6 +915,8 @@ class Live {
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
     // 113.6: an ability that works from a hand or graveyard (cycling 702.29a, unearth) only works there, for its owner.
     if (a.zone && a.zone !== 'battlefield' && (this.zoneOf(iid) !== a.zone || card.owner !== seat)) throw new Error(`${b.name}: ${a.keyword ?? 'that ability'} works only from your ${a.zone}`);
+    // 602.5b: "Activate only if …": refused when the engine can see it isn't so.
+    if (!byHand && a.restriction !== undefined && evalCondition(a.restriction, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory }) === false) throw new Error(`${b.name}: that ability can't be activated now (602.5b)`);
     if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
     // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);
     // the ability's effects use the same X.
@@ -910,6 +928,9 @@ class Live {
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
     const costs = this.payCosts(seat, iid, a.costs, b.name, pay, x);
+    // 702.184a: the creature tapped to station is "that creature" for the ability.
+    const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;
+    if (crewedBy) item.context = { iid: crewedBy, player: seat };
     // 606.3: count this planeswalker's loyalty activation for the turn.
     if (a.costs.some((c) => c.kind === 'loyalty')) {
       const entered = this.snap.overlay.entered?.[iid]?.seq ?? 0;

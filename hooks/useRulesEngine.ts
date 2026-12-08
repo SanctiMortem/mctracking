@@ -18,6 +18,7 @@ import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
+import { keywordLabel } from '@/rules/engine/keywordAbilities';
 import { splitHalves } from '@/rules/engine/catalog';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
@@ -189,6 +190,9 @@ function abilityWords(abilities: CardBehaviour['faces'][number]['abilities'], te
   let k = 0;
   abilities.forEach((a, index) => {
     if (a.kind !== 'activated') return;
+    // A keyword the engine spelled out (crew, station, reconfigure): named by its keyword, not by a line of text.
+    const kw = keywordLabel(a, abilities);
+    if (kw) { out.set(index, kw); return; }
     const intrinsic = a.isManaAbility && !(lines[k] ?? '').includes('Add');
     if (intrinsic) {
       const mana = a.effects.flatMap((e) => (e.kind === 'add_mana' ? e.produces : []));
@@ -544,11 +548,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       out.push({ label: up ? `Turn face up · ${up.cost}` : 'Turn face up', hint: d ?? 'a special action: no stack', disabled: d, onPress: () => turnFaceUp(iid) });
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
-    if (zone === 'hand' && b && !onStack) {
-      (b.faces[card.faceIndex] ?? b.faces[0]).abilities.forEach((a, index) => {
-        if (a.kind !== 'activated' || a.zone !== 'hand') return;
+    // …and the keywords that work from a hand, graveyard or command zone (cycling 702.29, unearth, eternalize, commander ninjutsu).
+    if ((zone === 'hand' || zone === 'graveyard' || zone === 'command') && b && !onStack) {
+      const list = (b.faces[card.faceIndex] ?? b.faces[0]).abilities;
+      list.forEach((a, index) => {
+        if (a.kind !== 'activated' || a.zone !== zone) return;
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : 'from your hand'), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
     if (zone === 'battlefield' && b) {
@@ -561,7 +567,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         out.push({ label: 'Mana', hint: ready.length ? `into your floating mana · ${ready.map((m) => makesWords(m.makes)).join(' or ')}` : mana[0].disabled, disabled: ready.length ? undefined : mana[0].disabled, onPress: () => setManaSheet(iid) });
       }
       face.abilities.forEach((a, index) => {
-        if (a.kind !== 'activated' || a.isManaAbility) return;
+        if (a.kind !== 'activated' || a.isManaAbility || (a.zone && a.zone !== 'battlefield')) return;
         const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
         out.push({ label: 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
