@@ -139,6 +139,9 @@ export function deriveCommanderDefIds(state: TableState): Record<SeatId, string[
       const c = state.cards[iid];
       if (c && c.owner === p.seat && !c.isToken) ids.add(c.defId);
     }
+    // The cards the table marked as commanders when it was made, wherever they are now (a commander
+    // spell that was countered never reached the battlefield and isn't in the command zone any more).
+    for (const c of Object.values(state.cards)) if (c.commander && c.owner === p.seat && !c.isToken) ids.add(c.defId);
     out[p.seat] = [...ids];
   }
   return out;

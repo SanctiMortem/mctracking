@@ -393,6 +393,16 @@ export function apply(state: TableState, event: TableEvent): TableState {
           throw new TableError('Only cards from your hand go to the bottom now');
         }
       }
+      // 903.8 (rules engine only): a commander spell cast from the command zone that left the stack without
+      // resolving (countered) was still cast: it counts for the tax, like one that reached the battlefield.
+      if (event.resolved && event.to !== 'battlefield') {
+        for (const iid of event.iids) {
+          if (requireLocation(d.next, iid).zone !== 'command') continue;
+          const c = d.next.cards[iid];
+          const owner = d.player(c.owner);
+          owner.commanderCasts[c.defId] = (owner.commanderCasts[c.defId] ?? 0) + 1;
+        }
+      }
       event.iids.forEach((iid, i) =>
         moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters),
       );
