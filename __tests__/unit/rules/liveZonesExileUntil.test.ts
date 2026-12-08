@@ -7,7 +7,7 @@
  * Made-up cards; records given directly.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { board, cast, commander, deploy, toTurn, type CardSpec, etb, expectReplays, life, notes, offered, picking, rec, settle, setup, spell, table, where } from './liveZonesKit';
+import { board, cast, commander, deploy, toStep, toTurn, type CardSpec, etb, expectReplays, life, notes, offered, picking, rec, settle, setup, spell, table, where } from './liveZonesKit';
 
 const CARDS: Record<string, CardSpec> = {
   Jailer: ['Creature — Human Cleric', '', ['2', '2'], 3],
@@ -202,3 +202,74 @@ describe('the two-ability wording: "exile" on entering, "return the exiled card"
   });
 });
 void offered; void where;
+
+describe('"cards exiled with this" (607.2a)', () => {
+  const MORE: Record<string, CardSpec> = {
+    Vault: ['Artifact', '', undefined, 2], Purge: ['Sorcery', ''], Rebirth: ['Sorcery', ''], Ghost: ['Creature — Spirit', '', ['2', '2'], 3],
+  };
+  const more: Record<string, CardBehaviour> = {
+    // "{T}: Exile the top card of your library." / "Sacrifice this: put all cards exiled with this into their owners' hands."
+    // "At the beginning of your end step, if there are two or more cards exiled with this, you gain 5 life."
+    Vault: rec('Vault', [
+      { kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'exile', what: { quantifier: 'each', noun: 'card', zone: 'library', position: 'top', controller: 'you' } }], isManaAbility: false },
+      { kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'move', what: { quantifier: 'each', noun: 'card', exiledWith: 'this' }, from: 'exile', to: 'hand' }], isManaAbility: false },
+      { kind: 'triggered', event: { on: 'step', step: 'end', whose: 'your' }, condition: { kind: 'compare', left: { countOf: { quantifier: 'each', noun: 'card', zone: 'exile', exiledWith: 'this' } }, op: '>=', right: 2 }, effects: [{ kind: 'gain_life', who: 'you', amount: 5 }] },
+    ]),
+    // "Exile all creature cards from all graveyards, then each player sacrifices all creatures, then the cards exiled this way return."
+    Rebirth: spell('Rebirth', [
+      { kind: 'exile', what: { quantifier: 'each', types: ['creature'], noun: 'card', zone: 'graveyard' } },
+      { kind: 'sacrifice', who: 'each_player', what: { quantifier: 'each', types: ['creature'] } },
+      { kind: 'move', what: { quantifier: 'each', noun: 'card', zone: 'exile', exiledWith: 'this' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' },
+    ]),
+    Purge: spell('Purge', [{ kind: 'exile', what: { quantifier: 'target', types: ['creature'] } }]),
+    // "When this leaves the battlefield, create an X/X token, where X is the exiled card's mana value." (after exiling on entering)
+    Ghost: rec('Ghost', [
+      etb([{ kind: 'exile', what: { quantifier: 'target', noun: 'permanent', notTypes: ['land'], controller: 'opponent' } }]),
+      { kind: 'triggered', event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'each_opponent', amount: 1, token: { name: 'Illusion', power: 'X', toughness: 'X', sizeAmount: { stat: 'mana_value', of: { quantifier: 'that', noun: 'card', exiledWith: 'this' } }, types: ['creature', 'Illusion'] } }] },
+    ]),
+  };
+
+  it('only the cards that permanent exiled count and return: others in exile are left alone', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Vault', 'Purge', 'Bear']], { ...records, ...more });
+    g.put(0, 'Vault', 'Bear').act({ kind: 'start' });
+    const vault = g.field('Vault')[0];
+    cast(g, 'Purge', 0, [g.field('Bear')[0]]); settle(g);
+    g.act({ kind: 'activate', seat: 0, iid: vault, index: 0, pay: { self: true } }); settle(g);
+    setup(g, { type: 'tap', seat: 0, iids: [vault], tapped: false });
+    g.act({ kind: 'activate', seat: 0, iid: vault, index: 0, pay: { self: true } }); settle(g);
+    expect(board(g)[0].exile).toEqual(['Bear', 'Forest', 'Forest']);
+    // Two cards exiled with the Vault (the Bear isn't one): its end step ability sees exactly two.
+    toStep(g, 'end'); settle(g);
+    expect(life(g)).toEqual([45]);
+    toTurn(g, 0);
+    const handBefore = g.t.players[0].zones.hand.length;
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Vault')[0], index: 1, pay: { self: true } }); settle(g);
+    expect(board(g)[0]).toMatchObject({ graveyard: ['Purge', 'Vault'], exile: ['Bear'] });
+    expect(g.t.players[0].zones.hand.length).toBe(handBefore + 2);
+    expect(notes(g)).not.toMatch(/can't check|by hand/);
+    expectReplays(g);
+  });
+
+  it('a spell\'s "cards exiled this way": the creature cards it exiled return, a card that was already in exile stays there', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Rebirth', 'Purge', 'Bear', 'Ogre'], ['Greeter', 'Bear']], { ...records, ...more });
+    g.put(0, 'Bear', 'Ogre').put(1, 'Greeter', 'Bear').act({ kind: 'start' });
+    // Seat 0's Bear is exiled (stays out); the Ogre and seat 1's Greeter die (they'll come back).
+    cast(g, 'Purge', 0, [g.field('Bear')[0]]); settle(g);
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.field('Ogre')[0]], to: 'graveyard' }, { type: 'move', seat: 1, iids: [g.field('Greeter', 1)[0]], to: 'graveyard' }] }); settle(g);
+    cast(g, 'Rebirth'); settle(g);
+    expect(board(g)).toEqual([{ battlefield: ['Ogre 4/4'], graveyard: ['Purge', 'Rebirth'], exile: ['Bear'] }, { battlefield: ['Greeter 1/1'], graveyard: ['Bear'] }]);
+    // The Greeter entered: its ability triggered for its owner.
+    expect(life(g)).toEqual([40, 41]);
+    expectReplays(g);
+  });
+
+  it('"the exiled card\'s mana value" when the exiler leaves: the card it exiled, not the exiler', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Ghost', 'Murder'], ['Ogre']], { ...records, ...more });
+    g.put(1, 'Ogre').act({ kind: 'start' });
+    cast(g, 'Ghost'); settle(g, picking(g, 'Ogre'));
+    cast(g, 'Murder', 0, [g.field('Ghost')[0]]); settle(g);
+    // The Ogre (mana value 4) stays exiled for good; its owner gets a 4/4.
+    expect(board(g)).toEqual([{ graveyard: ['Ghost', 'Murder'] }, { battlefield: ['Illusion 4/4 token'], exile: ['Ogre'] }]);
+    expectReplays(g);
+  });
+});

@@ -374,7 +374,7 @@ function rollThen(after: Effect[]): string | null {
  */
 function fitsSpec(
   table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined,
-  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; chosen?: Record<string, string>; /** How the item was cast (its X). */ cast?: CastInfo; /** What the item's trigger was about ("that creature's mana value"). */ context?: TriggerContext; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void } = {},
+  extra: { /** Cards the resolving item itself exiled so far. */ exiledNow?: string[]; overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; chosen?: Record<string, string>; /** How the item was cast (its X). */ cast?: CastInfo; /** What the item's trigger was about ("that creature's mana value"). */ context?: TriggerContext; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void } = {},
 ): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
   if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
@@ -418,6 +418,7 @@ function fitsSpec(
       // A leaves-the-battlefield trigger: what its source held as it left, and nothing a new object with its id holds now.
       ...(extra.context?.exiledWith ? (extra.context.exiledWith.includes(iid) && extra.sourceIid ? [extra.sourceIid] : [])
         : extra.overlay.exiledWith?.[iid] ? [extra.overlay.exiledWith[iid]] : []),
+      ...(extra.exiledNow?.includes(iid) && extra.sourceIid ? [extra.sourceIid] : []),
     ];
   }
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
@@ -715,17 +716,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (/_this_way$/.test(a.ref)) return item.kind === 'triggered' && item.context?.amount !== undefined ? item.context.amount : null;
       if (a.ref === 'number_chosen' || a.ref === 'die_result' || a.ref === 'damage_prevented') return null;
     }
-    // Last known information (608.2h): the object the ability is about already left the battlefield.
-    // ("Its power" on a card's own "when this dies": the same, 603.10a.)
-    if ('stat' in a && 'of' in a && (a.of.quantifier === 'that' || (a.of.quantifier === 'this' && context.iid === item.source.iid)) && context.lki && context.iid && zoneNow(context.iid) !== 'battlefield') {
-      const v = a.stat === 'mana_value' ? context.lki.manaValue : context.lki[a.stat];
-      if (v !== undefined) return v;
-    }
     // "the exiled card's mana value" (607.2a): the card this permanent's ability exiled.
     if ('stat' in a && 'of' in a && a.stat === 'mana_value' && a.of.exiledWith === 'this') {
       const held = context.exiledWith ?? Object.entries(ctx.overlay?.exiledWith ?? {}).filter(([, s]) => s === item.source.iid).map(([x]) => x);
       const mvs = held.map((x) => objInfo(table, x)?.manaValue);
       return held.length && mvs.every((v) => v !== undefined) ? (mvs as number[]).reduce((x, y) => x + y, 0) : held.length ? null : 0;
+    }
+    // Last known information (608.2h): the object the ability is about already left the battlefield.
+    // ("Its power" on a card's own "when this dies": the same, 603.10a.)
+    if ('stat' in a && 'of' in a && (a.of.quantifier === 'that' || (a.of.quantifier === 'this' && context.iid === item.source.iid)) && context.lki && context.iid && zoneNow(context.iid) !== 'battlefield') {
+      const v = a.stat === 'mana_value' ? context.lki.manaValue : context.lki[a.stat];
+      if (v !== undefined) return v;
     }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
@@ -782,6 +783,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   // Where each card is as this item's own effects move it ("exile it, then return it").
   const moved: Record<string, ZoneId | 'gone'> = {};
+  /** Cards this item exiled as it resolved (607.2a): "the cards exiled this way", and linked to its source if that's a permanent. */
+  const exiledNow: string[] = [];
   // What this item chose as it resolved ("choose a creature type"), on top of what its source remembers.
   const chosenNow: Record<string, string> = { ...(item.source.iid ? table.cards[item.source.iid]?.chosen ?? {} : {}) };
   /** What the last effect acted on: "it" for a delayed trigger made after it. '@created': tokens it made. */
@@ -803,7 +806,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const unsureSaid = new Set<string>();
   /** A part of a description the engine couldn't check: said once, as something for the players to check. */
   const unsureFilter = (why: string) => { if (!unsureSaid.has(why)) { unsureSaid.add(why); out.manual.push(`${item.source.name}: the engine can't check ${why} — check by hand that what it affects fits`); } };
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), ...(item.context ? { context: item.context } : {}) });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), ...(item.context ? { context: item.context } : {}) });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -866,6 +869,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
+      // 607.2a: "the exiled card" / "cards exiled with this" are the ones this very source exiled.
+      if (to === 'exile' && !table.cards[iid].isToken && !exiledNow.includes(iid)) exiledNow.push(iid);
     }
     if (iids.length) lastAffected = iids;
   };
@@ -1184,13 +1189,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           else registerDelayed({ on: 'step', step: 'end', whose: 'next' }, back, i);
           return;
         }
-        if (e.kind === 'exile') {
-          moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {});
-          // 607.2a: a permanent's own ability exiled them: "the exiled card" for its other abilities, while it stays.
-          const linked = iids.filter((x) => !table.cards[x].isToken);
-          if (item.kind !== 'spell' && sourceOnBattlefield() && linked.length) out.overlayEvents.push({ type: 'exiled_with', source: item.source.iid!, iids: linked });
-          return;
-        }
+        if (e.kind === 'exile') return moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {});
         if (e.to === 'hand') return moveEach(iids, 'hand');
         return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
       }
@@ -2121,6 +2120,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       else if (!a) optionalDeclined = true;
     }
     if (!optionalDeclined) run(item.effects, true);
+    // 607.2a: what a permanent's ability exiled stays linked to that permanent while both stay where they are.
+    const src = item.source.iid;
+    const held = exiledNow.filter((x) => zoneNow(x) === 'exile');
+    if (held.length && item.kind !== 'spell' && src && zoneNow(src) === 'battlefield') out.overlayEvents.push({ type: 'exiled_with', source: src, iids: held });
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };

@@ -40,8 +40,8 @@ export interface RulesOverlay {
   hidden?: Record<string, string>;
   /**
    * Cards a permanent's ability exiled (607.2a, linked abilities): exiled card → the permanent, for
-   * "the exiled card" / "cards exiled with this". Kept while the card is in exile and until the
-   * permanent leaves the battlefield (its leaves-the-battlefield triggers are told what it held).
+   * "the exiled card" / "cards exiled with this". Kept while the card stays in exile; a permanent that
+   * enters with that id later is a new object and starts with none (400.7).
    */
   exiledWith?: Record<string, string>;
   /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
@@ -120,7 +120,7 @@ export type OverlayEvent =
   | { type: 'cast_info'; iid: string; info: CastInfo }
   /** Hideaway: `iid` was exiled face down with `source` (null: no longer linked). */
   | { type: 'hidden'; source: string; iid: string | null }
-  /** `source`'s ability exiled these cards (607.2a); with no `iids`, the permanent left: its links end. */
+  /** `source`'s ability exiled these cards (607.2a); with no `iids`: a new object has that id, the old links end. */
   | { type: 'exiled_with'; source: string; iids?: string[] }
   | { type: 'may_play'; grant: MayPlay }
   | { type: 'may_play_used'; iid: string }
