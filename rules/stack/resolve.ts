@@ -1036,9 +1036,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'that' && context.iids?.length) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
+      // (In a "when you do" trigger, "it" after one of its own targeted effects is that target, not what the first ability was about.)
       if (i > 0 && zone === 'battlefield' && !spec.types && !spec.anyTypes) {
         const before = (legal[`t${i - 1}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
-        if (before.length > 1 || (before.length === 1 && context.reflexive && before[0] !== context.iid)) return before.filter((x) => inZone(x));
+        if (before.length > 1) return before.filter((x) => inZone(x));
+        if (context.reflexive) for (let j = i - 1; j >= 0; j--) {
+          const own = (legal[`t${j}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
+          if (own.length) return own.filter((x) => inZone(x));
+        }
       }
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       let that = context.iid ?? firstTargetIid();

@@ -2,7 +2,7 @@
  * Round 3, cards M–Z: what the card lab still left "by hand" for the pod's decks, now through the
  * engine at the live table. Made-up cards; records are given directly where the reader can't word it.
  */
-import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
+import type { CardBehaviour, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import { cast as castSelf, chars, commander, names, notes, rec, settle, setup, spell, table, toStep, toTurn, where, type CardSpec, type LiveTable, type Q } from './liveZonesKit';
 
 const EXTRA: Record<string, CardSpec> = { Giant: ['Creature — Giant', '', ['6', '6'], 6] };
@@ -441,7 +441,7 @@ describe('"as this enters, choose two players"; damage to one makes the other lo
 
 describe('"creatures you control with a Gizmo attached to them" as a number (attached-subtype filter)', () => {
   const CARDS: Record<string, CardSpec> = { Gizmo: ['Artifact — Gizmo Equipment', ''], Hut: ['Land', ''] };
-  const fitted = { quantifier: 'each', types: ['creature'], controller: 'you', notThis: true, attachedWith: { quantifier: 'a', subtypes: ['Gizmo'] } } as const;
+  const fitted: ObjectSpec = { quantifier: 'each', types: ['creature'], controller: 'you', notThis: true, attachedWith: { quantifier: 'a', subtypes: ['Gizmo'] } };
   const records = { Gizmo: rec('Gizmo', [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'equipped', types: ['creature'] }, keywords: [], layer: '6', abilities: [
     { kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [
       { kind: 'draw', who: 'you', amount: { countOf: { ...fitted } } },

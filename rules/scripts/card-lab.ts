@@ -202,7 +202,7 @@ const INFORMATIONAL_CASTING = /adds [^(]+ \((only for|a spell it pays|it stays|i
 const INFORMATIONAL = /gets [+−-]\d|gains? [a-z ,]+ until|can't [a-z ]+ until|regenerated:|nothing revealed, so it entered tapped|the order best for|entered tapped; its controller could|\bchose \w+$|no legal target, so the trigger is removed|fizzled, no legal targets|is now level|strive,|phased (out|in)|adds [WUBRGC\d]+ \(floating|has the city's blessing|foretold a card|\(when you do\)/;
 
 /** What a resolved effect did to a player, said for everyone (a locked life total, protection, mana of a colour still to be named, a prepare spell cast). */
-const INFORMATIONAL_PLAYER = /can't gain or lose life \(|gains protection from everything \(|adds any \d+ \(floating|was prepared: /;
+const INFORMATIONAL_PLAYER = /can't gain or lose life \(|gains protection from everything \(|adds any \d+ \(floating|was prepared: | casts costs \{[^}]+\} (less|more)/;
 
 /** A note with the names and numbers taken out, so the same gap on different cards counts together. */
 function normalize(note: string, name: string): string {

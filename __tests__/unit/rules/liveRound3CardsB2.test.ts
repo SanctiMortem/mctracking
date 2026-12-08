@@ -176,3 +176,17 @@ describe('preparation cards (723): "enters prepared", then cast a copy of the pr
     expect(g.refusal({ kind: 'cast', seat: 0, iid: chaser })).toBeTruthy();
   });
 });
+
+describe('"it" inside a "when you do" trigger is that trigger\'s own target (603.12)', () => {
+  const CARDS: Record<string, CardSpec> = { Chiller: ['Creature — Wizard', 'When this creature enters, you may discard a card. When you do, tap target creature and put a stun counter on it.', ['2', '2']] };
+
+  it('the stun counter goes on the tapped target, not on the creature whose ability it is', () => {
+    const g = live(CARDS, [['Chiller', 'Shock'], ['Ogre']]);
+    g.put(1, 'Ogre').act({ kind: 'start' });
+    castSelf(g, 'Chiller');
+    const ogre = g.field('Ogre', 1)[0];
+    settle(g, (q) => (q.kind === 'choose_objects' ? (q.among.includes(ogre) ? [ogre] : q.among.slice(0, 1)) : true));
+    expect([g.t.cards[ogre].tapped, g.t.cards[ogre].counters.stun]).toEqual([true, 1]);
+    expect(g.t.cards[g.field('Chiller')[0]].counters.stun ?? 0).toBe(0);
+  });
+});
