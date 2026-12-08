@@ -1,0 +1,130 @@
+# Engine and vocabulary gaps (deck cards)
+
+What the pod's 1,018 deck cards still need before every one of them reads whole and plays through the engine. Written after the twelve-reviewer comparison of text and reading (138 findings) and the reader work that followed. Nothing here invents vocabulary: each entry names the cards, what they need, and a proposed field for `rules/behaviour/types.ts` (plus `validate.ts`). Entries are grouped by need and, inside each part, ordered by how many deck cards they unblock.
+
+State on this branch: 944 of 1,018 deck cards have nothing unparsed and nothing left in words (941 before). The 74 that remain are all listed in parts 2 to 5; none of them can be finished with today's vocabulary.
+
+## 1. Engine fixes that need no new vocabulary
+
+These records are already right as data. The engine does not act on them, or acts wrongly.
+
+| # | Cards in decks | What is wrong | Where |
+|---|---|---|---|
+| 1 | 25 (Triomes, cycling lands, Void Beckoner, Titanoth Rex, The Balrog of Moria, …) | **Cycling** is a bare keyword: no activated ability from hand, and the `cycles` event is never raised, so "when you cycle" triggers never fire. Expand it like equip: `{ kind: 'activated', zone: 'hand', keyword: 'cycling', costs: [mana, { kind: 'discard', amount: 1, what: this }], effects: [draw 1] }`, and emit `cycles`. | `rules/engine/catalog.ts` (keyword expansion), `rules/stack/triggers.ts` |
+| 2 | 9 (Lotus Field, Goldspan Dragon, Command Chair, Wirewood Channeler, Branch of Vitu-Ghazi, Overgrown Zealot, Bigger on the Inside, Matzalantli, The Legend of Kyoshi) | "N mana of any **one** color" is recorded as `amount: N, choice: 'any_color'`, which the pool treats as N mana of freely different colours. See 2.1 for the field. | `rules/engine/mana.ts` |
+| 3 | 5 (Cascade Bluffs, Fire-Lit Thicket, Mystic Gate, Twilight Mire, Rivaz of the Claw) | `choice: 'any_combination'` ignores `produces`: a filter land (`produces: ['{U}','{R}'], amount: 2`) must give only those colours. The reader now reads filter lands this way (it read them as one mana of any colour before). | `rules/engine/mana.ts` |
+| 4 | 3 council cards with a ward cost that is not mana (Sauron, the Dark Lord; Hexing Squelcher; any record with `cost` and no `param`) | `wardCost()` reads only `param`; a keyword with `cost: Cost[]` and no `param` comes out as ward `{0}`, i.e. **free**. Read `cost` first. Reader readings and Captain Howler now carry both `param` (words) and `cost` (data), so they keep today's "by hand" behaviour until this is fixed. | `rules/engine/live.ts` `wardCost` |
+| 5 | 2 (Collective Defiance, Collective Resistance) | **Escalate** (702.120) is not charged: extra modes are free. The cost is on the keyword's `param`. | casting costs |
+| 6 | 2 (Dollmaker's Shop // Porcelain Gallery, Restricted Office // Lecture Hall) | **Rooms** (709.5). The reader now gives one face per door. The engine needs locked/unlocked doors: cast either half, unlock the other for its mana cost as a sorcery, and a face's abilities work only while its door is unlocked. Today face 0 is always on and face 1 never. | faces, casting |
+| 7 | 2 (Brazen Borrower // Petty Theft, and any other adventure card) | Adventure cards are two faces (permanent, then the adventure spell); the reader now reads them that way too. The engine never offers casting the adventure half. | casting |
+| 8 | 1 each | **Toxic** on tokens (White Sun's Twilight); **champion** (Wren's Run Packmaster: written out as two triggers in night-001, drop them if the keyword gets expanded); **hexproof from** activated and triggered abilities (Volatile Stormdrake, 702.11d); `up_to_another_target` must exclude the ability's earlier target, not the source (Drakuseth, Maw of Flames), and belongs in `TARGETED_OBJECT`. | various |
+| 9 | 1 (Starfleet Communicator) | "When you cast this spell, copy it" on a permanent spell: with `copy_spell` of `this` on a cast trigger the card lab never settles (120 steps). The reader leaves "copy it" in words until the engine makes the token copy (707.10f) without retriggering. | `rules/stack/resolve.ts` copy |
+| 10 | — | `move_counters` from an object that has left the battlefield must use last known information and `counter: 'any'` must mean every kind (The Ozolith, new record in night-001). `{ ref: 'that_much' }` on a "one or more … attack" trigger is the batch size (The Ur-Dragon, new record): already so in `triggers.ts`, worth a live test. | resolve |
+
+## 2. Small additive vocabulary (one field each)
+
+### 2.1 Mana
+
+| Cards | Need | Proposed |
+|---|---|---|
+| 9 (see 1.2) | Several mana of one colour | `add_mana.choice: 'any_one_color'` |
+| Smaug, Wicked Worm; Rain of Riches | "mana from a Treasure was spent to cast it" | `Condition { kind: 'mana_spent_from'; what: ObjectSpec }`, and the engine remembering which permanents' mana paid for a spell |
+| Bigger on the Inside | Mana for another player | resolve `add_mana.who` other than you |
+| Opal Palace | Mana that gives the spell it pays for extra counters | `grantsSpell.entersWithCounters: { counter, amount, if?: ObjectSpec }` |
+| Overgrown Zealot | Mana only for turning permanents face up | `spendOn` entry for the special action, e.g. `{ noun: 'permanent', is: ['face_down'] }` meaning "to turn it face up" |
+| War Room | Life equal to the colours in your commanders' identity | `Amount { ref: 'commander_identity_colors' }` |
+
+### 2.2 "You or a permanent you control"
+
+Siren Stormtamer, Reidane // Valkmira (two abilities), Gisela, Blade of Goldnight (second ability): `ObjectSpec.orPlayer: 'you'`. The same three need a partial prevention: `ReplacementEffect prevent.amount?: Amount | 'half'` with `round`.
+
+### 2.3 Trigger events
+
+| Cards | Need | Proposed |
+|---|---|---|
+| Myth Unbound, Reyhan, Last of the Abzan | Put into the command zone (903.9a and 903.9b both) | `{ on: 'put_into_command_zone'; what; from?: Zone | 'anywhere' }` |
+| Smaug the Impenetrable | Dealt noncombat damage | `dealt_damage.combat?: boolean` |
+| Wan Shi Tong, Librarian | A player searches their library | `{ on: 'searches_library'; who }` |
+| Master of Cruelties | Attacks and isn't blocked | `{ on: 'becomes_unblocked'; what; attacking?: 'player' }` |
+| Dollmaker's Shop | "attack a player", once per player attacked, with a filter on the attackers | `attacks.target?: 'player'` and `perPlayerAttacked` on `attacks` |
+| The Lost and the Damned | Enters from anywhere but your hand | `enters.notFrom?: Zone` |
+| Tyvar the Bellicose | A mana ability of this resolves; the mana it made | `{ on: 'mana_ability_resolves'; what }`, `Amount { ref: 'mana_produced' }` |
+| Sower of Discord | Damage dealt to a chosen player; the other chosen player | `as_enters_choose.count`, `Who 'other_chosen_player'` |
+| Restricted Office | You unlock this door | `{ on: 'unlocked'; what: this }` (with 1.6) |
+| Wargling | "attacks while …": checked when it triggers only | `triggered.conditionOnTrigger?: true` |
+| Misleading Signpost | Enters during the declare attackers step | `Condition { kind: 'step'; step: 'declare_attackers' }` |
+| Sephiroth (back face) | "As this transforms into …" (not a trigger) | `ReplacementEffect { kind: 'as_transforms'; effects }` |
+| Averna, the Chaos Bloom | A hook inside cascade | static `{ kind: 'during_keyword_action'; name: 'cascade'; effects }` |
+
+### 2.4 Filters and amounts
+
+| Cards | Need | Proposed |
+|---|---|---|
+| Windfall (and Jace's Archivist) | The greatest number of cards one player discarded this way | `Amount { ref: 'greatest_discarded_this_way' }` |
+| Snort (and Kwain) | "each opponent who discarded / drew this way" | `Who 'each_player_who_did'`, or `did` evaluated per player inside `for_each` |
+| Teysa, Opulent Oligarch | Number of opponents who lost life this turn | `countPlayers` with `where: Condition` |
+| Toph, Earthbending Master | Experience counters you have, as an amount (then earthbend X reads) | `{ counters, on }` accepting a `Who` |
+| Starfleet Communicator, Seasoned Cryomancer | A computed "up to X" | `ObjectSpec.countAmount?: Amount`; `attachedWith?: ObjectSpec`; `cards_discarded_this_way` with a filter |
+| Guardian Project | Same name as the entering creature | `ObjectSpec.sameNameAs: 'that' | 'this'` |
+| Tiamat | Not named X, all with different names | `ObjectSpec.notNamed: string[]`, `differentNames: true` |
+| Urza's Saga (chapter III) | Printed mana cost {0} or {1} | `ObjectSpec.manaCostIn: string[]` |
+| Slaughter the Strong | Total power 4 or less; the ones not chosen | `ObjectSpec.totalPower`, effect `sacrifice_rest` |
+| Ajani, Nacatl Avenger | Keep one of each of four kinds, sacrifice the rest | `{ kind: 'sacrifice_rest'; who; among; keep: ObjectSpec[] }` |
+| Valgavoth, Terror Eater | A card you didn't control | `ObjectSpec.notController` |
+| Tombstone Stairwell | Tokens created with this | `ObjectSpec.createdWith: 'this'` |
+| Whisperwood Elemental | Face-up creatures | `is: 'face_up'` |
+| Everything Comes to Dust | Shares no type with a creature that convoked this | `notSharesCreatureTypeWith: 'convoked'` |
+| Cemetery Prowler | Card types a spell shares with the exiled cards | `Amount { sharedCardTypes: { with: ObjectSpec } }` |
+| Wild-Magic Sorcerer, Rain of Riches | The first such spell each turn | `ObjectSpec.nthThisTurn: 1` |
+| Call the Spirit Dragons | For each colour; five different Dragons got counters | `for_each` over colours, `Amount { ref: 'objects_affected_this_way' }` |
+| Scourge of the Throne | Attacking the player with the most life | `Condition { kind: 'attacking_most_life' }` (as dethrone) |
+| Crystalline Giant | A random counter kind it doesn't have | `add_counters.counter: { randomAmong: string[]; notAlreadyOn }` |
+
+## 3. New effects
+
+| Cards | Need | Proposed |
+|---|---|---|
+| The Earth Crystal, Forgotten Ancient | Distribute N counters among targets | `add_counters.distribute?: true`; `move_counters` with per-destination amounts |
+| Call the Coppercoats, Great Train Heist (third mode) | Any number of target opponents; "choose target opponent" with nothing done to them yet | `Who 'any_number_target_opponents'`; an effect `{ kind: 'target'; who }` that only declares the target |
+| Rhys, the Evermore | Remove any number of counters of any kinds | `remove_counters.amount: 'any_number'`, `counter: 'any'` |
+| Frantic Scapegoat | "Is no longer suspected"; one of the creatures that just entered | keyword action `unsuspect`; `one_of_those` bound to the batch of a "one or more" trigger |
+| Obscuring Aether | Turn face down | `{ kind: 'turn_face_down'; what }` |
+| Tree of Redemption | Exchange life total with toughness | `{ kind: 'exchange'; a: Amount; b: Amount }` |
+| Volatile Stormdrake | Exchange control; energy with a computed amount | `{ kind: 'exchange_control'; a; b }`, `Cost keyword.amount?: Amount` |
+| Merciful Mandate | End the combat phase, in any player's combat | keyword action `end_combat`, `Condition { kind: 'combat' }` |
+| Misleading Signpost | Reselect what an attacker attacks | `{ kind: 'reselect_attack_target'; what }` |
+| Spikefield Hazard | "If it would die this turn, exile it instead" on what was damaged | `damage.exileIfWouldDie?: Duration` |
+| Panoptic Projektor (first ability), Bigger on the Inside | The next spell only | `rule` with `next: true`; `{ kind: 'grant_next_spell'; who; keywords }` |
+| Nashi, Moon Sage's Scion; Valgavoth, Terror Eater; Soul Partition | Play exiled cards with a limit, a life cost in place of mana, an extra cost for opponents | `impulse`/`may_play`/`play_from`: `limit?: number`, `altCosts?: Cost[]`, `costChangeIf?: Condition` |
+| The Irencrag, Unctus, Proteus Machine | `becomes`: a new name and supertypes, a colour added, the chosen creature type replacing the others | `becomes.name`, `setSupertypes`, `addColors`, `setSubtypes: 'chosen_type'` |
+| Song of the Dryads | A static that sets types and removes abilities | `animate.setTypes`, `setSubtypes`, `loseAbilities` |
+| Corrupted Shapeshifter, Windcrag Siege | Choose a shape, or a named side, as it enters | `as_enters_choose` with `options`, and a per-ability `chosen` gate (as `level`) |
+| Printlifter Ooze, Chief Montgomery Scott | Enters with counters: tokens, and two kinds at once | `TokenSpec.counters`, `move.withCounters` as an array |
+| Underworld Breach | Escape with an extra cost on a granted keyword | `grant_all.keywordExtraCosts: Cost[]` |
+| Tishana's Tidebinder | The source of that ability | `quantifier: 'source_of_that'` |
+| Curse of Opulence | Each opponent attacking that player; Gold as a predefined token | `Who 'each_attacker_of_that_player'` |
+
+## 4. Statics and restrictions
+
+| Cards | Need | Proposed |
+|---|---|---|
+| Master of Cruelties | Can only attack alone; assigns no combat damage | `cant.action: 'attack_with_others' | 'assign_combat_damage'` |
+| Wall of Glare | Block any number | `extra_block.amount: number | 'any'` |
+| Wall of Frost | Doesn't untap during its controller's next untap step | `Duration 'until_controllers_next_untap'` |
+| Weathered Sentinels | Attack despite defender, certain players only | `attack_despite_defender.whom`, and who attacked you last turn |
+| The Wandering Emperor | Loyalty abilities at instant speed the turn she entered | `{ kind: 'activate_loyalty_as_though_flash'; what }` |
+| Kang the Conqueror | Power-up: once per game, cheaper the turn it entered, locked in the extra turn | keyword expansion, `activated.once`, `Duration 'that_turn'` |
+| Detective's Phoenix | Bestow, collect evidence as a cost, cast from graveyard with bestow only | keyword support, `play_from.using: string` |
+| Variable Chaser | Prepared | `enters_prepared` and the prepared state |
+| Mother of Runes, Serra's Emissary | Protection from the chosen colour / card type | keywords with a parameter: `{ name: 'protection'; from: { ofChosen } }` |
+| Hide in Plain Sight | Exactly two of the five | `dig.take.exactly?: true` |
+| Adeline, Resplendent Cathar | Token attacks that player or a planeswalker they control | `attackTarget: 'that_player_or_planeswalker'` |
+| T'Pring, Never Parted | Both creatures that fought | check that a `delayed` event with `that` binds every object of the previous effect |
+
+## 5. Reader limits worth knowing
+
+- A reading is whole or in words. "X and Y" in one sentence, "If …, …" and a sentence that "… instead" rewrites are read complete or left complete in the card's words. So some cards show one long "by hand" note where they showed two fragments before.
+- "It" is the last object named: the target, else the trigger's object, else the card. In an instant or sorcery it is never the spell.
+- "That many" is read only when the trigger itself counted something (damage, life, "one or more …"), or after a sacrifice or discard inside "you may … if you do".
+- "A creature or Spacecraft card" (a card type or a subtype) is not one flat filter and is not read; it needs `anyOf`.
+- "N mana of any one color" is still read as `any_color` with an amount, the same as council records do (see 1.2).
