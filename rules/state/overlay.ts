@@ -152,6 +152,8 @@ export interface MayPlay {
   by?: SeatId;
   turn?: number;
   free?: boolean;
+  /** What it costs instead of its mana cost ("{2}" for a card exiled by airbend, 701.65a). */
+  cost?: string;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */

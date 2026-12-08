@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { BoardGame } from '@/components/table/GoldfishTable';
-import type { TableEvent } from '@/game';
+import type { TableEvent, ZoneId } from '@/game';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
@@ -498,7 +498,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const card = g.state.cards[iid];
     if (!card || card.controller !== SEAT || s.stuck) return [];
     const me = g.state.players[SEAT];
-    const zone = (Object.keys(me.zones) as (keyof typeof me.zones)[]).find((z) => me.zones[z].includes(iid));
+    const zone = (Object.keys(me.zones) as ZoneId[]).find((z) => me.zones[z].includes(iid));
     const def = g.state.defs[card.defId];
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const out: CardAction[] = [];

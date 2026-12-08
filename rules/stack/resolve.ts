@@ -21,7 +21,7 @@
  */
 import { customTokenDef } from '@/game/actions';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
-import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who } from '../behaviour/types';
+import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
@@ -48,7 +48,11 @@ export interface TargetSlot {
 const TARGETED_OBJECT = new Set(['target', 'up_to_target', 'another_target', 'any_number_target', 'up_to_another_target']);
 type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 
+/** 701.66a: "Earthbend N" targets a land you control, whether or not the record spells it out. */
+export const EARTHBEND_TARGET: ObjectSpec = { quantifier: 'target', types: ['land'], controller: 'you' };
+
 function objectOf(e: Effect): ObjectSpec | null {
+  if (e.kind === 'keyword_action' && e.name.toLowerCase() === 'earthbend' && !e.what) return EARTHBEND_TARGET;
   // "Create a token that's a copy of target creature" (Kiki-Jiki): the target is the copied object.
   if (e.kind === 'create_token' && e.token.copyOf) return e.token.copyOf;
   // Equip, "attach it to target creature": the target is where it goes.
@@ -1260,7 +1264,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       case 'move': {
         // "Put a land card from your hand onto the battlefield", "return it from exile", "put it on the bottom".
-        const from = e.from ?? e.what.zone;
+        // "Return it to the battlefield" with no zone named: from wherever that card is now (a graveyard or exile).
+        const thatNow = e.what.quantifier === 'that' && !e.from && !e.what.zone ? zoneNow(context.iid ?? '') : undefined;
+        const from = e.from ?? e.what.zone ?? (thatNow && thatNow !== 'battlefield' && thatNow !== 'gone' ? (thatNow as Zone) : undefined);
         const to = e.to === 'library_top' || e.to === 'library_bottom' ? 'library' : e.to;
         const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, `put onto ${String(to)}`, !!e.optional);
         if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);

@@ -591,7 +591,7 @@ class Live {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     if (!duringResolution) this.checkTiming(seat, iid, { kind: 'cast' });
-    const zone = (Object.keys(this.table.players[seat].zones) as (keyof TableState['players'][number]['zones'])[])
+    const zone = (Object.keys(this.table.players[seat].zones) as ZoneId[])
       .find((z) => this.table.players[seat].zones[z].includes(iid));
     if (!zone || zone === 'battlefield' || zone === 'library') throw new Error('Cast it from your hand, command zone, graveyard or exile');
     if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');

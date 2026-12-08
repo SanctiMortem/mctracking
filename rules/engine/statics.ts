@@ -67,6 +67,10 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
     if (e.kind !== 'rule' || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
     out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: e.seq, certain: true });
   }
+  // 701.60c: a suspected permanent has "This creature can't block" (and menace: layer 6) while it is suspected.
+  for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
+    if (table.cards[iid]?.chosen?.suspected) out.push({ sourceIid: iid, controller: table.cards[iid].controller, attachedTo: null, effect: { kind: 'cant', what: { quantifier: 'this' }, action: 'block' }, timestamp: timestampOf(overlay, iid), certain: true });
+  }
   // Rules about a player for a while ("your life total can't change", "target player can't cast spells
   // this turn"): a static with no source permanent, from that player's point of view.
   for (const e of overlay.playerEffects ?? []) {

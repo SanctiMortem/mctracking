@@ -302,6 +302,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword.
   for (const iid of iids) {
     const w = work.get(iid)!;
+    // 701.60c: suspected (a designation, not an ability: it stays even without abilities).
+    if (table.cards[iid].chosen?.suspected) { w.keywords.add('menace'); w.kw.set('menace', { source: 'suspected' }); }
     if (w.noAbilities) continue;
     for (const [kind, n] of Object.entries(table.cards[iid].counters)) {
       const k = kind.toLowerCase();

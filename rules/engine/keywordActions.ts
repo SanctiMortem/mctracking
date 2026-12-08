@@ -10,7 +10,8 @@
 import { publicName } from '@/game/faceDown';
 import type { SeatId } from '@/game/types';
 import type { Effect, ObjectSpec } from '../behaviour/types';
-import type { KeywordHelpers } from '../stack/resolve';
+import { customTokenDef } from '@/game/actions';
+import { EARTHBEND_TARGET, type KeywordHelpers } from '../stack/resolve';
 import { defIdOf, objInfo } from './objects';
 import { armyTokenDef, predefinedTokenDef } from './tokens';
 import { dungeonNamed, dungeons, isLastRoom } from './designations';
@@ -256,6 +257,21 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     case 'manifest':
     case 'manifest dread': {
       if (!who) return h.manual(`${name} (who?)`);
+      // "Manifest a card from your hand" (701.40e): the card the player picks, not the top of the library.
+      if (name === 'manifest' && e.what?.zone === 'hand') {
+        for (const seat of who) {
+          const hand = h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand' && x !== h.item.source.iid);
+          if (!hand.length) continue;
+          const a = hand.length === 1 ? hand : h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: manifest a card from your hand (it enters face down as a 2/2 creature)` });
+          if (a === undefined) { h.manual('manifest a card from your hand: put it onto the battlefield face down'); continue; }
+          const pick = (a as string[]).find((x) => hand.includes(x)) ?? hand[0];
+          h.out.tableEvents.push({ type: 'move', seat, iids: [pick], to: 'battlefield', faceDown: true });
+          h.out.overlayEvents.push({ type: 'cast_info', iid: pick, info: { faceDown: 'manifest' } });
+          h.moved[pick] = 'battlefield';
+          h.keywordEvent(seat, 'manifest', pick);
+        }
+        return;
+      }
       for (const seat of who) for (let k = 0; k < times; k++) manifest(h, seat, name === 'manifest dread');
       return;
     }
@@ -278,8 +294,148 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
+    // 701.66a: target land you control becomes a 0/0 land creature with haste in addition to its other
+    // types; put N +1/+1 counters on it; when it dies or is put into exile, return it to the battlefield
+    // tapped under your control.
+    case 'earthbend': {
+      const lands = h.objects(e.what ?? EARTHBEND_TARGET, i);
+      if (lands === null) return h.manual(`earthbend ${times}: choose a land you control`);
+      for (const land of lands) {
+        if (h.zoneNow(land) !== 'battlefield') continue;
+        h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid: land, until: 'permanent', by: h.me, turn: h.table.turn, source: h.item.source.iid, addTypes: ['creature'], power: 0, toughness: 0, keywords: ['haste'] } });
+        if (times > 0) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: land, kind: '+1/+1', delta: times });
+        h.out.overlayEvents.push({ type: 'delayed_add', delayed: {
+          id: `${h.item.id}:earthbend:${land}:${h.out.overlayEvents.length}`, controller: h.me, source: land, sourceName: nameOf(h, land),
+          event: { on: 'leaves', what: { quantifier: 'this' }, to: ['graveyard', 'exile'] },
+          effects: [{ kind: 'move', what: { quantifier: 'that' }, to: 'battlefield', tapped: true, underControlOf: 'you' }],
+          objects: [land], turn: h.table.turn, ...(h.table.step ? { step: h.table.step } : {}),
+        } });
+        h.keywordEvent(h.me, 'earthbend', land);
+      }
+      return;
+    }
+
+    // 701.68a: put N -1/-1 counters on a creature you control (your choice; no creature, no blight).
+    case 'blight': {
+      if (!who) return h.manual(`blight ${times} (who?)`);
+      for (const seat of who) {
+        const mine = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat));
+        if (!mine.length) continue;
+        let pick = mine[0];
+        if (mine.length > 1) {
+          const a = h.ask({ kind: 'choose_objects', seat, among: mine, min: 1, max: 1, text: `${seatName(h, seat)}: blight ${times} — put ${times} -1/-1 counter${times === 1 ? '' : 's'} on a creature you control` });
+          if (a === undefined) { h.manual(`${seatName(h, seat)} blights ${times}: -1/-1 counters on a creature they control`); continue; }
+          pick = (a as string[]).find((x) => mine.includes(x)) ?? mine[0];
+        }
+        if (times > 0) h.out.tableEvents.push({ type: 'counter', seat, iid: pick, kind: '-1/-1', delta: times });
+        h.keywordEvent(seat, 'blight', pick);
+      }
+      return;
+    }
+
+    // 701.57a: exile from the top until a nonland card with mana value N or less; you may cast it without
+    // paying its mana cost; if you don't, it goes to your hand; the rest on the bottom in a random order.
+    case 'discover': {
+      const lib = h.library[h.me] ?? [];
+      let k = 0;
+      let hit: string | null = null;
+      for (; k < lib.length; k++) {
+        if (isLandCard(h, lib[k])) continue;
+        const v = objInfo(h.table, lib[k])?.manaValue;
+        if (v === undefined) return h.manual(`discover ${times} (a card's mana value is unknown)`);
+        if (v <= times) { hit = lib[k]; k++; break; }
+      }
+      const exiled = lib.slice(0, k);
+      h.library[h.me] = lib.slice(k);
+      h.keywordEvent(h.me, 'discover');
+      if (!exiled.length) return;
+      h.out.tableEvents.push({ type: 'reveal', seat: h.me, iids: exiled });
+      h.moveEach(exiled, 'exile');
+      if (hit) {
+        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: 'Put it into your hand',
+          text: `${seatName(h, h.me)}: discover ${times} found ${nameOf(h, hit)}: cast it without paying its mana cost? (Otherwise it goes to your hand.)` });
+        if (a === undefined) return h.manual(`discover ${times}: cast ${nameOf(h, hit)} without paying its mana cost, or put it into your hand; the other exiled cards go to the bottom in a random order`);
+        if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' } });
+        else h.moveEach([hit], 'hand');
+      }
+      const rest = exiled.filter((x) => x !== hit);
+      if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
+      return;
+    }
+
+    // 701.70a: draw a card, then discard a card; if it was a nonland card, create a 1/1 white Human Soldier.
+    case 'recruit': {
+      if (!who) return h.manual('recruit (who?)');
+      for (const seat of who) {
+        for (let k = 0; k < times; k++) {
+          const drawn = h.library[seat].slice(0, 1);
+          h.out.tableEvents.push({ type: 'draw', seat, count: 1 });
+          for (const x of drawn) h.moved[x] = 'hand';
+          h.library[seat] = h.library[seat].slice(1);
+          const hand = [...h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand' && x !== h.item.source.iid), ...drawn.filter((x) => !h.table.players[seat].zones.hand.includes(x))];
+          if (!hand.length) continue;
+          let gone = hand[0];
+          if (hand.length > 1) {
+            const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: recruit — discard a card (a nonland card makes a 1/1 Human Soldier)` });
+            if (a === undefined) { h.manual(`${seatName(h, seat)} recruits: discard a card; if it's a nonland card, create a 1/1 white Human Soldier`); continue; }
+            gone = (a as string[]).find((x) => hand.includes(x)) ?? hand[0];
+          }
+          h.moveEach([gone], 'graveyard');
+          if (!isLandCard(h, gone)) h.mintTokens(seat, customTokenDef({ name: 'Human Soldier', power: '1', toughness: '1', colors: ['W'], typeLine: 'Token Creature — Human Soldier' }), 1);
+          h.keywordEvent(seat, 'recruit');
+        }
+      }
+      return;
+    }
+
+    // 701.39a: put N +1/+1 counters on the creature you control with the least toughness (your choice among ties).
+    case 'bolster': {
+      if (!who) return h.manual(`bolster ${times} (who?)`);
+      for (const seat of who) {
+        const mine = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat));
+        if (!mine.length) continue;
+        const tough = (iid: string) => h.ctx.charsOf?.(iid)?.toughness ?? 0;
+        const least = Math.min(...mine.map(tough));
+        const lowest = mine.filter((x) => tough(x) === least);
+        let pick = lowest[0];
+        if (lowest.length > 1) {
+          const a = h.ask({ kind: 'choose_objects', seat, among: lowest, min: 1, max: 1, text: `${seatName(h, seat)}: bolster ${times} — which of your creatures with the least toughness?` });
+          if (a === undefined) { h.manual(`bolster ${times}: counters on your creature with the least toughness`); continue; }
+          pick = (a as string[]).find((x) => lowest.includes(x)) ?? lowest[0];
+        }
+        h.out.tableEvents.push({ type: 'counter', seat, iid: pick, kind: '+1/+1', delta: times });
+        h.keywordEvent(seat, 'bolster', pick);
+      }
+      return;
+    }
+
+    // 701.60: the creature becomes suspected (menace and "can't block") until it leaves or is told otherwise.
+    case 'suspect': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual('suspect (choose which creature)');
+      for (const iid of iids) {
+        if (h.zoneNow(iid) !== 'battlefield' || h.table.cards[iid].chosen?.suspected) continue; // 701.60d
+        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'suspected', value: 'yes' });
+        h.keywordEvent(h.me, 'suspect', iid);
+      }
+      return;
+    }
+
+    // 701.65a: exile them; for as long as each stays exiled, its owner may cast it for {2} rather than its mana cost.
+    case 'airbend': {
+      const stackTargets = (h.legal[`t${i}`] ?? []).filter((t) => 'stackId' in t);
+      const iids = (h.objects(e.what ?? self, i) ?? []).filter((x) => h.zoneNow(x) === 'battlefield');
+      if (stackTargets.length) h.manual('airbend a spell: exile it from the stack by hand; its owner may cast it for {2} while it stays exiled');
+      if (!iids.length) { if (!stackTargets.length && h.objects(e.what ?? self, i) === null) h.manual('airbend (choose what)'); return; }
+      const cards = iids.filter((x) => !h.table.cards[x].isToken);
+      h.moveEach(iids, 'exile');
+      for (const x of cards) h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, cost: '{2}' } });
+      h.keywordEvent(h.me, 'airbend');
+      return;
+    }
+
     default:
-      return h.manual(`${e.name}${e.param ? ` ${e.param}` : ''}${e.amount !== undefined && times !== 1 ? ` ${times}` : ''}${e.rule ? ` (${e.rule})` : ''}`);
+      return h.manual(`${e.name}${e.param ? ` ${e.param}` : ''}${e.amount !== undefined && times !== 1 ? ` ${times}` : ''}${e.rule ? ` (${e.rule})` : ''} — do it by hand`);
   }
 }
 

@@ -368,7 +368,7 @@ export type Effect =
 export type TriggerEvent =
   | { on: 'enters'; what: ObjectSpec; /** "enters untapped". */ untapped?: boolean; /** "enters from exile / from a graveyard". */ from?: Zone }
   | { on: 'dies'; what: ObjectSpec }
-  | { on: 'leaves'; what: ObjectSpec; /** "leaves the battlefield without dying". */ withoutDying?: boolean }
+  | { on: 'leaves'; what: ObjectSpec; /** "leaves the battlefield without dying". */ withoutDying?: boolean; /** Only when it goes to one of these zones ("dies or is put into exile"). */ to?: Zone[] }
   | { on: 'attacks'; what: ObjectSpec; /** "attacks alone", "attacks a player". */ how?: string }
   | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec }
   /** "Whenever you attack" (with at least `min` creatures). */

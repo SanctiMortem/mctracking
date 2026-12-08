@@ -87,7 +87,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
 
   return (
-    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${Object.entries(card.chosen ?? {}).map(([k, v]) => (k === 'level' ? ` · level ${v}` : k === 'player' ? ` · chose ${state.players[Number(v)]?.name ?? 'a player'}` : ` · chose ${v}`)).join('')}`} onClose={onClose}>
+    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${Object.entries(card.chosen ?? {}).map(([k, v]) => (k === 'level' ? ` · level ${v}` : k === 'suspected' ? ' · suspected' : k === 'player' ? ` · chose ${state.players[Number(v)]?.name ?? 'a player'}` : ` · chose ${v}`)).join('')}`} onClose={onClose}>
       <View style={styles.preview}>
         <BoardCard def={def} card={card} width={width} large peek />
       </View>

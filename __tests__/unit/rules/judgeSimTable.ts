@@ -9,7 +9,7 @@
  */
 import { apply } from '@/game/core';
 import { TableEngine } from '@/game/engine';
-import type { CardDef, SeatId, TableDeck, TableEvent, TableState } from '@/game/types';
+import type { CardDef, SeatId, TableDeck, TableEvent, TableState, ZoneId } from '@/game/types';
 import RECORDS from '@/rules/data/records.json';
 import { buildCatalog, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
@@ -105,7 +105,7 @@ export class JudgeTable {
     }
     return this;
   }
-  find(seat: SeatId, name: string, zone: keyof TableState['players'][number]['zones'] = 'battlefield') {
+  find(seat: SeatId, name: string, zone: ZoneId = 'battlefield') {
     return this.t.players[seat].zones[zone].filter((i) => this.t.defs[this.t.cards[i].defId]?.name === name);
   }
   hand(seat: SeatId, name: string) { return this.find(seat, name, 'hand')[0]; }

@@ -172,6 +172,7 @@ export function matches(te: TriggerEvent, ev: GameEvent, listener: { iid: string
     case 'leaves':
       if (ev.kind !== 'leaves') return false;
       if (te.withoutDying && ev.to === 'graveyard' && /\bcreature\b/i.test(ev.obj.typeLine.split(' — ')[0])) return false;
+      if (te.to && !(ev.to && te.to.includes(ev.to))) return false;
       return fits(te.what, ev.obj);
     case 'put_into_graveyard': {
       if (ev.kind !== 'to_graveyard') return false;
