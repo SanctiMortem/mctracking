@@ -27,7 +27,7 @@ Remote Commander games on a virtual table, plus a rules engine that runs them. B
 
 ## Test and diagnostic tools
 
-- Jest: `npx jest --watchAll=false rules game table hooks` (~670 passing). 46 service unit tests already fail at HEAD; ignore them.
+- Jest: `npx jest --watchAll=false rules game table hooks` (~1,600 passing; add `i18n` for the locale parity test). 46 service unit tests already fail at HEAD; ignore them.
 - Trigger bench: `npx tsx rules/scripts/trigger-bench.ts` (168/168).
 - Judge-sim: `npx tsx rules/scripts/judge-sim.ts --seed N` (add `--decks "A,B,C,D"`, `NODE_OPTIONS=--max-old-space-size=1536`). Probes in `rules/scripts/judge-sim/probes/`. Round 1: `docs/JUDGE_SIM_FINDINGS.md` (all 50 resolved). Round 2: `docs/JUDGE_SIM_ROUND2_FINDINGS.md`.
 - Solo sim / profiling: `npx tsx rules/scripts/solo-sim.ts`.
@@ -68,12 +68,31 @@ Docs-only changes: steps 1–3 only. Ship finished, green Labs batches without a
 - Neon HTTP has no transactions. Prod DB is `mtg-tracker-prod` (wandering-sky), never `.env.local`; prod reads only.
 - `pnpm lint` is a no-op.
 
-## Open items (2026-12-08)
+## Overnight push, 2026-12-08 (three passes)
 
-1. **Solo combat:** "only one of four attackers dealt damage." Not reproduced (regression tests in 05c5db0). Waiting on Gabo for creature names, solo or table, how attackers were declared, and the combat panel.
-2. **Granted cascade** (Imoti, Maelstrom Nexus) isn't wired; printed cascade works (43500ec).
-3. **The Chain Veil** has no record; its extra loyalty activation is by hand.
-4. **Judge-sim round 2** (`docs/JUDGE_SIM_ROUND2_FINDINGS.md`): 24 findings, judged on develop `41693f5`, fixes not started. Some (cascade, Yarus) were fixed since; rerun the 14 seeds on current develop first, then work the suggested batches (goad freeze R01 and Kambal R02 first).
-5. **Sim player quality:** seeds 10 and 28 run 49 turns with no winner; seed 10 has 11 refusals for spells with no legal target. Sim-player issues, not engine bugs.
-6. **Council isn't automatic:** new deck cards use the text reader until a council run. Proposed a weekly scheduled run (app-decks → council → build-records → ship); waiting on Gabo.
-7. **Performance:** keep engine steps under ~100 ms on big boards. Known: ~2 s step when Lord of the Void exiles ~350 cards (sims 19/21/22).
+State after it: ~1,600 engine tests (`npx jest --watchAll=false rules game table hooks i18n`), tsc baseline 17, 1,452 records, card lab 1,051 of 1,101 deck cards clean across 19 decks (0 crashes; the rest are bare-board refusals), simulated games finish with a winner and no referee flags.
+
+What was added (read the merge commits on `develop` for detail):
+- **Pass 1:** phasing (`zones.phased`, `phase` event, phase in at untap), regeneration shields, reflexive triggers, choices kept on the card (`CardInstance.chosen`, `choose` event), Class levels, emblems, player effects and counters, skips, last-known information, ~40 keywords (`rules/engine/keywordAbilities.ts`), protection (`protection.ts`), "can't" rules (`restrictions.ts`), goad, Sagas, play permissions, unknown-card notes (`unknown.ts`).
+- **Pass 2:** restricted and kept mana (`snap.tied`), filter lands, ward, cost order, split / adventure / Room / modal back faces (`halves.ts`; cast with `info: { face: 1 }`), copies of permanent spells, distributed counters and damage, exchanges, prevention with follow-ups and one-shot shields (`shields.ts`), flicker returning the same card, linked exiles, stolen creatures going home, umbra armor, graveyard Auras, cascade misses, gods and devotion, static goad, combat chosen by another player (`combatChoice.ts`), hidden-information hardening, the three newest decks (`night-005.json`).
+- **Pass 3:** the remaining by-hand deck cards (bestow, escape, waterbend, power-up, strive, preparation cards in `prepared.ts`, convoke memory, half-damage prevention, attack reselection), two real-card judge audits (`docs/JUDGE_ROUND3_ZONES.md`, `docs/JUDGE_ROUND3_COMBAT.md`: 45 fixes), payment with several sources at once, Auras on players, players leaving the game (800.4), "can't lose" against commander damage, phone UI for all of it (tied mana pips, back-face casting, division, chips), server seat checks.
+
+New tools:
+- **Card lab:** `npx tsx rules/scripts/card-lab.ts [--only "A,B"] [--json out.json]` plays every deck card through the engine and ranks what is left by hand.
+- **Scenes:** `rules/scripts/judge-sim/scene.ts` (class `Scene`): real cards by name in zones for 2–4 seats, then cast / act / drain / dump. Throwaway scripts go in `rules/scripts/scratch/` (git-ignored).
+- **Card dump:** `npx tsx rules/scripts/card-dump.ts --out <dir outside the repo> --only "A,B"` writes each card's text and reading.
+- **Deck export:** `APP_DECKS=<file>` picks another export for the sims; `rules/data/generated/app-decks.json` is the 19-deck export of 2026-12-08.
+
+## Open items (2026-12-08, after the overnight push)
+
+1. **Not yet tried on real phones.** Everything above is proven by tests, the card lab, scenes and simulated games only. Gabo's first games are the real check; phasing and cascade were his original complaints.
+2. **Champions of the Perfect:** the "behold an Elf and exile it" cost is a by-hand note.
+3. **Back faces:** cost reductions aren't applied to a back face (only commander tax); cascade into a modal double-faced card always casts the front; tables created before this ship lack back-face power/toughness/loyalty (a note says so).
+4. **Mana paid while an ability resolves** ("pay {2}: …" during resolution) is the player's word; nothing is tapped. Restricted-mana riders are skipped when the player uses "I paid myself".
+5. **Two replacement effects on counters** (Hardened Scales with Branching Evolution) are applied in the best order with a note; the player isn't asked (616.1).
+6. **Ninjutsu** happens at once rather than on the stack. Waterbend and strive have no pay sheet (the engine asks, then takes the rest from floating mana).
+7. **Bestowed Aura** whose creature stops being a creature stays attached. **Valgavoth** keeps old exiled cards playable if it leaves and returns.
+8. **Spanish:** only the new table strings are translated; most of the table UI is hard-coded English.
+9. **Unverified coverage:** about 110 ordinary counter cards, foretell and impulse-exile cards and a few others never got a real-card scene (listed at the end of `docs/JUDGE_ROUND3_ZONES.md`). No deck uses banding, skulk, fear, storm, monarch, initiative or day/night, so those are untested.
+10. **Waiting list:** `rules/data/behaviours/disputed.json` still has ~220 entries for cards outside the decks; only deck cards were audited.
+11. Still open from before: solo combat "one of four attackers dealt damage" (not reproduced), The Chain Veil (no record), council not automatic, performance on very large boards.
