@@ -249,4 +249,24 @@ describe('aftermath and disturb (two-faced cards)', () => {
     expect(chars(g, shade)?.keywords).toContain('flying');
     expect(chars(g, shade)?.typeLine).toMatch(/Spirit/);
   });
+
+  it('disturb with an Aura on the back: it is cast targeting what it will enchant, and enters attached', () => {
+    const d = def({ id: 'Loyal Ghost', name: 'Loyal Ghost', typeLine: 'Creature — Human', manaCost: '{W}', manaValue: 1, power: '1', toughness: '1', oracleText: 'Disturb {1}{W}',
+      faces: [
+        { name: 'Loyal Ghost', typeLine: 'Creature — Human', oracleText: 'Disturb {1}{W}', imageNormal: null, imageSmall: null },
+        { name: 'Ghostly Grip', typeLine: 'Enchantment — Aura', oracleText: 'Enchant creature\nEnchanted creature gets +2/+2.', imageNormal: null, imageSmall: null },
+      ] });
+    const g = tableWith(d, ['Bears']);
+    g.behaviours[d.name] = (jest.requireActual('@/rules/engine/catalog') as typeof import('@/rules/engine/catalog')).behaviourFor({ ...d, id: d.name }, {});
+    g.put(0, 'Bears').act({ kind: 'start' });
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.hand(d.name)], to: 'graveyard' }] });
+    const bears = g.field('Bears')[0];
+    g.act({ kind: 'cast', seat: 0, iid: g.find(0, d.name, 'graveyard'), info: { alt: 'disturb' }, pay: { self: true } });
+    if (g.question?.kind === 'choose_objects') g.act({ kind: 'answer', seat: 0, answer: [bears] });
+    resolveStack(g);
+    const aura = g.t.players[0].zones.battlefield.find((i) => i !== bears)!;
+    expect(g.t.cards[aura].faceIndex).toBe(1);
+    expect(g.t.cards[aura].attachedTo).toBe(bears);
+    expect(chars(g, bears)?.power).toBe(4);
+  });
 });

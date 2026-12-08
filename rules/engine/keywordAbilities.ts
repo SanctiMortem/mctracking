@@ -442,7 +442,12 @@ export function grantedSpellKeywords(view: EngineView, behaviourOf: BehaviourOf,
 // ─── Granted keywords ─────────────────────────────────────────────────────────
 
 /** Could any of these keywords stand for abilities? (A quick no for the usual flying / haste.) */
-const expandable = (kw: string) => { const k = kw.toLowerCase(); return Object.keys(KEYWORD_ABILITIES).some((n) => k === n || k.startsWith(`${n} `)); };
+const expandableMemo = new Map<string, boolean>();
+const expandable = (kw: string) => {
+  let hit = expandableMemo.get(kw);
+  if (hit === undefined) { const k = kw.toLowerCase(); hit = Object.keys(KEYWORD_ABILITIES).some((n) => k === n || k.startsWith(`${n} `)); expandableMemo.set(kw, hit); }
+  return hit;
+};
 
 const grantedCache = new WeakMap<CardBehaviour, Map<string, CardBehaviour>>();
 
