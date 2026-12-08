@@ -25,7 +25,7 @@ import type { Ability, Amount, CardBehaviour, Condition, Cost, CopyExceptions, E
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
-import { compare as compareNums, defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
+import { compare as compareNums, creatureTypes, defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef } from '../engine/tokens';
@@ -352,7 +352,7 @@ function rollThen(after: Effect[]): string | null {
  */
 function fitsSpec(
   table: TableState, iid: string, spec: ObjectSpec, controller: SeatId, zoneNow?: (iid: string) => string | undefined,
-  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null } = {},
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; sourceIid?: string | null; /** How the item was cast (its X). */ cast?: CastInfo; /** Told each part of the words the engine couldn't check (said once, by the caller). */ unsure?: (why: string) => void } = {},
 ): boolean {
   const zone = zoneNow ? zoneNow(iid) : zoneOf(table, iid)?.zone;
   if (!zone || zone !== (spec.zone ?? 'battlefield')) return false;
@@ -369,26 +369,65 @@ function fitsSpec(
     info.enteredThisTurn = tm.enteredThisTurn;
     info.controlledThisTurn = tm.controlledThisTurn;
   }
-  // "attacking", "blocking": from the current combat, when the engine runs it.
+  // "attacking", "blocking": from the current combat. With the engine running and no combat on
+  // (a main phase), nothing is attacking or blocking (506.4): false, not "unknown".
   const combat = extra.overlay?.combat;
   for (const st of spec.is ?? []) {
-    if ((st === 'attacking' || st === 'blocking') && combat) {
+    if (st !== 'attacking' && st !== 'blocking') continue;
+    if (!here) return false;
+    if (combat) {
       const yes = st === 'attacking' ? combat.attackers.some((a) => a.iid === iid) : !!combat.blockers[iid];
       if (!yes) return false;
-    }
+    } else if (extra.overlay && table.step !== undefined) return false;
+  }
+  if (here && combat) { const a = combat.attackers.find((x) => x.iid === iid); info.attacking = !!a; if (a) info.attackingSeat = a.defender; }
+  else if (here && extra.overlay && table.step !== undefined) info.attacking = false;
+  // "that attacked this turn": from the turn's memory (508.1).
+  const memory = extra.overlay?.memory;
+  if (spec.attackedThisTurn && extra.overlay) info.attackedThisTurn = !!memory && memory.turn === table.turn && memory.events.some((e) => e.kind === 'attacks' && e.obj.iid === iid);
+  // "the top card of your library".
+  if (zone === 'library') { const lib = table.players[card.owner]?.zones.library ?? []; info.libraryPosition = lib[0] === iid ? 'top' : lib[lib.length - 1] === iid ? 'bottom' : 'middle'; }
+  // "cards exiled with this": the links the engine keeps (hideaway, "exile until this leaves").
+  if (zone === 'exile' && spec.exiledWith && extra.overlay) {
+    const by = [...Object.entries(extra.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([s]) => s), ...(extra.overlay.delayed ?? []).filter((d) => d.source && d.objects.includes(iid)).map((d) => d.source!)];
+    if (by.length) info.exiledWith = by;
   }
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
+  // What isn't about one object (how many, where, an "or player" part) is the caller's; every other part goes
+  // to the matcher. A part nobody can check is said out loud, never dropped quietly.
+  const dropped = Object.entries(spec).filter(([k, v]) => v !== undefined && !FITS_KEYS.has(k) && !NOT_PER_OBJECT.has(k)).map(([k, v]) => (k === 'other' ? `"${String(v)}"` : `"${k.replace(/([A-Z])/g, ' $1').toLowerCase()}"`));
   const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
   if (checked.is) checked.is = checked.is.filter((x) => x !== 'attacking' && x !== 'blocking');
-  return fitsObject(checked, info, { controller, sourceIid: extra.sourceIid ?? null }) !== false;
+  const unsure: string[] = [];
+  const env = { table, overlay: extra.overlay, controller, sourceIid: extra.sourceIid ?? null, ...(memory ? { memory } : {}), ...(extra.charsOf ? { infoOf: extra.charsOf } : {}), ...(extra.cast ? { cast: extra.cast } : {}) };
+  const typesOf = (x: string | null | undefined): string[] | null => {
+    const o = x ? ((zoneOf(table, x)?.zone === 'battlefield' ? extra.charsOf?.(x) : null) ?? objInfo(table, x)) : null;
+    return o ? creatureTypes(o) : null;
+  };
+  const fit = fitsObject(checked, info, {
+    controller, sourceIid: extra.sourceIid ?? null, unsure,
+    amount: (a) => evalAmount(a, env),
+    creatureTypesOf: (which) => {
+      if (which === 'this') { const t = typesOf(extra.sourceIid); return t ? [t] : null; }
+      if (which === 'that') return null;
+      // 903.3: your commander(s), wherever they are.
+      const cmd = Object.keys(table.cards).filter((x) => table.cards[x].commander && table.cards[x].owner === controller).flatMap((x) => { const t = typesOf(x); return t ? [t] : []; });
+      return cmd.length ? cmd : null;
+    },
+  });
+  if (extra.unsure) for (const why of [...dropped, ...(fit === null ? unsure : [])]) extra.unsure(why);
+  return fit !== false;
 }
 
-/** The parts of a description fitsObject knows; the others (castFrom, "with X in its cost", …) are left to the players. */
+/** The parts of a description fitsObject knows; the others are said out loud (never dropped quietly). */
 const FITS_KEYS = new Set([
   'quantifier', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
   'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'named', 'hasKeyword', 'lacksKeyword', 'anyOf',
   'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
+  'notThis', 'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
 ]);
+/** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
+const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -421,13 +460,21 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.noun === 'ability' && isSpell) return false;
   if (spec.controller === 'you' && it.controller !== controller) return false;
   if (spec.controller === 'opponent' && it.controller === controller) return false;
-  if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length;
+  // "target activated ability" / "target triggered ability"; "with a single target".
+  if (spec.abilityKind && it.kind !== spec.abilityKind) return false;
+  if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length && !(spec.singleTarget && Object.values(it.targets).flat().length !== 1);
   const card = it.source.iid ? table.cards[it.source.iid] : undefined;
   const front = (card ? typeLineOf(table, it.source.iid!) : '').split(' — ')[0].toLowerCase();
   const has = (x: string) => new RegExp(`\\b${x.toLowerCase()}\\b`).test(front);
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
+  // Where it was cast from, {X} in its cost (for a spell).
+  const from = it.cast?.from ?? 'hand';
+  if (spec.castFrom && !spec.castFrom.includes(from as never)) return false;
+  if (spec.notCastFrom && spec.notCastFrom.includes(from as never)) return false;
+  if (spec.hasXInCost && !/\{X\}/.test((card ? table.defs[card.defId]?.manaCost : '') ?? '')) return false;
+  if (spec.singleTarget && Object.values(it.targets).flat().length !== 1) return false;
   return true;
 }
 
@@ -441,7 +488,7 @@ export function orPlayerCovers(orPlayer: string | undefined, seat: SeatId, contr
 
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
-  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null } = {},
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; unsure?: (why: string) => void } = {},
 ): boolean {
   if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
   if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
@@ -461,7 +508,7 @@ export function targetLegal(
     const kinds = whoOf(e) === 'target_player_or_planeswalker' ? /\bplaneswalker\b/ : /\b(creature|planeswalker|battle)\b/;
     return zoneOf(table, t.iid)?.zone === 'battlefield' && kinds.test(tl);
   }
-  return 'iid' in t && fitsSpec(table, t.iid, slot.spec!, item.controller, undefined, { ...extra, sourceIid: item.source.iid });
+  return 'iid' in t && fitsSpec(table, t.iid, slot.spec!, item.controller, undefined, { ...extra, sourceIid: item.source.iid, ...(item.cast ? { cast: item.cast } : {}) });
 }
 
 function costText(costs: Cost[], amount: (a: Amount) => number | null): string {
@@ -503,12 +550,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   const out: Resolution = { outcome: 'resolved', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [] };
   const me = item.controller;
-  // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing.
-  if (item.condition !== undefined) {
-    const ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
-    if (ok === false) return out;
-    if (ok === null) out.manual.push(`${item.source.name}: only if ${conditionWords(item.condition)} — check it`);
-  }
   let optionalDeclined = false;
   const opponents = live.filter((x) => x !== me);
   const context: TriggerContext = { ...(item.context ?? {}) };
@@ -531,6 +572,23 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (asked < ctx.answers.length) return ctx.answers[asked++];
     throw new NeedsAnswer(q);
   };
+
+  // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing. When the
+  // engine can't tell, its controller says (never taken as true).
+  if (item.condition !== undefined) {
+    let ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    if (ok === null) {
+      try {
+        const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name} — is it true that ${conditionWords(item.condition)}? (603.4)` });
+        if (a === undefined) out.manual.push(`${item.source.name}: only if ${conditionWords(item.condition)} — check it`);
+        else ok = a === true;
+      } catch (err) {
+        if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
+        throw err;
+      }
+    }
+    if (ok === false) return out;
+  }
 
   const sourceOnBattlefield = () => (item.source.iid && zoneOf(table, item.source.iid)?.zone === 'battlefield' ? item.source.iid : null);
   const legalTargets = (): string[] => Object.values(legal).flat().flatMap((t) => ('iid' in t ? [t.iid] : []));
@@ -614,16 +672,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const moved: Record<string, ZoneId | 'gone'> = {};
   /** What the last effect acted on: "it" for a delayed trigger made after it. '@created': tokens it made. */
   let lastAffected: string[] | '@created' = [];
-  const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false) => {
+  const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
     const objs = lastAffected;
     out.overlayEvents.push({ type: 'delayed_add', delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
       event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
-      turn: table.turn, ...(table.step ? { step: table.step } : {}), ...(repeats ? { repeats: true } : {}),
+      turn: table.turn, ...(table.step ? { step: table.step } : {}), ...(repeats ? { repeats: true } : {}), ...(until ? { until } : {}),
     } });
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid });
+  const unsureSaid = new Set<string>();
+  /** A part of a description the engine couldn't check: said once, as something for the players to check. */
+  const unsureFilter = (why: string) => { if (!unsureSaid.has(why)) { unsureSaid.add(why); out.manual.push(`${item.source.name}: the engine can't check ${why} — check by hand that what it affects fits`); } };
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, spec, controller, zoneNow, { overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, ...(item.cast ? { cast: item.cast } : {}) });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
@@ -761,7 +822,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const ctxForIf = context.iid === undefined && firstTargetIid() ? { ...context, iid: firstTargetIid()! } : context;
     const now = ctx.charsAfter && out.overlayEvents.length ? ctx.charsAfter(out.overlayEvents) : null;
     const infoOf = now?.charsOf ?? ctx.charsOf;
-    return evalCondition(c, { table, overlay: now?.overlay ?? ctx.overlay, controller: me, sourceIid: item.source.iid, context: ctxForIf, memory: ctx.memory, ...(infoOf ? { infoOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    const known = evalCondition(c, { table, overlay: now?.overlay ?? ctx.overlay, controller: me, sourceIid: item.source.iid, context: ctxForIf, memory: ctx.memory, ...(infoOf ? { infoOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    if (known !== null) return known;
+    // The engine can't tell: the controller says (asked, never assumed; no answers at all → a by-hand note).
+    const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name} — is it true that ${conditionWords(c)}?` });
+    return a === undefined ? null : a === true;
   };
   /** Conditions about this resolution itself ("if you do"); undefined = ask the condition engine. */
   const localCondition = (c: Condition): boolean | null | undefined => {
@@ -1263,7 +1328,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'delayed':
-        registerDelayed(e.event, e.effects, i, !!e.repeatsUntil);
+        registerDelayed(e.event, e.effects, i, !!e.repeatsUntil, e.repeatsUntil);
         return;
       case 'dig': {
         const who = players(e.who, i);

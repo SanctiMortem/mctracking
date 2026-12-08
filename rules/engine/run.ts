@@ -16,12 +16,12 @@ import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
 import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
-import { castsThisTurn, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
-import { evalCondition } from './conditions';
+import { castsThisTurn, contextOf, detectTriggers, emptyMemory, listenersOf, matches, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
-import { objInfo, type ObjInfo } from './objects';
+import { hasType, objInfo, type ObjInfo } from './objects';
 import { tick } from './budget';
 
 export interface EngineView {
@@ -61,6 +61,14 @@ function zones(t: TableState): Map<string, ZoneId> {
 }
 
 const isCreature = (o: ObjInfo) => /\bcreature\b/i.test(o.typeLine.split(' — ')[0]);
+
+/** A face-up Saga on the table (714). */
+export function isSaga(table: TableState, iid: string): boolean {
+  const c = table.cards[iid];
+  if (!c || c.faceDown) return false;
+  const d = table.defs[c.copyOf ?? c.defId];
+  return hasType(d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '', 'saga');
+}
 
 /**
  * Apply table events one at a time and report what happened as game events:
@@ -192,7 +200,11 @@ export function applyTableEvents(
       if (toZone === 'graveyard' && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
         happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
+        // 701.13: milled = put from the top of a library into the graveyard by a mill.
+        if (from === 'library' && e.type === 'mill') happened.push({ kind: 'milled', seat: before.cards[iid].owner, obj: (gone ? info(before, iid) : info(t, iid))! });
       }
+      // A card leaving a graveyard (Syr Konrad, "whenever one or more cards leave your graveyard").
+      if (from === 'graveyard' && toZone !== 'graveyard') happened.push({ kind: 'left_graveyard', obj: info(before, iid)!, to: toZone });
     }
     if (e.type === 'draw') {
       const drawn = t.players[e.seat].zones.hand.length - before.players[e.seat].zones.hand.length;
@@ -224,6 +236,33 @@ export interface Detected {
 
 const STEP_ORDER = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat', 'main2', 'end', 'cleanup'];
 
+/** The object a triggering event is about, for the trigger event's own `what` (the damage's source, the creature that died…). */
+function subjectOf(te: Delayed['event'], ev: GameEvent): string | undefined {
+  if (ev.kind === 'damage') return te.on === 'dealt_damage' ? ev.toObj?.iid : ev.source.iid;
+  return 'obj' in ev ? ev.obj?.iid : undefined;
+}
+
+/** Does a trigger event speak of "that creature" / "it" (the objects its delayed trigger was made about)? */
+function aboutThat(te: Delayed['event']): boolean {
+  if (te.on === 'any_of') return te.events.some(aboutThat);
+  const what = 'what' in te && te.what && typeof te.what === 'object' ? te.what : null;
+  return !!what && (what.quantifier === 'that' || what.quantifier === 'one_of_those');
+}
+
+/** When a repeating delayed trigger stops (603.7c): its duration, "this turn" when none was written down. */
+function delayedEnds(dl: Delayed, at: OverlayEvent, table: TableState): boolean {
+  if (!dl.repeats) return false;
+  const until = dl.until ?? 'end_of_turn';
+  switch (at.type) {
+    case 'cleanup':
+      if (until === 'end_of_turn' || until === 'this_combat') return true;
+      return until === 'until_end_of_your_next_turn' && at.seat === dl.controller && (at.turn ?? table.turn) > dl.turn;
+    case 'end_combat': return until === 'this_combat';
+    case 'turn_started': return until === 'until_your_next_turn' && at.seat === dl.controller;
+    default: return false;
+  }
+}
+
 /** Is this event the moment a delayed trigger waits for? "The next end step" is never the one it was made in. */
 function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean {
   const te = dl.event;
@@ -233,13 +272,16 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
     if (!later) return false;
     switch (te.whose) {
       case 'next': case 'each': return true;
-      case 'your': case 'your_next': return ev.activeSeat === dl.controller;
+      // 'that_turn': the extra turn the ability gave its controller.
+      case 'your': case 'your_next': case 'that_turn': return ev.activeSeat === dl.controller;
       case 'opponent': return ev.activeSeat !== dl.controller;
       default: return false;
     }
   }
-  if (!dl.source) return false;
-  return matches(te, ev, { iid: dl.source, controller: dl.controller }) === true;
+  if (matches(te, ev, { iid: dl.source ?? '', controller: dl.controller }) !== true) return false;
+  // 603.7b: "whenever THAT creature deals combat damage this turn" is about the objects the effect named, no others.
+  if (aboutThat(te)) { const s = subjectOf(te, ev); return s !== undefined && dl.objects.includes(s); }
+  return true;
 }
 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
@@ -255,18 +297,24 @@ export function detectAndRemember(
     memory,
     spell,
     condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf }),
+    amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
   });
   let next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
   // Delayed triggers (603.7): made earlier by an effect; each triggers once at its moment.
   const fired: Triggered[] = [];
   for (const dl of overlay.delayed ?? []) {
     if (dl.bindCreated) continue;
-    const ev = events.find((e) => delayedMatches(dl, e, table));
-    if (!ev) continue;
+    // A repeating one ("whenever … this turn") triggers for every such event; the others once.
+    const hits = events.filter((e) => delayedMatches(dl, e, table));
+    if (!hits.length) continue;
     const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (delayed)`, source: 'reader', version: 1, schema: 1,
       faces: [{ name: `${dl.sourceName} (delayed)`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
-    fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-      context: { player: dl.controller, ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) }, caveats: [] });
+    for (const ev of dl.repeats ? hits : hits.slice(0, 1)) {
+      // "It" stays the objects the effect named; "that much" / "that player" come from the event.
+      const from = ev.kind === 'step' ? {} : contextOf(ev);
+      fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}) }, caveats: [] });
+    }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
   // The monarch, the initiative and dungeon rooms (724, 725, 309.4c): triggers no card carries.
@@ -288,6 +336,8 @@ export function settle(
     let overlay = out.overlay;
     const seqBefore = overlay.seq;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
+    // 603.7c: "whenever … this turn" delayed triggers stop when their time ends (cleanup, end of combat, your next turn).
+    for (const e of overlayEv) for (const dl of overlay.delayed ?? []) if (delayedEnds(dl, e, out.table)) overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
     const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
@@ -318,7 +368,9 @@ export function settle(
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     const castOf = Object.fromEntries(replaced.flatMap((ev) => (ev.type === 'move' && ev.cast && ev.to === 'battlefield' ? ev.iids.map((iid) => [iid, ev.cast!]) : [])));
-    const entry = entered.length ? entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf }) : [];
+    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf })] : [];
+    // 714.3a: as a Saga enters, its controller puts a lore counter on it.
+    for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
     for (const dl of overlay.delayed ?? []) {
@@ -335,7 +387,13 @@ export function settle(
       ? applyTableEvents(first.table, replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }), overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
     const table = second.table;
-    const happened = [...first.happened, ...second.happened.filter((e) => e.kind === 'life'), ...fishLife];
+    // What entered is described as it is once it has entered (614.1c: tapped, with its counters).
+    const asEntered = (e: GameEvent): GameEvent => {
+      if (e.kind !== 'enters' || !e.obj.iid || !entry.length) return e;
+      const c = table.cards[e.obj.iid];
+      return c && table.players.some((p) => p.zones.battlefield.includes(e.obj.iid!)) ? { ...e, obj: { ...e.obj, tapped: c.tapped, counters: c.counters } } : e;
+    };
+    const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || (e.kind === 'counter_placed' && e.counter === 'lore')), ...fishLife];
     overlay = pruneOverlay(overlay, table);
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     let synced = table;
@@ -362,7 +420,13 @@ export function settle(
     out.happened.push(...extra, ...happened);
   };
 
-  batch(tableEvents, overlayEvents, options.extraEvents);
+  // 714.3b: as the active player's precombat main phase begins, a lore counter goes on each Saga they control.
+  const main1 = (options.extraEvents ?? []).find((e) => e.kind === 'step' && e.step === 'main1');
+  const lore: TableEvent[] = main1 && main1.kind === 'step'
+    ? view.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => view.table.cards[iid]?.controller === main1.activeSeat && isSaga(view.table, iid))
+      .map((iid) => ({ type: 'counter' as const, seat: main1.activeSeat, iid, kind: 'lore', delta: 1 }))
+    : [];
+  batch([...tableEvents, ...lore], overlayEvents, options.extraEvents);
   // 704.3: check, perform all at once, repeat until none apply.
   const declined = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {
