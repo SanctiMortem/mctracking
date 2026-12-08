@@ -19,6 +19,7 @@ import { snapshotOf } from '@/rules/engine/live';
 import { turnMarks } from './turnMarks';
 import { combatLines } from './combatMarks';
 import { poolTotal } from '@/rules/engine/mana';
+import { PlayerBadges } from './PlayerBadges';
 
 interface Props {
   state: TableState;
@@ -74,9 +75,11 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               <Stat value={p.zones.hand.length} label="hand" />
               <Stat value={p.zones.library.length} label="library" />
               <Stat value={p.zones.battlefield.length} label="in play" />
+              {p.zones.phased?.length ? <Stat value={p.zones.phased.length} label="phased" /> : null}
               <Stat value={p.zones.graveyard.length} label="grave" onPress={onZone ? () => onZone(p.seat, 'graveyard') : undefined} a11y={`${p.name}'s graveyard`} />
               <Stat value={p.zones.exile.length} label="exile" onPress={onZone ? () => onZone(p.seat, 'exile') : undefined} a11y={`${p.name}'s exile`} />
             </View>
+            <PlayerBadges state={state} seat={p.seat} compact />
             {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
             {fight.attacking ? <Text style={styles.fight} numberOfLines={2}>{`⚔ ${fight.attacking}`}</Text> : null}
             {fight.blocking ? <Text style={styles.fight} numberOfLines={2}>{`🛡 ${fight.blocking}`}</Text> : null}

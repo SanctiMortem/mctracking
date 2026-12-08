@@ -35,6 +35,8 @@ import { tokenGroups } from './tokenGroups';
 import { ptOf, type PtView } from './pt';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
+import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
+import { isEmblem, permanentStatus } from './playerStatus';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -79,7 +81,8 @@ type SheetState =
   | { kind: 'stack' }
   | { kind: 'menu' }
   | { kind: 'modify' }
-  | { kind: 'life' };
+  | { kind: 'life' }
+  | { kind: 'badges' };
 
 interface Props {
   deck: TableDeck;
@@ -273,7 +276,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   const sick = useMemo(() => (rules ? sickCreatures(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
-  const typesFor = useCallback((iid: string) => typeChips(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
+  const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   const toggleTap = useCallback((iid: string) => {
@@ -344,6 +348,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           onExit={onExit}
           onLife={() => setSheet({ kind: 'life' })}
         />
+        {/* Your counters (energy, experience…), the monarch, emblems, effects on you: small badges; a tap says what each is. */}
+        <PlayerBadges state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} />
         {typeof header === 'function' ? header({ watch, home: () => watch(SEAT), openZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }) }) : header}
         {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
         {/* Solo: you lost (drew from an empty library, life 0…). Said plainly, so the table doesn't look frozen. */}
@@ -377,7 +383,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
               onMore={openCard}
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
-              iconLines={(iid) => iconLines(state, iid, ptEngine)}
+              iconLines={(iid) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
             />
           ) : null}
@@ -502,6 +508,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         onPoison={(d) => dispatch({ type: 'poison', seat: SEAT, delta: d })}
         onClose={close}
       >
+        <SheetAction label="Counters and effects…" hint="energy, experience, rad; the monarch, emblems, effects on you" onPress={() => setSheet({ kind: 'badges' })} />
         {enemyCommanders(state, SEAT).length || commanderDamageLines(state, SEAT).length ? (
           <>
             <SectionLabel>Commander damage you took</SectionLabel>
@@ -509,6 +516,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
           </>
         ) : null}
       </LifeSheet>
+
+      <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -1043,7 +1052,8 @@ function Pile({
 function CommandPile({ state, width, onOpen }: { state: TableState; width: number; onOpen: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef('command');
-  const ids = state.players[SEAT].zones.command;
+  // Emblems live in the command zone too (114) but aren't commanders or cards: they show as badges, never in this pile.
+  const ids = state.players[SEAT].zones.command.filter((id) => !isEmblem(state, id));
   const w = ids.length > 1 ? width * 0.8 : width;
   const tax = ids.length ? commanderTax(state, SEAT, state.cards[ids[0]].defId) : 0;
   return (

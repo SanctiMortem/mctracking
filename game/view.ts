@@ -324,9 +324,16 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
   const map = (s: SeatId) => (s === a ? b : s === b ? a : s);
   const cards: Record<string, CardInstance> = {};
   for (const [iid, c] of Object.entries(state.cards)) {
+    // Seats a card remembers: who goaded it (701.15), the player chosen for it.
+    const goaded = c.goadedBy?.some((s) => s === a || s === b);
+    const chosenSeat = c.chosen?.player !== undefined && (Number(c.chosen.player) === a || Number(c.chosen.player) === b);
     cards[iid] =
-      c.owner === a || c.owner === b || c.controller === a || c.controller === b
-        ? { ...c, owner: map(c.owner), controller: map(c.controller) }
+      c.owner === a || c.owner === b || c.controller === a || c.controller === b || goaded || chosenSeat
+        ? {
+            ...c, owner: map(c.owner), controller: map(c.controller),
+            ...(goaded ? { goadedBy: c.goadedBy!.map(map) } : {}),
+            ...(chosenSeat ? { chosen: { ...c.chosen, player: String(map(Number(c.chosen!.player))) } } : {}),
+          }
         : c;
   }
   const players = [...state.players];
@@ -342,6 +349,9 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
       return q.commanderDamage ? { ...q, commanderDamage: keys(q.commanderDamage) } : q;
     }),
     activeSeat: map(state.activeSeat),
+    // The monarch and the initiative are seats too.
+    ...(state.monarch !== undefined ? { monarch: map(state.monarch) } : {}),
+    ...(state.initiative !== undefined ? { initiative: map(state.initiative) } : {}),
   };
 }
 

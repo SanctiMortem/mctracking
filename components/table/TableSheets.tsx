@@ -85,6 +85,14 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
 
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
+  // An emblem (114) stays in the command zone for the rest of the game: read it, nothing else.
+  if (/^Emblem\b/.test(def?.typeLine ?? '')) {
+    return (
+      <Sheet visible title={face.name} subtitle="Emblem · stays for the rest of the game" onClose={onClose}>
+        {face.oracleText ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${Object.entries(card.chosen ?? {}).map(([k, v]) => (k === 'level' ? ` · level ${v}` : k === 'suspected' ? ' · suspected' : k === 'player' ? ` · chose ${state.players[Number(v)]?.name ?? 'a player'}` : ` · chose ${v}`)).join('')}`} onClose={onClose}>
