@@ -996,7 +996,7 @@ class Live {
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
           break;
         }
-        default: manual.push(c.kind === 'unparsed' ? c.text : c.kind.replace(/_/g, ' '));
+        default: { const other = c as Cost; manual.push(other.kind === 'unparsed' ? other.text : other.kind.replace(/_/g, ' ')); }
       }
     }
     if (manual.length) this.note(`${name}: pay the rest of the cost by hand (${manual.join(', ')})`);

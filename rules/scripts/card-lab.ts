@@ -124,6 +124,19 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
   const where = () => (['battlefield', 'graveyard', 'exile', 'hand', 'library', 'command'] as const).find((z) => t.players.some((p) => p.zones[z].includes(cut)));
 
   act({ kind: 'start' }, 'start');
+  // Abilities that work from the hand (cycling, channel) or the graveyard (unearth, eternalize): each on its
+  // own copy of the table, so the card is still in hand for the cast below.
+  for (const zone of ['hand', 'graveyard'] as const) {
+    (behaviour?.faces[0]?.abilities ?? []).forEach((ab, index) => {
+      if (ab.kind !== 'activated' || (ab.zone ?? 'battlefield') !== zone || rep.crashed) return;
+      const saved = t;
+      if (zone === 'graveyard') setup({ type: 'move', seat: 0, iids: [cut], to: 'graveyard' });
+      // (a card moved to the graveyard keeps its id at this two-seat table only if ids aren't hidden: find it by name)
+      const iid = t.players[0].zones[zone].find((i) => t.cards[i].defId === def.id) ?? cut;
+      if (act({ kind: 'activate', seat: 0, iid, index, face: 0, pay: { self: true }, x: 2 }, `activate from ${zone} #${index}`)) drain(`activate from ${zone} #${index}`);
+      t = saved;
+    });
+  }
   const isLand = /\bLand\b/.test((def.faces?.[0]?.typeLine ?? def.typeLine ?? '').split(' — ')[0]);
   if (isLand) act({ kind: 'play_land', seat: 0, iid: cut }, 'play land');
   else act({ kind: 'cast', seat: 0, iid: cut, pay: { self: true }, info: { x: 2 } }, 'cast');
@@ -135,7 +148,7 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
     const face = t.cards[cut].faceIndex;
     (behaviour.faces[face]?.abilities ?? []).forEach((ab, index) => {
       if (ab.kind !== 'activated' || rep.crashed || done.has(index)) return;
-      if (where() !== 'battlefield') return;
+      if ((ab.zone ?? 'battlefield') !== 'battlefield' || where() !== 'battlefield') return;
       // Untapped for each one, so "it is already tapped" isn't what stops it.
       if (t.cards[cut]?.tapped) setup({ type: 'tap', seat: 0, iids: [cut], tapped: false });
       const before = rep.errors.length;
@@ -158,7 +171,14 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
     }
   }
   drain('next turn');
-  if (t.activeSeat === 0) activateAll('activate (next turn)', true);
+  // On to our main phase with priority (past upkeep and draw triggers).
+  for (let i = 0; i < 12 && t.activeSeat === 0 && t.step !== 'main1' && !rep.crashed; i++) {
+    const s = snapshotOf(t);
+    if (!s || s.stuck) break;
+    if (s.pending || s.stack.items.length) { drain('to main'); continue; }
+    if (!act({ kind: 'pass', seat: s.stack.priority ?? 0 }, 'to main pass')) break;
+  }
+  if (t.activeSeat === 0 && t.step === 'main1' && snapshotOf(t)?.stack.priority === 0) activateAll('activate (next turn)', true);
   // Combat on our turn: attack with everything that can, then on to the end step.
   for (let i = 0; i < 30 && !rep.crashed; i++) {
     const s = snapshotOf(t);
