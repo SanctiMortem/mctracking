@@ -381,5 +381,9 @@ export function swapEventSeats(event: TableEvent, a: SeatId, b: SeatId): TableEv
     return { ...event, seat: m(event.seat), to: m(event.to), commander: swapKey(event.commander, a, b) };
   }
   const s = event.seat === a ? b : event.seat === b ? a : event.seat;
+  if (event.type === 'starting_player') {
+    const m = (x: SeatId) => (x === a ? b : x === b ? a : x);
+    return { ...event, seat: s, rounds: event.rounds.map((r) => r.map(([seat, n]): [SeatId, number] => [m(seat), n])) };
+  }
   return s === event.seat ? event : { ...event, seat: s };
 }

@@ -56,6 +56,8 @@ async function game(withMaskwood: boolean) {
   const g = () => h.result.current.game;
   const r = () => h.result.current.rules!;
   act(() => { g().dispatch({ type: 'keep', seat: 0 }); });
+  // Turn 1 draws a card (504.1); these tests count from a hand of seven, so it goes back on top.
+  act(() => { const hand = g().state.players[0].zones.hand; g().dispatch({ type: 'move', seat: 0, iids: [hand[hand.length - 1]], to: 'library' }); });
   const s = g().state;
   const take = (name: string) => [...s.players[0].zones.library, ...s.players[0].zones.hand].find((i) => s.defs[s.cards[i].defId].name === name)!;
   const voja = s.players[0].zones.command[0];
@@ -117,6 +119,8 @@ it("tribal anthems see it: Beorn's 'Other Bears you control get +2/+2' pumps the
   const deck: TableDeck = { deckId: 'd', name: 'Beorn', commanders: [BEORN], library: [{ def: MASKWOOD, quantity: 10 }, { def: ELF, quantity: 20 }] };
   const h = renderHook(() => useRulesEngine(useGoldfish(deck, 'You'), catalog));
   act(() => { h.result.current.game.dispatch({ type: 'keep', seat: 0 }); });
+  // Turn 1 draws a card (504.1); these tests count from a hand of seven, so it goes back on top.
+  act(() => { const hand = h.result.current.game.state.players[0].zones.hand; h.result.current.game.dispatch({ type: 'move', seat: 0, iids: [hand[hand.length - 1]], to: 'library' }); });
   const s = h.result.current.game.state;
   const take = (name: string) => [...s.players[0].zones.library, ...s.players[0].zones.hand].find((i) => s.defs[s.cards[i].defId].name === name)!;
   act(() => { h.result.current.game.dispatch({ type: 'move', seat: 0, iids: [s.players[0].zones.command[0], take('Llanowar Elves'), take('Maskwood Nexus')], to: 'battlefield' }); });

@@ -2,6 +2,7 @@
  * The rules engine at a real (solo) table: every engine step becomes table events that the
  * game core applies, so replaying them rebuilds the same game (sync and undo).
  */
+import { fixedRolls } from '@/game/actions';
 import { apply, createTable, type CardDef, type TableEvent, type TableState } from '@/game';
 import { readCard } from '@/rules/behaviour/read';
 import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
@@ -40,7 +41,7 @@ class Game {
   start: TableState;
   constructor() { this.t = table(); this.start = this.t; }
   act(action: RulesAction) {
-    const r = rulesStep(this.t, action, behaviourOf);
+    const r = rulesStep(this.t, action, behaviourOf, fixedRolls(20, 1, 1, 1));
     if (r.error) throw new Error(r.error);
     for (const e of r.events) this.t = apply(this.t, e);
     this.log.push(...r.events);

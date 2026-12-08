@@ -99,6 +99,8 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return 'Control changes come from the rules engine';
     case 'rules':
       return 'Only the table server runs the rules engine';
+    case 'starting_player':
+      return 'The roll for who goes first is made by the rules engine';
     default:
       return null;
   }

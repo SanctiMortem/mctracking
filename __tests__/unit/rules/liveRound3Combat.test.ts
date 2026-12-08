@@ -142,8 +142,8 @@ describe('commander rules (903)', () => {
   it('"reveal the top card … that card": the revealed card is meant, not the creature that dealt the damage', () => {
     const g = table([['Sneak', 'Ogre', 'Wolf'], [], []], cards, records).put(0, 'Sneak');
     const [sneak] = g.field('Sneak');
-    // The Ogre is drawn this turn; the Wolf (mana value 3) is then the top card.
-    setup(g, { type: 'move', seat: 0, iids: [g.hand('Ogre'), g.hand('Wolf')], to: 'library', where: 'top' });
+    // The Ogre stays in hand; the Wolf (mana value 3) is the top card.
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Wolf')], to: 'library', where: 'top' });
     g.act({ kind: 'start' });
     g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: sneak, defender: 1 }] });
     until(g, (x) => x.t.step === 'main2', (q) => (q.kind === 'choose_option' ? 0 : []));

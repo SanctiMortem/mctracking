@@ -858,6 +858,13 @@
     "unavailable": "No se pudo cargar esta carta. Inténtalo de nuevo en un momento."
   },
   "table": {
+    "firstRoll": {
+      "other": "Empieza {{name}}.",
+      "you": "Empiezas tú.",
+      "rolls": "Tiradas: {{list}}.",
+      "tie": "Empate, se tiró de nuevo: {{list}}.",
+      "ok": "OK"
+    },
     "cast": {
       "backFace": "la cara de atrás ·",
       "backFaceByHand": "la cara de atrás · paga su coste a mano",

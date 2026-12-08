@@ -364,6 +364,12 @@ export type TableEvent =
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
   | { type: 'dice'; seat: SeatId; sides: number; result: number }
+  /**
+   * Who takes the first turn (103.1), decided by a roll when the rules engine starts a table of two
+   * or more: `seat` won. `rounds` are the rolls (a d20 each), one round per entry as [seat, result]
+   * pairs; a tie for the highest rolls again, among the tied seats only. Made by the engine, never by a phone.
+   */
+  | { type: 'starting_player'; seat: SeatId; rounds: [SeatId, number][][] }
   | { type: 'next_turn'; seat: SeatId }
   // Multiplayer log entries (Phase 2): nothing changes on the board, but the
   // table records that a seat looked at its library. The server alone knows

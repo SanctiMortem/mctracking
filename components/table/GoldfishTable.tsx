@@ -51,6 +51,8 @@ import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from '
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
+import { firstRollWords } from './firstRoll';
+import { tw } from './words';
 import {
   CardMenu,
   CountersSheet,
@@ -304,6 +306,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   const [tableH, setTableH] = useState(0);
   // The zoomed-in hand (HandFan) and the card lifted in it.
   const [handOpen, setHandOpen] = useState(false);
+  const [rollRead, setRollRead] = useState(false);
   const [handSel, setHandSel] = useState<string | null>(null);
   const togglePick = useCallback(
     (iid: string) =>
@@ -357,6 +360,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         {/* Solo: you lost (drew from an empty library, life 0…). Said plainly, so the table doesn't look frozen. */}
         {state.players.length === 1 && me.lost ? (
           <Banner text={`You lost: ${LOSS_WORDS[me.lost] ?? me.lost} (turn ${state.turn}).`} action={game.restart ? 'New game' : 'Leave'} onAction={() => (game.restart ? game.restart() : onExit())} />
+        ) : null}
+        {/* Who goes first (103.1): the roll, on every phone, during the first turn or until read. */}
+        {rules?.snap.firstRoll && state.turn === 1 && !rollRead ? (
+          <Banner lines={3} text={firstRollWords(state, rules.snap.firstRoll, SEAT)} action={tw('firstRoll.ok')} onAction={() => setRollRead(true)} />
         ) : null}
         {/* The engine gave up on a step: the table carries on by hand until "Try again". */}
         {rules?.stuck ? <Banner text={rules.stuck} action="Try again" onAction={() => { rules.clearError(); rules.resume(); }} /> : null}
@@ -665,11 +672,11 @@ const LOSS_WORDS: Record<string, string> = {
   card_effect: 'a card says so',
 };
 
-function Banner({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
+function Banner({ text, action, onAction, lines = 2 }: { text: string; action: string; onAction: () => void; lines?: number }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.banner}>
-      <Text style={styles.bannerText} numberOfLines={2}>{text}</Text>
+      <Text style={styles.bannerText} numberOfLines={lines}>{text}</Text>
       <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
         <Text style={styles.bannerAction}>{action}</Text>
       </Pressable>

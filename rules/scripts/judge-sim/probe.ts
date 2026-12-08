@@ -11,6 +11,7 @@
  * they had been there since an earlier turn), 40 life, and a library of basic lands. The engine
  * starts in seat 0's first main phase of turn 2 (turn 1 is skipped so nothing is summoning sick).
  */
+import { fixedRolls } from '@/game/actions';
 import { apply } from '@/game/core';
 import { describe } from '@/game/describe';
 import { TableEngine } from '@/game/engine';
@@ -44,7 +45,7 @@ export class Probe {
     });
     this.catalog = buildCatalog(decks.map((d, seat) => ({ seat, defs: [...d.commanders, ...d.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
     const rng = () => { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; };
-    this.engine = TableEngine.create(decks.map((deck, i) => ({ name: names[i], deck })), rng, rulesPlug(this.catalog));
+    this.engine = TableEngine.create(decks.map((deck, i) => ({ name: names[i], deck })), rng, rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1)));
     // Set the board by hand before the game starts (the server would take these as manual moves).
     let t = this.engine.state;
     const setup: TableEvent[] = [];
@@ -62,7 +63,7 @@ export class Probe {
     });
     for (const e of setup) t = apply(t, e);
     t = { ...t, phase: 'playing', turn: 2, players: t.players.map((p) => ({ ...p, kept: true })) };
-    this.engine = new TableEngine({ initial: t, log: [], seats: this.engine.seats }, rng, rulesPlug(this.catalog));
+    this.engine = new TableEngine({ initial: t, log: [], seats: this.engine.seats }, rng, rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1)));
     this.act(0, { kind: 'start' });
   }
 
