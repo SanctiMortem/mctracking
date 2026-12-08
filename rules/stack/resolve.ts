@@ -2661,6 +2661,26 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, keywords: e.keywords, until: e.duration ?? 'end_of_turn', by: me, turn: table.turn, source: item.source.name } });
         return;
       }
+      case 'random_counter': {
+        // "Choose a kind of counter at random that this doesn't have on it from among …": the kinds it lacks
+        // are numbered and a die picks one (the engine has no randomness of its own: the table rolls).
+        const iids = objects(e.what, i);
+        if (!iids) return manual(`put a counter chosen at random (${e.among.join(', ')}) on it`);
+        for (const iid of iids) {
+          const kinds = e.among.filter((k) => countersNow(iid, k) <= 0);
+          if (!kinds.length) continue;
+          let k = 0;
+          if (kinds.length > 1) {
+            const r = ask({ kind: 'roll', seat: me, sides: kinds.length, text: `${seatName(me)}: ${item.source.name} — a counter at random: roll a d${kinds.length} (${kinds.map((x, n) => `${n + 1} ${x}`).join(', ')})` });
+            if (typeof r !== 'number') { manual(`choose at random among ${kinds.join(', ')} and put a counter of that kind on it`); continue; }
+            k = Math.min(kinds.length, Math.max(1, Math.floor(r))) - 1;
+            out.tableEvents.push({ type: 'dice', seat: me, sides: kinds.length, result: k + 1 });
+          }
+          out.tableEvents.push({ type: 'counter', seat: me, iid, kind: kinds[k], delta: 1 });
+        }
+        lastAffected = iids;
+        return;
+      }
       case 'next_spell': {
         // "The next spell they cast this turn has cascade": kept on the player until they cast a spell (or the turn ends).
         const who = players(e.who, i);

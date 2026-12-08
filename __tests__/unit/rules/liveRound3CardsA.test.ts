@@ -35,7 +35,9 @@ const names = (g: LiveTable, zone: 'battlefield' | 'graveyard' | 'hand' | 'exile
 const notes = (g: LiveTable) => g.snap.notes.join('\n');
 const chars = (g: LiveTable, iid: string) => charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(iid)!;
 const setup = (g: LiveTable, ...events: Parameters<typeof apply>[1][]) => { for (const e of events) { g.t = apply(g.t, e); g.log.push(e); } return g; };
-void spell; void names; void notes; void chars; void setup; void cast;
+/** Pass priority until something is asked (or the stack is empty). */
+const toQuestion = (g: LiveTable) => { for (let i = 0; i < 12 && !g.snap.pending && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 }); return g; };
+void spell; void names; void notes; void chars; void setup; void cast; void toQuestion;
 
 describe('waterbend (701.67)', () => {
   const CARDS = { ...BASE, Floe: ['Enchantment', ''] as CardSpec };
@@ -292,5 +294,35 @@ describe('"for each colour, put a +1/+1 counter on a Dragon you control of that 
     expect(g.t.cards[prism].counters['+1/+1']).toBe(5);
     expect(g.t.players[1].lost).toBeFalsy();
     expect(g.snap.pending).toBeFalsy();
+  });
+});
+
+describe('a counter chosen at random from the kinds the creature doesn\'t have yet', () => {
+  const CARDS = { ...BASE, Prism: ['Artifact Creature — Giant', '', ['3', '3']] as CardSpec };
+  const records = { Prism: rec('Prism', [{ kind: 'triggered', event: { on: 'step', step: 'combat', whose: 'your' }, effects: [{ kind: 'random_counter', what: { quantifier: 'this' }, among: ['flying', 'deathtouch', 'lifelink', '+1/+1'] }] }]) };
+
+  it('rolls among the kinds it lacks; the counter gives the keyword; with one kind left there is no roll', () => {
+    const g = new LiveTable(CARDS, [['Prism'], []], records);
+    g.put(0, 'Prism');
+    const prism = g.field('Prism')[0];
+    setup(g, { type: 'counter', seat: 0, iid: prism, kind: 'flying', delta: 1 });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' });
+    toQuestion(g);
+    // It has a flying counter already: three kinds left, a d3.
+    expect(g.question).toMatchObject({ kind: 'roll', sides: 3 });
+    expect(g.question!.text).toMatch(/1 deathtouch, 2 lifelink, 3 \+1\/\+1/);
+    g.act({ kind: 'answer', seat: 0, answer: 2 });
+    expect(g.t.cards[prism].counters).toMatchObject({ flying: 1, lifelink: 1 });
+    expect(chars(g, prism).keywords).toEqual(expect.arrayContaining(['flying', 'lifelink']));
+    expect(notes(g)).not.toMatch(/by hand/);
+    // With only one kind missing, that one is put on without a roll.
+    setup(g, { type: 'counter', seat: 0, iid: prism, kind: 'deathtouch', delta: 1 });
+    settle(g, (q) => (q.kind === 'choose_objects' ? [] : true));
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    g.act({ kind: 'advance', seat: 1, until: 'next_turn' }); settle(g, () => []);
+    g.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' });
+    settle(g, (q) => { if (q.kind === 'roll') throw new Error('no roll expected'); return []; });
+    expect(g.t.cards[prism].counters['+1/+1']).toBe(1);
   });
 });

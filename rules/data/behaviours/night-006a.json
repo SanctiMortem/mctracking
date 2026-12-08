@@ -652,6 +652,45 @@
      ]
     }
    ]
+  },
+  "49a46cfa-f2e9-4718-a6cb-47dbb0792b56": {
+   "name": "Crystalline Giant",
+   "typeLine": "Artifact Creature — Giant",
+   "faces": [
+    {
+     "name": "Crystalline Giant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "random_counter",
+         "what": {
+          "quantifier": "this"
+         },
+         "among": [
+          "flying",
+          "first strike",
+          "deathtouch",
+          "hexproof",
+          "lifelink",
+          "menace",
+          "reach",
+          "trample",
+          "vigilance",
+          "+1/+1"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }
