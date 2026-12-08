@@ -17,6 +17,7 @@ import {
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
+import { permanentStatus } from './playerStatus';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
@@ -186,9 +187,14 @@ interface ZoneBrowserProps {
   commanderDefIds: Set<string>;
   /** Whose zone (default: this phone's seat). Another player's graveyard or exile is read-only. */
   seat?: number;
+  /**
+   * Rules engine: what the engine can do with a card from here (flashback, unearth, escape, a
+   * foretold card, "you may play it" from exile, lands from the graveyard), shown for the picked card.
+   */
+  engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void; disabled?: string }[];
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions }: ZoneBrowserProps) {
   const readOnly = seat !== SEAT;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -239,6 +245,14 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
     { label: 'Library bottom', to: 'library', where: 'bottom' },
   ];
   const targets = allTargets.filter((t) => t.to !== zone);
+  // The engine's actions for the picked card (in another player's zone too: a card you were told you may play).
+  const actions = selected && zone !== 'library' ? engineActions?.(selected) ?? [] : [];
+  // "You may play it this turn", a chosen name…: what the engine remembers about the picked card.
+  const status = selected ? permanentStatus(state, selected).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')) : [];
+  const statusRows = status.map((line) => <Text key={line} style={styles.empty}>{line}</Text>);
+  const actionRows = actions.map((a, i) => (
+    <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(false); }} />
+  ));
 
   return (
     <Sheet visible title={title} subtitle={`${state.players[seat]?.zones[zone].length ?? 0} cards${readOnly ? ' · newest first · tap to read' : ''}`} onClose={close} scroll={false}>
@@ -277,12 +291,16 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
           {!state.cards[selected].faceDown && state.defs[state.cards[selected].defId]?.oracleText ? (
             <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
           ) : null}
+          {statusRows}
+          {actionRows}
         </View>
       ) : selected ? (
         <View style={styles.moveBar}>
           <Text style={styles.moveTitle} numberOfLines={1}>
             {state.defs[state.cards[selected].defId]?.name} →
           </Text>
+          {statusRows}
+          {actionRows}
           <ChipRow>
             {targets.map((t) => (
               <Chip key={t.label} label={t.label} onPress={() => move(selected, t.to, t.where)} />
