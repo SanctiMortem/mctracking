@@ -326,3 +326,35 @@ describe('a counter chosen at random from the kinds the creature doesn\'t have y
     expect(g.t.cards[prism].counters['+1/+1']).toBe(1);
   });
 });
+
+describe('"whenever enchanted player is attacked, create a token; each opponent attacking that player does the same"', () => {
+  const CARDS = { ...BASE, Hex: ['Enchantment — Aura Curse', ''] as CardSpec };
+  const coin = { name: 'Gold', types: ['artifact', 'Gold'] };
+  const records = { Hex: rec('Hex', [{ kind: 'keyword', name: 'enchant', param: 'player', rule: '702.5' }, { kind: 'triggered', event: { on: 'player_attacked', who: 'enchanted_player' }, effects: [
+    { kind: 'create_token', who: 'you', amount: 1, token: coin },
+    { kind: 'create_token', who: 'each_opponent_attacking_that_player', amount: 1, token: coin },
+  ] }]) };
+
+  it('you attack them: one for you. Another opponent attacks them: one for you and one for the attacker', () => {
+    const g = new LiveTable(CARDS, [['Hex', 'Bear'], ['Elf'], ['Ogre']], records);
+    g.put(0, 'Bear').put(1, 'Elf').put(2, 'Ogre');
+    g.act({ kind: 'start' });
+    cast(g, 'Hex');
+    settle(g, (q) => (q.kind === 'choose_objects' ? ['p1'] : true));
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: g.field('Bear')[0], defender: 1 }] });
+    settle(g, () => []);
+    expect(g.field('Gold', 0)).toHaveLength(1);
+    expect(g.field('Gold', 2)).toHaveLength(0);
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    g.act({ kind: 'advance', seat: 1, until: 'next_turn' }); settle(g, () => []);
+    expect(g.t.activeSeat).toBe(2);
+    g.act({ kind: 'advance', seat: 2, until: 'declare_attackers', attackers: [{ iid: g.field('Ogre', 2)[0], defender: 1 }] });
+    settle(g, () => []);
+    expect(g.field('Gold', 0)).toHaveLength(2);
+    expect(g.field('Gold', 2)).toHaveLength(1);
+    expect(g.field('Gold', 1)).toHaveLength(0);
+    // Attacking someone else doesn't count.
+    g.act({ kind: 'advance', seat: 2, until: 'next_turn' }); settle(g, () => []);
+    expect(g.field('Gold', 0)).toHaveLength(2);
+  });
+});

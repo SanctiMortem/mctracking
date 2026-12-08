@@ -22,7 +22,7 @@ const CMP = `'<'|'<='|'=='|'>='|'>'|'!='`;
 
 const ENUMS: Record<string, string> = {
   Zone: ZONE,
-  Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'any_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'it'`,
+  Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'any_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'it'|'each_opponent_attacking_that_player'`,
   Duration: `'end_of_turn'|'permanent'|'until_your_next_turn'|'until_end_of_your_next_turn'|'this_combat'|'while_source_on_battlefield'|'until_your_next_end_step'|'rest_of_game'|'until_controllers_next_untap'`,
   Choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'number'|'basic_land_type'|'object'`,
 };

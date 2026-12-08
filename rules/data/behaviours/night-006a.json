@@ -691,6 +691,56 @@
      ]
     }
    ]
+  },
+  "ba0d3df2-3acf-46d7-8d64-8d67d1579adc": {
+   "name": "Curse of Opulence",
+   "typeLine": "Enchantment — Aura Curse",
+   "faces": [
+    {
+     "name": "Curse of Opulence",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "player",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "player_attacked",
+        "who": "enchanted_player"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Gold",
+          "types": [
+           "artifact",
+           "Gold"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "each_opponent_attacking_that_player",
+         "amount": 1,
+         "token": {
+          "name": "Gold",
+          "types": [
+           "artifact",
+           "Gold"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

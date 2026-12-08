@@ -938,6 +938,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const c = iid ? table.cards[iid] : null;
         return c ? [w === 'owner_of_target' ? c.owner : c.controller] : null;
       }
+      // "Each opponent attacking that player": your opponents who control a creature attacking the player this is about.
+      case 'each_opponent_attacking_that_player': {
+        const combat = ctx.overlay?.combat;
+        if (context.player === undefined || !combat) return context.player === undefined ? null : [];
+        const seats = new Set(combat.attackers.filter((x) => x.defender === context.player && !x.planeswalker).map((x) => ctx.charsOf?.(x.iid)?.controller ?? table.cards[x.iid]?.controller));
+        return opponents.filter((s) => seats.has(s));
+      }
       default: return null;
     }
   };

@@ -44,6 +44,8 @@ export type Who =
   | 'attacking_player'
   | 'chosen_player'
   | 'enchanted_player'
+  /** "Each opponent attacking that player": your opponents with a creature attacking the player the ability is about. */
+  | 'each_opponent_attacking_that_player'
   | 'it'; // the card itself ("this creature")
 
 export type Comparison = '<' | '<=' | '==' | '>=' | '>' | '!=';
