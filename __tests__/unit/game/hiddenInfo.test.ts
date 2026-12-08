@@ -112,6 +112,12 @@ describe('other phones never learn a hidden card', () => {
     const v0 = g.view(0);
     expect((q as { among: string[] }).among.map((i) => v0.defs[v0.cards[i]?.defId]?.name)).toEqual(['Kvelt Idol', 'Kvelt Idol', 'Kvelt Idol', 'Kvelt Idol']);
     expect(snapOf(g, 1).private).toEqual({});
+    // …nor in the events of the update itself: the engine's snapshot travels in the view only, never in an event.
+    for (const v of [1, 2, null]) {
+      const rulesEvents = (g.sent.get(v) ?? []).flatMap((m) => (m.t === 'update' ? m.events.filter((e) => e.type === 'rules') : []));
+      expect(rulesEvents.length).toBeGreaterThan(0);
+      expect(rulesEvents.every((e) => e.type === 'rules' && JSON.stringify(e.state) === '{}')).toBe(true);
+    }
     g.answer([(q as { among: string[] }).among[0]]);
     settle(g);
     expect(g.t.players[0].zones.exile.some((i) => g.t.cards[i].faceDown)).toBe(true);

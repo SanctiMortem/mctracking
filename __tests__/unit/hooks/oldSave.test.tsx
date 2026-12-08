@@ -51,7 +51,7 @@ function oldShape(state: TableState): TableState {
   }
   delete s.monarch; delete s.initiative;
   const r = s.rules as { overlay: Record<string, unknown> } & Record<string, unknown> | undefined;
-  if (r) {
+  if (r?.overlay) {
     for (const k of ['held', 'cleanupAgain', 'recent', 'endingTurn', 'pool', 'revealed', 'stuck']) delete r[k];
     const keep = new Set(['damage', 'deathtouch', 'pumps', 'seq', 'goldfish', 'entered']);
     for (const k of Object.keys(r.overlay)) if (!keep.has(k)) delete r.overlay[k];

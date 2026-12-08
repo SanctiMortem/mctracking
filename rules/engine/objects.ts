@@ -92,12 +92,20 @@ const NON_CREATURE_SUBTYPES = new Set(['plains', 'island', 'swamp', 'mountain', 
   'equipment', 'vehicle', 'treasure', 'food', 'clue', 'blood', 'gold', 'map', 'powerstone', 'incubator', 'fortification', 'contraption', 'attraction', 'bobblehead', 'junk', 'lander', 'spacecraft',
   'adventure', 'arcane', 'chorus', 'lesson', 'omen', 'trap']);
 
-export function splitType(typeLine: string): { types: string[]; subtypes: string[] } {
+// Type lines repeat endlessly (every filter check of every permanent, on every table change): split each once.
+const splitCache = new Map<string, { types: readonly string[]; subtypes: readonly string[] }>();
+
+export function splitType(typeLine: string): { types: readonly string[]; subtypes: readonly string[] } {
+  const hit = splitCache.get(typeLine);
+  if (hit) return hit;
   const [front, back = ''] = typeLine.split(/ — | - /);
-  return {
+  const split = {
     types: front.toLowerCase().split(/\s+/).filter(Boolean),
     subtypes: back.toLowerCase().split(/\s+/).filter(Boolean),
   };
+  if (splitCache.size > 4000) splitCache.clear();
+  splitCache.set(typeLine, split);
+  return split;
 }
 
 export function hasType(typeLine: string, t: string): boolean {

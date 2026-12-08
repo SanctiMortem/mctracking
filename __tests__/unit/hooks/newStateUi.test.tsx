@@ -183,3 +183,16 @@ it('another seat sees it too: phased count, counters, monarch and the emblem on 
   expect(screen.getByText('2 experience counters')).toBeTruthy();
   expect(screen.queryByLabelText('experience plus 1')).toBeNull(); // someone else's counters: read only
 });
+
+it('a hundred tokens phased out together are one faded card with a count, not a hundred', async () => {
+  const t = await game();
+  const elf: CardDef = { id: 'token:Elf', name: 'Elf', typeLine: 'Token Creature — Elf', oracleText: null, imageNormal: null, imageSmall: null, faces: null, colors: ['G'], power: '1', toughness: '1' };
+  manual(t, { type: 'token_create', seat: 0, def: elf, count: 50 }, { type: 'token_create', seat: 0, def: elf, count: 50 });
+  const tokens = t.g().state.players[0].zones.battlefield.filter((i) => t.g().state.cards[i].isToken);
+  expect(tokens).toHaveLength(100);
+  manual(t, { type: 'phase', seat: 0, iids: tokens, out: true });
+  expect(t.g().state.players[0].zones.phased).toHaveLength(100);
+  board(t);
+  expect(screen.getAllByLabelText('Phased out')).toHaveLength(1);
+  expect(screen.getByLabelText('100 of them')).toBeTruthy();
+});

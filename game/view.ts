@@ -227,6 +227,11 @@ export function redact(event: TableEvent, viewer: Viewer, before: TableState, pe
       return { ...event, found: event.found.map((f) => (event.reveal || (f.to !== 'hand' && f.to !== 'library') ? f : { ...f, iid: id(f.iid) })) };
     case 'reveal':
       return event; // shown to everyone (701.20)
+    case 'rules':
+      // The engine's state reaches a phone through its view only (`rulesFor`: its own question, nobody
+      // else's). The event just says "the engine moved": it never carries the snapshot (other seats'
+      // questions, and hundreds of KB sent twice on every step).
+      return event.state === null ? event : { ...event, state: {} };
     default:
       return event;
   }

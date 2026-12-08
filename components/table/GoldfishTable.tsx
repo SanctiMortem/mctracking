@@ -831,7 +831,8 @@ function Mat({
   const ids = useMemo(() => (phasedOut?.length ? [...player.zones.battlefield, ...phasedOut] : player.zones.battlefield), [player.zones.battlefield, phasedOut]);
   const isPhased = (id: string) => !!phasedOut?.includes(id);
   // Identical tokens: the first stands for the group, with a count; the rest aren't drawn.
-  const groups = useMemo(() => (stackTokens ? tokenGroups(state, mat.seat) : new Map<string, string[]>()), [stackTokens, state, mat.seat]);
+  // (Phased-out tokens group among themselves: a hundred tokens phased out together stay one faded card with a count.)
+  const groups = useMemo(() => (stackTokens ? new Map([...tokenGroups(state, mat.seat), ...(phasedOut?.length ? tokenGroups(state, mat.seat, 'phased') : [])]) : new Map<string, string[]>()), [stackTokens, state, mat.seat, phasedOut]);
   const hidden = useMemo(() => new Set([...groups.values()].flatMap((g) => g.slice(1))), [groups]);
 
   // Attachments by host, drawn peeking out from behind it (toward its owner's far edge).
