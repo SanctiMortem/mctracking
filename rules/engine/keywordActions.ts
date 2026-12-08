@@ -139,7 +139,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     // 701.36: create a token that's a copy of a creature token you control.
     case 'populate': {
       for (let k = 0; k < times; k++) {
-        const tokens = h.table.players[h.me].zones.battlefield.filter((iid) =>
+        // (Every battlefield list: a token you took control of sits in its owner's.)
+        const tokens = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) =>
           h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].isToken && h.table.cards[iid].controller === h.me
           && h.fits(iid, { quantifier: 'a', types: ['creature'] }, h.me));
         if (!tokens.length) return; // 701.36b: nothing to copy, nothing happens
@@ -449,7 +450,16 @@ function proliferate(h: KeywordHelpers) {
     return [...all].filter((k) => h.countersNow(iid, k) > 0);
   };
   const permanents = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => h.zoneNow(iid) === 'battlefield' && kinds(iid).length);
-  const poisoned = h.table.players.filter((p) => !p.lost && p.poison + h.out.tableEvents.reduce((k, ev) => k + (ev.type === 'poison' && ev.seat === p.seat ? ev.delta : 0), 0) > 0).map((p) => `p${p.seat}`);
+  // 701.34a: players with counters too: poison, and the kinds the table keeps by name (energy, experience, rad…).
+  const playerKinds = (seat: number): string[] => {
+    const p = h.table.players[seat];
+    const now = (kind: string) => (kind === 'poison' ? p.poison : p.counters?.[kind] ?? 0)
+      + h.out.tableEvents.reduce((k, ev) => k + ((kind === 'poison' ? ev.type === 'poison' : ev.type === 'player_counter' && ev.kind === kind) && ev.seat === seat ? ev.delta : 0), 0);
+    const all = new Set<string>(['poison', ...Object.keys(p.counters ?? {})]);
+    for (const ev of h.out.tableEvents) if (ev.type === 'player_counter' && ev.seat === seat) all.add(ev.kind);
+    return [...all].filter((k) => now(k) > 0);
+  };
+  const poisoned = h.table.players.filter((p) => !p.lost && playerKinds(p.seat).length).map((p) => `p${p.seat}`);
   const among = [...permanents, ...poisoned];
   h.keywordEvent(h.me, 'proliferate');
   if (!among.length) return;
@@ -457,7 +467,11 @@ function proliferate(h: KeywordHelpers) {
   if (a === undefined) return h.manual('proliferate: choose permanents and players with counters; each gets one more of each kind');
   for (const x of a as string[]) {
     if (!among.includes(x)) continue;
-    if (/^p\d+$/.test(x)) { h.out.tableEvents.push({ type: 'poison', seat: Number(x.slice(1)), delta: 1 }); continue; }
+    if (/^p\d+$/.test(x)) {
+      const seat = Number(x.slice(1));
+      for (const kind of playerKinds(seat)) h.out.tableEvents.push(kind === 'poison' ? { type: 'poison', seat, delta: 1 } : { type: 'player_counter', seat, kind, delta: 1 });
+      continue;
+    }
     for (const kind of kinds(x)) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: x, kind, delta: 1 });
   }
 }

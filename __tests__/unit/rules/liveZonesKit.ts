@@ -43,6 +43,13 @@ export function table(cards: Record<string, CardSpec>, seats: string[][], record
   return g;
 }
 
+/** Give a made-up card printed values the short spec has no slot for (a planeswalker's loyalty, colours). Call before `start`. */
+export function printed(g: LiveTable, name: string, more: Partial<LiveTable['t']['defs'][string]>) {
+  g.t = { ...g.t, defs: { ...g.t.defs, [name]: { ...g.t.defs[name], ...more } } };
+  g.start = { ...g.start, defs: { ...g.start.defs, [name]: { ...g.start.defs[name], ...more } } };
+  return g;
+}
+
 /** Apply table events as setup, outside the engine. */
 export function setup(g: LiveTable, ...events: TableEvent[]) {
   for (const e of events) { g.t = apply(g.t, e); g.log.push(e); }

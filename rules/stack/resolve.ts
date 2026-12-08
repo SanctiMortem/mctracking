@@ -82,6 +82,8 @@ function whoOf(e: Effect): WhoLike | null {
   // "Look at target opponent's hand": the target is whose cards they are.
   if (e.kind === 'look_at' && (e.of === 'target_player' || e.of === 'target_opponent')) return e.of;
   if ('who' in e && typeof e.who === 'string') return e.who;
+  // "Target player gets two poison counters": the player is where the counters go.
+  if (e.kind === 'add_counters' && typeof e.what === 'string') return e.what;
   return null;
 }
 
