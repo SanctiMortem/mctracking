@@ -289,6 +289,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
     return 'exile';
   }
+  // "If it would die this turn, exile it instead" (614.1a): an effect a spell or ability put on this creature.
+  if (fromBattlefield && /\bcreature\b/i.test(obj.typeLine.split(' — ')[0]) && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_instead' && x.iid === iid)) return 'exile';
   for (const r of reps) {
     const x = r.effect;
     if (x.kind !== 'instead' || !('on' in x.event)) continue;
@@ -413,6 +415,13 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const pick = (a as string[]).find((x) => among.includes(x));
         if (!pick) continue;
         const target = table.cards[pick];
+        if (target.faceDown) {
+          // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
+          // no name, types or abilities. The hidden card is never copied (nobody learns what it is).
+          ctx.overlayOut?.push({ type: 'effect', effect: { kind: 'becomes', iid, power: 2, toughness: 2, setTypes: ['creature'], colors: [], loseAbilities: true, until: 'permanent', by: c.controller, turn: table.turn, source: null } });
+          ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
+          continue;
+        }
         out.push({ type: 'become_copy', seat: c.controller, iid, of: defIdOf(target) });
         // The copied object's own "except" values come along (707.3), then this effect's own.
         const inherited = overlay.copyExceptions?.[pick];

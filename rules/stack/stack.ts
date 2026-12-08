@@ -78,6 +78,8 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
+  /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
+  exiledWith?: string[];
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
@@ -117,7 +119,8 @@ export type StackEvent =
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
   | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled' }
   /** Countered by a spell or ability (counter_spell effect). */
-  | { type: 'counter'; id: string; by: SeatId }
+  /** `exiled`: the spell was exiled from the stack, not countered ("exile target spell": works on one that can't be countered). */
+  | { type: 'counter'; id: string; by: SeatId; exiled?: boolean }
   // ── Fixes: any seat may make them; each is logged with who and why ──
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
@@ -278,7 +281,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     case 'counter': {
       const i = find(s, event.id);
       const [item] = s.items.splice(i, 1);
-      s.history.push({ item, outcome: 'countered', by: event.by });
+      s.history.push(event.exiled ? { item, outcome: 'removed', by: event.by, reason: 'exiled' } : { item, outcome: 'countered', by: event.by });
       break;
     }
     case 'fix_remove': {

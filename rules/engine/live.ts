@@ -765,6 +765,31 @@ class Live {
   }
 
   /**
+   * Why a card an effect is about to cast as it resolves can't be cast (null when it can): its controller
+   * can't cast spells (101.2), or a target it needs has no legal choice (601.2c).
+   */
+  private uncastableNow(seat: SeatId, iid: string): string | null {
+    const card = this.table.cards[iid];
+    const zone = this.zoneOf(iid);
+    if (!card || !zone) return 'it is no longer there';
+    const barred = castVerdict(this.view, this.behaviourOf, seat, iid, zone as ZoneId);
+    if (barred.refuse) return barred.refuse;
+    const b = this.behaviourOf(card.copyOf ?? card.defId);
+    const spell = b?.faces[0]?.abilities.find((a) => a.kind === 'spell');
+    const enchant = spell ? null : enchantSpec(b, 0);
+    const effects: Effect[] = spell?.kind === 'spell' ? spell.effects : enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [];
+    // Modes are weighed as it is cast (700.2a).
+    if (effects.some((e) => e.kind === 'choose_modes')) return null;
+    const def = this.table.defs[card.defId];
+    const item = { id: 'weighed', kind: 'spell', controller: seat, source: { iid, oracleId: def?.oracleId ?? null, name: def?.name ?? '' }, ability: null, effects, targets: {}, text: def?.name ?? '', origin: 'engine' } as unknown as StackItem;
+    for (const slot of targetSlots(effects)) {
+      if (slot.kind === 'player' || slot.min <= 0) continue;
+      if (!this.candidatesOf(item, slot).length) return 'no legal target for it (601.2c)';
+    }
+    return null;
+  }
+
+  /**
    * 601.2c / 602.2b: a spell or activated ability that needs a target can't be cast or activated
    * without a legal one for every required target. Checked once, as it's put on the stack (never
    * while a player answers a later target, which would leave them stuck on the question).
@@ -1182,6 +1207,8 @@ class Live {
       }
     }
     // 601.2b / 107.3: X is chosen as it's cast — for any spell with {X} in its cost or X in its effects (a Hydra too).
+    // 107.3b: cast without paying its mana cost (cascade, "you may cast it without paying"): X is 0, nothing to choose.
+    if (cast.x === undefined && cast.free && /\{X\}/.test(castCost ?? def.manaCost ?? '')) cast.x = 0;
     if (cast.x === undefined && !duringResolution && (/\{X\}/.test(castCost ?? '') || (spell?.kind === 'spell' && JSON.stringify(spell.effects).includes('"X"')))) {
       cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
     }
@@ -1503,7 +1530,8 @@ class Live {
     /** Cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */
     // Spells on the stack wait in their owner's hand (601.2a): they aren't in the hand to pay with.
     const onStackCards = new Set(this.stack.items.flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : [])));
-    const fitting = (spec: ObjectSpec, zone: ZoneId) => (this.table.players[seat].zones[zone] ?? []).filter((x) => {
+    // (The battlefield is one zone: a permanent you took control of sits in its owner's list, and is yours to pay with.)
+    const fitting = (spec: ObjectSpec, zone: ZoneId) => (zone === 'battlefield' ? this.table.players.flatMap((p) => p.zones.battlefield) : this.table.players[seat].zones[zone] ?? []).filter((x) => {
       if (spec.quantifier === 'another' && x === iid) return false;
       if (zone === 'hand' && (x === iid || onStackCards.has(x))) return false;
       const o = zone === 'battlefield' ? chars(x) : objInfo(this.table, x);
@@ -1673,6 +1701,8 @@ class Live {
     const b = withGrantedAbilities(this.view, this.behaviourOf, iid, this.behaviourOf(card.copyOf ?? card.defId));
     const a = b?.faces[face]?.abilities[index];
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
+    // 602.2: only a permanent's controller can activate its abilities.
+    if (!byHand && this.zoneOf(iid) === 'battlefield' && card.controller !== seat && !/any player may activate/i.test(this.table.defs[card.defId]?.oracleText ?? '')) throw new Error(`${b.name}: only its controller can activate its abilities (602.2)`);
     // 716.2: a Class's abilities work from their level up; "Level N" can be activated only at level N−1.
     const levelUp = a.effects.find((e) => e.kind === 'level_up');
     if (!byHand && a.level !== undefined && a.level > levelOf(card)) throw new Error(`${b.name}: that ability works from level ${a.level} (716.2a)`);
@@ -1945,6 +1975,8 @@ class Live {
     // An adventurer card cast as its Adventure (an instant or sorcery): exiled as it resolves, to be cast later as the permanent.
     const adventure = top.kind === 'spell' && !top.copy && layoutOf(srcDef) === 'adventure' && top.cast?.half === 1;
     let onAdventure = false;
+    /** The creature card an Aura with "enchant creature card in a graveyard" returned as it entered. */
+    let returnedBy: string | null = null;
     if (top.kind === 'spell' && top.copy && src) {
       // 707.10f / 608.3f: a copy of a permanent spell becomes a token as it resolves; a copy of an instant or
       // sorcery just stops existing. The card itself isn't the copy: it stays where it is.
@@ -1963,7 +1995,15 @@ class Live {
         if ((top.cast?.alt === 'disturb' || top.cast?.face === 1) && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
-        if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+        const ontoZone = onto ? this.zoneOf(onto.iid) : null;
+        if (onto && ontoZone === 'battlefield') tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+        // "Enchant creature card in a graveyard" (the Aura that brings a creature back): as it enters, that card
+        // returns to the battlefield under the Aura's controller's control with the Aura on it; when the Aura
+        // leaves the battlefield, that creature's controller sacrifices it.
+        else if (onto && ontoZone === 'graveyard') {
+          tableEvents.push({ type: 'move', seat: top.controller, iids: [onto.iid], to: 'battlefield', put: true }, { type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+          returnedBy = onto.iid;
+        }
         // An Aura with "enchant player" enters attached to the player it targeted (303.4b): remembered on the Aura.
         const first = top.effects[0];
         const ontoPlayer = first?.kind === 'attach' && first.player ? (top.targets.p0 ?? []).find((t): t is { seat: SeatId } => 'seat' in t) : undefined;
@@ -2009,6 +2049,9 @@ class Live {
       }
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'combat', combat }) };
     }
+    if (returnedBy && src && this.zoneOf(src) === 'battlefield' && this.zoneOf(returnedBy) === 'battlefield') {
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:returned`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }], objects: [returnedBy], tracked: [returnedBy], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
+    }
     if (copied.length && this.hears('cast+copy')) {
       this.fire(copied.map((i): GameEvent => {
         const d = i.source.iid ? this.table.defs[this.table.cards[i.source.iid]?.defId] : undefined;
@@ -2046,7 +2089,8 @@ class Live {
     }
     // Countered spells (by this resolution) go to the graveyard.
     for (const e of r.stackEvents) {
-      if (e.type !== 'counter') continue;
+      // (A spell exiled from the stack was put into exile by the effect itself.)
+      if (e.type !== 'counter' || e.exiled) continue;
       const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
       // (A countered copy just stops existing: the card it copies stays where it is.)
       const iid = gone?.kind === 'spell' && !gone.copy ? gone.source.iid : null;
@@ -2076,14 +2120,26 @@ class Live {
         return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
       }));
     }
+    // A card an effect casts as it resolves that can't be cast after all (601.2c: no legal target; "can't cast
+    // spells") isn't cast: cascade puts it on the bottom with the rest (702.85a), discover into the hand (701.57a).
+    const bottoms = (r.bottomRandom ?? []).map((b) => ({ ...b, iids: [...b.iids] }));
+    const casts = (r.casts ?? []).filter((c) => {
+      if (!this.table.cards[c.iid]) return false;
+      const why = this.uncastableNow(c.seat, c.iid);
+      if (!why) return true;
+      this.note(`${nameOfCard(this.table, c.iid)} isn't cast: ${why}`);
+      if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
+      if (c.otherwise === 'bottom_random') { const b = bottoms.find((x) => x.seat === c.seat); if (b) b.iids.push(c.iid); else bottoms.push({ seat: c.seat, iids: [c.iid] }); }
+      return false;
+    });
     // 702.85a: cascade's rest go to the bottom in a random order (recorded in the move, so a replay is the same).
-    for (const b of r.bottomRandom ?? []) {
+    for (const b of bottoms) {
       const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), defaultRng);
       if (iids.length) this.settleWith([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom' }], []);
     }
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
-    if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !(r.casts ?? []).length) this.autoPass();
-    for (const c of r.casts ?? []) if (this.table.cards[c.iid]) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
+    if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !casts.length) this.autoPass();
+    for (const c of casts) this.cast(c.seat, c.iid, {}, c.info, undefined, true);
   }
 
   nextStep(answers: Answer[], combat: { attackers?: AttackDecl[]; blockers?: BlockDecl[]; assign?: Record<string, Assignment> } = {}, combatAnswers: Answer[] = []) {

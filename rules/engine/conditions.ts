@@ -132,8 +132,10 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
     if (whose === 'any_opponent' && p.seat !== pick) continue;
     if (whose === 'that_player' && p.seat !== env.context?.player) continue;
     for (const iid of p.zones[zone] ?? []) {
-      const o = objInfo(env.table, iid);
-      if (!o) continue; // a card this phone can't see
+      const seen = objInfo(env.table, iid);
+      if (!seen) continue; // a card this phone can't see
+      // "cards exiled with this" (607.2a): the links the engine keeps.
+      const o = zone === 'exile' && spec.exiledWith && env.overlay ? { ...seen, exiledWith: env.overlay.exiledWith?.[iid] ? [env.overlay.exiledWith[iid]] : [] } : seen;
       const m = fitsObject({ ...spec, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
       if (m === true) out.push(o); else if (m === null) out.push(null);
     }

@@ -354,6 +354,10 @@ const TOKEN_KEYWORDS = `${KEYWORDS_GRANTABLE}|defender|prowess|flash|changeling|
 const RETURN_IT = /^return (?:it|this|him|her|that card|that creature|those cards|them|that permanent) to the battlefield( tapped)?(?: and)?( transformed)? under (its owner's|their owners?'s?|his owner's|her owner's|your) control$/i;
 /** True while reading the effects of "When this dies, …": "return it" then means from the graveyard. */
 let readingDiesSelf = false;
+/** Reading the effects of "when [another object] dies": "return that card to the battlefield" is from the graveyard. */
+let readingDiesOther = false;
+/** Reading the effects of "when this is put into a graveyard": "return it" is from the graveyard. */
+let readingSelfToGraveyard = false;
 /** The keyword list of the card being read, for abilities quoted inside effects. */
 let activeCtx: ReaderContext | null = null;
 
@@ -546,12 +550,43 @@ const EFFECT_READERS: Reader[] = [
   },
   // "When this dies, return it to the battlefield [tapped and transformed] under its owner's control."
   (s): Effect | null => {
-    const m = readingDiesSelf ? s.match(RETURN_IT) : null;
-    return m ? { kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'battlefield', ...(m[1] ? { tapped: true } : {}), ...(m[2] ? { transformed: true } : {}), underControlOf: /your/i.test(m[3]) ? 'you' : 'its_owner' } : null;
+    const m = readingDiesSelf || readingDiesOther ? s.match(RETURN_IT) : null;
+    return m ? { kind: 'return_from_graveyard', what: { quantifier: readingDiesSelf ? 'this' : 'that' }, to: 'battlefield', ...(m[1] ? { tapped: true } : {}), ...(m[2] ? { transformed: true } : {}), underControlOf: /your/i.test(m[3]) ? 'you' : 'its_owner' } : null;
+  },
+  // "Return that card to the battlefield under its owner's control at the beginning of the next end step" (after an exile, 603.7).
+  (s): Effect | null => {
+    const m = s.match(/^return (?:it|that card|that creature|that permanent|those cards|them|the exiled cards?) to the battlefield( tapped)? under (its owner's|their owners?'s?|your) control at the beginning of the next end step$/i);
+    return m ? { kind: 'delayed', event: { on: 'step', step: 'end', whose: 'next' }, effects: [{ kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', ...(m[1] ? { tapped: true } : {}), underControlOf: /your/i.test(m[2]) ? 'you' : 'its_owner' }] } : null;
+  },
+  // "Return the exiled card(s) to the battlefield under its owner's control" / "to its owner's hand": the ones this permanent exiled (607.2a).
+  (s): Effect | null => {
+    const m = s.match(/^return the exiled cards? to (?:the battlefield under (?:its|their) owners?'s? control|(?:its|their) owners?'s? (hand)s?)$/i);
+    const what: ObjectSpec = { quantifier: 'each', noun: 'card', zone: 'exile', exiledWith: 'this' };
+    return m ? (m[1] ? { kind: 'move', what, from: 'exile', to: 'hand' } : { kind: 'move', what, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' }) : null;
+  },
+  // "Exile any number of target nonland permanents you control" (then "return those cards …").
+  (s): Effect | null => {
+    const m = s.match(/^exile any number of target (.+)$/i);
+    const o = m && readObject(`each ${m[1]}`);
+    return o ? { kind: 'exile', what: { ...o, quantifier: 'any_number_target' } } : null;
+  },
+  // "Put target creature card from a graveyard onto the battlefield [tapped] under your control" (reanimation).
+  (s): Effect | null => {
+    const m = s.match(/^put (target .+? card) from (a|your|an opponent's) graveyard onto the battlefield( tapped)?( under your control)?$/i);
+    const o = m && readObject(m[1]);
+    if (!m || !o) return null;
+    const whose = m[2].toLowerCase();
+    return { kind: 'return_from_graveyard', what: { ...o, noun: 'card', zone: 'graveyard', ...(whose === 'your' ? { owner: 'you' as const } : whose === "an opponent's" ? { owner: 'opponent' as const } : {}) }, to: 'battlefield', ...(m[3] ? { tapped: true } : {}), ...(m[4] || whose !== 'your' ? { underControlOf: 'you' as const } : {}) };
+  },
+  // "The owner of target nonland permanent shuffles it into their library."
+  (s): Effect | null => {
+    const m = s.match(/^the owner of (target .+?) shuffles it into their library$/i) ?? s.match(/^(target .+?)'s owner shuffles it into their library$/i);
+    const o = m && readObject(m[1]);
+    return o ? { kind: 'shuffle', who: 'owner_of_target', what: o } : null;
   },
   // "It gains haste" and the like are read by the grant reader; "Exile it at the beginning of the next end step" (603.7).
   (s): Effect | null => {
-    const m = s.match(/^(exile|sacrifice) (it|them|that token|those tokens|that creature) at the beginning of the next end step$/i);
+    const m = s.match(/^(exile|sacrifice) (it|them|that token|those tokens|that creature|the creature|the token|those creatures) at the beginning of the next end step$/i);
     if (!m) return null;
     const what: ObjectSpec = { quantifier: 'that' };
     return { kind: 'delayed', event: { on: 'step', step: 'end', whose: 'next' }, effects: [m[1].toLowerCase() === 'exile' ? { kind: 'exile', what } : { kind: 'sacrifice', who: 'you', what }] };
@@ -586,6 +621,9 @@ const EFFECT_READERS: Reader[] = [
   },
   (s) => {
     const m = s.match(/^return (.+?) to (?:its owner's|their owners'|your) hand$/i);
+    // "When this dies / is put into a graveyard from the battlefield, return it to its owner's hand": from the graveyard.
+    if (m && (readingDiesSelf || readingSelfToGraveyard) && /^(it|this|this card)$/i.test(m[1])) return { kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'hand' };
+    if (m && readingDiesOther && /^(it|that card|that creature)$/i.test(m[1])) return { kind: 'return_from_graveyard', what: { quantifier: 'that' }, to: 'hand' };
     const o = m && readObject(m[1]);
     if (o && o.zone === 'graveyard') return { kind: 'return_from_graveyard', what: o, to: 'hand' };
     return o ? { kind: 'bounce', what: o, to: 'hand' } : null;
@@ -1146,8 +1184,13 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
       }
       // "Create a token … . It gains haste." / "Return … to the battlefield. It gains haste.": for good, on what was just made or returned.
       const gains = clause.match(new RegExp(`^(?:it|they|that token|those tokens|that creature) gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*)$`, 'i'));
-      if (gains && ci === 0 && (last?.kind === 'create_token' || last?.kind === 'return_from_graveyard')) {
+      if (gains && ci === 0 && (last?.kind === 'create_token' || last?.kind === 'return_from_graveyard' || (last?.kind === 'move' && last.to === 'battlefield'))) {
         add({ kind: 'grant', what: { quantifier: 'that' }, keywords: gains[1].toLowerCase().split(/, and |, | and /), duration: 'permanent' }, rawClause);
+        continue;
+      }
+      // "If it / a permanent dealt damage this way would die this turn, exile it instead" (614.1a).
+      if (/^if (?:it|that creature|that permanent|a (?:creature|permanent) dealt damage this way|a creature dealt damage this way) would die this turn, exile it instead$/i.test(clause) && effects.length) {
+        add({ kind: 'exile_if_dies', what: { quantifier: 'that' }, duration: 'end_of_turn' }, rawClause);
         continue;
       }
       // "When you do, …": a reflexive trigger with its own targets (603.12).
@@ -1294,7 +1337,7 @@ function readTrigger(head: string): TriggerEvent | null {
   // "When you cast this spell": works while the card is a spell (the ability gets zone 'stack').
   if (h === 'When you cast this') return { on: 'cast', what: { quantifier: 'this' }, who: 'you' };
   // "Whenever a Clue you control is put into a graveyard from the battlefield."
-  if ((m = h.match(/^Whenever (.+?) is put into (?:a|your|an opponent's) graveyard(?: from (the battlefield|anywhere))?$/))) {
+  if ((m = h.match(/^(?:When|Whenever) (.+?) is put into (?:a|your|an opponent's) graveyard(?: from (the battlefield|anywhere))?$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'put_into_graveyard', what: o, ...(m[2] ? { from: m[2] === 'anywhere' ? 'anywhere' as const : 'battlefield' as const } : {}) } : null;
   }
@@ -1501,6 +1544,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
+  // The Aura that brings a creature card back ("enchant creature card in a graveyard"): this line is what
+  // the engine does as that Aura enters (return the card under your control, attach, sacrifice it when the
+  // Aura leaves), so it adds no ability of its own.
+  if (/^When this enters, if it's on the battlefield, it loses "enchant creature card in a graveyard" and gains "enchant creature put onto the battlefield with this\." Return enchanted creature card to the battlefield under your control and attach this to it\. When this leaves the battlefield, that creature's controller sacrifices it$/i.test(l)) return [];
   // 402.2: "Your maximum hand size is increased by one", "Each opponent's maximum hand size is reduced by two", "… is ten".
   if ((m = l.match(/^(Your|Each opponent's|Each player's) maximum hand size is (increased|reduced) by (\w+)$/i)) && typeof readNumber(m[3]) === 'number') {
     const who = /^your$/i.test(m[1]) ? 'you' : /opponent/i.test(m[1]) ? 'each_opponent' : 'each_player';
@@ -1880,8 +1927,12 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     const condition: Condition | undefined = conditions.length > 1 ? { kind: 'and', of: conditions } : conditions[0];
     const selfIs = (on: string) => event.on === on && (event as { what?: ObjectSpec }).what?.quantifier === 'this';
     readingDiesSelf = selfIs('dies');
+    readingDiesOther = event.on === 'dies' && !readingDiesSelf;
+    readingSelfToGraveyard = selfIs('put_into_graveyard');
     const { effects: read, optional } = readEffects(trig[3]);
     readingDiesSelf = false;
+    readingDiesOther = false;
+    readingSelfToGraveyard = false;
     // "That many": the damage dealt, the life gained or lost, or how many of "one or more" it was.
     const counted = ['deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'gains_life', 'loses_life'].includes(event.on) || (event as { what?: ObjectSpec }).what?.quantifier === 'one_or_more';
     let effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);

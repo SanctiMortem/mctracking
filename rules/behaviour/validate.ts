@@ -163,7 +163,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       attach: { what: 'ObjectSpec', to: 'ObjectSpec', player: 'Who?' },
       fight: { a: 'ObjectSpec', b: 'ObjectSpec' },
       prevent_damage: { to: 'ObjectSpec / Who?', from: 'ObjectSpec?', amount: `Amount / 'all'`, combatOnly: 'boolean?', noncombatOnly: 'boolean?', duration: 'Duration', then: 'Effect[]?' },
-      phase_out: { what: 'ObjectSpec' }, regenerate: { what: 'ObjectSpec' }, transform: { what: 'ObjectSpec' },
+      phase_out: { what: 'ObjectSpec' }, regenerate: { what: 'ObjectSpec' }, exile_if_dies: { what: 'ObjectSpec', duration: 'Duration' }, transform: { what: 'ObjectSpec' },
       grant_player: { who: 'Who', keywords: 'string[]', duration: 'Duration' },
       extra_land: { who: 'Who', amount: 'number', duration: 'Duration' },
       extra_turn: { who: 'Who' },

@@ -296,12 +296,6 @@
    "missing": "opening-hand start with condition, counter and follow-up cost"
   },
   {
-   "oracleId": "c0d8fef4-65f4-4769-982d-b397d2b7e977",
-   "name": "Animate Dead",
-   "batch": "top-021",
-   "missing": "aura swaps its own enchant ability"
-  },
-  {
    "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",
    "name": "Sylvan Library",
    "batch": "top-021",

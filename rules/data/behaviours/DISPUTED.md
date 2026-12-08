@@ -23,7 +23,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Promise of Loyalty** — attack restriction covering your planeswalkers; restriction while a counter remains
 - **Kazuul, Tyrant of the Cliffs** — attacks on you or your planeswalkers (being the defending player)
 - **Norn's Annex** — attacks on you or your planeswalkers (being the defending player)
-- **Animate Dead** — aura swaps its own enchant ability
 - **Necromancy** — becomes an Aura attached to the returned creature; flash with sacrifice at cleanup
 - **Birgi, God of Storytelling // Harnfel, Horn of Bounty** — boast twice each turn
 - **Goblin Welder** — both targets must still be legal; simultaneous swap

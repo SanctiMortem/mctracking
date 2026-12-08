@@ -38,6 +38,12 @@ export interface RulesOverlay {
   memory?: TurnMemory;
   /** Hideaway (702.75): the card each permanent exiled face down "underneath" it, by the permanent. */
   hidden?: Record<string, string>;
+  /**
+   * Cards a permanent's ability exiled (607.2a, linked abilities): exiled card → the permanent, for
+   * "the exiled card" / "cards exiled with this". Kept while the card stays in exile; a permanent that
+   * enters with that id later is a new object and starts with none (400.7).
+   */
+  exiledWith?: Record<string, string>;
   /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
   entered?: Record<string, { turn: number; seq: number }>;
   /** The current combat (rules/engine/combat.ts). */
@@ -111,9 +117,13 @@ export type OverlayEvent =
   /** The tokens a delayed trigger is about, once they exist ("sacrifice it at the next end step"). */
   | { type: 'delayed_bind'; id: string; iids: string[] }
   | { type: 'delayed_remove'; id: string }
+  /** These permanents left the battlefield (400.7): delayed triggers that were about them as permanents lose them. */
+  | { type: 'delayed_forget'; iids: string[] }
   | { type: 'cast_info'; iid: string; info: CastInfo }
   /** Hideaway: `iid` was exiled face down with `source` (null: no longer linked). */
   | { type: 'hidden'; source: string; iid: string | null }
+  /** `source`'s ability exiled these cards (607.2a); with no `iids`: a new object has that id, the old links end. */
+  | { type: 'exiled_with'; source: string; iids?: string[] }
   | { type: 'may_play'; grant: MayPlay }
   | { type: 'may_play_used'; iid: string }
   /** Life or poison for the goldfish (solo table). */
@@ -203,6 +213,12 @@ export interface Delayed {
   effects: Effect[];
   /** What "it" / "them" means: the objects the creating effect was about. */
   objects: string[];
+  /**
+   * The ones that were on the battlefield when it was made: once one leaves the battlefield it is a new
+   * object wherever it goes (400.7), and "it" no longer means that card ("sacrifice it at the next end step"
+   * misses a creature that was flickered meanwhile).
+   */
+  tracked?: string[];
   /** Waiting for the tokens the same resolution created. */
   bindCreated?: boolean;
   /** When it was made, so "the next end step" isn't the current one. */
@@ -229,6 +245,8 @@ export type Continuous = {
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
   /** A regeneration shield (701.15): the next time this permanent would be destroyed this turn, it's tapped, healed and removed from combat instead. */
   | { kind: 'regen' }
+  /** "If it would die this turn, exile it instead" (614.1a). */
+  | { kind: 'exile_instead' }
   | { kind: 'control'; controller: SeatId }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }
@@ -404,6 +422,22 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       if (e.iid) hidden[e.source] = e.iid; else delete hidden[e.source];
       return { ...o, seq, hidden };
     }
+    case 'exiled_with': {
+      const kept = Object.entries(o.exiledWith ?? {}).filter(([, s]) => e.iids || s !== e.source);
+      return { ...o, seq, exiledWith: Object.fromEntries([...kept, ...(e.iids ?? []).map((iid) => [iid, e.source] as const)]) };
+    }
+    case 'delayed_forget': {
+      if (!o.delayed?.some((d) => d.tracked?.some((x) => e.iids.includes(x)))) return o;
+      const gone = new Set(e.iids);
+      const delayed = o.delayed.flatMap((d) => {
+        if (!d.tracked?.some((x) => gone.has(x))) return [d];
+        const lost = new Set(d.tracked.filter((x) => gone.has(x)));
+        const objects = d.objects.filter((x) => !lost.has(x));
+        // With nothing left to be about, it would do nothing when it triggered: dropped.
+        return objects.length ? [{ ...d, objects, tracked: d.tracked.filter((x) => !lost.has(x)) }] : [];
+      });
+      return { ...o, seq, delayed };
+    }
     case 'delayed_add':
       return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };
     case 'delayed_bind':
@@ -495,6 +529,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
   // (when it entered, effects with a duration, how it was cast). Only combat forgets it (506.4).
   const here = new Set([...inPlay, ...table.players.flatMap((p) => p.zones.phased ?? [])]);
   const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => here.has(k)));
+  const inExile = new Set(o.exiledWith ? table.players.flatMap((p) => p.zones.exile) : []);
   const combat = o.combat && {
     ...o.combat,
     // 506.4: a permanent that leaves the battlefield (or phases out) is removed from combat.
@@ -508,6 +543,8 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
     ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
     ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
+    // A card that left exile is no longer "the exiled card" (400.7).
+    ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
     ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
