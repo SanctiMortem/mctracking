@@ -27,7 +27,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Dollmaker's Shop // Porcelain Gallery** — attack trigger filtered by creature kind, once per player attacked
 - **Kazuul, Tyrant of the Cliffs** — attacks on you or your planeswalkers (being the defending player)
 - **Norn's Annex** — attacks on you or your planeswalkers (being the defending player)
-- **Animate Dead** — aura swaps its own enchant ability
 - **The Irencrag** — becomes a new card name
 - **Necromancy** — becomes an Aura attached to the returned creature; flash with sacrifice at cleanup
 - **Wall of Glare** — block any number of creatures

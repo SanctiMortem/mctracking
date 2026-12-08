@@ -238,3 +238,41 @@ describe("an Aura's own abilities about \"enchanted creature\"", () => {
     expectReplays(g);
   });
 });
+
+describe('an Aura with "enchant creature card in a graveyard"', () => {
+  const MORE: Record<string, CardSpec> = { Raise: ['Enchantment — Aura', '', undefined, 2], Naturalize: ['Instant', ''], Mourner: ['Creature — Cleric', '', ['1', '1'], 2] };
+  const more: Record<string, CardBehaviour> = {
+    // "Enchant creature card in a graveyard" … "Enchanted creature gets -1/-0."
+    Raise: rec('Raise', [kw('enchant', 'creature card in a graveyard'), { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'enchanted', types: ['creature'] }, power: -1, toughness: 0, layer: '7c' } }]),
+    Naturalize: spell('Naturalize', [{ kind: 'destroy', what: { quantifier: 'target', types: ['enchantment'] } }]),
+  };
+  const raised = () => {
+    const g = table({ ...CARDS, ...MORE }, [['Raise', 'Naturalize', 'Blink'], ['Ogre']], { ...records, ...more });
+    g.put(1, 'Ogre').act({ kind: 'start' });
+    const ogre = g.field('Ogre', 1)[0];
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [ogre], to: 'graveyard' }] }); settle(g);
+    cast(g, 'Raise', 0, [ogre]); settle(g);
+    return { g, ogre };
+  };
+
+  it('it resolves (never stuck on the stack): the card returns under your control with the Aura attached', () => {
+    const { g } = raised();
+    expect(g.snap.stack.items).toEqual([]);
+    expect(board(g)).toEqual([{ battlefield: ['Ogre 3/4 owner:1', 'Raise on:Ogre'], hand: ['Blink', 'Naturalize'] }, {}]);
+    expectReplays(g);
+  });
+
+  it('when the Aura leaves the battlefield, the creature is sacrificed: to its owner\'s graveyard', () => {
+    const { g } = raised();
+    cast(g, 'Naturalize', 0, [g.field('Raise')[0]]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Naturalize', 'Raise'], hand: ['Blink'] }, { graveyard: ['Ogre'] }]);
+    expectReplays(g);
+  });
+
+  it('the creature flickered away from it: the Aura goes to the graveyard and the new creature is not sacrificed', () => {
+    const { g, ogre } = raised();
+    cast(g, 'Blink', 0, [ogre]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Blink', 'Raise'], hand: ['Naturalize'] }, { battlefield: ['Ogre 4/4'] }]);
+    expectReplays(g);
+  });
+});

@@ -1385,6 +1385,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
+  // The Aura that brings a creature card back ("enchant creature card in a graveyard"): this line is what
+  // the engine does as that Aura enters (return the card under your control, attach, sacrifice it when the
+  // Aura leaves), so it adds no ability of its own.
+  if (/^When this enters, if it's on the battlefield, it loses "enchant creature card in a graveyard" and gains "enchant creature put onto the battlefield with this\." Return enchanted creature card to the battlefield under your control and attach this to it\. When this leaves the battlefield, that creature's controller sacrifices it$/i.test(l)) return [];
   // 402.2: "Your maximum hand size is increased by one", "Each opponent's maximum hand size is reduced by two", "… is ten".
   if ((m = l.match(/^(Your|Each opponent's|Each player's) maximum hand size is (increased|reduced) by (\w+)$/i)) && typeof readNumber(m[3]) === 'number') {
     const who = /^your$/i.test(m[1]) ? 'you' : /opponent/i.test(m[1]) ? 'each_opponent' : 'each_player';

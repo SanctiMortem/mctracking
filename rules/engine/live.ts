@@ -1446,6 +1446,8 @@ class Live {
     const src = top.source.iid;
     const where = src ? this.zoneOf(src) : null;
     let tableEvents = r.tableEvents;
+    /** The creature card an Aura with "enchant creature card in a graveyard" returned as it entered. */
+    let returnedBy: string | null = null;
     if (top.kind === 'spell' && src && where && where !== 'battlefield') {
       // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
       const permanent = this.isPermanentCard(src);
@@ -1457,13 +1459,24 @@ class Live {
         if (top.cast?.alt === 'disturb' && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
-        if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+        const ontoZone = onto ? this.zoneOf(onto.iid) : null;
+        if (onto && ontoZone === 'battlefield') tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+        // "Enchant creature card in a graveyard" (the Aura that brings a creature back): as it enters, that card
+        // returns to the battlefield under the Aura's controller's control with the Aura on it; when the Aura
+        // leaves the battlefield, that creature's controller sacrifices it.
+        else if (onto && ontoZone === 'graveyard') {
+          tableEvents.push({ type: 'move', seat: top.controller, iids: [onto.iid], to: 'battlefield', put: true }, { type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+          returnedBy = onto.iid;
+        }
       }
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
       // Flashback (702.34a): exiled instead.
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: exiledAfter(top.cast) ? 'exile' : 'graveyard', resolved: true }];
     }
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    if (returnedBy && src && this.zoneOf(src) === 'battlefield' && this.zoneOf(returnedBy) === 'battlefield') {
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:returned`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }], objects: [returnedBy], tracked: [returnedBy], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
+    }
     if (copied.length && this.hears('cast+copy')) {
       this.fire(copied.map((i): GameEvent => {
         const d = i.source.iid ? this.table.defs[this.table.cards[i.source.iid]?.defId] : undefined;
