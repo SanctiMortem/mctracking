@@ -28,3 +28,31 @@ it("shows Ana's spell aimed at you until it resolves; folds to a chip; says Reso
   expect(screen.queryByText(/Bolt/)).toBeNull();
   jest.useRealTimers();
 });
+
+it('a tap anywhere on the stack card always shows it large; only the fold button folds it', () => {
+  const g = new LiveTable(CARDS, [[], ['Bolt']]);
+  g.t = { ...g.t, activeSeat: 1 };
+  g.act({ kind: 'start' });
+  g.act({ kind: 'cast', seat: 1, iid: g.hand('Bolt', 1), targets: { t0: [{ seat: 0 }] }, pay: { self: true } });
+  const rules = { ...controls(g), abilitiesOf: () => [] } as unknown as RulesControls;
+  render(<StackTop state={g.t} rules={rules} />);
+  fireEvent.press(screen.getByTestId('stack-top-show'));
+  expect(rules.showPeek).toHaveBeenLastCalledWith(expect.objectContaining({ iid: g.snap.stack.items[0].source.iid, name: 'Bolt', caption: 'Bolt (Ana) → you' }));
+  // Still the full card: showing it doesn't fold it.
+  expect(screen.getByLabelText('On the stack: Bolt (Ana) → you')).toBeTruthy();
+  fireEvent.press(screen.getByTestId('stack-top-fold'));
+  expect(screen.getByText('Stack: Bolt')).toBeTruthy();
+});
+
+it('an item with no card at the table (a copy, an ability whose source left) still opens, with its name and words', () => {
+  const g = new LiveTable(CARDS, [[], ['Bolt']]);
+  g.t = { ...g.t, activeSeat: 1 };
+  g.act({ kind: 'start' });
+  g.act({ kind: 'cast', seat: 1, iid: g.hand('Bolt', 1), targets: { t0: [{ seat: 0 }] }, pay: { self: true } });
+  const top = g.snap.stack.items[0];
+  const snap = { ...g.snap, stack: { ...g.snap.stack, items: [{ ...top, source: { ...top.source, iid: 'gone' }, copy: true }] } };
+  const rules = { snap, act: jest.fn(), showPeek: jest.fn(), abilitiesOf: () => [] } as unknown as RulesControls;
+  render(<StackTop state={g.t} rules={rules} />);
+  fireEvent.press(screen.getByTestId('stack-top-show'));
+  expect(rules.showPeek).toHaveBeenLastCalledWith(expect.objectContaining({ iid: '', name: 'Bolt', ability: top.text }));
+});
