@@ -128,12 +128,6 @@
    "missing": "spell paid with this mana enters with counters"
   },
   {
-   "oracleId": "5146b291-1170-481f-a4b9-709dd5c4b09c",
-   "name": "Overgrown Zealot",
-   "batch": "top-018",
-   "missing": "mana spendable only on turning face up"
-  },
-  {
    "oracleId": "7472af8e-2e93-43b2-bc32-a3741f6d7502",
    "name": "Ozai, the Phoenix King",
    "batch": "top-018",

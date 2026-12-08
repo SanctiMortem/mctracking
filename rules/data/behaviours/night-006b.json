@@ -1,0 +1,73 @@
+{
+ "batch": "night-006b",
+ "createdAt": "2026-12-08T15:00:00.000Z",
+ "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
+ "records": {
+  "aa6723a2-75da-49f5-a1ba-cbfa82c55301": {
+   "name": "Opal Palace",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Opal Palace",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": true,
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "commander_identity",
+         "grantsSpell": {
+          "entersWith": {
+           "counter": "+1/+1",
+           "amount": {
+            "ref": "commander_casts",
+            "of": {
+             "quantifier": "that"
+            }
+           },
+           "ifSpell": {
+            "quantifier": "a",
+            "is": [
+             "commander"
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

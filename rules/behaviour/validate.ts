@@ -60,7 +60,8 @@ const STRUCTS: Record<string, Fields> = {
   SharedWith: { with: 'ObjectSpec' },
   CopyExceptions: { notLegendary: 'boolean?', addTypes: 'string[]?', addSubtypes: 'string[]?', power: 'Amount?', toughness: 'Amount?', keywords: 'string[]?', counters: 'CounterGrant?', abilities: 'Ability[]?' },
   CounterGrant: { counter: 'string', amount: 'Amount' },
-  GrantsSpell: { keywords: 'string[]?', cantBeCountered: 'boolean?' },
+  GrantsSpell: { keywords: 'string[]?', cantBeCountered: 'boolean?', entersWith: 'EntersWith?' },
+  EntersWith: { counter: 'string', amount: 'Amount', ifSpell: 'ObjectSpec?' },
   TokenSpec: {
     name: 'string', power: 'string?', toughness: 'string?', sizeAmount: 'Amount?', colors: 'string[]?', types: 'string[]', keywords: 'string[]?',
     abilities: 'Ability[]?', copyOf: 'ObjectSpec?', except: 'string?', exceptions: 'CopyExceptions?', tapped: 'boolean?', attacking: 'boolean?', attackTarget: `'that_player'|'chosen'|'that_player_or_planeswalker'?`, counters: 'CounterGrant[]?',
@@ -137,7 +138,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       add_mana: {
         produces: 'string[]', amount: 'Amount?', who: 'Who?',
         choice: `'one_of'|'any_color'|'any_one_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'|'each_color_among'?`,
-        among: 'ObjectSpec?', persists: 'Duration?', spendOn: 'ObjectSpec[]?', grantsSpell: 'GrantsSpell?', spendOnly: 'string?', rider: 'string?',
+        among: 'ObjectSpec?', persists: 'Duration?', spendOn: 'ObjectSpec[]?', grantsSpell: 'GrantsSpell?', spendOnly: 'string?', rider: 'string?', spendOnFaceUp: 'boolean?',
       },
       search_library: { countAmount: 'Amount?', who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', upTo: 'boolean?', shuffle: 'boolean?', alsoFrom: 'Zone[]?', restTo: 'Zone?' },
       shuffle: { who: 'Who', what: 'ObjectSpec?', zones: 'Zone[]?' },

@@ -1237,6 +1237,8 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
           if (spend[2]) last.grantsSpell = { cantBeCountered: true };
           continue;
         }
+        // "… only to turn permanents face up" (702.37e's special action).
+        if (/^turn (?:permanents|creatures) face up$/i.test(spend[1]) && !spend[2]) { last.spendOnFaceUp = true; continue; }
         last.spendOnly = spend[1];
         if (spend[2]) last.rider = spend[2];
         continue;

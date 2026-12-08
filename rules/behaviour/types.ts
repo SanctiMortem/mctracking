@@ -333,11 +333,13 @@ export type Effect =
       /** What the mana may be spent on: spells (noun 'spell') and/or abilities (noun 'ability') matching a filter. */
       spendOn?: ObjectSpec[];
       /** What spending it gives the spell paid for. */
-      grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean };
+      grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean; /** "If you spend this mana to cast your commander, it enters with …": counters the permanent enters with when the spell fits `ifSpell` (`{ quantifier: 'that' }` in the amount is that permanent). */ entersWith?: { counter: string; amount: Amount; ifSpell?: ObjectSpec } };
       /** "You don't lose this mana as steps and phases end" until then. */
       persists?: Duration;
       /** What using the mana does to the spell ("that spell can't be countered"). */
       rider?: string;
+      /** "Spend this mana only to turn permanents face up" (with `spendOn`: that as well). */
+      spendOnFaceUp?: boolean;
     }
   | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec; /** Whole zones shuffled in ("hand and graveyard"). */ zones?: Zone[] }

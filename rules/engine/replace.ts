@@ -19,7 +19,7 @@
 import { keywordEntryEvents } from './keywordAbilities';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
-import type { CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
+import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
@@ -362,6 +362,12 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     }
     // Keywords that change how a permanent enters (riot, 702.136a): rules/engine/keywordAbilities.ts.
     out.push(...keywordEntryEvents(iid, me, ctx));
+    // 106.6: counters the mana spent on the spell says it enters with ("for each time it's been cast from the command zone").
+    for (const w of ctx.castOf?.[iid]?.entersWith ?? []) {
+      const n = evalAmount(w.amount as Amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, context: { iid }, cast: ctx.castOf![iid] });
+      if (n === null) ctx.notes.push(`${nameOf(table, iid)}: the mana spent on it gives it extra ${w.counter} counters as it enters — add them by hand`);
+      else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: w.counter, delta: n });
+    }
     const own = reps.filter((r) => r.sourceIid === iid);
     const others = reps.filter((r) => r.sourceIid !== iid);
     for (const r of [...own, ...others]) {

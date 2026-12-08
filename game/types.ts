@@ -195,6 +195,8 @@ export interface CastInfo {
   face?: number;
   /** Rules engine: mana spent on it says it can't be countered (Cavern of Souls, 106.6). */
   cantBeCountered?: boolean;
+  /** Rules engine: counters the mana spent on it says it enters with (Opal Palace, 106.6); each amount is worked out as it enters. */
+  entersWith?: { counter: string; amount: unknown }[];
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

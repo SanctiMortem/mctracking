@@ -529,7 +529,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!up) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
     const parts = parseCost(up.cost);
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
-    const sources = manaSources(iid);
+    const sources = manaSources(iid, { kind: 'face_up', iid });
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost] });
   }, [catalog, act, manaSources]);

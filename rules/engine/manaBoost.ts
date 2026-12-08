@@ -330,7 +330,7 @@ export function yieldColours(yields: { made: ManaYield }[] | null): ManaKey[] {
 }
 
 /** What a cost is paid for, for mana that may only be spent on certain things (106.6). */
-export interface PayFor { kind: 'spell' | 'ability'; iid: string; /** The type line of the face being cast, when it isn't the card's front. */ typeLine?: string }
+export interface PayFor { kind: 'spell' | 'ability' | /** Turning a face-down permanent face up (a special action, 116.2b). */ 'face_up'; iid: string; /** The type line of the face being cast, when it isn't the card's front. */ typeLine?: string }
 
 /**
  * May mana with these strings be spent on that (106.6)? Mana with no restriction pays for anything;
@@ -338,10 +338,12 @@ export interface PayFor { kind: 'spell' | 'ability'; iid: string; /** The type l
  * "… of the chosen type", "… or activate abilities of Dragons"). null when only the card's words
  * say (the player is asked).
  */
-export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<TiedMana, 'spendOn' | 'spendOnly' | 'sourceIid' | 'chosen'>, seat: SeatId, what: PayFor | undefined): boolean | null {
-  if (!t.spendOn && !t.spendOnly) return true;
+export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<TiedMana, 'spendOn' | 'spendOnly' | 'sourceIid' | 'chosen' | 'faceUp'>, seat: SeatId, what: PayFor | undefined): boolean | null {
+  if (!t.spendOn && !t.spendOnly && !t.faceUp) return true;
   if (!what) return false;
-  if (!t.spendOn) return null;
+  // "Spend this mana only to turn permanents face up": that special action, and nothing else it doesn't also name.
+  if (what.kind === 'face_up') return t.faceUp ? true : t.spendOnly ? null : false;
+  if (!t.spendOn) return t.spendOnly ? null : false;
   const onField = view.table.players.some((p) => p.zones.battlefield.includes(what.iid));
   const obj = (onField ? charsFor(view, behaviourOf)(what.iid) : null) ?? objInfo(view.table, what.iid);
   if (!obj) return false;
@@ -365,5 +367,5 @@ export function manaUsableFor(view: EngineView, behaviourOf: BehaviourOf, seat: 
   const adds = JSON.stringify(effects).includes('"spendOn"') ? effects.flatMap((e) => (e.kind === 'add_mana' ? [e] : e.kind === 'if' ? [...e.then, ...(e.else ?? [])].filter((x): x is AddMana => x.kind === 'add_mana') : [])) : [];
   if (!adds.length) return true;
   const chosen = view.table.cards[iid]?.chosen;
-  return adds.some((e) => tiedMayPay(view, behaviourOf, { spendOn: e.spendOn, spendOnly: e.spendOnly, sourceIid: iid, ...(chosen ? { chosen } : {}) }, seat, what) !== false);
+  return adds.some((e) => tiedMayPay(view, behaviourOf, { spendOn: e.spendOn, spendOnly: e.spendOnly, ...(e.spendOnFaceUp ? { faceUp: true } : {}), sourceIid: iid, ...(chosen ? { chosen } : {}) }, seat, what) !== false);
 }
