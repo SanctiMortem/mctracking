@@ -716,7 +716,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (a.ref === 'number_chosen' || a.ref === 'die_result' || a.ref === 'damage_prevented') return null;
     }
     // Last known information (608.2h): the object the ability is about already left the battlefield.
-    if ('stat' in a && 'of' in a && a.of.quantifier === 'that' && context.lki && context.iid && zoneNow(context.iid) !== 'battlefield') {
+    // ("Its power" on a card's own "when this dies": the same, 603.10a.)
+    if ('stat' in a && 'of' in a && (a.of.quantifier === 'that' || (a.of.quantifier === 'this' && context.iid === item.source.iid)) && context.lki && context.iid && zoneNow(context.iid) !== 'battlefield') {
       const v = a.stat === 'mana_value' ? context.lki.manaValue : context.lki[a.stat];
       if (v !== undefined) return v;
     }
@@ -793,6 +794,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     out.overlayEvents.push({ type: 'delayed_add', delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
       event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
+      // 400.7: the ones on the battlefield now are forgotten once they leave it.
+      ...(objs !== '@created' && objs.some((x) => zoneNow(x) === 'battlefield') ? { tracked: objs.filter((x) => zoneNow(x) === 'battlefield') } : {}),
       turn: table.turn, ...(table.step ? { step: table.step } : {}), ...(repeats ? { repeats: true } : {}), ...(until ? { until } : {}),
     } });
   };

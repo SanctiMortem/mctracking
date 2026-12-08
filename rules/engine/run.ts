@@ -359,6 +359,10 @@ export function detectAndRemember(
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
+  // 400.7: a permanent that left the battlefield is a new object: delayed triggers about it as a permanent
+  // ("sacrifice it at the beginning of the next end step") no longer find it, even if it comes back.
+  const leftNow = events.flatMap((e) => (e.kind === 'leaves' && e.obj.iid ? [e.obj.iid] : []));
+  if (leftNow.length) next = applyOverlay(next, { type: 'delayed_forget', iids: leftNow });
   // The monarch, the initiative and dungeon rooms (724, 725, 309.4c): triggers no card carries.
   fired.push(...inherentTriggers(table, events));
   return { overlay: next, triggered: [...d.triggered, ...fired], unsure: d.unsure };

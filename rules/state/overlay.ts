@@ -115,6 +115,8 @@ export type OverlayEvent =
   /** The tokens a delayed trigger is about, once they exist ("sacrifice it at the next end step"). */
   | { type: 'delayed_bind'; id: string; iids: string[] }
   | { type: 'delayed_remove'; id: string }
+  /** These permanents left the battlefield (400.7): delayed triggers that were about them as permanents lose them. */
+  | { type: 'delayed_forget'; iids: string[] }
   | { type: 'cast_info'; iid: string; info: CastInfo }
   /** Hideaway: `iid` was exiled face down with `source` (null: no longer linked). */
   | { type: 'hidden'; source: string; iid: string | null }
@@ -181,6 +183,12 @@ export interface Delayed {
   effects: Effect[];
   /** What "it" / "them" means: the objects the creating effect was about. */
   objects: string[];
+  /**
+   * The ones that were on the battlefield when it was made: once one leaves the battlefield it is a new
+   * object wherever it goes (400.7), and "it" no longer means that card ("sacrifice it at the next end step"
+   * misses a creature that was flickered meanwhile).
+   */
+  tracked?: string[];
   /** Waiting for the tokens the same resolution created. */
   bindCreated?: boolean;
   /** When it was made, so "the next end step" isn't the current one. */
@@ -340,6 +348,18 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'exiled_with': {
       const kept = Object.entries(o.exiledWith ?? {}).filter(([, s]) => e.iids || s !== e.source);
       return { ...o, seq, exiledWith: Object.fromEntries([...kept, ...(e.iids ?? []).map((iid) => [iid, e.source] as const)]) };
+    }
+    case 'delayed_forget': {
+      if (!o.delayed?.some((d) => d.tracked?.some((x) => e.iids.includes(x)))) return o;
+      const gone = new Set(e.iids);
+      const delayed = o.delayed.flatMap((d) => {
+        if (!d.tracked?.some((x) => gone.has(x))) return [d];
+        const lost = new Set(d.tracked.filter((x) => gone.has(x)));
+        const objects = d.objects.filter((x) => !lost.has(x));
+        // With nothing left to be about, it would do nothing when it triggered: dropped.
+        return objects.length ? [{ ...d, objects, tracked: d.tracked.filter((x) => !lost.has(x)) }] : [];
+      });
+      return { ...o, seq, delayed };
     }
     case 'delayed_add':
       return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };

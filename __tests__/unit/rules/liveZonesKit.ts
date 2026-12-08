@@ -4,6 +4,7 @@
  * `board()`: the whole table in words, so a scenario can assert the full outcome in one go.
  */
 import { apply, type TableEvent } from '@/game';
+import { behaviourFor } from '@/rules/engine/catalog';
 import { charsFor } from '@/rules/engine/characteristics';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { LiveTable, type CardSpec } from './liveTable';
@@ -33,7 +34,11 @@ export const BASE: Record<string, CardSpec> = {
  * a real table with several phones (game/engine.ts sets it); solo tables keep ids.
  */
 export function table(cards: Record<string, CardSpec>, seats: string[][], records: Record<string, CardBehaviour> = {}, hidden = seats.length > 1): LiveTable {
-  const g = new LiveTable({ ...BASE, ...cards }, seats, records);
+  const g = new LiveTable({ ...BASE, ...cards }, seats);
+  // Records go through the catalog like a council record does: keywords that stand for abilities
+  // (undying, cycling, equip…) are spelled out, basic land types get their mana ability.
+  const council = Object.fromEntries(Object.entries(records).map(([n, r]) => [n, { name: r.name, faces: r.faces }])) as never;
+  for (const n of Object.keys(records)) if (g.t.defs[n]) g.behaviours[n] = behaviourFor({ ...g.t.defs[n], oracleId: n }, council);
   if (hidden) { g.t = { ...g.t, hiddenIds: true }; g.start = g.t; }
   return g;
 }
@@ -81,7 +86,7 @@ export const picking = (g: LiveTable, ...prefer: string[]) => (q: Q): unknown =>
 export function cast(g: LiveTable, name: string, seat = 0, targets: (string | { seat: number })[] = []) {
   g.act({ kind: 'cast', seat, iid: g.hand(name, seat), pay: { self: true } });
   for (const t of targets) {
-    if (g.snap.pending?.kind !== 'targets') throw new Error(`${name}: no target was asked for (${g.snap.pending?.text ?? 'nothing pending'})`);
+    if (!g.snap.pending || g.question?.kind !== 'choose_objects') throw new Error(`${name}: no target was asked for (${g.snap.pending?.text ?? 'nothing pending'})`);
     g.act({ kind: 'answer', seat, answer: [typeof t === 'string' ? t : `p${t.seat}`] as never });
   }
   return g;
