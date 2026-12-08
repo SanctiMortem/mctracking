@@ -16,7 +16,7 @@ import type { SeatId, TableState } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import type { StackState } from '../stack/stack';
 import { conditionWords } from '../stack/words';
-import { evalCondition } from './conditions';
+import { evalAmount, evalCondition } from './conditions';
 import { parseCost, partsText } from './mana';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
@@ -113,6 +113,31 @@ export function powerUpCost(view: EngineView, iid: string, ability: Extract<Abil
   }
   parts.generic = Math.max(0, parts.generic - generic);
   return { mana: partsText(parts), off };
+}
+
+/**
+ * What an activated ability's mana costs right now, when that differs from what is printed (602.2b, 601.2f):
+ * power-up the turn its permanent entered, or "this ability costs {1} less to activate for each …"
+ * (generic mana only, never below zero). Null when nothing changes.
+ */
+export function activationCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>): { mana: string; why: string } | null {
+  const power = powerUpCost(view, iid, ability);
+  if (power) return { mana: power.mana, why: `power-up — it entered this turn, so its cost is reduced by its mana cost ${power.off}` };
+  const cc = ability.costChange;
+  const m = cc?.delta.match(/^([+-])\{(\d+)\}$/);
+  const full = ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+  if (!cc || !m || !full || /\{X\}/.test(full)) return null;
+  const env = { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) };
+  if (cc.condition !== undefined && evalCondition(cc.condition, env) !== true) return null;
+  const per = cc.per === undefined ? 1 : evalAmount(cc.per, env);
+  if (per === null || per <= 0) return null;
+  const parts = parseCost(full);
+  const n = Number(m[2]) * per;
+  if (m[1] === '+') { parts.generic += n; return { mana: partsText(parts), why: `it costs {${n}} more to activate` }; }
+  const off = Math.min(parts.generic, n);
+  if (!off) return null;
+  parts.generic -= off;
+  return { mana: partsText(parts), why: `it costs {${off}} less to activate` };
 }
 
 /**

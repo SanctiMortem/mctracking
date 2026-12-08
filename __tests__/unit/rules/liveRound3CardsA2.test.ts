@@ -258,3 +258,59 @@ describe('power-up (702.193)', () => {
     expect(g.refusal({ kind: 'activate', seat: 0, iid: second, index: 0 })).toBeNull();
   });
 });
+
+describe('refusals the card lab reported, checked on a board where the card can work', () => {
+  it('"{T}, Remove X storage counters: Add X mana in any combination, only for Dragon spells": X is what was removed', () => {
+    const CARDS = { ...BASE, Vault: ['Land', ''] as CardSpec, Wyrm: ['Creature — Dragon', '', ['4', '4'], 3, '{2}{R}'] as CardSpec };
+    const records = { Vault: rec('Vault', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }, { kind: 'remove_counters', counter: 'storage', amount: 'X', from: { quantifier: 'this' } }],
+      effects: [{ kind: 'add_mana', produces: [], amount: 'X', choice: 'any_combination', spendOn: [{ quantifier: 'a', noun: 'spell', subtypes: ['Dragon'] }] }] }]) };
+    const g = new LiveTable(CARDS, [['Vault', 'Wyrm', 'Bear'], []], records);
+    g.put(0, 'Vault');
+    const vault = g.field('Vault')[0];
+    setup(g, { type: 'counter', seat: 0, iid: vault, kind: 'storage', delta: 3 });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: vault, index: 0 });
+    expect(g.question).toMatchObject({ kind: 'number' });
+    // More than it has is refused; three is fine.
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: 4 })).toMatch(/it hasn't 4 storage counters/);
+    g.act({ kind: 'answer', seat: 0, answer: 3 });
+    expect(notes(g)).not.toMatch(/add the mana by hand/);
+    expect(g.t.cards[vault].counters.storage ?? 0).toBe(0);
+    expect(g.snap.tied?.['0']).toMatchObject([{ mana: { any: 3 }, only: 'Dragon spells' }]);
+    // It pays for a Dragon, not for a Bear.
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear') });
+    expect(g.snap.tied?.['0']).toMatchObject([{ mana: { any: 3 } }]);
+    settle(g);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Wyrm') });
+    expect(g.snap.tied?.['0'] ?? []).toEqual([]);
+  });
+
+  it('"Tap three untapped Elves you control: …": the Elf with the ability can be one of the three', () => {
+    const CARDS = { ...BASE, Noble: ['Creature — Elf Noble', '', ['4', '4']] as CardSpec };
+    const records = { Noble: rec('Noble', [{ kind: 'activated', isManaAbility: false, costs: [{ kind: 'tap_other', what: { quantifier: 'a', count: 3, subtypes: ['Elf'], controller: 'you', is: ['untapped'] } }], effects: [{ kind: 'draw', who: 'you', amount: 1 }] }]) };
+    const g = new LiveTable(CARDS, [['Noble', 'Elf', 'Elf', 'Bear'], []], records);
+    g.put(0, 'Noble', 'Elf', 'Elf', 'Bear');
+    g.act({ kind: 'start' });
+    const noble = g.field('Noble')[0];
+    g.act({ kind: 'activate', seat: 0, iid: noble, index: 0 });
+    expect(g.t.cards[noble].tapped).toBe(true);
+    expect(g.field('Elf').every((x) => g.t.cards[x].tapped)).toBe(true);
+    expect(g.t.cards[g.field('Bear')[0]].tapped).toBe(false);
+    // Nothing left to tap: refused.
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: noble, index: 0 })).toMatch(/not enough untapped permanents to tap/);
+  });
+
+  it('"This ability costs {1} less to activate for each legendary creature you control"', () => {
+    const CARDS = { ...BASE, Seat: ['Legendary Land', ''] as CardSpec, Hero: ['Legendary Creature — Human', '', ['2', '2']] as CardSpec, Champion: ['Legendary Creature — Human', '', ['3', '3']] as CardSpec };
+    const records = { Seat: rec('Seat', [{ kind: 'activated', isManaAbility: false, zone: 'hand', costs: [{ kind: 'mana', mana: '{2}{W}' }, { kind: 'discard', amount: 1, what: { quantifier: 'this' } }],
+      effects: [{ kind: 'damage', to: { quantifier: 'target', types: ['creature'] }, amount: 4 }],
+      costChange: { delta: '-{1}', per: { countOf: { quantifier: 'each', types: ['creature'], supertypes: ['legendary'], controller: 'you' } } } }]) };
+    const g = new LiveTable(CARDS, [['Seat', 'Hero', 'Champion'], ['Ogre']], records);
+    g.put(0, 'Hero', 'Champion').put(1, 'Ogre');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.hand('Seat'), index: 0, targets: { t0: [{ iid: g.field('Ogre', 1)[0] }] } });
+    expect(notes(g)).toMatch(/Seat: it costs \{2\} less to activate: pay \{W\}/);
+    settle(g);
+    expect(names(g, 'graveyard', 1)).toEqual(['Ogre']);
+  });
+});

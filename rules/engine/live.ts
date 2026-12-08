@@ -60,7 +60,7 @@ import { EngineStuck, tick, withBudget } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { loyaltyUsedThisTurn } from './timing';
-import { powerUpCost, powerUpKey } from './timing';
+import { activationCost, powerUpKey } from './timing';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -1672,7 +1672,10 @@ class Live {
         }
         case 'tap_other': {
           const n = typeof c.what.count === 'number' ? c.what.count : 1;
-          const ids = pick({ ...c.what, quantifier: 'another' }, 'battlefield', n, `tap ${n}`).filter((x) => !this.table.cards[x].tapped);
+          // "Tap three untapped Elves you control": the permanent itself may be one of them (not a {T} cost: 302.6
+          // doesn't apply), unless the words say "another" or its own {T} is part of this cost.
+          const self = c.what.quantifier !== 'another' && !costs.some((k) => k.kind === 'tap') && !out.some((e) => e.type === 'tap' && e.iids.includes(iid));
+          const ids = pick({ ...c.what, quantifier: self ? 'a' : 'another' }, 'battlefield', n, `tap ${n}`).filter((x) => !this.table.cards[x].tapped);
           if (ids.length < n) throw new Error(`${name}: not enough untapped permanents to tap`);
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
           break;
@@ -1816,8 +1819,9 @@ class Live {
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
     // 702.193a: a power-up ability costs less during the turn its permanent entered, and is activated only once.
-    const power = byHand ? null : powerUpCost(this.view, iid, a);
-    if (power) this.note(`${b.name}: power-up — it entered this turn, so its cost is reduced by its mana cost ${power.off}: pay ${power.mana}`);
+    // "This ability costs {1} less to activate for each legendary creature you control": counted as it's activated.
+    const power = byHand ? null : activationCost(this.view, this.behaviourOf, seat, iid, a);
+    if (power) this.note(`${b.name}: ${power.why}: pay ${power.mana}`);
     const costs = this.payCosts(seat, iid, power ? [{ kind: 'mana', mana: power.mana }, ...a.costs.filter((c) => c.kind !== 'mana')] : a.costs, b.name, pay, x, { kind: 'ability', iid });
     if (a.keyword === 'power-up' && !byHand) costs.push({ type: 'choose', seat, iid, key: powerUpKey(face, index), value: '1' });
     this.flushFlex(seat);
@@ -1846,7 +1850,10 @@ class Live {
       // Nykthos's colour) is the colour named on the sheet, else asked (106.1b) — or, tapped to pay a cost
       // with no colour named, settled by what the cost needs.
       const view = this.view;
-      const yields = manaYields(view, this.behaviourOf, seat, iid, a.effects, color);
+      // "{T}, Remove X storage counters from this: Add X mana …": X is the number of counters removed to pay for it.
+      const removedX = a.costs.some((c) => c.kind === 'remove_counters' && c.amount === 'X') ? costs.reduce((n, e) => n + (e.type === 'counter' && e.delta < 0 ? -e.delta : 0), 0) : undefined;
+      const manaEffects = removedX !== undefined ? (JSON.parse(JSON.stringify(a.effects).replace(/"amount":"X"/g, `"amount":${removedX}`)) as Effect[]) : a.effects;
+      const yields = manaYields(view, this.behaviourOf, seat, iid, manaEffects, color);
       // "When that mana is spent to cast …" (written in the ability, or as a trigger of the card): the mana is followed.
       const watch = a.effects.find((e) => e.kind === 'delayed' && (e.event as { on?: string }).on === 'mana_spent');
       const watchTrigger = b.faces[face].abilities.find((t) => t.kind === 'triggered' && t.event.on === 'mana_spent');
