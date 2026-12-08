@@ -58,7 +58,7 @@ export type GameEvent =
   | { kind: 'cycled'; seat: SeatId; obj: ObjInfo }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
-  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[] }
+  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
@@ -101,6 +101,8 @@ export interface TurnMemory {
   seen: Record<string, number>;
   /** What entered the battlefield during the turn before this one ("if you had a creature enter under your control last turn"). */
   last?: { turn: number; events: GameEvent[] };
+  /** For each player (by seat): the players they attacked during their most recent turn ("players who attacked you during their last turn"). */
+  attackedLast?: Record<string, SeatId[]>;
 }
 
 export function emptyMemory(turn: number): TurnMemory {
@@ -678,7 +680,12 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
 export function memoryFor(memory: TurnMemory | undefined, turn: number): TurnMemory {
   if (!memory) return emptyMemory(turn);
   if (memory.turn === turn) return memory;
-  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => e.kind === 'enters') } };
+  // Whose turn is ending, and whom they attacked in it: kept from turn to turn, one entry per player.
+  const step = memory.events.find((e) => e.kind === 'step' || e.kind === 'attack_declared');
+  const active = step?.kind === 'step' ? step.activeSeat : step?.kind === 'attack_declared' ? step.seat : undefined;
+  const attackedLast = active === undefined ? memory.attackedLast
+    : { ...(memory.attackedLast ?? {}), [String(active)]: [...new Set(memory.events.flatMap((e) => (e.kind === 'attack_declared' && e.seat === active ? e.players ?? e.defenders : [])))] };
+  return { ...emptyMemory(turn), last: { turn: memory.turn, events: memory.events.filter((e) => e.kind === 'enters') }, ...(attackedLast ? { attackedLast } : {}) };
 }
 
 /** Add a detection's results and the batch's events to the turn memory. */
@@ -686,7 +693,7 @@ export function remember(memory: TurnMemory, events: GameEvent[], d: Pick<Detect
   const m = memoryFor(memory, turn);
   const seen = { ...m.seen };
   for (const [k, n] of Object.entries(d.seen)) seen[k] = (seen[k] ?? 0) + n;
-  return { turn, events: [...m.events, ...events], fired: { ...m.fired, ...Object.fromEntries(d.fired.map((k) => [k, true as const])) }, seen, ...(m.last ? { last: m.last } : {}) };
+  return { turn, events: [...m.events, ...events], fired: { ...m.fired, ...Object.fromEntries(d.fired.map((k) => [k, true as const])) }, seen, ...(m.last ? { last: m.last } : {}), ...(m.attackedLast ? { attackedLast: m.attackedLast } : {}) };
 }
 
 /** A snapshot for an event, from the table it happened on. */

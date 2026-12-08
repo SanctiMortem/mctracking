@@ -224,12 +224,6 @@
    "missing": "prepared"
   },
   {
-   "oracleId": "0903b941-82f1-4d3e-9717-29ab7d0c8cef",
-   "name": "Weathered Sentinels",
-   "batch": "top-021",
-   "missing": "players who attacked you during their last turn"
-  },
-  {
    "oracleId": "0f0f3712-8d13-41a5-b332-2ab34e48d79d",
    "name": "Xantcha, Sleeper Agent",
    "batch": "top-021",

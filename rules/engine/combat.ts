@@ -21,7 +21,7 @@ import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent } from '@/game/types';
 import { commanderKey } from '../sba/commander';
 import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay';
-import type { GameEvent } from '../stack/triggers';
+import { memoryFor, type GameEvent } from '../stack/triggers';
 import { basicChars, summoningSick, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
@@ -124,7 +124,11 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
   if (c.tapped) problems.push(`${n} is tapped`); // 508.1a
   // 302.6: under its controller's control continuously since their most recent turn began (haste aside).
   if (summoningSick(view, ctx.chars, a.iid)) problems.push(`${n} has summoning sickness: it hasn't been yours since your turn began (302.6)`);
-  const despite = staticsOn(ctx, a.iid, (s) => s.effect.kind === 'attack_despite_defender', warn).length > 0;
+  // "Can attack as though it didn't have defender"; "… players who attacked you during their last turn": only
+  // such a player (not a planeswalker), from the memory of each player's most recent turn.
+  const attackedLast = memoryFor(view.overlay.memory, table.turn).attackedLast ?? {};
+  const despite = staticsOn(ctx, a.iid, (s) => s.effect.kind === 'attack_despite_defender', warn)
+    .some((s) => s.effect.kind === 'attack_despite_defender' && (!s.effect.whom || (!a.planeswalker && (attackedLast[String(a.defender)] ?? []).includes(s.controller))));
   if (has(c, 'defender') && !despite) problems.push(`${n} has defender`);
   const tax = (s: ActiveStatic, whom: string) => {
     if (s.effect.kind !== 'cant' || !s.effect.unless) return;
@@ -328,7 +332,7 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
   out.overlayEvents.push({ type: 'combat', combat });
   if (decl.length) {
     const defenders = [...new Set(decl.map((a) => a.defender))];
-    out.gameEvents.push({ kind: 'attack_declared', seat, count: decl.length, defenders, attackers: decl.map((a) => a.iid) });
+    out.gameEvents.push({ kind: 'attack_declared', seat, count: decl.length, defenders, attackers: decl.map((a) => a.iid), players: [...new Set(decl.filter((a) => !a.planeswalker).map((a) => a.defender))] });
     for (const a of decl) out.gameEvents.push({ kind: 'attacks', obj: ctx.chars(a.iid)!, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), alone: decl.length === 1 });
   }
   return out;

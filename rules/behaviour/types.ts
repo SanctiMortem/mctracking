@@ -585,7 +585,7 @@ export type StaticEffect =
   /** "assigns combat damage equal to its toughness rather than its power". */
   | { kind: 'damage_by_toughness'; what: ObjectSpec }
   /** "can attack as though it didn't have defender". */
-  | { kind: 'attack_despite_defender'; what: ObjectSpec }
+  | { kind: 'attack_despite_defender'; what: ObjectSpec; /** "… can attack players who attacked you during their last turn as though …": only those players. */ whom?: 'attacked_you_last_turn' }
   /** "You may have it assign its combat damage as though it weren't blocked" (510.1c). */
   | { kind: 'assign_as_unblocked'; what: ObjectSpec }
   | { kind: 'no_max_hand_size'; who: Who }

@@ -1837,6 +1837,13 @@ function readStatic(line: string): StaticEffect | null {
     const o = readObject(m[1]);
     if (o) return { kind: 'cant', what: o, action: m[2].replace(' ', '_') as 'block' };
   }
+  // 702.3b: "This creature can attack as though it didn't have defender." / "… can attack players who attacked you
+  // during their last turn as though it didn't have defender."
+  m = line.match(/^(.+?) can attack (players who attacked you during their last turn )?as though it didn't have defender$/);
+  if (m) {
+    const o = readObject(m[1]);
+    if (o) return { kind: 'attack_despite_defender', what: o, ...(m[2] ? { whom: 'attacked_you_last_turn' as const } : {}) };
+  }
   // "This creature can block any number of creatures."
   m = line.match(/^(.+?) can block any number of creatures$/);
   if (m) {
