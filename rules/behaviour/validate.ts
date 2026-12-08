@@ -287,7 +287,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       counters_remain: {},
       hand_size: { who: 'Who', delta: 'number?', set: 'number?' },
       extra_land: { who: 'Who', amount: 'number' },
-      play_from: { who: 'Who', what: 'ObjectSpec', zone: `Zone / 'library_top'`, mode: `'play'|'cast'`, altCost: 'string?', oncePerTurn: 'boolean?', anyManaType: 'boolean?', ownTurnOnly: 'boolean?' },
+      play_from: { who: 'Who', what: 'ObjectSpec', zone: `Zone / 'library_top'`, mode: `'play'|'cast'`, altCost: 'string?', oncePerTurn: 'boolean?', anyManaType: 'boolean?', ownTurnOnly: 'boolean?', using: `'bestow'?` },
       look_at_top: { who: 'Who' },
       cast_as_though_flash: { who: 'Who', what: 'ObjectSpec' },
       alt_cost: { costs: `Cost[] / 'free'`, condition: 'Condition?', what: 'ObjectSpec?' },

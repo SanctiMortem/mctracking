@@ -741,6 +741,96 @@
      ]
     }
    ]
+  },
+  "52c3fe55-74ee-44cb-b62b-dc6c5dfdc33e": {
+   "name": "Detective's Phoenix",
+   "typeLine": "Enchantment Creature — Phoenix",
+   "faces": [
+    {
+     "name": "Detective's Phoenix",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "bestow",
+       "rule": "702.103",
+       "cost": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "any_number",
+          "noun": "card",
+          "zone": "graveyard",
+          "totalManaValue": {
+           "op": ">=",
+           "value": 6
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "flying",
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "zone": "graveyard",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        },
+        "zone": "graveyard",
+        "mode": "cast",
+        "using": "bestow"
+       }
+      }
+     ]
+    }
+   ]
   }
  }
 }

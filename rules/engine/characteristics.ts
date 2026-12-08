@@ -207,6 +207,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       kw: new Map((c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)).map((k) => [k, { source: c.faceDown ? 'face down' : 'printed' }])),
     });
     const w0 = work.get(iid)!;
+    // 702.103b: a bestowed Aura is an Aura enchantment with enchant creature, not a creature, while it stays attached.
+    if (c.chosen?.bestowed && !c.faceDown && c.attachedTo) { w0.types = w0.types.filter((t) => t.toLowerCase() !== 'creature'); w0.subtypes = ['Aura']; w0.power = undefined; w0.toughness = undefined; }
     if (w0.power !== undefined && w0.toughness !== undefined) w0.pt.push({ kind: 'printed', power: w0.power, toughness: w0.toughness, ...(c.faceDown ? { source: 'face down' } : {}) });
   }
   // Layer 1: a copy's "except …" (707.9): part of what it copies.

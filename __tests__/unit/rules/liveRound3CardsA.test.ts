@@ -358,3 +358,90 @@ describe('"whenever enchanted player is attacked, create a token; each opponent 
     expect(g.field('Gold', 0)).toHaveLength(2);
   });
 });
+
+describe('bestow (702.103)', () => {
+  const CARDS = { ...BASE, Emberbird: ['Enchantment Creature — Phoenix', '', ['2', '2'], 3, '{2}{R}'] as CardSpec, Murder: ['Instant', 'Destroy target creature.'] as CardSpec, Sleuthbird: ['Enchantment Creature — Phoenix', '', ['2', '2'], 3, '{2}{R}'] as CardSpec };
+  const body: Ability[] = [
+    { kind: 'keyword', name: 'flying', rule: '702.9' },
+    { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'enchanted', types: ['creature'] }, power: 2, toughness: 2, layer: '7c' } },
+    { kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'enchanted', types: ['creature'] }, keywords: ['flying'], layer: '6' } },
+  ];
+  const records = {
+    Emberbird: rec('Emberbird', [{ kind: 'keyword', name: 'bestow', param: '{1}{R}', rule: '702.103' }, ...body]),
+    // "Bestow—{R}, collect evidence 4" and "you may cast this from your graveyard using its bestow ability".
+    Sleuthbird: rec('Sleuthbird', [
+      { kind: 'keyword', name: 'bestow', rule: '702.103', cost: [{ kind: 'mana', mana: '{R}' }, { kind: 'exile', what: { quantifier: 'any_number', noun: 'card', zone: 'graveyard', totalManaValue: { op: '>=', value: 4 } } }] },
+      ...body,
+      { kind: 'static', zone: 'graveyard', effect: { kind: 'play_from', who: 'you', what: { quantifier: 'this' }, zone: 'graveyard', mode: 'cast', using: 'bestow' } },
+    ]),
+  };
+  const typeLine = (g: LiveTable, iid: string) => chars(g, iid).typeLine;
+
+  it('cast bestowed: an Aura on the creature, not a creature itself; when the creature dies it stays as a creature', () => {
+    const g = new LiveTable(CARDS, [['Emberbird', 'Bear', 'Murder'], []], records);
+    g.put(0, 'Bear');
+    g.act({ kind: 'start' });
+    const bear = g.field('Bear')[0];
+    cast(g, 'Emberbird', 0, { info: { alt: 'bestow' }, targets: { t0: [{ iid: bear }] } });
+    settle(g);
+    const bird = g.field('Emberbird')[0];
+    expect(g.t.cards[bird].attachedTo).toBe(bear);
+    expect(typeLine(g, bird)).toBe('Enchantment — Aura');
+    expect(chars(g, bird).power).toBeUndefined();
+    expect(chars(g, bear)).toMatchObject({ power: 4, toughness: 4 });
+    expect(chars(g, bear).keywords).toContain('flying');
+    // The creature dies: 702.103f, the Aura isn't put into the graveyard; it is a 2/2 creature again.
+    cast(g, 'Murder', 0, { targets: { t0: [{ iid: bear }] } });
+    settle(g);
+    expect(names(g, 'graveyard').sort()).toEqual(['Bear', 'Murder']);
+    expect(g.t.cards[bird].attachedTo).toBeFalsy();
+    expect(typeLine(g, bird)).toBe('Enchantment Creature — Phoenix');
+    expect(chars(g, bird)).toMatchObject({ power: 2, toughness: 2 });
+  });
+
+  it('its target is gone as it resolves: it enters as a creature instead (702.103e)', () => {
+    const g = new LiveTable(CARDS, [['Emberbird', 'Bear'], ['Murder']], records);
+    g.put(0, 'Bear');
+    g.act({ kind: 'start' });
+    const bear = g.field('Bear')[0];
+    cast(g, 'Emberbird', 0, { info: { alt: 'bestow' }, targets: { t0: [{ iid: bear }] } });
+    g.act({ kind: 'pass', seat: 0 });
+    cast(g, 'Murder', 1, { targets: { t0: [{ iid: bear }] } });
+    settle(g);
+    const bird = g.field('Emberbird')[0];
+    expect(bird).toBeDefined();
+    expect(typeLine(g, bird)).toBe('Enchantment Creature — Phoenix');
+    expect(notes(g)).toMatch(/isn't bestowed — it enters as a creature \(702\.103e\)/);
+  });
+
+  it('cast normally it is just a creature', () => {
+    const g = new LiveTable(CARDS, [['Emberbird', 'Bear'], []], records);
+    g.put(0, 'Bear');
+    g.act({ kind: 'start' });
+    cast(g, 'Emberbird');
+    settle(g);
+    expect(g.snap.pending).toBeFalsy();
+    expect(g.t.cards[g.field('Emberbird')[0]].attachedTo).toBeFalsy();
+    expect(chars(g, g.field('Bear')[0]).power).toBe(2);
+  });
+
+  it('from the graveyard only with bestow, paying its cost: {R} and collecting evidence', () => {
+    const g = new LiveTable(CARDS, [['Sleuthbird', 'Bear', 'Ogre', 'Elf', 'Relic'], []], records);
+    g.put(0, 'Bear');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Sleuthbird'), g.hand('Ogre'), g.hand('Elf'), g.hand('Relic')], to: 'graveyard' });
+    g.act({ kind: 'start' });
+    const bird = g.find(0, 'Sleuthbird', 'graveyard');
+    g.act({ kind: 'cast', seat: 0, iid: bird, pay: { self: true } });
+    // Collect evidence 4: the other cards in the graveyard (not the spell itself).
+    const q = g.question!;
+    expect(q.text).toMatch(/exile which cards\? \(their mana values must add up to at least 4\)/);
+    expect(q.kind === 'choose_objects' && q.among.map((x) => g.t.defs[g.t.cards[x].defId].name).sort()).toEqual(['Elf', 'Ogre', 'Relic']);
+    // Too little is refused.
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [g.find(0, 'Elf', 'graveyard'), g.find(0, 'Relic', 'graveyard')] })).toMatch(/add up to 3, not at least 4/);
+    g.act({ kind: 'answer', seat: 0, answer: [g.find(0, 'Ogre', 'graveyard')] });
+    settle(g, (qq) => (qq.kind === 'choose_objects' ? qq.among.slice(0, 1) : true));
+    expect(names(g, 'exile')).toEqual(['Ogre']);
+    expect(g.t.cards[bird].attachedTo).toBe(g.field('Bear')[0]);
+    expect(chars(g, g.field('Bear')[0]).power).toBe(4);
+  });
+});

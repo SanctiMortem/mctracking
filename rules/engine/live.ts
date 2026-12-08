@@ -38,6 +38,7 @@ import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
 import { doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
+import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
 import { activeStatics, choiceAllows, levelOf, withGrantedAbilities } from './statics';
 import { detectAndRemember, enchantsPlayer, isSaga, keywordsOf, recording, settle, type BehaviourOf } from './run';
@@ -1149,6 +1150,8 @@ class Live {
     if (barred.check) this.note(barred.check);
     if (info.faceDown === 'morph' || info.faceDown === 'megamorph' || info.faceDown === 'disguise') { this.castFaceDown(seat, iid, info.faceDown, zone, pay); return; }
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
+    // "You may cast this card from your graveyard using its bestow ability": from there, that is the only way.
+    if (zone === 'graveyard' && !cast.alt && !duringResolution && !grant && bestowFromGraveyard(this.behaviourOf, card.copyOf ?? card.defId)) cast.alt = 'bestow';
     // "… without paying its mana cost" (118.9): the grant says so.
     if (grant?.free && !info.alt) cast.free = true;
     // "Pay life equal to its mana value rather than paying its mana cost" (118.9): no mana; the life is paid as it's cast.
@@ -1196,7 +1199,8 @@ class Live {
     const half = twoWay && (cast.half === 0 || cast.half === 1) ? halves![cast.half] : null;
     // The spell as cast: a half has only its own name, mana cost and types on the stack (709.3b).
     const castName = backDef?.name ?? half?.name ?? def.faces?.[0]?.name ?? def.name;
-    const castType = backDef?.typeLine ?? half?.typeLine ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
+    // 702.103b: cast bestowed, it is an Aura enchantment spell (not a creature spell).
+    const castType = cast.alt === 'bestow' ? `${(def.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` : backDef?.typeLine ?? half?.typeLine ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
     const castCost = backDef ? null : half ? half.manaCost : ownManaCost(def);
     const castValue = backDef ? undefined : half ? halfManaValue(half.manaCost) : def.manaValue;
     const asAdventure = isAdventure && cast.half === 1;
@@ -1322,7 +1326,7 @@ class Live {
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     // (702.146a: a disturbed card is cast as its back face: an Aura back face enchants its target.)
-    const enchant = idx < 0 ? enchantSpec(b, altPick?.alt === 'disturb' && b?.faces[1] ? 1 : 0) : null;
+    const enchant = idx < 0 ? (altPick?.alt === 'bestow' ? BESTOW_TARGET : enchantSpec(b, altPick?.alt === 'disturb' && b?.faces[1] ? 1 : 0)) : null;
     // "Enchant player" / "enchant opponent" (a Curse): the Aura spell targets that player (303.4a).
     const enchantWho = idx < 0 && !enchant ? enchantsPlayer(this.table, iid, this.behaviourOf) : null;
     const built = b && idx >= 0 ? stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }) : null;
@@ -1617,7 +1621,7 @@ class Live {
           const zone = (c.what.zone ?? 'graveyard') as ZoneId;
           if (c.what.quantifier === 'any_number') {
             // "Exile any number of … cards with total mana value N or greater": the player picks; the total is checked.
-            const among = fitting(c.what, zone);
+            const among = fitting(c.what, zone).filter((y) => y !== iid); // (the spell being cast is on the stack, not there)
             const total = c.what.totalManaValue;
             const need = total && typeof total.value === 'number' ? total.value : null;
             const mv = (ids: string[]) => ids.reduce((t, x) => t + (objInfo(this.table, x)?.manaValue ?? 0), 0);
@@ -2051,16 +2055,21 @@ class Live {
     } else if (top.kind === 'spell' && src && where && where !== 'battlefield') {
       // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
       const permanent = this.isPermanentCard(src, top.cast?.face) && !adventure;
-      if (permanent && r.outcome === 'resolved') {
+      // 702.103e: a bestowed Aura spell whose target is illegal as it resolves stops being bestowed and resolves as a creature spell.
+      const unbestowed = top.cast?.alt === 'bestow' && r.outcome === 'fizzled';
+      if (unbestowed) this.note(`${top.source.name}: its target is gone, so it isn't bestowed — it enters as a creature (702.103e)`);
+      if (permanent && (r.outcome === 'resolved' || unbestowed)) {
         tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}), ...(top.cast?.faceDown ? { faceDown: true } : {}) }];
         // 702.176a: its impending cost was paid: it enters with N time counters. 702.146a: disturbed, it enters transformed.
         const time = top.cast?.alt === 'impending' ? impendingCounters(this.behaviourOf, this.table.cards[src].copyOf ?? this.table.cards[src].defId) : 0;
         if (time) tableEvents.push({ type: 'counter', seat: top.controller, iid: src, kind: 'time', delta: time });
         if ((top.cast?.alt === 'disturb' || top.cast?.face === 1) && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
         // An Aura spell enters attached to its target (303.4b).
-        const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
+        const onto = top.effects[0]?.kind === 'attach' && !unbestowed ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
         const ontoZone = onto ? this.zoneOf(onto.iid) : null;
         if (onto && ontoZone === 'battlefield') tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+        // 702.103b: the permanent a bestowed Aura spell becomes is a bestowed Aura (remembered on it until it is unattached).
+        if (onto && ontoZone === 'battlefield' && top.cast?.alt === 'bestow') tableEvents.push({ type: 'choose', seat: top.controller, iid: src, key: 'bestowed', value: '1' });
         // "Enchant creature card in a graveyard" (the Aura that brings a creature back): as it enters, that card
         // returns to the battlefield under the Aura's controller's control with the Aura on it; when the Aura
         // leaves the battlefield, that creature's controller sacrifices it.
