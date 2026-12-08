@@ -335,11 +335,16 @@ function contextOf(ev: GameEvent): TriggerContext {
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
-    case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid };
+    case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined ? { lki: { power: ev.obj.power, ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}) } } : {}) };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
     case 'room': return { player: ev.seat };
-    default: return { player: ev.obj.controller, iid: ev.obj.iid };
+    default: return {
+      player: ev.obj.controller, iid: ev.obj.iid,
+      // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
+      ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard') && (ev.obj.power !== undefined || ev.obj.manaValue !== undefined)
+        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}) } } : {}),
+    };
   }
 }
 

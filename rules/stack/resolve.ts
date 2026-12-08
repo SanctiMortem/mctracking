@@ -66,6 +66,10 @@ function objectOf(e: Effect): ObjectSpec | null {
   // "Double target creature's power" (Bulk Up): the doubled object.
   if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
+  // "Draw cards equal to the power of target creature you control": the target is inside the amount.
+  const amt = 'amount' in e && e.amount && typeof e.amount === 'object' ? (e.amount as { of?: unknown; countOf?: unknown }) : null;
+  const inAmount = amt && amt.of && typeof amt.of === 'object' && TARGETED_OBJECT.has((amt.of as ObjectSpec).quantifier) ? (amt.of as ObjectSpec) : null;
+  if (inAmount && !('what' in e && e.what && typeof e.what === 'object') && !(e.kind === 'damage' && typeof e.to === 'object')) return inAmount;
   // "Move a counter from target creature onto …": whichever end is the target.
   if (e.kind === 'move_counters') return TARGETED_OBJECT.has(e.from.quantifier) ? e.from : TARGETED_OBJECT.has(e.to.quantifier) ? e.to : null;
   return null;
@@ -607,6 +611,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (a.ref === 'that_much') return context.amount ?? null;
       if (a.ref in tally) return tally[a.ref as keyof Tally] as number;
       return null;
+    }
+    // Last known information (608.2h): the object the ability is about already left the battlefield.
+    if ('stat' in a && 'of' in a && a.of.quantifier === 'that' && context.lki && context.iid && zoneNow(context.iid) !== 'battlefield') {
+      const v = a.stat === 'mana_value' ? context.lki.manaValue : context.lki[a.stat];
+      if (v !== undefined) return v;
     }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;

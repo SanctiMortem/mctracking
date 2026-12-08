@@ -846,10 +846,23 @@ class Live {
           break;
         }
         case 'remove_counters': {
-          if (c.from.quantifier !== 'this') { manual.push('remove the counters'); break; }
           const n = num(c.amount, `${c.counter} counters to remove`);
-          if ((card.counters[c.counter] ?? 0) < n) throw new Error(`${name}: it hasn't ${n} ${c.counter} counters`);
-          out.push({ type: 'counter', seat, iid, kind: c.counter, delta: -n });
+          // From this permanent, or from one the player picks ("remove a +1/+1 counter from a creature you control").
+          let from = iid;
+          if (c.from.quantifier !== 'this') {
+            const among = fitting(c.from, 'battlefield').filter((x) => (c.counter === 'any' ? Object.values(this.table.cards[x].counters).some((v) => v >= n) : (this.table.cards[x].counters[c.counter] ?? 0) >= n));
+            if (!among.length) throw new Error(`${name}: nothing has ${n} ${c.counter === 'any' ? '' : `${c.counter} `}counter${n === 1 ? '' : 's'} to remove`);
+            from = among.length === 1 ? among[0] : ((this.choose({ kind: 'choose_objects', seat, among, min: 1, max: 1, text: `${who}: remove ${n} ${c.counter === 'any' ? '' : `${c.counter} `}counter${n === 1 ? '' : 's'} from which, for ${name}?` }) as string[]).find((y) => among.includes(y)) ?? among[0]);
+          }
+          const has = this.table.cards[from].counters;
+          let kind = c.counter;
+          if (kind === 'any') {
+            const kinds = Object.keys(has).filter((k) => has[k] >= n);
+            if (!kinds.length) throw new Error(`${name}: it hasn't ${n} counters of one kind`);
+            kind = kinds.length === 1 ? kinds[0] : kinds[Number(this.choose({ kind: 'choose_option', seat, options: kinds, text: `${who}: remove which counter for ${name}?` })) || 0] ?? kinds[0];
+          }
+          if ((has[kind] ?? 0) < n) throw new Error(`${name}: it hasn't ${n} ${kind} counters`);
+          out.push({ type: 'counter', seat, iid: from, kind, delta: -n });
           break;
         }
         case 'loyalty': {
@@ -875,10 +888,31 @@ class Live {
           out.push({ type: 'reveal', seat, iids: r });
           break;
         }
-        case 'return_to_hand':
-          if (c.what.quantifier === 'this') out.push({ type: 'move', seat, iids: [iid], to: 'hand' });
-          else manual.push('return a permanent to your hand');
+        case 'return_to_hand': {
+          if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'hand' }); break; }
+          // "Return a Forest you control to its owner's hand": the player picks which.
+          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const ids = pick(c.what, 'battlefield', n, `return ${n} to hand`);
+          if (ids.length < n) throw new Error(`${name}: nothing to return to your hand for it`);
+          out.push({ type: 'move', seat, iids: ids, to: 'hand' });
           break;
+        }
+        case 'untap_other': {
+          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const tappedOnes = fitting({ ...c.what, quantifier: 'another' }, 'battlefield').filter((x) => this.table.cards[x].tapped);
+          if (tappedOnes.length < n) throw new Error(`${name}: not enough tapped permanents to untap`);
+          const ids = tappedOnes.length === n ? tappedOnes : (this.choose({ kind: 'choose_objects', seat, among: tappedOnes, min: n, max: n, text: `${who}: untap ${n} for ${name}` }) as string[]).filter((x) => tappedOnes.includes(x)).slice(0, n);
+          if (ids.length < n) throw new Error(`${name}: not enough tapped permanents to untap`);
+          out.push({ type: 'tap', seat, iids: ids, tapped: false });
+          break;
+        }
+        case 'one_of': {
+          // "Discard a card or pay {5}": the player picks one way to pay, then pays it.
+          const words = c.options.map((o) => o.map((x) => (x.kind === 'mana' ? x.mana : x.kind === 'unparsed' ? x.text : x.kind.replace(/_/g, ' '))).join(', '));
+          const k = c.options.length > 1 ? Number(this.choose({ kind: 'choose_option', seat, options: words, text: `${who}: ${name} — pay which?` })) : 0;
+          out.push(...this.payCosts(seat, iid, c.options[Number.isInteger(k) && k >= 0 && k < c.options.length ? k : 0] ?? [], name, pay, x));
+          break;
+        }
         default: manual.push(c.kind === 'unparsed' ? c.text : c.kind.replace(/_/g, ' '));
       }
     }
@@ -907,10 +941,18 @@ class Live {
     let x = needsX ? xGiven : undefined;
     if (needsX && x === undefined) x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${this.table.players[seat]?.name}: choose X for ${b.name}` })) || 0);
     if (needsX && x === 0 && xCantBeZero(this.table.defs[card.defId])) throw new Error(`${b.name}: X can't be 0`);
-    const item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...(x !== undefined ? { cast: { x } } : {}) }), ...(byHand ? { origin: 'player' as const } : {}) };
+    let item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...(x !== undefined ? { cast: { x } } : {}) }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
     const costs = this.payCosts(seat, iid, a.costs, b.name, pay, x);
+    // "Sacrifice a creature: … equal to its power": "it" is what was paid, as it last was (608.2h).
+    const paid = costs.flatMap((e) => (e.type === 'move' && (e.sacrifice || e.to === 'exile' || e.to === 'graveyard' || e.to === 'hand') ? e.iids : [])).filter((y) => y !== iid);
+    const paidSelf = costs.some((e) => e.type === 'move' && e.iids.includes(iid));
+    const paidWith = paid[0] ?? (paidSelf ? iid : undefined);
+    if (paidWith) {
+      const was = charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith);
+      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) } } : {}) } };
+    }
     // 606.3: count this planeswalker's loyalty activation for the turn.
     if (a.costs.some((c) => c.kind === 'loyalty')) {
       const entered = this.snap.overlay.entered?.[iid]?.seq ?? 0;

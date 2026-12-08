@@ -68,6 +68,11 @@ export interface TriggerContext {
   /** The object involved; for a death, the card now in the graveyard. */
   iid?: string;
   amount?: number;
+  /**
+   * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
+   * to the sacrificed creature's power" reads this once the creature is gone.
+   */
+  lki?: { power?: number; toughness?: number; manaValue?: number };
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
