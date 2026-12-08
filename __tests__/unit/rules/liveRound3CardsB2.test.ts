@@ -5,14 +5,13 @@
  * Made-up cards; records are given directly where the reader can't word it.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { cast as castSelf, chars, names, notes, rec, settle, setup, spell, table, toTurn, type CardSpec, type LiveTable } from './liveZonesKit';
+import { cast as castSelf, chars, names, notes, rec, settle, setup, table, toTurn, type CardSpec, type LiveTable } from './liveZonesKit';
 
 const live = (cards: Record<string, CardSpec>, seats: string[][], records: Record<string, CardBehaviour> = {}) => table(cards, seats, records, false);
 /** Pass priority until the table reaches `step` or something is asked. */
 function passUntil(g: LiveTable, step: string) {
   for (let i = 0; i < 30 && g.t.step !== step && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
 }
-void castSelf; void chars; void names; void notes; void rec; void setup; void spell; void settle;
 
 describe('"can attack players who attacked you during their last turn as though it didn\'t have defender"', () => {
   const CARDS: Record<string, CardSpec> = { Sentinel: ['Artifact Creature — Wall', 'Defender\nThis creature can attack players who attacked you during their last turn as though it didn\'t have defender.', ['2', '5']] };

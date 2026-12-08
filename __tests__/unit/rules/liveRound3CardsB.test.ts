@@ -3,7 +3,7 @@
  * engine at the live table. Made-up cards; records are given directly where the reader can't word it.
  */
 import type { CardBehaviour, Effect, ObjectSpec } from '@/rules/behaviour/types';
-import { cast as castSelf, chars, commander, names, notes, rec, settle, setup, spell, table, toStep, toTurn, where, type CardSpec, type LiveTable, type Q } from './liveZonesKit';
+import { cast as castSelf, commander, names, notes, rec, settle, setup, spell, table, toTurn, where, type CardSpec, type LiveTable } from './liveZonesKit';
 
 const EXTRA: Record<string, CardSpec> = { Giant: ['Creature — Giant', '', ['6', '6'], 6] };
 /** A table of made-up cards (the kit's stock ones plus these), ids kept stable. */
@@ -15,7 +15,6 @@ const castWith = (g: LiveTable, name: string, lands: string[], seat = 0) => g.ac
 function passUntil(g: LiveTable, step: string) {
   for (let i = 0; i < 30 && g.t.step !== step && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
 }
-void chars; void commander; void toStep; void toTurn; void where; void castWith; void rec; void (0 as unknown as Q);
 
 describe('a number compared with the target\'s own (Mandate-style wipes)', () => {
   const CARDS = { Edict: ['Sorcery', ''] as CardSpec };
