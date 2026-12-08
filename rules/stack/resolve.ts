@@ -834,6 +834,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // An activated ability or spell with no target: "that land" is what this item's last effect acted on
       // (Fabled Passage: "search … put it onto the battlefield tapped … untap that land").
       if (!that && Array.isArray(lastAffected) && lastAffected.length) return lastAffected.filter((x) => inZone(x));
+      // "Exile any number of target permanents, then return those cards": every card the effect before moved there.
+      if (!context.iid && zone !== 'battlefield' && Array.isArray(lastAffected) && lastAffected.length > 1 && lastAffected.every((x) => moved[x] === zone)) return lastAffected.filter((x) => inZone(x));
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
     }
     // "Put a deathtouch counter on either of them": one of the objects the effect before acted on.
