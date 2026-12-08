@@ -238,7 +238,9 @@ export class Referee {
           const n = this.nameOf(t, iid);
           legends.set(n, [...(legends.get(n) ?? []), iid]);
         }
-        if (/\bAura\b/.test(ch.typeLine ?? '') && !c.attachedTo) this.flag(t, 'sba', `Aura ${this.nameOf(t, iid)} is on the battlefield attached to nothing (704.5m)`);
+        // An Aura with "enchant player" (303.4, a Curse) is attached to a player: remembered on it as its chosen player.
+        const onPlayer = c.chosen?.player !== undefined && !!t.players[Number(c.chosen.player)] && !t.players[Number(c.chosen.player)].lost;
+        if (/\bAura\b/.test(ch.typeLine ?? '') && !c.attachedTo && !onPlayer) this.flag(t, 'sba', `Aura ${this.nameOf(t, iid)} is on the battlefield attached to nothing (704.5m)`);
         if (/\bPlaneswalker\b/.test(ch.typeLine ?? '') && (c.counters.loyalty ?? 0) <= 0) this.flag(t, 'sba', `${this.nameOf(t, iid)} has 0 loyalty and is still on the battlefield (704.5i)`);
       }
       for (const [n, ids] of legends) if (ids.length > 1) this.flag(t, 'sba', `${p.name} controls ${ids.length} legendary permanents named ${n} (704.5j)`);

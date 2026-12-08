@@ -48,7 +48,7 @@ import { activationKey, activationProblem, hasFlash, restrictionHolds, timingPro
 import { canAct } from './autopass';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo } from './objects';
 import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
-import { bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
+import { bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { applyPayHelp, offeringChoices, payHelps, spellCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
@@ -935,6 +935,14 @@ class Live {
     if (!this.flex.length) return;
     const mine = this.flex.filter((f) => seat === undefined || f.seat === seat);
     this.flex = this.flex.filter((f) => !mine.includes(f));
+    // Paying a cost: every open choice is settled together, so the coloured symbols are all paid when they can be.
+    if (parts) {
+      for (const who of new Set(mine.map((f) => f.seat))) {
+        const open = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).filter((x) => !x.pool);
+        const fixed = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).reduce((p, x) => addPool(p, x.pool ?? {}), this.snap.pool?.[String(who)] ?? {});
+        settleYields(open.map((x) => x.made), fixed, parts).forEach((pool, i) => { if (pool) open[i].pool = pool; });
+      }
+    }
     for (const f of mine) {
       for (const part of f.parts) if (!part.pool) part.pool = bestYield(part.made, this.snap.pool?.[String(f.seat)], parts);
       this.produce(f);
@@ -1764,7 +1772,9 @@ class Live {
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     if (!a.isManaAbility) this.tapSources(seat, pay);
     const costs = this.payCosts(seat, iid, a.costs, b.name, pay, x, { kind: 'ability', iid });
-    this.flushFlex(seat);
+    // A source tapped to pay a cost (no colour named) leaves the earlier sources' choices open too:
+    // they are all settled together by what that cost needs, not here.
+    if (!(auto && a.isManaAbility)) this.flushFlex(seat);
     // "Sacrifice a creature: … equal to its power": "it" is what was paid, as it last was (608.2h).
     const paid = costs.flatMap((e) => (e.type === 'move' && (e.sacrifice || e.to === 'exile' || e.to === 'graveyard' || e.to === 'hand') ? e.iids : [])).filter((y) => y !== iid);
     const paidSelf = costs.some((e) => e.type === 'move' && e.iids.includes(iid));
