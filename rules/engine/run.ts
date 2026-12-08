@@ -23,7 +23,7 @@ import { entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
 import { objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
-import { playerCant, ruleSource } from './restrictions';
+import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 import { ascended, grantedListeners } from './keywordAbilities';
 
@@ -116,7 +116,7 @@ function applyRecorded(t: TableState, e: TableEvent): TableState {
  * Regeneration (701.15): a permanent with a regeneration shield that would be destroyed isn't; the
  * shield is used up, the permanent is tapped, its damage is removed and it leaves combat (614.8).
  */
-function regenerate(events: TableEvent[], view: EngineView, notes: string[]): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+function regenerate(events: TableEvent[], view: EngineView, notes: string[], behaviourOf?: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
   const shields = new Map<string, number>();
   for (const x of view.overlay.effects ?? []) if (x.kind === 'regen') shields.set(x.iid, (shields.get(x.iid) ?? 0) + 1);
   if (!shields.size || !events.some((e) => e.type === 'move' && e.destroy && !e.noRegen)) return { events, overlayEvents: [] };
@@ -124,7 +124,8 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[]): { 
   const out: TableEvent[] = [];
   for (const e of events) {
     if (e.type !== 'move' || !e.destroy || e.noRegen) { out.push(e); continue; }
-    const saved = e.iids.filter((iid) => (shields.get(iid) ?? 0) > 0 && view.table.players.some((p) => p.zones.battlefield.includes(iid)));
+    const saved = e.iids.filter((iid) => (shields.get(iid) ?? 0) > 0 && view.table.players.some((p) => p.zones.battlefield.includes(iid))
+      && !(behaviourOf && permanentCant(view, behaviourOf, iid, ['be_regenerated']))); // "can't be regenerated" as a standing rule
     const rest = e.iids.filter((iid) => !saved.includes(iid));
     if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) });
     for (const iid of saved) {
@@ -321,7 +322,7 @@ export function settle(
     const seqBefore = overlay.seq;
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
     // 701.15 / 614.8: regeneration replaces destruction.
-    const regen = regenerate(events, { table: out.table, overlay }, out.notes);
+    const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf);
     events = regen.events;
     for (const e of regen.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
@@ -426,6 +427,7 @@ export function settle(
       commanderDamage: Object.fromEntries(out.table.players.map((p) => [p.seat, p.commanderDamage ?? {}])) as never,
       // 704.6d: only commanders that got to a graveyard or exile in this step (asked once, not every step).
       previous: view.table,
+      legendRuleOff: (iid) => legendRuleOff({ table: out.table, overlay: out.overlay }, behaviourOf, iid),
     });
     // The ones a player decides: which legend to keep (704.5j), the commander's zone (903.9a).
     const decided: TableEvent[] = [];

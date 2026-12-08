@@ -16,6 +16,7 @@ import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import { hasFlash } from './timing';
 import { charsFor, summoningSick } from './characteristics';
+import { activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
@@ -61,7 +62,7 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId)
         if (a.costs.some((x) => x.kind === 'loyalty')) continue; // 606.3: sorcery speed
         if (a.costs.some((x) => x.kind === 'tap') && c.tapped) continue;
         // 302.6: a summoning-sick creature can't pay {T} or {Q}.
-        if (a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap') && summoningSick(view, chars(), iid)) continue;
+        if (a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap') && summoningSick(view, chars(), iid) && !activatesAsThoughHaste(view, behaviourOf, iid)) continue;
         return true;
       }
     }

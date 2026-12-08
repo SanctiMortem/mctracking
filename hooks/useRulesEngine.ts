@@ -23,6 +23,7 @@ import { splitHalves } from '@/rules/engine/catalog';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
+import { activateVerdict, activatesAsThoughHaste, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, needsChosenColor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
@@ -329,7 +330,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const c = g.state.cards[iid];
       if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
       // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
-      if (view && chars && summoningSick(view, chars, iid)) continue;
+      if (view && chars && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid)) continue;
+      // "Its activated abilities can't be activated", "your opponents can't activate abilities … during your turn": not a source now.
+      if (view && activateVerdict(view, catalog.behaviourOf, SEAT, iid).refuse) continue;
       // Its own mana abilities and granted ones (Goldspan's Treasures make two): the one that makes the most.
       const b = view ? withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId)) : catalog.behaviourOf(c.copyOf ?? c.defId);
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
@@ -389,7 +392,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         } else makes = boost(abilityMana(view, catalog.behaviourOf, SEAT, iid, a.effects));
         const cost = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('') || undefined;
         const sacrifice = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
-        const disabled = taps && summoningSick(view, chars, iid) ? `${def?.name ?? 'It'} has summoning sickness: it can't use {T} abilities yet (302.6)` : undefined;
+        const disabled = taps && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid) ? `${def?.name ?? 'It'} has summoning sickness: it can't use {T} abilities yet (302.6)` : undefined;
         const name = def?.name ?? 'A card';
         const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '']);
         const had = by.get(key);
@@ -509,6 +512,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
     const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
     const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
+    // "You may play lands from your graveyard", "you may play lands and cast spells from the top of your library".
+    if (zone && zone !== 'hand' && zone !== 'battlefield' && !onStack) {
+      const from = playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, isLand ? 'land' : 'cast');
+      const where = from?.zone === 'library' ? 'the top of your library' : `your ${from?.zone}`;
+      if (from && isLand) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      if (from && !isLand && zone === 'library') { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
+    }
     if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
       if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       // 712.12: a modal double-faced card with a land back face can be played as that land.

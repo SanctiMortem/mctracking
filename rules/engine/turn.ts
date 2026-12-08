@@ -25,6 +25,7 @@ import { combatDamage, declareAttackers, declareBlockers, needsSecondDamageStep,
 import { applyStack, type StackState } from '../stack/stack';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
 import { activeStatics } from './statics';
+import { untapDuring } from './restrictions';
 
 export const MAX_HAND_SIZE = 7; // 402.2
 
@@ -153,7 +154,10 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         if (direct.length) tableEvents.push({ type: 'phase', seat, iids: direct, out: false });
       }
       if (skips('untap')) { manual.push(`${table.players[seat]?.name} skips this untap step`); break; }
+      // (What "doesn't untap" and stun counters, 122.1d, are sorted out as the event is replaced: rules/engine/replace.ts.)
       tableEvents.push({ type: 'untap_all', seat });
+      // "Untap all permanents you control during each other player's untap step" (Seedborn Muse).
+      if (view && combat?.behaviourOf) tableEvents.push(...untapDuring(view, combat.behaviourOf, seat));
       break;
     case 'draw':
       // 103.8a: in a two-player game the starting player skips the first draw. Multiplayer doesn't.

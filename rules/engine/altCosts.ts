@@ -10,6 +10,7 @@ import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
+import { freeCast } from './restrictions';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -50,9 +51,9 @@ export function impendingCounters(behaviourOf: BehaviourOf, defId: string): numb
 export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): AltCost[] {
   const card = view.table.cards[iid];
   const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
-  if (!b) return [];
+  if (!card) return [];
   const out: AltCost[] = [];
-  for (const a of b.faces[card.faceIndex]?.abilities ?? b.faces[0].abilities) {
+  for (const a of b ? b.faces[card.faceIndex]?.abilities ?? b.faces[0].abilities : []) {
     if (a.kind === 'keyword') {
       const k = a.name.toLowerCase();
       const mana = a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
@@ -90,6 +91,9 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       out.push({ alt: 'other', label: `For ${mana}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana, costs: rest });
     }
   }
+  // "You may cast spells from your hand without paying their mana costs" (a permanent's standing permission).
+  const free = freeCast(view, behaviourOf, seat, iid);
+  if (free) out.push({ alt: 'other', label: `Without paying its mana cost (${free.source}${free.oncePerTurn ? ', once each turn' : ''})`, mana: '{0}', costs: [] });
   return out;
 }
 

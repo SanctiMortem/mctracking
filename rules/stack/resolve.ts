@@ -301,6 +301,8 @@ export interface ResolveContext {
   charsOf?: (iid: string) => ObjInfo | null;
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
   damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number) => number;
+  /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
+  rules?: import('../engine/restrictions').TableRules;
 }
 
 export interface Resolution {
@@ -482,8 +484,10 @@ export function orPlayerCovers(orPlayer: string | undefined, seat: SeatId, contr
 
 export function targetLegal(
   table: TableState, item: StackItem, slot: TargetSlot, t: Target, live: SeatId[], onStack: string[] = [],
-  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; /** Why this player can't be the target (shroud, hexproof, protection: rules/engine/protection.ts), or null. */ playerShield?: (seat: SeatId, by: SeatId, src: QualitySource | null) => string | null } = {},
+  extra: { overlay?: RulesOverlay; charsOf?: (iid: string) => ObjInfo | null; /** Why this player can't be the target (shroud, hexproof, protection: rules/engine/protection.ts), or null. */ playerShield?: (seat: SeatId, by: SeatId, src: QualitySource | null) => string | null; rules?: import('../engine/restrictions').TableRules } = {},
 ): boolean {
+  // A player with hexproof or shroud, a permanent under a "can't be the target" rule (702.11c, 702.18a).
+  if (extra.rules?.untargetable(t, item.controller)) return false;
   if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
   if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
   // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
@@ -573,7 +577,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const live = ctx.live ?? table.players.map((p) => p.seat);
   const slots = targetSlots(item.effects);
   const legal: Record<string, Target[]> = {};
-  for (const s of slots) legal[s.slot] = (item.targets[s.slot] ?? []).filter((t) => targetLegal(table, item, s, t, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf }));
+  for (const s of slots) legal[s.slot] = (item.targets[s.slot] ?? []).filter((t) => targetLegal(table, item, s, t, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf, rules: ctx.rules }));
 
   // 608.2b: if every target is illegal, the whole thing doesn't resolve ("fizzles").
   const chosen = slots.flatMap((s) => item.targets[s.slot] ?? []);
@@ -761,7 +765,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return pool.filter((iid) => fits(iid, { ...spec, zone }, me) && !(spec.quantifier === 'another_each' && iid === item.source.iid));
     }
     if (['a', 'chosen', 'another', 'up_to', 'one_or_more', 'any_number'].includes(spec.quantifier)) {
-      const among = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid));
+      const among = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid) && !(verb === 'sacrifice' && ctx.rules?.cantSacrifice(iid)));
       const n = spec.quantifier === 'any_number' ? among.length : typeof spec.count === 'number' ? spec.count : 1;
       const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
       // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
@@ -1061,7 +1065,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : e.what.quantifier === 'another' ? 'another' : 'a' };
           const iids = objects(spec, i, seat, 'sacrifice');
           if (iids === null) { manual(`${seatName(seat)} sacrifices ${describeSpec(e.what)}`); continue; }
-          const mine = iids.filter((iid) => table.cards[iid].controller === seat);
+          const mine = iids.filter((iid) => table.cards[iid].controller === seat && !ctx.rules?.cantSacrifice(iid));
           // Marked as sacrificed (701.21), for "whenever you sacrifice …".
           moveEach(mine, 'graveyard', undefined, { sacrifice: true });
           tally.sacrificed_this_way += mine.length;
@@ -1196,7 +1200,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'counter_spell': {
-        for (const t of legal[`t${i}`] ?? []) if ('stackId' in t) out.stackEvents.push({ type: 'counter', id: t.stackId, by: me });
+        for (const t of legal[`t${i}`] ?? []) {
+          if (!('stackId' in t)) continue;
+          // 101.2: a spell that can't be countered stays on the stack.
+          const safe = ctx.rules?.uncounterable(t.stackId);
+          if (safe) { out.manual.push(`${ctx.stackItems?.find((x) => x.id === t.stackId)?.source.name ?? 'That spell'} can't be countered (${safe}): it stays on the stack`); continue; }
+          out.stackEvents.push({ type: 'counter', id: t.stackId, by: me });
+        }
         return;
       }
       case 'pump': {
@@ -1311,7 +1321,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const zonesToSearch = ['library', ...(e.alsoFrom ?? [])] as ZoneId[];
         const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what, zonesToSearch, (ctx.charsOf as { everyType?: Set<string> } | undefined)?.everyType);
         // Cards an earlier part of this item already took aren't there any more.
-        const still = (x: string) => zonesToSearch.includes(zoneNow(x) as ZoneId);
+        // "Searches the top four cards instead" / "can't search libraries": only those cards of the library can be found.
+        const limit = ctx.rules?.search(seat) ?? null;
+        const topCards = limit ? new Set((zonesOf(seat).library ?? []).slice(0, limit.top)) : null;
+        if (limit) out.manual.push(limit.top > 0 ? `${seatName(seat)} searches only the top ${limit.top} cards of the library (${limit.source})` : `${seatName(seat)} can't search libraries (${limit.source})`);
+        const still = (x: string) => zonesToSearch.includes(zoneNow(x) as ZoneId) && (zoneNow(x) !== 'library' || !topCards || topCards.has(x));
         const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };
         const to = e.to === 'library_top' ? 'library' : e.to;
         const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${seatName(seat)}: search for ${n > 1 ? `up to ${n}` : e.upTo ? 'up to one' : 'one'} ${describeSpec(e.what)}` });
@@ -1697,7 +1711,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // A rule about players ("your life total can't change", "target player can't cast spells this turn"):
         // kept beside the table for its duration, from each affected player's own point of view.
         const ruleWho = 'who' in e.rule ? (e.rule as { who?: Who }).who : undefined;
-        if ((!what || typeof what !== 'object') && ruleWho) {
+        // ("Your opponents can't cast noncreature spells this turn" names the players and describes the spells:
+        // still a rule about players. "Spells you control can't be countered this turn": about its controller's spells.)
+        const aboutSpells = !!what && typeof what === 'object' && what.noun === 'spell';
+        if (!ruleWho && aboutSpells) { out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } }); return; }
+        if ((!what || typeof what !== 'object' || aboutSpells) && ruleWho) {
           const who = players(ruleWho, i);
           if (!who) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')} (who?)`);
           for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { ...e.rule, who: 'you' } as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
@@ -1725,7 +1743,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               ...(sl.kind !== 'object' ? live.map((seat) => ({ seat })) : []),
               ...(sl.kind !== 'player' ? table.players.flatMap((p) => p.zones[(sl.spec?.zone ?? 'battlefield') as ZoneId] ?? []).map((iid) => ({ iid })) : []),
             ];
-            const ok = pool.filter((x) => targetLegal(table, target, sl, x, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf }));
+            const ok = pool.filter((x) => targetLegal(table, target, sl, x, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf, rules: ctx.rules }));
             if (!ok.length) continue;
             const ids = ok.map((x) => ('seat' in x ? `p${x.seat}` : (x as { iid: string }).iid));
             const a = ask({ kind: 'choose_objects', seat: me, among: ids, min: 0, max: sl.max, none: 'Keep the target', text: `${seatName(me)}: new target for ${target.source.name}? (115.7)` });
@@ -1857,6 +1875,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who) return manual(e.kind === 'win_game' ? 'a player wins the game' : 'a player loses the game');
         // 104.2b / 104.3e: winning the game makes every opponent lose.
+        // "Your opponents can't win the game" (104.3e doesn't happen for them).
+        const barred = e.kind === 'win_game' ? who.map((x) => ctx.rules?.cantWin(x)).find(Boolean) : undefined;
+        if (barred) return void out.manual.push(`${who.map(seatName).join(', ')} can't win the game (${barred})`);
         const losers = e.kind === 'lose_game' ? who : live.filter((x) => !who.includes(x));
         for (const seat of losers) {
           if (seat === GOLDFISH || !table.players[seat] || table.players[seat].lost) continue;

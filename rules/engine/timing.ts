@@ -21,6 +21,7 @@ import type { BehaviourOf, EngineView } from './run';
 import { activeStatics } from './statics';
 import { splitSecondOnStack } from './keywordAbilities';
 import { offeringChoices } from './costs';
+import { activateVerdict, castVerdict } from './restrictions';
 
 export type TimedAction =
   | { kind: 'cast' }
@@ -78,6 +79,10 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   const b = what.kind === 'activate' ? withGrantedAbilities(view, behaviourOf, iid, behaviourOf(card.copyOf ?? card.defId)) : behaviourOf(card.copyOf ?? card.defId);
   const face = what.kind === 'activate' ? what.face ?? card.faceIndex : 0;
   const ability = what.kind === 'activate' ? b?.faces[face]?.abilities[what.index] : undefined;
+  // 101.2: a "can't" rule comes first ("your opponents can't cast spells during your turn", "its
+  // activated abilities can't be activated"): said with the card that makes it.
+  const barred = what.kind === 'cast' ? castVerdict(view, behaviourOf, seat, iid).refuse : what.kind === 'activate' ? activateVerdict(view, behaviourOf, seat, iid, ability).refuse : undefined;
+  if (barred) return barred;
   if (ability?.kind === 'activated' && ability.isManaAbility) return null; // 605.3a: the player's word
   if (rules.pending) return 'Answer the question first';
   if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';

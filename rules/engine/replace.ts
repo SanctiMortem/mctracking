@@ -30,6 +30,7 @@ import { activeReplacements, activeStatics, covers, type ActiveReplacement } fro
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
+import { countersBarred, drawCap, permanentCant, ruleSource, untapStep } from './restrictions';
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -116,9 +117,38 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
   const reps = activeReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   const out: TableEvent[] = [];
+  /** Cards each seat draws in this batch so far (for "can't draw more than one card each turn"). */
+  const drawnHere = new Map<SeatId, number>();
+  /** 122.1d: stun counters this batch already took off (a permanent untapped twice at once loses two). */
+  const unstunned = new Map<string, number>();
+  /** Untap these, except that a stun counter comes off instead (122.1d). */
+  const untapOrUnstun = (seat: SeatId, iids: string[]): TableEvent[] => {
+    const stunned = iids.filter((iid) => table.cards[iid]?.tapped && (table.cards[iid].counters.stun ?? 0) - (unstunned.get(iid) ?? 0) > 0);
+    if (!stunned.length) return iids.length ? [{ type: 'tap', seat, iids, tapped: false }] : [];
+    for (const iid of stunned) unstunned.set(iid, (unstunned.get(iid) ?? 0) + 1);
+    ctx.notes.push(`${stunned.map((iid) => nameOf(table, iid)).join(', ')}: a stun counter comes off instead of untapping (122.1d)`);
+    const free = iids.filter((iid) => !stunned.includes(iid));
+    return [...(free.length ? [{ type: 'tap' as const, seat, iids: free, tapped: false }] : []), ...stunned.map((iid): TableEvent => ({ type: 'counter', seat, iid, kind: 'stun', delta: -1 }))];
+  };
 
   for (const e of events) {
     switch (e.type) {
+      case 'untap_all': {
+        // 502.3: everything of the active player untaps, except what "doesn't untap during its
+        // controller's untap step" and what has a stun counter (one comes off instead).
+        const plan = untapStep(ctx.view, ctx.behaviourOf, e.seat);
+        if (!plan) { out.push(e); break; }
+        const by = new Map<string, string[]>();
+        for (const x of plan.stays) by.set(x.why, [...(by.get(x.why) ?? []), nameOf(table, x.iid)]);
+        for (const [why, names] of by) ctx.notes.push(`${names.join(', ')} ${names.length > 1 ? "don't" : "doesn't"} untap (${why})`);
+        out.push(...untapOrUnstun(e.seat, plan.untap));
+        break;
+      }
+      case 'tap': {
+        if (e.tapped || !e.iids.some((iid) => (table.cards[iid]?.counters.stun ?? 0) > 0)) { out.push(e); break; }
+        out.push(...untapOrUnstun(e.seat, e.iids));
+        break;
+      }
       case 'token_create': {
         // "Instead" (Divine Visitation): tokens of one kind become another.
         let ev = e;
@@ -140,6 +170,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       }
       case 'counter': {
         if (e.delta <= 0) { out.push(e); break; }
+        // "Can't have -1/-1 counters put on it": the counters aren't put (614.17).
+        const barred = countersBarred(ctx.view, ctx.behaviourOf, e.iid, e.kind);
+        if (barred) { ctx.notes.push(`${nameOf(table, e.iid)} can't have ${e.kind} counters put on it (${ruleSource(ctx.view, barred)})`); break; }
         const target = chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
@@ -167,6 +200,16 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         break;
       }
       case 'move': {
+        // "Can't be sacrificed": whatever told its controller to, it stays (a last check: costs and effects ask first).
+        if (e.sacrifice) {
+          const stuck = e.iids.filter((iid) => permanentCant(ctx.view, ctx.behaviourOf, iid, ['be_sacrificed']));
+          if (stuck.length) {
+            ctx.notes.push(`${stuck.map((iid) => nameOf(table, iid)).join(', ')} can't be sacrificed (${ruleSource(ctx.view, permanentCant(ctx.view, ctx.behaviourOf, stuck[0], ['be_sacrificed'])!)})`);
+            const rest = e.iids.filter((iid) => !stuck.includes(iid));
+            if (rest.length) out.push(...replaceEvents([{ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) }], ctx));
+            break;
+          }
+        }
         const moved: TableEvent[] = [];
         const after: TableEvent[] = [];
         for (const iid of e.iids) {
@@ -187,6 +230,17 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         break;
       }
       case 'draw': {
+        // "Can't draw more than one card each turn" (101.2: the rest of the draw doesn't happen).
+        const cap = e.count > 0 ? drawCap(ctx.view, ctx.behaviourOf, e.seat) : null;
+        if (cap) {
+          const mem = ctx.view.overlay.memory?.turn === table.turn ? ctx.view.overlay.memory : undefined;
+          const before = (mem?.events ?? []).filter((m) => m.kind === 'draws' && m.seat === e.seat).length + (drawnHere.get(e.seat) ?? 0);
+          const allowed = Math.max(0, Math.min(e.count, 1 - before));
+          drawnHere.set(e.seat, (drawnHere.get(e.seat) ?? 0) + allowed);
+          if (allowed < e.count) ctx.notes.push(`${table.players[e.seat]?.name} can't draw more than one card this turn (${ruleSource(ctx.view, cap)})`);
+          if (allowed > 0) out.push({ ...e, count: allowed });
+          break;
+        }
         // "If you would draw a card (except the first one in your draw step), draw two instead."
         const r = reps.find((x) => x.effect.kind === 'instead' && 'on' in x.effect.event && x.effect.event.on === 'draws' && whoCovers(x.effect.event.who, e.seat, x.controller));
         if (!r || r.effect.kind !== 'instead') { out.push(e); break; }
