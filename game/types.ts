@@ -191,6 +191,10 @@ export interface CastInfo {
   bargained?: boolean;
   /** Gift (702.174): the opponent promised a gift as it was cast; null: asked, and no gift was promised. */
   gift?: SeatId | null;
+  /** Rules engine: a modal double-faced card cast as its back face (712.11b); it enters with that face up. */
+  face?: number;
+  /** Rules engine: mana spent on it says it can't be countered (Cavern of Souls, 106.6). */
+  cantBeCountered?: boolean;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

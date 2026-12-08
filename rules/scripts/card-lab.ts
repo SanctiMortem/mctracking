@@ -97,7 +97,7 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
     if (r.error) { rep.errors.push(`${label}: ${r.error}`); return false; }
     for (const e of r.events) t = apply(t, e);
     const s = snapshotOf(t);
-    for (const n of s?.recent ?? []) if (!seen.has(n)) { seen.add(n); if (!INFORMATIONAL.test(n)) rep.notes.push(n); }
+    for (const n of s?.recent ?? []) if (!seen.has(n)) { seen.add(n); if (!INFORMATIONAL.test(n) && !INFORMATIONAL_CASTING.test(n)) rep.notes.push(n); }
     if (s?.stuck) rep.errors.push(`${label}: STUCK on ${s.stuck.what}`);
     return true;
   };
@@ -197,6 +197,8 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
 }
 
 /** Notes that only say what the engine did (a pump, a keyword granted, a rule applied): not gaps. */
+/** What the mana and casting paths say for everyone to see (mana with strings attached, an adventure, a door, a copy). */
+const INFORMATIONAL_CASTING = /adds [^(]+ \((only for|a spell it pays|it stays|its ability triggers)|the copy becomes a token|exiled on an adventure|\bunlocked \w|can't be countered \(the mana spent|is shuffled into its owner's library/;
 const INFORMATIONAL = /gets [+−-]\d|gains? [a-z ,]+ until|can't [a-z ]+ until|regenerated:|nothing revealed, so it entered tapped|the order best for|entered tapped; its controller could|\bchose \w+$|no legal target, so the trigger is removed|fizzled, no legal targets|is now level|strive,|phased (out|in)|adds [WUBRGC\d]+ \(floating|has the city's blessing|foretold a card|\(when you do\)/;
 
 /** A note with the names and numbers taken out, so the same gap on different cards counts together. */

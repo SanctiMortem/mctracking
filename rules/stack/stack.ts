@@ -56,6 +56,11 @@ export interface StackItem {
   optional?: boolean;
   /** For a spell: how it was cast (X, kicker, from where, for free, mana spent). */
   cast?: CastInfo;
+  /**
+   * A copy of a spell (707.10): it wasn't cast, it isn't the card. As it resolves the card stays put;
+   * a copy of a permanent spell becomes a token (707.10f).
+   */
+  copy?: boolean;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
@@ -336,7 +341,10 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
         tick('copying a spell');
         s.items.push(mint(s, {
           ...original, controller: event.by, origin: 'engine', edited: false,
-          text: `${original.text} (copy)`, cast: undefined, source: { ...original.source },
+          text: `${original.text} (copy)`, source: { ...original.source },
+          // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
+          cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
+          ...(original.kind === 'spell' ? { copy: true } : {}),
         }));
       }
       s.passed = [];

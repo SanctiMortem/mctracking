@@ -48,6 +48,8 @@ export type GameEvent =
   | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId; counts?: Record<string, number> }
   /** A face-down permanent was turned face up (708.8, 116.2b). */
   | { kind: 'turned_face_up'; obj: ObjInfo }
+  /** 709.5h: a Room's door got its unlocked designation (as it entered, or by the special action). */
+  | { kind: 'unlocked'; obj: ObjInfo; door: number }
   /** Counters were put on a player (poison, 122.1f): "on a permanent or player" triggers see it. */
   | { kind: 'player_counter_placed'; seat: SeatId; counter: string; amount: number; by: SeatId }
   /** A card went from a hand to a graveyard (discarding). */
@@ -136,6 +138,8 @@ export interface Listener {
   attachedTo?: string | null;
   /** A Class's level (716): abilities of a higher level don't work yet. */
   level?: number;
+  /** A Room's choices (709.5c: which doors are unlocked): a locked door's abilities don't work. */
+  doors?: Record<string, string>;
   /**
    * The face whose abilities it has: the face that is up on the battlefield (712.8d), the front face
    * in any other zone (712.8a), the face being cast for a spell (712.8c). Absent (old callers): every face.
@@ -160,7 +164,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
         const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
         if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && a.zone === zone)) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}) });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}) });
       }
     }
   }
@@ -320,6 +324,9 @@ export function matches(
       return fits(te.what, ev.obj);
     case 'turned_face_up':
       if (ev.kind !== 'turned_face_up') return false;
+      return fits(te.what, ev.obj);
+    case 'unlocked':
+      if (ev.kind !== 'unlocked' || (te.door !== undefined && te.door !== ev.door)) return false;
       return fits(te.what, ev.obj);
     case 'land_played': {
       if (ev.kind !== 'land_played') return false;
@@ -592,6 +599,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (a.event.on === 'tapped_for_mana' && a.effects.length && a.effects.every((e) => e.kind === 'add_mana')) return;
         if ((a.zone ?? 'battlefield') !== l.zone) return;
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
+        if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;

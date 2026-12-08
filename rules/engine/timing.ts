@@ -26,7 +26,8 @@ import { offeringChoices } from './costs';
 import { activateVerdict, castVerdict } from './restrictions';
 
 export type TimedAction =
-  | { kind: 'cast' }
+  /** `typeLine` / `half`: the half being cast of a split, adventurer or Room card (its own type decides the timing; flash is the first half's). */
+  | { kind: 'cast'; typeLine?: string; half?: number }
   | { kind: 'land' }
   | { kind: 'activate'; index: number; face?: number };
 
@@ -143,9 +144,9 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   }
   if (what.kind === 'cast') {
     const def = table.defs[card.defId];
-    const typeLine = charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
+    const typeLine = what.typeLine ?? charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
     if (/\bInstant\b/.test(typeLine.split(' — ')[0])) return null; // 117.1a
-    if (hasFlash(view, behaviourOf, seat, iid)) return null; // 702.8a
+    if (!what.half && hasFlash(view, behaviourOf, seat, iid)) return null; // 702.8a
     return sorcery(/\bSorcery\b/.test(typeLine) ? '307.1' : '301.1');
   }
   // 702.49a: ninjutsu, once blockers are declared, with an unblocked attacker of yours.

@@ -194,7 +194,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Raph & Mikey, Troublemakers** — reveal_until card enters attacking
 - **Sméagol, Helpful Guide** — reveal_until under your control
 - **Delina, Wild Mage** — roll the die again
-- **Restricted Office // Lecture Hall** — room door unlock trigger
 - **Mystic Confluence** — same mode chosen more than once
 - **Fiery Confluence** — same mode may be chosen more than once
 - **Mirror Box** — same name as another object

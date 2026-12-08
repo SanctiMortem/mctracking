@@ -306,7 +306,7 @@ describe('mana from a kind of permanent spent to cast a spell', () => {
     const g = new LiveTable(CARDS, [['Grove', 'Grove', 'Forest', 'Bear', 'Zap']], { Grove: PATH }).put(0, 'Grove', 'Grove', 'Forest').act({ kind: 'start' });
     const [g1, g2] = g.field('Grove');
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { sources: [{ iid: g1, index: 0 }, { iid: g.field('Forest')[0], index: 0 }] } });
-    expect(g.stackNames()).toEqual(['Bear', 'Grove']);
+    expect(g.stackNames().map((n) => n.replace(' (mana spent)', ''))).toEqual(['Bear', 'Grove']);
     resolve(g);
     expect(life(g)).toBe(41);
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Zap'), targets: { t0: [{ iid: g.field('Bear')[0] }] }, pay: { sources: [{ iid: g2, index: 0 }] } });

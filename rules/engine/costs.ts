@@ -11,6 +11,7 @@ import type { SeatId } from '@/game/types';
 import { evalAmount, evalCondition } from './conditions';
 import { costTotal, parseCost, type CostParts } from './mana';
 import { fitsObject, hasType, objInfo } from './objects';
+import { ownManaCost } from './halves';
 import { charsFor, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics } from './statics';
@@ -24,9 +25,10 @@ export interface SpellCost {
   printed: string;
 }
 
-const deltaOf = (d: string): number | null => {
-  const m = d.match(/^([+-])\{(\d+)\}$/);
-  return m ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : null;
+/** "-{1}", "+{2}", "-{W}{U}{B}{R}{G}": the sign and the mana, as written. */
+const deltaOf = (d: string): { sign: 1 | -1; mana: string } | null => {
+  const m = d.match(/^([+-])((?:\{[^}]+\})+)$/);
+  return m && !/\{X\}/i.test(m[2]) ? { sign: m[1] === '-' ? -1 : 1, mana: m[2] } : null;
 };
 
 /** A cost added as the spell is cast (kicker, escalate, a spree mode), or taken off it (offering: the sacrificed permanent's mana cost). */
@@ -54,6 +56,7 @@ function reduceBy(parts: CostParts, mana: string): number {
     const have = parts.colored[k] ?? 0;
     const take = Math.min(have, n);
     if (take) parts.colored[k] = have - take;
+    if (!parts.colored[k]) delete parts.colored[k];
     generic += n - take;
   }
   const g = Math.min(parts.generic, generic);
@@ -67,7 +70,8 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const def = card ? table.defs[card.defId] : undefined;
   if (!card || !def) return null;
   // 118.9: an alternative cost replaces the mana cost (commander tax and changes still apply, 118.9d, 903.8).
-  const printed = alt ? alt.mana : def.manaCost ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
+  // A card with two halves and no half named is cast as its first (an adventurer card's permanent half).
+  const printed = alt ? alt.mana : ownManaCost(def) ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
   const parts = parseCost(printed, x);
   const lines = [printed];
   // 903.8: commander tax.
@@ -85,17 +89,21 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   }
   // Reductions and increases the catalog understands.
   const me = objInfo(table, iid);
-  const changes: { n: number; from: string }[] = [];
-  const consider = (e: { what: unknown; delta: string; per?: unknown; condition?: unknown; who?: string }, sourceIid: string, controller: SeatId, self: boolean) => {
+  const changes: { sign: 1 | -1; mana: string; times: number; from: string; coloredOnly?: boolean }[] = [];
+  let minimum = 0;
+  let minimumFrom = '';
+  const consider = (e: { what: unknown; delta: string; per?: unknown; condition?: unknown; who?: string; coloredOnly?: boolean; minimum?: number }, sourceIid: string, controller: SeatId, self: boolean) => {
     if (e.who === 'opponent' ? controller === seat : e.who !== 'any' && controller !== seat) return;
     const d = deltaOf(e.delta);
-    if (d === null || !me) return;
+    if ((d === null && !e.minimum) || !me) return;
     if (!self && fitsObject({ ...(e.what as object), quantifier: 'a', zone: undefined, noun: undefined } as never, me, { controller, sourceIid }) !== true) return;
     if (e.condition !== undefined && evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory }) !== true) return;
-    // ("for each card type it shares with …", "for each time it's been cast …": "it" is the spell being cast.)
+    const from = table.defs[table.cards[sourceIid]?.defId]?.name ?? 'an effect';
+    if (e.minimum && e.minimum > minimum) { minimum = e.minimum; minimumFrom = from; }
+    if (d === null) return;
     const per = e.per === undefined ? 1 : evalAmount(e.per as never, { table, overlay, controller, sourceIid, memory: overlay.memory, context: { iid, player: seat } });
-    if (per === null || per === 0) return;
-    changes.push({ n: d * per, from: table.defs[table.cards[sourceIid]?.defId]?.name ?? 'an effect' });
+    if (per === null || per <= 0) return;
+    changes.push({ ...d, times: per, from, ...(e.coloredOnly ? { coloredOnly: true } : {}) });
   };
   for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid) consider(s.effect, s.sourceIid, s.controller, false);
   // The card's own "costs {1} less for each …" (it works while the spell is being cast).
@@ -107,20 +115,34 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
     if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'affinity' || !a.param) continue;
     const n = affinityCount(view, behaviourOf, seat, a.param);
-    if (n) changes.push({ n: -n, from: `affinity ${a.param}` });
+    if (n) changes.push({ sign: -1, mana: '{1}', times: n, from: `affinity ${a.param}` });
   }
-  for (const c of changes) {
-    // 601.2f: reductions only take generic mana, never below zero.
-    const before = parts.generic;
-    parts.generic = Math.max(0, parts.generic + c.n);
-    const applied = parts.generic - before;
-    if (applied) lines.push(`${applied < 0 ? '−' : '+'} ${Math.abs(applied)} (${c.from})`);
+  // 601.2f: the total cost is the mana cost (or alternative cost), plus every increase, minus every
+  // reduction — in that order, so a reduction can take off what an increase put on (commander tax too).
+  for (const c of changes.filter((x) => x.sign > 0)) {
+    const more = parseCost(c.mana.repeat(c.times));
+    parts.generic += more.generic;
+    for (const [k, n] of Object.entries(more.colored) as ['W', number][]) parts.colored[k] = (parts.colored[k] ?? 0) + n;
+    parts.hybrid.push(...more.hybrid);
+    lines.push(`+ ${costTotal(more)} (${c.from})`);
+  }
+  for (const c of changes.filter((x) => x.sign < 0)) {
+    // Generic reductions take only generic mana, never below zero; a coloured one takes that colour, and
+    // what is left of it comes off the generic part (118.7c) unless the card says it reduces only coloured mana.
+    const off = parseCost(c.mana.repeat(c.times));
+    let applied = 0;
+    if (c.coloredOnly) {
+      for (const [k, n] of Object.entries(off.colored) as ['W', number][]) { const take = Math.min(parts.colored[k] ?? 0, n); if (take) { parts.colored[k] = (parts.colored[k] ?? 0) - take; applied += take; } if (!parts.colored[k]) delete parts.colored[k]; }
+    } else applied = reduceBy(parts, c.mana.repeat(c.times));
+    if (applied) lines.push(`− ${applied} (${c.from})`);
   }
   // 702.48a: offering: the sacrificed permanent's mana cost comes off the total (118.7c).
   for (const e of extras.filter((x) => x.reduce)) {
     const off = reduceBy(parts, e.mana);
     if (off) lines.push(`− ${off} (${e.label})`);
   }
+  // 601.2f: "each spell that would cost less than three mana to cast costs three" is applied last: the rest is generic.
+  if (minimum && costTotal(parts) < minimum) { const add = minimum - costTotal(parts); parts.generic += add; lines.push(`+ ${add} (${minimumFrom}: at least ${minimum})`); }
   const total = costTotal(parts);
   if (lines.length > 1) lines.push(`= ${total}`);
   return { parts, total, lines, printed };

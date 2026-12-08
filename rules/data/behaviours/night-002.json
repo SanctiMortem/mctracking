@@ -1,0 +1,1209 @@
+{
+ "batch": "night-002",
+ "createdAt": "2026-12-08T09:00:00.000Z",
+ "by": "night mana stream: \"N mana of any one color\" is one colour (add_mana.choice any_one_color); a reduction of coloured mana only (cost_change.coloredOnly); checked against card text",
+ "records": {
+  "716b3ea2-45b7-4a8f-af72-de7f4e510eff": {
+   "name": "Goldspan Dragon",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Goldspan Dragon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "becomes_target",
+          "what": {
+           "quantifier": "this"
+          },
+          "by": "spell"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "subtypes": [
+          "Treasure"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           },
+           {
+            "kind": "sacrifice",
+            "what": {
+             "quantifier": "this"
+            }
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 2,
+            "choice": "any_one_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "Being targeted by a spell (not an ability) is what triggers it",
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.events[1].by",
+     "equals": "spell"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "The trigger makes a token",
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "token_created",
+     "expect": true
+    }
+   ],
+   "notes": "Identical records; verified against text."
+  },
+  "7a30316b-dcd5-4a4b-b959-eecde7ca92e7": {
+   "name": "Branch of Vitu-Ghazi",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Branch of Vitu-Ghazi",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{3}",
+       "rule": "702.168"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "turned_face_up",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 2,
+         "choice": "any_one_color",
+         "persists": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "Turning face up is not entering",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "land"
+      ]
+     },
+     "expect": false
+    }
+   ],
+   "notes": "Writers identical. Two mana of one colour, kept until end of turn."
+  },
+  "7132b0ad-7bab-4379-ad82-a9af289f835e": {
+   "name": "Command Chair",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Command Chair",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 3,
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "mana_value",
+          "among": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "is": [
+            "commander"
+           ],
+           "controller": "you"
+          }
+         },
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-10-07",
+     "says": "The last ability is a mana ability.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].isManaAbility",
+     "equals": true
+    },
+    {
+     "ruling": "2026-10-07",
+     "says": "It looks at every commander you control, not only your own.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount.among",
+     "equals": {
+      "quantifier": "each",
+      "noun": "permanent",
+      "is": [
+       "commander"
+      ],
+      "controller": "you"
+     }
+    }
+   ],
+   "notes": "Writers differ only in noun \"permanent\" on the commander filter; same meaning, kept A."
+  },
+  "134d5b82-7940-4b33-a922-7f9d1f403e50": {
+   "name": "Lotus Field",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Lotus Field",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 3,
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].what",
+     "equals": {
+      "quantifier": "a",
+      "count": 2,
+      "types": [
+       "land"
+      ]
+     },
+     "says": "The two lands are any lands you control, this one included; with fewer than two others it goes too.",
+     "ruling": "2019-07-12"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "sacrifices",
+     "expect": true,
+     "says": "Entering forces a sacrifice of lands.",
+     "ruling": "2019-07-12"
+    }
+   ],
+   "notes": "Writers identical. any_color with amount 3 is three mana of one colour (any_combination is the other reading)."
+  },
+  "16182e01-22ff-4786-985d-919b47c4aa4d": {
+   "name": "Matzalantli, the Great Door // The Core",
+   "typeLine": "Legendary Artifact // Legendary Land",
+   "faces": [
+    {
+     "name": "Matzalantli, the Great Door",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "transform",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "distinct": "card_type",
+         "among": {
+          "quantifier": "each",
+          "anyTypes": [
+           "artifact",
+           "battle",
+           "creature",
+           "enchantment",
+           "land",
+           "planeswalker"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       }
+      }
+     ]
+    },
+    {
+     "name": "The Core",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "anyTypes": [
+            "artifact",
+            "battle",
+            "creature",
+            "enchantment",
+            "land",
+            "planeswalker"
+           ],
+           "noun": "card",
+           "zone": "graveyard",
+           "controller": "you"
+          }
+         },
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-10",
+     "says": "The back face's ability is a mana ability",
+     "kind": "field",
+     "path": "faces[1].abilities[0].isManaAbility",
+     "equals": true
+    },
+    {
+     "ruling": "2023-11-10",
+     "says": "Transforming does not make it leave the battlefield",
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "leaves",
+     "expect": false
+    }
+   ],
+   "notes": "Same meaning; kept B: permanent cards listed by the six permanent types (so Kindred instants/sorceries are out), and any_color with empty produces as in earlier batches."
+  },
+  "e41e8754-028c-4399-b530-de9e134d04b0": {
+   "name": "The Legend of Kyoshi // Avatar Kyoshi",
+   "typeLine": "Enchantment — Saga // Legendary Creature — Avatar",
+   "faces": [
+    {
+     "name": "The Legend of Kyoshi",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "card",
+           "zone": "hand",
+           "controller": "you"
+          }
+         },
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "addTypes": [
+          "Island"
+         ],
+         "duration": "permanent"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Avatar Kyoshi",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "land"
+         ]
+        },
+        "keywords": [
+         "trample",
+         "hexproof"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "choice": "any_one_color",
+         "amount": {
+          "aggregate": "greatest",
+          "stat": "power",
+          "among": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-10-02",
+     "says": "Greatest power is read as chapter I resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.aggregate",
+     "equals": "greatest"
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "The land stays an Island indefinitely.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].duration",
+     "equals": "permanent"
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "It comes back with its back face up.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].transformed",
+     "equals": true
+    },
+    {
+     "ruling": "2025-10-02",
+     "says": "Avatar Kyoshi's mana ability is a mana ability.",
+     "kind": "field",
+     "path": "faces[1].abilities[1].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Chapter II: B kept because it names the target land that \"that land\" refers to; the two ways of counting the hand mean the same."
+  },
+  "8badfd34-9b63-4ada-8012-b8cddaf5b492": {
+   "name": "Wirewood Channeler",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Wirewood Channeler",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "subtypes": [
+            "Elf"
+           ]
+          }
+         },
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writers identical. Counts Elves under any control."
+  },
+  "a9946ea0-bf0e-4c9c-a3c6-21337a5029ab": {
+   "name": "Zaxara, the Exemplary",
+   "typeLine": "Legendary Creature — Nightmare Hydra",
+   "faces": [
+    {
+     "name": "Zaxara, the Exemplary",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 2,
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "hasXInCost": true
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Hydra",
+          "power": "0",
+          "toughness": "0",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Hydra"
+          ]
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": "X"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].token.power",
+     "equals": "0",
+     "says": "The token enters as a 0/0, then gets its counters.",
+     "ruling": "2020-04-17"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[1].amount",
+     "equals": "X",
+     "says": "It gets X counters, X being the value chosen for the spell, even with two X in the cost.",
+     "ruling": "2020-04-17"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 2,
+     "event": "enters",
+     "expect": true,
+     "says": "The token entering is an event other abilities can see before the counters arrive.",
+     "ruling": "2020-04-17"
+    }
+   ],
+   "notes": "Writers identical apart from key order."
+  },
+  "f122624f-f30d-444e-a62a-939829241045": {
+   "name": "Kami of Whispered Hopes",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Kami of Whispered Hopes",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "counters",
+        "counter": "+1/+1",
+        "plus": 1,
+        "filter": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         },
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true,
+     "says": "The tap ability is a mana ability.",
+     "ruling": "2023-04-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.plus",
+     "equals": 1,
+     "says": "Each Kami adds one more +1/+1 counter.",
+     "ruling": "2023-04-14"
+    }
+   ],
+   "notes": "Writers agree; verified against text and rulings."
+  },
+  "acfe7ec0-0606-4d5e-b1fa-25f0c7aeec47": {
+   "name": "Sanctum Weaver",
+   "typeLine": "Enchantment Creature — Dryad",
+   "faces": [
+    {
+     "name": "Sanctum Weaver",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{U}",
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "enchantment"
+           ],
+           "controller": "you"
+          }
+         },
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-06-18",
+     "says": "It is a mana ability and cannot be responded to",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Identical in meaning."
+  },
+  "ee6099b0-fb1f-42f1-b862-7708c6e36d05": {
+   "name": "Lion's Eye Diamond",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Lion's Eye Diamond",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": {
+          "ref": "cards_in_hand",
+          "of": "you"
+         }
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 3,
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true,
+       "timing": "instant"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2004-10-04",
+     "says": "It is a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    },
+    {
+     "ruling": "2004-10-04",
+     "says": "Only usable when an instant could be cast",
+     "kind": "field",
+     "path": "faces[0].abilities[0].timing",
+     "equals": "instant"
+    }
+   ],
+   "notes": "Identical records."
+  },
+  "bf418a2f-e639-4e52-9cad-5a0713a1829b": {
+   "name": "Morophon, the Boundless",
+   "typeLine": "Legendary Creature — Shapeshifter",
+   "faces": [
+    {
+     "name": "Morophon, the Boundless",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_enters_choose",
+        "choice": "creature_type"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "ofChosen": "creature_type"
+        },
+        "delta": "-{W}{U}{B}{R}{G}",
+        "who": "you",
+        "coloredOnly": true
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "ofChosen": "creature_type",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effect.delta",
+     "equals": "-{W}{U}{B}{R}{G}",
+     "says": "Reduction is at most one mana of each colour, never generic.",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.choice",
+     "equals": "creature_type",
+     "says": "The choice must be a creature type, not a card type or supertype.",
+     "ruling": "2019-06-14"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.what.quantifier",
+     "equals": "another_each",
+     "says": "Bonus covers only other creatures of the type, and ends when this leaves.",
+     "ruling": "2019-06-14"
+    }
+   ],
+   "notes": "Writers identical. Coloured-only reduction is carried by the coloured symbols in delta; applies to spells you cast of the chosen type."
+  },
+  "11323af4-b8b8-4ca9-932f-377c7fd77dea": {
+   "name": "The Eternity Elevator",
+   "typeLine": "Legendary Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "The Eternity Elevator",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}",
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "choice": "any_one_color",
+         "amount": {
+          "counters": "charge",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 20
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].restriction.right",
+     "equals": 20,
+     "says": "The second mana ability needs 20 or more charge counters."
+    }
+   ],
+   "notes": "Identical records. Station threshold written as a charge-counter restriction, as in earlier accepted Spacecraft."
+  },
+  "5f2be3c2-060a-43e1-b63b-9cd3c78ffcb0": {
+   "name": "Ilysian Caryatid",
+   "typeLine": "Creature — Plant",
+   "faces": [
+    {
+     "name": "Ilysian Caryatid",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "isManaAbility": true,
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ],
+           "stat": {
+            "stat": "power",
+            "op": ">=",
+            "value": 4
+           }
+          },
+          "atLeast": 1
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [],
+           "amount": 2,
+           "choice": "any_one_color"
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [],
+           "amount": 1,
+           "choice": "any_color"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-01-24",
+     "says": "It is a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Two mana of any one colour written as any_color amount 2 (any_combination would be mixed colours)."
+  }
+ }
+}

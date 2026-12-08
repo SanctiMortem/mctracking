@@ -135,7 +135,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       create_token: { who: 'Who', amount: 'Amount', token: 'TokenSpec' },
       add_mana: {
         produces: 'string[]', amount: 'Amount?', who: 'Who?',
-        choice: `'one_of'|'any_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'|'each_color_among'?`,
+        choice: `'one_of'|'any_color'|'any_one_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'|'each_color_among'?`,
         among: 'ObjectSpec?', persists: 'Duration?', spendOn: 'ObjectSpec[]?', grantsSpell: 'GrantsSpell?', spendOnly: 'string?', rider: 'string?',
       },
       search_library: { countAmount: 'Amount?', who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', upTo: 'boolean?', shuffle: 'boolean?', alsoFrom: 'Zone[]?', restTo: 'Zone?' },
@@ -232,6 +232,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       activates: { who: PLAYER3, what: 'ObjectSpec?', manaAbility: 'boolean?' },
       chapter: { chapters: 'number[]' },
       turned_face_up: { what: 'ObjectSpec' },
+      unlocked: { what: 'ObjectSpec', door: 'number?' },
       mana_spent: { what: 'ObjectSpec?' },
       keyword_action: { name: 'string', who: PLAYER3, what: 'ObjectSpec?' },
       any_of: { events: 'TriggerEvent[]' },
@@ -263,7 +264,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       grant_all: { removeAll: 'boolean?', keywordCost: `'its_mana_cost'?`, what: 'ObjectSpec', keywords: 'string[]', abilities: 'Ability[]?', remove: 'string[]?', layer: `'6'` },
       add_types: { what: 'ObjectSpec', types: 'string[]?', subtypes: `string[] / 'every_basic_land_type'|'every_creature_type'|'chosen_type'?`, layer: `'4'` },
       control: { what: 'ObjectSpec', who: 'Who', layer: `'2'` },
-      cost_change: { what: 'ObjectSpec', delta: 'string', extraCosts: 'Cost[]?', who: `${PLAYER3}?`, per: 'Amount?', condition: 'Condition?' },
+      cost_change: { what: 'ObjectSpec', delta: 'string', extraCosts: 'Cost[]?', who: `${PLAYER3}?`, per: 'Amount?', condition: 'Condition?', coloredOnly: 'boolean?', minimum: 'number?' },
       cant: {
         what: 'ObjectSpec?', who: 'Who?',
         action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'`,
@@ -319,13 +320,13 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
     tag: 'kind',
     kinds: {
       keyword: { name: 'string', param: 'string?', rule: 'string?', cost: 'Cost[]?' },
-      triggered: { event: 'TriggerEvent', condition: 'Condition?', optional: 'boolean?', oncePerTurn: 'boolean?', firstTimeEachTurn: 'boolean?', conditionOnTrigger: 'boolean?', zone: 'Zone?', level: 'number?', chosen: 'string?', effects: 'Effect[]' },
+      triggered: { event: 'TriggerEvent', condition: 'Condition?', optional: 'boolean?', oncePerTurn: 'boolean?', firstTimeEachTurn: 'boolean?', conditionOnTrigger: 'boolean?', zone: 'Zone?', level: 'number?', chosen: 'string?', door: 'number?', effects: 'Effect[]' },
       activated: {
         costs: 'Cost[]', effects: 'Effect[]', isManaAbility: 'boolean', timing: `'sorcery'|'instant'?`, restriction: 'Condition?',
-        oncePerTurn: 'boolean?', zone: 'Zone?', costChange: 'CostChange?', level: 'number?', chosen: 'string?',
+        oncePerTurn: 'boolean?', zone: 'Zone?', costChange: 'CostChange?', level: 'number?', chosen: 'string?', door: 'number?',
       },
-      static: { effect: 'StaticEffect', condition: 'Condition?', zone: 'Zone?', level: 'number?', chosen: 'string?' },
-      replacement: { effect: 'ReplacementEffect', level: 'number?', chosen: 'string?' },
+      static: { effect: 'StaticEffect', condition: 'Condition?', zone: 'Zone?', level: 'number?', chosen: 'string?', door: 'number?' },
+      replacement: { effect: 'ReplacementEffect', level: 'number?', chosen: 'string?', door: 'number?' },
       spell: { effects: 'Effect[]', additionalCosts: 'Cost[]?', condition: 'Condition?' },
       unparsed: { text: 'string' },
     },

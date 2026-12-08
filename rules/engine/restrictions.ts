@@ -201,8 +201,10 @@ export function activatesAsThoughHaste(view: EngineView, behaviourOf: BehaviourO
  * "creature spells you control can't be countered", or an effect ("spells you control can't be
  * countered this turn"). The card that says so is named.
  */
-export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: Pick<StackItem, 'kind' | 'controller' | 'source'>): string | null {
+export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: Pick<StackItem, 'kind' | 'controller' | 'source'> & { cast?: { cantBeCountered?: boolean } }): string | null {
   if (item.kind !== 'spell' || !item.source.iid) return null;
+  // 106.6: mana spent on it said so ("that spell can't be countered").
+  if (item.cast?.cantBeCountered) return 'the mana spent on it';
   const card = view.table.cards[item.source.iid];
   if (!card) return null;
   // Its own words work while it's a spell (a static ability that works on the stack).

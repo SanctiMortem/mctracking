@@ -57,8 +57,8 @@ describe('triggers', () => {
   it('"When you cast this spell" triggers from the stack', () => {
     const [a] = abilities('Echo Gadget', 'When you cast this spell, draw two cards.', 'Artifact');
     expect(a).toEqual({ kind: 'triggered', event: { on: 'cast', what: { quantifier: 'this' }, who: 'you' }, zone: 'stack', effects: [{ kind: 'draw', who: 'you', amount: 2 }] });
-    // Copying the spell itself is left to the players (the copy of a permanent spell becomes a token, 707.10f).
-    expect(abilities('Echo Gadget', 'When you cast this spell, copy it.', 'Artifact')[0]).toMatchObject({ kind: 'triggered', effects: [{ kind: 'unparsed' }] });
+    // Copying the spell itself: the engine copies the spell the trigger came from (the copy of a permanent spell becomes a token, 707.10f).
+    expect(abilities('Echo Gadget', 'When you cast this spell, copy it.', 'Artifact')[0]).toMatchObject({ kind: 'triggered', zone: 'stack', effects: [{ kind: 'copy_spell', what: { quantifier: 'this' } }] });
   });
 
   it('reads "is put into a graveyard from the battlefield" and "This ability triggers only once each turn"', () => {

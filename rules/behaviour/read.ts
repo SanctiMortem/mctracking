@@ -732,9 +732,11 @@ const EFFECT_READERS: Reader[] = [
       const amount = equalAmount(m[2]);
       return amount === null ? null : { kind: 'add_mana', produces: [m[1].toUpperCase()], amount };
     }
-    m = s.match(/^add (\w+) mana of any (?:one )?color( in your commander's color identity)?$/i);
+    m = s.match(/^add (\w+) mana of any (one )?color( in your commander's color identity)?$/i);
     if (m && readNumber(m[1]) !== null) {
-      return { kind: 'add_mana', produces: [], amount: readNumber(m[1])!, choice: m[2] ? 'commander_identity' : 'any_color' };
+      // "Three mana of any one color" is three of the same colour (not three free choices).
+      const n = readNumber(m[1])!;
+      return { kind: 'add_mana', produces: [], amount: n, choice: m[3] ? 'commander_identity' : m[2] && typeof n === 'number' && n > 1 ? 'any_one_color' : 'any_color' };
     }
     return null;
   },
@@ -1166,6 +1168,15 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
       }
       const spend = clause.match(/^Spend this mana only to (.+?)(?:, and (that spell can't be countered))?$/i);
       if (spend && last?.kind === 'add_mana') {
+        // "… only to cast creature spells / Dragon spells / legendary spells": a filter the engine can check;
+        // anything else stays in words (the player is asked when the mana is spent).
+        const kind = spend[1].match(/^cast (?:an? )?(creature|artifact|legendary|instant and sorcery|[A-Z][a-z]+) spells?$/);
+        if (kind) {
+          const w = kind[1];
+          last.spendOn = [{ quantifier: 'a', noun: 'spell', ...(w === 'legendary' ? { supertypes: ['legendary'] } : w === 'instant and sorcery' ? { types: ['instant', 'sorcery'] } : /^[a-z]/.test(w) ? { types: [w] } : { subtypes: [w] }) }];
+          if (spend[2]) last.grantsSpell = { cantBeCountered: true };
+          continue;
+        }
         last.spendOnly = spend[1];
         if (spend[2]) last.rider = spend[2];
         continue;
@@ -1204,6 +1215,8 @@ function readTrigger(head: string): TriggerEvent | null {
     const b = readTrigger(`Whenever ${m[2]} attacks`);
     return a && b ? { on: 'any_of', events: [a, b] } : null;
   }
+  // Rooms (709.5h): the door this line is printed on gets unlocked (the catalog says which door).
+  if (/^When you unlock this door$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'this' } };
   if ((m = h.match(/^When (.+?) enters untapped$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'enters', what: o, untapped: true } : null;
@@ -1404,6 +1417,7 @@ function readCosts(text: string): Cost[] {
     if (m) { const n = xAmount(m[1]); if (n) return { kind: 'pay_life', amount: n }; }
     m = p.match(/^Pay (\w+) life$/i);
     if (m && readNumber(m[1]) !== null) return { kind: 'pay_life', amount: readNumber(m[1])! };
+    if (/^Pay life equal to the number of colors in your commanders?'s? color identity$/i.test(p)) return { kind: 'pay_life', amount: { ref: 'commander_identity_colors' } };
     m = p.match(/^Discard (\w+) cards?$/i);
     if (m && readNumber(m[1]) !== null) return { kind: 'discard', amount: readNumber(m[1])! };
     m = p.match(/^Reveal (an? .+? card) from your hand$/);
@@ -1870,7 +1884,9 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     readingDiesSelf = false;
     // "That many": the damage dealt, the life gained or lost, or how many of "one or more" it was.
     const counted = ['deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'gains_life', 'loses_life'].includes(event.on) || (event as { what?: ObjectSpec }).what?.quantifier === 'one_or_more';
-    const effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);
+    let effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);
+    // "When you cast this spell, copy it": the spell itself (a copy of a permanent spell becomes a token, 707.10f).
+    if (selfIs('cast') && effects.length === 1 && effects[0].kind === 'unparsed' && /^copy it\.?$/i.test(effects[0].text.trim())) effects = [{ kind: 'copy_spell', what: { quantifier: 'this' } }];
     return [{
       kind: 'triggered', event, ...(condition !== undefined ? { condition } : {}), ...(whileCondition !== undefined && ifCondition === undefined ? { conditionOnTrigger: true } : {}), ...(optional ? { optional } : {}),
       ...(ONCE.test(line) ? { oncePerTurn: true } : {}),

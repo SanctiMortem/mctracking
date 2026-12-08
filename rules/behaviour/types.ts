@@ -317,6 +317,8 @@ export type Effect =
       who?: Who;
       choice?:
         | 'one_of' | 'any_color' | 'commander_identity' | 'any_combination' | 'chosen_color' | 'any_type'
+        /** "Three mana of any one color": `amount` mana, all of the one colour chosen (among `produces` when it lists some). */
+        | 'any_one_color'
         /** "One mana of any type that land produced" (Mirari's Wake, Heartbeat of Spring): a triggered mana ability's extra. */
         | 'that_land_produced'
         /** Colours/types that lands (or `among`) could produce or have. */
@@ -480,6 +482,8 @@ export type TriggerEvent =
   | { on: 'activates'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec; manaAbility?: boolean }
   | { on: 'chapter'; chapters: number[] }
   | { on: 'turned_face_up'; what: ObjectSpec }
+  /** "When you unlock this door" (709.5h): the Room gets that door's unlocked designation, as it enters or later. `door`: which one (set by the catalog). */
+  | { on: 'unlocked'; what: ObjectSpec; door?: number }
   /** "When that mana is spent to cast …": mana from this card's own ability pays for `what`. */
   | { on: 'mana_spent'; what?: ObjectSpec }
   | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any'; /** The object that did it ("a creature you control explores"). */ what?: ObjectSpec }
@@ -517,7 +521,7 @@ export type StaticEffect =
   | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6' }
   | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
-  | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition }
+  | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition; /** "This effect reduces only the amount of colored mana you pay": a coloured reduction never comes off the generic part (otherwise 118.7c). */ coloredOnly?: boolean; /** "Each spell that would cost less than N mana to cast costs N" (applied last, 601.2f). */ minimum?: number }
   | {
       kind: 'cant';
       /** Objects restricted; or use `who` for players. */
@@ -641,6 +645,8 @@ export type Ability =
       level?: number;
       /** Works only while this was the option chosen as the permanent entered (`as_enters_choose` with `options`). */
       chosen?: string;
+      /** Rooms (709.5): the door (0 left, 1 right) this ability belongs to; it works only while that door is unlocked. Set by the catalog. */
+      door?: number;
       effects: Effect[];
     }
   | {
@@ -660,9 +666,10 @@ export type Ability =
       costChange?: { delta: string; per?: Amount; condition?: Condition };
       level?: number;
       chosen?: string;
+      door?: number;
     }
-  | { kind: 'static'; effect: StaticEffect; /** "As long as …". */ condition?: Condition; /** Where it works from, when not the battlefield. */ zone?: Zone; level?: number; chosen?: string }
-  | { kind: 'replacement'; effect: ReplacementEffect; level?: number; chosen?: string }
+  | { kind: 'static'; effect: StaticEffect; /** "As long as …". */ condition?: Condition; /** Where it works from, when not the battlefield. */ zone?: Zone; level?: number; chosen?: string; door?: number }
+  | { kind: 'replacement'; effect: ReplacementEffect; level?: number; chosen?: string; door?: number }
   | { kind: 'spell'; effects: Effect[]; additionalCosts?: Cost[]; condition?: Condition }
   | { kind: 'unparsed'; text: string };
 

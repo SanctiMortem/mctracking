@@ -73,6 +73,8 @@ export function manaOptions(effects: Effect[]): ManaKey[] {
   for (const e of effects) {
     // "In any combination of colors": it stays "any" in the pool, each mana's colour chosen as it's spent.
     if (e.kind !== 'add_mana' || (e.who && e.who !== 'you') || !e.choice || e.choice === 'chosen_color' || e.choice === 'any_combination' || e.choice === 'each_color_among') continue;
+    // "{R}{R} or {G}{G}" (several symbols at once): not one colour to pick; the engine asks which (manaYields).
+    if (e.choice === 'one_of' && e.produces.some((sym) => (sym.match(/\{/g) ?? []).length > 1)) continue;
     if (e.choice === 'one_of') for (const sym of e.produces) { const s = sym.replace(/[{}]/g, ''); if ((MANA_KEYS as readonly string[]).includes(s) && s !== 'any') out.add(s as ManaKey); }
     else for (const c of COLORS) out.add(c);
   }
@@ -147,15 +149,15 @@ export function payFromPool(p: ManaPool | undefined, c: CostParts): ManaPool | n
     return true;
   };
   for (const [k, n] of Object.entries(c.colored) as [ManaKey, number][]) {
-    for (let i = 0; i < n; i++) if (!take(k) && !take('any')) return null;
+    // {C} is paid only with colourless mana (107.4c): "any" is mana of a colour still to be named.
+    for (let i = 0; i < n; i++) if (!take(k) && !(k !== 'C' && take('any'))) return null;
   }
   for (const h of c.hybrid) {
     const colours = h.filter((x) => (MANA_KEYS as readonly string[]).includes(x)) as ManaKey[];
     if (colours.some((k) => take(k))) continue;
     if (take('any')) continue;
     if (h.includes('generic2') && poolTotal(pool) >= 2) { const left = spendPool(pool, 2); if (left) { Object.assign(pool, { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0, any: 0 }, left); continue; } }
-    if (h.includes('life')) continue; // Phyrexian: the player pays 2 life by hand
-    return null;
+    return null; // (a Phyrexian symbol paid with life is taken off the cost before this, 107.4f)
   }
   const left = spendPool(pool, c.generic);
   if (!left) return null;
@@ -208,4 +210,157 @@ export function suggestSources(pool: ManaPool | undefined, cost: CostParts, sour
     have = addPool(have, s.makes);
   }
   return payFromPool(have, cost) ? chosen : null;
+}
+
+// ─── What a mana ability makes, choice by choice ─────────────────────────────
+
+/**
+ * What one "add mana" instruction makes: fixed mana; one of several results the player picks
+ * ("{B} or {G}", "three mana of any one color": {W}{W}{W}, {U}{U}{U}…); or `n` mana in any
+ * combination of some colours (a filter land: {U}{U}, {U}{R} or {R}{R}).
+ */
+export type ManaYield = { fixed: ManaPool } | { oneOf: ManaPool[]; /** The options' names when they are colours to choose ("choose a color"). */ labels?: string[] } | { split: { n: number; among: ManaKey[] } };
+
+export const FIVE: readonly ManaKey[] = COLORS;
+
+/** "{B}{B}{B}" → { B: 3 }; "{2}" → { C: 2 } (generic numbers in a mana ability are colourless mana). */
+export function symbolsPool(text: string, times = 1): ManaPool {
+  let out: ManaPool = {};
+  for (const sym of text.match(/\{[^}]+\}/g) ?? [text]) {
+    const s = sym.replace(/[{}]/g, '').toUpperCase();
+    if (/^\d+$/.test(s)) out = addPool(out, { C: Number(s) * times });
+    else if ((MANA_KEYS as readonly string[]).includes(s)) out = addPool(out, { [s]: times } as ManaPool);
+    else out = addPool(out, { any: times });
+  }
+  for (const k of MANA_KEYS) if (!out[k]) delete out[k];
+  return out;
+}
+
+const isFive = (among: ManaKey[]) => among.length === 5 && COLORS.every((c) => among.includes(c));
+
+/** Every way to make `n` mana from these colours ({U}{U}, {U}{R}, {R}{R}); null when there are more than `cap`. */
+export function splitOptions(n: number, among: ManaKey[], cap = 6): ManaPool[] | null {
+  let out: ManaPool[] = [{}];
+  among.forEach((k, i) => {
+    const next: ManaPool[] = [];
+    for (const p of out) {
+      const left = n - poolTotal(p);
+      if (i === among.length - 1) { next.push(left ? { ...p, [k]: left } : p); continue; }
+      for (let take = left; take >= 0; take--) next.push(take ? { ...p, [k]: take } : p);
+    }
+    out = next.length > 200 ? next.slice(0, 200) : next;
+  });
+  return out.length > cap ? null : out;
+}
+
+/**
+ * A yield with the choice made, when it can be made without asking: fixed mana; a colour given
+ * (the pay sheet's or the Mana sheet's) that names one of the options; one mana (or several, in any
+ * combination) of any of the five colours, which floats as "any" until it's spent. Null: ask.
+ */
+export function settledYield(y: ManaYield, color?: ManaKey): ManaPool | null {
+  if ('fixed' in y) return y.fixed;
+  const pick = color && color !== 'any' ? color : undefined;
+  if ('split' in y) {
+    const { n, among } = y.split;
+    if (n <= 0 || !among.length) return {};
+    if (among.length === 1) return { [among[0]]: n } as ManaPool;
+    if (pick && among.includes(pick)) return { [pick]: n } as ManaPool;
+    return isFive(among) ? { any: n } : null;
+  }
+  if (!y.oneOf.length) return {};
+  if (y.oneOf.length === 1) return y.oneOf[0];
+  const only = (p: ManaPool) => { const ks = MANA_KEYS.filter((k) => p[k]); return ks.length === 1 ? ks[0] : null; };
+  if (pick) { const hit = y.oneOf.filter((p) => only(p) === pick); if (hit.length === 1) return hit[0]; }
+  // One mana of any colour: it floats as "any" (its colour is named as it's spent).
+  const singles = y.oneOf.map(only);
+  if (y.oneOf.length === 5 && y.oneOf.every((p) => poolTotal(p) === 1) && COLORS.every((c) => singles.includes(c))) return { any: 1 };
+  return null;
+}
+
+/** How much of a cost's coloured part a pool still leaves unpaid, by colour (hybrid: half a point for each colour that would do). */
+function unmet(have: ManaPool, cost: CostParts | undefined): Partial<Record<ManaKey, number>> {
+  const out: Partial<Record<ManaKey, number>> = {};
+  if (!cost) return out;
+  for (const [k, n] of Object.entries(cost.colored) as [ManaKey, number][]) { const d = n - (have[k] ?? 0); if (d > 0) out[k] = d; }
+  for (const h of cost.hybrid) for (const k of h) if ((MANA_KEYS as readonly string[]).includes(k) && !(have[k as ManaKey] ?? 0)) out[k as ManaKey] = (out[k as ManaKey] ?? 0) + 0.5;
+  return out;
+}
+
+/**
+ * Auto-pay (the player tapped the source to pay a cost and named no colour): the result that pays
+ * the most of what the cost still needs, given the mana already there. The first one when none helps.
+ */
+export function bestYield(y: ManaYield, have: ManaPool | undefined, cost: CostParts | undefined): ManaPool {
+  const settled = settledYield(y);
+  if (settled) return settled;
+  if ('split' in y) {
+    let out: ManaPool = {};
+    for (let i = 0; i < y.split.n; i++) {
+      const need = unmet(addPool(have, out), cost);
+      const k = [...y.split.among].sort((a, b) => (need[b] ?? 0) - (need[a] ?? 0))[0];
+      out = addPool(out, { [k]: 1 } as ManaPool);
+    }
+    return out;
+  }
+  if (!('oneOf' in y)) return {};
+  const need = unmet(have ?? {}, cost);
+  const score = (p: ManaPool) => MANA_KEYS.reduce((n, k) => n + Math.min(p[k] ?? 0, need[k] ?? 0), 0);
+  return [...y.oneOf].sort((a, b) => score(b) - score(a))[0] ?? {};
+}
+
+/** "{U}{R}" for a question's options. */
+export function poolSymbols(p: ManaPool): string {
+  return MANA_KEYS.flatMap((k) => Array.from({ length: p[k] ?? 0 }, () => (k === 'any' ? '{any}' : `{${k}}`))).join('') || 'nothing';
+}
+
+// ─── Mana with strings attached (106.6) ──────────────────────────────────────
+
+/**
+ * Mana kept apart from the plain floating pool because something is tied to it: it can be spent
+ * only on certain things ("spend this mana only to cast creature spells"), spending it gives the
+ * spell something ("that spell can't be countered"), or it doesn't empty as steps end.
+ */
+export interface TiedMana {
+  mana: ManaPool;
+  /** The card that made it, for the words shown and for "of the chosen type". */
+  source: string;
+  sourceIid?: string;
+  /** The source's choices as the mana was made ("of the chosen type"), should it leave before the mana is spent. */
+  chosen?: Record<string, string>;
+  spendOn?: unknown[];
+  spendOnly?: string;
+  /** What it may be spent on, in words, for the notes and the question ("creature spells of the chosen type"). */
+  only?: string;
+  grantsSpell?: { keywords?: string[]; cantBeCountered?: boolean };
+  persists?: string;
+  /** "When that mana is spent to cast …": what it must pay for, and what happens then (a trigger). */
+  onSpent?: { what?: unknown; effects: unknown[] };
+  /** The turn it was made in (mana that lasts "until end of turn"). */
+  turn: number;
+}
+
+/**
+ * Pay as much of a cost as this mana can: coloured symbols from that colour (else "any"), hybrid
+ * from one of its colours, then generic from what is left. Returns the mana left and the cost left.
+ */
+export function payPartly(p: ManaPool, c: CostParts): { left: ManaPool; rest: CostParts; used: number } {
+  const pool: ManaPool = { ...p };
+  const rest: CostParts = { generic: c.generic, colored: { ...c.colored }, hybrid: [] };
+  let used = 0;
+  const take = (k: ManaKey) => { if ((pool[k] ?? 0) < 1) return false; pool[k] = (pool[k] ?? 0) - 1; used++; return true; };
+  for (const [k, n] of Object.entries(c.colored) as ['W', number][]) {
+    for (let i = 0; i < n; i++) { if (take(k) || ((k as string) !== 'C' && take('any'))) rest.colored[k] = (rest.colored[k] ?? 0) - 1; else break; }
+    if (!rest.colored[k]) delete rest.colored[k];
+  }
+  for (const h of c.hybrid) {
+    const colours = h.filter((x) => (MANA_KEYS as readonly string[]).includes(x)) as ManaKey[];
+    if (colours.some((k) => take(k)) || (colours.length && take('any'))) continue;
+    rest.hybrid.push(h);
+  }
+  for (const k of ['C', 'W', 'U', 'B', 'R', 'G', 'any'] as ManaKey[]) {
+    while (rest.generic > 0 && take(k)) rest.generic--;
+  }
+  for (const k of MANA_KEYS) if (!pool[k]) delete pool[k];
+  return { left: pool, rest, used };
 }

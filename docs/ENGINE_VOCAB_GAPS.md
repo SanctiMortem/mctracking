@@ -11,14 +11,14 @@ These records are already right as data. The engine does not act on them, or act
 | # | Cards in decks | What is wrong | Where |
 |---|---|---|---|
 | 1 | 25 (Triomes, cycling lands, Void Beckoner, Titanoth Rex, The Balrog of Moria, …) | **Cycling** is a bare keyword: no activated ability from hand, and the `cycles` event is never raised, so "when you cycle" triggers never fire. Expand it like equip: `{ kind: 'activated', zone: 'hand', keyword: 'cycling', costs: [mana, { kind: 'discard', amount: 1, what: this }], effects: [draw 1] }`, and emit `cycles`. | `rules/engine/catalog.ts` (keyword expansion), `rules/stack/triggers.ts` |
-| 2 | 9 (Lotus Field, Goldspan Dragon, Command Chair, Wirewood Channeler, Branch of Vitu-Ghazi, Overgrown Zealot, Bigger on the Inside, Matzalantli, The Legend of Kyoshi) | "N mana of any **one** color" is recorded as `amount: N, choice: 'any_color'`, which the pool treats as N mana of freely different colours. See 2.1 for the field. | `rules/engine/mana.ts` |
-| 3 | 5 (Cascade Bluffs, Fire-Lit Thicket, Mystic Gate, Twilight Mire, Rivaz of the Claw) | `choice: 'any_combination'` ignores `produces`: a filter land (`produces: ['{U}','{R}'], amount: 2`) must give only those colours. The reader now reads filter lands this way (it read them as one mana of any colour before). | `rules/engine/mana.ts` |
-| 4 | 3 council cards with a ward cost that is not mana (Sauron, the Dark Lord; Hexing Squelcher; any record with `cost` and no `param`) | `wardCost()` reads only `param`; a keyword with `cost: Cost[]` and no `param` comes out as ward `{0}`, i.e. **free**. Read `cost` first. Reader readings and Captain Howler now carry both `param` (words) and `cost` (data), so they keep today's "by hand" behaviour until this is fixed. | `rules/engine/live.ts` `wardCost` |
+| 2 | 9 (Lotus Field, Goldspan Dragon, Command Chair, Wirewood Channeler, Branch of Vitu-Ghazi, Overgrown Zealot, Bigger on the Inside, Matzalantli, The Legend of Kyoshi) | **Done (night pass 2, mana stream).** "N mana of any **one** color" was recorded as `amount: N, choice: 'any_color'`, which the pool treats as N mana of freely different colours. See 2.1 for the field. | `rules/engine/mana.ts` |
+| 3 | 5 (Cascade Bluffs, Fire-Lit Thicket, Mystic Gate, Twilight Mire, Rivaz of the Claw) | **Done (night pass 2, mana stream).** `choice: 'any_combination'` ignored `produces`: a filter land (`produces: ['{U}','{R}'], amount: 2`) must give only those colours. The reader now reads filter lands this way (it read them as one mana of any colour before). | `rules/engine/mana.ts` |
+| 4 | 3 council cards with a ward cost that is not mana (Sauron, the Dark Lord; Hexing Squelcher; any record with `cost` and no `param`) | **Done (night pass 2, mana stream).** `wardCost()` read only `param` (now `wardOf` reads `cost` first and charges it); a keyword with `cost: Cost[]` and no `param` comes out as ward `{0}`, i.e. **free**. Read `cost` first. Reader readings and Captain Howler now carry both `param` (words) and `cost` (data), so they keep today's "by hand" behaviour until this is fixed. | `rules/engine/live.ts` `wardCost` |
 | 5 | 2 (Collective Defiance, Collective Resistance) | **Escalate** (702.120) is not charged: extra modes are free. The cost is on the keyword's `param`. | casting costs |
-| 6 | 2 (Dollmaker's Shop // Porcelain Gallery, Restricted Office // Lecture Hall) | **Rooms** (709.5). The reader now gives one face per door. The engine needs locked/unlocked doors: cast either half, unlock the other for its mana cost as a sorcery, and a face's abilities work only while its door is unlocked. Today face 0 is always on and face 1 never. | faces, casting |
-| 7 | 2 (Brazen Borrower // Petty Theft, and any other adventure card) | Adventure cards are two faces (permanent, then the adventure spell); the reader now reads them that way too. The engine never offers casting the adventure half. | casting |
+| 6 | 2 (Dollmaker's Shop // Porcelain Gallery, Restricted Office // Lecture Hall) | **Done (night pass 2, mana stream).** The catalog puts both doors on one face, each ability marked `door`; `chosen.door0/door1`; the `unlock` action. **Rooms** (709.5). The reader now gives one face per door. The engine needs locked/unlocked doors: cast either half, unlock the other for its mana cost as a sorcery, and a face's abilities work only while its door is unlocked. Today face 0 is always on and face 1 never. | faces, casting |
+| 7 | 2 (Brazen Borrower // Petty Theft, and any other adventure card) | **Done (night pass 2, mana stream).** Adventure cards are two faces (permanent, then the adventure spell); the reader now reads them that way too. The engine never offers casting the adventure half. | casting |
 | 8 | 1 each | **Toxic** on tokens (White Sun's Twilight); **champion** (Wren's Run Packmaster: written out as two triggers in night-001, drop them if the keyword gets expanded); **hexproof from** activated and triggered abilities (Volatile Stormdrake, 702.11d); `up_to_another_target` must exclude the ability's earlier target, not the source (Drakuseth, Maw of Flames), and belongs in `TARGETED_OBJECT`. | various |
-| 9 | 1 (Starfleet Communicator) | "When you cast this spell, copy it" on a permanent spell: with `copy_spell` of `this` on a cast trigger the card lab never settles (120 steps). The reader leaves "copy it" in words until the engine makes the token copy (707.10f) without retriggering. | `rules/stack/resolve.ts` copy |
+| 9 | 1 (Starfleet Communicator) | **Done (night pass 2, mana stream).** "When you cast this spell, copy it" on a permanent spell: with `copy_spell` of `this` on a cast trigger the card lab never settles (120 steps). The reader leaves "copy it" in words until the engine makes the token copy (707.10f) without retriggering. | `rules/stack/resolve.ts` copy |
 | 10 | — | `move_counters` from an object that has left the battlefield must use last known information and `counter: 'any'` must mean every kind (The Ozolith, new record in night-001). `{ ref: 'that_much' }` on a "one or more … attack" trigger is the batch size (The Ur-Dragon, new record): already so in `triggers.ts`, worth a live test. | resolve |
 
 ## 2. Small additive vocabulary (one field each)
@@ -27,9 +27,9 @@ These records are already right as data. The engine does not act on them, or act
 
 | Cards | Need | Proposed |
 |---|---|---|
-| 9 (see 1.2) | Several mana of one colour | `add_mana.choice: 'any_one_color'` |
+| 9 (see 1.2) | Several mana of one colour | `add_mana.choice: 'any_one_color'` — **done** (13 records in night-002) |
 | Smaug, Wicked Worm; Rain of Riches | "mana from a Treasure was spent to cast it" | `Condition { kind: 'mana_spent_from'; what: ObjectSpec }`, and the engine remembering which permanents' mana paid for a spell |
-| Bigger on the Inside | Mana for another player | resolve `add_mana.who` other than you |
+| Bigger on the Inside | Mana for another player | resolve `add_mana.who` other than you — **done** for spells and abilities that resolve; a mana ability that gives someone else mana is still by hand |
 | Opal Palace | Mana that gives the spell it pays for extra counters | `grantsSpell.entersWithCounters: { counter, amount, if?: ObjectSpec }` |
 | Overgrown Zealot | Mana only for turning permanents face up | `spendOn` entry for the special action, e.g. `{ noun: 'permanent', is: ['face_down'] }` meaning "to turn it face up" |
 | War Room | Life equal to the colours in your commanders' identity | `Amount { ref: 'commander_identity_colors' }` |
@@ -52,7 +52,7 @@ Status (events stream, pass 2): done in the vocabulary, the engine and tests (`_
 | The Lost and the Damned | Enters from anywhere but your hand | `enters.notFrom?: Zone` |
 | Tyvar the Bellicose | A mana ability of this resolves; the mana it made | `{ on: 'mana_ability_resolves'; what }`, `Amount { ref: 'mana_produced' }` |
 | Sower of Discord | Damage dealt to a chosen player; the other chosen player | `as_enters_choose.count`, `Who 'other_chosen_player'` |
-| Restricted Office | You unlock this door | `{ on: 'unlocked'; what: this }` (with 1.6) |
+| Restricted Office | You unlock this door | `{ on: 'unlocked'; what: this }` (with 1.6) — **done** |
 | Wargling | "attacks while …": checked when it triggers only | `triggered.conditionOnTrigger?: true` |
 | Misleading Signpost | Enters during the declare attackers step | `Condition { kind: 'step'; step: 'declare_attackers' }` |
 | Sephiroth (back face) | "As this transforms into …" (not a trigger) | `ReplacementEffect { kind: 'as_transforms'; effects }` |
@@ -131,7 +131,7 @@ Status (events stream, pass 2): done with tests (`liveAmounts2.test.ts`, `liveEv
 - "It" is the last object named: the target, else the trigger's object, else the card. In an instant or sorcery it is never the spell.
 - "That many" is read only when the trigger itself counted something (damage, life, "one or more …"), or after a sacrifice or discard inside "you may … if you do".
 - "A creature or Spacecraft card" (a card type or a subtype) is not one flat filter and is not read; it needs `anyOf`.
-- "N mana of any one color" is still read as `any_color` with an amount, the same as council records do (see 1.2).
+- "N mana of any one color" is read as `any_one_color` (N > 1); "spend this mana only to cast creature / Dragon / legendary spells" is read as `spendOn`.
 
 ## 6. State after the second night pass (effects and statics stream)
 

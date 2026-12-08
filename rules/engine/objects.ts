@@ -6,6 +6,7 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
+import { ownName, ownTypeLine } from './halves';
 import type { CardInstance, SeatId, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
@@ -412,8 +413,9 @@ export function objInfo(
   const face = d.faces?.[c.faceIndex];
   return {
     // 708.2: face down it has no name, no colour, no mana cost (and the shared state must not carry them).
-    iid, name: c.faceDown ? '' : face?.name ?? d.name, controller: c.controller, owner: c.owner,
-    typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? d.typeLine ?? '',
+    // An adventurer card is only its permanent half off the stack; a Room's doors share one type line (rules/engine/halves.ts).
+    iid, name: c.faceDown ? '' : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
+    typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
     ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : {}),
     ...(c.faceDown ? {} : { hasXInCost: /\{X\}/.test(d.manaCost ?? ''), manaCost: d.manaCost ?? '' }),

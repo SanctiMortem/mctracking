@@ -9,6 +9,7 @@ import type { CardBehaviour, ObjectSpec } from '../behaviour/types';
 import KEYWORDS from '../data/keywords.json';
 import { compileMatch, type MatchIndex } from '../match/compile';
 import { expandFace } from './keywordAbilities';
+import { layoutOf } from './halves';
 import { keywordMatcher } from '../oracle/analyze';
 import type { BehaviourOf } from './run';
 import { tokenBehaviour } from './tokens';
@@ -104,7 +105,21 @@ export function enchantSpec(b: CardBehaviour | null, face = 0): ObjectSpec | nul
 /** A card's behaviour: its council record, else the reader's draft of its text. */
 export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const b = behaviourBase(def, records);
-  return b ? withKeywordAbilities(withIntrinsicMana(b, def), def) : null;
+  return b ? withKeywordAbilities(withIntrinsicMana(asRoom(b, def), def), def) : null;
+}
+
+/**
+ * A Room (709.5) is one permanent with two doors: both doors' abilities sit on its one face, each
+ * marked with its door, and work only while that door is unlocked (`CardInstance.chosen.door0` /
+ * `door1`). "When you unlock this door" is the door the line is printed on.
+ */
+export function asRoom(b: CardBehaviour, def: CardDef): CardBehaviour {
+  if (layoutOf(def) !== 'room' || b.faces.length !== 2) return b;
+  const abilities = b.faces.flatMap((f, door) => f.abilities.map((a) => {
+    if (a.kind !== 'triggered' && a.kind !== 'activated' && a.kind !== 'static' && a.kind !== 'replacement') return a;
+    return a.kind === 'triggered' && a.event.on === 'unlocked' ? { ...a, door, event: { ...a.event, door } } : { ...a, door };
+  }));
+  return { ...b, faces: [{ ...b.faces[0], name: def.name, abilities }] } as CardBehaviour;
 }
 
 /**
