@@ -833,7 +833,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'that' && context.iids?.length) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
-      const that = context.iid ?? firstTargetIid();
+      let that = context.iid ?? firstTargetIid();
+      // "That land" on an attack trigger that targeted a land: when the description says what it is and the
+      // trigger's own object isn't one but this item's target is, the target is meant.
+      const described = spec.types?.length || spec.anyTypes?.length || spec.subtypes?.length;
+      const target = firstTargetIid();
+      if (described && context.iid && target && target !== context.iid && legalTargets().includes(target)) {
+        const bare = { ...spec, quantifier: 'a' as const, zone: zoneNow(context.iid) as Zone };
+        if (!fits(context.iid, bare, me) && fits(target, { ...bare, zone: zoneNow(target) as Zone }, me)) that = target;
+      }
       // An activated ability or spell with no target: "that land" is what this item's last effect acted on
       // (Fabled Passage: "search … put it onto the battlefield tapped … untap that land").
       if (!that && Array.isArray(lastAffected) && lastAffected.length) return lastAffected.filter((x) => inZone(x));

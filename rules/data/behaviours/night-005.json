@@ -3132,7 +3132,10 @@
         {
          "kind": "becomes",
          "what": {
-          "quantifier": "that"
+          "quantifier": "that",
+          "types": [
+           "land"
+          ]
          },
          "loseAbilities": true,
          "addSubtypes": [],
@@ -3142,7 +3145,10 @@
         {
          "kind": "grant",
          "what": {
-          "quantifier": "that"
+          "quantifier": "that",
+          "types": [
+           "land"
+          ]
          },
          "keywords": [],
          "abilities": [
