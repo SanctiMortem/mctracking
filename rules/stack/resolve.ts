@@ -616,7 +616,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('ref' in a) {
       if (a.ref === 'that_much') return context.amount ?? null;
       if (a.ref in tally) return tally[a.ref as keyof Tally] as number;
-      return null;
+      // "this way" numbers are this resolution's own (the tally above); the rest come from the table and the turn's memory.
+      if (/_this_way$/.test(a.ref) || a.ref === 'number_chosen' || a.ref === 'die_result' || a.ref === 'damage_prevented') return null;
     }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
@@ -673,7 +674,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** What the last effect acted on: "it" for a delayed trigger made after it. '@created': tokens it made. */
   let lastAffected: string[] | '@created' = [];
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
-    const objs = lastAffected;
+    // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
+    const objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : context.iid ? [context.iid] : []) : lastAffected;
     out.overlayEvents.push({ type: 'delayed_add', delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
       event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),

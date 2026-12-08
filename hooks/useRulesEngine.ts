@@ -496,17 +496,20 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const s = snapshotOf(g.state);
     if (!catalog || !s) return [];
     const card = g.state.cards[iid];
-    if (!card || card.controller !== SEAT || s.stuck) return [];
+    // "You may play / cast that card" (an impulse draw, a card exiled from another player's library): a grant covers it wherever it is.
+    const grant = (s.overlay.mayPlay ?? []).find((m) => m.seat === SEAT && m.iids.includes(iid));
+    if (!card || (card.controller !== SEAT && !grant) || s.stuck) return [];
     const me = g.state.players[SEAT];
-    const zone = (Object.keys(me.zones) as (keyof typeof me.zones)[]).find((z) => me.zones[z].includes(iid));
+    const zone = (Object.keys(me.zones) as (keyof typeof me.zones)[]).find((z) => me.zones[z].includes(iid))
+      ?? (grant ? g.state.players.flatMap((p) => (Object.keys(p.zones) as (keyof typeof me.zones)[]).filter((z) => p.zones[z].includes(iid)))[0] : undefined);
     const def = g.state.defs[card.defId];
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const out: CardAction[] = [];
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
     const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
     const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
-    if (zone && zone !== 'battlefield' && zone !== 'library' && !onStack) {
-      if (isLand && zone === 'hand') { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+    if (zone && zone !== 'battlefield' && (zone !== 'library' || grant) && !onStack) {
+      if (isLand && (zone === 'hand' || grant?.mode === 'play')) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       // 712.12: a modal double-faced card with a land back face can be played as that land.
       const back = def?.faces?.[1];
       if (!isLand && zone === 'hand' && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {

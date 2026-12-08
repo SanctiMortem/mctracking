@@ -377,6 +377,17 @@ class Live {
     return !!m && m.turn === this.table.turn && !!m.fired[key];
   }
 
+  /** The permission an earlier effect gave `seat` to play this card ("you may play that card this turn"), if any. A land needs one that says "play". */
+  private grantFor(seat: SeatId, iid: string, mode: 'cast' | 'play' = 'cast') {
+    return (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && (mode === 'cast' || m.mode === 'play'));
+  }
+
+  /** Whose zone a card is in, and which. */
+  private whereIs(iid: string): { seat: SeatId; zone: ZoneId } | null {
+    for (const p of this.table.players) for (const z of Object.keys(p.zones) as ZoneId[]) if (p.zones[z].includes(iid)) return { seat: p.seat, zone: z };
+    return null;
+  }
+
   /**
    * Playing a card from somewhere unusual (601.3, 305.1): the top of the library, or a land from a
    * graveyard or exile. Allowed when a "you may play / cast … from …" static ability or an earlier
@@ -385,7 +396,7 @@ class Live {
    */
   private permissionFor(seat: SeatId, iid: string, zone: ZoneId, mode: 'cast' | 'play') {
     const name = nameOfCard(this.table, iid);
-    const granted = (this.snap.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid));
+    const granted = !!this.grantFor(seat, iid, mode);
     if (zone === 'library' && !granted && this.table.players[seat].zones.library[0] !== iid) throw new Error('Only the top card of your library can be played from there, when a card lets you');
     if (granted) return;
     const me = objInfo(this.table, iid);
@@ -736,8 +747,10 @@ class Live {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     if (!duringResolution) this.checkTiming(seat, iid, { kind: 'cast' });
+    // "You may cast that card" (an impulse draw, a card exiled from someone's library): a grant covers it wherever it is.
+    const grant = this.grantFor(seat, iid);
     const zone = (Object.keys(this.table.players[seat].zones) as (keyof TableState['players'][number]['zones'])[])
-      .find((z) => this.table.players[seat].zones[z].includes(iid));
+      .find((z) => this.table.players[seat].zones[z].includes(iid)) ?? (grant ? this.whereIs(iid)?.zone : undefined);
     if (!zone || zone === 'battlefield') throw new Error('Cast it from your hand, command zone, graveyard, exile or the top of your library');
     if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');
     // 601.3: from the top of the library only when something lets you ("you may cast spells from the top of your library").
@@ -746,6 +759,8 @@ class Live {
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     if (info.faceDown === 'morph' || info.faceDown === 'megamorph' || info.faceDown === 'disguise') { this.castFaceDown(seat, iid, info.faceDown, zone, pay); return; }
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
+    // "… without paying its mana cost" (118.9): the grant says so.
+    if (grant?.free && !info.alt) cast.free = true;
     const who = this.table.players[seat]?.name;
     // 709.3: a split card: which half (or both, fused from the hand, 702.102a).
     const halves = splitHalves(def);
@@ -797,8 +812,11 @@ class Live {
     // 118.9: an alternative cost chosen as it's cast (overload, dash, "rather than pay its mana cost").
     const ALT = ['overload', 'dash', 'other', 'flashback'];
     const halfCost = isSplit && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
+    // "… by paying {2} rather than its mana cost": the grant's own cost (118.9).
+    const grantCost = (grant as { cost?: string } | undefined)?.cost;
     const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
-      : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] } : undefined;
+      : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] }
+      : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] } : undefined;
     if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) throw new Error(`${def.name}: it can't be cast that way now`);
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name) : [];
@@ -836,6 +854,7 @@ class Live {
     // 601.2a: a spell cast from the library leaves it at once (it isn't the top card any more): it waits
     // in exile, in everyone's sight, until it resolves or is countered.
     if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile' }], []);
+    if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     // A spell the engine has nothing for (no record, pieces it can't read, an instant or sorcery with no effects): say so.
     if (!duringResolution || !built) {
@@ -1120,7 +1139,9 @@ class Live {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     const zones = this.table.players[seat].zones;
-    const zone = (Object.keys(zones) as ZoneId[]).find((z) => zones[z].includes(iid));
+    // "You may play that card" (an impulse draw): a grant covers a land wherever it was exiled.
+    const grant = this.grantFor(seat, iid, 'play');
+    const zone = (Object.keys(zones) as ZoneId[]).find((z) => zones[z].includes(iid)) ?? (grant ? this.whereIs(iid)?.zone : undefined);
     if (!zone || zone === 'battlefield') throw new Error('Play a land from your hand');
     // 712.12 / 305: a modal double-faced card is played as a land with its land face up (the back one).
     const faces = this.table.defs[card.defId]?.faces;
@@ -1130,6 +1151,7 @@ class Live {
     this.checkTiming(seat, iid, { kind: 'land' });
     // 305.1: from somewhere other than the hand only when something lets you (a Crucible, "play lands from the top of your library").
     if (zone !== 'hand') this.permissionFor(seat, iid, zone, 'play');
+    if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
     const turn = want !== card.faceIndex ? [{ type: 'transform', seat, iid } as TableEvent] : [];
     this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }, ...turn], []);
   }
