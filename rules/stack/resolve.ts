@@ -1506,9 +1506,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (limit === null) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
             const power = (iid: string) => ctx.charsOf?.(iid)?.power ?? currentPT(table.cards[iid], table.defs[table.cards[iid].defId], ctx.overlay)?.power ?? 0;
             const words = `${seatName(seat)}: ${item.source.name} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1)}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed`;
-            const a = ask({ kind: 'choose_objects', seat, among, min: 0, max, text: words });
+            // "Chooses an artifact, a creature, …": one of each kind they have must be kept; with no more than that many, nothing to choose.
+            const must = k.quantifier === 'a' ? Math.min(max, among.length) : 0;
+            const a = must && among.length <= max ? among : ask({ kind: 'choose_objects', seat, among, min: must, max, text: must && max === 1 ? words.replace(' keep one ', ' keep ') : words });
             if (a === undefined) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
             let picked = [...new Set((a as string[]).filter((x) => among.includes(x)))].slice(0, max);
+            for (const x of among) if (picked.length < must && !picked.includes(x)) picked.push(x);
             // A choice over the limit isn't a legal choice: the creatures past it aren't kept (said, so it can be put right).
             if (k.totalPower && limit !== undefined) {
               const total = (ids: string[]) => ids.reduce((n, x) => n + power(x), 0);

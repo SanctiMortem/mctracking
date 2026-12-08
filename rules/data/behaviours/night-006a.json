@@ -1,0 +1,395 @@
+{
+ "batch": "night-006a",
+ "createdAt": "2026-12-08T12:00:00.000Z",
+ "by": "night round 3, cards A: the lab's \"by hand\" cards from A to K, each reading checked against the card text and the rules",
+ "records": {
+  "2588f348-d7a3-46c8-9ace-dca53ed5ef99": {
+   "name": "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
+   "typeLine": "Legendary Creature — Cat Warrior // Legendary Planeswalker — Ajani",
+   "faces": [
+    {
+     "name": "Ajani, Nacatl Pariah",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Cat Warrior",
+          "power": "2",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Cat",
+           "Warrior"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "subtypes": [
+          "Cat"
+         ],
+         "notThis": true
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ajani, Nacatl Avenger",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "subtypes": [
+           "Cat"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Cat Warrior",
+          "power": "2",
+          "toughness": "1",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Cat",
+           "Warrior"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "colors": [
+            "red"
+           ],
+           "noun": "permanent",
+           "notThis": true
+          },
+          "atLeast": 1
+         },
+         "then": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "if",
+             "condition": {
+              "kind": "controls",
+              "who": "you",
+              "what": {
+               "quantifier": "a",
+               "colors": [
+                "red"
+               ],
+               "noun": "permanent",
+               "notThis": true
+              },
+              "atLeast": 1
+             },
+             "then": [
+              {
+               "kind": "damage",
+               "to": "any_target",
+               "amount": {
+                "countOf": {
+                 "quantifier": "each",
+                 "controller": "you",
+                 "types": [
+                  "creature"
+                 ]
+                }
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -4
+        }
+       ],
+       "effects": [
+        {
+         "kind": "sacrifice_rest",
+         "who": "each_opponent",
+         "among": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "keep": [
+          {
+           "quantifier": "a",
+           "types": [
+            "artifact"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "types": [
+            "enchantment"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "types": [
+            "planeswalker"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "3319b2df-7354-44b5-afa1-b9bc4a577254": {
+   "name": "Solidarity of Heroes",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Solidarity of Heroes",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "strive",
+       "param": "{1}{G}"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "double",
+         "what": "counters",
+         "counter": "+1/+1",
+         "of": {
+          "quantifier": "any_number_target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "afe2f7a4-9440-4d93-801f-a18b627efb21": {
+   "name": "Great Train Heist",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Great Train Heist",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 3,
+         "modes": [
+          [
+           {
+            "kind": "untap",
+            "what": {
+             "quantifier": "each",
+             "controller": "you",
+             "types": [
+              "creature"
+             ]
+            }
+           },
+           {
+            "kind": "if",
+            "condition": {
+             "kind": "your_combat"
+            },
+            "then": [
+             {
+              "kind": "extra_combat"
+             }
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "pump",
+            "what": {
+             "quantifier": "each",
+             "controller": "you",
+             "types": [
+              "creature"
+             ]
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "end_of_turn"
+           },
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "controller": "you",
+             "types": [
+              "creature"
+             ]
+            },
+            "keywords": [
+             "first strike"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "target",
+            "who": "target_opponent"
+           },
+           {
+            "kind": "delayed",
+            "event": {
+             "on": "deals_combat_damage_to_player",
+             "what": {
+              "quantifier": "a",
+              "types": [
+               "creature"
+              ],
+              "controller": "you"
+             },
+             "player": "target_player"
+            },
+            "effects": [
+             {
+              "kind": "create_token",
+              "who": "you",
+              "amount": 1,
+              "token": {
+               "name": "Treasure",
+               "types": [
+                "artifact",
+                "Treasure"
+               ],
+               "tapped": true
+              }
+             }
+            ],
+            "repeatsUntil": "end_of_turn"
+           }
+          ]
+         ],
+         "modeCosts": [
+          "{2}{R}",
+          "{2}",
+          "{R}"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
