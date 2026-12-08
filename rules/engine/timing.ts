@@ -20,6 +20,7 @@ import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics } from './statics';
 import { splitSecondOnStack } from './keywordAbilities';
+import { offeringChoices } from './costs';
 
 export type TimedAction =
   | { kind: 'cast' }
@@ -39,12 +40,14 @@ function kw(b: CardBehaviour | null, face: number, name: string): boolean {
 }
 
 /** Has the card flash, printed or given ("you may cast spells as though they had flash")? */
-export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, withoutOffering = false): boolean {
   const card = view.table.cards[iid];
   if (!card) return false;
   const def = view.table.defs[card.defId];
   const b = behaviourOf(card.copyOf ?? card.defId);
   if (kw(b, 0, 'flash') || /^flash\b/im.test(def?.oracleText ?? '')) return true;
+  // 702.48a: with something to offer, a spell with offering may be cast any time you could cast an instant.
+  if (!withoutOffering && kw(b, 0, 'offering') && offeringChoices(view, behaviourOf, seat, iid, charsFor(view, behaviourOf)).length) return true;
   const me = objInfo(view.table, iid);
   if (!me) return false;
   return activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat

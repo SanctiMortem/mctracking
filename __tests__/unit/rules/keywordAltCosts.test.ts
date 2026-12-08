@@ -198,7 +198,7 @@ describe('aftermath and disturb (two-faced cards)', () => {
       faces: [
         { name: 'Faithful Shade', typeLine: 'Creature — Human Cleric', oracleText: 'Disturb {2}{W}', power: '2', toughness: '2', manaCost: '{1}{W}', imageNormal: null, imageSmall: null },
         { name: 'Restless Shade', typeLine: 'Creature — Spirit Cleric', oracleText: 'Flying', power: '3', toughness: '1', manaCost: null, imageNormal: null, imageSmall: null },
-      ] as CardDef['faces'] });
+      ] as unknown as CardDef['faces'] });
     const g = tableWith(d);
     g.behaviours[d.name] = (jest.requireActual('@/rules/engine/catalog') as typeof import('@/rules/engine/catalog')).behaviourFor({ ...d, id: d.name }, {});
     g.act({ kind: 'start' });

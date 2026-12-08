@@ -18,7 +18,8 @@ export function attack(g: LiveTable, attackers: string[], defender?: number) {
   for (let i = 0; i < 8 && !g.snap.pending && g.t.step !== 'declare_attackers'; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? seat });
   if (g.question?.kind !== 'choose_objects') throw new Error(`not asked for attackers: ${JSON.stringify(g.question)} at ${g.t.step}`);
   g.act({ kind: 'answer', seat, answer: attackers });
-  if (g.question?.kind === 'choose_option' && /attacks? whom/.test(g.question.text)) {
+  const whom = g.snap.pending ? g.snap.private[String(seat)]?.question : undefined;
+  if (whom?.kind === 'choose_option' && /attacks? whom/.test(whom.text)) {
     const opps = g.t.players.filter((p) => p.seat !== seat).map((p) => p.seat);
     g.act({ kind: 'answer', seat, answer: opps.indexOf(defender ?? opps[0]) });
   }
