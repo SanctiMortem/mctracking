@@ -213,3 +213,79 @@ describe('"if mana from a Treasure was spent to cast it" with sources that make 
     expect(g.stackNames()).toEqual(['Moss Cub', 'Hoard Wyrm']);
   });
 });
+
+describe('"spend this mana only to turn permanents face up" (106.6)', () => {
+  const cards: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', ''],
+    'Veil Druid': ['Creature — Elf Druid', '{T}: Add two mana of any one color. Spend this mana only to turn permanents face up.', ['0', '4']],
+    'Hidden Ogre': ['Creature — Ogre', 'Morph {1}{G}', ['4', '4'], 4, '{3}{G}'],
+    'Moss Cub': ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  };
+  const setup = () => {
+    const g = new LiveTable(cards, [['Veil Druid', 'Hidden Ogre', 'Moss Cub'], []]);
+    g.put(0, 'Veil Druid', 'Hidden Ogre');
+    const ogre = g.field('Hidden Ogre')[0];
+    const e = { type: 'flip' as const, seat: 0, iid: ogre, faceDown: true }; g.t = apply(g.t, e); g.log.push(e);
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Veil Druid')[0], index: 0, color: 'G' });
+    return { g, ogre };
+  };
+  it('it pays for turning a permanent face up, without asking', () => {
+    const { g, ogre } = setup();
+    g.act({ kind: 'turn_face_up', seat: 0, iid: ogre });
+    expect(g.question).toBeUndefined();
+    expect(g.t.cards[ogre].faceDown).toBeFalsy();
+    expect(g.snap.tied?.['0'] ?? []).toEqual([]);
+    expect(g.snap.notes.join('\n')).not.toMatch(/doesn't cover|by hand/);
+  });
+  it('it does not pay for a spell, and nobody is asked whether it might', () => {
+    const { g } = setup();
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Moss Cub') });
+    expect(g.question).toBeUndefined();
+    expect(g.snap.tied?.['0']?.[0]?.mana).toEqual({ G: 2 });
+    expect(g.snap.notes.join('\n')).toMatch(/Moss Cub: the floating mana \(none that may be spent on this\) doesn't cover/);
+  });
+});
+
+describe('cards the simulation flagged as half known, now with records', () => {
+  const cards: Record<string, Spec> = {
+    'Frantic Scapegoat': ['Creature — Goat', '{R}', ['1', '1']],
+    'Siren Stormtamer': ['Creature — Siren Pirate Wizard', '{U}', ['1', '1']],
+    Bear: ['Creature — Bear', '{1}{G}', ['2', '2'], ''],
+    Zap: ['Instant', '{R}', null, 'Zap deals 1 damage to any target.'],
+  };
+  it('passing "suspected" on: the creature that entered is suspected, the first one no longer is (701.60)', () => {
+    const g = new JudgeTable(cards, [{ hand: ['Frantic Scapegoat', 'Bear'], battlefield: ['Mountain', 'Forest', 'Forest'] }, {}]);
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Frantic Scapegoat'), pay: { sources: [{ iid: g.field(0, 'Mountain'), index: 0 }] } });
+    drive(g, () => undefined, () => !!g.field(0, 'Frantic Scapegoat') && !g.snap.stack.items.length && !g.question);
+    const goat = g.field(0, 'Frantic Scapegoat');
+    expect(g.t.cards[goat].chosen?.suspected).toBeTruthy();
+    g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Bear'), pay: { sources: g.find(0, 'Forest').map((iid) => ({ iid, index: 0 })) } });
+    drive(g, () => undefined, () => !!g.field(0, 'Bear') && !g.snap.stack.items.length && !g.question);
+    expect(g.t.cards[g.field(0, 'Bear')].chosen?.suspected).toBeTruthy();
+    expect(g.t.cards[goat].chosen?.suspected).toBeFalsy();
+    expect(g.snap.notes.join('\n')).not.toMatch(/by hand|doesn't know/);
+  });
+  it('"counter target spell or ability that targets you or a creature you control": only such a spell is a legal target', () => {
+    const g = new JudgeTable(cards, [{ hand: ['Zap', 'Zap'], battlefield: ['Mountain', 'Mountain', 'Bear'] }, { battlefield: ['Siren Stormtamer', 'Island', 'Bear'] }]);
+    const siren = g.field(1, 'Siren Stormtamer');
+    const counter = g.abilityIndex('Siren Stormtamer', (a) => a.kind === 'activated');
+    const zap = (target: string) => {
+      g.act(0, { kind: 'cast', seat: 0, iid: g.hand(0, 'Zap'), pay: { sources: [{ iid: g.find(0, 'Mountain').find((i) => !g.t.cards[i].tapped)!, index: 0 }] } });
+      g.answer([target]);
+      g.act(0, { kind: 'pass', seat: 0 });
+    };
+    // Aimed at its caster's own Bear: nothing for the Siren to counter.
+    zap(g.field(0, 'Bear'));
+    expect(g.refusal(1, { kind: 'activate', seat: 1, iid: siren, index: counter, pay: { sources: [{ iid: g.field(1, 'Island'), index: 0 }] } })).toMatch(/no legal target/);
+    g.passAll();
+    // Aimed at the Siren's controller: it can be countered.
+    zap('p1');
+    g.act(1, { kind: 'activate', seat: 1, iid: siren, index: counter, pay: { sources: [{ iid: g.field(1, 'Island'), index: 0 }] } });
+    if (g.question) g.answer([(g.question as { among: string[] }).among[0]]);
+    g.passAll();
+    drive(g, () => undefined, () => !g.snap.stack.items.length && !g.question);
+    expect(g.t.players[1].life).toBe(40);
+    expect(g.t.players[1].zones.graveyard).toContain(siren);
+  });
+});

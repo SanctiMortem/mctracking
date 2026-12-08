@@ -580,6 +580,17 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.controller === 'opponent' && it.controller === controller) return false;
   // "target activated ability" / "target triggered ability"; "with a single target".
   if (spec.abilityKind && it.kind !== spec.abilityKind) return false;
+  // "… that targets you or a creature you control": one of its targets is such a permanent, or such a player.
+  if (spec.targets) {
+    const want = spec.targets;
+    const hit = Object.values(it.targets).flat().some((t) => {
+      if ('seat' in t) return orPlayerCovers(want.orPlayer, t.seat, controller);
+      if (!('iid' in t) || zoneOf(table, t.iid)?.zone !== 'battlefield') return false;
+      const o = objInfo(table, t.iid);
+      return !!o && fitsObject({ ...want, quantifier: 'a', orPlayer: undefined }, o, { controller }) === true;
+    });
+    if (!hit) return false;
+  }
   if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length && !(spec.singleTarget && Object.values(it.targets).flat().length !== 1);
   const card = it.source.iid ? table.cards[it.source.iid] : undefined;
   // The half or face being cast gives the spell its types (709.3b, 712.8c): an Adventure is an instant or sorcery, not a creature spell.

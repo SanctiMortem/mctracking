@@ -127,7 +127,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Darksteel Mutation** — loses other card types and creature types
 - **Kenrith's Transformation** — loses other card types and creature types
 - **Kinnan, Bonder Prodigy** — mana of a type the tapped permanent produced
-- **Overgrown Zealot** — mana spendable only on turning face up
 - **Muraganda Raceway** — max speed
 - **Silent Hallcreeper** — mode chosen only once ever
 - **Averna, the Chaos Bloom** — modify how cascade resolves
@@ -147,7 +146,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **As Foretold** — once-per-turn alternative cost for spells you cast
 - **Knight of the White Orchid** — one opponent's permanent count compared with yours
 - **Muldrotha, the Gravetide** — one play per permanent type each turn
-- **Weathered Wayfarer** — one single opponent's permanent count compared with yours
 - **Land Tax** — one single opponent's permanent count compared with yours
 - **Gemstone Caverns** — opening-hand start with condition, counter and follow-up cost
 - **Mangara, the Diplomat** — opponent attacks you with N or more creatures
@@ -204,7 +202,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Blood Moon** — set land subtype, replacing others
 - **Witness Protection** — sets name and removes other types
 - **Braids, Arisen Nightmare** — shares a card type with another object
-- **Siren Stormtamer** — spell or ability that targets a player
 - **Opal Palace** — spell paid with this mana enters with counters
 - **Agatha's Soul Cauldron** — spend mana as any colour on abilities; grant activated abilities of exiled cards
 - **Chromatic Orrery** — spend mana as though any color
@@ -212,7 +209,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Dark Depths** — state trigger
 - **Reidane, God of the Worthy // Valkmira, Protector's Shield** — static prevention of a fixed amount; player becomes target trigger
 - **The Ur-Dragon** — static working from two zones (eminence)
-- **Frantic Scapegoat** — stop being suspected or saddled / become saddled
 - **Kolodin, Triumph Caster** — stop being suspected or saddled / become saddled
 - **Call the Coppercoats** — strive (cost more per target) and any number of target players
 - **Solidarity of Heroes** — strive cost per target
