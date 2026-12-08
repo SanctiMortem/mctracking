@@ -41,6 +41,14 @@ export function amountWords(a: Amount | undefined): string {
   if ('sum' in a) return a.sum.map(amountWords).join(' + ');
   if ('text' in a) return a.text;
   if ('countPlayers' in a) return `the number of ${a.countPlayers}`;
+  // "the number of different card types among cards in your graveyard".
+  if ('distinct' in a) {
+    const z = a.among.zone && a.among.zone !== 'battlefield' ? a.among.zone : null;
+    const permanent = (a.among.anyTypes ?? []).length >= 5 && !a.among.anyTypes!.includes('instant');
+    const where = z ? `${permanent ? 'permanent ' : ''}cards in ${a.among.controller === 'you' || a.among.owner === 'you' ? 'your' : 'a'} ${z}` : specWords(a.among, true);
+    return `the number of different ${a.distinct === 'card_type' ? `${permanent ? 'permanent ' : 'card '}types` : `${a.distinct}s`} among ${where}`;
+  }
+  if ('devotion' in a) return `your devotion to ${Array.isArray(a.devotion) ? a.devotion.join(' and ') : 'the chosen colour'}`;
   return 'a number';
 }
 

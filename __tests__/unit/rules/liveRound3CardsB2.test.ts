@@ -1,6 +1,7 @@
 /**
  * Round 3, cards M–Z, second file: combat memory ("players who attacked you during their last
- * turn"), and the refusals the card lab showed for cards M–Z that were real engine gaps.
+ * turn"), escape (702.138), cards exiled instead of reaching a graveyard and played for life,
+ * and preparation cards (723).
  * Made-up cards; records are given directly where the reader can't word it.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
@@ -44,5 +45,134 @@ describe('"can attack players who attacked you during their last turn as though 
     settle(g, (q) => (q.kind === 'choose_objects' ? [] : true));
     passUntil(g, 'end');
     expect(g.t.players.map((p) => p.life)).toEqual([36, 38, 40]);
+  });
+});
+
+describe('escape (702.138): printed, and granted to the cards in your graveyard (Breach-style)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Breach: ['Enchantment', ''],
+    Zap: ['Instant', 'Zap deals 3 damage to any target.', undefined, 1, '{R}'],
+    Titan: ['Creature — Giant', 'Escape—{2}{G}, Exile two other cards from your graveyard.', ['6', '6'], 4, '{2}{G}{G}'],
+    Hut: ['Land', ''],
+    Mountain: ['Basic Land — Mountain', '({T}: Add {R}.)'],
+  };
+  const records = { Breach: rec('Breach', [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', noun: 'card', notTypes: ['land'], zone: 'graveyard', controller: 'you' }, keywords: ['escape'], keywordCost: 'its_mana_cost', layer: '6',
+    keywordExtraCosts: [{ kind: 'exile', what: { quantifier: 'another', noun: 'card', zone: 'graveyard', controller: 'you', count: 3 } }] } }]) };
+  const toYard = (g: LiveTable, ...ns: string[]) => setup(g, { type: 'move', seat: 0, iids: ns.map((n) => g.hand(n)), to: 'graveyard' });
+  const yard = (g: LiveTable, n: string) => g.find(0, n, 'graveyard');
+  const escape = (g: LiveTable, iid: string, lands: string[]) => ({ kind: 'cast' as const, seat: 0, iid, info: { alt: 'escape' as const }, pay: { sources: lands.map((l) => ({ iid: l, index: 0 })) } });
+
+  it('granted: cast from the graveyard for its mana cost plus exiling three other cards; it goes back to the graveyard', () => {
+    const g = live(CARDS, [['Breach', 'Zap', 'Bear', 'Elf', 'Ogre', 'Hut', 'Mountain'], []], { ...records });
+    g.put(0, 'Breach');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Mountain')], to: 'battlefield' });
+    toYard(g, 'Zap', 'Bear', 'Elf', 'Ogre', 'Hut');
+    g.act({ kind: 'start' });
+    // A land card has no escape.
+    expect(g.refusal(escape(g, yard(g, 'Hut'), []))).toBeTruthy();
+    g.act(escape(g, yard(g, 'Zap'), g.field('Mountain')));
+    settle(g, (q) => (q.kind === 'choose_objects' && q.among.includes('p1') ? ['p1'] : q.kind === 'choose_objects' ? q.among.filter((i) => ['Bear', 'Elf', 'Ogre'].includes(g.t.defs[g.t.cards[i].defId].name)) : true));
+    expect(g.t.players[1].life).toBe(37);
+    expect(names(g, 'exile').sort()).toEqual(['Bear', 'Elf', 'Ogre']);
+    expect(names(g, 'graveyard').sort()).toEqual(['Hut', 'Zap']);
+    // Not enough other cards left to exile.
+    setup(g, { type: 'tap', seat: 0, iids: g.field('Mountain'), tapped: false });
+    expect(g.refusal(escape(g, yard(g, 'Zap'), g.field('Mountain')))).toMatch(/not enough cards to exile/);
+  });
+
+  it('printed escape: its own cost, from the graveyard only', () => {
+    const g = live(CARDS, [['Titan', 'Bear', 'Elf', 'Forest', 'Forest', 'Forest'], []]);
+    g.put(0, 'Forest', 'Forest', 'Forest');
+    toYard(g, 'Titan', 'Bear', 'Elf');
+    g.act({ kind: 'start' });
+    g.act(escape(g, yard(g, 'Titan'), g.field('Forest')));
+    expect(g.snap.stack.items[0].cast).toMatchObject({ alt: 'escape', from: 'graveyard', manaSpent: 3 });
+    settle(g);
+    expect(names(g, 'battlefield')).toContain('Titan');
+    expect(names(g, 'exile').sort()).toEqual(['Bear', 'Elf']);
+  });
+});
+
+describe("opponents' cards are exiled instead of reaching their graveyards; you may play them for life (Valgavoth-style)", () => {
+  const CARDS: Record<string, CardSpec> = { Eater: ['Legendary Creature — Elder Demon', '', ['9', '9']], Zap: ['Instant', 'Zap deals 3 damage to any target.', undefined, 1, '{R}'], Hut: ['Land', ''] };
+  const records = { Eater: rec('Eater', [
+    { kind: 'replacement', effect: { kind: 'instead', event: { on: 'put_into_graveyard', what: { quantifier: 'a', noun: 'card', owner: 'opponent', notController: 'you' }, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] } },
+    { kind: 'static', effect: { kind: 'play_from', who: 'you', what: { quantifier: 'a', noun: 'card', exiledWith: 'this' }, zone: 'exile', mode: 'play', ownTurnOnly: true, lifeForCost: true } },
+  ]) };
+  const start = () => { const g = live(CARDS, [['Eater', 'Murder', 'Murder'], ['Bear', 'Zap', 'Hut']], records); g.put(0, 'Eater').put(1, 'Bear').act({ kind: 'start' }); return g; };
+
+  it("an opponent's creature that dies is exiled (and linked to it); your own cards still go to your graveyard", () => {
+    const g = start();
+    castSelf(g, 'Murder', 0, [g.field('Bear', 1)[0]]);
+    settle(g);
+    expect(names(g, 'exile', 1)).toEqual(['Bear']);
+    expect(names(g, 'graveyard')).toEqual(['Murder']);
+    expect(g.t.cards[g.t.players[1].zones.exile[0]].chosen?.exiledWith).toBe(g.field('Eater')[0]);
+  });
+
+  it('on your turn you cast it by paying life equal to its mana value; once it resolves it goes to its owner\'s graveyard, not back to exile', () => {
+    const g = start();
+    // The opponent discards Zap (through the engine): exiled with the Eater.
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [g.hand('Zap', 1)], to: 'graveyard' }] });
+    settle(g);
+    expect(names(g, 'exile', 1)).toEqual(['Zap']);
+    const zap = g.t.players[1].zones.exile[0];
+    g.act({ kind: 'cast', seat: 0, iid: zap });
+    settle(g, (q) => (q.kind === 'choose_objects' ? ['p1'] : true));
+    expect(g.t.players.map((p) => p.life)).toEqual([39, 37]);
+    expect(names(g, 'graveyard', 1)).toEqual(['Zap']);
+    expect(names(g, 'exile', 1)).toEqual([]);
+    expect(notes(g)).toMatch(/paid 1 life rather than its mana cost/);
+  });
+
+  it("not on an opponent's turn", () => {
+    const g = start();
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [g.hand('Zap', 1)], to: 'graveyard' }] });
+    settle(g);
+    const zap = g.t.players[1].zones.exile[0];
+    toTurn(g, 1);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: zap })).toBeTruthy();
+  });
+});
+
+describe('preparation cards (723): "enters prepared", then cast a copy of the prepare spell', () => {
+  const CARDS: Record<string, CardSpec> = { Chaser: ['Creature — Human Wizard', '', ['2', '3'], 3, '{2}{U}'], Island: ['Basic Land — Island', '({T}: Add {U}.)'] };
+  const records = { Chaser: rec('Chaser', [
+    { kind: 'replacement', effect: { kind: 'enters_prepared' } },
+    // (prowess, spelled out)
+    { kind: 'triggered', event: { on: 'cast', who: 'you', what: { quantifier: 'a', notTypes: ['creature'] } }, effects: [{ kind: 'pump', what: { quantifier: 'this' }, power: 1, toughness: 1, duration: 'end_of_turn' }] },
+  ], [{ name: 'Spark', abilities: [{ kind: 'spell', effects: [{ kind: 'damage', to: 'any_target', amount: 2 }] }] }]) };
+  const start = () => {
+    const g = live(CARDS, [['Chaser', 'Island', 'Island', 'Island', 'Island'], []], records);
+    const def = g.t.defs.Chaser;
+    const faces = [{ name: 'Chaser', typeLine: def.typeLine, oracleText: 'This creature enters prepared.', power: '2', toughness: '3', manaCost: '{2}{U}' }, { name: 'Spark', typeLine: 'Sorcery', oracleText: '', manaCost: '{1}{U}' }];
+    g.t = { ...g.t, defs: { ...g.t.defs, Chaser: { ...def, faces: faces as never } } };
+    g.start = { ...g.start, defs: g.t.defs };
+    g.put(0, 'Island', 'Island', 'Island', 'Island').act({ kind: 'start' });
+    return g;
+  };
+
+  it('enters prepared; the copy is cast for its own cost, counts as a spell cast, and unprepares the permanent', () => {
+    const g = start();
+    const [i1, i2, i3, i4] = g.field('Island');
+    // The inset spell can't be cast from the card itself (723.3).
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Chaser'), info: { face: 1 } })).toMatch(/only its front face/);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Chaser'), pay: { sources: [i1, i2].map((iid) => ({ iid, index: 0 })) } });
+    settle(g);
+    const chaser = g.field('Chaser')[0];
+    expect(g.t.cards[chaser].chosen?.prepared).toBe('1');
+    g.act({ kind: 'cast', seat: 0, iid: chaser, pay: { sources: [i3, i4].map((iid) => ({ iid, index: 0 })) } });
+    expect(g.question).toMatchObject({ kind: 'choose_objects' });
+    g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
+    expect(g.stackNames()).toEqual(['Spark', 'Chaser']); // the spell, and the "noncreature spell cast" trigger above it
+    expect(g.snap.stack.items[0]).toMatchObject({ kind: 'spell', copy: true, cast: { manaSpent: 2 } });
+    expect(g.t.cards[chaser].chosen?.prepared ?? '').toBe('');
+    settle(g);
+    expect(g.t.players[1].life).toBe(38);
+    expect(chars(g, chaser)).toMatchObject({ power: 3, toughness: 4 });
+    // Still on the battlefield, no token, nothing in the graveyard; not prepared any more.
+    expect(names(g, 'battlefield').filter((n) => n !== 'Island')).toEqual(['Chaser']);
+    expect(names(g, 'graveyard')).toEqual([]);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: chaser })).toBeTruthy();
   });
 });
