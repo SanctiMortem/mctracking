@@ -61,6 +61,8 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
           if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== zone) continue;
           // 716.2a: a Class's ability works from its level up.
           if (a.level !== undefined && a.level > levelOf(c)) continue;
+          // 709.5: a Room's locked door has no rules text.
+          if (a.door !== undefined && zone === 'battlefield' && c.chosen?.[`door${a.door}`] !== '1') continue;
           let certain = true;
           if (a.condition !== undefined) {
             const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, memory: overlay.memory });
@@ -103,7 +105,7 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
     const b = behaviourOf(c.defId);
     if (!b || c.faceDown) continue;
     for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
-      if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c))) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
+      if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c)) && !(a.door !== undefined && c.chosen?.[`door${a.door}`] !== '1')) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
     }
   }
   return out;

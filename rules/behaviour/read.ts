@@ -1140,6 +1140,8 @@ function readTrigger(head: string): TriggerEvent | null {
     const b = readTrigger(`Whenever ${m[2]} attacks`);
     return a && b ? { on: 'any_of', events: [a, b] } : null;
   }
+  // Rooms (709.5h): the door this line is printed on gets unlocked (the catalog says which door).
+  if (/^When you unlock this door$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'this' } };
   if ((m = h.match(/^When (.+?) enters untapped$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'enters', what: o, untapped: true } : null;
@@ -1717,7 +1719,9 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     readingDiesSelf = false;
     // "That many": the damage dealt, the life gained or lost, or how many of "one or more" it was.
     const counted = ['deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'gains_life', 'loses_life'].includes(event.on) || (event as { what?: ObjectSpec }).what?.quantifier === 'one_or_more';
-    const effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);
+    let effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);
+    // "When you cast this spell, copy it": the spell itself (a copy of a permanent spell becomes a token, 707.10f).
+    if (selfIs('cast') && effects.length === 1 && effects[0].kind === 'unparsed' && /^copy it\.?$/i.test(effects[0].text.trim())) effects = [{ kind: 'copy_spell', what: { quantifier: 'this' } }];
     return [{
       kind: 'triggered', event, ...(trig[2] ? { condition: readCondition(trig[2]) } : {}), ...(optional ? { optional } : {}),
       ...(ONCE.test(line) ? { oncePerTurn: true } : {}),

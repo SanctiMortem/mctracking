@@ -19,7 +19,7 @@ import { groupOf } from '@/components/table/tokenGroups';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel } from '@/rules/engine/keywordAbilities';
-import { splitHalves } from '@/rules/engine/catalog';
+import { doorLocked, halvesOf, isModalDfc, layoutOf } from '@/rules/engine/halves';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
@@ -141,8 +141,10 @@ export interface PayHow {
 
 /** Cast or activate waiting on its mana (the pay sheet). */
 export interface PayAsk {
-  /** 'turn_up': turning a face-down permanent face up (its morph / disguise cost, 116.2b). */
-  kind: 'cast' | 'activate' | 'turn_up';
+  /** 'turn_up': turning a face-down permanent face up (its morph / disguise cost, 116.2b). 'unlock': a Room's locked door (709.5e). */
+  kind: 'cast' | 'activate' | 'turn_up' | 'unlock';
+  /** For 'unlock': the door (0 left, 1 right). */
+  door?: number;
   /** Cast face down for {3} (morph, megamorph, disguise). */
   faceDown?: 'morph' | 'megamorph' | 'disguise';
   iid: string;
@@ -460,7 +462,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const hasX = a.kind === 'cast' ? !a.alt && /\{X\}/.test(def?.manaCost ?? '') : /\{X\}/.test(abilityCost);
     const xMin = hasX && xCantBeZero(def) ? 1 : 0;
     if (a.kind === 'cast') {
-      const halves = a.half !== undefined ? splitHalves(def) : null;
+      const halves = a.half !== undefined ? halvesOf(def) : null;
       const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
       const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : null));
       if (!sc) { go(); return; }
@@ -485,6 +487,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });
     const p = how.self ? { self: true } : { sources, ...(how.short ? { short: how.short } : {}) };
     if (ask.kind === 'turn_up') { act({ kind: 'turn_face_up', seat: SEAT, iid: ask.iid, pay: p }); return; }
+    if (ask.kind === 'unlock') { act({ kind: 'unlock', seat: SEAT, iid: ask.iid, door: ask.door, pay: p }); return; }
     if (ask.kind === 'cast' && ask.faceDown) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { faceDown: ask.faceDown } }); return; }
     if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p, ...(ask.x !== undefined ? { x: ask.x } : {}) });
@@ -501,6 +504,21 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const sources = manaSources(iid);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost] });
+  }, [catalog, act, manaSources]);
+
+  /** Unlock a Room's door (709.5e: a special action): the pay sheet for that door's mana cost. */
+  const unlockDoor = useCallback((iid: string, door: number) => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    const card = g.state.cards[iid];
+    const halves = card ? halvesOf(g.state.defs[card.copyOf ?? card.defId]) : null;
+    if (!catalog || !s || !halves) return;
+    const cost = halves[door]?.manaCost ?? '{0}';
+    const parts = parseCost(cost);
+    if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }
+    const sources = manaSources(iid);
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
+    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`] });
   }, [catalog, act, manaSources]);
 
   const cardActions = useCallback((iid: string): CardAction[] => {
@@ -537,14 +555,30 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       }
       if (!isLand) {
         const d = why({ kind: 'cast' });
-        // 709.3: a split card offers each half, and both when it has fuse and is in your hand.
-        const halves = splitHalves(def);
-        if (halves && b && b.faces.length === 2) {
-          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: d ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
+        // 709.3: a split card offers each half, and both when it has fuse and is in your hand. An adventurer
+        // card offers the permanent and its Adventure (only the permanent once it's exiled on an adventure);
+        // a Room (709.5) offers each door. Each half is greyed out by its own timing.
+        const halves = halvesOf(def);
+        const layout = layoutOf(def);
+        const dHalf = (k: number) => (halves ? why({ kind: 'cast', typeLine: halves[k].typeLine, half: k }) : d);
+        if (halves && layout === 'split' && b && b.faces.length === 2) {
+          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: dHalf(k) ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
           if (zone === 'hand' && b.faces.some((f) => f.abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'fuse'))) {
-            out.push({ label: 'Cast fused', hint: d ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
+            const df = dHalf(0) ?? dHalf(1);
+            out.push({ label: 'Cast fused', hint: df ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: df, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
           }
+        } else if (halves && layout === 'adventure' && b && b.faces.length === 2) {
+          const away = zone === 'exile' && (s.adventures ?? []).includes(iid);
+          out.push({ label: 'Cast', hint: dHalf(0) ?? (away ? `${halves[0].name} ${halves[0].manaCost ?? ''} · back from its adventure`.trim() : `${halves[0].name} ${halves[0].manaCost ?? ''}`.trim()), disabled: dHalf(0), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 0 }); } });
+          if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · then exiled, to cast ${halves[0].name} later`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
+        } else if (halves && layout === 'room') {
+          halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
         } else out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
+        if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
+          const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });
+          out.push({ label: `Cast ${back.name}`, hint: db ?? 'the back face · pay its cost by hand', disabled: db, onPress: () => { act({ kind: 'cast', seat: SEAT, iid, info: { face: 1 } }); } });
+        }
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
@@ -575,6 +609,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
+    // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.
+    if (zone === 'battlefield' && !card.faceDown && layoutOf(def) === 'room') {
+      const halves = halvesOf(def)!;
+      const main = g.state.step === undefined || g.state.step === 'main1' || g.state.step === 'main2';
+      const d = s.pending ? 'Answer the question first' : s.stack.priority !== SEAT ? 'Wait until you have priority (117)' : g.state.activeSeat !== SEAT ? 'Only on your turn (709.5e)' : !main ? 'Only in a main phase (709.5e)' : s.stack.items.length ? 'Only when the stack is empty (709.5e)' : undefined;
+      halves.forEach((h, door) => {
+        if (card.chosen?.[`door${door}`] === '1') return;
+        out.push({ label: `Unlock ${h.name}${h.manaCost ? ` · ${h.manaCost}` : ''}`, hint: d ?? 'a special action: no stack', disabled: d, onPress: () => unlockDoor(iid, door) });
+      });
+    }
     if (zone === 'battlefield' && b) {
       const face = b.faces[card.faceIndex] ?? b.faces[0];
       const words = abilityWords(face.abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
@@ -585,7 +629,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         out.push({ label: 'Mana', hint: ready.length ? `into your floating mana · ${ready.map((m) => makesWords(m.makes)).join(' or ')}` : mana[0].disabled, disabled: ready.length ? undefined : mana[0].disabled, onPress: () => setManaSheet(iid) });
       }
       face.abilities.forEach((a, index) => {
-        if (a.kind !== 'activated' || a.isManaAbility || (a.zone && a.zone !== 'battlefield')) return;
+        if (a.kind !== 'activated' || a.isManaAbility || (a.zone && a.zone !== 'battlefield') || doorLocked(card.chosen, a)) return;
         const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
         out.push({ label: 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
@@ -612,7 +656,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
     if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
-  }, [catalog, act, dispatch, castOrActivate, floatSources, turnFaceUp]);
+  }, [catalog, act, dispatch, castOrActivate, floatSources, turnFaceUp, unlockDoor]);
 
   const doCount = useCallback((ask: CountAsk, n: number) => {
     const g = gameRef.current;

@@ -31,7 +31,8 @@ import { unknownNote } from './unknown';
 import { charsFor, summoningSick } from './characteristics';
 import { activateVerdict, activatesAsThoughHaste, attackProblems, castVerdict, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
-import { enchantSpec, splitHalves } from './catalog';
+import { enchantSpec } from './catalog';
+import { doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
 import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
 import { activeStatics, levelOf, withGrantedAbilities } from './statics';
@@ -107,6 +108,8 @@ export interface RulesSnapshot {
    * `pool` (which older saved games and the pips know); spent first on what it may pay for.
    */
   tied?: Record<string, TiedMana[]>;
+  /** Adventurer cards exiled "on an adventure" (their Adventure resolved): their owner may cast the permanent from exile, never the Adventure again. */
+  adventures?: string[];
   /**
    * The cards revealed by the last step (701.20: "Gabo revealed Forest"), from a hand or library:
    * every phone sees them for that moment only (game/view.ts), until the next engine step.
@@ -145,6 +148,8 @@ export type RulesAction =
   | { kind: 'modify'; seat: SeatId; iids: string[]; power?: number; toughness?: number; keywords?: string[]; until: 'end_of_turn' | 'permanent' }
   /** Turn a face-down permanent face up (116.2b special action, no stack): pays its morph / disguise cost, or a manifested creature card's mana cost. */
   | { kind: 'turn_face_up'; seat: SeatId; iid: string; pay?: Payment }
+  /** Unlock a locked door of a Room you control (709.5e, 116.2m: a special action, no stack) by paying that door's mana cost. `door`: 0 left, 1 right (asked when both are locked). */
+  | { kind: 'unlock'; seat: SeatId; iid: string; door?: number; pay?: Payment }
   /**
    * Put an ability on the stack by hand, for anything the engine missed: the `index`th ability of
    * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
@@ -645,7 +650,7 @@ class Live {
         } else { this.note(`${who} pays ward (${cost}) for ${item.source.name}: do it by hand`); continue; }
       }
       this.stack = applyStack(this.stack, { type: 'counter', id: item.id, by: c.controller });
-      const src = item.kind === 'spell' ? item.source.iid : null;
+      const src = item.kind === 'spell' && !item.copy ? item.source.iid : null;
       const to = exiledAfter(item.cast) ? 'exile' : 'graveyard';
       if (src && this.zoneOf(src) && this.zoneOf(src) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[src].owner, iids: [src], to, resolved: true }], []);
       this.note(`${item.source.name}: countered by ward (${nameOfCard(this.table, iid)})`);
@@ -916,7 +921,13 @@ class Live {
   cast(seat: SeatId, iid: string, targets: Record<string, Target[]> = {}, info: CastInfo = {}, modes?: number[], duringResolution = false, pay?: Payment) {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
-    if (!duringResolution) this.checkTiming(seat, iid, { kind: 'cast' });
+    // A card with two halves (split, adventurer, Room): each half has its own timing, checked once the half is known.
+    const twoHalves = !info.faceDown && !!layoutOf(this.table.defs[card.defId]);
+    // 712.11b: a modal double-faced card cast as its back face is cast when that face's type allows.
+    const backDef = info.face === 1 && !info.faceDown ? this.table.defs[card.defId]?.faces?.[1] : undefined;
+    if (info.face === 1 && (!backDef || !isModalDfc(this.table.defs[card.defId]))) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'}: only its front face can be cast (712.8a)`);
+    if (backDef && /\bLand\b/.test((backDef.typeLine ?? '').split(' — ')[0])) throw new Error(`${backDef.name} is a land: play it, don't cast it (305.9)`);
+    if (!duringResolution && !twoHalves) this.checkTiming(seat, iid, { kind: 'cast', ...(backDef ? { typeLine: backDef.typeLine ?? '', half: 1 } : {}) });
     // "You may cast that card" (an impulse draw, a card exiled from someone's library): a grant covers it wherever it is.
     const grant = this.grantFor(seat, iid);
     const zone = (Object.keys(this.table.players[seat].zones) as ZoneId[])
@@ -936,16 +947,51 @@ class Live {
     // "… without paying its mana cost" (118.9): the grant says so.
     if (grant?.free && !info.alt) cast.free = true;
     const who = this.table.players[seat]?.name;
-    // 709.3: a split card: which half (or both, fused from the hand, 702.102a).
-    const halves = splitHalves(def);
-    const isSplit = !!halves && !!b && b.faces.length === 2 && b.faces.every((f) => f.abilities.some((a) => a.kind === 'spell'));
-    if (isSplit && cast.half === undefined && !duringResolution) {
-      const canFuse = zone === 'hand' && b!.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'fuse'));
-      const options = [...halves!.map((h) => `${h.name}${h.manaCost ? ` ${h.manaCost}` : ''}`), ...(canFuse ? [`Both (fused)${halves!.every((h) => h.manaCost) ? ` ${halves!.map((h) => h.manaCost).join('')}` : ''}`] : [])];
-      const a = Number(this.choose({ kind: 'choose_option', seat, options, text: `${who}: cast which half of ${def.name}? (709.3)` }));
-      cast.half = a === 2 && canFuse ? 'fuse' : a === 1 ? 1 : 0;
+    // 709.3: a split card: which half (or both, fused from the hand, 702.102a). An adventurer card: the
+    // permanent, or its Adventure (an instant or sorcery with its own name, cost and type). A Room
+    // (709.5): either door. Each half is cast when its own type allows.
+    const halves = halvesOf(def);
+    const layout = layoutOf(def);
+    const spellFace = (k: number) => !!b?.faces[k]?.abilities.some((a) => a.kind === 'spell');
+    const isSplit = layout === 'split' && !!b && b.faces.length === 2 && spellFace(0) && spellFace(1);
+    const isAdventure = layout === 'adventure' && !!b && b.faces.length === 2 && spellFace(1);
+    const isRoom = layout === 'room';
+    const twoWay = !!halves && (isSplit || isAdventure || isRoom);
+    if (twoWay && !duringResolution) {
+      const state = { stack: this.stack, pending: this.snap.pending, cleanupAgain: this.snap.cleanupAgain };
+      const problem = (k: number) => timingProblem(this.view, state, this.behaviourOf, seat, iid, { kind: 'cast', typeLine: halves![k].typeLine, half: k });
+      // An adventurer card exiled "on an adventure" is cast from there as the permanent only.
+      const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
+      // 702.127b: a half with aftermath is cast only from the graveyard.
+      const aftermath = (k: number) => isSplit && b!.faces[k].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
+      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined));
+      if (cast.half === undefined) {
+        const open = can.filter((k) => !problem(k));
+        if (!open.length) throw new Error(problem(can[0])!);
+        const canFuse = isSplit && zone === 'hand' && open.length === 2 && b!.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'fuse'));
+        const choices: { half: 0 | 1 | 'fuse'; label: string }[] = [
+          ...open.map((k) => ({ half: k, label: `${halves![k].name}${halves![k].manaCost ? ` ${halves![k].manaCost}` : ''}${isAdventure && k === 1 ? ' (adventure)' : ''}` })),
+          ...(canFuse ? [{ half: 'fuse' as const, label: `Both (fused)${halves!.every((h) => h.manaCost) ? ` ${halves!.map((h) => h.manaCost).join('')}` : ''}` }] : []),
+        ];
+        if (choices.length === 1) cast.half = choices[0].half;
+        else {
+          const a = Number(this.choose({ kind: 'choose_option', seat, options: choices.map((c) => c.label), text: `${who}: cast which ${isRoom ? 'door' : isAdventure ? 'part' : 'half'} of ${def.name}? (${isRoom ? '709.5' : '709.3'})` }));
+          cast.half = (choices[Number.isInteger(a) && a >= 0 && a < choices.length ? a : 0]).half;
+        }
+      } else {
+        if (cast.half !== 'fuse' && !can.includes(cast.half)) throw new Error(`${def.name}: it was exiled on an adventure, so only ${halves![0].name} can be cast from there`);
+        const p = cast.half === 'fuse' ? problem(0) ?? problem(1) : problem(cast.half);
+        if (p) throw new Error(p);
+      }
     }
-    const face = isSplit && cast.half !== undefined && cast.half !== 'fuse' ? cast.half : 0;
+    const face = backDef ? 1 : (isSplit || isAdventure) && cast.half !== undefined && cast.half !== 'fuse' ? cast.half : 0;
+    const half = twoWay && (cast.half === 0 || cast.half === 1) ? halves![cast.half] : null;
+    // The spell as cast: a half has only its own name, mana cost and types on the stack (709.3b).
+    const castName = backDef?.name ?? half?.name ?? def.faces?.[0]?.name ?? def.name;
+    const castType = backDef?.typeLine ?? half?.typeLine ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
+    const castCost = backDef ? null : half ? half.manaCost : ownManaCost(def);
+    const castValue = backDef ? undefined : half ? halfManaValue(half.manaCost) : def.manaValue;
+    const asAdventure = isAdventure && cast.half === 1;
     // 702.127: a half with aftermath is cast from the graveyard (and only from there), and exiled afterwards.
     if (isSplit && b!.faces[face].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath')) {
       if (zone !== 'graveyard' && !duringResolution) throw new Error(`${halves![face].name}: aftermath — cast this half only from your graveyard (702.127b)`);
@@ -976,11 +1022,11 @@ class Live {
       }
     }
     // 601.2b / 107.3: X is chosen as it's cast — for any spell with {X} in its cost or X in its effects (a Hydra too).
-    if (cast.x === undefined && !duringResolution && (/\{X\}/.test(def.manaCost ?? '') || (spell?.kind === 'spell' && JSON.stringify(spell.effects).includes('"X"')))) {
+    if (cast.x === undefined && !duringResolution && (/\{X\}/.test(castCost ?? '') || (spell?.kind === 'spell' && JSON.stringify(spell.effects).includes('"X"')))) {
       cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
     }
     // "X can't be 0" (Lair of the Hydra, some X spells): refused as it's cast.
-    if (cast.x === 0 && !duringResolution && /\{X\}/.test(def.manaCost ?? '') && xCantBeZero(def)) throw new Error(`${def.name}: X can't be 0`);
+    if (cast.x === 0 && !duringResolution && /\{X\}/.test(castCost ?? '') && xCantBeZero(def)) throw new Error(`${def.name}: X can't be 0`);
     const kicker = b?.faces[0].abilities.find((a) => a.kind === 'keyword' && /^(multi)?kicker$/.test(a.name.toLowerCase()));
     if (kicker && cast.kicked === undefined) {
       const multi = kicker.kind === 'keyword' && kicker.name.toLowerCase() === 'multikicker';
@@ -1018,7 +1064,7 @@ class Live {
     }
     // 118.9: an alternative cost chosen as it's cast (overload, dash, "rather than pay its mana cost").
     const ALT: readonly string[] = ALT_KINDS;
-    const halfCost = isSplit && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
+    const halfCost = twoWay && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     // "… by paying {2} rather than its mana cost": the grant's own cost (118.9).
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
     const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
@@ -1033,7 +1079,7 @@ class Live {
     // engine works out, unless it's free or the player paid their own way (then their word: unknown).
     if (cast.manaSpent === undefined && !duringResolution) {
       if (cast.free) cast.manaSpent = 0;
-      else if (!pay?.self) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t) cast.manaSpent = costTotal(t.parts); }
+      else if (!pay?.self && !backDef) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t) cast.manaSpent = costTotal(t.parts); }
     }
     // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
@@ -1053,12 +1099,17 @@ class Live {
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
     let item: NewItem = built
       ? { ...built, ...(paidWith ? { context: { iid: paidWith, player: seat } } : {}) }
-      : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: def.name }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [], targets, text: def.name, origin: 'engine', cast };
+      : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: castName }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : [], targets, text: castName, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     const helped: TableEvent[] = [];
     // The type of the spell as cast (a split card's half), for mana that pays only for some spells.
-    const spellTypeLine = isSplit && cast.half !== undefined && cast.half !== 'fuse' ? halves![cast.half].typeLine : undefined;
-    if (!cast.free && !duringResolution) {
+    const spellTypeLine = half?.typeLine;
+    if (backDef && !cast.free && !duringResolution) {
+      // The table's card carries only the front face's mana cost: the back face's is the player's to pay.
+      this.tapSources(seat, pay);
+      this.flushFlex(seat);
+      if (!pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand`);
+    } else if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
       // 601.2f: the total cost, with the reductions and taxes the engine knows.
       const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras);
@@ -1076,7 +1127,7 @@ class Live {
         }
         if (cast.manaSpent !== undefined) cast.manaSpent = costTotal(parts);
       }
-      const gives = this.payMana(seat, altPick ? altPick.mana : def.manaCost ?? null, def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(parts ? { parts } : {}), short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
+      const gives = this.payMana(seat, altPick ? altPick.mana : ownManaCost(def), def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(parts ? { parts } : {}), short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
       // 106.6: what the mana spent on it gives the spell ("that spell can't be countered").
       if (gives?.cantBeCountered) { cast.cantBeCountered = true; item = { ...item, cast: { ...(item.cast ?? cast), cantBeCountered: true } }; this.note(`${def.name} can't be countered (the mana spent on it says so)`); }
       if (gives?.keywords?.length) this.note(`${def.name}: the mana spent on it gives it ${gives.keywords.join(', ')} — remember it by hand`);
@@ -1089,8 +1140,9 @@ class Live {
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     // A spell the engine has nothing for (no record, pieces it can't read, an instant or sorcery with no effects): say so.
     if (!duringResolution || !built) {
-      if (b && idx < 0 && !enchant && !this.isPermanentCard(iid) && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
-      else if (!this.isPermanentCard(iid)) this.sayIfUnknown(iid, b);
+      const permanentSpell = this.isPermanentCard(iid, face) && !asAdventure;
+      if (b && idx < 0 && !enchant && !permanentSpell && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
+      else if (!permanentSpell && !asAdventure) this.sayIfUnknown(iid, b);
     }
     if (additional.length || altExtra.length || helped.length || offered.length) this.settleWith([...altExtra, ...additional, ...offered, ...helped], []);
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
@@ -1098,12 +1150,12 @@ class Live {
       if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
     }
     const prior = this.snap.casts[String(seat)] ?? [];
-    this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, def.typeLine ?? ''] } };
+    this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
     // Keywords the spell has, printed or given while it's cast ("spells you cast with mana value 6 or greater have cascade").
     const asCast = grantedSpellKeywords(this.view, this.behaviourOf, seat, iid, b, cast.x ?? 0);
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords: asCast.keywords, colors: def.colors ?? [], ...(typeof def.manaValue === 'number' ? { manaValue: def.manaValue + (cast.x ?? 0) * ((def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
+      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: def.colors ?? [], ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
       ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour, face } : undefined);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.pushTriggers(d.triggered);
@@ -1174,6 +1226,34 @@ class Live {
     if (up.how === 'megamorph') events.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
     this.settleWith(events, [], [{ kind: 'turned_face_up', obj: objInfo(this.table, iid)! }]);
     this.note(`${was} was turned face up: ${this.table.defs[this.table.cards[iid].defId]?.name}`);
+  }
+
+  /**
+   * Unlock a door of a Room (709.5e, 116.2m): a special action its controller takes with priority, an
+   * empty stack, in a main phase of their own turn, by paying the locked door's mana cost. No stack;
+   * the door's abilities start working, and "when you unlock this door" triggers (709.5h).
+   */
+  unlock(seat: SeatId, iid: string, doorAsked?: number, pay?: Payment) {
+    const card = this.table.cards[iid];
+    const def = card ? this.table.defs[card.copyOf ?? card.defId] : undefined;
+    const halves = halvesOf(def);
+    if (!card || !halves || layoutOf(def) !== 'room' || this.zoneOf(iid) !== 'battlefield' || card.faceDown) throw new Error("That isn't a Room on the battlefield");
+    if (card.controller !== seat) throw new Error('Only its controller can unlock a door');
+    if (this.snap.pending) throw new Error('Answer the question first');
+    const main = this.table.step === undefined || this.table.step === 'main1' || this.table.step === 'main2';
+    if (this.stack.priority !== seat || this.table.activeSeat !== seat || !main || this.stack.items.length || this.stack.pendingTriggers.length) throw new Error('Unlock a door in a main phase of your turn, with priority and an empty stack (709.5e)');
+    const locked = [0, 1].filter((d) => card.chosen?.[`door${d}`] !== '1');
+    if (!locked.length) throw new Error(`${def!.name}: both doors are unlocked`);
+    if (doorAsked !== undefined && !locked.includes(doorAsked)) throw new Error(`${halves[doorAsked]?.name ?? 'That door'} is already unlocked`);
+    const who = this.table.players[seat]?.name;
+    const door = doorAsked ?? (locked.length === 1 ? locked[0]
+      : locked[Number(this.choose({ kind: 'choose_option', seat, options: locked.map((d) => `${halves[d].name}${halves[d].manaCost ? ` ${halves[d].manaCost}` : ''}`), text: `${who}: unlock which door of ${def!.name}?` })) || 0] ?? locked[0]);
+    const cost = halves[door].manaCost ?? '{0}';
+    this.tapSources(seat, pay);
+    this.payMana(seat, cost, manaCostValue(cost), `Unlock ${halves[door].name}`, { self: pay?.self, short: pay?.short });
+    const obj = charsFor(this.view, this.behaviourOf)(iid) ?? objInfo(this.table, iid)!;
+    this.settleWith([{ type: 'choose', seat, iid, key: `door${door}`, value: '1' }], [], [{ kind: 'unlocked', obj, door }]);
+    this.note(`${who} unlocked ${halves[door].name} (${cost})`);
   }
 
   /**
@@ -1360,6 +1440,7 @@ class Live {
     // 716.2: a Class's abilities work from their level up; "Level N" can be activated only at level N−1.
     const levelUp = a.effects.find((e) => e.kind === 'level_up');
     if (!byHand && a.level !== undefined && a.level > levelOf(card)) throw new Error(`${b.name}: that ability works from level ${a.level} (716.2a)`);
+    if (!byHand && doorLocked(card.chosen, a) && this.zoneOf(iid) === 'battlefield') throw new Error(`${b.name}: that door is locked (709.5)`);
     if (!byHand && levelUp && levelUp.kind === 'level_up' && levelOf(card) !== levelUp.to - 1) throw new Error(`${b.name}: it is level ${levelOf(card)}; level ${levelUp.to} comes after level ${levelUp.to - 1} (716.2b)`);
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
     // 113.6: an ability that works from a hand or graveyard (cycling 702.29a, unearth) only works there, for its owner.
@@ -1565,24 +1646,54 @@ class Live {
     const src = top.source.iid;
     const where = src ? this.zoneOf(src) : null;
     let tableEvents = r.tableEvents;
-    if (top.kind === 'spell' && src && where && where !== 'battlefield') {
+    let gameEvents = r.gameEvents ?? [];
+    const srcDef = src ? this.table.defs[this.table.cards[src]?.defId] : undefined;
+    // An adventurer card cast as its Adventure (an instant or sorcery): exiled as it resolves, to be cast later as the permanent.
+    const adventure = top.kind === 'spell' && !top.copy && layoutOf(srcDef) === 'adventure' && top.cast?.half === 1;
+    let onAdventure = false;
+    if (top.kind === 'spell' && top.copy && src) {
+      // 707.10f / 608.3f: a copy of a permanent spell becomes a token as it resolves; a copy of an instant or
+      // sorcery just stops existing. The card itself isn't the copy: it stays where it is.
+      if (r.outcome === 'resolved' && srcDef && this.isPermanentCard(src, top.cast?.face) && !(layoutOf(srcDef) === 'adventure' && top.cast?.half === 1)) {
+        tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1 }];
+        this.note(`${top.source.name}: the copy becomes a token (707.10f)`);
+      }
+    } else if (top.kind === 'spell' && src && where && where !== 'battlefield') {
       // Only a permanent card goes onto the battlefield (a spell with no record is still an instant or sorcery, 608.2n).
-      const permanent = this.isPermanentCard(src);
+      const permanent = this.isPermanentCard(src, top.cast?.face) && !adventure;
       if (permanent && r.outcome === 'resolved') {
         tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}), ...(top.cast?.faceDown ? { faceDown: true } : {}) }];
         // 702.176a: its impending cost was paid: it enters with N time counters. 702.146a: disturbed, it enters transformed.
         const time = top.cast?.alt === 'impending' ? impendingCounters(this.behaviourOf, this.table.cards[src].copyOf ?? this.table.cards[src].defId) : 0;
         if (time) tableEvents.push({ type: 'counter', seat: top.controller, iid: src, kind: 'time', delta: time });
-        if (top.cast?.alt === 'disturb' && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
+        if ((top.cast?.alt === 'disturb' || top.cast?.face === 1) && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
         if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
+        // 709.5d: a Room enters with the door that was cast unlocked (709.5h: "when you unlock this door" sees it).
+        if (layoutOf(srcDef) === 'room' && (top.cast?.half === 0 || top.cast?.half === 1)) {
+          tableEvents.push({ type: 'choose', seat: top.controller, iid: src, key: `door${top.cast.half}`, value: '1' });
+          const obj = objInfo(this.table, src);
+          if (obj) gameEvents = [...gameEvents, { kind: 'unlocked', obj: { ...obj, controller: top.controller }, door: top.cast.half }];
+        }
       }
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
-      // Flashback (702.34a): exiled instead.
-      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: exiledAfter(top.cast) ? 'exile' : 'graveyard', resolved: true }];
+      // Flashback (702.34a): exiled instead. An Adventure that resolved: exiled, "on an adventure".
+      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) {
+        onAdventure = adventure && r.outcome === 'resolved' && !isOmen(srcDef);
+        const omen = adventure && r.outcome === 'resolved' && isOmen(srcDef);
+        tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: omen ? 'library' : onAdventure || exiledAfter(top.cast) ? 'exile' : 'graveyard', resolved: true }];
+        if (omen) { (r.shuffles ??= []).push({ seat: this.table.cards[src].owner }); this.note(`${top.source.name}: an Omen — ${srcDef?.name.split(' // ')[0]} is shuffled into its owner's library`); }
+      }
     }
-    this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
+    this.settleWith(tableEvents, r.overlayEvents, gameEvents, r.copies);
+    if (onAdventure && src && this.zoneOf(src) === 'exile') {
+      // Its controller may cast it later from exile, as the permanent only.
+      const owner = this.table.cards[src].owner;
+      this.snap = { ...this.snap, adventures: [...(this.snap.adventures ?? []).filter((x) => this.zoneOf(x) === 'exile'), src] };
+      if (owner !== top.controller) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [src], seat: top.controller, mode: 'cast', until: 'permanent', by: top.controller, turn: this.table.turn } }) };
+      this.note(`${top.source.name}: ${srcDef?.name.split(' // ')[0]} is exiled on an adventure — ${this.table.players[top.controller]?.name} may cast it from exile later`);
+    }
     if (copied.length && this.hears('cast+copy')) {
       this.fire(copied.map((i): GameEvent => {
         const d = i.source.iid ? this.table.defs[this.table.cards[i.source.iid]?.defId] : undefined;
@@ -1617,7 +1728,8 @@ class Live {
     for (const e of r.stackEvents) {
       if (e.type !== 'counter') continue;
       const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
-      const iid = gone?.kind === 'spell' ? gone.source.iid : null;
+      // (A countered copy just stops existing: the card it copies stays where it is.)
+      const iid = gone?.kind === 'spell' && !gone.copy ? gone.source.iid : null;
       // 702.34a: a countered flashback spell is exiled, not put into the graveyard.
       const to = exiledAfter(gone?.cast) ? 'exile' : 'graveyard';
       if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to, resolved: true }], []);
@@ -2039,9 +2151,10 @@ class Live {
     return !!z && z !== 'battlefield' && z !== 'library' && !this.isPermanentCard(iid) && !this.table.cards[iid]?.isToken;
   }
 
-  isPermanentCard(iid: string) {
+  /** `face`: the face it is being cast as (a modal double-faced card's back, 712.11b); the front otherwise. */
+  isPermanentCard(iid: string, face = 0) {
     const d = this.table.defs[this.table.cards[iid]?.defId];
-    const tl = (d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0];
+    const tl = (d?.faces?.[face]?.typeLine ?? d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0];
     return /\b(Creature|Artifact|Enchantment|Planeswalker|Land|Battle)\b/.test(tl) && !/\b(Instant|Sorcery)\b/.test(tl);
   }
 }
@@ -2155,6 +2268,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'cancel': break;
         case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
         case 'turn_face_up': live.turnFaceUp(action.seat, action.iid, action.pay); break;
+        case 'unlock': live.unlock(action.seat, action.iid, action.door, action.pay); break;
         case 'modify': live.modify(action.seat, action.iids, action.power ?? 0, action.toughness ?? 0, action.keywords ?? [], action.until); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
@@ -2324,7 +2438,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': case 'modify': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': case 'unlock': case 'modify': return { ...action, seat: sw(action.seat) };
   }
 }
 

@@ -403,6 +403,8 @@ export type TriggerEvent =
   | { on: 'activates'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec; manaAbility?: boolean }
   | { on: 'chapter'; chapters: number[] }
   | { on: 'turned_face_up'; what: ObjectSpec }
+  /** "When you unlock this door" (709.5h): the Room gets that door's unlocked designation, as it enters or later. `door`: which one (set by the catalog). */
+  | { on: 'unlocked'; what: ObjectSpec; door?: number }
   /** "When that mana is spent to cast …": mana from this card's own ability pays for `what`. */
   | { on: 'mana_spent'; what?: ObjectSpec }
   | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any'; /** The object that did it ("a creature you control explores"). */ what?: ObjectSpec }
@@ -546,6 +548,8 @@ export type Ability =
       zone?: Zone;
       /** Class cards: works only at this level or higher. */
       level?: number;
+      /** Rooms (709.5): the door (0 left, 1 right) this ability belongs to; it works only while that door is unlocked. Set by the catalog. */
+      door?: number;
       effects: Effect[];
     }
   | {
@@ -564,9 +568,10 @@ export type Ability =
       /** "This ability costs {1} less to activate for each legendary creature you control." */
       costChange?: { delta: string; per?: Amount; condition?: Condition };
       level?: number;
+      door?: number;
     }
-  | { kind: 'static'; effect: StaticEffect; /** "As long as …". */ condition?: Condition; /** Where it works from, when not the battlefield. */ zone?: Zone; level?: number }
-  | { kind: 'replacement'; effect: ReplacementEffect; level?: number }
+  | { kind: 'static'; effect: StaticEffect; /** "As long as …". */ condition?: Condition; /** Where it works from, when not the battlefield. */ zone?: Zone; level?: number; door?: number }
+  | { kind: 'replacement'; effect: ReplacementEffect; level?: number; door?: number }
   | { kind: 'spell'; effects: Effect[]; additionalCosts?: Cost[]; condition?: Condition }
   | { kind: 'unparsed'; text: string };
 

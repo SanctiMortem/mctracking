@@ -18,6 +18,7 @@
  * (613.8) aren't computed, and a permanent that loses all abilities simply
  * stops applying its own static abilities.
  */
+import { ownTypeLine } from './halves';
 import type { SeatId, TableState } from '@/game/types';
 import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
 import { turnMeta, type RulesOverlay } from '../state/overlay';
@@ -186,7 +187,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const c = table.cards[iid];
     const d = table.defs[defIdOf(c)];
     const face = d?.faces?.[c.faceIndex];
-    const tl = c.faceDown ? 'Creature' : face?.typeLine ?? d?.typeLine ?? '';
+    const tl = c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d);
     work.set(iid, {
       ...split(tl),
       power: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.power) : undefined,

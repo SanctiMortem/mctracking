@@ -1715,7 +1715,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const times = e.times === undefined ? 1 : amount(e.times);
         if (times === null) return manual('copy the spell (how many times?)');
         const q = e.what.quantifier;
-        if (q === 'this') out.stackEvents.push({ type: 'copy', item, times, by: me });
+        if (q === 'this' && item.kind !== 'spell') {
+          // "When you cast this spell, copy it": the trigger copies the spell it came from (still on the stack
+          // below it), not itself; gone from the stack, there is nothing to copy.
+          const spell = (ctx.stackItems ?? []).find((x) => x.kind === 'spell' && !x.copy && x.source.iid === item.source.iid);
+          if (spell) out.stackEvents.push({ type: 'copy', id: spell.id, times, by: me });
+        }
+        else if (q === 'this') out.stackEvents.push({ type: 'copy', item, times, by: me });
         else if (q === 'that' && context.stackId) out.stackEvents.push({ type: 'copy', id: context.stackId, times, by: me });
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));

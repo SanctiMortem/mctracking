@@ -179,6 +179,8 @@ export interface CastInfo {
    * face down (manifest 701.40, cloak 701.58): how, for turning it face up and for disguise/cloak's ward {2}.
    */
   faceDown?: 'morph' | 'megamorph' | 'disguise' | 'manifest' | 'cloak';
+  /** Rules engine: a modal double-faced card cast as its back face (712.11b); it enters with that face up. */
+  face?: number;
   /** Rules engine: mana spent on it says it can't be countered (Cavern of Souls, 106.6). */
   cantBeCountered?: boolean;
 }

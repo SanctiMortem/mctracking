@@ -11,6 +11,7 @@ import type { SeatId } from '@/game/types';
 import { evalAmount, evalCondition } from './conditions';
 import { costTotal, parseCost, type CostParts } from './mana';
 import { fitsObject, hasType, objInfo } from './objects';
+import { ownManaCost } from './halves';
 import { charsFor, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics } from './statics';
@@ -69,7 +70,8 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const def = card ? table.defs[card.defId] : undefined;
   if (!card || !def) return null;
   // 118.9: an alternative cost replaces the mana cost (commander tax and changes still apply, 118.9d, 903.8).
-  const printed = alt ? alt.mana : def.manaCost ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
+  // A card with two halves and no half named is cast as its first (an adventurer card's permanent half).
+  const printed = alt ? alt.mana : ownManaCost(def) ?? (def.manaValue ? `{${def.manaValue}}` : '{0}');
   const parts = parseCost(printed, x);
   const lines = [printed];
   // 903.8: commander tax.
