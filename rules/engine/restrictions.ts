@@ -247,7 +247,9 @@ export function untapStep(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const mine = table.players.flatMap((p) => p.zones.battlefield).filter((iid) => table.cards[iid]?.controller === seat && table.cards[iid].tapped);
   const rules = cants(view, behaviourOf, ['untap']).filter((s) => !!s.effect.what);
   const stunned = (iid: string) => (table.cards[iid].counters.stun ?? 0) > 0;
-  if (!rules.length && !mine.some(stunned)) return null;
+  // 701.43a: an exerted permanent doesn't untap during its controller's next untap step (the note comes off then).
+  const exerted = (iid: string) => table.cards[iid].chosen?.exerted !== undefined;
+  if (!rules.length && !mine.some(stunned) && !table.players.some((p) => p.zones.battlefield.some((iid) => table.cards[iid]?.controller === seat && exerted(iid)))) return null;
   const chars = charsFor(view, behaviourOf);
   const untap: string[] = [];
   const stays: { iid: string; why: string }[] = [];
@@ -255,6 +257,7 @@ export function untapStep(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     const me = chars(iid);
     const rule = me ? rules.find((s) => covers(s.effect.what, me, s) === true) : undefined;
     if (rule) stays.push({ iid, why: ruleSource(view, rule) });
+    else if (exerted(iid)) stays.push({ iid, why: 'it was exerted, 701.43a' });
     else untap.push(iid);
   }
   return { untap, stays };

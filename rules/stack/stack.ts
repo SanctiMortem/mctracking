@@ -72,7 +72,7 @@ export interface TriggerContext {
    * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
-  lki?: { power?: number; toughness?: number; manaValue?: number };
+  lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

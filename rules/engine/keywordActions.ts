@@ -422,6 +422,30 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
+    // 701.43a: exert — it won't untap during its controller's next untap step (noted on the permanent,
+    // with the turn, for "if it hasn't been exerted this turn").
+    case 'exert': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual('exert (choose which permanent)');
+      for (const iid of iids) {
+        if (h.zoneNow(iid) !== 'battlefield') continue;
+        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'exerted', value: String(h.table.turn) });
+        h.keywordEvent(h.me, 'exert', iid);
+      }
+      return;
+    }
+    // 702.171a: saddle — the Mount becomes saddled until end of turn (noted with the turn it holds for).
+    case 'saddle': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual('saddle (which Mount)');
+      for (const iid of iids) {
+        if (h.zoneNow(iid) !== 'battlefield') continue;
+        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'saddled', value: String(h.table.turn) });
+        h.keywordEvent(h.me, 'saddle', iid);
+      }
+      return;
+    }
+
     // 701.65a: exile them; for as long as each stays exiled, its owner may cast it for {2} rather than its mana cost.
     case 'airbend': {
       const stackTargets = (h.legal[`t${i}`] ?? []).filter((t) => 'stackId' in t);

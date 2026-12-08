@@ -71,6 +71,11 @@ function seatsOf(w: Who | undefined, env: CondEnv, pick?: SeatId): SeatId[] | nu
     case 'each_player': return live(env);
     case 'each_other_player': return live(env).filter((s) => s !== env.controller);
     case 'that_player': case 'defending_player': case 'attacking_player': return env.context?.player !== undefined ? [env.context.player] : null;
+    // The player chosen for the source, or the one its Aura is attached to (remembered on the card).
+    case 'chosen_player': case 'enchanted_player': {
+      const v = env.sourceIid ? env.table.cards[env.sourceIid]?.chosen?.player : undefined;
+      return v !== undefined && !Number.isNaN(Number(v)) ? [Number(v)] : null;
+    }
     case 'its_controller': case 'its_owner': {
       const c = env.context?.iid ? env.table.cards[env.context.iid] : undefined;
       return c ? [w === 'its_owner' ? c.owner : c.controller] : null;
@@ -80,6 +85,9 @@ function seatsOf(w: Who | undefined, env: CondEnv, pick?: SeatId): SeatId[] | nu
 }
 
 const PARTY = ['cleric', 'rogue', 'warrior', 'wizard'];
+const SUPER = new Set(['legendary', 'basic', 'snow', 'world', 'token']);
+/** The table's step names for the steps a condition names. */
+const CONDITION_STEP: Record<string, string> = { combat: 'beginning_of_combat', end_combat: 'end_of_combat' };
 
 /**
  * 700.8: a player's party: up to one each of Cleric, Rogue, Warrior and Wizard among the creatures
@@ -180,7 +188,37 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const colors = a.devotion === 'chosen_color' ? (env.chosenColor ? [env.chosenColor] : null) : a.devotion;
     return colors ? devotion(env, env.controller, colors) : null;
   }
-  if ('countPlayers' in a) return a.countPlayers === 'opponents' ? live(env).length - 1 : live(env).length;
+  if ('countPlayers' in a) {
+    const seats = a.countPlayers === 'opponents' ? live(env).filter((s) => s !== env.controller) : live(env);
+    if (a.where === undefined) return seats.length;
+    // "each opponent who lost life this turn": the condition, with each of them as "that player".
+    let n = 0;
+    for (const seat of seats) {
+      const r = evalCondition(a.where, { ...env, context: { ...(env.context ?? {}), player: seat } });
+      if (r === null) return null;
+      if (r) n++;
+    }
+    return n;
+  }
+  // "for each card type they share with cards exiled with this": the object the ability is about against those cards.
+  if ('sharedCardTypes' in a) {
+    const iid = env.context?.iid;
+    const mine = iid ? objInfo(env.table, iid) : null;
+    if (!mine) return null;
+    const spec = a.sharedCardTypes.with;
+    const zone = spec.zone ?? (spec.exiledWith ? 'exile' : 'battlefield');
+    let others: (ObjInfo | null)[];
+    if (spec.exiledWith) {
+      // The cards this permanent's abilities exiled (the links the engine keeps).
+      const o = env.overlay;
+      const linked = new Set([...Object.entries(o?.hidden ?? {}).filter(([src]) => src === env.sourceIid).map(([, x]) => x), ...(o?.delayed ?? []).filter((d) => d.source === env.sourceIid).flatMap((d) => d.objects)]);
+      others = env.table.players.flatMap((p) => p.zones.exile).filter((x) => linked.has(x) || (!!env.sourceIid && env.table.cards[x]?.chosen?.exiledWith === env.sourceIid)).map((x) => objInfo(env.table, x));
+    } else others = zone !== 'battlefield' ? offBattlefield({ ...spec, zone: zone as never }, env, pick) : each(spec);
+    if (others.includes(null)) return null;
+    const cardTypes = (o: ObjInfo) => o.typeLine.split(/ — | - /)[0].toLowerCase().split(/\s+/).filter((t) => t && !SUPER.has(t));
+    const theirs = new Set((others as ObjInfo[]).flatMap(cardTypes));
+    return cardTypes(mine).filter((t) => theirs.has(t)).length;
+  }
   if ('ref' in a) {
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;
     const one = who && who.length === 1 ? who[0] : null;
@@ -192,8 +230,32 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
-      case 'that_much': return env.context?.amount ?? null;
-      case 'commander_casts': return one === null ? null : Object.values(env.table.players[one].commanderCasts).reduce((x, y) => x + y, 0);
+      case 'that_much': case 'mana_produced': return env.context?.amount ?? null;
+      // 903.4: the colours in the colour identity of that player's commander(s).
+      case 'commander_identity_colors': {
+        if (one === null) return null;
+        const cmds = Object.values(env.table.cards).filter((c) => c.commander && c.owner === one);
+        const colors = new Set<string>();
+        for (const c of cmds) {
+          const d = env.table.defs[c.defId];
+          if (!d) return null;
+          const identity = (d as { colorIdentity?: string[] }).colorIdentity;
+          if (identity) { identity.forEach((x) => colors.add(x)); continue; }
+          // No identity on the card data: its colours plus the mana symbols in its cost and text (903.4).
+          for (const x of d.colors ?? []) colors.add(x);
+          const texts = [d.manaCost ?? '', d.oracleText ?? '', ...(d.faces ?? []).flatMap((f) => [(f as { manaCost?: string | null }).manaCost ?? '', f.oracleText ?? ''])].join(' ').replace(/\([^)]*\)/g, '');
+          for (const m of texts.matchAll(/\{([^}]+)\}/g)) for (const part of m[1].toUpperCase().split('/')) if ('WUBRG'.includes(part) && part.length === 1) colors.add(part);
+        }
+        return colors.size;
+      }
+      case 'commander_casts': {
+        // "for each time it's been cast from the command zone": that commander's own count.
+        if (typeof a.of === 'object' && a.of.quantifier === 'that') {
+          const c = env.context?.iid ? env.table.cards[env.context.iid] : undefined;
+          return c ? env.table.players[c.owner]?.commanderCasts?.[c.defId] ?? 0 : null;
+        }
+        return one === null ? null : Object.values(env.table.players[one].commanderCasts).reduce((x, y) => x + y, 0);
+      }
       case 'times_kicked': { const ci = castInfo(env); return ci ? ci.kicked ?? 0 : null; }
       case 'mana_spent_to_cast': {
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
@@ -237,7 +299,21 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     return a.aggregate === 'greatest' ? (nums.length ? Math.max(...nums) : 0) : nums.reduce((x, y) => x + y, 0);
   }
   if ('counters' in a && 'on' in a) {
+    // Counters a player has (122.1: poison, energy, experience…).
+    if (typeof a.on === 'string') {
+      const who = seatsOf(a.on, env, pick);
+      if (!who) return null;
+      let n = 0;
+      for (const seat of who) {
+        const p = env.table.players[seat];
+        if (!p) { if (a.counters === 'poison' && env.overlay?.goldfish) { n += env.overlay.goldfish.poison ?? 0; continue; } return null; }
+        n += a.counters === 'poison' ? p.poison : p.counters?.[a.counters] ?? 0;
+      }
+      return n;
+    }
     const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : null;
+    // It left the battlefield: the counters it had as it last was there (608.2h).
+    if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && !env.table.players.some((p) => p.zones.battlefield.includes(iid))) return env.context.lki.counters[a.counters] ?? 0;
     const o = iid ? info(env, iid) : null;
     return o?.counters ? o.counters[a.counters] ?? 0 : null;
   }
@@ -333,6 +409,34 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       const active = env.table.activeSeat;
       return c.whose === 'your' ? active === env.controller : active !== env.controller;
     }
+    // "during the declare attackers step", "during your upkeep".
+    case 'step': {
+      const now = env.table.step;
+      if (now === undefined) return null;
+      if (c.whose === 'your' && env.table.activeSeat !== env.controller) return false;
+      if (c.whose === 'opponent' && env.table.activeSeat === env.controller) return false;
+      return now === (CONDITION_STEP[c.step] ?? c.step);
+    }
+    // "if mana from a Treasure was spent to cast it": the spell the ability is about, else this (a permanent that was cast).
+    case 'mana_spent_from': {
+      const about = env.context?.iid && env.context.iid !== env.sourceIid ? env.context.iid : undefined;
+      const fromMemory = about ? [...turnEvents(env)].reverse().find((e) => e.kind === 'cast' && e.iid === about) : undefined;
+      const ci = about ? (fromMemory && fromMemory.kind === 'cast' ? fromMemory.info : env.overlay?.castOf?.[about]) : castInfo(env);
+      if (!ci) return about ? null : notCast(env);
+      if (ci.free || ci.manaSpent === 0) return false;
+      if (!ci.manaFrom) return null;
+      const each = ci.manaFrom.map((typeLine) => fitsObject({ ...c.what, quantifier: 'a', controller: undefined, noun: undefined }, { controller: env.controller, typeLine }, { controller: env.controller }));
+      if (!each.some((x) => x === true)) return each.some((x) => x === null) ? null : false;
+      return ci.manaFromUnsure && !each.every((x) => x === true) ? null : true;
+    }
+    // How it was cast: bargained (702.166), with a gift promised (702.174).
+    // (Asked as it was cast when the card has the keyword; otherwise unknown, and the player says.)
+    case 'bargained': { const ci = castInfo(env); return ci ? ci.bargained ?? null : notCast(env); }
+    case 'gift_promised': { const ci = castInfo(env); return ci ? (ci.gift === undefined ? null : ci.gift !== null) : notCast(env); }
+    // 702.171b: saddled until end of turn (the engine notes it on the Mount as its saddle ability resolves).
+    case 'saddled': { const iid = env.sourceIid; return iid && env.table.cards[iid] ? env.table.cards[iid].chosen?.saddled === String(env.table.turn) : null; }
+    // 701.43: "if this hasn't been exerted this turn" (the engine notes the turn a permanent was exerted).
+    case 'not_exerted_this_turn': { const iid = env.sourceIid; return iid && env.table.cards[iid] ? env.table.cards[iid].chosen?.exerted !== String(env.table.turn) : null; }
     case 'your_main_phase':
       return env.table.step === undefined ? null : env.table.activeSeat === env.controller && (env.table.step === 'main1' || env.table.step === 'main2');
     case 'first_combat_this_turn':

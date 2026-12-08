@@ -179,6 +179,18 @@ export interface CastInfo {
    * face down (manifest 701.40, cloak 701.58): how, for turning it face up and for disguise/cloak's ward {2}.
    */
   faceDown?: 'morph' | 'megamorph' | 'disguise' | 'manifest' | 'cloak';
+  /**
+   * Rules engine: type lines of the permanents whose mana abilities paid for it ("mana from a Treasure
+   * was spent to cast it"), and their ids. `manaFromUnsure`: other mana was floating too and not all of
+   * it was spent, so the engine can't say which mana paid.
+   */
+  manaFrom?: string[];
+  manaFromIds?: string[];
+  manaFromUnsure?: boolean;
+  /** Bargained (702.166a): whether the optional sacrifice was paid as it was cast (absent: the engine didn't ask). */
+  bargained?: boolean;
+  /** Gift (702.174): the opponent promised a gift as it was cast; null: asked, and no gift was promised. */
+  gift?: SeatId | null;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

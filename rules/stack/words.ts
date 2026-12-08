@@ -35,7 +35,7 @@ export function amountWords(a: Amount | undefined): string {
   if ('countOf' in a) return `the number of ${specWords(a.countOf, true)}`;
   if ('stat' in a && 'of' in a) return `${a.of.quantifier === 'this' ? "this's" : 'its'} ${a.stat.replace('_', ' ')}`;
   if ('aggregate' in a) return `the ${a.aggregate} ${a.stat.replace('_', ' ')} among ${specWords(a.among, true)}`;
-  if ('counters' in a) return `the number of ${a.counters} counters on ${specWords(a.on)}`;
+  if ('counters' in a) return typeof a.on === 'string' ? `the number of ${a.counters} counters ${a.on === 'you' ? 'you have' : `${a.on.replace(/_/g, ' ')} has`}` : `the number of ${a.counters} counters on ${specWords(a.on)}`;
   if ('ref' in a) return a.ref.replace(/_/g, ' ');
   if ('multiply' in a) return `${amountWords(a.multiply)} × ${a.by}`;
   if ('sum' in a) return a.sum.map(amountWords).join(' + ');

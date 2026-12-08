@@ -92,7 +92,8 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (d === null || !me) return;
     if (!self && fitsObject({ ...(e.what as object), quantifier: 'a', zone: undefined, noun: undefined } as never, me, { controller, sourceIid }) !== true) return;
     if (e.condition !== undefined && evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory }) !== true) return;
-    const per = e.per === undefined ? 1 : evalAmount(e.per as never, { table, overlay, controller, sourceIid, memory: overlay.memory });
+    // ("for each card type it shares with …", "for each time it's been cast …": "it" is the spell being cast.)
+    const per = e.per === undefined ? 1 : evalAmount(e.per as never, { table, overlay, controller, sourceIid, memory: overlay.memory, context: { iid, player: seat } });
     if (per === null || per === 0) return;
     changes.push({ n: d * per, from: table.defs[table.cards[sourceIid]?.defId]?.name ?? 'an effect' });
   };
