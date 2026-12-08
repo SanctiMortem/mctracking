@@ -367,6 +367,8 @@ export interface ResolveContext {
   damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number) => number;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
   rules?: import('../engine/restrictions').TableRules;
+  /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
+  asTransforms?: (iid: string) => Effect[];
 }
 
 export interface Resolution {
@@ -586,6 +588,17 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.controller === 'opponent' && it.controller === controller) return false;
   // "target activated ability" / "target triggered ability"; "with a single target".
   if (spec.abilityKind && it.kind !== spec.abilityKind) return false;
+  // "that targets you or a creature you control": one of its targets is such a player or permanent (115.1).
+  if (spec.targets && spec.targets.quantifier !== 'this') {
+    const want = spec.targets;
+    const hit = Object.values(it.targets).flat().some((t) => {
+      if ('seat' in t) return orPlayerCovers(want.orPlayer, t.seat, controller);
+      if (!('iid' in t)) return false;
+      const o = objInfo(table, t.iid);
+      return !!o && zoneOf(table, t.iid)?.zone === (want.zone ?? 'battlefield') && fitsObject({ ...want, quantifier: 'a', orPlayer: undefined, zone: undefined }, o, { controller, sourceIid: null }) !== false;
+    });
+    if (!hit) return false;
+  }
   if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length && !(spec.singleTarget && Object.values(it.targets).flat().length !== 1);
   const card = it.source.iid ? table.cards[it.source.iid] : undefined;
   // The half or face being cast gives the spell its types (709.3b, 712.8c): an Adventure is an instant or sorcery, not a creature spell.
@@ -2374,8 +2387,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const thatZone = e.what.quantifier === 'that' ? zoneNow(context.iid ?? firstTargetIid() ?? '') : undefined;
         const iids = justMoved.length ? justMoved : objects({ ...e.what, zone: e.what.zone ?? (e.what.exiledWith ? 'exile' : thatZone && thatZone !== 'battlefield' && thatZone !== 'gone' ? (thatZone as Zone) : 'graveyard') }, i);
         if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
-        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}) } });
-        if (e.costChange) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
+        // "A spell cast (by an opponent) this way costs {2} more": part of the permission, added when the cost is worked out (601.2f).
+        const more = e.costChange && /^\+(\{[^}]+\})+$/.test(e.costChange) && (e.costChangeFor !== 'opponent' || who[0] !== me) ? e.costChange.slice(1) : undefined;
+        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(more ? { extra: more } : {}) } });
+        if (e.costChange && !more && !(e.costChangeFor === 'opponent' && who[0] === me)) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
         return;
       }
       case 'copy_spell': {
@@ -2570,6 +2585,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const c = table.cards[iid];
           if (!c || zoneNow(iid) !== 'battlefield' || (table.defs[c.defId]?.faces?.length ?? 0) < 2) continue;
           out.tableEvents.push({ type: 'transform', seat: c.controller, iid });
+          // "As this transforms into …": part of the transformation itself (no trigger, nothing to respond to).
+          const extra = ctx.asTransforms?.(iid) ?? [];
+          if (extra.length) run(extra, false);
         }
         return;
       }

@@ -2,7 +2,7 @@
  * Round 3, cards M–Z: what the card lab still left "by hand" for the pod's decks, now through the
  * engine at the live table. Made-up cards; records are given directly where the reader can't word it.
  */
-import type { CardBehaviour } from '@/rules/behaviour/types';
+import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { cast as castSelf, chars, commander, names, notes, rec, settle, setup, spell, table, toStep, toTurn, where, type CardSpec, type LiveTable, type Q } from './liveZonesKit';
 
 const EXTRA: Record<string, CardSpec> = { Giant: ['Creature — Giant', '', ['6', '6'], 6] };
@@ -308,5 +308,104 @@ describe('"when you discard one or more nonland cards this way, … up to that m
     });
     expect(targetsAsked).toBe(false);
     expect(g.field('Ogre', 1).map((i) => g.t.cards[i].tapped)).toEqual([false]);
+  });
+});
+
+describe('"as this transforms into …, you get an emblem" (not a trigger)', () => {
+  const CARDS: Record<string, CardSpec> = { Hero: ['Legendary Creature — Human Soldier', '', ['3', '3']], Fodder: ['Creature — Rat', '', ['1', '1']] };
+  const drain: Effect[] = [{ kind: 'lose_life', who: 'target_opponent', amount: 1 }, { kind: 'gain_life', who: 'you', amount: 1 }];
+  const records = { Hero: rec('Hero', [
+    { kind: 'activated', costs: [{ kind: 'mana', mana: '{0}' }], effects: [{ kind: 'transform', what: { quantifier: 'this' } }], isManaAbility: false },
+  ], [{ name: 'Hero Ascended', abilities: [
+    { kind: 'keyword', name: 'flying' },
+    { kind: 'replacement', effect: { kind: 'as_transforms', effects: [{ kind: 'emblem', who: 'you', abilities: [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'a', types: ['creature'] } }, effects: drain }] }] } },
+  ] }]) };
+
+  it('the emblem arrives with the transformation and works from then on', () => {
+    const g = live(CARDS, [['Hero', 'Fodder', 'Murder'], []], records);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Hero')], to: 'battlefield' });
+    // A double-faced card: give the made-up def its two faces.
+    const def = g.t.defs.Hero;
+    const faces = [{ name: 'Hero', typeLine: def.typeLine, oracleText: '', power: '3', toughness: '3' }, { name: 'Hero Ascended', typeLine: 'Legendary Creature — Angel', oracleText: '', power: '5', toughness: '5' }];
+    g.t = { ...g.t, defs: { ...g.t.defs, Hero: { ...def, faces: faces as never } } };
+    g.start = { ...g.start, defs: g.t.defs };
+    g.put(0, 'Fodder').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Hero')[0], index: 0, pay: { self: true } });
+    settle(g);
+    expect(g.t.cards[g.field('Hero')[0]].faceIndex).toBe(1);
+    expect(names(g, 'command')).toEqual(['Hero emblem']);
+    expect(g.snap.stack.items).toHaveLength(0);
+    // A creature dies: the emblem's ability triggers.
+    castSelf(g, 'Murder', 0, [g.field('Fodder')[0]]);
+    settle(g, (q) => (q.kind === 'choose_objects' ? [q.among[0]] : true));
+    expect([g.t.players[0].life, g.t.players[1].life]).toEqual([41, 39]);
+  });
+});
+
+describe('"counter target spell or ability that targets you or a creature you control"', () => {
+  const CARDS: Record<string, CardSpec> = { Siren: ['Creature — Siren', 'Flying\n{U}, Sacrifice this creature: Counter target spell or ability that targets you or a creature you control.', ['1', '1']] };
+  const start = () => { const g = live(CARDS, [['Shock', 'Shock', 'Bear'], ['Siren', 'Ogre']]); g.put(0, 'Bear').put(1, 'Siren', 'Ogre').act({ kind: 'start' }); return g; };
+  const activate = (g: LiveTable) => g.act({ kind: 'activate', seat: 1, iid: g.field('Siren', 1)[0], index: 1, pay: { self: true } });
+
+  it('offers only a spell aimed at you or your creature, and counters it', () => {
+    const g = start();
+    castSelf(g, 'Shock', 0, [g.field('Bear')[0]]); // at its own controller's creature: not one the Siren can answer
+    g.act({ kind: 'pass', seat: 0 });
+    expect(g.refusal({ kind: 'activate', seat: 1, iid: g.field('Siren', 1)[0], index: 1, pay: { self: true } })).toMatch(/no legal target/);
+    settle(g);
+    castSelf(g, 'Shock', 0, [g.field('Ogre', 1)[0]]);
+    g.act({ kind: 'pass', seat: 0 });
+    activate(g);
+    const shock = g.snap.stack.items.find((x) => x.source.name === 'Shock')!;
+    if (g.question?.kind === 'choose_objects') { expect(g.question.among).toEqual([shock.id]); g.act({ kind: 'answer', seat: 1, answer: [shock.id] }); }
+    settle(g);
+    expect(g.snap.overlay.damage?.[g.field('Ogre', 1)[0]] ?? 0).toBe(0);
+    expect(names(g, 'graveyard', 1)).toEqual(['Siren']);
+    expect(names(g, 'graveyard')).toEqual(['Shock', 'Bear', 'Shock']);
+  });
+
+  it('a spell aimed at the player counts too', () => {
+    const g = start();
+    castSelf(g, 'Shock', 0, [{ seat: 1 }]);
+    g.act({ kind: 'pass', seat: 0 });
+    activate(g);
+    settle(g, (q) => (q.kind === 'choose_objects' ? [q.among[0]] : true));
+    expect(g.t.players[1].life).toBe(40);
+  });
+});
+
+describe('exile; its owner may play it for as long as it stays exiled; {2} more for an opponent (Soul-Partition style)', () => {
+  const CARDS: Record<string, CardSpec> = { Partition: ['Instant', ''], Knight: ['Creature — Knight', '', ['2', '2'], 2, '{1}{G}'] };
+  const records = { Partition: spell('Partition', [
+    { kind: 'exile', what: { quantifier: 'target', noun: 'permanent', notTypes: ['land'] } },
+    { kind: 'may_play', who: 'owner_of_target', what: { quantifier: 'that' }, mode: 'play', until: 'permanent', costChange: '+{2}', costChangeFor: 'opponent' },
+  ]) };
+  const lands = (g: LiveTable, seat: number) => g.field('Forest', seat);
+
+  it("an opponent's permanent: they may cast it from exile later, for {2} more", () => {
+    const g = live(CARDS, [['Partition'], ['Knight', 'Forest', 'Forest', 'Forest', 'Forest']], records);
+    g.put(1, 'Knight', 'Forest', 'Forest', 'Forest', 'Forest').act({ kind: 'start' });
+    castSelf(g, 'Partition', 0, [g.field('Knight', 1)[0]]);
+    settle(g);
+    expect(names(g, 'exile', 1)).toEqual(['Knight']);
+    expect(notes(g)).not.toMatch(/by hand/);
+    toTurn(g, 1);
+    passUntil(g, 'main1');
+    const knight = g.t.players[1].zones.exile[0];
+    // Three lands don't cover {1}{G} + {2}; four do.
+    g.act({ kind: 'cast', seat: 1, iid: knight, pay: { sources: lands(g, 1).map((iid) => ({ iid, index: 0 })) } });
+    expect(g.snap.stack.items[0].cast?.manaSpent).toBe(4);
+    settle(g);
+    expect(names(g, 'battlefield', 1)).toContain('Knight');
+  });
+
+  it('your own permanent: you may cast it again at its normal cost', () => {
+    const g = live(CARDS, [['Partition', 'Knight', 'Forest', 'Forest'], []], records);
+    g.put(0, 'Knight', 'Forest', 'Forest').act({ kind: 'start' });
+    castSelf(g, 'Partition', 0, [g.field('Knight')[0]]);
+    settle(g);
+    const knight = g.t.players[0].zones.exile[0];
+    g.act({ kind: 'cast', seat: 0, iid: knight, pay: { sources: lands(g, 0).map((iid) => ({ iid, index: 0 })) } });
+    expect(g.snap.stack.items[0].cast?.manaSpent).toBe(2);
   });
 });

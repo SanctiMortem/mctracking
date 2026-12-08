@@ -685,6 +685,15 @@ const EFFECT_READERS: Reader[] = [
     const o = m ? readObject(`a ${m[1]}`) : null;
     return m && o ? { kind: 'rule', rule: { kind: 'cost_change', what: { ...o, quantifier: 'each', noun: 'spell' }, delta: `${m[3].toLowerCase() === 'less' ? '-' : '+'}${m[2]}`, who: 'you' }, duration: 'end_of_turn', next: true } : null;
   },
+  // "Counter target spell or ability that targets you or a creature you control."
+  (s): Effect | null => {
+    const m = s.match(/^counter (target (?:[a-z]+ )*?(?:spell or ability|spell|ability)) that targets (you or )?(an? .+|you)$/i);
+    if (!m) return null;
+    const what = /spell or ability$/i.test(m[1]) ? { quantifier: 'target' as const, noun: 'spell_or_ability' as const } : readObject(m[1]);
+    const aimed = /^you$/i.test(m[3]) ? null : readObject(m[3]);
+    if (!what || !aimed) return null;
+    return { kind: 'counter_spell', what: { ...what, targets: { ...aimed, quantifier: 'a', ...(m[2] ? { orPlayer: 'you' as const } : {}) } } };
+  },
   // 500.8: "There is an additional combat phase after this phase."
   (s): Effect | null => (/^(?:there is an|after this phase, there is an) additional combat phase(?: after this (?:phase|one))?$/i.test(s) ? { kind: 'extra_combat' } : null),
   // "You may choose new targets for the copy/copies": the players change targets on the stack.

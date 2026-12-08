@@ -1932,12 +1932,20 @@ class Live {
     else this.nextStep([...p.answers, answer]);
   }
 
+  /** "As this transforms into [the other face], …": that face's own instructions for the moment it turns (not a trigger). */
+  private asTransformsOf(iid: string): Effect[] {
+    const c = this.table.cards[iid];
+    const b = c ? this.behaviourOf(c.copyOf ?? c.defId) : null;
+    return (b?.faces[c.faceIndex === 0 ? 1 : 0]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind === 'as_transforms' ? a.effect.effects : []));
+  }
+
   /** What a resolution reads from the table as it is now (the answers given so far included). */
   private resolveCtx(answers: Answer[]) {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory, rules: this.rules,
+      asTransforms: (iid: string) => this.asTransformsOf(iid),
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
@@ -1978,6 +1986,7 @@ class Live {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields, used: usedShields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, memory: this.snap.overlay.memory, rules: this.rules,
+      asTransforms: (iid: string) => this.asTransformsOf(iid),
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],

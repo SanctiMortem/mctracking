@@ -148,7 +148,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       move: { what: 'ObjectSpec', from: 'Zone?', to: `Zone / 'library_top'|'library_bottom'`, tapped: 'boolean?', underControlOf: 'Who?', optional: 'boolean?', faceDown: 'boolean?', transformed: 'boolean?', attacking: `'that_player'|'defending_player'|'chosen'?`, nthFromTop: 'number?', withCounters: 'WithCounters / WithCounters[]?' },
       dig: { who: 'Who', amount: 'Amount', reveal: 'boolean?', take: 'Take?', rest: `'top_any_order'|'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'|'stay'|'hand'` },
       impulse: { who: 'Who', from: 'Who', amount: 'Amount', mode: `'play'|'cast'`, until: `Duration / 'end_of_next_turn'|'resolution'`, free: 'boolean?', what: 'ObjectSpec?', faceDown: 'boolean?', anyManaType: 'boolean?', rest: `'bottom_random'|'bottom_any_order'|'graveyard'?`, limit: 'number?', altCosts: 'Cost[]?' },
-      may_play: { who: 'Who', what: 'ObjectSpec', mode: `'play'|'cast'`, until: 'Duration', free: 'boolean?', anyManaType: 'boolean?', costChange: 'string?' },
+      may_play: { who: 'Who', what: 'ObjectSpec', mode: `'play'|'cast'`, until: 'Duration', free: 'boolean?', anyManaType: 'boolean?', costChange: 'string?', costChangeFor: `'opponent'?` },
       cast_free: { who: 'Who', what: 'ObjectSpec', mode: `'play'|'cast'?`, optional: 'boolean?' },
       roll_die: { who: 'Who', sides: 'number', results: 'DieResult[]?' },
       copy_spell: { what: 'ObjectSpec', newTargets: 'boolean?', times: 'Amount?', exceptions: 'CopyExceptions?' },
@@ -309,6 +309,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       opening_hand: { optional: 'boolean' },
       search_limit: { who: PLAYER3, top: 'number' },
       turned_face_up_with_counters: { counter: 'string', amount: 'Amount' },
+      as_transforms: { effects: 'Effect[]' },
       as_enters_choose: { exclude: 'string[]?', choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'basic_land_type'|'number'|'option'`, options: 'string[]?' },
       enters_as_copy: { of: 'ObjectSpec', optional: 'boolean?', except: 'string?', exceptions: 'CopyExceptions?', duration: 'Duration?' },
       multiply: {

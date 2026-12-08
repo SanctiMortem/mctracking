@@ -90,6 +90,17 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     parts.hybrid.push(...more.hybrid);
     lines.push(`+ ${e.mana} (${e.label})`);
   }
+  // "A spell cast this way costs {2} more": the permission it is cast with says so (a card waiting in exile).
+  if (!table.players[seat]?.zones.hand.includes(iid) && !table.players[seat]?.zones.command.includes(iid)) {
+    const grant = (overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && m.extra);
+    if (grant?.extra) {
+      const more = parseCost(grant.extra);
+      parts.generic += more.generic;
+      for (const [k, n] of Object.entries(more.colored) as ['W', number][]) parts.colored[k] = (parts.colored[k] ?? 0) + n;
+      parts.hybrid.push(...more.hybrid);
+      lines.push(`+ ${grant.extra} (cast this way)`);
+    }
+  }
   // Reductions and increases the catalog understands.
   const real = objInfo(table, iid);
   const me = real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;

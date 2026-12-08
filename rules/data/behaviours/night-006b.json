@@ -3,6 +3,190 @@
  "createdAt": "2026-12-08T15:00:00.000Z",
  "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
  "records": {
+  "70113003-be5e-406a-9aec-cb480468c36d": {
+   "name": "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
+   "typeLine": "Legendary Creature — Human Avatar Soldier // Legendary Creature — Angel Nightmare Avatar",
+   "faces": [
+    {
+     "name": "Sephiroth, Fabled SOLDIER",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "another",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "target_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "ref": "times_resolved_this_turn"
+          },
+          "op": "==",
+          "right": 4
+         },
+         "then": [
+          {
+           "kind": "transform",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sephiroth, One-Winged Angel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "as_transforms",
+        "effects": [
+         {
+          "kind": "emblem",
+          "who": "you",
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "a",
+              "types": [
+               "creature"
+              ]
+             }
+            },
+            "effects": [
+             {
+              "kind": "lose_life",
+              "who": "target_opponent",
+              "amount": 1
+             },
+             {
+              "kind": "gain_life",
+              "who": "you",
+              "amount": 1
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "any_number",
+            "types": [
+             "creature"
+            ],
+            "notThis": true
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": {
+            "ref": "sacrificed_this_way"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
   "35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44": {
    "name": "Reidane, God of the Worthy // Valkmira, Protector's Shield",
    "typeLine": "Legendary Creature — God // Legendary Artifact",
