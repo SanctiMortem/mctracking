@@ -858,6 +858,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (!context.iid && zone !== 'battlefield' && Array.isArray(lastAffected) && lastAffected.length > 1 && lastAffected.every((x) => moved[x] === zone)) return lastAffected.filter((x) => inZone(x));
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
     }
+    // "Put a +1/+1 counter on enchanted creature" (an Aura's or Equipment's own ability): what it is attached to now.
+    if (spec.quantifier === 'enchanted' || spec.quantifier === 'equipped') {
+      const src = item.source.iid;
+      const host = src && zoneNow(src) === 'battlefield' ? table.cards[src]?.attachedTo : null;
+      return host && inZone(host) && fits(host, { ...spec, quantifier: 'a' }, me) ? [host] : [];
+    }
     // "Put a deathtouch counter on either of them": one of the objects the effect before acted on.
     if (spec.quantifier === 'one_of_those') {
       const those = (Array.isArray(lastAffected) ? lastAffected : []).filter((x) => zoneNow(x) === zone);

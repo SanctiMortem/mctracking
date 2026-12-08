@@ -7,10 +7,10 @@
  *
  * Made-up cards; records given directly.
  */
-import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
+import type { Ability, CardBehaviour, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import { board, cast, chars, commander, deploy, type CardSpec, etb, expectReplays, kw, life, names, notes, picking, rec, settle, setup, spell, table, toStep, toTurn, type Q } from './liveZonesKit';
 
-const dies = (what: Extract<Ability, { kind: 'triggered' }>['event'] extends infer E ? (E extends { on: 'dies' } ? E['what'] : never) : never, effects: Extract<Ability, { kind: 'triggered' }>['effects']): Ability => ({ kind: 'triggered', event: { on: 'dies', what }, effects });
+const dies = (what: ObjectSpec, effects: Effect[]): Ability => ({ kind: 'triggered', event: { on: 'dies', what }, effects });
 
 const CARDS: Record<string, CardSpec> = {
   Artist: ['Creature — Vampire', '', ['0', '1'], 2],

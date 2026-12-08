@@ -220,3 +220,21 @@ describe('Equipment (301.5)', () => {
   });
 });
 void life; void picking; void where;
+
+describe("an Aura's own abilities about \"enchanted creature\"", () => {
+  it('"when this enters, put a +1/+1 counter on enchanted creature" / "at your upkeep, double them": the counters go on what it is attached to', () => {
+    const g = table({ ...CARDS, Growth: ['Enchantment — Aura', '', undefined, 1] }, [['Growth', 'Bear', 'Elf']], {
+      ...records,
+      Growth: rec('Growth', [kw('enchant', 'creature'),
+        { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'add_counters', what: { quantifier: 'enchanted', types: ['creature'] }, counter: '+1/+1', amount: 1 }] },
+        { kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, effects: [{ kind: 'double', what: 'counters', of: { quantifier: 'enchanted', types: ['creature'] }, counter: '+1/+1' }] }]),
+    });
+    g.put(0, 'Bear', 'Elf').act({ kind: 'start' });
+    cast(g, 'Growth', 0, [g.field('Bear')[0]]); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Bear 3/3 +1/+1×1', 'Elf 1/1', 'Growth on:Bear']);
+    expect(notes(g)).not.toMatch(/by hand/);
+    toTurn(g, 0);
+    expect(board(g)[0].battlefield).toEqual(['Bear 4/4 +1/+1×2', 'Elf 1/1', 'Growth on:Bear']);
+    expectReplays(g);
+  });
+});

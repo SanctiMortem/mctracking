@@ -454,7 +454,7 @@ function proliferate(h: KeywordHelpers) {
   const playerKinds = (seat: number): string[] => {
     const p = h.table.players[seat];
     const now = (kind: string) => (kind === 'poison' ? p.poison : p.counters?.[kind] ?? 0)
-      + h.out.tableEvents.reduce((k, ev) => k + ((kind === 'poison' ? ev.type === 'poison' : ev.type === 'player_counter' && ev.kind === kind) && ev.seat === seat ? ev.delta : 0), 0);
+      + h.out.tableEvents.reduce((k, ev) => k + (ev.seat === seat && ((kind === 'poison' && ev.type === 'poison') || (ev.type === 'player_counter' && ev.kind === kind)) ? (ev as { delta: number }).delta : 0), 0);
     const all = new Set<string>(['poison', ...Object.keys(p.counters ?? {})]);
     for (const ev of h.out.tableEvents) if (ev.type === 'player_counter' && ev.seat === seat) all.add(ev.kind);
     return [...all].filter((k) => now(k) > 0);
