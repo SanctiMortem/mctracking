@@ -95,10 +95,25 @@ function branches(e: Effect): Effect[] {
   return [];
 }
 
+/** "For each opponent / player, … target … that player controls": the targeted description inside, if that's what this is. */
+function perPlayerTarget(e: Effect): ObjectSpec | null {
+  if (e.kind !== 'for_each' || typeof e.of !== 'string' || !/^each_/.test(e.of)) return null;
+  const inner = e.effects.map(objectOf).filter((o): o is ObjectSpec => !!o && TARGETED_OBJECT.has(o.quantifier));
+  return inner.length === 1 && (inner[0].controller === 'that_player' || inner[0].owner === 'that_player') ? inner[0] : null;
+}
+
 /** The choices an item needs, one slot per targeted effect, in text order. */
 export function targetSlots(effects: Effect[]): TargetSlot[] {
   const out: TargetSlot[] = [];
   effects.forEach((top, i) => {
+    // "For each opponent, exile up to one target nonland permanent that player controls": one slot for all of
+    // them (115.1: all targets are chosen as it goes on the stack); each player's own is picked out as it resolves.
+    const perPlayer = perPlayerTarget(top);
+    if (perPlayer) {
+      const upTo = perPlayer.quantifier === 'up_to_target' || perPlayer.quantifier === 'up_to_another_target';
+      out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: { ...perPlayer, controller: top.kind === 'for_each' && top.of === 'each_opponent' ? 'opponent' : 'any' }, min: upTo ? 0 : 1, max: 9 });
+      return;
+    }
     // A target inside a branch ("if it was kicked, … target creature") is the parent's slot.
     // (An object target inside "you may …" counts, though the "may" itself names a player.)
     const e = objectOf(top) ? top : branches(top).find((b) => objectOf(b)) ?? (whoOf(top) ? top : branches(top).find((b) => whoOf(b)) ?? top);
@@ -806,6 +821,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     } });
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
+  /** While "for each opponent, … target … that player controls" runs: the player whose turn in the loop it is. */
+  let eachPlayerNow: SeatId | undefined;
   const unsureSaid = new Set<string>();
   /** A part of a description the engine couldn't check: said once, as something for the players to check. */
   const unsureFilter = (why: string) => { if (!unsureSaid.has(why)) { unsureSaid.add(why); out.manual.push(`${item.source.name}: the engine can't check ${why} — check by hand that what it affects fits`); } };
@@ -822,7 +839,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (TARGETED_OBJECT.has(spec.quantifier)) {
       // A target inside "for each …" / "you may …": chosen per part, which the stack doesn't hold yet.
       if (i < 0) return null;
-      return (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' ? [t.iid] : []));
+      const picked = (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t && table.cards[t.iid] && zoneNow(t.iid) !== 'gone' ? [t.iid] : []));
+      // Inside "for each opponent, … target … that player controls": this player's own (one each, unless it says more).
+      if (eachPlayerNow === undefined) return picked;
+      return picked.filter((x) => (spec.owner === 'that_player' ? table.cards[x].owner : table.cards[x].controller) === eachPlayerNow).slice(0, typeof spec.count === 'number' ? spec.count : 1);
     }
     // "Exile this" on an instant or sorcery: the spell's own card, wherever it waits while on the stack.
     if (spec.quantifier === 'this' && item.kind === 'spell' && !spec.zone && item.source.iid && table.cards[item.source.iid] && zoneNow(item.source.iid) !== 'battlefield' && zoneNow(item.source.iid) !== 'gone') return [item.source.iid];
@@ -1560,10 +1580,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.of, i);
         if (!who) return manual(`for each ${e.of.replace(/_/g, ' ')} …`);
         const saved = context.player, savedParent = parent;
-        parent = -1;
+        // Its targets were chosen together as it went on the stack: each player's part takes its own.
+        const shared = !!perPlayerTarget(e);
+        parent = shared ? i : -1;
         // "Each player who did / didn't": inside the loop, "did" is that player's own (from the effect before).
         const savedDid = tally.did;
-        for (const seat of who) { context.player = seat; if (didBy[seat] !== undefined) tally.did = didBy[seat]; run(e.effects, false); }
+        for (const seat of who) { context.player = seat; if (shared) eachPlayerNow = seat; if (didBy[seat] !== undefined) tally.did = didBy[seat]; run(e.effects, false); }
+        eachPlayerNow = undefined;
         tally.did = savedDid;
         context.player = saved;
         parent = savedParent;
@@ -1734,7 +1757,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'may_play': {
         const who = players(e.who, i);
         // ("A creature spell from among cards exiled with this": those are in exile.)
-        const iids = objects({ ...e.what, zone: e.what.zone ?? (e.what.exiledWith ? 'exile' : 'graveyard') }, i);
+        // "You may cast that card for as long as it remains exiled" (after exiling it): wherever that card is now.
+        // "That card" is what the effect before moved (the card just exiled), not the permanent the trigger was about.
+        const justMoved = e.what.quantifier === 'that' && !e.what.zone && Array.isArray(lastAffected) ? lastAffected.filter((x) => moved[x] && moved[x] !== 'battlefield' && moved[x] !== 'gone') : [];
+        const thatZone = e.what.quantifier === 'that' ? zoneNow(context.iid ?? firstTargetIid() ?? '') : undefined;
+        const iids = justMoved.length ? justMoved : objects({ ...e.what, zone: e.what.zone ?? (e.what.exiledWith ? 'exile' : thatZone && thatZone !== 'battlefield' && thatZone !== 'gone' ? (thatZone as Zone) : 'graveyard') }, i);
         if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
         if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}) } });
         if (e.costChange || e.anyManaType) manual('a different cost or mana rule applies to playing it');

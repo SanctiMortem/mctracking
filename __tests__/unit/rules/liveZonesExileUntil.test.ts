@@ -273,3 +273,69 @@ describe('"cards exiled with this" (607.2a)', () => {
     expectReplays(g);
   });
 });
+
+describe('more "until this leaves" shapes', () => {
+  const MORE: Record<string, CardSpec> = { Captor: ['Creature — Pirate', '', ['2', '3'], 4], Grasp: ['Enchantment', '', undefined, 3], Shimmer: ['Instant', ''] };
+  const more: Record<string, CardBehaviour> = {
+    // "When this enters, exile another target creature until this leaves the battlefield. You may cast that card for as long as it remains exiled."
+    Captor: rec('Captor', [etb([{ kind: 'exile', what: { quantifier: 'another_target', types: ['creature'] }, until: 'source_leaves' }, { kind: 'may_play', who: 'you', what: { quantifier: 'that' }, mode: 'cast', until: 'permanent' }])]),
+    // "When this enters, for each opponent, exile up to one target nonland permanent that player controls until this leaves the battlefield."
+    Grasp: rec('Grasp', [etb([{ kind: 'for_each', of: 'each_opponent', effects: [{ kind: 'exile', what: { quantifier: 'up_to_target', count: 1, noun: 'permanent', notTypes: ['land'], controller: 'that_player' }, until: 'source_leaves' }] }])]),
+    // "Exile two target creatures you control, then return those cards to the battlefield under your control."
+    Shimmer: spell('Shimmer', [{ kind: 'exile', what: { quantifier: 'target', count: 2, types: ['creature'], controller: 'you' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'you' }]),
+  };
+
+  it('"you may cast that card for as long as it remains exiled": the captor\'s controller casts it and keeps it when the captor leaves', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Captor', 'Murder'], ['Ogre']], { ...records, ...more });
+    g.put(1, 'Ogre').act({ kind: 'start' });
+    const ogre = g.field('Ogre', 1)[0];
+    cast(g, 'Captor'); settle(g, picking(g, 'Ogre'));
+    expect(board(g)).toEqual([{ battlefield: ['Captor 2/3'], hand: ['Murder'] }, { exile: ['Ogre'] }]);
+    // Its owner can't cast it from exile; the captor's controller can.
+    expect(g.refusal({ kind: 'cast', seat: 1, iid: ogre, pay: { self: true } })).toBeTruthy();
+    g.act({ kind: 'cast', seat: 0, iid: ogre, pay: { self: true } }); settle(g);
+    expect(board(g)).toEqual([{ battlefield: ['Captor 2/3', 'Ogre 4/4 owner:1'], hand: ['Murder'] }, {}]);
+    cast(g, 'Murder', 0, [g.field('Captor')[0]]); settle(g);
+    // It isn't in exile any more: nothing "returns"; it stays where it is, under the caster's control.
+    expect(board(g)).toEqual([{ battlefield: ['Ogre 4/4 owner:1'], graveyard: ['Captor', 'Murder'] }, {}]);
+    expectReplays(g);
+  });
+
+  it('not cast: it returns to its owner when the captor leaves', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Captor', 'Murder'], ['Ogre']], { ...records, ...more });
+    g.put(1, 'Ogre').act({ kind: 'start' });
+    cast(g, 'Captor'); settle(g, picking(g, 'Ogre'));
+    cast(g, 'Murder', 0, [g.field('Captor')[0]]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Captor', 'Murder'] }, { battlefield: ['Ogre 4/4'] }]);
+    // The permission ended with the exile: the old controller can't cast it from the battlefield or anywhere.
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.field('Ogre', 1)[0], pay: { self: true } })).toBeTruthy();
+    expectReplays(g);
+  });
+
+  it('"for each opponent, exile up to one target permanent that player controls": one from each, all chosen as it goes on the stack; they all return', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Grasp', 'Naturalize', 'Bear'], ['Ogre', 'Elf'], ['Relic'], []], { ...records, ...more });
+    g.put(0, 'Bear').put(1, 'Ogre', 'Elf').put(2, 'Relic').act({ kind: 'start' });
+    const [ogre, elf, relic] = [g.field('Ogre', 1)[0], g.field('Elf', 1)[0], g.field('Relic', 2)[0]];
+    cast(g, 'Grasp'); g.act({ kind: 'pass', seat: 0 }); g.act({ kind: 'pass', seat: 1 }); g.act({ kind: 'pass', seat: 2 }); g.act({ kind: 'pass', seat: 3 });
+    // The targets are asked once, among the opponents' nonland permanents (not our own Bear).
+    expect(g.question).toMatchObject({ kind: 'choose_objects', min: 0 });
+    expect(offered(g).sort()).toEqual([ogre, elf, relic].sort());
+    // Two of seat 1's are picked: only the first counts ("up to one … that player controls").
+    g.act({ kind: 'answer', seat: 0, answer: [ogre, elf, relic] as never }); settle(g);
+    expect(board(g)).toEqual([{ battlefield: ['Bear 2/2', 'Grasp'], hand: ['Naturalize'] }, { battlefield: ['Elf 1/1'], exile: ['Ogre'] }, { exile: ['Relic'] }, {}]);
+    cast(g, 'Naturalize', 0, [g.field('Grasp')[0]]); settle(g);
+    expect(board(g)).toEqual([{ battlefield: ['Bear 2/2'], graveyard: ['Grasp', 'Naturalize'] }, { battlefield: ['Elf 1/1', 'Ogre 4/4'] }, { battlefield: ['Relic'] }, {}]);
+    expect(notes(g)).not.toMatch(/by hand/);
+    expectReplays(g);
+  });
+
+  it('"exile two target creatures you control, then return those cards": both come back', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Shimmer', 'Greeter', 'Bear']], { ...records, ...more });
+    g.put(0, 'Greeter', 'Bear').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Shimmer'), pay: { self: true } });
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Greeter')[0], g.field('Bear')[0]] as never }); settle(g);
+    expect(board(g)).toEqual([{ battlefield: ['Bear 2/2', 'Greeter 1/1'], graveyard: ['Shimmer'] }]);
+    expect(life(g)).toEqual([41]);
+    expectReplays(g);
+  });
+});
