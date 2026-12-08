@@ -12,6 +12,8 @@ function commander(g: LiveTable, iid: string, toCommandZone = false) {
   g.t = { ...g.t, cards: { ...g.t.cards, [iid]: { ...g.t.cards[iid], commander: true } } };
   return iid;
 }
+/** Players pass until `seat` has priority. */
+function priorityTo(g: LiveTable, seat: number) { while (g.snap.stack.priority !== seat) g.act({ kind: 'pass', seat: g.snap.stack.priority! }); }
 const main1 = (g: LiveTable) => until(g.act({ kind: 'start' }), (x) => x.t.step === 'main1');
 
 const CARDS: Record<string, CardSpec> = {
@@ -37,7 +39,7 @@ describe('blocks chosen by another player', () => {
     const g = table([['Bear', 'Ogre'], ['Wolf', 'Elf'], ['Warcraft']]).put(0, 'Bear', 'Ogre').put(1, 'Wolf', 'Elf');
     const [bear] = g.field('Bear'), [ogre] = g.field('Ogre'), [wolf] = g.field('Wolf', 1), [elf] = g.field('Elf', 1);
     until(g.act({ kind: 'start' }), (x) => x.t.step === 'main1');
-    while (g.snap.stack.priority !== 2) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    priorityTo(g, 2);
     cast(g, 'Warcraft', 2);
     settle(g);
     const seen: { seat: number; text: string }[] = [];
@@ -365,7 +367,7 @@ describe('the stack: copies with an exception, counterspells with a rider, targe
   /** Gabo casts `what`; Ana answers with `answer` aimed at it. */
   const counterWith = (g: LiveTable, what: string, answer: string) => {
     cast(g, what);
-    while (g.snap.stack.priority !== 1) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    priorityTo(g, 1);
     cast(g, answer, 1);
     if (g.snap.pending) g.act({ kind: 'answer', seat: 1, answer: [(g.question as { among: string[] }).among[0]] });
     while (g.snap.stack.items.length && !g.snap.pending) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
@@ -418,10 +420,10 @@ describe('the stack: copies with an exception, counterspells with a rider, targe
     const g = table([['Bolt'], ['Bear', 'Ward']], cards, records).put(1, 'Bear');
     const [bear] = g.field('Bear', 1);
     main1(g);
-    while (g.snap.stack.priority !== 1) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    priorityTo(g, 1);
     cast(g, 'Ward', 1);
     settle(g, (q) => (q.kind === 'choose_objects' ? [bear] : true));
-    while (g.snap.stack.priority !== 0) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    priorityTo(g, 0);
     cast(g, 'Bolt');
     expect((g.question as { among: string[] }).among).not.toContain(bear);
     expect(g.refusal({ kind: 'answer', seat: 0, answer: [bear] })).toMatch(/not a legal target/);
@@ -490,7 +492,7 @@ describe('numbers worked out as an ability resolves', () => {
     settle(g);
     const [hydra] = g.field('Hydra');
     expect(g.t.cards[hydra].counters['+1/+1']).toBe(2);
-    while (g.snap.stack.priority !== 1) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    priorityTo(g, 1);
     cast(g, 'Kill', 1);
     settle(g, (q) => (q.kind === 'choose_objects' ? [hydra] : true));
     expect(names(g, 'battlefield')).toEqual(['Snake', 'Snake']);

@@ -2549,7 +2549,7 @@ class Live {
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
       // The step asked for came and went by itself (a combat nobody could block or answer): stop here, never in a later turn.
-      if (until !== 'next_turn' && now !== undefined && (this.table.turn > startTurn || (combat.attackers && STEP_INDEX[now] > STEP_INDEX[until]))) return;
+      if (until !== 'next_turn' && now !== undefined && combat.attackers && (this.table.turn > startTurn || STEP_INDEX[now] > STEP_INDEX[until])) return;
     }
     void seat;
   }
