@@ -289,3 +289,35 @@ describe('cards the simulation flagged as half known, now with records', () => {
     expect(g.t.players[1].zones.graveyard).toContain(siren);
   });
 });
+
+describe('exert as it attacks: "when you do, untap all other creatures you control and there is an additional combat phase" (701.43)', () => {
+  const cards: Record<string, CardSpec> = { Forest: ['Basic Land — Forest', ''], Reveler: ['Creature — Human Warrior', '', ['4', '1']], Cub: ['Creature — Bear', '', ['2', '2']] };
+  const REVELER = rec('Reveler', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, condition: { kind: 'not_exerted_this_turn' }, effects: [
+    { kind: 'may', who: 'you', effects: [{ kind: 'keyword_action', name: 'exert', what: { quantifier: 'this' }, rule: '701.43' }], ifDo: [{ kind: 'reflexive', effects: [{ kind: 'untap', what: { quantifier: 'another_each', types: ['creature'], controller: 'you' } }, { kind: 'extra_combat' }] }] },
+  ] }]);
+  it('one extra combat, the other creature attacks twice, and the exerted one stays tapped through its controller\'s next untap step only', () => {
+    const g = new LiveTable(cards, [['Reveler', 'Cub'], []], { Reveler: REVELER });
+    g.put(0, 'Reveler', 'Cub').act({ kind: 'start' });
+    const reveler = g.field('Reveler')[0], cub = g.field('Cub')[0];
+    let declared = 0, exertAsked = 0;
+    const play = (q: Question) => {
+      if (/attack .*which creatures/.test(q.text) && q.kind === 'choose_objects') { if (q.seat !== 0) return []; declared++; return q.among; }
+      if (/exert/.test(q.text)) { exertAsked++; return true; }
+      return /block with/.test(q.text) ? [] : /attacks whom/.test(q.text) ? 0 : undefined;
+    };
+    driveL(g, play, () => g.t.turn === 2);
+    // Turn 1: 4 + 2 in the first combat, 2 more from the Cub in the extra one (the Reveler stays tapped).
+    expect(declared).toBe(2);
+    expect(exertAsked).toBe(1);
+    expect(g.t.players[1].life).toBe(32);
+    // Its controller's next untap step: the Reveler stays tapped, the Cub untaps.
+    driveL(g, (q) => (/attack .*which creatures/.test(q.text) ? [] : play(q)), () => g.t.turn === 3 && g.t.step === 'main1');
+    expect(g.t.cards[reveler].tapped).toBe(true);
+    expect(g.t.cards[cub].tapped).toBe(false);
+    expect(g.t.cards[reveler].chosen?.exerted).toBeUndefined();
+    // The untap step after that: it untaps.
+    driveL(g, (q) => (/attack .*which creatures/.test(q.text) ? [] : play(q)), () => g.t.turn === 5 && g.t.step === 'main1');
+    expect(g.t.cards[reveler].tapped).toBe(false);
+    expect(g.snap.notes.join('\n')).not.toMatch(/by hand/);
+  });
+});

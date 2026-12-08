@@ -855,8 +855,9 @@ class Live {
       return;
     }
     // The limit on the whole choice, with its number when the engine knows it ("at most 7": the die rolled).
-    const limit = slot.kind === 'object' && slot.spec.totalManaValue ? Live.totalLimit(slot.spec, item) : null;
-    const group = slot.kind === 'object' ? groupWords(limit !== null ? { ...slot.spec, totalManaValue: { ...slot.spec.totalManaValue!, value: limit } } : slot.spec) : '';
+    const spec = slot.kind === 'object' ? slot.spec : undefined;
+    const limit = spec?.totalManaValue ? Live.totalLimit(spec, item) : null;
+    const group = spec ? groupWords(limit !== null && spec.totalManaValue ? { ...spec, totalManaValue: { ...spec.totalManaValue, value: limit } } : spec) : '';
     const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${group ? ` (${group})` : ''}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
