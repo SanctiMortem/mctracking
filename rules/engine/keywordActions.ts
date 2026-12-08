@@ -10,7 +10,7 @@
 import type { SeatId } from '@/game/types';
 import type { Effect, ObjectSpec } from '../behaviour/types';
 import type { KeywordHelpers } from '../stack/resolve';
-import { defIdOf } from './objects';
+import { defIdOf, objInfo } from './objects';
 import { armyTokenDef, predefinedTokenDef } from './tokens';
 import { dungeonNamed, dungeons, isLastRoom } from './designations';
 
@@ -46,6 +46,52 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
   const self: ObjectSpec = { quantifier: 'this' };
 
   switch (name) {
+    // 702.85a: exile cards from the top of your library until you exile a nonland card whose mana value
+    // is less than this spell's; you may cast it without paying its mana cost; then put all the exiled
+    // cards that weren't cast on the bottom of your library in a random order (not the graveyard).
+    case 'cascade': {
+      const mvOf = (iid: string | null | undefined): number | null => {
+        const c = iid ? h.table.cards[iid] : undefined;
+        const d = c ? h.table.defs[defIdOf(c)] : undefined;
+        if (!d) return null;
+        if (typeof d.manaValue === 'number') return d.manaValue;
+        // 202.3: from the mana cost (X is 0 off the stack; {2/W} counts 2); a card with no cost is 0.
+        const cost = d.faces?.[0] && 'manaCost' in d.faces[0] ? (d.faces[0] as { manaCost?: string }).manaCost ?? d.manaCost : d.manaCost;
+        return [...(cost ?? '').matchAll(/\{([^}]+)\}/g)].reduce((t, [, sym]) => t + (/^\d+$/.test(sym) ? Number(sym) : sym === 'X' ? 0 : /^2\//.test(sym) ? 2 : 1), 0);
+      };
+      const src = h.item.source.iid;
+      const mv = src ? objInfo(h.table, src)?.manaValue ?? mvOf(src) : null;
+      if (mv === null || mv === undefined) return h.manual('cascade (the spell\'s mana value is unknown)');
+      const lib = h.library[h.me] ?? [];
+      let k = 0;
+      let hit: string | null = null;
+      for (; k < lib.length; k++) {
+        if (isLandCard(h, lib[k])) continue;
+        const v = mvOf(lib[k]);
+        if (v === null) return h.manual('cascade (a card\'s mana value is unknown)');
+        if (v < mv) { hit = lib[k]; k++; break; }
+      }
+      const exiled = lib.slice(0, k);
+      h.library[h.me] = lib.slice(k);
+      h.keywordEvent(h.me, 'cascade');
+      if (!exiled.length) return;
+      // Exiled face up: everyone sees them (the list is the question's words and the log's).
+      h.out.tableEvents.push({ type: 'reveal', seat: h.me, iids: exiled });
+      h.moveEach(exiled, 'exile');
+      let cast = false;
+      if (hit) {
+        const others = exiled.filter((x) => x !== hit).map((x) => nameOf(h, x));
+        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: "Don't cast it",
+          text: `${seatName(h, h.me)}: cascade (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.` });
+        if (a === undefined) return h.manual(`cascade: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
+        cast = (a as string[]).includes(hit);
+        if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' } });
+      }
+      const rest = exiled.filter((x) => !(cast && x === hit));
+      if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
+      return;
+    }
+
     // 701.16: create a Clue token. "Investigate twice" is two investigations.
     case 'investigate': {
       if (!who) return h.manual('investigate (who?)');

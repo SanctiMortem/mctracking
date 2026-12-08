@@ -64,7 +64,16 @@ function withKeywordAbilities(b: CardBehaviour): CardBehaviour {
       return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: m[3] }], effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };
     }),
   }));
-  return changed ? ({ ...b, faces } as CardBehaviour) : b;
+  // 702.85a/c: cascade is a triggered ability ("When you cast this spell, …"), one per instance (Call
+  // Forth the Tempest has two). The keyword stays (for "spells with cascade"); the trigger is added after it.
+  const withCascade = faces.map((f) => {
+    const n = f.abilities.filter((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'cascade').length;
+    if (!n) return f;
+    changed = true;
+    const trigger = { kind: 'triggered' as const, event: { on: 'cast' as const, what: { quantifier: 'this' as const }, who: 'you' as const }, zone: 'stack' as const, effects: [{ kind: 'keyword_action' as const, name: 'cascade', rule: '702.85' }] };
+    return { ...f, abilities: [...f.abilities, ...Array.from({ length: n }, () => trigger)] };
+  });
+  return changed ? ({ ...b, faces: withCascade } as CardBehaviour) : b;
 }
 
 /**
