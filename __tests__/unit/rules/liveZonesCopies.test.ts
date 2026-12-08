@@ -7,7 +7,7 @@
  * Made-up cards; records given directly.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { board, cast, chars, commander, deploy, type CardSpec, etb, expectReplays, life, nameOf, notes, picking, rec, settle, setup, spell, table, toTurn } from './liveZonesKit';
+import { board, cast, chars, commander, deploy, type CardSpec, etb, expectReplays, life, nameOf, notes, picking, printed, rec, settle, setup, spell, table, toTurn } from './liveZonesKit';
 
 const CARDS: Record<string, CardSpec> = {
   Twin: ['Sorcery', ''],
@@ -129,6 +129,48 @@ describe('a copy of a commander', () => {
     settle(g, (q) => { asked.push(q.text); return true; });
     expect(asked).toEqual([]);
     expect(board(g)).toEqual([{ battlefield: ['Captain 3/3'], graveyard: ['Murder', 'Runt'] }]);
+    expectReplays(g);
+  });
+});
+
+describe('double-faced permanents', () => {
+  const DFC: Record<string, CardSpec> = { Villager: ['Creature — Human Werewolf', '', ['2', '2'], 2], Blink: ['Instant', ''] };
+  const dfc: Record<string, CardBehaviour> = {
+    Villager: rec('Villager', [], [{ name: 'Howler', abilities: [{ kind: 'keyword', name: 'trample' }] }]),
+    Blink: spell('Blink', [{ kind: 'exile', what: { quantifier: 'target', types: ['creature'], controller: 'you' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'you' }]),
+  };
+  const faces = [
+    { name: 'Villager', typeLine: 'Creature — Human Werewolf', oracleText: '', imageNormal: null, imageSmall: null },
+    { name: 'Howler', typeLine: 'Creature — Werewolf', oracleText: 'Trample', imageNormal: null, imageSmall: null },
+  ];
+  const setupDfc = (hand: string[]) => {
+    const g = table({ ...CARDS, ...DFC }, [hand], { ...records, ...dfc });
+    printed(g, 'Villager', { faces });
+    g.put(0, 'Villager');
+    const v = g.field('Villager')[0];
+    setup(g, { type: 'transform', seat: 0, iid: v });
+    g.act({ kind: 'start' });
+    return { g, v };
+  };
+
+  it('a transformed permanent that is flickered returns with its front face up (712.8a)', () => {
+    const { g, v } = setupDfc(['Villager', 'Blink']);
+    expect(g.t.cards[v].faceIndex).toBe(1);
+    expect(chars(g, v)?.keywords).toContain('trample');
+    cast(g, 'Blink', 0, [v]); settle(g);
+    expect(g.t.cards[v].faceIndex).toBe(0);
+    expect(chars(g, v)).toMatchObject({ name: 'Villager', power: 2, toughness: 2 });
+    expect(chars(g, v)?.keywords ?? []).not.toContain('trample');
+    expectReplays(g);
+  });
+
+  it('a token copy of a transformed permanent copies the face that is up (707.8)', () => {
+    const { g, v } = setupDfc(['Villager', 'Twin']);
+    cast(g, 'Twin', 0, [v]); settle(g);
+    const token = tokens(g)[0];
+    expect(g.t.cards[token]).toMatchObject({ isToken: true, faceIndex: 1 });
+    expect(chars(g, token)?.name).toBe('Howler');
+    expect(chars(g, token)?.keywords).toContain('trample');
     expectReplays(g);
   });
 });

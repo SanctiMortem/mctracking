@@ -381,7 +381,12 @@ export function detectAndRemember(
   for (const ev of events) {
     if ((ev.kind !== 'leaves' && ev.kind !== 'enters') || !ev.obj.iid) continue;
     const held = Object.entries(next.exiledWith ?? {}).filter(([, s]) => s === ev.obj.iid).map(([x]) => x);
-    if (ev.kind === 'enters') { if (held.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid }); continue; }
+    if (ev.kind === 'enters') {
+      if (held.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid });
+      // Hideaway (702.75): the card the old object hid stays exiled face down; the new one has none.
+      if (next.hidden?.[ev.obj.iid]) next = applyOverlay(next, { type: 'hidden', source: ev.obj.iid, iid: null });
+      continue;
+    }
     // (Told even when it held nothing: a flickered permanent keeps its id, and the new object's cards aren't the old one's.)
     for (const t of d.triggered) if (t.sourceIid === ev.obj.iid && (t.event.kind === 'leaves' || t.event.kind === 'dies' || t.event.kind === 'sacrificed' || t.event.kind === 'to_graveyard')) t.context = { ...t.context, exiledWith: held };
   }

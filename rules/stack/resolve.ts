@@ -1283,6 +1283,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: 'Token Creature' }) : table.defs[defIdOf(card)];
             const exceptions: CopyExceptions = { ...(hiddenNow ? {} : ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
             for (const seat of who) {
+              // 707.8: a copy of a transformed permanent copies the face that's up (the table's own copy keeps the face).
+              if (!hiddenNow && card.faceIndex !== 0 && zoneNow(iid) === 'battlefield' && zoneOf(table, iid)?.zone === 'battlefield' && !e.token.tapped) for (let k = 0; k < n; k++) out.tableEvents.push({ type: 'copy', seat, iid });
+              else
               out.tableEvents.push({ type: 'token_create', seat, def, count: n, ...(e.token.tapped ? { tapped: true } : {}) });
               if (Object.keys(exceptions).length) (out.copies ??= []).push({ defId: def.id, seat, exceptions });
               lastAffected = '@created';

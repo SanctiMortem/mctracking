@@ -339,3 +339,34 @@ describe('more "until this leaves" shapes', () => {
     expectReplays(g);
   });
 });
+
+describe('hideaway (702.75) and a flicker', () => {
+  const MORE: Record<string, CardSpec> = { Cache: ['Artifact', '', undefined, 2], Blink: ['Instant', ''], A: ['Artifact', '', undefined, 1], B: ['Artifact', '', undefined, 1] };
+  const more: Record<string, CardBehaviour> = {
+    // "Hideaway 2" / "{T}: You may play the exiled card without paying its mana cost."
+    Cache: rec('Cache', [{ kind: 'keyword', name: 'hideaway', param: '2' }, { kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'cast_free', who: 'you', what: { quantifier: 'that', noun: 'card', zone: 'exile', exiledWith: 'this' }, mode: 'play', optional: true }], isManaAbility: false }]),
+    Blink: spell('Blink', [{ kind: 'exile', what: { quantifier: 'target', noun: 'permanent', controller: 'you' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'you' }]),
+  };
+
+  it('the flickered permanent is a new object: it hides a new card, and the first one stays exiled face down for good', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Cache', 'Blink', 'A', 'B', 'Bear', 'Ogre']], { ...records, ...more });
+    for (const n of ['Ogre', 'Bear', 'B', 'A']) setup(g, { type: 'move', seat: 0, iids: [g.hand(n)], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    cast(g, 'Cache'); settle(g, picking(g, 'A'));
+    const cache = g.field('Cache')[0];
+    const first = g.t.players[0].zones.exile[0];
+    expect(g.t.cards[first]).toMatchObject({ faceDown: true });
+    expect(g.snap.overlay.hidden?.[cache]).toBe(first);
+    cast(g, 'Blink', 0, [cache]); settle(g, picking(g, 'Ogre'));
+    const second = g.t.players[0].zones.exile.find((x) => x !== first)!;
+    expect(g.snap.overlay.hidden?.[cache]).toBe(second);
+    expect(g.t.players[0].zones.exile.length).toBe(2);
+    // Its ability plays the card the NEW object hid.
+    const idx = g.behaviours.Cache!.faces[0].abilities.findIndex((a) => a.kind === 'activated');
+    g.act({ kind: 'activate', seat: 0, iid: cache, index: idx, pay: { self: true } }); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Cache T hideaway', 'Ogre 4/4']);
+    expect(g.t.players[0].zones.exile).toEqual([first]);
+    expect(g.t.cards[first].faceDown).toBe(true);
+    expectReplays(g);
+  });
+});
