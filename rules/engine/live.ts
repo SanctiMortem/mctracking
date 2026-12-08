@@ -811,7 +811,7 @@ class Live {
     // "You may cast that card" (an impulse draw, a card exiled from someone's library): a grant covers it wherever it is.
     const grant = this.grantFor(seat, iid);
     const zone = (Object.keys(this.table.players[seat].zones) as ZoneId[])
-      .find((z) => this.table.players[seat].zones[z].includes(iid)) ?? (grant ? this.whereIs(iid)?.zone : undefined);
+      .find((z) => this.table.players[seat].zones[z].includes(iid)) ?? (grant || duringResolution ? this.whereIs(iid)?.zone : undefined); // an effect that casts another player's card as it resolves
     if (!zone || zone === 'battlefield') throw new Error('Cast it from your hand, command zone, graveyard, exile or the top of your library');
     if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');
     // 601.3: from the top of the library only when something lets you ("you may cast spells from the top of your library").
