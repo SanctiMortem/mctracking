@@ -105,7 +105,11 @@ function leaveGame(out: Settled, seats: SeatId[]) {
       if (!c) continue;
       if (gone.has(c.owner)) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'library', where: 'bottom' });
       else if (gone.has(c.controller)) {
-        if (!t.players[c.owner]?.lost) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: c.owner });
+        // A control effect gave it to them: the effect ends and it goes back. It entered under their control
+        // (a creature of yours they cast or put onto the battlefield): nothing to end, it is exiled (800.4a).
+        const before = out.overlay.baseController?.[iid];
+        const back = before !== undefined && !gone.has(before) && !t.players[before]?.lost ? before : undefined;
+        if (back !== undefined) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: back });
         else t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'exile' });
       }
     }

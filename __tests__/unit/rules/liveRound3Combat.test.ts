@@ -236,6 +236,37 @@ describe('a player leaving the game (800.4)', () => {
 
 const keywords = (g: LiveTable, iid: string) => charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(iid)?.keywords ?? [];
 
+describe('a departed player\'s permanents that belong to others (800.4a)', () => {
+  it('a creature of another player that entered under their control (cast from that player\'s library) is exiled; one they took with a control effect goes back', () => {
+    const cards: Record<string, CardSpec> = { ...CARDS, Storm: ['Creature — Dinosaur', '', ['6', '6']], Thief: ['Sorcery', 'Gain control of target creature.'] };
+    const storm = rec('Storm', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'impulse', who: 'you', from: 'each_player', amount: 1, mode: 'cast', until: 'resolution', free: true }] }]);
+    const g = table([['Storm', 'Thief'], ['Bear', 'Bolt', 'Wolf'], []], cards, { Storm: storm }).put(0, 'Storm').put(1, 'Wolf');
+    const [st] = g.field('Storm'), [wolf] = g.field('Wolf', 1);
+    // Ana's Bear is the top card of her library.
+    setup(g, { type: 'move', seat: 1, iids: [g.hand('Bear', 1)], to: 'library', where: 'top' });
+    main1(g);
+    cast(g, 'Thief');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [wolf] : true));
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: st, defender: 2 }] });
+    until(g, (x) => x.t.step === 'main2', (q) => (/cast (one|any) of them/.test(q.text) ? (q as { among: string[] }).among : q.kind === 'choose_option' ? 0 : []));
+    const bear = Object.keys(g.t.cards).find((i) => g.t.cards[i].defId === 'Bear')!;
+    expect(g.t.players.flatMap((p) => p.zones.battlefield)).toContain(bear);
+    expect(g.t.cards[bear]).toMatchObject({ owner: 1, controller: 0 });
+    expect(g.t.cards[wolf]).toMatchObject({ owner: 1, controller: 0 });
+    // Gabo is bolted out of the game.
+    setup(g, { type: 'life', seat: 0, delta: -38 });
+    priorityTo(g, 1);
+    cast(g, 'Bolt', 1);
+    g.act({ kind: 'answer', seat: 1, answer: ['p0'] });
+    settle(g);
+    expect(g.t.players[0].lost).toBeTruthy();
+    // The Wolf's control effect ended: it is Ana's again. The Bear had only ever been Gabo's to control: exiled.
+    expect(g.t.cards[wolf].controller).toBe(1);
+    expect(g.t.players.flatMap((p) => p.zones.battlefield)).toContain(wolf);
+    expect(g.t.players[1].zones.exile).toContain(bear);
+  });
+});
+
 describe('"until your next turn" of a player who left the game (800.4m)', () => {
   it('their goad and their effects end when their next turn would have begun: not at once, not never', () => {
     const cards: Record<string, CardSpec> = { ...CARDS, Taunt: ['Sorcery', ''] };
