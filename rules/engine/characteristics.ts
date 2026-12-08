@@ -225,14 +225,15 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   };
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid)).sort((a, b) => a.seq - b.seq);
 
-  // Who lost all abilities (one-shot effects and "lose all abilities" statics); their own statics stop.
-  for (const e of effects) if (e.kind === 'becomes' && e.loseAbilities) work.get(e.iid)!.noAbilities = true;
-  let statics = activeStatics(view, behaviourOf).filter((s) => !work.get(s.sourceIid)?.noAbilities);
-  for (const s of statics) {
-    if (s.effect.kind !== 'grant_all' || !s.effect.removeAll) continue;
-    for (const iid of iids) if (covers(s.effect.what, info(iid), s)) work.get(iid)!.noAbilities = true;
-  }
-  statics = statics.filter((s) => !work.get(s.sourceIid)?.noAbilities);
+  // 613.7: within a layer, effects apply in timestamp order, whether they come from a static ability
+  // (its permanent's timestamp) or from a resolved spell or ability (when it was made). Ties keep the
+  // order given here: static abilities first.
+  const statics = activeStatics(view, behaviourOf);
+  type Step = { ts: number; run: () => void };
+  const inOrder = (steps: Step[]) => { steps.map((x, k) => ({ x, k })).sort((a, b) => a.x.ts - b.x.ts || a.k - b.k).forEach(({ x }) => x.run()); };
+  const stamp = (seq: number) => seq * 100; // rules/engine/statics.ts `effectTimestamp`
+  /** An ability its permanent lost (layer 6) doesn't apply from layer 6 on; what it did in earlier layers stays (613.6). */
+  const lost = (s: ActiveStatic) => !s.fromEffect && !!work.get(s.sourceIid)?.noAbilities;
 
   const apply = (s: ActiveStatic, kinds: StaticEffect['kind'][], fn: (w: Work, iid: string) => void) => {
     if (!kinds.includes(s.effect.kind)) return;
@@ -247,13 +248,15 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const amount = (a: number | Amount, s: ActiveStatic): number | null =>
     typeof a === 'number' ? a : evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
 
-  // Layer 2: control.
-  for (const s of statics) apply(s, ['control'], (w) => { if (s.effect.kind === 'control' && s.effect.who === 'you') w.controller = s.controller; });
-  for (const e of effects) if (e.kind === 'control') work.get(e.iid)!.controller = e.controller;
+  // Layer 2: control (the newest effect wins).
+  inOrder([
+    ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['control'], (w) => { if (s.effect.kind === 'control' && s.effect.who === 'you') w.controller = s.controller; }) })),
+    ...effects.flatMap((e): Step[] => (e.kind === 'control' ? [{ ts: stamp(e.seq), run: () => { work.get(e.iid)!.controller = e.controller; } }] : [])),
+  ]);
 
   // Layer 4: types.
-  for (const s of statics) {
-    apply(s, ['add_types', 'animate'], (w) => {
+  inOrder([
+    ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['add_types', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'add_types') {
         for (const t of e.types ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
@@ -271,35 +274,37 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
         for (const t of e.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
       }
-    });
-  }
-  for (const e of effects) {
-    if (e.kind !== 'becomes') continue;
-    const w = work.get(e.iid)!;
-    if (e.setTypes) w.types = e.setTypes.map(cap);
-    // "It becomes a Bear in addition to its other types": a creature type is a subtype (205.3).
-    for (const t of e.addTypes ?? []) {
-      if (!CARD_TYPES.has(t.toLowerCase())) { if (!w.subtypes.includes(cap(t))) w.subtypes.push(cap(t)); continue; }
-      if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
-    }
-    if (e.addSubtypes) w.subtypes = e.loseAbilities ? [...e.addSubtypes] : [...w.subtypes, ...e.addSubtypes];
-  }
+    }) })),
+    ...effects.flatMap((e): Step[] => (e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
+      const w = work.get(e.iid)!;
+      if (e.setTypes) w.types = e.setTypes.map(cap);
+      // "It becomes a Bear in addition to its other types": a creature type is a subtype (205.3).
+      for (const t of e.addTypes ?? []) {
+        if (!CARD_TYPES.has(t.toLowerCase())) { if (!w.subtypes.includes(cap(t))) w.subtypes.push(cap(t)); continue; }
+        if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
+      }
+      if (e.addSubtypes) w.subtypes = e.loseAbilities ? [...e.addSubtypes] : [...w.subtypes, ...e.addSubtypes];
+    } }])),
+  ]);
 
   // Layer 5: colours.
-  for (const s of statics) apply(s, ['animate'], (w) => { if (s.effect.kind === 'animate' && s.effect.colors) w.colors = s.effect.colors.map((c) => COLOR_CODE[c] ?? c); });
-  for (const e of effects) if (e.kind === 'becomes' && e.colors) work.get(e.iid)!.colors = e.colors.map((c) => COLOR_CODE[c] ?? c);
+  inOrder([
+    ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['animate'], (w) => { if (s.effect.kind === 'animate' && s.effect.colors) w.colors = s.effect.colors.map((c) => COLOR_CODE[c] ?? c); }) })),
+    ...effects.flatMap((e): Step[] => (e.kind === 'becomes' && e.colors ? [{ ts: stamp(e.seq), run: () => { work.get(e.iid)!.colors = e.colors!.map((c) => COLOR_CODE[c] ?? c); } }] : [])),
+  ]);
 
-  // Layer 6: abilities.
-  for (const iid of iids) if (work.get(iid)!.noAbilities) work.get(iid)!.keywords.clear();
-  for (const s of statics) {
-    apply(s, ['grant_all'], (w) => {
-      if (s.effect.kind !== 'grant_all') return;
-      if (s.effect.removeAll) w.keywords.clear();
-      for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
-      for (const raw of s.effect.keywords) { const k = withChoice(raw.toLowerCase(), s.sourceIid).toLowerCase(); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
-    });
+  // Layer 6: abilities. First, who lost all abilities (one-shot effects and "lose all abilities"
+  // statics, read with the types of layer 4): their own abilities stop from here on. An ability that
+  // would be removed by another effect waits for it (613.8, dependency), whatever the timestamps.
+  for (const e of effects) if (e.kind === 'becomes' && e.loseAbilities) work.get(e.iid)!.noAbilities = true;
+  for (const s of statics.filter((x) => !lost(x))) {
+    if (s.effect.kind !== 'grant_all' || !s.effect.removeAll || !s.certain) continue;
+    for (const iid of iids) if (covers(s.effect.what, info(iid), s)) work.get(iid)!.noAbilities = true;
   }
-  // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword.
+  const late = statics.filter((s) => !lost(s));
+  for (const iid of iids) if (work.get(iid)!.noAbilities) work.get(iid)!.keywords.clear();
+  // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword. (When
+  // each counter was put isn't kept: they count as the oldest, so a later "loses flying" still removes it.)
   for (const iid of iids) {
     const w = work.get(iid)!;
     if (w.noAbilities) continue;
@@ -310,45 +315,68 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       w.kw.set(k, { source: `a ${k} counter` });
     }
   }
-  for (const e of effects) {
-    const w = work.get(e.iid)!;
-    if (e.kind === 'grant') {
-      if (e.removeAll) w.keywords.clear();
-      for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
-      const from: KeywordSource = { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) };
-      for (const raw of e.keywords) { const k = withChoice(raw.toLowerCase(), e.source).toLowerCase(); w.keywords.add(k); w.kw.set(k, from); }
-    }
-    if (e.kind === 'becomes') for (const k of e.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) }); }
+  inOrder([
+    ...late.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['grant_all'], (w) => {
+      if (s.effect.kind !== 'grant_all') return;
+      if (s.effect.removeAll) w.keywords.clear();
+      for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
+      for (const raw of s.effect.keywords) { const k = withChoice(raw.toLowerCase(), s.sourceIid).toLowerCase(); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
+    }) })),
+    ...effects.flatMap((e): Step[] => (e.kind !== 'grant' && e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
+      const w = work.get(e.iid)!;
+      if (e.kind === 'grant') {
+        if (e.removeAll) w.keywords.clear();
+        for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
+        const from: KeywordSource = { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) };
+        for (const raw of e.keywords) { const k = withChoice(raw.toLowerCase(), e.source).toLowerCase(); w.keywords.add(k); w.kw.set(k, from); }
+      }
+      if (e.kind === 'becomes') for (const k of e.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) }); }
+    } }])),
+  ]);
+  // "Can't have or gain flying" (101.2): whatever gave it, the keyword isn't there. The keyword is the rule's `detail`.
+  for (const s of late) {
+    apply(s, ['cant'], (w) => {
+      if (s.effect.kind !== 'cant' || s.effect.action !== 'have_keyword' || !s.effect.detail) return;
+      w.keywords.delete(s.effect.detail.toLowerCase());
+    });
   }
 
-  // Layer 7a: characteristic-defining P/T; 7b: setting base P/T.
-  for (const layer of ['7a', '7b'] as const) {
-    for (const s of statics) {
-      apply(s, ['set_pt', 'animate'], (w) => {
-        const e = s.effect;
-        if (e.kind === 'set_pt' && e.layer === layer) {
-          if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
-          if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
-          if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
-        }
-        if (e.kind === 'animate' && layer === '7b') {
-          if (e.power !== undefined) { const v = amount(e.power, s); if (v !== null) w.power = v; }
-          if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
-          if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
-        }
-      });
-    }
+  // Layer 7a: characteristic-defining P/T.
+  for (const s of late) {
+    apply(s, ['set_pt'], (w) => {
+      const e = s.effect;
+      if (e.kind !== 'set_pt' || e.layer !== '7a') return;
+      if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
+      if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
+      if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
+    });
   }
-  for (const e of effects) {
-    if (e.kind !== 'becomes') continue;
-    const w = work.get(e.iid)!;
-    if (e.power !== undefined) w.power = e.power;
-    if (e.toughness !== undefined) w.toughness = e.toughness;
-    if ((e.power !== undefined || e.toughness !== undefined) && w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, ...(e.source ? { source: nameOf(e.source) } : {}) });
-  }
+  // Layer 7b: setting base P/T, newest last ("base power and toughness 1/1", animate, "becomes a 3/3").
+  // An animate effect that began in layer 4 goes on here even if its ability was lost in layer 6 (613.6).
+  inOrder([
+    ...statics.filter((s) => s.effect.kind === 'animate' || !lost(s)).map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['set_pt', 'animate'], (w) => {
+      const e = s.effect;
+      if (e.kind === 'set_pt' && e.layer === '7b') {
+        if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
+        if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
+        if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
+      }
+      if (e.kind === 'animate') {
+        if (e.power !== undefined) { const v = amount(e.power, s); if (v !== null) w.power = v; }
+        if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
+        if ((e.power !== undefined || e.toughness !== undefined) && w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
+      }
+    }) })),
+    ...effects.flatMap((e): Step[] => (e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
+      const w = work.get(e.iid)!;
+      if (e.power !== undefined) w.power = e.power;
+      if (e.toughness !== undefined) w.toughness = e.toughness;
+      if ((e.power !== undefined || e.toughness !== undefined) && w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, ...(e.source ? { source: nameOf(e.source) } : {}) });
+    } }])),
+  ]);
 
   // Layer 7c: modifications — anthems, counters, pumps.
-  for (const s of statics) {
+  for (const s of late) {
     apply(s, ['pump_all'], (w) => {
       if (s.effect.kind !== 'pump_all') return;
       const p = amount(s.effect.power, s), t = amount(s.effect.toughness, s);

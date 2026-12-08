@@ -71,6 +71,8 @@ export interface SbaOptions {
   typeLineOf?: (iid: string) => string | null;
   /** Check 704.5m (an Aura attached to nothing goes to the graveyard): the rules engine attaches Auras. */
   auras?: boolean;
+  /** "The legend rule doesn't apply to …": permanents 704.5j leaves alone. */
+  legendRuleOff?: (iid: string) => boolean;
 }
 
 interface Base {
@@ -254,7 +256,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
-      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary')) {
+      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary') && !options.legendRuleOff?.(iid)) {
         const k = `${card.controller}\u0000${face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
       }

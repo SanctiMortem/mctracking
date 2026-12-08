@@ -22,6 +22,10 @@ export interface ActiveStatic {
   timestamp: number;
   /** False when the condition is in words or uses something the engine can't check. */
   certain: boolean;
+  /** A rule a resolved spell or ability made (611.2), not an ability of `sourceIid`: it stays when that permanent loses its abilities. */
+  fromEffect?: boolean;
+  /** The card that made a `fromEffect` rule, by name (for notes). */
+  sourceName?: string;
 }
 
 export interface ActiveReplacement {
@@ -34,6 +38,12 @@ export interface ActiveReplacement {
 export function timestampOf(overlay: RulesOverlay, iid: string): number {
   return overlay.entered?.[iid]?.seq ?? 0;
 }
+
+/**
+ * The timestamp of an effect a resolved spell or ability made (613.7b), on the same scale as a
+ * permanent's (`overlay.entered` counts in hundreds, so permanents entering together keep their order).
+ */
+export const effectTimestamp = (seq: number): number => seq * 100;
 
 /** Static abilities of permanents on the battlefield (and the command zone / graveyard when the record says so). */
 export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): ActiveStatic[] {
@@ -65,13 +75,14 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf): Activ
   // One-shot rules on a permanent ("can't block this turn"): as a static of that permanent, about itself.
   for (const e of overlay.effects ?? []) {
     if (e.kind !== 'rule' || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
-    out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: e.seq, certain: true });
+    const made = e.source ? table.cards[e.source] : undefined;
+    out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: table.defs[made.defId]?.name } : {}) });
   }
   // Rules about a player for a while ("your life total can't change", "target player can't cast spells
   // this turn"): a static with no source permanent, from that player's point of view.
   for (const e of overlay.playerEffects ?? []) {
     if (!e.rule) continue;
-    out.push({ sourceIid: '', controller: e.seat, attachedTo: null, effect: e.rule, timestamp: e.seq, certain: true });
+    out.push({ sourceIid: '', controller: e.seat, attachedTo: null, effect: e.rule, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(e.source ? { sourceName: e.source } : {}) });
   }
   return out.sort((x, y) => x.timestamp - y.timestamp);
 }
