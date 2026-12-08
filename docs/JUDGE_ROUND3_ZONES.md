@@ -89,7 +89,19 @@ Scenes: 15. Deck cards put through a scene: 36 of the ~150 that mention counters
 
 ## 4. Auras and Equipment
 
-Scenes: 4 (each with several cards). Deck cards: 14 of 27 put through a scene. No engine bug found here beyond K7.
+Scenes: 5 (each with several cards). Deck cards: 16 of 27 put through a scene.
+
+### Fixed
+
+| # | What was wrong | Seen with | Fix | Test |
+|---|---|---|---|---|
+| A1 | "If this would be put into a graveyard from anywhere, exile it instead" on the Aura itself was left "by hand": the Aura went to the graveyard when its creature died. | Dorothea's Retribution | `replace.ts`: the replacement is applied when the card speaks of itself, as it already was for "that card" | "if this would be put into a graveyard from anywhere, exile it instead on an Aura" |
+
+(K7 above — Luxior on a planeswalker — is an Equipment bug too.)
+
+### Checked, correct
+
+- Dorothea, Vengeful Victim — cast from the graveyard with disturb: enters as the Aura on the chosen creature; the enchanted creature's attack makes the 4/4 Spirit tapped and attacking, sacrificed at end of combat. Sword of the Animist — its attack trigger asks and searches.
 
 - Rancor, Hydra's Growth, Crown of Skemfar, Well Rested, Stoneskin (flash, in response to damage), Shiny Impetus — attach on resolution, their bonuses add up, and when the creature is exiled, dies or stops being a creature they go to the graveyard (704.5m); Rancor returns to its owner's hand; an Aura whose creature was exiled while the Aura was phased out goes to the graveyard when it phases in.
 - Skullclamp, Mask of Memory, Lightning Greaves, Swiftfoot Boots, Mithril Coat (flash, attaches to a legendary creature as it enters, indestructible) — stay on the battlefield unattached when the creature leaves (704.5n); Skullclamp draws only when the creature dies (not when exiled); shroud stops a second Equipment being moved onto the creature.
@@ -97,7 +109,7 @@ Scenes: 4 (each with several cards). Deck cards: 14 of 27 put through a scene. N
 - Rabbit Battery — reconfigure: attached it isn't a creature (a sweeper of creatures misses it), unattached it is one again.
 - Luxior, Giada's Gift — see K7.
 - BY HAND (the engine's note says so): Detective's Phoenix (bestow with collect evidence), Curse of Opulence (its trigger), Bigger on the Inside, Starfleet Communicator's attack trigger.
-- Not put through a scene: Dorothea's Retribution (disturb Aura), The Irencrag, Sword of the Animist, Trailblazer's Boots, Whispersilk Cloak, Silkguard.
+- Not put through a scene: The Irencrag, Trailblazer's Boots, Whispersilk Cloak, Silkguard.
 
 ## 5. Exile and return
 

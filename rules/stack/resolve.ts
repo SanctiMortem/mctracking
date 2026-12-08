@@ -1027,7 +1027,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const target = firstTargetIid();
       // "When this enters, put a counter on target creature. Then move counters onto THAT creature": on a trigger
       // about its own source, "that" is the object it targeted (the source would be "this").
-      if (context.iid && context.iid === item.source.iid && target && target !== context.iid && legalTargets().includes(target) && inZone(target)) that = target;
+      // (On the battlefield only: a card the effect moved elsewhere is found by the rules below.)
+      if (zone === 'battlefield' && context.iid && context.iid === item.source.iid && target && target !== context.iid && legalTargets().includes(target) && inZone(target)) that = target;
       if (described && context.iid && target && target !== context.iid && legalTargets().includes(target)) {
         const bare = { ...spec, quantifier: 'a' as const, zone: zoneNow(context.iid) as Zone };
         if (!fits(context.iid, bare, me) && fits(target, { ...bare, zone: zoneNow(target) as Zone }, me)) that = target;

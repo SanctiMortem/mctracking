@@ -202,7 +202,7 @@ describe('numbers counted as a card leaves or a spell resolves', () => {
     // 1 damage (the Spark), not 5: both creatures live.
     expect(board(g)[1].battlefield).toEqual(['Bear 2/2', 'Titan 9/9']);
     const titan = g.field('Titan', 1)[0];
-    expect(g.t.cards[titan].damage ?? g.snap.overlay.damage?.[titan]).toBe(1);
+    expect(g.snap.overlay.damage[titan]).toBe(1);
   });
 });
 
@@ -306,7 +306,7 @@ describe('counters a permanent had, and counters it enters with', () => {
     // "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on this."
     Vault: rec('Vault', [{ kind: 'triggered', event: { on: 'leaves', what: { quantifier: 'a', types: ['creature'], controller: 'you' } }, condition: { kind: 'that_is', what: { quantifier: 'that', hasCounter: 'any' } }, effects: [{ kind: 'move_counters', from: { quantifier: 'that' }, to: { quantifier: 'this' }, counter: 'any', amount: 'all' }] }]),
     Exile: spell('Exile', [{ kind: 'exile', what: { quantifier: 'target', types: ['creature'] } }]),
-    Unsummon: spell('Unsummon', [{ kind: 'bounce', what: { quantifier: 'target', types: ['creature'] } }]),
+    Unsummon: spell('Unsummon', [{ kind: 'bounce', what: { quantifier: 'target', types: ['creature'] }, to: 'hand' }]),
     // "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's toughness."
     Weaver: rec('Weaver', [{ kind: 'replacement', effect: { kind: 'enters_with_counters', what: { quantifier: 'another_each', controller: 'you', types: ['creature'] }, counter: '+1/+1', amount: { stat: 'toughness', of: { quantifier: 'this' } } } }]),
     Hydra: rec('Hydra', [{ kind: 'replacement', effect: { kind: 'enters_with_counters', counter: '+1/+1', amount: 'X' } }]),
@@ -532,6 +532,27 @@ describe('sacrifice (701.21)', () => {
     cast(g, 'Legacy'); settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
     // 2 printed + 1 counter + 3 from the Equipment = 6 cards; the spell left the hand.
     expect(names(g, 'hand').length).toBe(before - 1 + 6);
+  });
+});
+
+describe('Auras', () => {
+  it('"if this would be put into a graveyard from anywhere, exile it instead" on an Aura whose creature dies: exiled, with no "by hand" note (614.1a)', () => {
+    const g = table({ Grudge: ['Enchantment — Aura', ''] }, [['Grudge', 'Bear', 'Murder']], {
+      Grudge: rec('Grudge', [
+        kw('enchant', 'creature'),
+        { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'enchanted', types: ['creature'] }, power: 1, toughness: 1, layer: '7c' } },
+        { kind: 'replacement', effect: { kind: 'instead', event: { on: 'put_into_graveyard', what: { quantifier: 'this' }, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'this' } }] } },
+      ]),
+    }, false);
+    g.put(0, 'Bear');
+    const bear = g.field('Bear')[0];
+    g.act({ kind: 'start' });
+    cast(g, 'Grudge', 0, [bear]); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Bear 3/3', 'Grudge on:Bear']);
+    cast(g, 'Murder', 0, [bear]); settle(g);
+    expect(names(g, 'exile')).toEqual(['Grudge']);
+    expect(names(g, 'graveyard')).toEqual(['Bear', 'Murder']);
+    expect(notes(g)).not.toMatch(/by hand/);
   });
 });
 

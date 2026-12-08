@@ -343,7 +343,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     }
     if (!applies) continue;
     const first = x.effects[0];
-    if (first?.kind === 'exile' && first.what.quantifier === 'that') {
+    // ("If THIS would be put into a graveyard from anywhere, exile it instead": the card speaks of itself.)
+    if (first?.kind === 'exile' && (first.what.quantifier === 'that' || (first.what.quantifier === 'this' && r.sourceIid === iid))) {
       // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
       const rest = x.effects.slice(1);
       for (const y of rest) {
