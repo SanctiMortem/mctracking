@@ -252,6 +252,7 @@ function moveOne(
   pos: { x: number; y: number } | null,
   libraryBatch: string[],
   keepCounters = false,
+  put = false,
 ): void {
   const loc = requireLocation(d.next, iid);
   const from = loc.zone;
@@ -278,7 +279,8 @@ function moveOne(
     return;
   }
 
-  if (from === 'command' && to === 'battlefield') {
+  // (Put there by an effect — commander ninjutsu, 702.49d — it wasn't cast: no tax for it, 903.8.)
+  if (from === 'command' && to === 'battlefield' && !put) {
     const owner = d.player(card.owner);
     owner.commanderCasts[card.defId] = (owner.commanderCasts[card.defId] ?? 0) + 1;
   }
@@ -405,7 +407,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
         }
       }
       event.iids.forEach((iid, i) =>
-        moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters),
+        moveOne(d, iid, event.seat, event.to, event.positions?.[i] ?? null, batch, !!event.keepCounters, !!event.put),
       );
       placeLibraryBatch(d, batch, where);
       // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
@@ -550,7 +552,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
       // Steps only move forward; cleanup may repeat (514.3a), and so may combat damage after first strike (510.4).
       const repeats = ((event.step === 'cleanup' || event.step === 'combat_damage') && s.step === event.step)
         // 500.8: an additional combat phase starts again after the end of combat, or after a main phase.
-        || (event.step === 'beginning_of_combat' && (s.step === 'end_of_combat' || s.step === 'main2'));
+        || (event.step === 'beginning_of_combat' && (s.step === 'end_of_combat' || s.step === 'main2'))
+        // 725.2d: a combat phase an effect ended goes straight to the next one when there is one.
+        || (event.step === 'beginning_of_combat' && to < from && from <= STEPS.indexOf('end_of_combat'));
       if (to < 0 || (to <= from && !repeats)) {
         throw new TableError(`Can't go from ${s.step ?? 'no step'} to ${event.step}`);
       }

@@ -119,6 +119,12 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     step = 'untap';
     tableEvents.push({ type: 'begin_turn', seat });
     overlayEvents.push({ type: 'turn_started', seat, turn: table.turn + 1 }); // 611.2b; 302.6 needs when it began
+  } else if (view?.overlay.combatEnded && now !== 'main2' && /combat|declare/.test(now)) {
+    // 725.2d-e: an effect ended the combat phase: straight to the next phase (another combat phase when one
+    // was added, else the postcombat main phase); the end of combat step is skipped, so nothing triggers "at end of combat".
+    overlayEvents.push({ type: 'end_combat', skip: 'done' });
+    if ((view.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
+    else step = 'main2';
   } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';

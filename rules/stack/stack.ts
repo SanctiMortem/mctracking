@@ -154,8 +154,18 @@ export function emptyStack(activeSeat: SeatId, seats: SeatId[]): StackState {
 
 /** Seats in APNAP order: the active player, then the others in turn order (101.4). */
 export function apnap(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId[] {
-  const i = s.seats.indexOf(s.activeSeat);
+  let i = s.seats.indexOf(s.activeSeat);
+  // 800.4j: the active player left the game: the order starts with the next player in turn order.
+  if (i < 0) i = s.seats.findIndex((x) => x > s.activeSeat);
   return i < 0 ? [...s.seats] : [...s.seats.slice(i), ...s.seats.slice(0, i)];
+}
+
+/**
+ * Who gets priority when the rules say "the active player" (117.3a-b). 800.4j: when the active player
+ * has left the game, the next player in turn order gets it instead.
+ */
+function activePriority(s: Pick<StackState, 'activeSeat' | 'seats'>): SeatId {
+  return s.seats.includes(s.activeSeat) || !s.seats.length ? s.activeSeat : apnap(s)[0];
 }
 
 function nextSeat(s: StackState, seat: SeatId): SeatId {
@@ -194,7 +204,7 @@ function flushTriggers(s: StackState) {
   }
   // Triggers controlled by a seat no longer in the game are dropped (800.4a).
   s.pendingTriggers = [];
-  s.priority = s.activeSeat;
+  s.priority = activePriority(s);
   s.passed = [];
 }
 
@@ -274,7 +284,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (!top || top.id !== event.id) throw new StackError('Only the top of the stack resolves');
       s.items.pop();
       s.history.push({ item: top, outcome: event.outcome, by: 'engine' });
-      s.priority = s.activeSeat; // 117.3b
+      s.priority = activePriority(s); // 117.3b
       s.passed = [];
       break;
     }
@@ -333,7 +343,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (s.items.length) throw new StackError('The stack must be empty to change step');
       s.activeSeat = event.activeSeat;
       if (event.seats) s.seats = [...event.seats];
-      s.priority = event.activeSeat; // 117.3a
+      s.priority = activePriority(s); // 117.3a
       s.passed = [];
       break;
     }
@@ -351,7 +361,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
         }));
       }
       s.passed = [];
-      if (s.priority !== null) s.priority = s.activeSeat;
+      if (s.priority !== null) s.priority = activePriority(s);
       break;
     }
     case 'player_left': {

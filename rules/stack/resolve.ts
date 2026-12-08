@@ -2706,7 +2706,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) {
           if (!hasCards(seat)) continue;
           if (e.what === 'hand') { const hand = zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand'); if (hand.length) out.tableEvents.push({ type: 'reveal', seat, iids: hand }); continue; }
-          if (e.what === 'top_of_library') { const top = library[seat][0]; if (top) { out.tableEvents.push({ type: 'reveal', seat, iids: [top] }); lastAffected = [top]; context.iid = context.iid ?? top; } continue; }
+          if (e.what === 'top_of_library') { const top = library[seat][0]; if (top) { out.tableEvents.push({ type: 'reveal', seat, iids: [top] }); lastAffected = [top]; /* "that card" from here on is the card just revealed, not the permanent the trigger was about */ context.iid = top; } continue; }
           const spec = e.what;
           // "Reveal a card from your hand": the player's choice among the cards that fit.
           const zone = spec.zone ?? 'hand';
@@ -2882,7 +2882,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "End the combat phase": all attackers and blockers leave combat, and every spell and ability
         // on the stack is exiled, this one included. The rest of the combat steps have nothing in them.
         if (!ctx.overlay?.combat && !/combat|attackers|blockers/.test(String(table.step ?? ''))) return;
-        out.overlayEvents.push({ type: 'end_combat' });
+        out.overlayEvents.push({ type: 'end_combat', skip: 'set' });
         for (const it of ctx.stackItems ?? []) {
           if (it.id === item.id) continue;
           out.stackEvents.push({ type: 'fix_remove', seat: me, id: it.id, reason: `${item.source.name} ended the combat phase` });
