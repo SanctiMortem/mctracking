@@ -333,6 +333,15 @@ export function detectAndRemember(
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
   });
   let next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
+  // 607.2a: a permanent that exiled cards with its own ability left the battlefield: its triggers from that
+  // moment are told which cards it held ("return the exiled card"), and the link ends with the object (400.7).
+  for (const ev of events) {
+    if (ev.kind !== 'leaves' || !ev.obj.iid) continue;
+    const held = Object.entries(next.exiledWith ?? {}).filter(([, s]) => s === ev.obj.iid).map(([x]) => x);
+    // (Told even when it held nothing: a flickered permanent keeps its id, and the new object's cards aren't the old one's.)
+    for (const t of d.triggered) if (t.sourceIid === ev.obj.iid && (t.event.kind === 'leaves' || t.event.kind === 'dies' || t.event.kind === 'sacrificed' || t.event.kind === 'to_graveyard')) t.context = { ...t.context, exiledWith: held };
+    if (held.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid });
+  }
   // Delayed triggers (603.7): made earlier by an effect; each triggers once at its moment.
   const fired: Triggered[] = [];
   for (const dl of overlay.delayed ?? []) {

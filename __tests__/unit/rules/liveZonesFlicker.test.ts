@@ -8,7 +8,7 @@
  * Made-up cards; records given directly.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { advance, board, cast, chars, type CardSpec, etb, expectReplays, kw, life, names, notes, picking, rec, settle, setup, spell, table, where } from './liveZonesKit';
+import { advance, board, cast, commander, deploy, chars, type CardSpec, etb, expectReplays, kw, life, names, notes, picking, rec, settle, setup, spell, table, where } from './liveZonesKit';
 
 const CARDS: Record<string, CardSpec> = {
   Blink: ['Instant', ''],
@@ -173,9 +173,8 @@ describe('flicker until the next end step', () => {
 describe('flicker: commanders, face-down cards, copies', () => {
   it('a commander that is flickered asks nothing: it comes straight back (903.9a applies only if it stays)', () => {
     const g = table(CARDS, [['Blink', 'Captain']], records);
-    const cap = g.hand('Captain');
-    g.t = { ...g.t, cards: { ...g.t.cards, [cap]: { ...g.t.cards[cap], commander: true } } }; g.start = g.t;
-    g.put(0, 'Captain').act({ kind: 'start' });
+    const cap = commander(g, 'Captain');
+    deploy(g, cap).act({ kind: 'start' });
     cast(g, 'Blink', 0, [cap]);
     const asked: string[] = [];
     settle(g, (q) => { asked.push(q.text); return true; });

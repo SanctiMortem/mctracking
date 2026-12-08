@@ -38,6 +38,12 @@ export interface RulesOverlay {
   memory?: TurnMemory;
   /** Hideaway (702.75): the card each permanent exiled face down "underneath" it, by the permanent. */
   hidden?: Record<string, string>;
+  /**
+   * Cards a permanent's ability exiled (607.2a, linked abilities): exiled card → the permanent, for
+   * "the exiled card" / "cards exiled with this". Kept while the card is in exile and until the
+   * permanent leaves the battlefield (its leaves-the-battlefield triggers are told what it held).
+   */
+  exiledWith?: Record<string, string>;
   /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
   entered?: Record<string, { turn: number; seq: number }>;
   /** The current combat (rules/engine/combat.ts). */
@@ -112,6 +118,8 @@ export type OverlayEvent =
   | { type: 'cast_info'; iid: string; info: CastInfo }
   /** Hideaway: `iid` was exiled face down with `source` (null: no longer linked). */
   | { type: 'hidden'; source: string; iid: string | null }
+  /** `source`'s ability exiled these cards (607.2a); with no `iids`, the permanent left: its links end. */
+  | { type: 'exiled_with'; source: string; iids?: string[] }
   | { type: 'may_play'; grant: MayPlay }
   | { type: 'may_play_used'; iid: string }
   /** Life or poison for the goldfish (solo table). */
@@ -329,6 +337,10 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       if (e.iid) hidden[e.source] = e.iid; else delete hidden[e.source];
       return { ...o, seq, hidden };
     }
+    case 'exiled_with': {
+      const kept = Object.entries(o.exiledWith ?? {}).filter(([, s]) => e.iids || s !== e.source);
+      return { ...o, seq, exiledWith: Object.fromEntries([...kept, ...(e.iids ?? []).map((iid) => [iid, e.source] as const)]) };
+    }
     case 'delayed_add':
       return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };
     case 'delayed_bind':
@@ -420,6 +432,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
   // (when it entered, effects with a duration, how it was cast). Only combat forgets it (506.4).
   const here = new Set([...inPlay, ...table.players.flatMap((p) => p.zones.phased ?? [])]);
   const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => here.has(k)));
+  const inExile = new Set(o.exiledWith ? table.players.flatMap((p) => p.zones.exile) : []);
   const combat = o.combat && {
     ...o.combat,
     // 506.4: a permanent that leaves the battlefield (or phases out) is removed from combat.
@@ -433,6 +446,8 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
     ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
     ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
+    // A card that left exile is no longer "the exiled card" (400.7).
+    ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
     ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),

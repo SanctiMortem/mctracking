@@ -411,8 +411,14 @@ function fitsSpec(
   if (zone === 'library') { const lib = table.players[card.owner]?.zones.library ?? []; info.libraryPosition = lib[0] === iid ? 'top' : lib[lib.length - 1] === iid ? 'bottom' : 'middle'; }
   // "cards exiled with this": the links the engine keeps (hideaway, "exile until this leaves").
   if (zone === 'exile' && spec.exiledWith && extra.overlay) {
-    const by = [...Object.entries(extra.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([s]) => s), ...(extra.overlay.delayed ?? []).filter((d) => d.source && d.objects.includes(iid)).map((d) => d.source!)];
-    if (by.length) info.exiledWith = by;
+    // The engine keeps every such link itself, so a card with none wasn't exiled with this (one exiled by hand is returned by hand).
+    info.exiledWith = [
+      ...Object.entries(extra.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([s]) => s),
+      ...(extra.overlay.delayed ?? []).filter((d) => d.source && d.objects.includes(iid)).map((d) => d.source!),
+      // A leaves-the-battlefield trigger: what its source held as it left, and nothing a new object with its id holds now.
+      ...(extra.context?.exiledWith ? (extra.context.exiledWith.includes(iid) && extra.sourceIid ? [extra.sourceIid] : [])
+        : extra.overlay.exiledWith?.[iid] ? [extra.overlay.exiledWith[iid]] : []),
+    ];
   }
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
   // What isn't about one object (how many, where, an "or player" part) is the caller's; every other part goes
@@ -714,6 +720,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const v = a.stat === 'mana_value' ? context.lki.manaValue : context.lki[a.stat];
       if (v !== undefined) return v;
     }
+    // "the exiled card's mana value" (607.2a): the card this permanent's ability exiled.
+    if ('stat' in a && 'of' in a && a.stat === 'mana_value' && a.of.exiledWith === 'this') {
+      const held = context.exiledWith ?? Object.entries(ctx.overlay?.exiledWith ?? {}).filter(([, s]) => s === item.source.iid).map(([x]) => x);
+      const mvs = held.map((x) => objInfo(table, x)?.manaValue);
+      return held.length && mvs.every((v) => v !== undefined) ? (mvs as number[]).reduce((x, y) => x + y, 0) : held.length ? null : 0;
+    }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const mv = iid ? objInfo(table, iid)?.manaValue : undefined;
@@ -863,7 +875,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 712.14a: "put onto the battlefield transformed": it enters with its back face up (only a double-faced card can).
     if (e.transformed) for (const iid of iids) if ((table.defs[table.cards[iid].defId]?.faces?.length ?? 0) > 1) out.tableEvents.push({ type: 'transform', seat: table.cards[iid].owner, iid });
     if (e.tapped) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
-    if (e.underControlOf) {
+    // Each card is moved by its owner, so it enters under its owner's control already ("under their owners' control").
+    if (e.underControlOf && e.underControlOf !== 'its_owner') {
       const who = players(e.underControlOf, i);
       const seat = who?.length === 1 ? who[0] : null;
       if (seat === null) manual(`it enters under ${e.underControlOf.replace(/_/g, ' ')}'s control`);
@@ -1168,7 +1181,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           else registerDelayed({ on: 'step', step: 'end', whose: 'next' }, back, i);
           return;
         }
-        if (e.kind === 'exile') return moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {});
+        if (e.kind === 'exile') {
+          moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {});
+          // 607.2a: a permanent's own ability exiled them: "the exiled card" for its other abilities, while it stays.
+          const linked = iids.filter((x) => !table.cards[x].isToken);
+          if (item.kind !== 'spell' && sourceOnBattlefield() && linked.length) out.overlayEvents.push({ type: 'exiled_with', source: item.source.iid!, iids: linked });
+          return;
+        }
         if (e.to === 'hand') return moveEach(iids, 'hand');
         return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
       }

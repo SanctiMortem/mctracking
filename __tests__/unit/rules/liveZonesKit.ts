@@ -147,6 +147,46 @@ export function expectReplays(g: LiveTable) {
 }
 
 export const life = (g: LiveTable) => g.t.players.map((p) => p.life);
+/** Pass the turn until `seat`'s next turn begins (their first main phase): no attacks, no blocks, "no" to every "you may". */
+export function toTurn(g: LiveTable, seat: number, answer: (q: Q) => unknown = (q) => (q.kind === 'may' ? false : q.kind === 'choose_objects' ? q.among.slice(0, q.min) : picking(g)(q))) {
+  const from = g.t.turn;
+  for (let i = 0; i < 60; i++) {
+    const s = g.snap;
+    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never }); continue; }
+    if (g.t.turn > from && g.t.activeSeat === seat && g.t.step === 'main1' && !s.stack.items.length) return g;
+    if (s.stack.items.length || (s.stack.priority ?? g.t.activeSeat) !== g.t.activeSeat) { g.act({ kind: 'pass', seat: s.stack.priority ?? 0 }); continue; }
+    g.act({ kind: 'advance', seat: g.t.activeSeat, until: 'next_turn' });
+  }
+  throw new Error(`did not reach seat ${seat}'s turn (turn ${g.t.turn}, ${g.t.step}, active ${g.t.activeSeat})`);
+}
+/** Skip to the named step of this turn, answering with `answer` on the way. */
+export function toStep(g: LiveTable, step: 'end' | 'upkeep' | 'main2' | 'cleanup' | 'declare_attackers' | 'beginning_of_combat', answer: (q: Q) => unknown = (q) => (q.kind === 'may' ? false : q.kind === 'choose_objects' ? q.among.slice(0, q.min) : picking(g)(q))) {
+  for (let i = 0; i < 40; i++) {
+    const s = g.snap;
+    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never }); continue; }
+    if (g.t.step === step) return g;
+    if (s.stack.items.length || (s.stack.priority ?? g.t.activeSeat) !== g.t.activeSeat) { g.act({ kind: 'pass', seat: s.stack.priority ?? 0 }); continue; }
+    g.act({ kind: 'advance', seat: g.t.activeSeat, until: step });
+  }
+  throw new Error(`did not reach ${step} (turn ${g.t.turn}, ${g.t.step})`);
+}
+
+/**
+ * Make a card in `seat`'s hand that seat's commander: marked, and starting in the command zone
+ * (which is how the table knows its commanders). Call before `start`. Returns its id.
+ */
+export function commander(g: LiveTable, name: string, seat = 0): string {
+  const iid = g.hand(name, seat);
+  g.t = { ...g.t, cards: { ...g.t.cards, [iid]: { ...g.t.cards[iid], commander: true } } };
+  g.t = apply(g.t, { type: 'move', seat, iids: [iid], to: 'command' });
+  g.start = g.t; g.log = [];
+  return iid;
+}
+/** Put a commander from the command zone onto the battlefield (as if cast earlier; counts as one cast for the tax). */
+export function deploy(g: LiveTable, iid: string) {
+  return setup(g, { type: 'move', seat: g.t.cards[iid].owner, iids: [iid], to: 'battlefield' });
+}
+
 /** Skip to the named step of this turn (or the next turn), answering with `answer` on the way. */
 export function advance(g: LiveTable, until: 'end' | 'next_turn' | 'upkeep' | 'main2' | 'cleanup', answer: (q: Q) => unknown = () => []) {
   g.act({ kind: 'advance', seat: g.t.activeSeat, until } as never);

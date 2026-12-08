@@ -73,6 +73,8 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number };
+  /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
+  exiledWith?: string[];
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

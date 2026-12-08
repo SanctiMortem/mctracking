@@ -1,0 +1,204 @@
+/**
+ * "Exile … until this leaves the battlefield" (610.3) and the older two-ability wording ("when
+ * this enters, exile …" / "when this leaves the battlefield, return the exiled card"), at the live
+ * table: what comes back, when, under whose control, and what never does (tokens, a commander its
+ * owner moved to the command zone, a card exiled after the exiler had already left).
+ *
+ * Made-up cards; records given directly.
+ */
+import type { CardBehaviour } from '@/rules/behaviour/types';
+import { board, cast, commander, deploy, toTurn, type CardSpec, etb, expectReplays, life, notes, offered, picking, rec, settle, setup, spell, table, where } from './liveZonesKit';
+
+const CARDS: Record<string, CardSpec> = {
+  Jailer: ['Creature — Human Cleric', '', ['2', '2'], 3],
+  Ring: ['Enchantment', '', undefined, 3],
+  Blink: ['Instant', ''],
+  Unsummon: ['Instant', ''],
+  Naturalize: ['Instant', ''],
+  Maker: ['Sorcery', ''],
+  Greeter: ['Creature — Cleric', '', ['1', '1'], 1],
+  Captain: ['Legendary Creature — Human', '', ['3', '3'], 3],
+  'Holy Strength': ['Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +1/+2.'],
+};
+const records: Record<string, CardBehaviour> = {
+  // "When this enters, exile target creature an opponent controls until this leaves the battlefield."
+  Jailer: rec('Jailer', [etb([{ kind: 'exile', what: { quantifier: 'target', types: ['creature'], controller: 'opponent' }, until: 'source_leaves' }])]),
+  // "When this enters, exile another target nonland permanent." / "When this leaves the battlefield,
+  // return the exiled card to the battlefield under its owner's control."
+  Ring: rec('Ring', [
+    etb([{ kind: 'exile', what: { quantifier: 'another_target', noun: 'permanent', notTypes: ['land'] } }]),
+    { kind: 'triggered', event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'move', what: { quantifier: 'each', noun: 'card', zone: 'exile', exiledWith: 'this' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' }] },
+  ]),
+  Blink: spell('Blink', [{ kind: 'exile', what: { quantifier: 'target', noun: 'permanent', controller: 'you' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'you' }]),
+  Unsummon: spell('Unsummon', [{ kind: 'bounce', what: { quantifier: 'target', noun: 'permanent' }, to: 'hand' }]),
+  Naturalize: spell('Naturalize', [{ kind: 'destroy', what: { quantifier: 'target', noun: 'permanent' } }]),
+  Maker: spell('Maker', [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Soldier', power: '1', toughness: '1', types: ['creature', 'Soldier'] } }]),
+  Greeter: rec('Greeter', [etb([{ kind: 'gain_life', who: 'you', amount: 1 }])]),
+};
+
+/** Seat 0 casts Jailer and exiles seat 1's named creature. */
+function jail(g: ReturnType<typeof table>, target: string, seat = 0) {
+  cast(g, 'Jailer', seat);
+  settle(g, picking(g, target));
+  return g.field('Jailer', seat)[0];
+}
+
+describe('"exile until this leaves the battlefield" (610.3)', () => {
+  it('the card returns when the exiler dies: under its owner\'s control, untapped, a new object; its Aura is long gone', () => {
+    const g = table(CARDS, [['Jailer', 'Murder'], ['Greeter', 'Holy Strength', 'Bear']], records);
+    g.put(1, 'Greeter', 'Holy Strength', 'Bear');
+    const greeter = g.field('Greeter', 1)[0];
+    setup(g, { type: 'attach', seat: 1, iid: g.field('Holy Strength', 1)[0], to: greeter }, { type: 'counter', seat: 1, iid: greeter, kind: '+1/+1', delta: 2 }, { type: 'tap', seat: 1, iids: [greeter], tapped: true });
+    g.act({ kind: 'start' });
+    const jailer = jail(g, 'Greeter');
+    expect(board(g)).toEqual([{ battlefield: ['Jailer 2/2'], hand: ['Murder'] }, { battlefield: ['Bear 2/2'], graveyard: ['Holy Strength'], exile: ['Greeter'] }]);
+    cast(g, 'Murder', 0, [jailer]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Jailer', 'Murder'] }, { battlefield: ['Bear 2/2', 'Greeter 1/1'], graveyard: ['Holy Strength'] }]);
+    // It entered again: its own enters ability triggered for its owner.
+    expect(life(g)).toEqual([40, 41]);
+    expect(notes(g)).not.toMatch(/by hand/);
+    expectReplays(g);
+  });
+
+  it('610.3c: if the exiler left before its ability resolved, nothing is exiled at all', () => {
+    const g = table(CARDS, [['Jailer', 'Murder'], ['Bear']], records);
+    g.put(1, 'Bear').act({ kind: 'start' });
+    cast(g, 'Jailer'); g.act({ kind: 'pass', seat: 0 }); g.act({ kind: 'pass', seat: 1 });
+    // The enters ability is on the stack with its target; kill the Jailer in response.
+    if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] as never });
+    expect(g.stackNames()).toEqual(['Jailer']);
+    cast(g, 'Murder', 0, [g.field('Jailer')[0]]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Jailer', 'Murder'] }, { battlefield: ['Bear 2/2'] }]);
+    expectReplays(g);
+  });
+
+  it('a token exiled this way is gone; when the exiler leaves nothing returns and nothing is left by hand', () => {
+    const g = table(CARDS, [['Jailer', 'Murder'], ['Maker']], records);
+    g.act({ kind: 'start' });
+    toTurn(g, 1);
+    cast(g, 'Maker', 1); settle(g);
+    toTurn(g, 0);
+    const jailer = jail(g, 'Soldier');
+    expect(board(g)[1]).toEqual({ graveyard: ['Maker'] });
+    cast(g, 'Murder', 0, [jailer]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Jailer', 'Murder'] }, { graveyard: ['Maker'] }]);
+    expect(notes(g)).not.toMatch(/by hand/);
+    expectReplays(g);
+  });
+
+  it('the exiler returned to its owner\'s hand (a new id on a real table): the card still comes back', () => {
+    const g = table(CARDS, [['Jailer', 'Unsummon'], ['Bear']], records);
+    g.put(1, 'Bear').act({ kind: 'start' });
+    const jailer = jail(g, 'Bear');
+    expect(board(g)[1]).toEqual({ exile: ['Bear'] });
+    cast(g, 'Unsummon', 0, [jailer]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Unsummon'], hand: ['Jailer'] }, { battlefield: ['Bear 2/2'] }]);
+    expect(g.hand('Jailer')).not.toBe(jailer); // reminted
+    // Cast again: it exiles again, and that one comes back when this Jailer leaves.
+    const again = jail(g, 'Bear');
+    expect(board(g)[1]).toEqual({ exile: ['Bear'] });
+    setup(g, { type: 'move', seat: 0, iids: [again], to: 'graveyard' });
+    g.act({ kind: 'manual', seat: 0, events: [] }); settle(g);
+    expectReplays(g);
+  });
+
+  it('the exiler flickered: the first card returns, and its enters ability takes a new one', () => {
+    const g = table(CARDS, [['Jailer', 'Blink'], ['Bear', 'Ogre']], records);
+    g.put(1, 'Bear', 'Ogre').act({ kind: 'start' });
+    const jailer = jail(g, 'Bear');
+    cast(g, 'Blink', 0, [jailer]);
+    settle(g, picking(g, 'Ogre'));
+    expect(board(g)).toEqual([{ battlefield: ['Jailer 2/2'], graveyard: ['Blink'] }, { battlefield: ['Bear 2/2'], exile: ['Ogre'] }]);
+    // The Ogre waits on the NEW Jailer: when that one dies it returns (and only it).
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.field('Jailer')[0]], to: 'graveyard' }] }); settle(g);
+    expect(board(g)[1]).toEqual({ battlefield: ['Bear 2/2', 'Ogre 4/4'] });
+    expectReplays(g);
+  });
+
+  it('two exilers chained: exiling the first exiler frees its card; when the second leaves, the first returns and exiles again', () => {
+    const g = table(CARDS, [['Jailer'], ['Jailer', 'Bear', 'Murder']], records);
+    g.put(1, 'Bear').act({ kind: 'start' });
+    const j0 = jail(g, 'Bear');
+    toTurn(g, 1);
+    cast(g, 'Jailer', 1); settle(g, picking(g, j0));
+    // Seat 0's Jailer is exiled, so the Bear came back.
+    expect(board(g)).toEqual([{ exile: ['Jailer'] }, { battlefield: ['Bear 2/2', 'Jailer 2/2'], hand: ['Murder'] }]);
+    // Seat 1 kills its own Jailer: seat 0's Jailer returns, enters, and its ability exiles the Bear again.
+    cast(g, 'Murder', 1, [g.field('Jailer', 1)[0]]); settle(g, picking(g, 'Bear'));
+    expect(board(g)).toEqual([{ battlefield: ['Jailer 2/2'] }, { graveyard: ['Jailer', 'Murder'], exile: ['Bear'] }]);
+    expectReplays(g);
+  });
+});
+
+describe('a commander exiled "until this leaves" (903.9a)', () => {
+  const withCommander = () => {
+    const g = table(CARDS, [['Jailer', 'Murder'], ['Captain']], records);
+    const cap = commander(g, 'Captain', 1);
+    deploy(g, cap).act({ kind: 'start' });
+    return { g, cap };
+  };
+  it('its owner is asked once; moved to the command zone, it does NOT come back when the exiler leaves', () => {
+    const { g, cap } = withCommander();
+    const asked: string[] = [];
+    cast(g, 'Jailer');
+    settle(g, (q) => { if (q.kind === 'may') { asked.push(`${q.seat}: ${q.text}`); return true; } return picking(g, 'Captain')(q); });
+    expect(asked.length).toBe(1);
+    expect(asked[0]).toMatch(/^1: .*command zone/);
+    expect(board(g)[1]).toEqual({ command: ['Captain'] });
+    cast(g, 'Murder', 0, [g.field('Jailer')[0]]);
+    settle(g, (q) => { asked.push(q.text); return true; });
+    expect(asked.length).toBe(1);
+    expect(board(g)).toEqual([{ graveyard: ['Jailer', 'Murder'] }, { command: ['Captain'] }]);
+    expect(g.t.players[1].zones.command).toEqual([cap]);
+    expectReplays(g);
+  });
+  it('left in exile, it returns when the exiler leaves, and nobody is asked again', () => {
+    const { g } = withCommander();
+    const asked: string[] = [];
+    cast(g, 'Jailer');
+    settle(g, (q) => { if (q.kind === 'may') { asked.push(q.text); return false; } return picking(g, 'Captain')(q); });
+    expect(board(g)[1]).toEqual({ exile: ['Captain'] });
+    cast(g, 'Murder', 0, [g.field('Jailer')[0]]);
+    settle(g, (q) => { asked.push(q.text); return false; });
+    expect(asked.length).toBe(1);
+    expect(board(g)).toEqual([{ graveyard: ['Jailer', 'Murder'] }, { battlefield: ['Captain 3/3'] }]);
+    expectReplays(g);
+  });
+});
+
+describe('the two-ability wording: "exile" on entering, "return the exiled card" on leaving', () => {
+  it('the exiled card returns to its owner when the exiler leaves', () => {
+    const g = table(CARDS, [['Ring', 'Naturalize'], ['Ogre', 'Relic']], records);
+    g.put(1, 'Ogre', 'Relic').act({ kind: 'start' });
+    cast(g, 'Ring'); settle(g, picking(g, 'Ogre'));
+    expect(board(g)).toEqual([{ battlefield: ['Ring'], hand: ['Naturalize'] }, { battlefield: ['Relic'], exile: ['Ogre'] }]);
+    cast(g, 'Naturalize', 0, [g.field('Ring')[0]]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Naturalize', 'Ring'] }, { battlefield: ['Ogre 4/4', 'Relic'] }]);
+    expect(notes(g)).not.toMatch(/by hand|can't check/);
+    expectReplays(g);
+  });
+
+  it('the exiler destroyed in response to its enters ability: the leaves ability returns nothing, then the card is exiled for good', () => {
+    const g = table(CARDS, [['Ring', 'Naturalize'], ['Ogre']], records);
+    g.put(1, 'Ogre').act({ kind: 'start' });
+    cast(g, 'Ring'); g.act({ kind: 'pass', seat: 0 }); g.act({ kind: 'pass', seat: 1 });
+    if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: [g.field('Ogre', 1)[0]] as never });
+    expect(g.stackNames()).toEqual(['Ring']);
+    cast(g, 'Naturalize', 0, [g.field('Ring')[0]]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Naturalize', 'Ring'] }, { exile: ['Ogre'] }]);
+    expectReplays(g);
+  });
+
+  it('the exiler flickered: the first card comes back and the new one stays exiled with the new object only', () => {
+    const g = table(CARDS, [['Ring', 'Blink', 'Naturalize'], ['Ogre', 'Bear']], records);
+    g.put(1, 'Ogre', 'Bear').act({ kind: 'start' });
+    cast(g, 'Ring'); settle(g, picking(g, 'Ogre'));
+    cast(g, 'Blink', 0, [g.field('Ring')[0]]);
+    settle(g, picking(g, 'Bear'));
+    expect(board(g)).toEqual([{ battlefield: ['Ring'], graveyard: ['Blink'], hand: ['Naturalize'] }, { battlefield: ['Ogre 4/4'], exile: ['Bear'] }]);
+    cast(g, 'Naturalize', 0, [g.field('Ring')[0]]); settle(g);
+    expect(board(g)).toEqual([{ graveyard: ['Blink', 'Naturalize', 'Ring'] }, { battlefield: ['Bear 2/2', 'Ogre 4/4'] }]);
+    expectReplays(g);
+  });
+});
+void offered; void where;
