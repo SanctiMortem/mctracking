@@ -28,6 +28,7 @@ import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type Sta
 import { castsThisTurn, emptyMemory, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { conditionWords } from '../stack/words';
 import { unknownNote } from './unknown';
+import { evalAmount } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
 import { activateVerdict, activatesAsThoughHaste, attackProblems, castVerdict, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
@@ -1272,6 +1273,8 @@ class Live {
     const num = (a: unknown, what: string): number => {
       if (typeof a === 'number') return a;
       if (a === 'X' && x !== undefined) return x;
+      // A counted amount ("life equal to the number of colours in your commanders' identity"): worked out on the table.
+      if (a && typeof a === 'object') { const n = evalAmount(a as never, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: chars }); if (n !== null) return Math.max(0, n); }
       return Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: ${name}, how much ${what}?` })) || 0);
     };
     /** Cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */

@@ -16,7 +16,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Nicol Bolas, the Ravager // Nicol Bolas, the Arisen** — all but the bottom card of a library
 - **Seize the Spotlight** — all opponents choose first, then effects grouped by choice
 - **Baleful Mastery** — alternative cost was paid condition
-- **War Room** — amount: colours in commander's colour identity
 - **Priest of Forgotten Gods** — any number of target players
 - **Corrupted Shapeshifter** — as it enters, choose one of several size-and-keyword sets
 - **Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel** — as this transforms (not a trigger)

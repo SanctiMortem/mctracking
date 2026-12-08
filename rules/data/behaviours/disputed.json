@@ -488,12 +488,6 @@
    "missing": "trigger: a player searches their library"
   },
   {
-   "oracleId": "71c52bf5-2a5d-488e-8b15-7ef290e4b77d",
-   "name": "War Room",
-   "batch": "top-021",
-   "missing": "amount: colours in commander's colour identity"
-  },
-  {
    "oracleId": "ce107656-f222-4d9a-9ba2-b33b4d47bdb5",
    "name": "Wargling",
    "batch": "top-021",

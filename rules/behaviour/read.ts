@@ -1292,6 +1292,7 @@ function readCosts(text: string): Cost[] {
     }
     m = p.match(/^Pay (\w+) life$/i);
     if (m && readNumber(m[1]) !== null) return { kind: 'pay_life', amount: readNumber(m[1])! };
+    if (/^Pay life equal to the number of colors in your commanders?'s? color identity$/i.test(p)) return { kind: 'pay_life', amount: { ref: 'commander_identity_colors' } };
     m = p.match(/^Discard (\w+) cards?$/i);
     if (m && readNumber(m[1]) !== null) return { kind: 'discard', amount: readNumber(m[1])! };
     m = p.match(/^Reveal (an? .+? card) from your hand$/);

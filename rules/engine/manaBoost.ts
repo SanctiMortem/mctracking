@@ -15,6 +15,7 @@ import { charsFor } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { addPool, FIVE, MANA_KEYS, poolTotal, settledYield, symbolsPool, type ManaKey, type ManaPool, type ManaYield, type TiedMana } from './mana';
 import type { ObjectSpec } from '../behaviour/types';
+import { commanderColours, hasCommander } from './identity';
 import { objInfo } from './objects';
 import { fitsObject } from './objects';
 import type { BehaviourOf, EngineView } from './run';
@@ -147,22 +148,8 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
 
 type AddMana = Extract<Effect, { kind: 'add_mana' }>;
 
-/** The colours of a card's colour identity (903.4): its colours and every mana symbol in its cost and rules text (reminder text aside). */
-function identityOf(def: { colors?: string[]; manaCost?: string | null; oracleText?: string | null; faces?: { oracleText: string | null }[] | null } | undefined): Set<ManaKey> {
-  const out = new Set<ManaKey>();
-  if (!def) return out;
-  for (const c of def.colors ?? []) { const k = COLOR_KEY[c.toLowerCase()]; if (k) out.add(k); }
-  const text = [def.manaCost ?? '', def.oracleText ?? '', ...(def.faces ?? []).map((f) => f.oracleText ?? '')].join(' ').replace(/\([^)]*\)/g, '');
-  for (const m of text.matchAll(/\{([^}]+)\}/g)) for (const part of m[1].toUpperCase().split('/')) if ((FIVE as readonly string[]).includes(part)) out.add(part as ManaKey);
-  return out;
-}
-
 /** 903.4: the colours in the colour identity of `seat`'s commanders. */
-export function commanderIdentity(view: EngineView, seat: SeatId): ManaKey[] {
-  const out = new Set<ManaKey>();
-  for (const c of Object.values(view.table.cards)) if (c.commander && c.owner === seat) for (const k of identityOf(view.table.defs[c.defId])) out.add(k);
-  return FIVE.filter((k) => out.has(k));
-}
+export const commanderIdentity = (view: EngineView, seat: SeatId): ManaKey[] => commanderColours(view.table, seat);
 
 /**
  * The types of mana lands `whose` controls could produce (106.7): every type any of their mana
@@ -294,7 +281,7 @@ export function manaYields(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
         // 903.9 (Command Tower, Arcane Signet): only the colours of your commanders' identity; none: no mana.
         // (A table with no commanders, a deck being goldfished without one: any colour, as before.)
         if (e.choice === 'commander_identity') {
-          const has = Object.values(view.table.cards).some((c) => c.commander && c.owner === seat);
+          const has = hasCommander(view.table, seat);
           const id = has ? commanderIdentity(view, seat) : [...FIVE];
           if (!id.length) push({ fixed: {} }); else if (n === 1) same(id, 1); else push({ split: { n, among: id } });
           break;

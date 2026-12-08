@@ -7,6 +7,7 @@
  * null = the engine can't tell (a condition still in words, a fact it doesn't
  * track): callers ask the players instead of guessing.
  */
+import { commanderColours } from './identity';
 import type { CastInfo, SeatId, TableState } from '@/game/types';
 import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
@@ -190,6 +191,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       // 702.105a (dethrone): the most life any player still in the game has.
       case 'greatest_life_total': return Math.max(...live(env).map((s) => env.table.players[s].life), ...(env.overlay?.goldfish ? [env.overlay.goldfish.life] : []));
       case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
+      // 903.4: how many colours are in the colour identity of that player's commanders (War Room).
+      case 'commander_identity_colors': return one === null ? null : commanderColours(env.table, one).length;
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
       case 'that_much': return env.context?.amount ?? null;

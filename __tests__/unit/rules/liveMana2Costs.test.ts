@@ -113,3 +113,22 @@ describe('X, hybrid', () => {
     expect(g.snap.pool?.['0'] ?? {}).toEqual({});
   });
 });
+
+describe("a cost counted on the table: life equal to the colours of your commanders' identity (903.4)", () => {
+  const CARDS2: Record<string, CardSpec> = {
+    ...CARDS,
+    Chamber: ['Land', "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card."],
+    Captain: ['Legendary Creature — Human', '{R}: This creature gets +1/+0 until end of turn.', ['2', '2'], 2, '{1}{W}'],
+  };
+  it('a white commander with a red ability: 2 life, not asked', () => {
+    const g = new LiveTable(CARDS2, [['Chamber', 'Captain'], []]).put(0, 'Chamber');
+    const cap = g.hand('Captain');
+    g.t = { ...g.t, cards: { ...g.t.cards, [cap]: { ...g.t.cards[cap], commander: true } } };
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Chamber')[0], index: 1, pay: { self: true } });
+    expect(g.snap.pending).toBeUndefined();
+    expect(g.t.players[0].life).toBe(38);
+    expect(g.snap.notes.join(' ')).not.toMatch(/by hand/);
+    expect(g.stackNames()).toEqual(['Chamber']);
+  });
+});
