@@ -314,3 +314,93 @@ describe('refusals the card lab reported, checked on a board where the card can 
     expect(names(g, 'graveyard', 1)).toEqual(['Ogre']);
   });
 });
+
+describe('"its controller" of a countered spell', () => {
+  const CARDS = { ...BASE, Jammer: ['Artifact Creature — Robot', '{U}, Sacrifice this creature: Counter target instant or sorcery spell unless its controller pays {3}.', ['2', '1']] as CardSpec,
+    Warden: ['Creature — Faerie', '', ['3', '4']] as CardSpec, Rite: ['Sorcery', 'You gain 5 life.'] as CardSpec };
+  const records = { Warden: rec('Warden', [{ kind: 'activated', isManaAbility: false, costs: [{ kind: 'mana', mana: '{1}{U}' }],
+    effects: [{ kind: 'counter_spell', what: { quantifier: 'target', noun: 'spell', notTypes: ['creature'] } }, { kind: 'draw', who: 'its_controller', amount: 1 }] }]) };
+  const start = (mine: string) => {
+    const g = new LiveTable(CARDS, [[mine], ['Rite']], records);
+    g.put(0, mine);
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' }); settle(g, () => []);
+    for (let i = 0; i < 8 && !(g.t.step === 'main1' && g.snap.stack.priority === 1); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    cast(g, 'Rite', 1);
+    g.act({ kind: 'pass', seat: 1 });
+    return g;
+  };
+
+  it('"counter target spell unless its controller pays {3}": the spell\'s controller is asked', () => {
+    const g = start('Jammer');
+    const index = g.behaviours.Jammer!.faces[0].abilities.findIndex((a) => a.kind === 'activated');
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Jammer')[0], index, pay: { self: true } });
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : q.kind === 'pay' ? (expect(q.seat).toBe(1), false) : true));
+    expect(notes(g)).not.toMatch(/by hand/);
+    expect(g.t.players[1].life).toBe(40);
+    expect(names(g, 'graveyard', 1)).toEqual(['Rite']);
+  });
+
+  it('"counter target noncreature spell; its controller draws a card": that player draws', () => {
+    const g = start('Warden');
+    const library = g.t.players[1].zones.library.length;
+    const index = g.behaviours.Warden!.faces[0].abilities.findIndex((a) => a.kind === 'activated');
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Warden')[0], index, pay: { self: true } });
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    expect(notes(g)).not.toMatch(/by hand/);
+    expect(g.t.players[1].life).toBe(40);
+    expect(g.t.players[1].zones.library.length).toBe(library - 1);
+    expect(names(g, 'graveyard', 1)).toEqual(['Rite']);
+  });
+});
+
+describe('more lab refusals that hid real gaps', () => {
+  it('"copy target creature spell you control, except it isn\'t legendary": both stay (the token copy isn\'t legendary)', () => {
+    const CARDS = { ...BASE, Hero: ['Legendary Creature — Human', '', ['2', '2']] as CardSpec, Twin: ['Instant', ''] as CardSpec };
+    const records = { Twin: spell('Twin', [{ kind: 'copy_spell', what: { quantifier: 'target', noun: 'spell', types: ['creature'], controller: 'you' }, exceptions: { notLegendary: true } }]) };
+    const g = new LiveTable(CARDS, [['Hero', 'Twin'], []], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Hero');
+    cast(g, 'Twin');
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    const heroes = g.field('Hero');
+    expect(heroes).toHaveLength(2);
+    expect(heroes.filter((x) => g.t.cards[x].isToken)).toHaveLength(1);
+    const token = heroes.find((x) => g.t.cards[x].isToken)!;
+    expect(chars(g, token).typeLine).not.toMatch(/Legendary/);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"destroy target artifact defending player controls": only that player\'s artifacts can be chosen', () => {
+    const CARDS = { ...BASE, Ape: ['Creature — Ape', '', ['7', '6']] as CardSpec };
+    const records = { Ape: rec('Ape', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'destroy', what: { quantifier: 'target', anyTypes: ['artifact', 'enchantment'], controller: 'defending_player' } }] }]) };
+    const g = new LiveTable(CARDS, [['Ape', 'Relic', 'Shrine'], ['Relic', 'Shrine', 'Elf'], ['Relic']], records);
+    g.put(0, 'Ape', 'Relic', 'Shrine').put(1, 'Relic', 'Shrine', 'Elf').put(2, 'Relic');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: g.field('Ape')[0], defender: 1 }] });
+    const q = g.question!;
+    expect(q.kind === 'choose_objects' && q.among.sort()).toEqual([g.field('Relic', 1)[0], g.field('Shrine', 1)[0]].sort());
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Relic', 1)[0]] });
+    settle(g, () => []);
+    expect(names(g, 'graveyard', 1)).toEqual(['Relic']);
+    expect(names(g, 'battlefield', 0).sort()).toEqual(['Ape', 'Relic', 'Shrine']);
+    expect(notes(g)).not.toMatch(/can't check/);
+  });
+
+  it('"equipped permanent isn\'t a planeswalker and is a creature; it gets +1/+1 for each counter on it": 0/0 plus its counters', () => {
+    const CARDS = { ...BASE, Gift: ['Artifact — Equipment', ''] as CardSpec, Sage: ['Legendary Planeswalker — Sage', ''] as CardSpec };
+    const records = { Gift: rec('Gift', [
+      { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'equipped', types: ['creature'] }, power: { counters: 'any', on: { quantifier: 'equipped' } }, toughness: { counters: 'any', on: { quantifier: 'equipped' } }, layer: '7c' } },
+      { kind: 'static', effect: { kind: 'animate', what: { quantifier: 'equipped', noun: 'permanent' }, addTypes: ['creature'], removeTypes: ['planeswalker'], layer: '4' } },
+    ]) };
+    const g = new LiveTable(CARDS, [['Gift', 'Sage'], []], records);
+    g.put(0, 'Gift', 'Sage');
+    const sage = g.field('Sage')[0];
+    setup(g, { type: 'counter', seat: 0, iid: sage, kind: 'loyalty', delta: 4 }, { type: 'attach', seat: 0, iid: g.field('Gift')[0], to: sage });
+    g.act({ kind: 'start' });
+    expect(chars(g, sage).typeLine).toBe('Legendary Creature — Sage');
+    expect(chars(g, sage)).toMatchObject({ power: 4, toughness: 4 });
+    // It stays on the battlefield (toughness 4, not "no toughness").
+    expect(g.field('Sage')).toEqual([sage]);
+  });
+});

@@ -494,6 +494,8 @@ function fitsSpec(
   const dropped = Object.entries(spec).filter(([k, v]) => v !== undefined && !FITS_KEYS.has(k) && !NOT_PER_OBJECT.has(k)).map(([k, v]) => (k === 'other' ? `"${String(v)}"` : `"${k.replace(/([A-Z])/g, ' $1').toLowerCase()}"`));
   const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
   if (checked.is) checked.is = checked.is.filter((x) => x !== 'attacking' && x !== 'blocking');
+  // "… defending player controls" on an attack trigger: the player that attack is about.
+  if (checked.controller === 'defending_player' && extra.context?.player !== undefined) checked.controller = 'that_player';
   const unsure: string[] = [];
   const env = { table, overlay: extra.overlay, controller, sourceIid: extra.sourceIid ?? null, ...(extra.context ? { context: extra.context } : {}), ...(memory ? { memory } : {}), ...(extra.charsOf ? { infoOf: extra.charsOf } : {}), ...(extra.cast ? { cast: extra.cast } : {}) };
   const typesOf = (x: string | null | undefined): string[] | null => {
@@ -772,6 +774,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return null;
   };
 
+  /** The spell or ability this item targeted, when its target is on the stack ("its controller"). */
+  const targetedOnStack = (): StackItem | undefined => {
+    for (const s of slots) for (const t of item.targets[s.slot] ?? []) if ('stackId' in t) return ctx.stackItems?.find((x) => x.id === t.stackId);
+    return undefined;
+  };
   const amount_ = (a: Amount): number | null => amount(a);
   let xValue: number | null | undefined;
   const amount = (a: Amount): number | null => {
@@ -928,6 +935,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'its_controller': {
         const iid = context.iid ?? context.iids?.[0] ?? firstTargetIid();
         const c = iid ? table.cards[iid] : null;
+        // "Counter target spell. Its controller draws a card": the spell or ability this item targeted.
+        if (!c && targetedOnStack()) return [targetedOnStack()!.controller];
         return c ? [c.controller] : null;
       }
       // "its owner": of the object this is about, else of the source itself ("shuffle it into its owner's library").
@@ -942,6 +951,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'owner_of_target': {
         const iid = firstTargetIid();
         const c = iid ? table.cards[iid] : null;
+        // "Counter target spell unless its controller pays {3}": the target is on the stack.
+        const sp = c ? undefined : targetedOnStack();
+        if (sp) return [w === 'owner_of_target' ? table.cards[sp.source.iid ?? '']?.owner ?? sp.controller : sp.controller];
         return c ? [w === 'owner_of_target' ? c.owner : c.controller] : null;
       }
       // "Each opponent attacking that player": your opponents who control a creature attacking the player this is about.
@@ -2436,7 +2448,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             }
           }
         }
-        if (e.exceptions) manual('the copies have an exception: apply it by hand');
+        // "Copy it, except it isn't legendary": a copy of a permanent spell carries the exception to the token it
+        // becomes (707.10f); for any other spell the difference is the players' to apply.
+        if (e.exceptions) {
+          for (const ev of out.stackEvents) if (ev.type === 'copy' && originals.some((o) => o.id === (ev.id ?? ev.item?.id))) ev.exceptions = e.exceptions;
+          if (!originals.every((o) => o.source.iid && !/\b(instant|sorcery)\b/i.test(typeLineOf(table, o.source.iid)))) manual('the copies have an exception: apply it by hand');
+        }
         return;
       }
       case 'fight': {

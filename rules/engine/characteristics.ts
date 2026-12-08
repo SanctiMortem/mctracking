@@ -402,6 +402,12 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     apply(s, ['cant'], (w) => { w.keywords.delete(kw); });
   }
 
+  // A permanent an effect made a creature without giving it a power and toughness ("is a creature in addition to
+  // its other types" on a planeswalker) has none of its own: the number is 0 (107.2), before anything is added.
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (w.power === undefined && w.toughness === undefined && w.types.some((t) => t.toLowerCase() === 'creature')) { w.power = 0; w.toughness = 0; w.pt.push({ kind: 'set', power: 0, toughness: 0 }); }
+  }
   // Layer 7a: characteristic-defining P/T.
   for (const s of late) {
     apply(s, ['set_pt'], (w) => {
