@@ -215,3 +215,46 @@ describe('"as you cascade, you may put a land card from among the exiled cards o
     expect(g.question!.text).toMatch(/cast Elf without paying its mana cost/);
   });
 });
+
+describe('"target player adds two mana of any one colour; the next spell they cast this turn has cascade"', () => {
+  const CARDS = { ...BASE, Booth: ['Artifact', ''] as CardSpec };
+  const records = { Booth: rec('Booth', [{ kind: 'activated', costs: [{ kind: 'tap' }], isManaAbility: false, effects: [
+    { kind: 'add_mana', produces: [], amount: 2, who: 'target_player', choice: 'any_one_color' },
+    { kind: 'next_spell', who: 'target_player', keywords: ['cascade'] },
+  ] }]) };
+
+  it('the chosen player gets the mana; only their next spell cascades', () => {
+    const g = new LiveTable(CARDS, [['Booth', 'Ogre', 'Bear', 'Elf'], []], records);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Elf')], to: 'library', where: 'top' });
+    g.put(0, 'Booth');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Booth')[0], index: 0 });
+    // One target for both sentences: asked once.
+    expect(g.question).toMatchObject({ kind: 'choose_objects', among: ['p0', 'p1'] });
+    g.act({ kind: 'answer', seat: 0, answer: ['p0'] });
+    settle(g, (q) => (q.kind === 'choose_option' ? q.options.indexOf('{G}{G}') : true));
+    expect(g.snap.pool?.['0']).toEqual({ G: 2 });
+    // The next spell: cascade triggers (mana value less than 4 → the Elf on top).
+    cast(g, 'Ogre');
+    expect(notes(g)).toMatch(/Ogre has cascade \(Booth\)/);
+    expect(g.snap.stack.items).toHaveLength(2);
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among : true));
+    expect(names(g, 'battlefield').sort()).toEqual(['Booth', 'Elf', 'Ogre']);
+    // The one after that doesn't.
+    cast(g, 'Bear');
+    expect(g.snap.stack.items).toHaveLength(1);
+  });
+
+  it('unused, it ends with the turn', () => {
+    const g = new LiveTable(CARDS, [['Booth', 'Ogre'], []], records);
+    g.put(0, 'Booth');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Booth')[0], index: 0 });
+    g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
+    settle(g, (q) => (q.kind === 'choose_option' ? 0 : true));
+    expect((g.snap.overlay.playerEffects ?? []).some((x) => x.seat === 1 && x.nextSpell)).toBe(true);
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    settle(g, () => []);
+    expect((g.snap.overlay.playerEffects ?? []).some((x) => x.nextSpell)).toBe(false);
+  });
+});

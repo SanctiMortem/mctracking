@@ -467,6 +467,61 @@
      ]
     }
    ]
+  },
+  "8f351961-69e3-4637-b010-d13f19daca39": {
+   "name": "Bigger on the Inside",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Bigger on the Inside",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "artifact or land",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 2,
+            "who": "target_player",
+            "choice": "any_one_color"
+           },
+           {
+            "kind": "next_spell",
+            "who": "target_player",
+            "keywords": [
+             "cascade"
+            ]
+           }
+          ],
+          "isManaAbility": false
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ]
   }
  }
 }

@@ -2654,6 +2654,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, keywords: e.keywords, until: e.duration ?? 'end_of_turn', by: me, turn: table.turn, source: item.source.name } });
         return;
       }
+      case 'next_spell': {
+        // "The next spell they cast this turn has cascade": kept on the player until they cast a spell (or the turn ends).
+        const who = players(e.who, i);
+        if (!who) return manual(`the next spell ${e.who.replace(/_/g, ' ')} casts this turn has ${e.keywords.join(', ')}`);
+        for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, nextSpell: e.keywords, until: 'end_of_turn', by: me, turn: table.turn, source: item.source.name } });
+        return;
+      }
       case 'multiply_damage': {
         // "Until your next turn, if a source would deal damage to that player or a permanent that player
         // controls, it deals double that damage instead": a replacement effect for a while (614.1a), kept on the player.

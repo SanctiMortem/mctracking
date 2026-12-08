@@ -196,6 +196,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       for_each: { of: 'ObjectSpec / Who', effects: 'Effect[]' },
       delayed: { event: 'TriggerEvent', effects: 'Effect[]', repeatsUntil: 'Duration?' },
       choose_modes: { min: 'number', max: 'number', modes: 'Effect[][]', allIf: 'Condition?', notChosenThisTurn: 'boolean?', modeCosts: 'string[]?' },
+      next_spell: { who: 'Who', keywords: 'string[]' },
       unparsed: { text: 'string' },
     },
   },

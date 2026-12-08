@@ -445,6 +445,8 @@ export type Effect =
   /** Set up a trigger for later ("at the beginning of the next end step, sacrifice it"). */
   | { kind: 'delayed'; event: TriggerEvent; effects: Effect[]; /** Triggers every time until then, not just once. */ repeatsUntil?: Duration }
   | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][]; /** "you may choose both instead" when this holds. */ allIf?: Condition; /** A mode can't be chosen again this turn. */ notChosenThisTurn?: boolean; /** Spree: the extra cost of each mode, in order. */ modeCosts?: string[] }
+  /** "The next spell `who` casts this turn has cascade": keywords for that one spell, as it is cast. */
+  | { kind: 'next_spell'; who: Who; keywords: string[] }
   | { kind: 'unparsed'; text: string };
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */

@@ -153,7 +153,9 @@ export type OverlayEvent =
   | { type: 'then_add'; then: PendingThen }
   | { type: 'then_done' }
   /** A one-shot effect was used up ("the next time … would deal damage, prevent it"): the effect numbered `seq` ends. */
-  | { type: 'effect_used'; seq: number };
+  | { type: 'effect_used'; seq: number }
+  /** A one-shot effect on a player was used up ("the next spell they cast this turn has cascade"): the one numbered `seq` ends. */
+  | { type: 'player_effect_used'; seq: number };
 
 /** "For each 1 damage prevented this way, …": effects waiting to be done at once, outside the stack (615.5). */
 export interface PendingThen {
@@ -187,6 +189,8 @@ export interface PlayerEffect {
   damageFactor?: number;
   /** … and damage dealt to permanents this player controls too. */
   damagePermanentsToo?: boolean;
+  /** "The next spell they cast this turn has cascade": keywords the next spell this player casts has; used up by that cast. */
+  nextSpell?: string[];
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
@@ -365,6 +369,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
     case 'effect_used':
       return { ...o, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
+    case 'player_effect_used':
+      return { ...o, playerEffects: (o.playerEffects ?? []).filter((x) => x.seq !== e.seq) };
     case 'skip': {
       const skips = [...(o.skips ?? [])];
       if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });
