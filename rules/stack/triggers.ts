@@ -455,10 +455,12 @@ export function matches(
       return te.what ? fits({ ...te.what, noun: undefined, zone: undefined, controller: undefined }, ev.obj) : true;
     }
     case 'becomes_target': {
-      if (ev.kind !== 'targeted' || !ev.obj) return false;
+      if (ev.kind !== 'targeted' || (!ev.obj && ev.seat === undefined)) return false;
       if (te.by && te.by !== 'spell_or_ability' && te.by !== ev.by) return false;
       const w = whoMatches(te.of, ev.bySeat, listener);
       if (w !== true) return w;
+      // "Whenever you or another permanent you control becomes the target": the player part.
+      if (!ev.obj) { const orPlayer = (te.what as ObjectSpec).orPlayer; return orPlayer ? whoMatches(orPlayer === 'that_player' ? 'any' : orPlayer, ev.seat!, listener) : false; }
       return fits(te.what, ev.obj);
     }
     case 'activates': {

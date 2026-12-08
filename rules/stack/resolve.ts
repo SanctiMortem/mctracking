@@ -1016,6 +1016,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && !firstTargetIid()) return [...createdNow];
     if (spec.quantifier === 'that' && context.iids?.length) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
+      // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
+      if (i > 0 && zone === 'battlefield' && !spec.types && !spec.anyTypes) {
+        const before = (legal[`t${i - 1}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
+        if (before.length > 1 || (before.length === 1 && context.reflexive && before[0] !== context.iid)) return before.filter((x) => inZone(x));
+      }
       // "that creature" / "it": the object the trigger is about, else the one this item targeted.
       let that = context.iid ?? firstTargetIid();
       // "That land" on an attack trigger that targeted a land: when the description says what it is and the
@@ -1717,7 +1722,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'counter_spell': {
-        for (const t of legal[`t${i}`] ?? []) {
+        // "Counter that spell or ability" on a trigger: the one its event was about, if it is still on the stack (it has no target).
+        const those: Target[] = e.what.quantifier === 'that' ? (context.stackId && ctx.stackItems?.some((x) => x.id === context.stackId) ? [{ stackId: context.stackId }] : []) : legal[`t${i}`] ?? [];
+        for (const t of those) {
           if (!('stackId' in t)) continue;
           // 101.2: a spell that can't be countered stays on the stack.
           const safe = ctx.rules?.uncounterable(t.stackId);
@@ -2569,8 +2576,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'reflexive': {
         // 603.12: "When you do, …" triggers when the action before it was done; it goes on the stack
         // with its own targets, chosen then.
-        if (tally.did === false) return;
-        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, ...(Array.isArray(lastAffected) && lastAffected.length && context.iid === undefined ? { iid: lastAffected[0], iids: lastAffected } : {}) } });
+        if (tally.did === false && e.amount === undefined) return;
+        // "When you discard one or more nonland cards this way, … that many": the number goes with the new trigger.
+        const carried = e.amount !== undefined ? amount(e.amount) : undefined;
+        if (carried === null) return manual('a "when you do" trigger whose number the engine can\'t work out');
+        if (carried !== undefined && carried <= 0) return;
+        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(carried !== undefined ? { amount: carried } : {}), ...(Array.isArray(lastAffected) && lastAffected.length && context.iid === undefined ? { iid: lastAffected[0], iids: lastAffected } : {}) } });
         return;
       }
       case 'remove_counters': {

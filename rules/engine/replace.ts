@@ -564,6 +564,8 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: 'a' }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
     // "… for each 1 damage prevented this way": applied last, so what it prevents is known (see below).
+    // "Prevent 1 of that damage" (615.1): that much comes off each such damage; it isn't used up.
+    if (typeof e.amount === 'number' && !e.then?.length) { const k = e.amount; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent ${k})`, apply: (n) => Math.max(0, n - k) }); continue; }
     if (e.then?.length) { after.push({ all: true, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) }); continue; }
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
   }

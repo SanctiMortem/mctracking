@@ -116,7 +116,7 @@ export interface ObjectSpec {
   /** "with {X} in its cost". */
   hasXInCost?: boolean;
   /** The target may be a player instead ("target opponent or planeswalker", "an opponent or a permanent they control"). */
-  orPlayer?: 'any' | 'opponent' | 'that_player';
+  orPlayer?: 'any' | 'opponent' | 'that_player' | /** "you or a permanent you control". */ 'you';
   /** "of the chosen type" / "of the chosen colour" (see the card's `as_enters_choose`). */
   ofChosen?: 'creature_type' | 'color' | 'card_type' | 'name';
   /** The card's exact English name is one of these ("a card named …"). */
@@ -403,7 +403,7 @@ export type Effect =
   | { kind: 'extra_combat'; untap?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
   | { kind: 'remove_from_combat'; what: ObjectSpec }
   /** "When you do, …": a new trigger made on resolution, with its own targets (rule 603.12). */
-  | { kind: 'reflexive'; effects: Effect[] }
+  | { kind: 'reflexive'; effects: Effect[]; /** "When you discard one or more nonland cards this way, … that many": the number the new trigger carries (`{ ref: 'that_much' }` inside it); it triggers only when this is 1 or more. */ amount?: Amount }
   | { kind: 'win_game' | 'lose_game'; who: Who }
   | { kind: 'set_life'; who: Who; amount: Amount }
   /** A keyword action with its own rule (701): proliferate, investigate, amass, goad, manifest, explore, connive… */
@@ -642,7 +642,7 @@ export type ReplacementEffect =
   | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string }
   /** "If X would happen, Y instead." `event` says what is replaced. */
   | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
-  | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean; noncombatOnly?: boolean; /** What happens after preventing (`{ ref: 'damage_prevented' }` is the amount). */ then?: Effect[] }
+  | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean; noncombatOnly?: boolean; /** What happens after preventing (`{ ref: 'damage_prevented' }` is the amount). */ then?: Effect[]; /** "Prevent 1 of that damage": only this much of each such damage (615.1); absent: all of it. */ amount?: number }
   | { kind: 'unparsed'; text: string };
 
 export type Ability =

@@ -1081,7 +1081,8 @@ const RAW = new WeakMap<Effect, string>();
 function guardThatMuch(effects: Effect[], ok: boolean): Effect[] {
   let blocked = !ok;
   return effects.map((e) => {
-    const uses = JSON.stringify(e).includes('"that_much"');
+    // (A "when you … this way" trigger that carries its own number has what "that many" points at.)
+    const uses = JSON.stringify(e).includes('"that_much"') && !(e.kind === 'reflexive' && e.amount !== undefined);
     const out: Effect = uses && blocked && RAW.has(e) ? { kind: 'unparsed', text: RAW.get(e)! } : e;
     if (['unparsed', 'discard', 'sacrifice', 'mill', 'destroy', 'exile', 'may'].includes(out.kind)) blocked = true;
     return out;
@@ -1221,6 +1222,16 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
       if (reflex && effects.length) {
         const inner = readEffects(reflex[1]).effects;
         if (inner.length && !JSON.stringify(inner).includes('"unparsed"')) { add({ kind: 'reflexive', effects: inner }, rawClause); continue; }
+      }
+      // "When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun
+      // counter on each of them": a reflexive trigger that carries the number (603.12).
+      const reflexN = clause.match(/^When you discard one or more ((?:[a-z]+ )?)cards this way, (.+)$/i);
+      if (reflexN && effects.length) {
+        const of = readObject(`a ${reflexN[1]}card`);
+        const many = /\bup to that many target\b/i.test(reflexN[2]);
+        const inner = readEffects(reflexN[2].replace(/\bup to that many target (\w+?)s\b/i, 'up to one target $1').replace(/ on each of them\b/i, ' on it')).effects;
+        if (many) for (const x of inner) { const w = (x as { what?: ObjectSpec }).what; if (w && w.quantifier === 'up_to_target') { delete w.count; w.countAmount = { ref: 'that_much' }; } }
+        if (of && inner.length && !JSON.stringify(inner).includes('"unparsed"')) { add({ kind: 'reflexive', effects: inner, amount: { ref: 'cards_discarded_this_way', of: { ...of, quantifier: 'a' } } }, rawClause); continue; }
       }
       // "(Then) if you control three or more Bears, draw two cards": a condition checked as it resolves
       // (608.2c). One instruction: read whole, or left whole in the card's words.
@@ -1852,7 +1863,8 @@ function resolveIt(effects: Effect[], aboutOther: boolean, isSpell = false): Eff
     if (THEY_REFS.has(o) && group) { THEY_REFS.delete(o); Object.assign(o, JSON.parse(JSON.stringify(group))); return; }
     Object.values(o).forEach(walk);
   };
-  for (const e of effects) {
+  const flat = effects.flatMap((e) => (e.kind === 'reflexive' ? e.effects : [e]));
+  for (const e of flat) {
     walk(e);
     const what = (e as { what?: unknown }).what;
     if (what && typeof what === 'object' && !THEY_REFS.has(what)) group = ['each', 'another_each'].includes((what as ObjectSpec).quantifier) ? (what as ObjectSpec) : null;

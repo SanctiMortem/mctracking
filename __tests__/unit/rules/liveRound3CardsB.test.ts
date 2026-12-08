@@ -233,3 +233,80 @@ describe('"the next face-down creature spell you cast this turn costs {3} less";
     expect(g.t.players[0].life).toBe(46);
   });
 });
+
+describe('prevent 1 of each damage; "you or another permanent you control becomes the target" (Valkmira-style)', () => {
+  const CARDS: Record<string, CardSpec> = { Aegis: ['Legendary Artifact', ''], Zap: ['Instant', 'Zap deals 3 damage to any target.'] };
+  const yours = { quantifier: 'a', noun: 'permanent', controller: 'you', orPlayer: 'you' } as const;
+  const records = { Aegis: rec('Aegis', [
+    { kind: 'replacement', effect: { kind: 'prevent', damageFrom: { quantifier: 'a', controller: 'opponent' }, damageTo: { ...yours }, amount: 1 } },
+    { kind: 'triggered', event: { on: 'becomes_target', what: { ...yours, quantifier: 'another' }, by: 'spell_or_ability', of: 'opponent' },
+      effects: [{ kind: 'unless_pays', who: 'that_player', costs: [{ kind: 'mana', mana: '{1}' }], effects: [{ kind: 'counter_spell', what: { quantifier: 'that', noun: 'spell_or_ability' } }] }] },
+  ]) };
+  const start = () => { const g = live(CARDS, [['Zap', 'Zap'], ['Aegis', 'Ogre']], records); g.put(1, 'Aegis', 'Ogre').act({ kind: 'start' }); return g; };
+
+  it('targeting the player: its controller pays {1} or it is countered; paid, it deals 1 less', () => {
+    const g = start();
+    castSelf(g, 'Zap', 0, [{ seat: 1 }]);
+    expect(g.stackNames()).toContain('Aegis');
+    let asked = '';
+    settle(g, (q) => { if (q.kind === 'pay') { asked = q.text; return true; } return true; });
+    expect(asked).toMatch(/Gabo: Aegis — pay \{1\}/);
+    expect(g.t.players[1].life).toBe(38);
+    // The second one isn't paid for: countered, no damage.
+    castSelf(g, 'Zap', 0, [{ seat: 1 }]);
+    settle(g, (q) => (q.kind === 'pay' ? false : true));
+    expect(g.t.players[1].life).toBe(38);
+    expect(names(g, 'graveyard')).toEqual(['Zap', 'Zap']);
+  });
+
+  it('targeting another permanent of that player triggers too, and its damage is 1 less', () => {
+    const g = start();
+    const ogre = g.field('Ogre', 1)[0];
+    castSelf(g, 'Zap', 0, [ogre]);
+    expect(g.stackNames()).toContain('Aegis');
+    settle(g, (q) => (q.kind === 'pay' ? true : true));
+    expect(g.snap.overlay.damage?.[ogre]).toBe(2);
+    // The Aegis itself being targeted doesn't trigger ("another").
+    castSelf(g, 'Zap', 0, [g.field('Aegis', 1)[0]]);
+    expect(g.stackNames()).toEqual(['Zap']);
+  });
+});
+
+describe('"when you discard one or more nonland cards this way, … up to that many targets" (603.12)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Cryo: ['Creature — Human Wizard', 'When this creature enters, draw two cards, then discard two cards. When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun counter on each of them.', ['2', '2']],
+    Hut: ['Land', ''],
+  };
+  const start = (hand: string[]) => { const g = live(CARDS, [['Cryo', ...hand], ['Ogre', 'Bear', 'Elf']]); g.put(1, 'Ogre', 'Bear', 'Elf').act({ kind: 'start' }); return g; };
+  const nm = (g: LiveTable, i: string) => g.t.defs[g.t.cards[i].defId].name;
+
+  it('two nonland cards discarded: up to two targets, each tapped with a stun counter', () => {
+    const g = start(['Shock', 'Murder']);
+    cast(g, 'Cryo');
+    let max = -1;
+    settle(g, (q) => {
+      if (q.kind !== 'choose_objects') return true;
+      if (/discard/.test(q.text)) return q.among.filter((i) => ['Shock', 'Murder'].includes(nm(g, i))).slice(0, q.max);
+      max = q.max;
+      return q.among.filter((i) => ['Ogre', 'Bear'].includes(nm(g, i)));
+    });
+    expect(max).toBe(2);
+    const [ogre, bear, elf] = ['Ogre', 'Bear', 'Elf'].map((n) => g.field(n, 1)[0]);
+    expect([ogre, bear, elf].map((i) => [g.t.cards[i].tapped, g.t.cards[i].counters.stun ?? 0])).toEqual([[true, 1], [true, 1], [false, 0]]);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('only lands discarded: no trigger at all', () => {
+    const g = start(['Hut', 'Hut']);
+    cast(g, 'Cryo');
+    let targetsAsked = false;
+    settle(g, (q) => {
+      if (q.kind !== 'choose_objects') return true;
+      if (/discard/.test(q.text)) return q.among.filter((i) => nm(g, i) === 'Hut').slice(0, q.max);
+      targetsAsked = true;
+      return [];
+    });
+    expect(targetsAsked).toBe(false);
+    expect(g.field('Ogre', 1).map((i) => g.t.cards[i].tapped)).toEqual([false]);
+  });
+});

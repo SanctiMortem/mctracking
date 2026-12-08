@@ -80,6 +80,8 @@ export interface TriggerContext {
   lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
+  /** A "when you do" trigger (603.12): "it" right after its own targeted effect is that target. */
+  reflexive?: boolean;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

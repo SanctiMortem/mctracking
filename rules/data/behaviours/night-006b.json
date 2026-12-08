@@ -3,6 +3,120 @@
  "createdAt": "2026-12-08T15:00:00.000Z",
  "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
  "records": {
+  "35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44": {
+   "name": "Reidane, God of the Worthy // Valkmira, Protector's Shield",
+   "typeLine": "Legendary Creature — God // Legendary Artifact",
+   "faces": [
+    {
+     "name": "Reidane, God of the Worthy",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "what": {
+         "quantifier": "each",
+         "controller": "opponent",
+         "supertypes": [
+          "snow"
+         ],
+         "types": [
+          "land"
+         ]
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "notTypes": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "mana_value",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "delta": "+{2}",
+        "who": "opponent"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Valkmira, Protector's Shield",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "prevent",
+        "damageFrom": {
+         "quantifier": "a",
+         "controller": "opponent"
+        },
+        "damageTo": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you",
+         "orPlayer": "you"
+        },
+        "amount": 1
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_target",
+        "what": {
+         "quantifier": "another",
+         "noun": "permanent",
+         "controller": "you",
+         "orPlayer": "you"
+        },
+        "by": "spell_or_ability",
+        "of": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "unless_pays",
+         "who": "that_player",
+         "costs": [
+          {
+           "kind": "mana",
+           "mana": "{1}"
+          }
+         ],
+         "effects": [
+          {
+           "kind": "counter_spell",
+           "what": {
+            "quantifier": "that",
+            "noun": "spell_or_ability"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
   "aa6723a2-75da-49f5-a1ba-cbfa82c55301": {
    "name": "Opal Palace",
    "typeLine": "Land",
