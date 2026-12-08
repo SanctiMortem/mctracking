@@ -715,6 +715,8 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     return Math.max(0, t.toughness - (view.overlay.damage[target] ?? 0) - (assigned[target] ?? 0));
   };
   const amountOf = (c: Chars) => {
+    // "This creature assigns no combat damage this combat" (510.1a: it's in combat but deals none).
+    if (staticsOn(ctx, c.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'assign_combat_damage', plan.warnings).length > 0) return 0;
     const byToughness = staticsOn(ctx, c.iid, (s) => s.effect.kind === 'damage_by_toughness', plan.warnings).length > 0;
     return Math.max(0, (byToughness ? c.toughness : c.power) ?? 0);
   };

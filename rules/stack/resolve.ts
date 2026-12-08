@@ -70,6 +70,10 @@ function objectOf(e: Effect): ObjectSpec | null {
   // "Double target creature's power" (Bulk Up): the doubled object.
   if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
+  // "Exchange control of this and target creature": whichever of the two is the target (both: a second slot).
+  if (e.kind === 'exchange_control') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : TARGETED_OBJECT.has(e.b.quantifier) ? e.b : null;
+  // "Exchange your life total with target creature's toughness".
+  if (e.kind === 'exchange_life' && typeof e.with === 'object') return e.with;
   // "Draw cards equal to the power of target creature you control": the target is inside the amount.
   const amt = 'amount' in e && e.amount && typeof e.amount === 'object' ? (e.amount as { of?: unknown; countOf?: unknown }) : null;
   const inAmount = amt && amt.of && typeof amt.of === 'object' && TARGETED_OBJECT.has((amt.of as ObjectSpec).quantifier) ? (amt.of as ObjectSpec) : null;
@@ -85,6 +89,8 @@ function whoOf(e: Effect): WhoLike | null {
   if (e.kind === 'look_at' && (e.of === 'target_player' || e.of === 'target_opponent')) return e.of;
   // "Target opponent exiles the top card of their library; you may play it": the target is whose library it is.
   if (e.kind === 'impulse' && (e.from === 'target_player' || e.from === 'target_opponent')) return e.from;
+  // "Exchange life totals with target opponent".
+  if (e.kind === 'exchange_life' && (e.with === 'target_player' || e.with === 'target_opponent')) return e.with;
   if ('who' in e && typeof e.who === 'string') return e.who;
   return null;
 }
@@ -118,7 +124,7 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
       out.push({ slot: `t${i}`, effectIndex: i, kind: 'object', spec: o, min: o.quantifier === 'up_to_target' || o.quantifier === 'up_to_another_target' || o.quantifier === 'any_number_target' ? 0 : n, max: n });
     }
     // "Target creature you control fights target creature you don't control": a second slot.
-    if (e.kind === 'fight' && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
+    if ((e.kind === 'fight' || e.kind === 'exchange_control') && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
       out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.b, min: e.b.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
     }
     const w = whoOf(e);
