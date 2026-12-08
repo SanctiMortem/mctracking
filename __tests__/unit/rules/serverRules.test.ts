@@ -4,6 +4,7 @@
  * question's library cards are shown to the asked seat alone; the snapshot's private part never
  * reaches another phone.
  */
+import { fixedRolls } from '@/game/actions';
 import type { CardDef, TableDeck } from '@/game';
 import { TableEngine, type ServerMessage } from '@/game/engine';
 import { buildCatalog } from '@/rules/engine/catalog';
@@ -28,7 +29,7 @@ const deck = (seat: number): TableDeck => ({ deckId: `d${seat}`, name: `D${seat}
 
 function table() {
   const catalog = buildCatalog([{ seat: 0, defs: CARDS }, { seat: 1, defs: CARDS }], {});
-  const e = TableEngine.create([{ name: 'Gabo', deck: deck(0) }, { name: 'Ana', deck: deck(1) }], seeded(), rulesPlug(catalog));
+  const e = TableEngine.create([{ name: 'Gabo', deck: deck(0) }, { name: 'Ana', deck: deck(1) }], seeded(), rulesPlug(catalog, fixedRolls(20, 1, 1, 1)));
   e.start(new Date(0));
   for (const seat of [0, 1]) e.handle(seat, { kind: 'events', events: [{ type: 'keep', seat }] });
   return e;

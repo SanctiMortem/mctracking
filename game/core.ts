@@ -762,6 +762,13 @@ export function apply(state: TableState, event: TableEvent): TableState {
       if (event.result < 1 || event.result > event.sides) throw new TableError('Impossible roll');
       break;
 
+    case 'starting_player':
+      // 103.1: chosen before anyone has taken a turn.
+      if (s.phase !== 'playing' || s.turn !== 1 || s.step !== undefined) throw new TableError('The starting player is chosen before the first turn');
+      if (!state.players[event.seat] || state.players[event.seat].lost) throw new TableError('No such seat');
+      s.activeSeat = event.seat;
+      break;
+
     case 'next_turn': {
       if (s.phase !== 'playing') throw new TableError('The game has not started');
       s.turn += 1;

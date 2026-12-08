@@ -3,6 +3,7 @@
  * act, and read the board back. For checking one interaction by hand from a script (and for the
  * card lab). Cards come from the local Scryfall file and the committed records, like judge-sim.
  */
+import { fixedRolls } from '@/game/actions';
 import { apply, createTable } from '@/game/core';
 import type { CardDef, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import RECORDS from '../../data/records.json';
@@ -121,7 +122,7 @@ export class Scene {
   act(a: RulesAction, label: string = a.kind): boolean {
     this.steps++;
     let r;
-    try { r = rulesStep(this.t, a, this.behaviourOf); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; return false; }
+    try { r = rulesStep(this.t, a, this.behaviourOf, fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; return false; }
     if (r.error) { this.errors.push(`${label}: ${r.error}`); return false; }
     for (const e of r.events) this.t = apply(this.t, e);
     const s = this.snap;

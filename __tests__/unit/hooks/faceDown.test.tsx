@@ -11,6 +11,7 @@
  */
 jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) }));
 
+import { fixedRolls } from '@/game/actions';
 import { act } from '@testing-library/react-native';
 
 import { POST } from '@/app/api/table/records+api';
@@ -94,7 +95,7 @@ describe('face-down at a table: only its controller knows', () => {
     const deck = (seat: number): TableDeck => ({ deckId: `d${seat}`, name: `D${seat}`, commanders: [], library: (seat === 0 ? cards : [FOREST]).map((c: CardDef) => ({ def: c, quantity: 10 })) });
     let sd = 5;
     const rand = () => { sd = (sd * 1103515245 + 12345) % 2 ** 31; return sd / 2 ** 31; };
-    const e = TableEngine.create([{ name: 'Gabo', deck: deck(0) }, { name: 'Ana', deck: deck(1) }], rand, rulesPlug(catalog));
+    const e = TableEngine.create([{ name: 'Gabo', deck: deck(0) }, { name: 'Ana', deck: deck(1) }], rand, rulesPlug(catalog, fixedRolls(20, 1, 1, 1)));
     e.start(new Date(0));
     for (const seat of [0, 1]) e.handle(seat, { kind: 'events', events: [{ type: 'keep', seat }] });
     const anaSaw: string[] = [];

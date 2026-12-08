@@ -858,6 +858,13 @@
     "unavailable": "This card could not be loaded. Try again in a moment."
   },
   "table": {
+    "firstRoll": {
+      "other": "{{name}} goes first.",
+      "you": "You go first.",
+      "rolls": "Rolls: {{list}}.",
+      "tie": "Tie, rolled again: {{list}}.",
+      "ok": "OK"
+    },
     "cast": {
       "backFace": "the back face ·",
       "backFaceByHand": "the back face · pay its cost by hand",

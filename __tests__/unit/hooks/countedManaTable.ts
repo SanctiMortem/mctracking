@@ -31,6 +31,9 @@ export async function game(extra: CardDef[] = []) {
   const g = () => h.result.current.game;
   const r = () => h.result.current.rules!;
   act(() => { g().dispatch({ type: 'keep', seat: 0 }); });
+  // The engine starts and turn 1 draws a card (504.1). These tests count from a hand of seven and a
+  // library in deck order, so the drawn card goes back on top.
+  act(() => { const hand = g().state.players[0].zones.hand; g().dispatch({ type: 'move', seat: 0, iids: [hand[hand.length - 1]], to: 'library' }); });
   const taken = new Set<string>();
   const take = (name: string) => {
     const s = g().state;

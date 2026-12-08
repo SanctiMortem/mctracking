@@ -163,6 +163,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return 'Kept the hand';
     case 'rules':
       return '';
+    case 'starting_player':
+      return startingPlayerWords(before, event);
     case 'dice':
       return event.sides === 2
         ? `Flipped a coin: ${event.result === 1 ? 'heads' : 'tails'}`
@@ -174,4 +176,15 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'search':
       return 'Searched the library';
   }
+}
+
+/**
+ * The roll for who goes first, in plain words: "Ana goes first. Rolls: Ana 17, Gabo 12."
+ * A tie for the highest shows each round ("Tie, rolled again: …").
+ */
+export function startingPlayerWords(state: TableState, event: Extract<TableEvent, { type: 'starting_player' }>): string {
+  const name = (seat: number) => state.players[seat]?.name ?? `Seat ${seat + 1}`;
+  const round = (r: [number, number][]) => [...r].sort((a, b) => b[1] - a[1]).map(([seat, n]) => `${name(seat)} ${n}`).join(', ');
+  const rounds = event.rounds.map((r, i) => (i === 0 ? `Rolls: ${round(r)}.` : `Tie, rolled again: ${round(r)}.`));
+  return [`${name(event.seat)} goes first.`, ...rounds].join(' ');
 }

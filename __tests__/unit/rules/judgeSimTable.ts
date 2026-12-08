@@ -7,6 +7,7 @@
  * type line, cost and P/T — no card text is committed) or a made-up card read by the reader from
  * the short text in the spec, like the other rules tests.
  */
+import { fixedRolls } from '@/game/actions';
 import { apply } from '@/game/core';
 import { TableEngine } from '@/game/engine';
 import type { CardDef, SeatId, TableDeck, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -57,7 +58,7 @@ export class JudgeTable {
     this.catalog = buildCatalog(decks.map((d, seat) => ({ seat, defs: [...d.commanders, ...d.library.map((l) => l.def)] })), records);
     let k = 7;
     const rng = () => { k = (k * 16807) % 2147483647; return k / 2147483647; };
-    const created = TableEngine.create(decks.map((deck, i) => ({ name: ['Gabo', 'Ana', 'Cara', 'Dani'][i], deck })), rng, rulesPlug(this.catalog));
+    const created = TableEngine.create(decks.map((deck, i) => ({ name: ['Gabo', 'Ana', 'Cara', 'Dani'][i], deck })), rng, rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1)));
     let t = created.state;
     seats.forEach((s, seat) => {
       const lib = [...t.players[seat].zones.library];
@@ -70,7 +71,7 @@ export class JudgeTable {
       if (top.length) t = apply(t, { type: 'move', seat, iids: top, to: 'library', where: 'top' });
     });
     t = { ...t, phase: opts.turn === 1 ? 'playing' : 'playing', turn: opts.turn ?? 2, players: t.players.map((p) => ({ ...p, kept: true })) };
-    this.engine = new TableEngine({ initial: t, log: [], seats: created.seats }, rng, rulesPlug(this.catalog));
+    this.engine = new TableEngine({ initial: t, log: [], seats: created.seats }, rng, rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1)));
     this.act(0, { kind: 'start' });
   }
 

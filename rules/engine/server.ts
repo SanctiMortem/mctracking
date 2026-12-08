@@ -3,6 +3,7 @@
  * action. The server holds every hidden card, so searches, "look at the top N" and scry resolve
  * there; the seat being asked gets to see the cards of its question (a peek), nobody else.
  */
+import { defaultRng, type Rng } from '@/game/actions';
 import { apply } from '@/game/core';
 import type { RulesPlug } from '@/game/engine';
 import type { SeatId, TableEvent, TableState } from '@/game/types';
@@ -29,7 +30,8 @@ function questionCards(q: Question): string[] {
   }
 }
 
-export function rulesPlug(catalog: TableCatalog): RulesPlug {
+/** `rng`: the dice for who goes first (the server's secure source unless a test gives its own). */
+export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng): RulesPlug {
   return {
     manualEvents: (a) => (isAction(a) && a.kind === 'manual' && Array.isArray(a.events) ? a.events : []),
     step(state: TableState, a: unknown, seat: SeatId, manual: TableEvent[]) {
@@ -42,7 +44,7 @@ export function rulesPlug(catalog: TableCatalog): RulesPlug {
       if (a.kind === 'fix' && (a.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       // Moves by hand as the server checked them (its own shuffle order and dice).
       const action: RulesAction = a.kind === 'manual' ? { ...a, events: manual } : a;
-      const r = rulesStep(state, action, catalog.behaviourOf);
+      const r = rulesStep(state, action, catalog.behaviourOf, rng);
       if (r.error) return { events: [], error: r.error };
       // The question being asked: its library cards are shown to that seat alone.
       let after = state;
