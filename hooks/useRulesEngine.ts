@@ -71,8 +71,8 @@ export interface RulesControls {
   /** Turn one of your face-down permanents face up (pay sheet for its cost; no stack). */
   turnFaceUp: (iid: string) => void;
   /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
-  peek: { iid: string; caption?: string; ability?: string } | null;
-  showPeek: (p: { iid: string; caption?: string; ability?: string } | null) => void;
+  peek: { iid: string; caption?: string; ability?: string; /** The item's name when no card is at the table (a copy, an ability whose source left). */ name?: string } | null;
+  showPeek: (p: { iid: string; caption?: string; ability?: string; /** The item's name when no card is at the table (a copy, an ability whose source left). */ name?: string } | null) => void;
   /** "How many?" for a group of identical tokens (sacrifice some, activate ×N), or null. */
   countAsk: CountAsk | null;
   askCount: (ask: CountAsk | null) => void;
@@ -238,7 +238,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const [tapPicker, setTapPicker] = useState<string | null>(null);
   const [payAsk, setPayAsk] = useState<PayAsk | null>(null);
   const [manaSheet, setManaSheet] = useState<string | true | null>(null);
-  const [peek, setPeek] = useState<{ iid: string; caption?: string; ability?: string } | null>(null);
+  const [peek, setPeek] = useState<{ iid: string; caption?: string; ability?: string; /** The item's name when no card is at the table (a copy, an ability whose source left). */ name?: string } | null>(null);
   // The step whose notes were dismissed (the snapshot object identifies the step).
   const [dismissed, setDismissed] = useState<unknown>(null);
   const gameRef = useRef(game);

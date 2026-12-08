@@ -170,15 +170,26 @@ export function targetWords(state: TableState, targets: Record<string, { iid?: s
   return names.length ? `→ ${names.join(', ')}` : '';
 }
 
+/**
+ * What a tap on a stack item shows, large: the spell's card, or the ability's source with that ability's
+ * words. Every item opens: one with no card at the table (a copy, an ability whose source has left) shows
+ * its name and what it does.
+ */
+export function stackPeek(state: TableState, rules: RulesControls, it: RulesControls['snap']['stack']['items'][number], caption: string): { iid: string; caption: string; ability?: string; name: string } {
+  const iid = it.source.iid && state.cards[it.source.iid] ? it.source.iid : '';
+  const ability = it.kind !== 'spell' && it.ability && iid ? rules.abilitiesOf(iid).find((a) => a.index === it.ability!.index)?.label : undefined;
+  return { iid, caption, name: it.source.name, ...(ability ? { ability } : !iid || it.copy ? { ability: it.text } : {}) };
+}
+
 /** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
 export function CardPeek({ state, rules }: { state: TableState; rules: RulesControls }) {
   const styles = useThemedStyles(createStyles);
   const p = rules.peek;
   if (!p) return null;
-  const card = state.cards[p.iid];
+  const card = p.iid ? state.cards[p.iid] : undefined;
   const def = card ? state.defs[card.defId] : undefined;
   return (
-    <Panel visible title={def?.name ?? 'Card'} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
+    <Panel visible title={def?.name ?? p.name ?? 'Card'} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
       <View style={styles.peekCard}>{card && def ? <BoardCard def={def} card={card} width={220} large peek /> : null}</View>
       {p.ability ? <Text style={styles.peekAbility}>{p.ability}</Text> : null}
       {def?.oracleText ? <Text style={styles.note}>{def.oracleText}</Text> : null}
@@ -195,7 +206,7 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
     <Panel visible={visible} title="The stack" subtitle={items.length ? 'Top first: it resolves first' : 'Nothing on the stack'} onClose={onClose}>
       {items.map((it, k) => (
         <View key={it.id} style={[styles.item, k === 0 && styles.itemTop]}>
-          <Pressable style={styles.itemHead} disabled={!it.source.iid || !state.cards[it.source.iid]} onPress={() => it.source.iid && rules.showPeek({ iid: it.source.iid, caption: `${it.kind === 'spell' ? 'Spell' : it.kind === 'triggered' ? 'Trigger' : 'Ability'} · ${state.players[it.controller]?.name ?? ''}`, ...(it.ability && it.kind !== 'spell' ? { ability: rules.abilitiesOf(it.source.iid).find((a) => a.index === it.ability!.index)?.label } : {}) })}
+          <Pressable style={styles.itemHead} onPress={() => rules.showPeek(stackPeek(state, rules, it, `${it.kind === 'spell' ? 'Spell' : it.kind === 'triggered' ? 'Trigger' : 'Ability'} · ${state.players[it.controller]?.name ?? ''}`))}
             accessibilityRole="button" accessibilityLabel={`${it.text}: show the card`}>
             {it.source.iid && state.cards[it.source.iid] ? <BoardCard def={state.defs[state.cards[it.source.iid].defId]} card={state.cards[it.source.iid]} width={44} /> : null}
             <View style={{ flex: 1 }}>
@@ -956,15 +967,17 @@ export function StackTop({ state, rules }: { state: TableState; rules: RulesCont
   return (
     <View style={styles.topWrap} pointerEvents="box-none">
       <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
-        <Pressable onPress={() => top.source.iid && card && rules.showPeek({ iid: top.source.iid, caption })} accessibilityRole="button" accessibilityLabel="Show the card" style={styles.topRow}>
+        {/* A tap anywhere on the card shows it large (the Done button or a tap outside comes back). */}
+        <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
           {card ? <BoardCard def={state.defs[card.defId]} card={card} width={70} /> : null}
           <View style={{ flex: 1 }}>
             <Text style={styles.topCaption} numberOfLines={4}>{caption}</Text>
             <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
           </View>
         </Pressable>
-        <Pressable onPress={() => setFolded(top.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fold the stack display" style={styles.topFold}>
-          <Text style={styles.close}>–</Text>
+        {/* Folding is its own button beside the card, with no touch margin reaching over it. */}
+        <Pressable onPress={() => setFolded(top.id)} accessibilityRole="button" accessibilityLabel="Fold the stack display" testID="stack-top-fold" style={styles.topFold}>
+          <Text style={styles.topFoldText}>–</Text>
         </Pressable>
       </View>
     </View>
@@ -1080,7 +1093,8 @@ const createStyles = (t: AppTheme) => ({
   topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, flex: 1 },
   topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
   topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
-  topFold: { paddingHorizontal: 4 },
+  topFold: { width: 32, alignSelf: 'stretch' as const, alignItems: 'center' as const, justifyContent: 'center' as const, borderLeftWidth: 1, borderLeftColor: t.colors.border.subtle, marginLeft: 2 },
+  topFoldText: { color: t.colors.text.secondary, fontSize: 20, fontWeight: '700' as const },
   divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },
   divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   divideNum: { color: t.colors.text.primary, fontSize: 18, fontWeight: '800' as const, minWidth: 28, textAlign: 'center' as const },
