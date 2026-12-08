@@ -121,6 +121,8 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
   // The table files permanents under their owner; control is what matters (a stolen creature attacks).
   if (!c || !table.players.some((p) => p.zones.battlefield.includes(a.iid)) || c.controller !== seat) return { problems: [`${n} isn't a creature you control on the battlefield`], taxes };
   if (!isCreature(c)) return { problems: [`${n} isn't a creature`], taxes };
+  // Never silently zero: a creature whose power the card data doesn't give (a back face on an older table, a "*" nobody set).
+  if (c.power === undefined) warn.push(`${n}: the engine doesn't know its power and toughness — set them by hand (the card's menu) or it deals no combat damage`);
   if (c.tapped) problems.push(`${n} is tapped`); // 508.1a
   // 302.6: under its controller's control continuously since their most recent turn began (haste aside).
   if (summoningSick(view, ctx.chars, a.iid)) problems.push(`${n} has summoning sickness: it hasn't been yours since your turn began (302.6)`);
@@ -150,7 +152,7 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
       else problems.push(`${n} can't attack ${seatName(view, s.controller)} (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_owner') {
       if (a.defender === table.cards[a.iid]?.owner) problems.push(`${n} can't attack its owner (${ctx.name(s.sourceIid)})`);
-    } else warn.push(`${ctx.name(s.sourceIid)}: ${n} can't attack the same player twice in a turn (not checked)`);
+    } // ('attack_same_player_again' is judged with the turn's memory: attackProblems, rules/engine/restrictions.ts.)
   }
   // A solo table attacks the goldfish (a dummy opponent beside the table).
   const fish = a.defender === GOLDFISH && table.players.length === 1;
@@ -600,6 +602,7 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
   if (!combat) { out.problems.push('Nobody is attacking'); return out; }
   const perBlocker = new Map<string, string[]>();
   for (const d of decl) if (!perBlocker.get(d.blocker)?.includes(d.attacker)) perBlocker.set(d.blocker, [...(perBlocker.get(d.blocker) ?? []), d.attacker]);
+  for (const b of perBlocker.keys()) { const c = ctx.chars(b); if (c && isCreature(c) && c.power === undefined) out.warnings.push(`${ctx.name(b)}: the engine doesn't know its power and toughness — set them by hand (the card's menu) or it deals no combat damage`); }
 
   for (const [blocker, attackers] of perBlocker) {
     const n = ctx.name(blocker);

@@ -196,8 +196,9 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const tl = c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d);
     work.set(iid, {
       ...split(tl),
-      power: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.power) : undefined,
-      toughness: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.toughness) : undefined,
+      // (712.8: a permanent on its back face has that face's power and toughness, when the card data has them.)
+      power: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.power) : printed(face?.power),
+      toughness: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.toughness) : printed(face?.toughness),
       // 702.168a / 701.58a: a face-down disguised or cloaked permanent has ward {2}.
       keywords: new Set(c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)),
       colors: c.faceDown ? [] : [...(d?.colors ?? [])],

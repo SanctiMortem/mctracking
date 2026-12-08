@@ -50,6 +50,8 @@ export interface RulesOverlay {
   combat?: CombatState | null;
   /** The combat that ended this turn, kept until cleanup so every phone can still see what it dealt. */
   lastCombat?: CombatState | null;
+  /** 725.2d: an effect ended this combat phase: the game goes straight to the next phase (no end of combat step). */
+  combatEnded?: boolean;
   /** Combat damage the goldfish took from each commander (seat -1). Real players keep theirs on the table (PlayerState.commanderDamage). */
   commanderDamage?: Record<SeatId, Record<string, number>>;
   /** The player who last dealt damage to or took life from each player ("Killed by"). */
@@ -105,7 +107,7 @@ export type OverlayEvent =
   /** Cleanup step (514.2) of `seat`'s turn `turn`: damage is removed and "until end of turn" effects end. */
   | { type: 'cleanup'; seat?: SeatId; turn?: number }
   /** End of combat step (511.3): "this combat" effects end. */
-  | { type: 'end_combat' }
+  | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
   | { type: 'turn_started'; seat?: SeatId; turn?: number }
   /** Replace the turn's memory. */
@@ -505,8 +507,10 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'hurt':
       return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
-    case 'end_combat':
-      return { ...o, seq, combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+    case 'end_combat': {
+      if (e.skip === 'done') { const { combatEnded: _c, ...rest } = o; void _c; return { ...rest, seq }; }
+      return { ...o, seq, ...(e.skip === 'set' ? { combatEnded: true } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+    }
   }
 }
 
@@ -598,8 +602,10 @@ function printed(v: string | null | undefined): number | null {
  * pumps. Null when the printed value isn't a plain number ("*", back faces).
  */
 export function currentPT(card: CardInstance, def: CardDef, o?: RulesOverlay): { power: number; toughness: number } | null {
-  if (card.faceIndex !== 0) return null;
-  const p = printed(def.power), t = printed(def.toughness);
+  // 712.8: the face that's up has its own power and toughness (a back face's, when the table's card data has them).
+  const face = card.faceIndex !== 0 ? def.faces?.[card.faceIndex] : undefined;
+  if (card.faceIndex !== 0 && !face) return null;
+  const p = printed(face ? face.power : def.power), t = printed(face ? face.toughness : def.toughness);
   if (p === null || t === null) return null;
   const c = (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);
   let power = p + c, toughness = t + c;

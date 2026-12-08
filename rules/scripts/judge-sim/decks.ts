@@ -70,7 +70,7 @@ export function appDecks(): AppDeck[] {
 /** A card as the table knows it (oracle id is the key of its council record). */
 export function defOf(c: ScryCard): CardDef {
   const faces: CardFace[] | null = c.card_faces?.length && c.layout !== 'split' && c.layout !== 'adventure'
-    ? c.card_faces.map((f) => ({ name: f.name, typeLine: f.type_line ?? null, oracleText: f.oracle_text ?? null, imageNormal: null, imageSmall: null }))
+    ? c.card_faces.map((f) => ({ name: f.name, typeLine: f.type_line ?? null, oracleText: f.oracle_text ?? null, imageNormal: null, imageSmall: null, power: f.power ?? null, toughness: f.toughness ?? null, loyalty: f.loyalty ?? null, manaCost: f.mana_cost ?? null }))
     : null;
   const front = c.card_faces?.[0];
   return {

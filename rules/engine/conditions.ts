@@ -66,6 +66,9 @@ function info(env: CondEnv, iid: string): ObjInfo | null {
   return { ...o, attacking: !!atk, blocking: !!env.overlay.combat?.blockers?.[iid], ...(atk ? { attackingSeat: atk.defender } : {}) };
 }
 
+/** "Defending player" for a static or an amount of an attacking creature (506.4): the player its source attacks, or whose planeswalker it attacks. */
+const defenderOf = (env: CondEnv): SeatId | undefined => env.context?.player ?? env.overlay?.combat?.attackers.find((a) => a.iid === env.sourceIid)?.defender;
+
 const live = (env: CondEnv) => env.table.players.filter((p) => !p.lost).map((p) => p.seat);
 
 /** Players a `Who` names here; `pick` stands in for "an opponent" when trying each one. */
@@ -156,8 +159,11 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     return objs.includes(null) ? null : objs.length;
   }
   let n = 0;
-  const controller = spec.controller === 'any_opponent' ? pick : undefined;
+  const defending = spec.controller === 'defending_player';
+  const controller = spec.controller === 'any_opponent' ? pick : defending ? defenderOf(env) : undefined;
   if (spec.controller === 'any_opponent' && pick === undefined) return null;
+  // (Not attacking anyone: there is no defending player, so nothing to count.)
+  if (defending && controller === undefined) return 0;
   const s: ObjectSpec = controller !== undefined ? { ...spec, controller: undefined } : spec;
   for (const iid of env.table.players.flatMap((p) => p.zones.battlefield)) {
     const o = info(env, iid);

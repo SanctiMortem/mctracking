@@ -135,7 +135,7 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'phase':
       return `${names(before, event.iids)} phased ${event.out ? 'out' : 'in'}`;
     case 'goad':
-      return `Goaded ${event.iids.map((i) => before.defs[before.cards[i]?.defId]?.name ?? 'a creature').join(', ')}`;
+      return `${event.end ? 'No longer goaded:' : 'Goaded'} ${event.iids.map((i) => before.defs[before.cards[i]?.defId]?.name ?? 'a creature').join(', ')}`;
     case 'monstrous':
       return `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became monstrous`;
     case 'designation':

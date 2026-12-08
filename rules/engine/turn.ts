@@ -117,8 +117,29 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     if (view?.overlay.extraTurns?.length) overlayEvents.push({ type: 'extra_turn', seat: view.overlay.extraTurns[0], used: true });
     newTurn = true;
     step = 'untap';
+    // 800.4k-m: a player who left the game and whose turn would have begun now doesn't take it, but what lasted
+    // "until your next turn" for them ends here (their goad, their "until my next turn" effects): never forever.
+    if (extra === undefined) {
+      const n = table.players.length;
+      for (let k = 1; k < n; k++) {
+        const gone = (table.activeSeat + k) % n;
+        if (gone === seat) break;
+        if (!table.players[gone].lost) continue;
+        overlayEvents.push({ type: 'turn_started', seat: gone });
+        // ("Until the end of your next turn": that turn never comes; it ends here too, as that turn would have begun.)
+        overlayEvents.push({ type: 'cleanup', seat: gone, turn: table.turn + 1 });
+        const goaded = table.players.flatMap((p) => p.zones.battlefield).filter((iid) => table.cards[iid]?.goadedBy?.includes(gone));
+        if (goaded.length) tableEvents.push({ type: 'goad', seat: gone, iids: goaded, end: true });
+      }
+    }
     tableEvents.push({ type: 'begin_turn', seat });
     overlayEvents.push({ type: 'turn_started', seat, turn: table.turn + 1 }); // 611.2b; 302.6 needs when it began
+  } else if (view?.overlay.combatEnded && now !== 'main2' && /combat|declare/.test(now)) {
+    // 725.2d-e: an effect ended the combat phase: straight to the next phase (another combat phase when one
+    // was added, else the postcombat main phase); the end of combat step is skipped, so nothing triggers "at end of combat".
+    overlayEvents.push({ type: 'end_combat', skip: 'done' });
+    if ((view.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
+    else step = 'main2';
   } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';

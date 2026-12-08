@@ -234,7 +234,7 @@ describe('"the next face-down creature spell you cast this turn costs {3} less";
 });
 
 describe('prevent 1 of each damage; "you or another permanent you control becomes the target" (Valkmira-style)', () => {
-  const CARDS: Record<string, CardSpec> = { Aegis: ['Legendary Artifact', ''], Zap: ['Instant', 'Zap deals 3 damage to any target.'] };
+  const CARDS: Record<string, CardSpec> = { Aegis: ['Legendary Artifact Creature — Golem', '', ['0', '6']], Zap: ['Instant', 'Zap deals 3 damage to any target.'] };
   const yours = { quantifier: 'a', noun: 'permanent', controller: 'you', orPlayer: 'you' } as const;
   const records = { Aegis: rec('Aegis', [
     { kind: 'replacement', effect: { kind: 'prevent', damageFrom: { quantifier: 'a', controller: 'opponent' }, damageTo: { ...yours }, amount: 1 } },

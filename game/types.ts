@@ -28,6 +28,10 @@ export interface CardFace {
   oracleText: string | null;
   imageNormal: string | null;
   imageSmall: string | null;
+  /** Rules engine: this face's own printed values (712.8: a back face's power, toughness, loyalty, mana cost). Absent on tables made before they were kept. */
+  power?: string | null;
+  toughness?: string | null;
+  loyalty?: string | null;
   /** This face's own mana cost ("{1}{R}"), when known: a modal double-faced card's back face is cast for it (712.11b). */
   manaCost?: string | null;
 }
@@ -336,7 +340,7 @@ export type TableEvent =
   /** A choice remembered on a permanent ("creature_type" → "Elf"; "level" → "2"); `value: null` forgets it. */
   | { type: 'choose'; seat: SeatId; iid: string; key: string; value: string | null }
   /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
-  | { type: 'goad'; seat: SeatId; iids: string[] }
+  | { type: 'goad'; seat: SeatId; iids: string[]; /** Rules engine: these stop being goaded by `seat` (800.4m: the goading player left and their next turn would have begun). */ end?: boolean }
   /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
   | { type: 'monstrous'; seat: SeatId; iid: string }
   /** `seat` becomes the monarch (724) or takes the initiative (725). */

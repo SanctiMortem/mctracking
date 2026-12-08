@@ -204,9 +204,10 @@ function causesOn(rec: CouncilRecord, c: Extract<RulingCheck, { kind: 'causes' }
   const on = a.kind === 'triggered' ? (a.event.on === 'any_of' ? a.event.events[0].on : a.event.on) : null;
   const toYard = on === 'dies' || on === 'sacrifices' || on === 'put_into_graveyard' || on === 'discards' || on === 'mills';
   const objectEvent = toYard || ['enters', 'leaves', 'attacks', 'blocks', 'becomes_blocked', 'deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'becomes_tapped', 'untaps', 'counter_placed', 'becomes_target', 'token_created', 'landfall', 'turned_face_up'].includes(on ?? '');
+  const hadCounters = leavesSelf ? /"counters":"([^"]+)","on":\{"quantifier":"this"\}/.exec(JSON.stringify(a.effects))?.[1] : undefined;
   const context = a.kind !== 'triggered' ? undefined
-    // As it last existed (608.2h): a 2/2 with two +1/+1 counters ("a token for each counter it had").
-    : leavesSelf ? { player: 0, iid: me, lki: { ...(pt ? { power: 4, toughness: 4 } : {}), counters: { '+1/+1': 2 } } }
+    // As it last existed (608.2h, 603.10a): a 2/2 with two counters of the kind it counts ("a token for each counter it had").
+    : leavesSelf ? { player: 0, iid: me, lki: { ...(pt ? { power: 4, toughness: 4 } : {}), counters: { [hadCounters ?? '+1/+1']: 2 } } }
     : !objectEvent ? { player: 1, amount: 2 }
     : toYard ? { player: 1, iid: table.players[1].zones.graveyard[0], amount: 2 }
     : { player: 1, iid: table.players[1].zones.battlefield[0], amount: 2 };

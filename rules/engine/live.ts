@@ -28,6 +28,7 @@ import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type Sta
 import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered } from '../stack/triggers';
 import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
+import { evalCondition } from './conditions';
 import type { UsedShield } from './replace';
 import { conditionWords } from '../stack/words';
 import { unknownNote } from './unknown';
@@ -791,7 +792,7 @@ class Live {
     const owner = this.table.cards[back].owner;
     this.settleWith([
       { type: 'move', seat: owner, iids: [back], to: 'hand' },
-      { type: 'move', seat, iids: [iid], to: 'battlefield' },
+      { type: 'move', seat, iids: [iid], to: 'battlefield', put: true },
       { type: 'tap', seat, iids: [iid], tapped: true },
     ], []);
     const now = this.snap.overlay.combat;
@@ -1274,8 +1275,11 @@ class Live {
         const unavailable = this.unavailableModes(b!, face, idx, iid, seat, modal.modes.length, cast);
         const free = modal.modes.length - Object.keys(unavailable).length;
         if (free < modal.min) throw new Error(`${def.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 601.2c)`);
+        // "If you control a commander as you cast this spell, you may choose both instead": judged as it's cast (601.2b).
+        const most = modal.allIf && evalCondition(modal.allIf, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) }) === true ? modal.modes.length : modal.max;
+        if (modes && modes.length > most) throw new Error(`${def.name}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} mode${most === 1 ? '' : 's'} (700.2a)`);
         if (!modes) {
-          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${who}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${def.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
+          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
           modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
         }
         const bad = modes.find((m) => unavailable[String(m)]);
@@ -1416,7 +1420,7 @@ class Live {
         spentOn = gives?.spent ?? [];
       }
       this.flushFlex(seat);
-      if (!backCost && !pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand`);
+      if (!backCost && !pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand${cast.commanderTax ? ` (plus {${cast.commanderTax}} commander tax, 903.8)` : ''}`);
     } else if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
       // 601.2f: the total cost, with the reductions and taxes the engine knows.
@@ -2371,6 +2375,8 @@ class Live {
       const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), defaultRng);
       if (iids.length) this.settleWith([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom' }], []);
     }
+    // 725.2d-f: the combat phase was ended: nobody gets priority, the game goes straight to the next phase.
+    if (this.snap.overlay.combatEnded && !casts.length) this.autoPass();
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
     if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !casts.length) this.autoPass();
     for (const c of casts) this.cast(c.seat, c.iid, {}, c.info, undefined, true, undefined, c.mvMax);
@@ -2382,7 +2388,7 @@ class Live {
     this.combatQueue = [...combatAnswers];
     this.combatUsed = [];
     try {
-      if (this.table.step === 'beginning_of_combat') {
+      if (this.table.step === 'beginning_of_combat' && !this.snap.overlay.combatEnded) {
         this.attackPayments = [];
         // Creatures that must attack if able (goad 701.15b, "attacks each combat if able", 508.1d): then "nobody
         // attacks" isn't a legal declaration, so the active player is asked even when the turn is being ended.
@@ -2748,6 +2754,8 @@ class Live {
       this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
+      // The step asked for came and went by itself (a combat nobody could block or answer): stop here, never in a later turn.
+      if (until !== 'next_turn' && now !== undefined && combat.attackers && (this.table.turn > startTurn || STEP_INDEX[now] > STEP_INDEX[until])) return;
     }
     void seat;
   }
@@ -2904,6 +2912,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           break;
         }
         case 'answer':
+          // 115.1 / 601.2c: a target is one of the legal ones that were offered, nothing else (a phone can't send another, but nothing else may either).
+          if (prior.pending?.kind === 'targets' && prior.pending.seat === action.seat) {
+            const q = prior.private?.[String(action.seat)]?.question;
+            if (q?.kind === 'choose_objects' && Array.isArray(action.answer) && (action.answer as unknown[]).some((x) => !q.among.includes(String(x)))) throw new Error('That is not a legal target for it (115.1)');
+          }
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
           live.skipIdle();
@@ -3019,7 +3032,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$/i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

@@ -311,7 +311,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const card = table.cards[iid];
   if (!card) return to;
   // 903.9b: a commander that would go to a hand or library may go to the command zone instead.
-  if (card.commander && (to === 'hand' || to === 'library')) {
+  // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked.)
+  if (card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
     const a = ctx.choose?.({ kind: 'may', seat: card.owner, text: `${table.players[card.owner]?.name}: put ${nameOf(table, iid)} in the command zone instead? (903.9b)` });
     if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: its owner may put it in the command zone instead (903.9b); assumed yes`);
     if (a !== false) return 'command';

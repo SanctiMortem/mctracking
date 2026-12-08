@@ -401,6 +401,13 @@ const PASS2_EFFECT_READERS: Reader[] = [
   },
   (s) => (/^end the combat phase$/i.test(s) ? { kind: 'end_combat' } : null),
   (s) => {
+    // 119.5: "That player's life total becomes 1", "your life total becomes 10".
+    const m = s.match(/^(your|that player's|target player's|target opponent's|each opponent's|each player's) life total becomes (\w+)$/i);
+    const n = m ? readNumber(m[2]) : null;
+    const w = m ? ({ your: 'you', "that player's": 'that_player', "target player's": 'target_player', "target opponent's": 'target_opponent', "each opponent's": 'each_opponent', "each player's": 'each_player' } as Record<string, Who>)[m[1].toLowerCase()] : null;
+    return w && typeof n === 'number' ? { kind: 'set_life', who: w, amount: n } : null;
+  },
+  (s) => {
     const m = s.match(/^choose (target (?:player|opponent))$/i);
     return m ? { kind: 'target', who: m[1].toLowerCase().replace(' ', '_') as Who } : null;
   },
@@ -1638,6 +1645,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^(.+?) (?:gets? ([+-]\d+)\/([+-]\d+) and )?is goaded$/i))) {
     const o = readObject(m[1]);
     if (o && o.quantifier !== 'target') return [...(m[2] ? st({ kind: 'pump_all', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7c' }) : []), ...st({ kind: 'goaded', what: o })];
+  }
+  // 508.1c / 509.1b: "This can only attack alone", "This can't attack alone", "This can't block alone".
+  if ((m = l.match(/^(this|.+?) (can only|can't) (attack|block) alone$/i))) {
+    const o = /^this(?: creature)?$/i.test(m[1]) ? { quantifier: 'this' as const } : readObject(m[1]);
+    if (o && o.quantifier !== 'target') return st({ kind: 'cant', what: o, action: m[3].toLowerCase() as 'attack' | 'block', detail: /only/i.test(m[2]) ? 'unless_alone' : 'alone' });
   }
   // "This can't attack or block unless you control at least three other creatures."
   if ((m = l.match(/^(this|.+?) can't attack or block unless (.+)$/i))) {

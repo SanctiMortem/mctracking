@@ -105,7 +105,11 @@ function leaveGame(out: Settled, seats: SeatId[]) {
       if (!c) continue;
       if (gone.has(c.owner)) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'library', where: 'bottom' });
       else if (gone.has(c.controller)) {
-        if (!t.players[c.owner]?.lost) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: c.owner });
+        // A control effect gave it to them: the effect ends and it goes back. It entered under their control
+        // (a creature of yours they cast or put onto the battlefield): nothing to end, it is exiled (800.4a).
+        const before = out.overlay.baseController?.[iid];
+        const back = before !== undefined && !gone.has(before) && !t.players[before]?.lost ? before : undefined;
+        if (back !== undefined) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: back });
         else t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'exile' });
       }
     }
@@ -405,8 +409,9 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
     if (!later) return false;
     switch (te.whose) {
       case 'next': case 'each': return true;
-      // 'that_turn': the extra turn the ability gave its controller.
-      case 'your': case 'your_next': case 'that_turn': return ev.activeSeat === dl.controller;
+      case 'your': case 'your_next': return ev.activeSeat === dl.controller;
+      // 'that_turn': the extra turn the ability gave its controller — a later turn of theirs, never the one it was made in.
+      case 'that_turn': return ev.activeSeat === dl.controller && table.turn > dl.turn;
       case 'opponent': return ev.activeSeat !== dl.controller;
       default: return false;
     }

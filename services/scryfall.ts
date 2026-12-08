@@ -268,8 +268,9 @@ interface ScryfallCardFace {
   colors?: string[];
   power?: string;
   toughness?: string;
-  image_uris?: ScryfallImageUris;
+  loyalty?: string;
   mana_cost?: string;
+  image_uris?: ScryfallImageUris;
 }
 interface ScryfallCard {
   id: string;
@@ -297,6 +298,10 @@ export interface ScryfallFaceData {
   oracleText: string | null;
   imageNormal: string | null;
   imageSmall: string | null;
+  /** For the rules engine: a back face's own power, toughness, loyalty and mana cost (712.8). */
+  power?: string | null;
+  toughness?: string | null;
+  loyalty?: string | null;
   /** The face's own mana cost, when it has one (the rules engine's pay sheet for a back face). */
   manaCost?: string | null;
 }
@@ -331,6 +336,9 @@ export async function fetchCardFacesByIds(
           oracleText: f.oracle_text ?? null,
           imageNormal: f.image_uris?.normal ?? null,
           imageSmall: f.image_uris?.small ?? null,
+          power: f.power ?? null,
+          toughness: f.toughness ?? null,
+          loyalty: f.loyalty ?? null,
           ...(f.mana_cost ? { manaCost: f.mana_cost } : {}),
         })),
       );
