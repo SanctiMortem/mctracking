@@ -28,6 +28,7 @@ jest.mock('@/components/table/HandFan', () => ({ HandFan: () => null }));
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
+import { layoutTable } from '@/components/table/tableLayout';
 
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
@@ -67,11 +68,18 @@ describe('turn and priority highlights', () => {
       <TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []}
         header={(api) => <OpponentStrip state={g.t} mySeat={0} connected={[0, 1]} onWatch={api.watch} />} />,
     );
+    // The camera frames the cards on that battlefield (or the middle of an empty mat), inside that player's mat.
+    const mats = layoutTable([0, 1], 0).mats;
+    const inside = (seat: number) => {
+      const m = mats.find((x) => x.seat === seat)!;
+      const box = mockFit.mock.calls[mockFit.mock.calls.length - 1][0] as { x: number; y: number; width: number; height: number };
+      return box.y >= m.y && box.y + box.height <= m.y + m.height && box.width < m.width;
+    };
     mockFit.mockClear();
     fireEvent.press(screen.getByLabelText(/^Ana, .*Show their board$/));
-    expect(mockFit).toHaveBeenLastCalledWith(expect.objectContaining({ seat: 1 }));
+    expect(inside(1)).toBe(true);
     fireEvent.press(screen.getByLabelText('Back to your board'));
-    expect(mockFit).toHaveBeenLastCalledWith(expect.objectContaining({ seat: 0 }));
+    expect(inside(0)).toBe(true);
     void Pressable; void Text;
   });
 });
