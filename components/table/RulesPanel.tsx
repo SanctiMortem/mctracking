@@ -24,6 +24,8 @@ import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard } from './BoardCard';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
+import { tiedLabel, tiedOf } from './tiedMana';
+import { tw } from './words';
 
 const SEAT = 0;
 
@@ -53,6 +55,8 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const fish = snap.overlay.goldfish;
   // Floating mana (106.4): a helper; it empties every step.
   const mana = poolText(snap.pool?.[String(SEAT)]);
+  // …and the mana kept apart from it (106.6): only for some things, or staying longer; its own pips with a few words.
+  const tied = tiedOf(snap, SEAT);
   const fishCmdr = Math.max(0, ...Object.values(snap.overlay.commanderDamage?.[-1] ?? {}));
   return (
     <View style={styles.bar}>
@@ -65,10 +69,11 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
             : myPriority ? 'Your priority' : waitingFor}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
-        {mana ? (
+        {mana || tied.length ? (
           // The floating mana itself opens the Mana sheet.
-          <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={`Floating mana ${mana}`} hitSlop={6}>
+          <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={[mana ? `Floating mana ${mana}` : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ')} hitSlop={6}>
             <PoolPips pool={snap.pool?.[String(SEAT)]} size={14} />
+            {tied.map((t, i) => <TiedPips key={i} mana={t.mana} label={tiedLabel(t)} size={14} />)}
           </Pressable>
         ) : null}
       </View>
@@ -108,6 +113,17 @@ function BarButton({ label, onPress, primary, disabled }: { label: string; onPre
       style={({ pressed }) => [styles.btn, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.btnText, primary && styles.btnTextPrimary]} numberOfLines={1}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** Mana kept apart from the pool: its pips in a thin frame, with what is special about it ("only for Dragon spells"). */
+export function TiedPips({ mana, label, size = 16, dim }: { mana: ManaPool; label: string; size?: number; dim?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={[styles.tied, dim && styles.disabled]} accessibilityLabel={`${poolText(mana)}: ${label}`} testID="tied-mana">
+      <PoolPips pool={mana} size={size} />
+      <Text style={styles.tiedText} numberOfLines={2}>{label}</Text>
+    </View>
   );
 }
 
@@ -288,8 +304,8 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const paid = poolTotal(paying);
   const short = paid < ask.total;
   const covers = payFromPool(paying, ask.parts) !== null;
-  const name = nameOf(state, ask.iid);
-  const verb = ask.kind === 'cast' ? 'cast' : ask.kind === 'turn_up' ? 'turn face up' : 'activate';
+  const name = ask.backFace?.name ?? nameOf(state, ask.iid);
+  const verb = ask.kind === 'cast' ? 'cast' : ask.kind === 'turn_up' ? 'turn face up' : ask.kind === 'unlock' ? 'unlock' : 'activate';
   const groups = payGroups(state, ask.sources);
   const use = (g: PayGroup, color?: ManaKey) => {
     const next = g.sources.find((s) => !picked.includes(s.iid));
@@ -327,6 +343,13 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
           <PoolPips pool={floatingPool} size={18} />
         </View>
       ) : null}
+      {/* Mana kept apart (106.6): what pays first, what the engine will ask about, what can't pay for this. */}
+      {(ask.tied ?? []).map((t, i) => (
+        <View key={`tied-${i}`} style={styles.payLine}>
+          <TiedPips mana={t.mana} label={t.label} size={18} dim={t.pays === 'no'} />
+          <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
+        </View>
+      ))}
       {autoPay === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
       {groups.map((g) => {
         const used = g.sources.filter((s) => picked.includes(s.iid)).length;
@@ -412,6 +435,12 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
         <Text style={styles.hint}>Floating</Text>
         {poolTotal(pool) ? <PoolPips pool={pool} size={18} /> : <Text style={styles.hint}>none</Text>}
       </View>
+      {tiedOf(rules.snap, SEAT).map((t, i) => (
+        <View key={`tied-${i}`} style={styles.payLine}>
+          <Text style={styles.hint}>{tw('mana.keptApart')}</Text>
+          <TiedPips mana={t.mana} label={`${tiedLabel(t)} · ${t.source}`} size={18} />
+        </View>
+      ))}
       {!rows.length ? <Text style={styles.hint}>{only ? 'It has no mana ability it can use now.' : 'No untapped mana sources.'}</Text> : null}
       {sections.map((sec) => {
         const list = rows.filter((r) => r.section === sec);
@@ -771,6 +800,11 @@ export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide
   const short = q.parts.some((p, i) => p.need !== undefined && amounts[i] < p.need);
   const past = q.parts.some((p, i) => p.past && amounts[i] > 0);
   const bump = (i: number, d: number) => setAmounts((a) => a.map((n, k) => (k === i ? Math.max(0, n + d) : n)));
+  // Combat damage (510.1c) may give a blocker nothing; dividing a spell's or ability's damage or counters
+  // gives each one at least 1 (601.2d): the engine's question says which.
+  const combat = q.parts.some((p) => p.need !== undefined || p.past) || !!q.plan || /combat|510\.1|702\.19/.test(q.text);
+  const each1 = !combat && q.total >= q.parts.length;
+  const missing = each1 && amounts.some((n) => n < 1);
   return (
     <>
       <Text style={styles.hint}>{left === 0 ? `All ${q.total} assigned` : left > 0 ? `${left} left to assign` : `${-left} too many`}</Text>
@@ -780,14 +814,15 @@ export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide
             <Text style={styles.divideLabel}>{p.label}</Text>
             {p.need !== undefined ? <Text style={styles.hint}>{`lethal: ${p.need}`}</Text> : p.past ? <Text style={styles.hint}>past the blockers (trample)</Text> : null}
           </View>
-          <Pressable onPress={() => bump(i, -1)} disabled={amounts[i] <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} minus 1`} style={[styles.stepBtn, amounts[i] <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+          <Pressable onPress={() => bump(i, -1)} disabled={amounts[i] <= (each1 ? 1 : 0)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} minus 1`} style={[styles.stepBtn, amounts[i] <= (each1 ? 1 : 0) && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
           <Text style={styles.divideNum}>{amounts[i]}</Text>
           <Pressable onPress={() => bump(i, 1)} disabled={left <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} plus 1`} style={[styles.stepBtn, left <= 0 && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
         </View>
       ))}
       {past && short ? <Text style={[styles.hint, styles.danger]}>Trample: give each blocker lethal damage before any goes past them.</Text> : null}
       {q.plan?.length ? <Text style={styles.hint}>{`Also: ${q.plan.join(' · ')}`}</Text> : null}
-      <Row primary label="Deal combat damage" disabled={left !== 0 || (past && short)} onPress={() => answer(amounts)} />
+      {missing ? <Text style={[styles.hint, styles.danger]}>{tw('divide.each1')}</Text> : null}
+      <Row primary label={combat ? 'Deal combat damage' : tw('divide.confirm')} disabled={left !== 0 || (past && short) || missing} onPress={() => answer(amounts)} />
     </>
   );
 }
@@ -1022,7 +1057,9 @@ const createStyles = (t: AppTheme) => ({
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   stepperValue: { color: t.colors.text.primary, fontSize: 28, fontWeight: '800' as const, minWidth: 48, textAlign: 'center' as const },
   costMath: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
-  barPool: { marginTop: 2, alignSelf: 'flex-start' as const },
+  barPool: { marginTop: 2, alignSelf: 'flex-start' as const, flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6 },
+  tied: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.elevated, maxWidth: 260 },
+  tiedText: { color: t.colors.text.secondary, fontSize: 11, flexShrink: 1 },
   manaSection: { color: t.colors.text.secondary, fontSize: 12, fontWeight: '700' as const, textTransform: 'uppercase' as const, letterSpacing: 0.6, marginTop: 6, marginBottom: 4 },
   manaLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   payHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, flexWrap: 'wrap' as const },

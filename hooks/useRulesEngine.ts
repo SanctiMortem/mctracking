@@ -11,15 +11,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent, ZoneId } from '@/game';
+import { commanderTax } from '@/game/core';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
+import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
+import { tw } from '@/components/table/words';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel } from '@/rules/engine/keywordAbilities';
-import { doorLocked, halvesOf, isModalDfc, layoutOf } from '@/rules/engine/halves';
+import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf } from '@/rules/engine/halves';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
@@ -63,7 +66,7 @@ export interface RulesControls {
   /** A spell with {X}: set X on the pay sheet. */
   setPayX: (x: number) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
-  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise' }) => void;
+  castOrActivate: (a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise'; backFace?: boolean }) => void;
   /** Turn one of your face-down permanents face up (pay sheet for its cost; no stack). */
   turnFaceUp: (iid: string) => void;
   /** A card shown large from the stack (a spell, or an ability's source with the ability's words). */
@@ -167,6 +170,22 @@ export interface PayAsk {
   alt?: AltCost;
   /** A split card: the half cast, or both fused (709.3, 702.102). */
   half?: 0 | 1 | 'fuse';
+  /** A modal double-faced card cast as its back face (712.11b): the name on the sheet is that face's. */
+  backFace?: { name: string };
+  /** Mana kept apart from the floating pool (106.6) and what it does for this cost: pays first, asked, or not allowed. */
+  tied?: TiedLine[];
+}
+
+/** One lot of mana kept apart from the pool, on the pay sheet. */
+export interface TiedLine {
+  mana: ManaPool;
+  source: string;
+  /** "only for Dragon spells · stays until end of turn". */
+  label: string;
+  /** 'yes': it pays first; 'ask': the engine asks whether this cost counts; 'no': it can't pay for this. */
+  pays: 'yes' | 'ask' | 'no';
+  /** How much of it this cost takes (for 'yes'). */
+  used: number;
 }
 
 export interface CountAsk {
@@ -421,22 +440,27 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
    * What is left of a cost once the floating mana tied to this kind of spell or ability has paid its
    * part (106.6: the engine spends it first), with the line that says so for the sheet.
    */
-  const afterTied = useCallback((parts: CostParts, payFor: PayFor): { parts: CostParts; lines: string[] } => {
+  const afterTied = useCallback((parts: CostParts, payFor?: PayFor): { parts: CostParts; lines: string[]; tied: TiedLine[] } => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
-    const tied = s?.tied?.[String(SEAT)] ?? [];
-    if (!catalog || !s || !tied.length) return { parts, lines: [] };
+    const tied = tiedOf(s, SEAT);
+    if (!catalog || !s || !tied.length) return { parts, lines: [], tied: [] };
     const view = { table: g.state, overlay: s.overlay };
     let rest = parts;
     const lines: string[] = [];
+    const shown: TiedLine[] = [];
     for (const t of tied) {
-      if (tiedMayPay(view, catalog.behaviourOf, t, SEAT, payFor) !== true) continue;
+      const may = tiedMayPay(view, catalog.behaviourOf, t, SEAT, payFor);
+      const line: TiedLine = { mana: t.mana, source: t.source, label: tiedLabel(t), pays: may === true ? 'yes' : may === null ? 'ask' : 'no', used: 0 };
+      shown.push(line);
+      if (may !== true) continue;
       const r = payPartly(t.mana, rest);
       if (!r.used) continue;
       rest = r.rest;
+      line.used = r.used;
       lines.push(`− ${r.used} (${poolText(t.mana)} from ${t.source})`);
     }
-    return { parts: rest, lines };
+    return { parts: rest, lines, tied: shown };
   }, [catalog]);
 
   /** The pay sheet for a spell with {X}: X changed on the sheet, the cost worked out again. */
@@ -451,23 +475,42 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (!sc) return ask;
       const left = afterTied(sc.parts, { kind: ask.kind === 'cast' ? 'spell' : 'ability', iid: ask.iid });
       const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, ask.sources);
-      return { ...ask, x, parts: left.parts, lines: [...sc.lines, ...left.lines], total: costTotal(left.parts), suggested: suggested ? suggested.map((y) => y.iid) : null };
+      return { ...ask, x, parts: left.parts, lines: [...sc.lines, ...left.lines], total: costTotal(left.parts), suggested: suggested ? suggested.map((y) => y.iid) : null, ...(left.tied.length ? { tied: left.tied } : {}) };
     });
   }, [catalog, afterTied]);
 
-  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise' }) => {
+  const castOrActivate = useCallback((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number; alt?: AltCost; half?: 0 | 1 | 'fuse'; faceDown?: 'morph' | 'megamorph' | 'disguise'; backFace?: boolean }) => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     const card = g.state.cards[a.iid];
     if (!catalog || !s || !card) return;
     // 702.37c / 702.168a: face down for {3}, nothing else about the card counts.
     if (a.kind === 'cast' && a.faceDown) {
-      const parts = parseCost('{3}');
+      // Mana kept apart that may pay for anything (it only stays longer) pays first, as the engine spends it.
+      const left = afterTied(parseCost('{3}'));
+      const parts = left.parts;
       const go = () => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { faceDown: a.faceDown } });
-      if (payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
+      if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
       const sources = manaSources();
       const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: 3, lines: ['{3} (face down)'] });
+      setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: ['{3} (face down)', ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+      return;
+    }
+    // 712.11b: a modal double-faced card cast as its back face: that face's own name and mana cost.
+    if (a.kind === 'cast' && a.backFace) {
+      const def = g.state.defs[card.defId];
+      const back = def?.faces?.[1];
+      const go = (pay?: Payment) => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { face: 1 }, ...(pay ? { pay } : {}) });
+      // A deck loaded before the faces carried their costs: the engine can't know it; the player pays by hand.
+      if (!back?.manaCost) { go(); return; }
+      const tax = g.state.players[SEAT]?.zones.command.includes(a.iid) ? commanderTax(g.state, SEAT, card.defId) : 0;
+      const payFor: PayFor = { kind: 'spell', iid: a.iid, typeLine: back.typeLine ?? '' };
+      const left = afterTied(parseCost(back.manaCost, 0, tax), payFor);
+      const lines = [back.manaCost, ...(tax ? [`+ ${tax} (commander tax)`] : []), ...left.lines];
+      if (!costTotal(left.parts) || payFromPool(s.pool?.[String(SEAT)], left.parts)) { go(); return; }
+      const sources = manaSources(undefined, payFor);
+      const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, sources);
+      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, cost: back.manaCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
@@ -499,7 +542,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
     // Floating mana that may only pay for this kind of thing pays first (106.6): the sheet shows what is left.
-    const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid };
+    // The spell as cast: a half has only its own types (709.3b), so mana "only for creature spells" doesn't pay for an Adventure.
+    const halfType = a.kind === 'cast' && (a.half === 0 || a.half === 1) ? halvesOf(def)?.[a.half]?.typeLine : undefined;
+    const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid, ...(halfType ? { typeLine: halfType } : {}) };
     const left = afterTied(parts, payFor);
     parts = left.parts;
     lines = [...lines, ...left.lines];
@@ -507,7 +552,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!hasX && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
     const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ ...a, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}) });
+    const { backFace: _back, ...what } = a; // (the back face took its own path above)
+    void _back;
+    setPayAsk({ ...what, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
@@ -517,6 +564,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (ask.kind === 'turn_up') { act({ kind: 'turn_face_up', seat: SEAT, iid: ask.iid, pay: p }); return; }
     if (ask.kind === 'unlock') { act({ kind: 'unlock', seat: SEAT, iid: ask.iid, door: ask.door, pay: p }); return; }
     if (ask.kind === 'cast' && ask.faceDown) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { faceDown: ask.faceDown } }); return; }
+    if (ask.kind === 'cast' && ask.backFace) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { face: 1 } }); return; }
     if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p, ...(ask.x !== undefined ? { x: ask.x } : {}) });
   }, [act]);
@@ -527,12 +575,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s) return;
     const up = faceUpCost(g.state, catalog.behaviourOf, iid, s.overlay.castOf?.[iid]?.faceDown);
     if (!up) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
-    const parts = parseCost(up.cost);
+    const left = afterTied(parseCost(up.cost));
+    const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
     const sources = manaSources(iid);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost] });
-  }, [catalog, act, manaSources]);
+    setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+  }, [catalog, act, manaSources, afterTied]);
 
   /** Unlock a Room's door (709.5e: a special action): the pay sheet for that door's mana cost. */
   const unlockDoor = useCallback((iid: string, door: number) => {
@@ -542,12 +591,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const halves = card ? halvesOf(g.state.defs[card.copyOf ?? card.defId]) : null;
     if (!catalog || !s || !halves) return;
     const cost = halves[door]?.manaCost ?? '{0}';
-    const parts = parseCost(cost);
+    const left = afterTied(parseCost(cost));
+    const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }
     const sources = manaSources(iid);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`] });
-  }, [catalog, act, manaSources]);
+    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+  }, [catalog, act, manaSources, afterTied]);
 
   const cardActions = useCallback((iid: string): CardAction[] => {
     const g = gameRef.current;
@@ -581,7 +631,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (isLand && (zone === 'hand' || grant?.mode === 'play')) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       // 712.12: a modal double-faced card with a land back face can be played as that land.
       const back = def?.faces?.[1];
-      if (!isLand && zone === 'hand' && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
+      // (From exile too when an effect says "you may play that card": either face, 712.12. Not from a graveyard: there it is only its front face, 712.8a.)
+      if (!isLand && (zone === 'hand' || grant?.mode === 'play') && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
         const d = why({ kind: 'land' });
         out.push({ label: `Play ${back.name} (land)`, hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
       }
@@ -594,7 +645,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const layout = layoutOf(def);
         const dHalf = (k: number) => (halves ? why({ kind: 'cast', typeLine: halves[k].typeLine, half: k }) : d);
         if (halves && layout === 'split' && b && b.faces.length === 2) {
-          halves.forEach((h, k) => out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: dHalf(k) ?? `${h.name} ${h.manaCost ?? ''}`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
+          // 702.127: a half with aftermath is cast only from the graveyard (then exiled): greyed out anywhere else, with why.
+          const aftermath = (k: number) => b.faces[k].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'aftermath');
+          halves.forEach((h, k) => {
+            const dk = dHalf(k) ?? (aftermath(k) && zone !== 'graveyard' ? tw('cast.aftermathOnly') : undefined);
+            out.push({ label: k === 0 ? 'Cast' : `Cast ${h.name}`, hint: dk ?? `${h.name} ${h.manaCost ?? ''}${aftermath(k) ? ` · ${tw('cast.aftermath')}` : ''}`.trim(), disabled: dk, onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } });
+          });
           if (zone === 'hand' && b.faces.some((f) => f.abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'fuse'))) {
             const df = dHalf(0) ?? dHalf(1);
             out.push({ label: 'Cast fused', hint: df ?? `both halves ${halves.map((h) => h.manaCost ?? '').join('')}`, disabled: df, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 'fuse' }); } });
@@ -602,14 +658,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         } else if (halves && layout === 'adventure' && b && b.faces.length === 2) {
           const away = zone === 'exile' && (s.adventures ?? []).includes(iid);
           out.push({ label: 'Cast', hint: dHalf(0) ?? (away ? `${halves[0].name} ${halves[0].manaCost ?? ''} · back from its adventure`.trim() : `${halves[0].name} ${halves[0].manaCost ?? ''}`.trim()), disabled: dHalf(0), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 0 }); } });
-          if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · then exiled, to cast ${halves[0].name} later`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
+          if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · ${isOmen(def) ? tw('cast.omenThen') : `then exiled, to cast ${halves[0].name} later`}`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
         } else if (halves && layout === 'room') {
           halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
         } else out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
         // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
         if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
           const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });
-          out.push({ label: `Cast ${back.name}`, hint: db ?? 'the back face · pay its cost by hand', disabled: db, onPress: () => { act({ kind: 'cast', seat: SEAT, iid, info: { face: 1 } }); } });
+          out.push({ label: `Cast ${back.name}`, hint: db ?? (back.manaCost ? `${tw('cast.backFace')} ${back.manaCost}` : tw('cast.backFaceByHand')), disabled: db, onPress: () => { castOrActivate({ kind: 'cast', iid, backFace: true }); } });
         }
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {

@@ -109,4 +109,18 @@ describe('rules engine on the table server', () => {
     expect(again.state).toEqual(e.state);
     expect(again.view(1)).toEqual(e.view(1));
   });
+
+  it("the newer seat actions are checked like the old ones: no modify / turn face up / unlock for another seat", () => {
+    const e = table();
+    act(e, 0, { kind: 'start' });
+    const bears = named(e, 0, 'Grizzly Bears');
+    act(e, 0, { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [bears], to: 'battlefield' }] });
+    expect(() => act(e, 1, { kind: 'modify', seat: 0, iids: [bears], power: 3, toughness: 3, until: 'permanent' })).toThrow(/not your seat/);
+    expect(() => act(e, 1, { kind: 'turn_face_up', seat: 0, iid: bears })).toThrow(/not your seat/);
+    expect(() => act(e, 1, { kind: 'unlock', seat: 0, iid: bears, door: 0 })).toThrow(/not your seat/);
+    expect(() => act(e, 1, { kind: 'nonsense', seat: 1 } as unknown as RulesAction)).toThrow(/Not a rules action/);
+    // The seat itself may: its own creature gets +3/+3 by hand, through the server.
+    act(e, 0, { kind: 'modify', seat: 0, iids: [bears], power: 3, toughness: 3, until: 'end_of_turn' });
+    expect(snapshotOf(e.state)!.overlay.pumps).toHaveLength(1);
+  });
 });
