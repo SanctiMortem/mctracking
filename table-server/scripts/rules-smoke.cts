@@ -5,9 +5,10 @@
  * a block declared by the defender and seen by the attacker before damage, commander damage.
  *
  *   npx wrangler dev --port 8788 --ip 127.0.0.1      # in one terminal
- *   ../node_modules/.bin/tsx scripts/rules-smoke.cts # in another
+ *   ../node_modules/.bin/tsx scripts/rules-smoke.cts # in another (SMOKE_PORT=8789 for another port)
  */
-const BASE = 'http://127.0.0.1:8788';
+// The port wrangler dev listens on: 8788 unless SMOKE_PORT says otherwise (several checkouts testing at once).
+const BASE = `http://127.0.0.1:${process.env.SMOKE_PORT ?? 8788}`;
 type Msg = { t: string; [k: string]: any };
 const card = (name: string, typeLine: string, oracleText: string, pt?: [string, string]) => ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null });
 const CARDS = [card('Opt', 'Instant', 'Scry 1.\nDraw a card.'), card('Shock', 'Instant', 'Shock deals 2 damage to any target.')];
@@ -229,6 +230,87 @@ const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'
     await n.act({ kind: 'events', events: [{ type: 'commander_damage', seat: 1, to: 1, commander: key, delta: 18 }] });
     await new Promise((r) => setTimeout(r, 200));
     check(g.view.players[1].lost === 'commander_damage' && n.view.players[1].lost === 'commander_damage', `[commander damage] 21 by hand: Ana lost on both phones (${g.view.players[1].lost})`);
+    g.ws.close(); n.ws.close();
+  }
+  // ── Third pass: mana kept apart, a Room's doors, an adventure, a face-down creature, seat checks ──
+  {
+    const cost = (c: ReturnType<typeof card>, manaCost: string, manaValue: number) => ({ ...c, manaCost, manaValue });
+    const HEIRLOOM = cost(card('Heirloom', 'Artifact', '{T}: Add {G}. Spend this mana only to cast creature spells.'), '{1}', 1);
+    const BEAR = cost(card('Bear', 'Creature — Bear', '', ['2', '2']), '{G}', 1);
+    const ROOM = cost(card('Quiet Study // Grand Hall', 'Enchantment — Room // Enchantment — Room', 'When you unlock this door, you gain 3 life.\n//\nCreatures you control get +1/+1.'), '{1}{G} // {2}{G}', 5);
+    const ROGUE = cost(card('Sly Rogue // Quick Theft', 'Creature — Faerie Rogue // Sorcery — Adventure', 'Flying\n//\nYou gain 3 life.', ['3', '1']), '{1}{G}{G} // {G}', 3);
+    const SLIVER = cost(card('Qwov Sliver', 'Creature — Sliver', 'Morph {2}', ['3', '3']), '{3}{G}', 4);
+    const tid = crypto.randomUUID();
+    const mine = [HEIRLOOM, BEAR, ROOM, ROGUE, SLIVER];
+    const decks = [
+      { deckId: 'r0', name: 'R0', commanders: [], library: mine.map((def) => ({ def, quantity: 8 })) },
+      { deckId: 'r1', name: 'R1', commanders: [], library: [{ def: BEAR, quantity: 40 }] },
+    ];
+    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `r${i}`, deck: decks[i] })) }) });
+    const [g, n] = [new Phone('r0'), new Phone('r1')];
+    await g.connect(tid); await n.connect(tid);
+    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    const rules = (p: Phone, action: unknown) => p.act({ kind: 'rules', action });
+    const tick = () => new Promise((r) => setTimeout(r, 200));
+    const inHand = (name: string) => g.view.players[0].zones.hand.find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === name);
+    // Draw by hand until one of each is in hand (the opening seven is random).
+    for (let k = 0; k < 30 && !mine.every((c) => inHand(c.name)); k++) await rules(g, { kind: 'manual', seat: 0, events: [{ type: 'draw', seat: 0, count: 1 }] });
+    check(mine.every((c) => inHand(c.name)), '[pass 3] one of each card in hand');
+    const drain = async () => {
+      for (let k = 0; k < 8 && g.view.rules?.stack?.items?.length && !g.view.rules?.pending; k++) {
+        const who = g.view.rules?.stack?.priority;
+        if (who === null || who === undefined) break;
+        await rules(who === 0 ? g : n, { kind: 'pass', seat: who });
+        await tick();
+      }
+    };
+    // Mana kept apart from the pool (106.6): public, with its strings, on both phones; a creature spell spends it.
+    const heirloom = inHand('Heirloom');
+    await rules(g, { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [heirloom], to: 'battlefield' }] });
+    const tap = await rules(g, { kind: 'activate', seat: 0, iid: heirloom, index: 0 });
+    await tick();
+    const tied = n.view.rules?.tied?.['0']?.[0];
+    check(tap.t === 'update' && tied?.mana?.G === 1 && tied?.only === 'creature spells' && !n.view.rules?.pool?.['0']?.G, `[tied mana] the other phone sees {G} kept apart, only for ${tied?.only} (${tap.reason ?? 'ok'})`);
+    const bear = inHand('Bear');
+    const c1 = await rules(g, { kind: 'cast', seat: 0, iid: bear });
+    await tick();
+    check(c1.t === 'update' && !(n.view.rules?.tied?.['0'] ?? []).length && n.view.rules?.stack?.items?.[0]?.source?.name === 'Bear', `[tied mana] it paid for the Bear: gone on both phones, the Bear is on the stack (${c1.reason ?? 'ok'})`);
+    await drain();
+    check(n.view.players[0].zones.battlefield.includes(bear), '[tied mana] the Bear resolved on the other phone');
+    // Seat checks for the newer actions: Ana can't modify, turn face up or unlock in Gabo's name.
+    const m1 = await rules(n, { kind: 'modify', seat: 0, iids: [bear], power: 5, toughness: 5, until: 'permanent' });
+    const m2 = await rules(n, { kind: 'turn_face_up', seat: 0, iid: bear });
+    const m3 = await rules(n, { kind: 'unlock', seat: 0, iid: bear, door: 0 });
+    check([m1, m2, m3].every((m) => m.t === 'reject' && /not your seat/.test(m.reason ?? '')), `[seats] modify / turn face up / unlock for another seat are refused (${m1.reason})`);
+    // A Room: one door cast, the other unlocked later (709.5e); both phones know which doors are open.
+    const room = inHand('Quiet Study // Grand Hall');
+    const c2 = await rules(g, { kind: 'cast', seat: 0, iid: room, info: { half: 0 }, pay: { self: true } });
+    await tick();
+    check(c2.t === 'update' && n.view.rules?.stack?.items?.[0]?.source?.name === 'Quiet Study', `[room] the door cast is named on the other phone's stack (${c2.reason ?? n.view.rules?.stack?.items?.[0]?.source?.name})`);
+    await drain(); await drain();
+    check(n.view.cards[room]?.chosen?.door0 === '1' && !n.view.cards[room]?.chosen?.door1, '[room] it entered with that door unlocked and the other locked, on the other phone');
+    const un = await rules(g, { kind: 'unlock', seat: 0, iid: room, door: 1, pay: { self: true } });
+    await tick();
+    check(un.t === 'update' && n.view.cards[room]?.chosen?.door1 === '1', `[room] the second door unlocked from the phone (${un.reason ?? 'ok'})`);
+    await drain(); await drain();
+    // An adventure: the card waits in exile, listed for both phones.
+    const rogue = inHand('Sly Rogue // Quick Theft');
+    const c3 = await rules(g, { kind: 'cast', seat: 0, iid: rogue, info: { half: 1 }, pay: { self: true } });
+    await tick();
+    await drain();
+    check(c3.t === 'update' && n.view.players[0].zones.exile.includes(rogue) && n.view.rules?.adventures?.includes(rogue), `[adventure] exiled on an adventure, on the other phone (${c3.reason ?? 'ok'})`);
+    // A creature cast face down: the other phone never learns what it is until it is turned face up.
+    const sliver = inHand('Qwov Sliver');
+    const c4 = await rules(g, { kind: 'cast', seat: 0, iid: sliver, info: { faceDown: 'morph' }, pay: { self: true } });
+    await tick();
+    await drain();
+    const theirs = JSON.stringify([n.view.cards[sliver], n.view.rules]);
+    check(c4.t === 'update' && n.view.players[0].zones.battlefield.includes(sliver) && n.view.cards[sliver]?.defId === 'hidden' && !theirs.includes('Qwov'), `[face down] a nameless 2/2 on the other phone (${c4.reason ?? n.view.cards[sliver]?.defId})`);
+    check(g.view.defs[g.view.cards[sliver]?.defId]?.name === 'Qwov Sliver', '[face down] its controller still reads it');
+    const up = await rules(g, { kind: 'turn_face_up', seat: 0, iid: sliver, pay: { self: true } });
+    await tick();
+    check(up.t === 'update' && n.view.defs[n.view.cards[sliver]?.defId]?.name === 'Qwov Sliver', `[face down] turned face up: now the other phone reads it (${up.reason ?? 'ok'})`);
     g.ws.close(); n.ws.close();
   }
   console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
