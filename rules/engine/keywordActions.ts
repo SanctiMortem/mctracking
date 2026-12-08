@@ -93,6 +93,30 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
+    // 702.75a: look at the top N, exile one face down (linked to this permanent: only it can play it, and
+    // only its owner sees it), the rest on the bottom in a random order.
+    case 'hideaway': {
+      const src = h.item.source.iid;
+      const lib = h.library[h.me] ?? [];
+      const top = lib.slice(0, times);
+      if (!top.length) return;
+      let pick = top[0];
+      if (top.length > 1) {
+        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: top, min: 1, max: 1, text: `${seatName(h, h.me)}: hideaway — exile one face down under ${src ? nameOf(h, src) : 'it'} (the rest go to the bottom in a random order)` });
+        if (a === undefined) return h.manual(`hideaway ${times}: look at the top ${times}, exile one face down, the rest on the bottom in a random order`);
+        pick = (a as string[]).find((x) => top.includes(x)) ?? top[0];
+      }
+      h.library[h.me] = lib.slice(top.length);
+      // One move, face down: nobody else (the log included) reads it.
+      h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [pick], to: 'exile', faceDown: true });
+      h.moved[pick] = 'exile';
+      if (src) h.out.overlayEvents.push({ type: 'hidden', source: src, iid: pick });
+      const rest = top.filter((x) => x !== pick);
+      if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
+      h.keywordEvent(h.me, 'hideaway');
+      return;
+    }
+
     // 701.16: create a Clue token. "Investigate twice" is two investigations.
     case 'investigate': {
       if (!who) return h.manual('investigate (who?)');

@@ -36,6 +36,8 @@ export interface RulesOverlay {
   pumps: Pump[];
   /** What happened this turn (rules/stack/triggers.ts), for once-each-turn and "this turn" conditions. */
   memory?: TurnMemory;
+  /** Hideaway (702.75): the card each permanent exiled face down "underneath" it, by the permanent. */
+  hidden?: Record<string, string>;
   /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
   entered?: Record<string, { turn: number; seq: number }>;
   /** The current combat (rules/engine/combat.ts). */
@@ -100,6 +102,8 @@ export type OverlayEvent =
   | { type: 'delayed_bind'; id: string; iids: string[] }
   | { type: 'delayed_remove'; id: string }
   | { type: 'cast_info'; iid: string; info: CastInfo }
+  /** Hideaway: `iid` was exiled face down with `source` (null: no longer linked). */
+  | { type: 'hidden'; source: string; iid: string | null }
   | { type: 'may_play'; grant: MayPlay }
   | { type: 'may_play_used'; iid: string }
   /** Life or poison for the goldfish (solo table). */
@@ -247,6 +251,11 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid) })).filter((m) => m.iids.length) };
     case 'cast_info':
       return { ...o, seq, castOf: { ...(o.castOf ?? {}), [e.iid]: e.info } };
+    case 'hidden': {
+      const hidden = { ...(o.hidden ?? {}) };
+      if (e.iid) hidden[e.source] = e.iid; else delete hidden[e.source];
+      return { ...o, seq, hidden };
+    }
     case 'delayed_add':
       return { ...o, seq, delayed: [...(o.delayed ?? []), e.delayed] };
     case 'delayed_bind':

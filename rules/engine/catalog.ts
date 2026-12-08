@@ -68,10 +68,16 @@ function withKeywordAbilities(b: CardBehaviour): CardBehaviour {
   // Forth the Tempest has two). The keyword stays (for "spells with cascade"); the trigger is added after it.
   const withCascade = faces.map((f) => {
     const n = f.abilities.filter((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'cascade').length;
-    if (!n) return f;
+    // 702.75a: "Hideaway N" is "When this permanent enters, look at the top N cards of your library, exile
+    // one of them face down and put the rest on the bottom of your library in a random order."
+    const hide = f.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'hideaway');
+    if (!n && !hide) return f;
     changed = true;
     const trigger = { kind: 'triggered' as const, event: { on: 'cast' as const, what: { quantifier: 'this' as const }, who: 'you' as const }, zone: 'stack' as const, effects: [{ kind: 'keyword_action' as const, name: 'cascade', rule: '702.85' }] };
-    return { ...f, abilities: [...f.abilities, ...Array.from({ length: n }, () => trigger)] };
+    const hideaway = hide && hide.kind === 'keyword'
+      ? [{ kind: 'triggered' as const, event: { on: 'enters' as const, what: { quantifier: 'this' as const } }, effects: [{ kind: 'keyword_action' as const, name: 'hideaway', param: hide.param && /^\d+$/.test(hide.param) ? hide.param : '4', rule: '702.75' }] }]
+      : [];
+    return { ...f, abilities: [...f.abilities, ...Array.from({ length: n }, () => trigger), ...hideaway] };
   });
   return changed ? ({ ...b, faces: withCascade } as CardBehaviour) : b;
 }

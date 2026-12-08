@@ -33,7 +33,8 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
 
   switch (event.type) {
     case 'move':
-      if (event.faceDown && event.to !== 'battlefield') return 'Only the battlefield takes cards face down';
+      // Face down onto the battlefield (manifest, 701.40) or into exile (hideaway 702.75, foretell).
+      if (event.faceDown && event.to !== 'battlefield' && event.to !== 'exile') return 'Only the battlefield and exile take cards face down';
       return first(event.iids.map((iid) => mine(iid)));
     case 'tap':
       return first(event.iids.map((iid) => mine(iid, { battlefield: true })));

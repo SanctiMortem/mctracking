@@ -1359,6 +1359,25 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who || who.length !== 1) return manual('cast a spell for free (who?)');
         const seat = who[0];
         const zone = (e.what.zone ?? 'hand') as ZoneId;
+        // Hideaway (702.75): "play the exiled card": only the card this permanent exiled, a land too.
+        const hiddenCard = item.source.iid ? ctx.overlay?.hidden?.[item.source.iid] : undefined;
+        if (zone === 'exile' && (e.what.exiledWith === 'this' || e.what.quantifier === 'that') && item.source.iid) {
+          if (!hiddenCard || zoneNow(hiddenCard) !== 'exile') return;
+          const o = objInfo(table, hiddenCard);
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: play ${o?.name || 'the exiled card'} without paying its mana cost?` });
+          if (a === undefined) return manual('you may play the exiled card without paying its mana cost');
+          if (!a) return;
+          if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0])) {
+            // Playing a land (305.1): it's your land for the turn.
+            out.tableEvents.push({ type: 'flip', seat, iid: hiddenCard, faceDown: false }, { type: 'move', seat, iids: [hiddenCard], to: 'battlefield', played: true });
+            moved[hiddenCard] = 'battlefield';
+          } else {
+            out.tableEvents.push({ type: 'flip', seat, iid: hiddenCard, faceDown: false });
+            (out.casts ??= []).push({ seat, iid: hiddenCard, info: { free: true, from: 'exile' } });
+          }
+          out.overlayEvents.push({ type: 'hidden', source: item.source.iid, iid: null });
+          return;
+        }
         // Spells only (not lands), within the mana value limit ("X or less") once X is known.
         const st = e.what.stat;
         const limit = st?.stat === 'mana_value' ? amount(st.value) : null;

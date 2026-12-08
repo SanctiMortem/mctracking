@@ -1048,7 +1048,7 @@ class Live {
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
     // 702.85a: cascade's rest go to the bottom in a random order (recorded in the move, so a replay is the same).
     for (const b of r.bottomRandom ?? []) {
-      const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile'), defaultRng);
+      const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), defaultRng);
       if (iids.length) this.settleWith([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom' }], []);
     }
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.

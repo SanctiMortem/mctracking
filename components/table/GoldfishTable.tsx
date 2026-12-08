@@ -824,6 +824,8 @@ function Mat({
     return m;
   }, [ids, state.cards]);
   const peekDir = mat.mirrored ? 1 : -1;
+  // Hideaway (702.75): the card each permanent exiled face down, tucked under it (its owner sees it).
+  const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
 
   return (
     <>
@@ -839,6 +841,12 @@ function Mat({
         const o = cardOrigin(mat, card.pos);
         return (
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }]}>
+            {tucked[id] && state.cards[tucked[id]] ? (
+              <View style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} pointerEvents="none"
+                accessibilityLabel={mine ? `Hidden under it: ${state.defs[state.cards[tucked[id]].defId]?.name ?? 'a card'}` : 'A card hidden under it'}>
+                <BoardCard def={state.defs[state.cards[tucked[id]].defId]} card={state.cards[tucked[id]]} width={CARD_W * 0.6} peek={mine} />
+              </View>
+            ) : null}
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
                 <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
