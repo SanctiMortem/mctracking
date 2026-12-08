@@ -3,6 +3,66 @@
  "createdAt": "2026-12-08T15:00:00.000Z",
  "by": "night stream \"cards M-Z\" (round 3): cards the card lab still left by hand, each reading checked against the card text and the rules",
  "records": {
+  "27e0948b-9916-473b-8d8c-a51bdfbc7457": {
+   "name": "Underworld Breach",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Underworld Breach",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "card",
+         "notTypes": [
+          "land"
+         ],
+         "zone": "graveyard",
+         "controller": "you"
+        },
+        "keywords": [
+         "escape"
+        ],
+        "keywordCost": "its_mana_cost",
+        "layer": "6",
+        "keywordExtraCosts": [
+         {
+          "kind": "exile",
+          "what": {
+           "quantifier": "another",
+           "noun": "card",
+           "zone": "graveyard",
+           "controller": "you",
+           "count": 3
+          }
+         }
+        ]
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
   "d5560aaa-7459-498f-b3c5-e096d8c75b51": {
    "name": "Starfleet Communicator",
    "typeLine": "Artifact — Communicator Equipment",

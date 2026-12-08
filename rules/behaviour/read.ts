@@ -1894,6 +1894,13 @@ function aboutOtherObject(ev: TriggerEvent): boolean {
 /** Keyword abilities with an optional parameter: "Ward {2}", "Protection from red", "Equip {1}". */
 function readKeywordLine(line: string, keywords: string[], rules: Map<string, string>): Ability[] | null {
   const out: Ability[] = [];
+  // 702.138: "Escape—{3}{B}{B}, Exile four other cards from your graveyard."
+  const esc = line.match(/^Escape—((?:\{[^}]+\})+), Exile (\w+) other cards? from your graveyard\.?$/i);
+  const escN = esc ? readNumber(esc[2]) : null;
+  if (esc && typeof escN === 'number' && keywords.includes('escape')) {
+    const rule = rules.get('escape');
+    return [{ kind: 'keyword', name: 'escape', param: esc[1], ...(rule ? { rule } : {}), cost: [{ kind: 'mana', mana: esc[1] }, { kind: 'exile', what: { quantifier: 'another', noun: 'card', zone: 'graveyard', controller: 'you', count: escN } }] }];
+  }
   for (const part of line.split(/[,;] /)) {
     const p = part.toLowerCase();
     const k = keywords.find((kw) => p === kw || p.startsWith(`${kw} `) || p.startsWith(`${kw}—`));

@@ -491,3 +491,48 @@ describe('"activate only if an opponent controls more lands than you": one singl
     expect(notes(g)).not.toMatch(/by hand/);
   });
 });
+
+describe('escape (702.138): printed, and granted to the cards in your graveyard (Breach-style)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Breach: ['Enchantment', ''],
+    Zap: ['Instant', 'Zap deals 3 damage to any target.', undefined, 1, '{R}'],
+    Titan: ['Creature — Giant', 'Escape—{2}{G}, Exile two other cards from your graveyard.', ['6', '6'], 4, '{2}{G}{G}'],
+    Hut: ['Land', ''],
+    Mountain: ['Basic Land — Mountain', '({T}: Add {R}.)'],
+  };
+  const records = { Breach: rec('Breach', [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', noun: 'card', notTypes: ['land'], zone: 'graveyard', controller: 'you' }, keywords: ['escape'], keywordCost: 'its_mana_cost', layer: '6',
+    keywordExtraCosts: [{ kind: 'exile', what: { quantifier: 'another', noun: 'card', zone: 'graveyard', controller: 'you', count: 3 } }] } }]) };
+  const toYard = (g: LiveTable, ...ns: string[]) => setup(g, { type: 'move', seat: 0, iids: ns.map((n) => g.hand(n)), to: 'graveyard' });
+  const yard = (g: LiveTable, n: string) => g.find(0, n, 'graveyard');
+  const escape = (g: LiveTable, iid: string, lands: string[]) => ({ kind: 'cast' as const, seat: 0, iid, info: { alt: 'escape' as const }, pay: { sources: lands.map((l) => ({ iid: l, index: 0 })) } });
+
+  it('granted: cast from the graveyard for its mana cost plus exiling three other cards; it goes back to the graveyard', () => {
+    const g = live(CARDS, [['Breach', 'Zap', 'Bear', 'Elf', 'Ogre', 'Hut', 'Mountain'], []], { ...records });
+    g.put(0, 'Breach');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Mountain')], to: 'battlefield' });
+    toYard(g, 'Zap', 'Bear', 'Elf', 'Ogre', 'Hut');
+    g.act({ kind: 'start' });
+    // A land card has no escape.
+    expect(g.refusal(escape(g, yard(g, 'Hut'), []))).toBeTruthy();
+    g.act(escape(g, yard(g, 'Zap'), g.field('Mountain')));
+    settle(g, (q) => (q.kind === 'choose_objects' && q.among.includes('p1') ? ['p1'] : q.kind === 'choose_objects' ? q.among.filter((i) => ['Bear', 'Elf', 'Ogre'].includes(g.t.defs[g.t.cards[i].defId].name)) : true));
+    expect(g.t.players[1].life).toBe(37);
+    expect(names(g, 'exile').sort()).toEqual(['Bear', 'Elf', 'Ogre']);
+    expect(names(g, 'graveyard').sort()).toEqual(['Hut', 'Zap']);
+    // Not enough other cards left to exile.
+    setup(g, { type: 'tap', seat: 0, iids: g.field('Mountain'), tapped: false });
+    expect(g.refusal(escape(g, yard(g, 'Zap'), g.field('Mountain')))).toMatch(/not enough cards to exile/);
+  });
+
+  it('printed escape: its own cost, from the graveyard only', () => {
+    const g = live(CARDS, [['Titan', 'Bear', 'Elf', 'Forest', 'Forest', 'Forest'], []]);
+    g.put(0, 'Forest', 'Forest', 'Forest');
+    toYard(g, 'Titan', 'Bear', 'Elf');
+    g.act({ kind: 'start' });
+    g.act(escape(g, yard(g, 'Titan'), g.field('Forest')));
+    expect(g.snap.stack.items[0].cast).toMatchObject({ alt: 'escape', from: 'graveyard', manaSpent: 3 });
+    settle(g);
+    expect(names(g, 'battlefield')).toContain('Titan');
+    expect(names(g, 'exile').sort()).toEqual(['Bear', 'Elf']);
+  });
+});
