@@ -370,3 +370,34 @@ describe('hideaway (702.75) and a flicker', () => {
     expectReplays(g);
   });
 });
+
+describe('exiling a spell, and casting it when the exiler leaves', () => {
+  const MORE: Record<string, CardSpec> = { Queller: ['Creature — Spirit', '', ['2', '3'], 3], Rite: ['Sorcery', '', undefined, 2] };
+  const more: Record<string, CardBehaviour> = {
+    // Flash. "When this enters, exile target spell." / "When this leaves the battlefield, the exiled card's owner may cast it without paying its mana cost."
+    Queller: rec('Queller', [{ kind: 'keyword', name: 'flash' },
+      etb([{ kind: 'exile', what: { quantifier: 'target', noun: 'spell' } }]),
+      { kind: 'triggered', event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'cast_free', who: 'its_owner', what: { quantifier: 'that', noun: 'card', zone: 'exile', exiledWith: 'this' }, mode: 'cast', optional: true }] }]),
+    Rite: spell('Rite', [{ kind: 'gain_life', who: 'you', amount: 3 }]),
+  };
+
+  it('the spell leaves the stack for exile (it never resolves); when the exiler dies its owner may cast it for free', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Rite', 'Murder'], ['Queller']], { ...records, ...more });
+    g.act({ kind: 'start' });
+    cast(g, 'Rite');
+    g.act({ kind: 'pass', seat: 0 });
+    cast(g, 'Queller', 1);
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    expect(board(g)).toEqual([{ exile: ['Rite'], hand: ['Murder'] }, { battlefield: ['Queller 2/3 flash'] }]);
+    expect(life(g)).toEqual([40, 40]);
+    const asked: string[] = [];
+    cast(g, 'Murder', 0, [g.field('Queller', 1)[0]]);
+    settle(g, (q) => { if (q.kind === 'may') asked.push(`${q.seat}:${q.text}`); return true; });
+    // The spell's OWNER (seat 0) is asked, casts it, and it resolves this time.
+    expect(asked.length).toBe(1);
+    expect(asked[0]).toMatch(/^0:.*without paying/);
+    expect(board(g)).toEqual([{ graveyard: ['Murder', 'Rite'] }, { graveyard: ['Queller'] }]);
+    expect(life(g)).toEqual([43, 40]);
+    expectReplays(g);
+  });
+});

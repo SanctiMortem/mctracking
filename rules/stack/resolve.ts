@@ -1208,6 +1208,24 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
 
+        // "Exile target spell": it leaves the stack without being countered (so "can't be countered" doesn't help),
+        // and its card goes to exile, linked to this source like any card it exiles. A copy just ceases to exist.
+        if (e.kind === 'exile' && (e.what.noun === 'spell' || e.what.noun === 'spell_or_ability') && TARGETED_OBJECT.has(e.what.quantifier)) {
+          for (const t of legal[`t${i}`] ?? []) {
+            if (!('stackId' in t)) continue;
+            const it = ctx.stackItems?.find((x) => x.id === t.stackId);
+            if (!it) continue;
+            out.stackEvents.push({ type: 'counter', id: t.stackId, by: me, exiled: true });
+            const card = it.kind === 'spell' ? it.source.iid : null;
+            if (card && table.cards[card] && zoneNow(card) !== 'battlefield') {
+              out.tableEvents.push({ type: 'move', seat: table.cards[card].owner, iids: [card], to: 'exile', resolved: true });
+              moved[card] = 'exile';
+              if (!exiledNow.includes(card)) exiledNow.push(card);
+              lastAffected = [card];
+            }
+          }
+          return;
+        }
         const iids = objects(e.what, i);
         if (iids === null) return manual(`${e.kind} (choose which)`);
         if (e.kind === 'exile' && e.until) {
@@ -1710,6 +1728,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const zone = (e.what.zone ?? 'hand') as ZoneId;
         // Hideaway (702.75): "play the exiled card": only the card this permanent exiled, a land too.
         const hiddenCard = item.source.iid ? ctx.overlay?.hidden?.[item.source.iid] : undefined;
+        // "Its owner may cast the exiled card without paying its mana cost" (607.2a): the cards this permanent's
+        // ability exiled (as it left the battlefield: the ones it held then).
+        const held = !hiddenCard && e.what.exiledWith === 'this' && item.source.iid
+          ? (context.exiledWith ?? Object.entries(ctx.overlay?.exiledWith ?? {}).filter(([, s]) => s === item.source.iid).map(([x]) => x)).filter((x) => table.cards[x] && zoneNow(x) === 'exile')
+          : [];
+        if (held.length) {
+          for (const card of held) {
+            const caster = e.who === 'its_owner' ? table.cards[card].owner : seat;
+            const o = objInfo(table, card);
+            if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0]) && e.mode !== 'play') continue;
+            const a = e.optional === false ? true : ask({ kind: 'may', seat: caster, text: `${seatName(caster)}: cast ${o?.name || 'the exiled card'} without paying its mana cost?` });
+            if (a === undefined) { manual(`${seatName(caster)} may cast ${o?.name || 'the exiled card'} without paying its mana cost`); continue; }
+            if (a) (out.casts ??= []).push({ seat: caster, iid: card, info: { free: true, from: 'exile' } });
+          }
+          return;
+        }
         if (zone === 'exile' && (e.what.exiledWith === 'this' || e.what.quantifier === 'that') && item.source.iid) {
           if (!hiddenCard || zoneNow(hiddenCard) !== 'exile') return;
           const o = objInfo(table, hiddenCard);

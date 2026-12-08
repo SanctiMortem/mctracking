@@ -1496,7 +1496,8 @@ class Live {
     }
     // Countered spells (by this resolution) go to the graveyard.
     for (const e of r.stackEvents) {
-      if (e.type !== 'counter') continue;
+      // (A spell exiled from the stack was put into exile by the effect itself.)
+      if (e.type !== 'counter' || e.exiled) continue;
       const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
       const iid = gone?.kind === 'spell' ? gone.source.iid : null;
       // 702.34a: a countered flashback spell is exiled, not put into the graveyard.
