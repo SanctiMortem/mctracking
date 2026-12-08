@@ -203,6 +203,22 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // Activate only as a sorcery." (Embalm: white, its own size.) The colour is left as a note: copies keep theirs here.
   eternalize: (k) => graveyardCopy(k, 'eternalize', { addSubtypes: ['Zombie'], power: 4, toughness: 4 }, 'black'),
   embalm: (k) => graveyardCopy(k, 'embalm', { addSubtypes: ['Zombie'] }, 'white'),
+  // 702.176a: impending. "As long as this permanent's impending cost was paid and it has a time counter on
+  // it, it's not a creature" and "At the beginning of your end step, if this permanent's impending cost was
+  // paid and it has a time counter on it, remove a time counter from it." (Time counters come only from
+  // paying the impending cost here: rules/engine/live.ts puts them on as it enters.)
+  impending: () => {
+    const timed: Condition = { kind: 'compare', left: { counters: 'time', on: THIS }, op: '>', right: 0 };
+    return [
+      { kind: 'static', effect: { kind: 'animate', what: THIS, removeTypes: ['creature'], layer: '4' }, condition: timed },
+      triggered({ on: 'step', step: 'end', whose: 'your' }, [action('impending', '702.176')], { condition: timed }),
+    ];
+  },
+  // 702.35a: madness. Discarded, its owner may cast it for its madness cost (else it stays in the graveyard).
+  madness: (k) => {
+    const cost = keywordCost(k);
+    return cost ? [triggered({ on: 'discards', who: 'you', what: THIS }, [action('madness', '702.35', k.param ?? '')], { zone: 'graveyard' })] : [];
+  },
   // 702.49d: commander ninjutsu works from the hand or the command zone (no commander tax: it isn't cast).
   'commander ninjutsu': (k) => {
     const cost = keywordCost(k);
@@ -488,6 +504,20 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     if (a === true) { if (life !== null) h.out.tableEvents.push({ type: 'life', seat: h.me, delta: -life }); return; }
     h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true });
     h.moved[src] = 'graveyard';
+  },
+  // 702.35a: "its owner may cast it by paying [cost] rather than paying its mana cost. If that player
+  // doesn't, they put this card into their graveyard." (Here it waits in the graveyard rather than in exile.)
+  madness(e, _i, h) {
+    const src = h.item.source.iid;
+    if (!src || h.zoneNow(src) !== 'graveyard') return;
+    const a = h.ask({ kind: 'pay', seat: h.me, costs: e.param ?? '', text: `${seatName(h, h.me)}: madness — cast ${cardName(h, src)} for ${e.param}? (702.35a)` });
+    if (a === undefined) return h.manual(`madness: you may cast ${cardName(h, src)} for ${e.param}`);
+    if (a === true) (h.out.casts ??= []).push({ seat: h.me, iid: src, info: { alt: 'madness', from: 'graveyard' } });
+  },
+  // 702.176a: "remove a time counter from it."
+  impending(_e, _i, h) {
+    const src = h.item.source.iid;
+    if (src && h.zoneNow(src) === 'battlefield' && h.countersNow(src, 'time') > 0) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src, kind: 'time', delta: -1 });
   },
   // 702.151a: unattach this permanent (it is a creature again, 702.151b).
   unattach(_e, _i, h) {

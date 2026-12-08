@@ -29,7 +29,7 @@ import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../s
 import { charsFor, summoningSick } from './characteristics';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec, splitHalves } from './catalog';
-import { altCosts, overloaded } from './altCosts';
+import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
 import { grantedListeners } from './keywordAbilities';
 import { evalCondition } from './conditions';
 import { withGrantedAbilities } from './statics';
@@ -429,7 +429,8 @@ class Live {
       }
       this.stack = applyStack(this.stack, { type: 'counter', id: item.id, by: c.controller });
       const src = item.kind === 'spell' ? item.source.iid : null;
-      if (src && this.zoneOf(src) && this.zoneOf(src) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[src].owner, iids: [src], to: 'graveyard', resolved: true }], []);
+      const to = exiledAfter(item.cast) ? 'exile' : 'graveyard';
+      if (src && this.zoneOf(src) && this.zoneOf(src) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[src].owner, iids: [src], to, resolved: true }], []);
       this.note(`${item.source.name}: countered by ward (${nameOfCard(this.table, iid)})`);
       return false;
     }
@@ -612,6 +613,11 @@ class Live {
       cast.half = a === 2 && canFuse ? 'fuse' : a === 1 ? 1 : 0;
     }
     const face = isSplit && cast.half !== undefined && cast.half !== 'fuse' ? cast.half : 0;
+    // 702.127: a half with aftermath is cast from the graveyard (and only from there), and exiled afterwards.
+    if (isSplit && b!.faces[face].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath')) {
+      if (zone !== 'graveyard' && !duringResolution) throw new Error(`${halves![face].name}: aftermath — cast this half only from your graveyard (702.127b)`);
+      cast.alt = 'aftermath';
+    }
     const idx = b?.faces[face].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
     // 601.2b: modes, X and optional costs are chosen as the spell is cast, so ask them now.
     const spell = b && idx >= 0 ? b.faces[face].abilities[idx] : null;
@@ -650,7 +656,7 @@ class Live {
         : this.choose({ kind: 'pay', seat, costs: `the kicker${kicker.kind === 'keyword' && kicker.param ? ` ${kicker.param}` : ''}`, text: `${who}: kick ${def.name}?` }) ? 1 : 0;
     }
     // 118.9: an alternative cost chosen as it's cast (overload, dash, "rather than pay its mana cost").
-    const ALT = ['overload', 'dash', 'other', 'flashback'];
+    const ALT: readonly string[] = ALT_KINDS;
     const halfCost = isSplit && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] } : undefined;
@@ -1061,13 +1067,17 @@ class Live {
       const permanent = this.isPermanentCard(src);
       if (permanent && r.outcome === 'resolved') {
         tableEvents = [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', resolved: true, ...(top.cast ? { cast: top.cast } : {}), ...(top.cast?.faceDown ? { faceDown: true } : {}) }];
+        // 702.176a: its impending cost was paid: it enters with N time counters. 702.146a: disturbed, it enters transformed.
+        const time = top.cast?.alt === 'impending' ? impendingCounters(this.behaviourOf, this.table.cards[src].copyOf ?? this.table.cards[src].defId) : 0;
+        if (time) tableEvents.push({ type: 'counter', seat: top.controller, iid: src, kind: 'time', delta: time });
+        if (top.cast?.alt === 'disturb' && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
         if (onto) tableEvents.push({ type: 'attach', seat: top.controller, iid: src, to: onto.iid });
       }
       // An instant or sorcery goes to its owner's graveyard as it finishes (608.2n), unless its effects moved it.
       // Flashback (702.34a): exiled instead.
-      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: top.cast?.alt === 'flashback' ? 'exile' : 'graveyard', resolved: true }];
+      else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: exiledAfter(top.cast) ? 'exile' : 'graveyard', resolved: true }];
     }
     this.settleWith(tableEvents, r.overlayEvents, r.gameEvents, r.copies);
     // What a resolution changed that the table log can't show (pumps, granted keywords, one-shot rules): said in words.
@@ -1080,6 +1090,11 @@ class Live {
       if (ev.type === 'effect' && ev.effect.kind === 'rule' && ev.effect.rule.kind === 'cant') said.push(`${nameOfCard(this.table, ev.effect.iid)} can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}`);
     }
     if (said.length) this.note(`${top.source.name}: ${said.join('; ')}`);
+    // 702.185a: warped, the permanent is exiled at the beginning of the next end step (its owner may cast it on a later turn).
+    if (top.kind === 'spell' && top.cast?.alt === 'warp' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
+      this.note(`${top.source.name} was warped: it is exiled at the next end step, and its owner may cast it from exile on a later turn (702.185a)`);
+    }
     // 702.109a: dashed, it has haste and returns to its owner's hand at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'dash' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
@@ -1091,7 +1106,9 @@ class Live {
       if (e.type !== 'counter') continue;
       const gone = this.stack.history.find((h) => h.item.id === e.id)?.item;
       const iid = gone?.kind === 'spell' ? gone.source.iid : null;
-      if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== 'graveyard') this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to: 'graveyard', resolved: true }], []);
+      // 702.34a: a countered flashback spell is exiled, not put into the graveyard.
+      const to = exiledAfter(gone?.cast) ? 'exile' : 'graveyard';
+      if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to, resolved: true }], []);
     }
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
     // 702.85a: cascade's rest go to the bottom in a random order (recorded in the move, so a replay is the same).
