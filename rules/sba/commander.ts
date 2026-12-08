@@ -231,6 +231,14 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           optional: false,
         });
       }
+      // 702.103f: a bestowed Aura that is unattached, or whose creature is gone, stops being bestowed: it stays, a creature again.
+      if (options.auras && card.chosen?.bestowed && (!card.attachedTo || !onField.has(card.attachedTo))) {
+        out.push({
+          kind: 'unattach', iid, rule: '702.103f', reason: `${face.name} is no longer bestowed: it is a creature again`,
+          events: [...(card.attachedTo ? [{ type: 'attach' as const, seat: card.controller, iid, to: null }] : []), { type: 'choose', seat: card.controller, iid, key: 'bestowed', value: null }],
+          optional: false,
+        });
+      }
       // 704.5m: an Aura attached to nothing (or to something no longer on the battlefield).
       // (An Aura attached to a player, 303.4: remembered as its chosen player; it stays while that player is in the game.)
       const onPlayer = !card.attachedTo && card.chosen?.player !== undefined && !!state.players[Number(card.chosen.player)] && !state.players[Number(card.chosen.player)].lost;

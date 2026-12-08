@@ -48,6 +48,8 @@ export type Who =
   | 'chosen_players'
   /** The chosen player(s) other than the one the event is about ("the other chosen player"). */
   | 'other_chosen_player'
+  /** "Each opponent attacking that player": your opponents with a creature attacking the player the ability is about. */
+  | 'each_opponent_attacking_that_player'
   | 'it'; // the card itself ("this creature")
 
 export type Comparison = '<' | '<=' | '==' | '>=' | '>' | '!=';
@@ -180,6 +182,8 @@ export interface ObjectSpec {
   manaSpentFrom?: ObjectSpec;
   /** The objects chosen must each have a different controller ("for each opponent, up to one target permanent that player controls"). */
   differentControllers?: boolean;
+  /** "Except those that share a creature type with a creature that convoked this spell": it shares none with them. */
+  notSharesCreatureTypeWith?: 'convoked';
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }
@@ -209,6 +213,8 @@ export type Amount =
       | 'greatest_discarded_this_way'
       /** The mana the mana ability that triggered this produced. */
       | 'mana_produced'
+      /** How many different permanents this resolution put counters on ("if you put +1/+1 counters on five Dragons this way"). */
+      | 'permanents_countered_this_way'
       /** The number of colours in your commanders' colour identity (903.4). */
       | 'commander_identity_colors'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
@@ -288,6 +294,10 @@ export interface CopyExceptions {
   /** Enters with these extra counters. */
   counters?: { counter: string; amount: Amount };
   abilities?: Ability[];
+  /** "Except it's black": these colours instead of the original's ('white', …; [] = colourless). */
+  colors?: string[];
+  /** "… with no mana cost" (embalm, eternalize): its mana value is 0. */
+  noManaCost?: boolean;
 }
 
 export type Effect =
@@ -379,7 +389,7 @@ export type Effect =
   /** "Turn this face down" (701.x / 708.2a: a 2/2 creature with no name, types or abilities; it may be turned up for its morph / disguise cost). */
   | { kind: 'turn_face_down'; what: ObjectSpec }
   /** Declares a target and does nothing to it yet ("choose target opponent"): later effects name that player. */
-  | { kind: 'target'; who: Who }
+  | { kind: 'target'; who: Who; /** "Choose any number of target opponents": none, one or several (the players are "those players" for counts). */ anyNumber?: boolean }
   /** 701.12: `who` exchanges life totals with another player (`with` a Who), or their life total with a creature's toughness (`with` an object). */
   | { kind: 'exchange_life'; who: Who; with: Who | ObjectSpec }
   /** 701.12b: exchange control of two permanents: both change, or neither does. */
@@ -403,7 +413,7 @@ export type Effect =
   /** For a while, damage dealt to `who` (and, with `permanentsToo`, to permanents they control) is multiplied ("deals double that damage instead"). */
   | { kind: 'multiply_damage'; who: Who; factor: number; permanentsToo?: boolean; duration: Duration }
   | { kind: 'extra_land'; who: Who; amount: number; duration: Duration }
-  | { kind: 'extra_turn'; who: Who }
+  | { kind: 'extra_turn'; who: Who; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   | { kind: 'extra_combat'; untap?: ObjectSpec; /** "followed by an additional main phase". */ thenMainPhase?: boolean }
   | { kind: 'remove_from_combat'; what: ObjectSpec }
   /** "When you do, …": a new trigger made on resolution, with its own targets (rule 603.12). */
@@ -451,6 +461,10 @@ export type Effect =
   /** Set up a trigger for later ("at the beginning of the next end step, sacrifice it"). */
   | { kind: 'delayed'; event: TriggerEvent; effects: Effect[]; /** Triggers every time until then, not just once. */ repeatsUntil?: Duration }
   | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][]; /** "you may choose both instead" when this holds. */ allIf?: Condition; /** A mode can't be chosen again this turn. */ notChosenThisTurn?: boolean; /** Spree: the extra cost of each mode, in order. */ modeCosts?: string[] }
+  /** "Choose a kind of counter at random that `what` doesn't have on it from among …; put a counter of that kind on it." */
+  | { kind: 'random_counter'; what: ObjectSpec; among: string[] }
+  /** "The next spell `who` casts this turn has cascade": keywords for that one spell, as it is cast. */
+  | { kind: 'next_spell'; who: Who; keywords: string[] }
   | { kind: 'unparsed'; text: string };
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */
@@ -594,7 +608,7 @@ export type StaticEffect =
   | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
   | { kind: 'extra_land'; who: Who; amount: number }
   /** "You may play lands / cast spells from the top of your library / your graveyard." */
-  | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean; /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost" (118.9). */ lifeForCost?: boolean }
+  | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean; /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost" (118.9). */ lifeForCost?: boolean; /** "… using its bestow ability": only cast that way from there. */ using?: 'bestow' }
   | { kind: 'look_at_top'; who: Who }
   /** "You may cast spells as though they had flash." */
   | { kind: 'cast_as_though_flash'; who: Who; what: ObjectSpec }
@@ -621,6 +635,8 @@ export type StaticEffect =
   | { kind: 'grant_player'; who: Who; keywords: string[] }
   /** "Untap all permanents you control during each other player's untap step." */
   | { kind: 'untap_during'; what: ObjectSpec; when: 'each_other_untap_step' }
+  /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped" (after the last card is exiled, before deciding whether to cast). */
+  | { kind: 'as_you_cascade'; put: ObjectSpec; tapped?: boolean }
   | { kind: 'unparsed'; text: string };
 
 export type ReplacementEffect =
@@ -650,7 +666,7 @@ export type ReplacementEffect =
   | { kind: 'enters_prepared' }
   /** "As this transforms into [this face], …" (not a trigger: it happens with the transformation, on the face it turns to). */
   | { kind: 'as_transforms'; effects: Effect[] }
-  | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean; noncombatOnly?: boolean; /** What happens after preventing (`{ ref: 'damage_prevented' }` is the amount). */ then?: Effect[]; /** "Prevent 1 of that damage": only this much of each such damage (615.1); absent: all of it. */ amount?: number }
+  | { kind: 'prevent'; damageTo?: ObjectSpec | Who; damageFrom?: ObjectSpec; combatOnly?: boolean; noncombatOnly?: boolean; /** What happens after preventing (`{ ref: 'damage_prevented' }` is the amount). */ then?: Effect[]; /** "Prevent 1 of that damage": only this much of each such damage (615.1); absent: all of it. */ amount?: number; /** "Prevent half that damage, rounded up / down": only that part is prevented. */ half?: 'up' | 'down' }
   | { kind: 'unparsed'; text: string };
 
 export type Ability =

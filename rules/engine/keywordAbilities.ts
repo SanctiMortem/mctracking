@@ -208,7 +208,7 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   },
   // 702.129a / 702.128a: "[Cost], Exile this card from your graveyard: Create a token that's a copy of this
   // card, except it's black, it's 4/4, it has no mana cost, and it's a Zombie in addition to its other types.
-  // Activate only as a sorcery." (Embalm: white, its own size.) The colour is left as a note: copies keep theirs here.
+  // Activate only as a sorcery." (Embalm: white, its own size.)
   eternalize: (k) => graveyardCopy(k, 'eternalize', { addSubtypes: ['Zombie'], power: 4, toughness: 4 }, 'black'),
   embalm: (k) => graveyardCopy(k, 'embalm', { addSubtypes: ['Zombie'] }, 'white'),
   // 702.176a: impending. "As long as this permanent's impending cost was paid and it has a time counter on
@@ -248,7 +248,7 @@ function graveyardCopy(k: KeywordAbility, name: string, exceptions: NonNullable<
   const cost = keywordCost(k);
   if (!cost) return [];
   return [activated(name, [...cost, { kind: 'exile', what: THIS }],
-    [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: THIS, exceptions } }, { kind: 'unparsed', text: `the ${name}d token is ${colour} and has no mana cost` }],
+    [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: THIS, exceptions: { ...exceptions, colors: [colour], noManaCost: true } } }],
     { zone: 'graveyard', timing: 'sorcery' })];
 }
 
@@ -442,8 +442,12 @@ export function grantedSpellKeywords(
     if (s.effect.kind !== 'grant_all' || s.effect.what.noun !== 'spell' || !s.certain) continue;
     if (fitsObject({ ...s.effect.what, quantifier: 'a', noun: undefined, zone: undefined }, me, { controller: s.controller, sourceIid: s.sourceIid, ...(spell.earlier ? { earlierSpells: spell.earlier } : {}) }) === true) given.push(...s.effect.keywords.map((k) => k.toLowerCase()));
   }
-  const extra = given.filter((k) => k === 'cascade' && !printed.includes('cascade'))
+  // "The next spell they cast this turn has cascade": on the player until this cast uses it up.
+  // (702.85c: each instance of cascade triggers separately, so this one counts beside a printed one.)
+  const once = (view.overlay.playerEffects ?? []).flatMap((pe) => (pe.seat === seat && pe.nextSpell ? pe.nextSpell.map((k) => k.toLowerCase()) : []));
+  const extra = [...given.filter((k) => k === 'cascade' && !printed.includes('cascade')), ...once.filter((k) => k === 'cascade')]
     .map((): Ability => ({ kind: 'triggered', event: { on: 'cast', what: THIS, who: 'you' }, zone: 'stack', effects: [action('cascade', '702.85')] }));
+  given.push(...once);
   if (!extra.length) return { behaviour: b, keywords: [...new Set([...printed, ...given])] };
   const from: CardBehaviour = b ?? ({ oracleId: card.defId, name: def.name, faces: [{ name: def.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
   return { behaviour: { ...from, faces: from.faces.map((f, k) => (k === 0 ? { ...f, abilities: [...f.abilities, ...extra] } : f)) } as CardBehaviour, keywords: [...new Set([...printed, ...given])] };

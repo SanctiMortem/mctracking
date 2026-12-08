@@ -61,6 +61,8 @@ export interface StackItem {
    * a copy of a permanent spell becomes a token (707.10f).
    */
   copy?: boolean;
+  /** For a copy: how it differs from the spell it copies ("except it isn't legendary", 707.10): the token a copy of a permanent spell becomes has these. */
+  copyExceptions?: import('../behaviour/types').CopyExceptions;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
@@ -84,6 +86,8 @@ export interface TriggerContext {
   die?: number;
   /** A "when you do" trigger (603.12): "it" right after its own targeted effect is that target. */
   reflexive?: boolean;
+  /** On a delayed trigger: the player the effect that made it was about ("its controller may draw … at the beginning of the next turn's upkeep"). */
+  aboutPlayer?: SeatId;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';
@@ -114,7 +118,7 @@ export interface StackState {
 
 export type StackEvent =
   /** A player casts a spell or activates an ability (or adds something by hand). */
-  | { type: 'push'; seat: SeatId; item: NewItem }
+  | { type: 'push'; seat: SeatId; item: NewItem; /** Cast while a spell or ability resolves (608.2g): no priority is needed, and the active player has it afterwards (117.3b). */ during?: boolean }
   /** Abilities triggered at the same time (from the engine or added by hand). */
   | { type: 'trigger'; items: NewItem[] }
   /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
@@ -143,7 +147,7 @@ export type StackEvent =
    * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
    * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
    */
-  | { type: 'copy'; id?: string; item?: StackItem; times: number; by: SeatId };
+  | { type: 'copy'; id?: string; item?: StackItem; times: number; by: SeatId; /** "Copy it, except …": what the copies differ in. */ exceptions?: import('../behaviour/types').CopyExceptions };
 
 export type NewItem = Omit<StackItem, 'id' | 'edited'> & { edited?: boolean };
 
@@ -230,9 +234,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
 
   switch (event.type) {
     case 'push': {
-      if (s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
+      if (!event.during && s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
       s.items.push(mint(s, event.item));
-      s.priority = event.seat; // 117.3c
+      s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
       s.passed = [];
       break;
     }
@@ -352,6 +356,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
           // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
           cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
           ...(original.kind === 'spell' ? { copy: true } : {}),
+          ...(event.exceptions ? { copyExceptions: event.exceptions } : {}),
         }));
       }
       s.passed = [];

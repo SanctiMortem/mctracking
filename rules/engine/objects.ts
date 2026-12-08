@@ -82,7 +82,7 @@ export interface Perspective {
    * The creature types (lower case, one list per card; ['*'] = every type) of your commander(s), of the
    * source, or of the object the ability is about, for "shares a creature type with …". null = unknown.
    */
-  creatureTypesOf?: (which: 'commander' | 'this' | 'that') => string[][] | null;
+  creatureTypesOf?: (which: 'commander' | 'this' | 'that' | 'convoked') => string[][] | null;
   /** Collects, in plain words, each part of a description the engine couldn't judge (so callers can say it). */
   unsure?: string[];
   /** For "the first spell you cast … each turn": the spells its controller cast earlier this turn. Absent = unknown. */
@@ -156,6 +156,7 @@ const HANDLED = new Set([
   'orPlayer',
   'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
   'sameNameAs', 'notNamed', 'manaCostIn', 'notController', 'createdWith', 'nthThisTurn', 'manaSpentFrom', 'attachedWith',
+  'notSharesCreatureTypeWith',
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
@@ -317,6 +318,13 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     const mine = creatureTypes(obj);
     const shares = (theirs: string[]) => (mine.includes('*') ? theirs.length > 0 : theirs.includes('*') ? mine.length > 0 : mine.some((t) => theirs.includes(t)));
     if (!others.some(shares)) return false;
+  }
+  if (spec.notSharesCreatureTypeWith) {
+    const others = p.creatureTypesOf?.(spec.notSharesCreatureTypeWith) ?? null;
+    if (others === null) return dunno('the creature types of the creatures that convoked it');
+    const mine = creatureTypes(obj);
+    const shares = (theirs: string[]) => (mine.includes('*') ? theirs.length > 0 : theirs.includes('*') ? mine.length > 0 : mine.some((t) => theirs.includes(t)));
+    if (others.some(shares)) return false;
   }
   if (spec.hasCounter) {
     if (!obj.counters) return dunno('its counters');

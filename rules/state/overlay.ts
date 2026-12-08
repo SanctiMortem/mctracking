@@ -81,6 +81,10 @@ export interface RulesOverlay {
   extraCombatsAfterMain?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
+  /** Beside `extraTurns`: whether power-up abilities can't be activated during that extra turn; and the turn that holds for once it began. */
+  extraTurnNoPowerUp?: boolean[];
+  noPowerUpNext?: boolean;
+  noPowerUpTurn?: number;
   /** Effects on a player for a while: keywords ("you gain protection from everything"), rules ("your life total can't change"), extra land plays. */
   playerEffects?: PlayerEffect[];
   /** Steps, phases or turns a player skips the next time they come up (614.10: Blinding Angel's "skips their next combat phase"). */
@@ -131,7 +135,7 @@ export type OverlayEvent =
   /** An additional combat phase after this one (500.8); `used` when it starts. */
   | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
-  | { type: 'extra_turn'; seat: SeatId; used?: boolean }
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
   | { type: 'city_blessing'; seat: SeatId }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
@@ -155,7 +159,9 @@ export type OverlayEvent =
   | { type: 'then_add'; then: PendingThen }
   | { type: 'then_done' }
   /** A one-shot effect was used up ("the next time … would deal damage, prevent it"): the effect numbered `seq` ends. */
-  | { type: 'effect_used'; seq: number };
+  | { type: 'effect_used'; seq: number }
+  /** A one-shot effect on a player was used up ("the next spell they cast this turn has cascade"): the one numbered `seq` ends. */
+  | { type: 'player_effect_used'; seq: number };
 
 /** "For each 1 damage prevented this way, …": effects waiting to be done at once, outside the stack (615.5). */
 export interface PendingThen {
@@ -191,6 +197,8 @@ export interface PlayerEffect {
   damagePermanentsToo?: boolean;
   /** "The next … spell you cast this turn costs less": the effect ends with the first spell it applies to. */
   next?: boolean;
+  /** "The next spell they cast this turn has cascade": keywords the next spell this player casts has; used up by that cast. */
+  nextSpell?: string[];
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
@@ -373,6 +381,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, playerEffects: (o.playerEffects ?? []).filter((x) => x.seq !== e.seq) };
     case 'effect_used':
       return { ...o, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
+    case 'player_effect_used':
+      return { ...o, playerEffects: (o.playerEffects ?? []).filter((x) => x.seq !== e.seq) };
     case 'skip': {
       const skips = [...(o.skips ?? [])];
       if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });
@@ -418,11 +428,17 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.
+      // (A rule that comes with an extra turn is kept beside it, and holds for the turn once it starts.)
+      if (e.noPowerUp || o.extraTurnNoPowerUp?.some(Boolean)) {
+        const flags = (o.extraTurns ?? []).map((_, k) => !!o.extraTurnNoPowerUp?.[k]);
+        return e.used ? { ...o, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] ? { noPowerUpNext: true } : {}) }
+          : { ...o, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
+      }
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
     case 'city_blessing':
       return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
     case 'control_changed': {

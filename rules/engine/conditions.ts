@@ -59,7 +59,11 @@ function castInfo(env: CondEnv): CastInfo | undefined {
 function info(env: CondEnv, iid: string): ObjInfo | null {
   if (env.infoOf) return env.infoOf(iid);
   const c = env.table.cards[iid];
-  return c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[c.defId], env.overlay) }) : null;
+  const o = c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[c.defId], env.overlay) }) : null;
+  if (!o || !env.overlay) return o;
+  // In combat or not is known from the combat itself ("as long as this creature is attacking").
+  const atk = env.overlay.combat?.attackers.find((a) => a.iid === iid);
+  return { ...o, attacking: !!atk, blocking: !!env.overlay.combat?.blockers?.[iid], ...(atk ? { attackingSeat: atk.defender } : {}) };
 }
 
 const live = (env: CondEnv) => env.table.players.filter((p) => !p.lost).map((p) => p.seat);
@@ -324,10 +328,14 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       }
       return n;
     }
-    const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : null;
+    // ("for each counter on it" on an Equipment or Aura: the permanent it is attached to.)
+    const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid
+      : (a.on.quantifier === 'equipped' || a.on.quantifier === 'enchanted') && env.sourceIid ? env.table.cards[env.sourceIid]?.attachedTo ?? null : null;
     // It left the battlefield: the counters it had as it last was there (608.2h).
     if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && !env.table.players.some((p) => p.zones.battlefield.includes(iid))) return env.context.lki.counters[a.counters] ?? 0;
     const o = iid ? info(env, iid) : null;
+    // "For each counter on it": counters of every kind.
+    if (o?.counters && a.counters === 'any') return Object.values(o.counters).reduce((n, v) => n + Math.max(0, v), 0);
     return o?.counters ? o.counters[a.counters] ?? 0 : null;
   }
   if ('distinct' in a) {

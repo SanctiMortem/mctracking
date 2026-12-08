@@ -16,7 +16,8 @@ import type { SeatId, TableState } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import type { StackState } from '../stack/stack';
 import { conditionWords } from '../stack/words';
-import { evalCondition } from './conditions';
+import { evalAmount, evalCondition } from './conditions';
+import { parseCost, partsText } from './mana';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
@@ -86,6 +87,59 @@ export function restrictionHolds(view: EngineView, behaviourOf: BehaviourOf, sea
   return evalCondition(ability.restriction, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory, infoOf: charsFor(view, behaviourOf), ...(x !== undefined ? { cast: { x } } : {}) });
 }
 
+/** Where a permanent remembers that one of its power-up abilities was activated (702.193a). */
+export const powerUpKey = (face: number, index: number) => `powerup:${face}:${index}`;
+
+/**
+ * 702.193a-b: a power-up ability's mana cost during the turn its permanent entered: reduced by that
+ * permanent's mana cost (generic from generic, each colour from that colour, the excess from generic, 118.7c).
+ * Null when nothing changes.
+ */
+export function powerUpCost(view: EngineView, iid: string, ability: Extract<Ability, { kind: 'activated' }>): { mana: string; off: string } | null {
+  if (ability.keyword !== 'power-up' || view.overlay.entered?.[iid]?.turn !== view.table.turn) return null;
+  const card = view.table.cards[iid];
+  const def = card ? view.table.defs[card.copyOf ?? card.defId] : undefined;
+  const off = def?.faces?.[card!.faceIndex] && 'manaCost' in (def.faces[card!.faceIndex] as object) ? ((def.faces[card!.faceIndex] as { manaCost?: string }).manaCost ?? def.manaCost) : def?.manaCost;
+  const full = ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+  if (!off || !full || /\{X\}/.test(full + off)) return null;
+  const parts = parseCost(full);
+  const less = parseCost(off);
+  let generic = less.generic + less.hybrid.length;
+  for (const [k, n] of Object.entries(less.colored) as ['W', number][]) {
+    const take = Math.min(parts.colored[k] ?? 0, n);
+    if (take) parts.colored[k] = (parts.colored[k] ?? 0) - take;
+    if (!parts.colored[k]) delete parts.colored[k];
+    generic += n - take;
+  }
+  parts.generic = Math.max(0, parts.generic - generic);
+  return { mana: partsText(parts), off };
+}
+
+/**
+ * What an activated ability's mana costs right now, when that differs from what is printed (602.2b, 601.2f):
+ * power-up the turn its permanent entered, or "this ability costs {1} less to activate for each …"
+ * (generic mana only, never below zero). Null when nothing changes.
+ */
+export function activationCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>): { mana: string; why: string } | null {
+  const power = powerUpCost(view, iid, ability);
+  if (power) return { mana: power.mana, why: `power-up — it entered this turn, so its cost is reduced by its mana cost ${power.off}` };
+  const cc = ability.costChange;
+  const m = cc?.delta.match(/^([+-])\{(\d+)\}$/);
+  const full = ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+  if (!cc || !m || !full || /\{X\}/.test(full)) return null;
+  const env = { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) };
+  if (cc.condition !== undefined && evalCondition(cc.condition, env) !== true) return null;
+  const per = cc.per === undefined ? 1 : evalAmount(cc.per, env);
+  if (per === null || per <= 0) return null;
+  const parts = parseCost(full);
+  const n = Number(m[2]) * per;
+  if (m[1] === '+') { parts.generic += n; return { mana: partsText(parts), why: `it costs {${n}} more to activate` }; }
+  const off = Math.min(parts.generic, n);
+  if (!off) return null;
+  parts.generic -= off;
+  return { mana: partsText(parts), why: `it costs {${off}} less to activate` };
+}
+
 /**
  * Why this ability can't be activated now whatever the timing (602.5b): its "Activate only if …"
  * doesn't hold, or it's "activate only once each turn" and was used. Null when it can (or the engine
@@ -94,6 +148,11 @@ export function restrictionHolds(view: EngineView, behaviourOf: BehaviourOf, sea
 export function activationProblem(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number, ability: Extract<Ability, { kind: 'activated' }>, name = 'This ability', x?: number): string | null {
   if (ability.oncePerTurn && view.overlay.memory?.turn === view.table.turn && view.overlay.memory.fired[activationKey(view, iid, face, index)]) return `${name}: activate only once each turn (602.5b)`;
   if (ability.restriction !== undefined && restrictionHolds(view, behaviourOf, seat, iid, ability, x) === false) return `${name}: activate only if ${conditionWords(ability.restriction)} (602.5b)`;
+  // 702.193a: a power-up ability is activated only once (for as long as the permanent stays the same object).
+  if (ability.keyword === 'power-up') {
+    if (view.table.cards[iid]?.chosen?.[powerUpKey(face, index)]) return `${name}: a power-up ability can be activated only once (702.193a)`;
+    if (view.overlay.noPowerUpTurn === view.table.turn) return `${name}: power-up abilities can't be activated this turn`;
+  }
   return null;
 }
 

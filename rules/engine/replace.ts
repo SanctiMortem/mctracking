@@ -578,6 +578,8 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if ((e.combatOnly && !combat) || (e.noncombatOnly && combat)) continue;
     if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: 'a' }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
+    // "Prevent half that damage, rounded up": what is left is the other half.
+    if (e.half) { const part = e.half === 'up' ? Math.ceil : Math.floor; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent half, rounded ${e.half})`, apply: (n) => (n <= 0 ? n : n - part(n / 2)) }); continue; }
     // "… for each 1 damage prevented this way": applied last, so what it prevents is known (see below).
     // "Prevent 1 of that damage" (615.1): that much comes off each such damage; it isn't used up.
     if (typeof e.amount === 'number' && !e.then?.length) { const k = e.amount; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent ${k})`, apply: (n) => Math.max(0, n - k) }); continue; }
