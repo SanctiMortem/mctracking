@@ -254,3 +254,81 @@ describe('"doesn\'t untap during its controller\'s next untap step"', () => {
     expect(g.t.cards[ogre].tapped).toBe(false);
   });
 });
+
+describe('deck records by name (night-004)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const RECORDS = require('@/rules/data/records.json') as Record<string, { name: string; faces: CardBehaviour['faces'] }>;
+  const council = (name: string): CardBehaviour => {
+    const [id, r] = Object.entries(RECORDS).find(([, x]) => x.name === name)!;
+    return { oracleId: id, name, source: 'council', version: 1, schema: 1, faces: r.faces } as unknown as CardBehaviour;
+  };
+
+  it('The Wandering Emperor: loyalty abilities at instant speed the turn she entered, not afterwards', () => {
+    const CARDS: Record<string, CardSpec> = { ...BASE, 'The Wandering Emperor': ['Legendary Planeswalker', ''] };
+    const g = new LiveTable(CARDS, [['Bear'], ['The Wandering Emperor']], { 'The Wandering Emperor': council('The Wandering Emperor') });
+    g.put(0, 'Bear').act({ kind: 'start' });
+    // Ana flashes her in during Gabo's turn and uses −1 at once.
+    g.act({ kind: 'pass', seat: 0 });
+    cast(g, 'The Wandering Emperor', 1);
+    settle(g);
+    const emperor = g.field('The Wandering Emperor', 1)[0];
+    if (g.snap.stack.priority !== 1) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.refusal({ kind: 'activate', seat: 1, iid: emperor, index: 2 })).toBeNull();
+    g.act({ kind: 'activate', seat: 1, iid: emperor, index: 2 });
+    settle(g, (q) => (q.kind === 'choose_objects' ? [g.field('Bear')[0]] : true));
+    expect(g.t.cards[emperor].counters.loyalty).toBe(1);
+    expect(g.t.cards[g.field('Bear')[0]].counters['+1/+1']).toBe(1);
+    expect(chars(g)(g.field('Bear')[0])?.keywords).toContain('first strike');
+    // A later turn of Gabo's: sorcery timing again (606.3).
+    const turn = g.t.turn;
+    for (let i = 0; i < 12 && g.t.turn < turn + 2; i++) { g.act({ kind: 'advance', seat: g.t.activeSeat, until: 'next_turn' }); settle(g, () => []); }
+    expect(g.t.activeSeat).toBe(0);
+    expect(g.refusal({ kind: 'activate', seat: 1, iid: emperor, index: 2 })).toMatch(/606\.3|your turn|main phase|priority/i);
+  });
+
+  it('Wall of Frost: the creature it blocks stays tapped through its controller\'s next untap step', () => {
+    const CARDS: Record<string, CardSpec> = { ...BASE, 'Wall of Frost': ['Creature — Wall', '', ['0', '7']] };
+    const g = new LiveTable(CARDS, [['Ogre'], ['Wall of Frost']], { 'Wall of Frost': council('Wall of Frost') });
+    g.put(0, 'Ogre').put(1, 'Wall of Frost').act({ kind: 'start' });
+    const [ogre, wall] = [g.field('Ogre')[0], g.field('Wall of Frost', 1)[0]];
+    g.act({ kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: ogre, defender: 1 }], blockers: [{ iid: wall, blocks: [ogre] }] } as never);
+    settle(g, (q) => (q.kind === 'choose_objects' ? (q.among.includes(wall) ? [wall] : q.among.includes(ogre) ? [ogre] : []) : true));
+    for (let i = 0; i < 40 && g.t.step !== 'main2' && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.snap.overlay.lastCombat?.attackers[0]?.blocked ?? true).toBe(true);
+    expect(g.t.cards[ogre].tapped).toBe(true);
+    // Ana's turn, then Gabo's untap step: the Ogre stays tapped.
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    settle(g, () => []);
+    g.act({ kind: 'advance', seat: 1, until: 'next_turn' });
+    settle(g, () => []);
+    expect(g.t.activeSeat).toBe(0);
+    expect(g.t.cards[ogre].tapped).toBe(true);
+    // His untap step after that: it untaps.
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    settle(g, () => []);
+    g.act({ kind: 'advance', seat: 1, until: 'next_turn' });
+    settle(g, () => []);
+    expect(g.t.cards[ogre].tapped).toBe(false);
+  });
+
+  it('Volatile Stormdrake: control is exchanged, four {E} arrive, and the creature is kept by paying its mana value in {E}', () => {
+    const CARDS: Record<string, CardSpec> = { ...BASE, 'Volatile Stormdrake': ['Creature — Drake', '', ['3', '2']] };
+    const g = new LiveTable(CARDS, [['Volatile Stormdrake'], ['Ogre']], { 'Volatile Stormdrake': council('Volatile Stormdrake') });
+    g.put(1, 'Ogre').act({ kind: 'start' });
+    const ogre = g.field('Ogre', 1)[0];
+    cast(g, 'Volatile Stormdrake');
+    const paid: string[] = [];
+    settle(g, (q) => { if (q.kind === 'pay') { paid.push(q.costs); return true; } return q.kind === 'choose_objects' ? [ogre] : true; });
+    expect(paid).toEqual(['4 {E}']);
+    expect(g.t.cards[ogre].controller).toBe(0);
+    expect(g.t.players[0].counters?.energy ?? 0).toBe(0);
+    expect(names(g, 'graveyard', 1)).toEqual([]);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('Tishana\'s Tidebinder, Song of the Dryads, Corrupted Shapeshifter, The Earth Crystal: complete records the engine validates', () => {
+    for (const n of ["Tishana's Tidebinder", 'Song of the Dryads', 'Corrupted Shapeshifter', 'The Earth Crystal', 'Kitesail Larcenist', 'Windcrag Siege', 'The Irencrag']) {
+      expect(JSON.stringify(council(n).faces)).not.toMatch(/unparsed/);
+    }
+  });
+});

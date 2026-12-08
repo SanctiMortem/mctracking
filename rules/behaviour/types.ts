@@ -152,6 +152,8 @@ export interface ObjectSpec {
   enteredThisTurn?: boolean;
   /** "that came under your control this turn" (it entered, or its controller changed, this turn). */
   controlledThisTurn?: boolean;
+  /** The objects chosen must each have a different controller ("for each opponent, up to one target permanent that player controls"). */
+  differentControllers?: boolean;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }
@@ -198,7 +200,7 @@ export type Condition =
   | { kind: 'controls'; who: Who; what: ObjectSpec; atLeast?: number; exactly?: number; fewerThan?: number }
   | { kind: 'compare'; left: Amount; op: Comparison; right: Amount }
   | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
-  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' }
+  | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
   | { kind: 'that_is'; what: ObjectSpec }
   /** Something happened earlier this turn: give the `event` ("you created a token this turn"); `happened` is the worded fallback. */
@@ -314,7 +316,7 @@ export type Effect =
       rest: 'top_any_order' | 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle' | 'stay' | 'hand';
     }
   /** Exile cards from the top of a library and let someone play/cast them. */
-  | { kind: 'impulse'; who: Who; from: Who; amount: Amount; mode: 'play' | 'cast'; /** 'resolution': only while this ability resolves. */ until: Duration | 'end_of_next_turn' | 'resolution'; free?: boolean; what?: ObjectSpec; faceDown?: boolean; anyManaType?: boolean; /** Where unplayed cards go afterwards, when not left in exile. */ rest?: 'bottom_random' | 'bottom_any_order' | 'graveyard' }
+  | { kind: 'impulse'; who: Who; from: Who; amount: Amount; mode: 'play' | 'cast'; /** 'resolution': only while this ability resolves. */ until: Duration | 'end_of_next_turn' | 'resolution'; free?: boolean; what?: ObjectSpec; faceDown?: boolean; anyManaType?: boolean; /** Where unplayed cards go afterwards, when not left in exile. */ rest?: 'bottom_random' | 'bottom_any_order' | 'graveyard'; /** How many of them may be played in all ("you may play one of those cards"). */ limit?: number; /** What a spell cast this way costs rather than its mana cost ("pay life equal to its mana value"). */ altCosts?: Cost[] }
   /** Permission to play/cast specific cards (from exile, graveyard, …). */
   | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean; anyManaType?: boolean; /** "+{2}". */ costChange?: string }
   /** Cast (or, with mode 'play', also play as a land) right now without paying. */
@@ -456,7 +458,7 @@ export type Cost =
   | { kind: 'return_to_hand'; what: ObjectSpec }
   | { kind: 'reveal'; what: ObjectSpec }
   | { kind: 'mill'; amount: Amount }
-  | { kind: 'keyword'; name: string; param?: string } // exert, {E} energy…
+  | { kind: 'keyword'; name: string; param?: string; /** How many, when computed ("an amount of {E} equal to its mana value"). */ amount?: Amount } // exert, {E} energy…
   | { kind: 'unparsed'; text: string };
 
 /** Continuous effects, tagged with their rule 613 layer so the engine can order them. */
@@ -536,6 +538,8 @@ export type StaticEffect =
       abilities?: Ability[];
     }
   | { kind: 'can_be_commander' }
+  /** "You may activate [these planeswalkers'] loyalty abilities any time you could cast an instant" (606.3 otherwise: sorcery timing). */
+  | { kind: 'activate_loyalty_as_though_flash'; what: ObjectSpec }
   /** "You may activate abilities of creatures you control as though they had haste." */
   | { kind: 'activate_as_though_haste'; what: ObjectSpec }
   | { kind: 'legend_rule_off'; what: ObjectSpec }

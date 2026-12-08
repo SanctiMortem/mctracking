@@ -138,6 +138,7 @@ export function groupWords(spec: ObjectSpec | undefined): string {
   if (!spec) return '';
   const out: string[] = [];
   if (spec.shareCreatureType) out.push('they must share a creature type');
+  if (spec.differentControllers) out.push('at most one for each player');
   if (spec.totalManaValue) out.push(`their mana values must add up to ${spec.totalManaValue.op === '<=' ? 'at most' : spec.totalManaValue.op === '>=' ? 'at least' : spec.totalManaValue.op} ${typeof spec.totalManaValue.value === 'number' ? spec.totalManaValue.value : 'the amount the card says'}`);
   return out.join('; ');
 }

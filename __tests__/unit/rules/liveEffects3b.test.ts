@@ -258,3 +258,125 @@ describe('combat: ending it, redirecting an attacker, no combat damage', () => {
     expect(g.t.players[1].lost).toBeFalsy();
   });
 });
+
+describe('pieces the deck records lean on', () => {
+  it('"put a +1/+1 counter on enchanted creature" from an Aura\'s own trigger; "X counters, X being that creature\'s power"', () => {
+    const CARDS = { ...BASE, Growth: ['Enchantment — Aura', 'Enchant creature'] as CardSpec, Thicket: ['Enchantment', ''] as CardSpec };
+    const g = new LiveTable(CARDS, [['Growth', 'Thicket', 'Ogre']], {
+      Growth: rec('Growth', [{ kind: 'keyword', name: 'enchant', param: 'creature' }, etb([{ kind: 'add_counters', what: { quantifier: 'enchanted' }, counter: '+1/+1', amount: 1 }])]),
+      Thicket: rec('Thicket', [etb([{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: { stat: 'power', of: { quantifier: 'that' } } }])]),
+    });
+    g.put(0, 'Ogre').act({ kind: 'start' });
+    const ogre = g.field('Ogre')[0];
+    cast(g, 'Growth');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [ogre] : true));
+    expect(g.t.cards[ogre].counters['+1/+1']).toBe(1);
+    cast(g, 'Thicket');
+    settle(g, (q) => (q.kind === 'choose_objects' ? [ogre] : true));
+    // It was 5/5: five more.
+    expect(g.t.cards[ogre].counters['+1/+1']).toBe(6);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"create a token. It gains lifelink and haste until end of turn": the token just made', () => {
+    const CARDS = { ...BASE, Rally: ['Sorcery', ''] as CardSpec };
+    const g = new LiveTable(CARDS, [['Rally']], { Rally: spell('Rally', [
+      { kind: 'create_token', who: 'you', amount: 1, token: { name: 'Goblin', power: '1', toughness: '1', colors: ['red'], types: ['creature', 'Goblin'] } },
+      { kind: 'grant', what: { quantifier: 'that' }, keywords: ['lifelink', 'haste'], duration: 'end_of_turn' },
+    ]) });
+    g.act({ kind: 'start' });
+    cast(g, 'Rally');
+    settle(g);
+    expect(chars(g)(g.field('Goblin')[0])?.keywords.sort()).toEqual(['haste', 'lifelink']);
+  });
+
+  it('"sacrifice that creature unless you pay {E} equal to its mana value": paid from your energy, or not payable', () => {
+    for (const energy of [4, 1]) {
+      const CARDS = { ...BASE, Deal: ['Sorcery', ''] as CardSpec };
+      const g = new LiveTable(CARDS, [['Deal', 'Ogre']], { Deal: spell('Deal', [
+        { kind: 'tap', what: { quantifier: 'target', types: ['creature'], controller: 'you' } },
+        { kind: 'add_counters', what: 'you', counter: 'energy', amount: energy },
+        { kind: 'unless_pays', who: 'you', costs: [{ kind: 'keyword', name: 'energy', amount: { stat: 'mana_value', of: { quantifier: 'that' } } }], effects: [{ kind: 'sacrifice', who: 'you', what: { quantifier: 'that' } }] },
+      ]) });
+      g.put(0, 'Ogre').act({ kind: 'start' });
+      const ogre = g.field('Ogre')[0];
+      cast(g, 'Deal');
+      const asked: string[] = [];
+      settle(g, (q) => { if (q.kind === 'pay') { asked.push(q.costs); return true; } return q.kind === 'choose_objects' ? [ogre] : true; });
+      if (energy === 4) {
+        expect(asked).toEqual(['4 {E}']);
+        expect(g.t.players[0].counters?.energy ?? 0).toBe(0);
+        expect(names(g, 'battlefield')).toEqual(['Ogre']);
+      } else {
+        expect(asked).toEqual([]); // one {E} can't pay four: nothing to ask
+        expect(names(g, 'graveyard')).toContain('Ogre');
+      }
+    }
+  });
+
+  it('"exile the top card of each player\'s library; you may play one of them, paying life equal to its mana value"', () => {
+    const CARDS = { ...BASE, Nezumi: ['Sorcery', ''] as CardSpec };
+    const g = new LiveTable(CARDS, [['Nezumi'], ['Ogre'], ['Bear']], { Nezumi: spell('Nezumi', [{ kind: 'impulse', who: 'you', from: 'each_player', amount: 1, mode: 'play', until: 'end_of_turn', limit: 1, altCosts: [{ kind: 'pay_life', amount: { stat: 'mana_value', of: { quantifier: 'that' } } }] }]) });
+    setup(g, { type: 'move', seat: 1, iids: [g.hand('Ogre', 1)], to: 'library', where: 'top' }, { type: 'move', seat: 2, iids: [g.hand('Bear', 2)], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    cast(g, 'Nezumi');
+    settle(g);
+    const [mine, ogre, bear] = [g.t.players[0].zones.exile[0], g.t.players[1].zones.exile[0], g.t.players[2].zones.exile[0]];
+    expect(g.snap.overlay.mayPlay).toMatchObject([{ iids: [mine, ogre, bear], limit: 1, lifeForCost: true }]);
+    // Ana's Ogre, for 4 life and no mana.
+    g.act({ kind: 'cast', seat: 0, iid: ogre });
+    settle(g);
+    expect(g.t.players[0].life).toBe(36);
+    expect(g.t.cards[ogre].controller).toBe(0);
+    // One of them only: the others stay exiled, with no permission left.
+    expect(g.snap.overlay.mayPlay ?? []).toEqual([]);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: bear, pay: { self: true } })).not.toBeNull();
+  });
+
+  it('"if it\'s a combat phase, you may end the combat phase": not asked in a main phase', () => {
+    const CARDS = { ...BASE, Mandate: ['Instant', ''] as CardSpec };
+    const g = new LiveTable(CARDS, [['Mandate', 'Bear']], { Mandate: spell('Mandate', [{ kind: 'untap', what: { quantifier: 'each', types: ['creature'], controller: 'you' } }, { kind: 'if', condition: { kind: 'any_combat' }, then: [{ kind: 'may', who: 'you', effects: [{ kind: 'end_combat' }] }] }]) });
+    g.put(0, 'Bear');
+    setup(g, { type: 'tap', seat: 0, iids: [g.field('Bear')[0]], tapped: true });
+    g.act({ kind: 'start' });
+    cast(g, 'Mandate');
+    settle(g, (q) => { throw new Error(`asked ${q.kind}`); });
+    expect(g.t.cards[g.field('Bear')[0]].tapped).toBe(false);
+    expect(names(g, 'graveyard')).toEqual(['Mandate']);
+  });
+
+  it('"for each player, up to one other target artifact or creature that player controls": at most one per player', () => {
+    const CARDS = { ...BASE, Pirate: ['Creature — Human Pirate', '', ['2', '3']] as CardSpec };
+    const g = new LiveTable(CARDS, [['Pirate', 'Elf'], ['Bear', 'Ogre']], { Pirate: rec('Pirate', [etb([{ kind: 'tap', what: { quantifier: 'any_number_target', anyTypes: ['artifact', 'creature'], notThis: true, differentControllers: true } }])]) });
+    g.put(0, 'Elf').put(1, 'Bear', 'Ogre').act({ kind: 'start' });
+    const [elf, bear, ogre] = [g.field('Elf')[0], g.field('Bear', 1)[0], g.field('Ogre', 1)[0]];
+    cast(g, 'Pirate');
+    for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.question?.text).toMatch(/at most one for each player/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [bear, ogre] })).toMatch(/at most one for each player/);
+    g.act({ kind: 'answer', seat: 0, answer: [elf, ogre] });
+    settle(g);
+    expect([elf, bear, ogre].map((x) => g.t.cards[x].tapped)).toEqual([true, false, true]);
+  });
+
+  it('"it\'s no longer suspected": menace and "can\'t block" go with the designation', () => {
+    const CARDS = { ...BASE, Goat: ['Creature — Goat', '', ['1', '1']] as CardSpec };
+    const g = new LiveTable(CARDS, [['Goat', 'Bear']], { Goat: rec('Goat', [
+      etb([{ kind: 'keyword_action', name: 'suspect', what: { quantifier: 'this' } }]),
+      { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'one_or_more', types: ['creature'], controller: 'you', notThis: true } }, effects: [
+        { kind: 'may', who: 'you', effects: [{ kind: 'keyword_action', name: 'suspect', what: { quantifier: 'one_of_those', notThis: true } }], ifDo: [{ kind: 'keyword_action', name: 'unsuspect', what: { quantifier: 'this' } }] },
+      ] },
+    ]) });
+    g.act({ kind: 'start' });
+    cast(g, 'Goat');
+    settle(g);
+    const goat = g.field('Goat')[0];
+    expect(chars(g)(goat)?.keywords).toContain('menace');
+    cast(g, 'Bear');
+    settle(g);
+    const bear = g.field('Bear')[0];
+    expect(g.t.cards[goat].chosen?.suspected).toBeUndefined();
+    expect(chars(g)(goat)?.keywords).not.toContain('menace');
+    expect(g.t.cards[bear].chosen?.suspected).toBe('yes');
+  });
+});

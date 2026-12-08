@@ -188,6 +188,8 @@ export interface MayPlay {
   anyManaType?: boolean;
   /** How many of these cards may be played this way in all ("you may play one of them"). */
   limit?: number;
+  /** A spell cast this way is paid for with life equal to its mana value rather than its mana cost (118.9). */
+  lifeForCost?: boolean;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
@@ -391,7 +393,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'may_play':
       return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), e.grant] };
     case 'may_play_used':
-      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid) })).filter((m) => m.iids.length) };
+      // "You may play one of those cards": a permission with a limit is used up with the card (the others stay exiled).
+      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => (m.iids.includes(e.iid) ? { ...m, iids: m.limit !== undefined && m.limit <= 1 ? [] : m.iids.filter((x) => x !== e.iid), ...(m.limit !== undefined ? { limit: m.limit - 1 } : {}) } : m)).filter((m) => m.iids.length) };
     case 'cast_info':
       return { ...o, seq, castOf: { ...(o.castOf ?? {}), [e.iid]: e.info } };
     case 'hidden': {

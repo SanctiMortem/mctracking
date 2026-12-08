@@ -361,6 +361,8 @@ class Live {
       const common = named.length ? named[0].filter((t) => named.every((s) => s.includes(t))) : ['*'];
       if (!common.length || sets.some((s) => !s.length)) return 'they must share a creature type';
     }
+    // "For each opponent, up to one target permanent that player controls": no two with the same controller.
+    if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
     if (spec.totalManaValue) {
       const v = spec.totalManaValue.value;
       const limit = typeof v === 'number' ? v : v === 'X' ? item.cast?.x ?? null : null;
@@ -826,6 +828,9 @@ class Live {
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
     // "… without paying its mana cost" (118.9): the grant says so.
     if (grant?.free && !info.alt) cast.free = true;
+    // "Pay life equal to its mana value rather than paying its mana cost" (118.9): no mana; the life is paid as it's cast.
+    const lifeCost = grant?.lifeForCost && !info.alt && !duringResolution ? def?.manaValue ?? 0 : null;
+    if (lifeCost !== null) cast.free = true;
     const who = this.table.players[seat]?.name;
     // 709.3: a split card: which half (or both, fused from the hand, 702.102a).
     const halves = splitHalves(def);
@@ -973,6 +978,7 @@ class Live {
     // in exile, in everyone's sight, until it resolves or is countered.
     if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile' }], []);
     if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
+    if (lifeCost) { this.settleWith([{ type: 'life', seat, delta: -lifeCost }], []); this.note(`${def.name}: ${who} paid ${lifeCost} life rather than its mana cost`); }
     this.stack = applyStack(this.stack, { type: 'push', seat, item });
     // A spell the engine has nothing for (no record, pieces it can't read, an instant or sorcery with no effects): say so.
     if (!duringResolution || !built) {

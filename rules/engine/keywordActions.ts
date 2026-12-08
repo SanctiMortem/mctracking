@@ -422,6 +422,14 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
+    // "It's no longer suspected" (701.60c: it loses menace and "can't block" with the designation).
+    case 'unsuspect': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual('it is no longer suspected (choose which creature)');
+      for (const iid of iids) if (h.table.cards[iid]?.chosen?.suspected) h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'suspected', value: null });
+      return;
+    }
+
     // 701.65a: exile them; for as long as each stays exiled, its owner may cast it for {2} rather than its mana cost.
     case 'airbend': {
       const stackTargets = (h.legal[`t${i}`] ?? []).filter((t) => 'stackId' in t);

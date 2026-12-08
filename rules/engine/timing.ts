@@ -20,7 +20,7 @@ import { evalCondition } from './conditions';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics } from './statics';
+import { activeStatics, covers } from './statics';
 import { splitSecondOnStack } from './keywordAbilities';
 import { offeringChoices } from './costs';
 import { activateVerdict, castVerdict } from './restrictions';
@@ -162,9 +162,17 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
       const allowed = loyaltyAllowance(view, seat);
       if (used >= allowed) return `${table.defs[card.defId]?.name ?? 'This planeswalker'} has already used ${allowed > 1 ? `${allowed} loyalty abilities` : 'a loyalty ability'} this turn (606.3)`;
     }
-    if (ability.timing === 'sorcery' || loyalty) return sorcery(loyalty ? '606.3' : '602.5d');
+    // "You may activate her loyalty abilities any time you could cast an instant" (while the static says so).
+    const anyTime = loyalty && loyaltyAnyTime(view, behaviourOf, seat, iid);
+    if (ability.timing === 'sorcery' || (loyalty && !anyTime)) return sorcery(loyalty ? '606.3' : '602.5d');
   }
   return null;
+}
+
+/** "You may activate her loyalty abilities any time you could cast an instant": does a static say so for this planeswalker now? */
+export function loyaltyAnyTime(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+  const me = charsFor(view, behaviourOf)(iid);
+  return !!me && activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'activate_loyalty_as_though_flash' && s.certain && s.controller === seat && covers(s.effect.what, me, s) === true);
 }
 
 /** How many loyalty abilities this planeswalker (this time on the battlefield) activated this turn (606.3). */
