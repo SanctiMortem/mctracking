@@ -334,7 +334,7 @@ describe('"exile target card from a graveyard; if it was a land card, add mana; 
     const h = table([['Destiny', 'Bear'], ['Ogre']]).put(0, 'Destiny');
     setup(h, { type: 'move', seat: 0, iids: [h.hand('Bear')], to: 'graveyard' });
     // One card in all graveyards: it is the only target.
-    until(h.act({ kind: 'start' }), (x) => x.t.step === 'main1' && !x.snap.stack.items.length && !x.snap.pending, (q) => (q.kind === 'choose_objects' ? (q.among as string[]).slice(0, 1) : true));
+    until(h.act({ kind: 'start' }), (x) => x.t.players[1].life < 40, (q) => (q.kind === 'choose_objects' ? (q.among as string[]).slice(0, 1) : true));
     expect(h.t.players[0].life).toBe(42);
     expect(h.t.players[1].life).toBe(38);
   });
