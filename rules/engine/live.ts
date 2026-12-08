@@ -1163,6 +1163,26 @@ class Live {
     }
   }
 
+  /**
+   * The table changed by hand while attackers, blockers or combat damage were being asked: the
+   * question is asked again from the table as it is now (a blocker that left isn't offered, the
+   * damage shown is what will be dealt), with the answers given so far.
+   */
+  reaskCombat() {
+    const p = this.snap.pending;
+    if (!p || p.kind !== 'combat' || this.stack.items.length || this.stack.pendingTriggers.length || !canAdvance(this.table, this.stack)) return;
+    const kept = { snap: this.snap, table: this.table, stack: this.stack };
+    try {
+      this.snap = { ...this.snap, private: {} };
+      delete this.snap.pending;
+      this.nextStep([], {}, p.answers);
+    } catch (e) {
+      if (e instanceof AskNeeded) throw e;
+      // It couldn't be asked again: the question stays as it was.
+      this.snap = kept.snap; this.table = kept.table; this.stack = kept.stack;
+    }
+  }
+
   /** The attack and block answers being replayed into the step that's starting (Pending 'combat'). */
   private combatQueue: Answer[] = [];
   private combatUsed: Answer[] = [];
@@ -1505,7 +1525,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           }
           break;
         case 'manual': {
-          if (prior.pending) live.snap.pending = prior.pending;
+          // A move made by hand while a player is being asked: the question stays on their phone (it used
+          // to vanish while the engine kept waiting for it: a dead end).
+          if (prior.pending) { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; }
           // A step chosen by hand: the engine walks there, so every step on the way fires its triggers.
           const steps = action.events.filter((e) => e.type === 'step');
           const turns = action.events.filter((e) => e.type === 'next_turn');
@@ -1517,7 +1539,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             // An instant or sorcery dragged onto the battlefield: cast it (it never stays there).
             const e = action.events[0] as Extract<TableEvent, { type: 'move' }>;
             live.cast(action.seat, e.iids[0]);
-          } else live.settleManual(action.events);
+          } else { live.settleManual(action.events); live.reaskCombat(); }
           break;
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
