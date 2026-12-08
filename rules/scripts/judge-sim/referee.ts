@@ -11,7 +11,7 @@ import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import { isPlaceholder, viewFor } from '@/game/view';
 import { charsFor } from '@/rules/engine/characteristics';
 import { canAct } from '@/rules/engine/autopass';
-import { timingProblem } from '@/rules/engine/timing';
+import { landsLeft, timingProblem } from '@/rules/engine/timing';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 
@@ -34,6 +34,12 @@ export class Referee {
   flags: Flag[] = [];
   /** Card ids revealed to everyone at some point (701.20), and so no longer secret by name. */
   private revealed = new Set<string>();
+  /**
+   * `owner:name` of cards everyone has seen (revealed, or public before going to a hand or library).
+   * A card gets a new id when it enters a hidden zone at a shared table, so the id alone loses track:
+   * a card revealed by cascade and put on the bottom is still known by name.
+   */
+  private revealedNames = new Set<string>();
   private landsThisTurn = new Map<SeatId, number>();
   private turnSeen = -1;
   private drewThisTurn = new Set<SeatId>();
@@ -79,18 +85,21 @@ export class Referee {
       this.drewThisTurn.clear();
       for (const p of after.players) this.handAtTurnStart.set(p.seat, p.zones.hand.length);
     }
-    if (e.type === 'reveal') e.iids.forEach((i) => this.revealed.add(i));
+    if (e.type === 'reveal') e.iids.forEach((i) => { this.revealed.add(i); if (before.cards[i]) this.revealedNames.add(`${before.cards[i].owner}:${this.nameOf(before, i)}`); });
     // A card everyone saw face up in a public zone (exiled by cascade, a permanent bounced) and that then went
     // to a hand or library: its name is public knowledge, so naming it afterwards is no leak (only where it sits is hidden).
     if (e.type === 'move' && (e.to === 'library' || e.to === 'hand')) {
       const wasPublic = new Set(before.players.flatMap((p) => [...p.zones.battlefield, ...p.zones.exile, ...p.zones.graveyard, ...p.zones.command]));
-      for (const iid of e.iids) if (wasPublic.has(iid) && !before.cards[iid]?.faceDown) this.revealed.add(iid);
+      for (const iid of e.iids) if (wasPublic.has(iid) && !before.cards[iid]?.faceDown) { this.revealed.add(iid); this.revealedNames.add(`${before.cards[iid].owner}:${this.nameOf(before, iid)}`); }
     }
     if (e.type === 'search_library' && e.reveal) e.found.forEach((f) => this.revealed.add(f.iid));
     if (e.type === 'move' && e.played) {
       const n = (this.landsThisTurn.get(e.seat) ?? 0) + 1;
       this.landsThisTurn.set(e.seat, n);
-      if (n > 1) this.flag(after, 'land-drop', `${after.players[e.seat].name} played land #${n} this turn (305.2): ${e.iids.map((i) => this.nameOf(before, i)).join(', ')}`);
+      // 305.2: one land a turn, plus what "you may play an additional land" effects allow (the engine's own count, before this play).
+      const snapBefore = before.rules as unknown as RulesSnapshot | undefined;
+      const allowed = snapBefore ? landsLeft({ table: before, overlay: snapBefore.overlay }, this.behaviourOf, e.seat) >= 1 : n <= 1;
+      if (n > 1 && !allowed) this.flag(after, 'land-drop', `${after.players[e.seat].name} played land #${n} this turn (305.2): ${e.iids.map((i) => this.nameOf(before, i)).join(', ')}`);
       if (e.seat !== after.activeSeat) this.flag(after, 'land-drop', `${after.players[e.seat].name} played a land on another player's turn (305.1)`);
     }
     if (e.type === 'draw' && after.step === 'draw' && e.seat === after.activeSeat) this.drewThisTurn.add(e.seat);
@@ -195,6 +204,7 @@ export class Referee {
       for (const z of HIDDEN) for (const iid of p.zones[z]) {
         if (this.revealed.has(iid) || this.publicThisStep.has(iid)) continue;
         const n = this.nameOf(t, iid);
+        if (this.revealedNames.has(`${p.seat}:${n}`)) continue;
         if (!visible.has(n)) out.add(n);
       }
     }
