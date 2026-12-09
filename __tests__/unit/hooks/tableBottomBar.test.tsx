@@ -98,13 +98,17 @@ describe('the table screen: one bar at the bottom', () => {
     expect(onExit).toHaveBeenCalled();
   });
 
-  it('engine on: the step line sits between the table and the hand with Mana, Stack and Undo; End turn and Next step are in the bar', () => {
+  it('engine on (option B): no step line; the turn and step are a label on the table, Undo top right, Mana beside More, no Stack button; End turn and Next step in the bar', () => {
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     fireEvent.press(screen.getByText('Keep'));
     expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
+    expect(at('table-wrap')).toBeLessThan(at('Turn 1 · Main 1'));
     expect(screen.getByText('Mana')).toBeTruthy();
-    expect(screen.getByText('Stack · 0')).toBeTruthy();
+    expect(at('bottom-bar')).toBeLessThan(at('mana-button'));
+    expect(screen.queryByText(/^Stack · /)).toBeNull();
     expect(screen.getAllByLabelText('Undo')).toHaveLength(1);
+    // Undo is in the players row, before the table.
+    expect(at('Undo')).toBeLessThan(at('table-wrap'));
     expect(screen.getByLabelText('End turn')).toBeTruthy();
     expect(screen.getByLabelText('Next step')).toBeTruthy();
     // The by-hand pair is gone (Draw stays under Library).
@@ -115,9 +119,9 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByText('Draw 1')).toBeTruthy();
     // Picking one puts the line away again.
     expect(screen.queryByTestId('zone-pop')).toBeNull();
-    // Order: the table with the closed hand held in its bottom-left corner, the step line, the bar.
+    // Order: the table (with its label and the closed hand held in its bottom-left corner), then the bar.
     expect(at('table-wrap')).toBeLessThan(at('hand-row'));
-    expect(at('hand-arc')).toBeLessThan(at('Turn 1 · Main 1'));
+    expect(at('hand-arc')).toBeLessThan(at('bottom-bar'));
     expect(at('Turn 1 · Main 1')).toBeLessThan(at('bottom-bar'));
     expect(at('"Next step"')).toBeGreaterThan(at('bottom-bar'));
   });
@@ -186,9 +190,11 @@ describe('the table screen: one bar at the bottom', () => {
     // The call sits under the table and above the step line.
     expect(screen.getByText('Your priority: respond or pass')).toBeTruthy();
     expect(at('table-wrap')).toBeLessThan(at('respond or pass'));
-    expect(screen.getByText('Stack · 1')).toBeTruthy();
-    expect(at('respond or pass')).toBeLessThan(at('Stack · 1'));
-    expect(at('Stack · 1')).toBeLessThan(at('bottom-bar'));
+    // The stack card floats on the table with its tab; the call sits above the bar.
+    expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
+    expect(at('table-wrap')).toBeLessThan(at('stack-tab'));
+    expect(at('stack-tab')).toBeLessThan(at('respond or pass'));
+    expect(at('respond or pass')).toBeLessThan(at('bottom-bar'));
     expect(screen.queryByLabelText('End turn')?.props.accessibilityState?.disabled).toBe(true);
     fireEvent.press(screen.getByLabelText('Pass'));
     expect(pass).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
@@ -256,7 +262,7 @@ describe('the table screen: one bar at the bottom', () => {
       // Portrait: the piles are behind the Zones button.
       if (screen.queryByTestId('zones-button') && !screen.queryByTestId('zone-pop')) fireEvent.press(screen.getByTestId('zones-button'));
       for (const l of [/^Library, \d+ cards$/, /^Graveyard, \d+ cards$/, /^Exile, \d+ cards$/, /^More$/, /^End turn$/, /^Resolve$/, /^Undo$/, /^Zoom into your hand$/, /^Back to your board$/, /^See the whole table$/, /^Life 40, poison 0\. Change$/, /^Ana, 40 life/]) expect(screen.getAllByLabelText(l).length).toBeGreaterThan(0);
-      expect(screen.getByText('Stack · 1')).toBeTruthy();
+      expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
       expect(screen.getByText('Mana')).toBeTruthy();
     };
     // Landscape: left rail holds the piles, the right column the players, the step and the buttons.
@@ -266,8 +272,11 @@ describe('the table screen: one bar at the bottom', () => {
     expect(at('Graveyard')).toBeLessThan(at('table-wrap'));
     expect(at('table-wrap')).toBeLessThan(at('hand-row'));
     expect(at('hand-row')).toBeLessThan(at('right-column'));
+    // The step words stay in the column (not also on the table); Mana is on the rail.
+    expect(screen.getAllByText('Turn 1 · Main 1')).toHaveLength(1);
     expect(at('right-column')).toBeLessThan(at('Turn 1 · Main 1'));
     expect(at('Turn 1 · Main 1')).toBeLessThan(at('"Resolve"'));
+    expect(at('mana-button')).toBeLessThan(at('table-wrap'));
     reachable();
     fireEvent.press(screen.getByLabelText('Resolve'));
     expect(act).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
@@ -328,7 +337,7 @@ describe('the table screen: one bar at the bottom', () => {
     drop(iid);
     fireEvent.press(screen.getByText('Put it there without casting'));
     expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
-    expect(screen.getByText('Stack · 0')).toBeTruthy();
+    expect(screen.queryByTestId('stack-tab')).toBeNull();
     on.unmount();
     // Engine off: straight onto the table, no question.
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);

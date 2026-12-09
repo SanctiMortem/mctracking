@@ -976,7 +976,11 @@
       "openHand": "Zoom into your hand",
       "cards": "{{n}} cards",
       "zones": "Zones",
-      "zonesLabel": "Your zones: library {{library}}, graveyard {{graveyard}}, exile {{exile}}. Show them"
+      "zonesLabel": "Your zones: library {{library}}, graveyard {{graveyard}}, exile {{exile}}. Show them",
+      "stackTab": "Stack · {{n}} ›",
+      "stackOpen": "The stack, {{n}} on it: open the list",
+      "stackMenu": "Stack and history",
+      "stackMenuHint": "what is on it, what resolved, what the engine left to you"
     },
     "players": {
       "turn": "turn",
@@ -996,7 +1000,8 @@
       "life": "Life {{life}}, poison {{poison}}. Change",
       "mulligan": "Mulligan",
       "turnN": "Turn {{n}}",
-      "back": "Back"
+      "back": "Back",
+      "goldfish": "Goldfish {{life}}"
     },
     "rail": {
       "label": "{{name}}'s zones",
@@ -1025,7 +1030,8 @@
       "yourTurn": "Your turn",
       "theirTurn": "{{name}}'s turn",
       "yourPriority": "Your priority",
-      "toAct": "{{name}} to act"
+      "toAct": "{{name}} to act",
+      "step": "Turn {{n}} · {{step}}"
     }
   }
 }
