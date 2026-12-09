@@ -378,9 +378,11 @@ export class TableEngine {
   }
 
   private lastGroup(): LogEntry[] | null {
-    const live = this.log.filter((e) => !e.undone && e.actor !== 'server');
+    // A token's picture (`token_art`) is looks only: never an undo step, and it stays when the step before it is undone.
+    const counts = (e: LogEntry) => !e.undone && e.event.type !== 'token_art';
+    const live = this.log.filter((e) => counts(e) && e.actor !== 'server');
     if (live.length === 0) return null;
-    const lastLive = this.log.filter((e) => !e.undone);
+    const lastLive = this.log.filter(counts);
     const newest = lastLive[lastLive.length - 1];
     // The newest step at the table must be a player's, not the deal.
     if (newest.actor === 'server') return null;

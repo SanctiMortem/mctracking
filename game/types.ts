@@ -59,6 +59,11 @@ export interface CardDef {
   /** Scryfall oracle id: the key of the card's rules record (rules engine). */
   oracleId?: string | null;
   colors: string[];
+  /**
+   * Tokens the rules engine made: the name of the card whose spell or ability made them (public: it
+   * resolved on the stack). The phone uses it to find the token printing that card links to.
+   */
+  madeBy?: string;
 }
 
 /** One physical card in this game. */
@@ -308,6 +313,12 @@ export type TableEvent =
       emblem?: boolean;
     }
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
+  /**
+   * The picture of a kind of token (every token with this def, at every seat): set by the phone of a
+   * player who controls one, after looking it up on Scryfall or picking it ("Change art…"). Looks
+   * only: nothing about the game changes, it's no undo step, and null images go back to the plain card.
+   */
+  | { type: 'token_art'; seat: SeatId; defId: string; imageNormal: string | null; imageSmall: string | null }
   | { type: 'top_revealed'; seat: SeatId; on: boolean }
   | { type: 'life'; seat: SeatId; delta: number }
   // Rules engine: turn structure. `seat` is the active player. The untap and draw

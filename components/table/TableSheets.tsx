@@ -18,6 +18,9 @@ import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
 import { permanentStatus } from './playerStatus';
+import { artable, cachedTokenArt, tokenArtEvent, type FindTokenArt } from './tokenArt';
+import { tw } from './words';
+import { tokenArtQuery, tokenFits, type TokenArtResult } from '@/services/tokenArt';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
@@ -55,9 +58,11 @@ interface CardMenuProps {
   onAttachPick: (iid: string) => void;
   /** Rules engine: what the engine can do with this card (Cast, Activate…), shown first. */
   engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void; disabled?: string }[];
+  /** A token's "Change art…": pick another printed token for this kind of token. */
+  onChangeArt?: (defId: string) => void;
 }
 
-export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions }: CardMenuProps) {
+export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt }: CardMenuProps) {
   const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
   // Hideaway (702.75): the card exiled face down under this permanent; only its controller may look.
@@ -123,6 +128,9 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
             <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
           <SheetAction label="Make a copy" hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
+          {onChangeArt && card.isToken && !card.faceDown && !card.copyOf && card.controller === SEAT && artable(def) ? (
+            <SheetAction label={tw('tokenArt.changeArt')} hint={tw('tokenArt.changeArtHint')} onPress={() => { onClose(); onChangeArt(def.id); }} />
+          ) : null}
           {under && state.cards[under] ? (
             <>
               <SheetAction label={lookUnder ? 'Hide the card under it' : 'Look at the card under it'} hint="only you see it" onPress={() => setLookUnder((v) => !v)} />
@@ -631,6 +639,70 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
         disabled={!name.trim()}
         onPress={() => create(customTokenDef({ name, power: power || null, toughness: toughness || null, colors }))}
       />
+    </Sheet>
+  );
+}
+
+// ─── Token art ────────────────────────────────────────────────────────────────
+
+/**
+ * "Change art…" on a token: the printed tokens with its name, the ones that fit (the card that made it links
+ * to them, or same size and colours) first. The pick shows on every token of this kind at the table.
+ */
+export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onClose }: {
+  state: TableState;
+  defId: string | null;
+  dispatch: Dispatch;
+  find: FindTokenArt | undefined;
+  onPlain: (defId: string) => void;
+  onClose: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { width } = useWindowDimensions();
+  const def = defId ? state.defs[defId] : undefined;
+  const [result, setResult] = useState<TokenArtResult | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const key = def ? JSON.stringify(tokenArtQuery(def)) : '';
+  useEffect(() => {
+    if (!def || !find) return;
+    let cancelled = false;
+    setResult(null);
+    setStatus('loading');
+    cachedTokenArt(find, tokenArtQuery(def))
+      .then((r) => { if (!cancelled) { setResult(r); setStatus('idle'); } })
+      .catch(() => { if (!cancelled) setStatus('error'); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, find]);
+  if (!def || !defId) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
+  const q = tokenArtQuery(def);
+  const tileWidth = Math.min(110, (Math.min(width, 640) - 32 - 3 * 8) / 4);
+  const pick = (print: { imageNormal: string | null; imageSmall: string | null } | null) => {
+    if (!print) onPlain(defId);
+    dispatch(tokenArtEvent(SEAT, defId, print));
+    onClose();
+  };
+  return (
+    <Sheet visible title={tw('tokenArt.title')} subtitle={tw('tokenArt.subtitle', { name: def.name })} onClose={onClose}>
+      {status === 'loading' ? <Text style={styles.empty}>{tw('tokenArt.searching')}</Text> : null}
+      {status === 'error' ? <Text style={styles.empty}>{tw('tokenArt.error')}</Text> : null}
+      {status === 'idle' && result && !result.choices.length ? <Text style={styles.empty}>{tw('tokenArt.none')}</Text> : null}
+      <View style={styles.tokenGrid}>
+        {(result?.choices ?? []).map((t) => {
+          const fits = tokenFits(q, t, true);
+          const current = t.imageNormal === def.imageNormal;
+          return (
+            <Pressable key={t.scryfallId} onPress={() => pick(t)} style={{ width: tileWidth, opacity: current ? 0.5 : 1 }} accessibilityRole="button" accessibilityLabel={`${t.name} ${t.power ?? ''}/${t.toughness ?? ''}`}>
+              <BoardCard def={tokenDef(t)} width={tileWidth} />
+              <Text style={styles.tokenLabel} numberOfLines={2}>
+                {t.power ? `${t.power}/${t.toughness}` : t.name}
+                {fits ? '' : ` · ${tw('tokenArt.other')}`}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {def.imageNormal ? <SheetAction label={tw('tokenArt.plain')} hint={tw('tokenArt.plainHint')} onPress={() => pick(null)} /> : null}
     </Sheet>
   );
 }

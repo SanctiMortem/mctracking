@@ -59,6 +59,15 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return event.count >= 1 && event.count <= 99 ? null : 'Pick between 1 and 99 cards';
     case 'token_create':
       return event.count >= 1 && event.count <= 50 ? null : 'Pick between 1 and 50 tokens';
+    case 'token_art': {
+      // Only Scryfall's own card pictures, only for a token kind this seat has face up on its battlefield.
+      const pic = (u: unknown) => u === null || (typeof u === 'string' && u.length < 300 && /^https:\/\/cards\.scryfall\.io\//.test(u));
+      if (!pic(event.imageNormal) || !pic(event.imageSmall)) return 'Not a card picture';
+      if (typeof event.defId !== 'string' || !event.defId.startsWith('token:') || !state.defs[event.defId]) return 'Not a token';
+      const field = state.players[seat]?.zones.battlefield ?? [];
+      return field.some((iid) => { const c = state.cards[iid]; return c?.isToken && !c.faceDown && !c.copyOf && c.defId === event.defId && c.controller === seat; })
+        ? null : 'You have no such token';
+    }
     case 'dice':
       return event.sides >= 2 && event.sides <= 100 ? null : 'Dice have 2 to 100 sides';
     // Rules engine events a phone may send (the server's rules engine makes the others).

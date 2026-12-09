@@ -229,6 +229,15 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     const em = await manual(g, [{ type: 'token_create', seat: 0, def: emblem, count: 1, emblem: true }]);
     await new Promise((r) => setTimeout(r, 200));
     check(em.t === 'update' && n.view.players[0].zones.command.some((i: string) => n.view.defs[n.view.cards[i]?.defId]?.typeLine === 'Emblem'), '[emblem] the emblem is in the command zone on the other phone');
+    // A token's picture (token_art): sent as a plain event, like the phone does after looking it up.
+    const soldier = { id: 'token:custom:soldier:1/1:W', name: 'Soldier', typeLine: 'Token Creature — Soldier', oracleText: null, imageNormal: null, imageSmall: null, faces: null, power: '1', toughness: '1', colors: ['W'], madeBy: 'Test' };
+    await manual(g, [{ type: 'token_create', seat: 0, def: soldier, count: 2 }]);
+    const pic = 'https://cards.scryfall.io/normal/front/0/0/smoke.jpg';
+    const ana = await n.act({ kind: 'events', events: [{ type: 'token_art', seat: 1, defId: soldier.id, imageNormal: pic, imageSmall: pic }] });
+    check(ana.t === 'reject', `[token art] Ana can't change the picture of Gabo's tokens (${ana.reason})`);
+    const art = await g.act({ kind: 'events', events: [{ type: 'token_art', seat: 0, defId: soldier.id, imageNormal: pic, imageSmall: pic }] });
+    await new Promise((r) => setTimeout(r, 200));
+    check(art.t === 'update' && n.view.defs[soldier.id]?.imageNormal === pic && g.view.defs[soldier.id]?.imageNormal === pic, `[token art] the Soldier tokens show their picture on both phones (${art.reason ?? 'ok'})`);
     const dz = await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'graveyard', destroy: true }]);
     await new Promise((r) => setTimeout(r, 200));
     check(dz.t === 'update' && n.view.players[0].zones.graveyard.includes(bear), '[destroy] a move marked destroy reaches the graveyard on the other phone');

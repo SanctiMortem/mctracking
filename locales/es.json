@@ -858,6 +858,18 @@
     "unavailable": "No se pudo cargar esta carta. Inténtalo de nuevo en un momento."
   },
   "table": {
+    "tokenArt": {
+      "changeArt": "Cambiar arte…",
+      "changeArtHint": "otra ficha impresa",
+      "title": "Elige el arte",
+      "subtitle": "Todas las fichas de {{name}} en la mesa lo muestran",
+      "searching": "Buscando…",
+      "error": "Scryfall no responde. Inténtalo más tarde.",
+      "none": "No hay fichas impresas con este nombre.",
+      "other": "otro tamaño o color",
+      "plain": "Carta simple",
+      "plainHint": "sin imagen"
+    },
     "firstRoll": {
       "other": "Empieza {{name}}.",
       "you": "Empiezas tú.",

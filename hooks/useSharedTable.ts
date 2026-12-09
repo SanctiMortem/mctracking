@@ -35,7 +35,7 @@ export type TableStatus = 'connecting' | 'live' | 'reconnecting' | 'replaced' | 
 /** Applied on the phone before the server answers. Everything else waits. */
 const PREDICTED: ReadonlySet<TableEvent['type']> = new Set([
   'tap', 'untap_all', 'arrange', 'attach', 'move', 'flip', 'transform', 'counter',
-  'token_create', 'copy', 'top_revealed', 'life', 'poison', 'keep',
+  'token_create', 'copy', 'top_revealed', 'life', 'poison', 'keep', 'token_art',
 ]);
 
 const RETRY_MS = [500, 1000, 2000, 4000, 8000, 15000];
@@ -326,7 +326,7 @@ export function useSharedTable(url: string | null): SharedTable {
   const boardLog = useMemo(() => {
     const names = new Map(seats.map((s) => [s.seat, s.name]));
     return log
-      .filter((l) => !l.undone)
+      .filter((l) => !l.undone && l.text)
       .map((l) => ({
         seq: l.seq,
         turn: l.turn,

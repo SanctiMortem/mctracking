@@ -282,6 +282,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The engine is stuck: moves by hand (Next turn too) happen as they are.
     if (!catalog || !snapshotOf(g.state) || snapshotOf(g.state)?.stuck || !input) return g.dispatch(input);
     const events = Array.isArray(input) ? input : [input];
+    // A token's picture is looks only: the engine has nothing to say about it.
+    if (events.length && events.every((e) => e.type === 'token_art')) return g.dispatch(input);
     // "Next turn" by hand: the engine walks through the turn's steps instead.
     if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
