@@ -51,7 +51,7 @@ import { ZoneRail } from './ZoneRail';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { EdgeGlow } from './EdgeGlow';
-import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, fanCardWidth, layoutTable, type MatRect, type TableLayout } from './tableLayout';
+import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, fanCardWidth, handArc, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
@@ -412,6 +412,24 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const zoneButton = <ZonePop state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
   // The width the hand has: the whole screen in portrait, the middle in landscape.
   const handW = wide ? winW - LEFT_RAIL_W - RIGHT_COL_W - insets.left - insets.right : winW;
+  // The hand: closed, a small arc held in the table's bottom-left corner with the commander; open,
+  // one line under the table that closes it (the cards themselves float over the table).
+  const handStrip = (
+    <Hand
+      state={state}
+      picks={choosingBottom ? bottomPicks : null}
+      draggable={!mulligan}
+      onTap={onHandTap}
+      onExpand={() => openHand(null)}
+      onCollapse={() => { setHandOpen(false); setHandSel(null); }}
+      open={handOpen}
+      hint={choosingBottom ? tw('hand.pickBottom') : mulligan ? tw('hand.keepFirst') : handOpen && !lifted ? tw('hand.tapToLift') : null}
+      onCommander={focusCard}
+      width={handW}
+      cardW={wide ? Math.round(Math.min(76, Math.max(40, winH * 0.13))) : undefined}
+      bottomInset={wide ? insets.bottom : 0}
+    />
+  );
 
   return (
     <DragProvider lookup={lookup} onDrop={onDrop}>
@@ -467,6 +485,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           {rules ? <StackTop state={state} rules={rules} /> : null}
           {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} /> : null}
           <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
+          {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
+          {handOpen ? null : handStrip}
           {/* The open hand floats over the bottom of the table: the table keeps its size, so the camera doesn't move. */}
           {handOpen ? (
             <HandFan
@@ -504,22 +524,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           />
         ) : null}
 
-        {(
-          <Hand
-            state={state}
-            picks={choosingBottom ? bottomPicks : null}
-            draggable={!mulligan}
-            onTap={onHandTap}
-            onExpand={() => openHand(null)}
-            onCollapse={() => { setHandOpen(false); setHandSel(null); }}
-            open={handOpen}
-            hint={choosingBottom ? tw('hand.pickBottom') : mulligan ? tw('hand.keepFirst') : handOpen && !lifted ? tw('hand.tapToLift') : null}
-            onCommander={focusCard}
-            width={handW}
-            cardW={wide ? Math.round(Math.min(76, Math.max(40, winH * 0.13))) : undefined}
-            bottomInset={wide ? insets.bottom : 0}
-          />
-        )}
+        {handOpen ? handStrip : null}
 
         {wide ? null : (
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} testID="bottom-bar">
@@ -1269,6 +1274,8 @@ function MulliganBar({
 const HAND_PEEK = 0.9;
 /** Landscape: less of each card (its name and the top of its art), so the table keeps the height. */
 const HAND_PEEK_LOW = 0.72;
+/** Room above the middle card for the turned cards' raised corners. */
+const ARC_TOP = 4;
 
 function Hand({
   state,
@@ -1308,11 +1315,8 @@ function Hand({
   const ids = state.players[SEAT].zones.hand;
   const cardW = given ?? Math.min(110, Math.max(58, width * 0.15));
   const show = Math.round(cardW * (given ? HAND_PEEK_LOW : HAND_PEEK));
-  // The commander's slot takes one card's width (two partners share a little more).
-  const commanders = state.players[SEAT].zones.command.filter((id) => !isEmblem(state, id)).length;
-  const slotW = commanders > 1 ? cardW * 1.6 + 4 : cardW;
-  const available = width - 16 - slotW - 8;
-  const step = ids.length > 1 ? Math.min(cardW + 6, (available - cardW) / (ids.length - 1)) : 0;
+  // Held like a hand of cards: a small arc beside the commander, rising from behind the bar.
+  const arc = handArc(ids.length, cardW, cardW * CARD_RATIO);
 
   if (open) {
     return (
@@ -1325,16 +1329,16 @@ function Hand({
     );
   }
   return (
-    <View style={[styles.hand, bottomInset ? { paddingBottom: bottomInset } : null]} testID="hand-row">
+    <View style={[styles.handOverlay, bottomInset ? { paddingBottom: bottomInset } : null]} testID="hand-row" pointerEvents="box-none">
       <CommandSlot state={state} width={cardW} show={show} onOpen={onCommander} />
       <View ref={z.ref} onLayout={z.onLayout} style={styles.handCards}>
         <Pressable onPress={onExpand} hitSlop={{ top: 12, bottom: 4, left: 8, right: 24 }} accessibilityRole="button" accessibilityLabel="Zoom into your hand" style={styles.handHeader}>
           <Text style={styles.handLabel}>{tw('bar.hand', { n: ids.length })}</Text>
-          <Feather name="chevron-up" size={14} color={T.muted} />
+          <Feather name="chevron-up" size={14} color={T.text} />
         </Pressable>
-        <View style={{ height: show, overflow: 'hidden' }}>
+        <View style={{ height: show + ARC_TOP, width: arc.width + 8, overflow: 'hidden' }} testID="hand-arc">
           {ids.map((id, i) => (
-            <View key={id} style={[styles.handCard, { left: i * step }]}>
+            <View key={id} style={[styles.handCard, { left: arc.slots[i].left + 4, top: arc.slots[i].top + ARC_TOP, transform: [{ rotate: `${arc.slots[i].rotate}deg` }] }]}>
               <DraggableCard iid={id} width={cardW} onTap={onTap} onLongPress={onTap} draggable={draggable}>
                 <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} />
               </DraggableCard>
@@ -1490,8 +1494,10 @@ const createStyles = tableStyles((T) => ({
   mulliganPrimary: { backgroundColor: T.accent },
   mulliganPrimaryText: { fontFamily: T.fontMedium, color: T.onAccent },
   hand: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, paddingTop: 2, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
-  handCards: { flex: 1, minWidth: 0, gap: 2 },
-  handHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', height: 16 },
+  handCards: { minWidth: 0, gap: 2 },
+  // Over the table's bottom-left corner, no background: the board shows around it.
+  handOverlay: { position: 'absolute', left: 0, bottom: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, zIndex: 25 },
+  handHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line },
   handLabel: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11 },
   handCard: { position: 'absolute', top: 0 },
 }));
