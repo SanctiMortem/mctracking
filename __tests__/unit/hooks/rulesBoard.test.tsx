@@ -56,7 +56,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   expect(screen.getByText('Nothing on the stack')).toBeTruthy();
   // Open a card in hand, cast it, resolve it, answer the scry.
   fireEvent.press(screen.getByLabelText('Zoom into your hand'));
-  const handCards = screen.getAllByTestId(/^hand-/);
+  const handCards = screen.getAllByTestId(/^hand-c[0-9]+$/);
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Cast'));
   expect(screen.getByText('Stack · 1')).toBeTruthy();
@@ -64,7 +64,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   expect(screen.getByText(/scry 1/)).toBeTruthy();
   act(() => { fireEvent.press(screen.getByText('Done')); });
   expect(screen.getByText('Stack · 0')).toBeTruthy();
-  expect(screen.getAllByTestId(/^hand-/).length).toBe(handCards.length); // −Opt +1 card
+  expect(screen.getAllByTestId(/^hand-c[0-9]+$/).length).toBe(handCards.length); // −Opt +1 card
 });
 
 it('with the switch off (no catalog) the board has no rules bar', () => {
@@ -79,7 +79,7 @@ describe('tokens and spells through the real board (engine on)', () => {
   const tdeck: TableDeck = { deckId: 't', name: 'T', commanders: [], library: [{ def: TREASURES, quantity: 40 }] };
   function castFromHand() {
     fireEvent.press(screen.getByLabelText('Zoom into your hand'));
-    const handCards = screen.getAllByTestId(/^hand-/);
+    const handCards = screen.getAllByTestId(/^hand-c[0-9]+$/);
     fireEvent.press(handCards[handCards.length - 1]);
     fireEvent.press(screen.getByText('Cast'));
     fireEvent.press(screen.getByText('Resolve'));
@@ -114,7 +114,8 @@ describe('tokens and spells through the real board (engine on)', () => {
     render(<GoldfishTable deck={tdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [TREASURES] }], {})} />);
     fireEvent.press(screen.getByText('Keep'));
     castFromHand();
-    expect(screen.getByLabelText(/Graveyard/)).toBeTruthy();
+    // The Zones button says what is in each pile: the sorcery is in the graveyard.
+    expect(screen.getByLabelText(/graveyard 1,/)).toBeTruthy();
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(1); // only the Treasure group, no sorcery on the battlefield
   });
 });
@@ -126,7 +127,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   fireEvent.press(screen.getByText('Keep'));
   fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
   fireEvent.press(screen.getByLabelText('Zoom into your hand'));
-  const handCards = screen.getAllByTestId(/^hand-/);
+  const handCards = screen.getAllByTestId(/^hand-c[0-9]+$/);
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Cast'));
   fireEvent.press(screen.getByText('Resolve'));
@@ -147,7 +148,7 @@ it('engine on: a tap opens the card; a long-press taps it, asking which {T} abil
   fireEvent.press(screen.getByText('Keep'));
   fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 600 } } });
   fireEvent.press(screen.getByLabelText('Zoom into your hand'));
-  const handCards = screen.getAllByTestId(/^hand-/);
+  const handCards = screen.getAllByTestId(/^hand-c[0-9]+$/);
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Play land'));
   const land = screen.getAllByTestId(/^card-/)[0];

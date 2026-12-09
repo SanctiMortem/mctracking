@@ -974,7 +974,9 @@
       "commander": "Commander",
       "hand": "Hand · {{n}}",
       "openHand": "Zoom into your hand",
-      "cards": "{{n}} cards"
+      "cards": "{{n}} cards",
+      "zones": "Zones",
+      "zonesLabel": "Your zones: library {{library}}, graveyard {{graveyard}}, exile {{exile}}. Show them"
     },
     "players": {
       "turn": "turn",
@@ -1002,6 +1004,22 @@
       "graveyard": "{{name}}'s graveyard, {{n}} cards. Look through it",
       "exile": "{{name}}'s exile, {{n}} cards. Look through it",
       "commander": "{{name}}'s commander {{card}}: read the card"
+    },
+    "hand": {
+      "play": "Play",
+      "discard": "Discard",
+      "more": "More for this card",
+      "close": "Close your hand",
+      "tapToLift": "Tap a card to lift it",
+      "pickBottom": "Tap the cards to put on the bottom",
+      "keepFirst": "Keep or mulligan first"
+    },
+    "dropCast": {
+      "title": "Cast {{name}}?",
+      "subtitle": "You dropped it on the table",
+      "byHand": "Put it there without casting",
+      "byHandHint": "no paying, no stack: to fix the engine",
+      "cancel": "Cancel"
     }
   }
 }

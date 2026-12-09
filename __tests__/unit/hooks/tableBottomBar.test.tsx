@@ -15,7 +15,7 @@ jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 jest.mock('@/components/table/DragLayer', () => {
   const { Pressable } = require('react-native');
   return {
-    DragProvider: ({ children }: { children: unknown }) => children,
+    DragProvider: ({ children, onDrop }: { children: unknown; onDrop: unknown }) => { (global as unknown as { __onDrop: unknown }).__onDrop = onDrop; return children; },
     DraggableCard: ({ children, iid, onTap, onLongPress }: { children: unknown; iid: string; onTap: (i: string) => void; onLongPress: (i: string) => void }) =>
       require('react').createElement(Pressable, { testID: `card-${iid}`, onPress: () => onTap(iid), onLongPress: () => onLongPress(iid) }, children),
     useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
@@ -23,11 +23,18 @@ jest.mock('@/components/table/DragLayer', () => {
 });
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {} }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {}, toWorld: (x: number, y: number) => ({ x, y }) }),
   TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: ({ iid }: { iid: string }) => require('react').createElement(require('react-native').View, { testID: `focus-${iid}` }) }));
-jest.mock('@/components/table/HandFan', () => ({ HandFan: () => require('react').createElement(require('react-native').View, { testID: 'hand-fan' }) }));
+jest.mock('@/components/table/HandFan', () => ({
+  // The open hand stands in as one button per card: a tap lifts it.
+  HandFan: ({ state, seat, onSelect }: { state: { players: { zones: { hand: string[] } }[] }; seat: number; onSelect: (iid: string) => void }) => {
+    const { Pressable, View } = require('react-native');
+    const React = require('react');
+    return React.createElement(View, { testID: 'hand-fan' }, state.players[seat].zones.hand.map((iid) => React.createElement(Pressable, { key: iid, testID: `fan-${iid}`, onPress: () => onSelect(iid) })));
+  },
+}));
 
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 
@@ -70,10 +77,14 @@ describe('the table screen: one bar at the bottom', () => {
     expect(hand()).toBe(before + 1);
     fireEvent.press(screen.getByLabelText('Draw'));
     expect(hand()).toBe(before + 2);
-    // The piles keep their names and counts; the commander sits beside the hand.
+    // The piles pop out of the Zones button, with their names and counts; the commander sits beside the hand.
+    expect(screen.queryByTestId('zone-pop')).toBeNull();
+    fireEvent.press(screen.getByTestId('zones-button'));
     expect(screen.getByLabelText(`Library, ${40 - before - 2} cards`)).toBeTruthy();
     expect(screen.getByLabelText('Graveyard, 0 cards')).toBeTruthy();
     expect(screen.getByLabelText('Exile, 0 cards')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('zones-button'));
+    expect(screen.queryByTestId('zone-pop')).toBeNull();
     expect(screen.getByText('Commander')).toBeTruthy();
     // Top to bottom: the table, the hand with the commander, the bar.
     expect(at('table-wrap')).toBeLessThan(at('hand-row'));
@@ -99,8 +110,11 @@ describe('the table screen: one bar at the bottom', () => {
     // The by-hand pair is gone (Draw stays under Library).
     expect(screen.queryByLabelText('Next turn: untap, draw')).toBeNull();
     expect(screen.queryByLabelText('Draw')).toBeNull();
+    fireEvent.press(screen.getByTestId('zones-button'));
     fireEvent.press(screen.getByLabelText(/^Library, \d+ cards$/));
     expect(screen.getByText('Draw 1')).toBeTruthy();
+    // Picking one puts the line away again.
+    expect(screen.queryByTestId('zone-pop')).toBeNull();
     // Order: table, step line, hand, bar (the buttons are inside the bar).
     expect(at('table-wrap')).toBeLessThan(at('Turn 1 · Main 1'));
     expect(at('Turn 1 · Main 1')).toBeLessThan(at('hand-row'));
@@ -108,13 +122,31 @@ describe('the table screen: one bar at the bottom', () => {
     expect(at('"Next step"')).toBeGreaterThan(at('bottom-bar'));
   });
 
-  it('Next step in the bar moves the game on; the hand opens from its label and the bar stays under it', () => {
+  it('Next step in the bar moves the game on; the open hand floats over the table and the strip becomes one line that closes it', () => {
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     fireEvent.press(screen.getByText('Keep'));
     fireEvent.press(screen.getByLabelText('Zoom into your hand'));
     expect(screen.getByTestId('hand-fan')).toBeTruthy();
-    expect(screen.queryByTestId('hand-row')).toBeNull();
-    expect(at('hand-fan')).toBeLessThan(at('bottom-bar'));
+    // Inside the table (over its bottom), not a panel under it.
+    expect(at('table-wrap')).toBeLessThan(at('hand-fan'));
+    expect(at('hand-fan')).toBeLessThan(at('hand-row'));
+    expect(screen.getByLabelText('Close your hand')).toBeTruthy();
+    expect(screen.getByText('Tap a card to lift it')).toBeTruthy();
+    // A lifted card: Cast, Discard and More in the bar; End turn gives way, Next step stays.
+    const card = screen.getAllByTestId(/^fan-/)[0];
+    fireEvent.press(card);
+    expect(at('bottom-bar')).toBeLessThan(at('hand-card-buttons'));
+    expect(screen.getByLabelText('Discard')).toBeTruthy();
+    expect(screen.getByLabelText('More for this card')).toBeTruthy();
+    expect(screen.queryByLabelText('End turn')).toBeNull();
+    expect(screen.getByLabelText('Next step')).toBeTruthy();
+    const iid = String(card.props.testID).slice(4);
+    fireEvent.press(screen.getByLabelText('Discard'));
+    expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
+    expect(screen.getByLabelText('End turn')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Close your hand'));
+    expect(screen.queryByTestId('hand-fan')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
     fireEvent.press(screen.getByLabelText('Next step'));
     expect(screen.queryByText('Turn 1 · Main 1')).toBeNull();
   });
@@ -221,6 +253,8 @@ describe('the table screen: one bar at the bottom', () => {
     const board = () => <TableBoard game={game} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} rules={rules} seats={{ mySeat: 0, connected: [0, 1] }} />;
     const r = render(board());
     const reachable = () => {
+      // Portrait: the piles are behind the Zones button.
+      if (screen.queryByTestId('zones-button') && !screen.queryByTestId('zone-pop')) fireEvent.press(screen.getByTestId('zones-button'));
       for (const l of [/^Library, \d+ cards$/, /^Graveyard, \d+ cards$/, /^Exile, \d+ cards$/, /^More$/, /^End turn$/, /^Resolve$/, /^Undo$/, /^Zoom into your hand$/, /^Back to your board$/, /^See the whole table$/, /^Life 40, poison 0\. Change$/, /^Ana, 40 life/]) expect(screen.getAllByLabelText(l).length).toBeGreaterThan(0);
       expect(screen.getByText('Stack · 1')).toBeTruthy();
       expect(screen.getByText('Mana')).toBeTruthy();
@@ -264,6 +298,46 @@ describe('the table screen: one bar at the bottom', () => {
     fireEvent.press(screen.getByLabelText('Next turn: untap, draw'));
     expect(screen.getByText('Turn 2')).toBeTruthy();
     dims.mockRestore();
+  });
+
+  it('engine off: a lifted card has Play in the bar, and it goes onto the table', () => {
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    const card = screen.getAllByTestId(/^fan-/)[0];
+    const iid = String(card.props.testID).slice(4);
+    fireEvent.press(card);
+    fireEvent.press(screen.getByLabelText('Play'));
+    expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
+    expect(screen.getByTestId(`card-${iid}`)).toBeTruthy();
+  });
+
+  it('dragging a card from the hand onto the table: engine on asks to cast it (or put it there without casting); engine off just puts it there', () => {
+    const drop = (iid: string) => act(() => { (global as unknown as { __onDrop: (d: unknown) => void }).__onDrop({ iid, zone: 'battlefield', x: 900, y: 1800, rect: { x: 0, y: 0, width: 400, height: 600 } }); });
+    const on = render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    const iid = String(screen.getAllByTestId(/^fan-/)[0].props.testID).slice(4);
+    drop(iid);
+    expect(screen.getByText('Cast Grizzly Bears?')).toBeTruthy();
+    expect(screen.getAllByText(/^Cast/).length).toBeGreaterThan(1);
+    // Cancel: nothing moved.
+    fireEvent.press(screen.getByText('Cancel'));
+    expect(screen.getByTestId(`fan-${iid}`)).toBeTruthy();
+    // Without casting: it is on the table, no stack.
+    drop(iid);
+    fireEvent.press(screen.getByText('Put it there without casting'));
+    expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
+    expect(screen.getByText('Stack · 0')).toBeTruthy();
+    on.unmount();
+    // Engine off: straight onto the table, no question.
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    const other = String(screen.getAllByTestId(/^fan-/)[0].props.testID).slice(4);
+    drop(other);
+    expect(screen.queryByText(/^Cast .*\?$/)).toBeNull();
+    expect(screen.queryByTestId(`fan-${other}`)).toBeNull();
   });
 
   it('Spanish has the words of the new bar and players row', () => {

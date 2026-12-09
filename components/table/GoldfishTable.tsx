@@ -51,7 +51,7 @@ import { ZoneRail } from './ZoneRail';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { EdgeGlow } from './EdgeGlow';
-import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, layoutTable, type MatRect, type TableLayout } from './tableLayout';
+import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, fanCardWidth, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
@@ -97,6 +97,8 @@ type SheetState =
   | { kind: 'life' }
   | { kind: 'badges' }
   | { kind: 'player'; seat: number; read?: string }
+  /** A card from your hand or command zone dropped onto the table, rules engine on: cast it, or put it there by hand. */
+  | { kind: 'drop-cast'; iid: string; byHand: TableEvent[] }
   | { kind: 'token-art'; defId: string };
 
 interface Props {
@@ -234,6 +236,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       const world = camera.toWorld(drop.x - rect.x, drop.y - rect.y);
       const fx = (world.x - myMat.x) / myMat.width;
       const fy = (world.y - myMat.y) / myMat.height;
+      // Rules engine on, a card from your hand or command zone: it's cast (or played), not just put
+      // there. Asked first, with "put it there without casting" to fix the engine's mistakes.
+      const ask = !!rules && !rules.stuck && (loc.zone === 'hand' || loc.zone === 'command');
+      const go = (events: TableEvent[]) => (ask ? setSheet({ kind: 'drop-cast', iid: drop.iid, byHand: events }) : dispatch(events));
       // Dropped onto another card: an aura or equipment attaches to it.
       const def = state.defs[card.defId];
       if (def?.typeLine && ATTACHABLE.test(def.typeLine)) {
@@ -246,7 +252,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           const events: TableEvent[] = [];
           if (loc.zone !== 'battlefield') events.push({ type: 'move', seat: SEAT, iids: [drop.iid], to: 'battlefield' });
           events.push({ type: 'attach', seat: SEAT, iid: drop.iid, to: target });
-          dispatch(events);
+          go(events);
           return;
         }
       }
@@ -258,10 +264,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         events.push({ type: 'arrange', seat: SEAT, iid: drop.iid, pos });
         dispatch(events);
       } else {
-        dispatch({ type: 'move', seat: SEAT, iids: [drop.iid], to: 'battlefield', positions: [pos] });
+        go([{ type: 'move', seat: SEAT, iids: [drop.iid], to: 'battlefield', positions: [pos] }]);
       }
     },
-    [state, me, dispatch, camera, myMat],
+    [state, me, dispatch, camera, myMat, rules],
   );
 
   const lookup = useCallback(
@@ -385,10 +391,25 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Your counters (energy, experience…), the monarch, emblems, effects on you: small badges; a tap says what each is.
   const badges = <PlayerBadges state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} />;
   const stepLine = (stacked: boolean) => (rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} undo={{ can: game.canUndo, onPress: game.undo }} stacked={stacked} /> : null);
-  const turnArea = <TurnArea state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  // The open hand's lifted card: its buttons go in the bar (Cast or Play, Discard, More).
+  const lifted = handOpen && handSel && !choosingBottom && !mulligan && me.zones.hand.includes(handSel) ? handSel : null;
+  const cardButtons = lifted ? (
+    <HandCardButtons
+      main={rules ? (() => {
+        const a = rules.cardActions(lifted).find((x) => x.label === 'Cast' || x.label === 'Play land');
+        return a ? { ...a, onPress: () => { a.onPress(); setHandSel(null); } } : null;
+      })() : { label: tw('hand.play'), onPress: () => handMove(lifted, 'battlefield') }}
+      onDiscard={() => handMove(lifted, 'graveyard')}
+      onMore={() => openCard(lifted)}
+    />
+  ) : null;
+  const turnArea = <TurnArea small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles state={state} vertical={vertical} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
+  // Portrait: one button for your zones; Library, Graveyard and Exile pop out above it in a line
+  // (on a tap, and on their own while you drag a card).
+  const zoneButton = <ZonePop state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
   // The width the hand has: the whole screen in portrait, the middle in landscape.
   const handW = wide ? winW - LEFT_RAIL_W - RIGHT_COL_W - insets.left - insets.right : winW;
 
@@ -426,7 +447,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} buttonsBottom={handOpen && !wide ? Math.round(fanCardWidth(handW, winH, false) * CARD_RATIO) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -446,6 +467,21 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           {rules ? <StackTop state={state} rules={rules} /> : null}
           {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} /> : null}
           <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
+          {/* The open hand floats over the bottom of the table: the table keeps its size, so the camera doesn't move. */}
+          {handOpen ? (
+            <HandFan
+              state={state}
+              seat={SEAT}
+              selected={handSel}
+              picks={choosingBottom ? bottomPicks : null}
+              locked={mulligan}
+              onSelect={setHandSel}
+              onPick={togglePick}
+              onMore={openCard}
+              width={handW}
+              wide={wide}
+            />
+          ) : null}
         </View>
         {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
         {rules ? <CallBar state={state} rules={rules} /> : null}
@@ -468,33 +504,16 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           />
         ) : null}
 
-        {handOpen ? (
-          <HandFan
-            state={state}
-            seat={SEAT}
-            selected={handSel}
-            picks={choosingBottom ? bottomPicks : null}
-            locked={mulligan}
-            onSelect={setHandSel}
-            onPick={togglePick}
-            onPlay={(iid) => handMove(iid, 'battlefield')}
-            engineMain={rules ? (iid) => {
-              const a = rules.cardActions(iid).find((x) => x.label === 'Cast' || x.label === 'Play land');
-              return a ? { ...a, onPress: () => { a.onPress(); setHandSel(null); } } : null;
-            } : undefined}
-            onDiscard={(iid) => handMove(iid, 'graveyard')}
-            onMore={openCard}
-            onClose={() => setHandOpen(false)}
-            bottomInset={wide}
-            width={handW}
-          />
-        ) : (
+        {(
           <Hand
             state={state}
             picks={choosingBottom ? bottomPicks : null}
             draggable={!mulligan}
             onTap={onHandTap}
             onExpand={() => openHand(null)}
+            onCollapse={() => { setHandOpen(false); setHandSel(null); }}
+            open={handOpen}
+            hint={choosingBottom ? tw('hand.pickBottom') : mulligan ? tw('hand.keepFirst') : handOpen && !lifted ? tw('hand.tapToLift') : null}
             onCommander={focusCard}
             width={handW}
             cardW={wide ? Math.round(Math.min(76, Math.max(40, winH * 0.13))) : undefined}
@@ -504,7 +523,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
         {wide ? null : (
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} testID="bottom-bar">
-            {piles(false)}
+            {zoneButton}
+            {cardButtons ?? <GameMore onPress={() => setSheet({ kind: 'menu' })} />}
             <View style={styles.barSpacer} />
             {turnArea}
           </View>
@@ -516,6 +536,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             {badges}
             {stepLine(true)}
             <View style={styles.barSpacer} />
+            {cardButtons ? <View style={styles.rightCard}>{cardButtons}</View> : null}
             <View style={styles.rightTurn} testID="bottom-bar">{turnArea}</View>
           </View>
         ) : null}
@@ -594,6 +615,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
       </LifeSheet>
 
+      {sheet.kind === 'drop-cast' && rules && state.cards[sheet.iid] ? (
+        <Sheet visible title={tw('dropCast.title', { name: state.defs[state.cards[sheet.iid].defId]?.name ?? '' })} subtitle={tw('dropCast.subtitle')} onClose={close}>
+          {rules.cardActions(sheet.iid).filter((x) => x.label.startsWith('Cast') || x.label.startsWith('Play')).map((x, i) => (
+            <SheetAction key={i} primary={i === 0 && !x.disabled} disabled={!!x.disabled} label={x.label} hint={x.disabled ?? x.hint} onPress={() => { close(); x.onPress(); }} />
+          ))}
+          <SheetAction label={tw('dropCast.byHand')} hint={tw('dropCast.byHandHint')} onPress={() => { const events = sheet.byHand; close(); dispatch(events); }} />
+          <SheetAction label={tw('dropCast.cancel')} onPress={close} />
+        </Sheet>
+      ) : null}
       <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
       <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onClose={close} />
 
@@ -715,6 +745,8 @@ interface TableProps {
   watching?: number | null;
   onRailZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
   onRailCommander?: (seat: number, iid: string) => void;
+  /** Keep the camera buttons this far up (the open hand floats over the bottom of the table). */
+  buttonsBottom?: number;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
   /** Rules engine on: identical tokens show as one card with a count. */
@@ -747,7 +779,7 @@ function focusMain(rules: RulesControls, iid: string) {
   return actions.find((x) => x.label === 'Mana') ?? null;
 }
 
-function Table({ state, table, camera, focused, onHome, watching, onRailZone, onRailCommander, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
+function Table({ state, table, camera, focused, onHome, watching, onRailZone, onRailCommander, buttonsBottom, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -776,7 +808,7 @@ function Table({ state, table, camera, focused, onHome, watching, onRailZone, on
       {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
         <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
       ) : null}
-      <View style={styles.cameraButtons} pointerEvents="box-none">
+      <View style={[styles.cameraButtons, buttonsBottom ? { bottom: buttonsBottom } : null]} pointerEvents="box-none">
         {Platform.OS === 'web' ? (
           <>
             <CameraButton icon="plus" label="Zoom in" onPress={() => camera.zoomBy(1.4)} />
@@ -1003,14 +1035,105 @@ function Piles({ state, vertical, onLibrary, onZone, onMore }: { state: TableSta
  * The turn's two buttons, by the thumb (bottom right in both orientations). With the rules engine on
  * they are the engine's (TurnButtons); with it off, or while it is stuck, Draw and Next turn by hand.
  */
-function TurnArea({ state, locked, rules, onNextTurn, onDraw }: { state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void }) {
+function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true }: { state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const me = state.players[SEAT];
-  if (rules && !rules.stuck) return <TurnButtons state={state} rules={rules} />;
+  if (rules && !rules.stuck) return <TurnButtons state={state} rules={rules} small={small} />;
   return (
     <View style={styles.turnByHand}>
-      <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} />
+      {small ? <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} /> : null}
       <TurnButton big primary label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT)} onPress={onNextTurn} />
+    </View>
+  );
+}
+
+/**
+ * Portrait: your zones as one button in the bar. A tap pops Library, Graveyard and Exile out above it
+ * in a line, each with its top card and count (tap one to look into it); they also pop out on their
+ * own while you drag a card, as drop targets.
+ */
+function ZonePop({ state, onLibrary, onZone }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  const { draggingId } = useDrag() as ReturnType<typeof useDrag> & { draggingId?: { value: string } };
+  const [open, setOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  useAnimatedReaction(
+    () => (draggingId ? draggingId.value !== '' : false),
+    (now, before) => {
+      if (now !== before) runOnJS(setDragging)(now);
+    },
+  );
+  const me = state.players[SEAT];
+  const pileW = 46;
+  const top = (zone: ZoneId) => {
+    const list = me.zones[zone];
+    const id = list.length ? list[list.length - 1] : null;
+    return id ? <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={pileW} /> : null;
+  };
+  const libTop = me.zones.library[0];
+  const shown = open || dragging;
+  const pick = (f: () => void) => () => { setOpen(false); f(); };
+  return (
+    <View>
+      {shown ? (
+        <View style={styles.zonePop} testID="zone-pop">
+          <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={pick(() => onZone('exile'))} emptyIcon="slash">{top('exile')}</Pile>
+          <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={pick(() => onZone('graveyard'))} emptyIcon="trash-2">{top('graveyard')}</Pile>
+          <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={pick(onLibrary)}>
+            {me.topRevealed && libTop ? <BoardCard def={state.defs[state.cards[libTop].defId]} card={state.cards[libTop]} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
+          </Pile>
+        </View>
+      ) : null}
+      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: shown }}
+        accessibilityLabel={tw('bar.zonesLabel', { library: me.zones.library.length, graveyard: me.zones.graveyard.length, exile: me.zones.exile.length })}
+        style={({ pressed }) => [styles.zoneBtn, shown && styles.zoneBtnOpen, pressed && styles.pressed]} testID="zones-button">
+        <View style={styles.zoneBtnCard}>
+          <CardBack width={26} />
+          <View style={styles.pileCount}><Text style={styles.pileCountText}>{me.zones.library.length}</Text></View>
+        </View>
+        <View style={styles.zoneBtnText}>
+          <Text style={styles.zoneBtnLabel}>{tw('bar.zones')}</Text>
+          <Text style={styles.zoneBtnCounts} numberOfLines={1}>
+            <Feather name="trash-2" size={10} color={T.muted} />{` ${me.zones.graveyard.length}  `}<Feather name="slash" size={10} color={T.muted} />{` ${me.zones.exile.length}`}
+          </Text>
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+/** The game's menu (More): tokens, dice, log, untap all, leave. */
+function GameMore({ onPress }: { onPress: () => void }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tw('bar.more')} style={({ pressed }) => [styles.moreBtn, pressed && styles.pressed]}>
+      <Feather name="more-horizontal" size={20} color={T.text} />
+    </Pressable>
+  );
+}
+
+/** The lifted hand card's buttons, in the bar: Cast (or Play land; Play with the engine off), Discard, More. */
+function HandCardButtons({ main, onDiscard, onMore }: { main: { label: string; hint?: string; disabled?: string; onPress: () => void } | null; onDiscard: () => void; onMore: () => void }) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  const off = !!main?.disabled;
+  return (
+    <View style={styles.cardBtns} testID="hand-card-buttons">
+      {main ? (
+        <Pressable onPress={main.onPress} disabled={off} accessibilityRole="button" accessibilityLabel={off ? `${main.label}: ${main.disabled}` : main.label} accessibilityState={{ disabled: off }}
+          style={({ pressed }) => [styles.cardBtn, styles.cardBtnMain, pressed && styles.pressed, off && styles.disabled]}>
+          <Feather name="play" size={15} color={T.onAccent} />
+          <Text style={styles.cardBtnMainText} numberOfLines={1}>{main.label}</Text>
+        </Pressable>
+      ) : null}
+      <Pressable onPress={onDiscard} accessibilityRole="button" accessibilityLabel={tw('hand.discard')} style={({ pressed }) => [styles.cardBtn, styles.cardBtnIcon, pressed && styles.pressed]}>
+        <Feather name="trash-2" size={18} color={T.text} />
+      </Pressable>
+      <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={tw('hand.more')} style={({ pressed }) => [styles.cardBtn, styles.cardBtnIcon, pressed && styles.pressed]}>
+        <Feather name="more-vertical" size={18} color={T.text} />
+      </Pressable>
     </View>
   );
 }
@@ -1153,6 +1276,9 @@ function Hand({
   draggable,
   onTap,
   onExpand,
+  onCollapse,
+  open,
+  hint,
   onCommander,
   width,
   cardW: given,
@@ -1163,6 +1289,11 @@ function Hand({
   draggable: boolean;
   onTap: (iid: string) => void;
   onExpand: () => void;
+  /** The open hand floats over the table: the strip is one line that closes it. */
+  onCollapse: () => void;
+  open: boolean;
+  /** A word about what a tap does now (lift, pick for the bottom, keep first). */
+  hint: string | null;
   onCommander: (iid: string) => void;
   /** The width the hand row has (the middle of the screen in landscape). */
   width: number;
@@ -1183,6 +1314,16 @@ function Hand({
   const available = width - 16 - slotW - 8;
   const step = ids.length > 1 ? Math.min(cardW + 6, (available - cardW) / (ids.length - 1)) : 0;
 
+  if (open) {
+    return (
+      <Pressable onPress={onCollapse} accessibilityRole="button" accessibilityLabel={tw('hand.close')} testID="hand-row"
+        style={({ pressed }) => [styles.handOpenLine, bottomInset ? { paddingBottom: bottomInset } : null, pressed && styles.pressed]}>
+        <Text style={styles.handLabel}>{tw('bar.hand', { n: ids.length })}</Text>
+        <Feather name="chevron-down" size={16} color={T.muted} />
+        {hint ? <Text style={styles.handHint} numberOfLines={1}>{hint}</Text> : null}
+      </Pressable>
+    );
+  }
   return (
     <View style={[styles.hand, bottomInset ? { paddingBottom: bottomInset } : null]} testID="hand-row">
       <CommandSlot state={state} width={cardW} show={show} onOpen={onCommander} />
@@ -1212,6 +1353,21 @@ const createStyles = tableStyles((T) => ({
   leftRail: { alignItems: 'center', backgroundColor: T.panel, borderRightWidth: 1, borderRightColor: T.line },
   rightCol: { paddingLeft: 8, gap: 6, backgroundColor: T.panel, borderLeftWidth: 1, borderLeftColor: T.line },
   rightTurn: { alignItems: 'flex-end' },
+  rightCard: { alignItems: 'stretch' },
+  zonePop: { position: 'absolute', left: -2, bottom: 54, gap: 6, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, zIndex: 40 },
+  zoneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingLeft: 6, paddingRight: 8, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
+  zoneBtnOpen: { borderColor: T.accent },
+  zoneBtnCard: { width: 26 },
+  zoneBtnText: { gap: 1 },
+  zoneBtnLabel: { fontFamily: T.fontMedium, color: T.text, fontSize: 12 },
+  zoneBtnCounts: { fontFamily: T.font, color: T.muted, fontSize: 11 },
+  cardBtns: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardBtn: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
+  cardBtnMain: { flexDirection: 'row', gap: 5, paddingHorizontal: 12, minWidth: 76, backgroundColor: T.accent, borderColor: T.accent },
+  cardBtnMainText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 14, maxWidth: 110 },
+  cardBtnIcon: { width: 44 },
+  handOpenLine: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 12, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
+  handHint: { flex: 1, fontFamily: T.font, color: T.muted, fontSize: 11, textAlign: 'right' },
   pilesRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pilesColumn: { alignItems: 'center', gap: 4 },
   disabled: { opacity: 0.35 },
