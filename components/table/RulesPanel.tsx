@@ -44,18 +44,21 @@ const nameOf = (state: TableState, iid: string) => viewerName(state, iid);
 
 // ─── Bar ──────────────────────────────────────────────────────────────────────
 
-/** The table waits on this phone for someone else's spell or turn (not a question: those have their own prompt). */
+/** The table waits on this phone for someone else's spell, ability or turn (not a question: those have their own prompt; not your own spell). */
 export function isCalled(state: TableState, snap: RulesControls['snap']): boolean {
   const live = state.players.filter((p) => !p.lost).length > 1;
   const t = whoActs(state, snap);
-  return live && t.mine && t.kind === 'priority' && (snap.stack.items.length > 0 || state.activeSeat !== SEAT);
+  if (!(live && t.mine && t.kind === 'priority')) return false;
+  // Someone else's spell or ability on top, or someone else's turn: your own spell isn't a call to respond.
+  const top = snap.stack.items[snap.stack.items.length - 1];
+  return top ? top.controller !== SEAT : state.activeSeat !== SEAT;
 }
 
 /**
  * The step line, just above the hand: the step in full, what the table waits for, floating mana,
  * then Mana, Stack and Undo. The turn's two buttons are TurnButtons, in the bottom bar.
  */
-export function RulesBar({ state, rules, onStack, undo }: { state: TableState; rules: RulesControls; onStack: () => void; undo?: { can: boolean; onPress: () => void } }) {
+export function RulesBar({ state, rules, onStack, undo, stacked }: { state: TableState; rules: RulesControls; onStack: () => void; undo?: { can: boolean; onPress: () => void }; /** Landscape: the words above, the buttons under them, in the right column. */ stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const { snap } = rules;
@@ -78,27 +81,29 @@ export function RulesBar({ state, rules, onStack, undo }: { state: TableState; r
   const fishCmdr = Math.max(0, ...Object.values(snap.overlay.commanderDamage?.[-1] ?? {}));
   // This phone must act (answer, or it holds priority): the line takes the priority colour.
   const mine = asking || (!snap.pending && myPriority);
-  return (
-    <View style={styles.bar}>
-      <View style={styles.barText}>
-        <Text style={styles.step} numberOfLines={2}>{`Turn ${state.turn} · ${step}`}</Text>
-        <Text style={[styles.sub, mine && { color: theme.colors.priority }]} numberOfLines={2}>
-          {asking ? 'The engine is asking you'
-            : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
-            : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
-            : myPriority ? 'Your priority' : waitingFor}
-          {holdingMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
-          {othersHolding.length ? ` · ${tw('hold.others', { names: othersHolding.join(', ') })}` : ''}
-          {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
-        </Text>
-        {mana || tied.length ? (
-          // The floating mana itself opens the Mana sheet.
-          <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={[mana ? `Floating mana ${mana}` : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ')} hitSlop={6}>
-            <PoolPips pool={snap.pool?.[String(SEAT)]} size={14} />
-            {tied.map((t, i) => <TiedPips key={i} mana={t.mana} label={tiedLabel(t)} size={14} />)}
-          </Pressable>
-        ) : null}
-      </View>
+  const words = (
+    <View style={styles.barText}>
+      <Text style={styles.step} numberOfLines={2}>{`Turn ${state.turn} · ${step}`}</Text>
+      <Text style={[styles.sub, mine && { color: theme.colors.priority }]} numberOfLines={2}>
+        {asking ? 'The engine is asking you'
+          : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
+          : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
+          : myPriority ? 'Your priority' : waitingFor}
+        {holdingMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
+        {othersHolding.length ? ` · ${tw('hold.others', { names: othersHolding.join(', ') })}` : ''}
+        {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
+      </Text>
+      {mana || tied.length ? (
+        // The floating mana itself opens the Mana sheet.
+        <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={[mana ? `Floating mana ${mana}` : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ')} hitSlop={6}>
+          <PoolPips pool={snap.pool?.[String(SEAT)]} size={14} />
+          {tied.map((t, i) => <TiedPips key={i} mana={t.mana} label={tiedLabel(t)} size={14} />)}
+        </Pressable>
+      ) : null}
+    </View>
+  );
+  const buttons = (
+    <>
       <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
       {undo ? (
@@ -106,6 +111,17 @@ export function RulesBar({ state, rules, onStack, undo }: { state: TableState; r
           <Feather name="rotate-ccw" size={20} color={theme.colors.text.primary} />
         </Pressable>
       ) : null}
+    </>
+  );
+  return stacked ? (
+    <View style={styles.barStacked}>
+      {words}
+      <View style={styles.barRow}>{buttons}</View>
+    </View>
+  ) : (
+    <View style={styles.bar}>
+      {words}
+      {buttons}
     </View>
   );
 }
@@ -1134,6 +1150,8 @@ const createStyles = (t: AppTheme) => ({
   barText: { flex: 1, minWidth: 0 },
   step: { color: t.colors.text.primary, fontSize: 14, fontWeight: '700' as const },
   sub: { color: t.colors.text.secondary, fontSize: 12 },
+  barStacked: { gap: 4, paddingVertical: 4 },
+  barRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   undo: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
   turnBtn: { minWidth: 54, maxWidth: 76, height: 52, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },

@@ -49,6 +49,16 @@ describe('waiting indicators at a table', () => {
     expect(screen.getByText('Tap Answer to choose')).toBeTruthy();
   });
 
+  it("your own spell at a table is no call to respond: no bar, the big button says Resolve in gold", () => {
+    const g = new LiveTable(CARDS, [['Heal'], ['Heal']]).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Heal') });
+    expect(g.snap.stack.priority).toBe(0);
+    expect(isCalled(g.t, g.snap)).toBe(false);
+    render(<><CallBar state={g.t} rules={controls(g)} /><TurnButtons state={g.t} rules={controls(g)} /></>);
+    expect(screen.queryByText('Your priority: respond or pass')).toBeNull();
+    expect(screen.getByLabelText('Resolve')).toBeTruthy();
+  });
+
   it('solo: neither shows', () => {
     const g = new LiveTable(CARDS, [['Heal']]).act({ kind: 'start' });
     render(<><RulesBar state={g.t} rules={controls(g)} onStack={() => {}} /><CallBar state={g.t} rules={controls(g)} /></>);

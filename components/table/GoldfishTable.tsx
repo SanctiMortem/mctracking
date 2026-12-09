@@ -73,6 +73,10 @@ import {
 
 const SEAT = 0;
 
+/** Landscape (wider than tall): the zones down a left rail, the players, step and turn buttons down a right column. */
+const LEFT_RAIL_W = 64;
+const RIGHT_COL_W = 216;
+
 const ATTACHABLE = /\b(Aura|Equipment|Fortification)\b/;
 
 type SheetState =
@@ -323,6 +327,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     else toggleTap(iid);
   }, [toggleTap]);
   const [tableH, setTableH] = useState(0);
+  const { width: winW, height: winH } = useWindowDimensions();
+  const wide = winW > winH;
+  const insets = useSafeAreaInsets();
   // The zoomed-in hand (HandFan) and the card lifted in it.
   const [handOpen, setHandOpen] = useState(false);
   const [rollRead, setRollRead] = useState(false);
@@ -361,22 +368,41 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     }
   };
 
+  const playersRow = (column: boolean) => (
+    <PlayersRow
+      state={state}
+      deckName={deck.name}
+      seats={seats}
+      watching={watching}
+      onWatch={watch}
+      onDetails={(seat) => setSheet({ kind: 'player', seat })}
+      onLife={() => setSheet({ kind: 'life' })}
+      // With the rules engine on, Undo sits in the step line, above the hand.
+      undo={rules ? undefined : { can: game.canUndo, onPress: game.undo }}
+      column={column}
+    />
+  );
+  // Your counters (energy, experience…), the monarch, emblems, effects on you: small badges; a tap says what each is.
+  const badges = <PlayerBadges state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} />;
+  const stepLine = (stacked: boolean) => (rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} undo={{ can: game.canUndo, onPress: game.undo }} stacked={stacked} /> : null);
+  const turnArea = <TurnArea state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const piles = (vertical: boolean) => (
+    <Piles state={state} vertical={vertical} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
+  );
+  // The width the hand has: the whole screen in portrait, the middle in landscape.
+  const handW = wide ? winW - LEFT_RAIL_W - RIGHT_COL_W - insets.left - insets.right : winW;
+
   return (
     <DragProvider lookup={lookup} onDrop={onDrop}>
-      <View style={styles.screen}>
-        <PlayersRow
-          state={state}
-          deckName={deck.name}
-          seats={seats}
-          watching={watching}
-          onWatch={watch}
-          onDetails={(seat) => setSheet({ kind: 'player', seat })}
-          onLife={() => setSheet({ kind: 'life' })}
-          // With the rules engine on, Undo sits in the step line, above the hand.
-          undo={rules ? undefined : { can: game.canUndo, onPress: game.undo }}
-        />
-        {/* Your counters (energy, experience…), the monarch, emblems, effects on you: small badges; a tap says what each is. */}
-        <PlayerBadges state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} />
+      <View style={[styles.screen, wide && styles.screenWide]}>
+        {wide ? (
+          <View style={[styles.leftRail, { width: LEFT_RAIL_W + insets.left, paddingLeft: insets.left, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]} testID="left-rail">
+            {piles(true)}
+          </View>
+        ) : null}
+        <View style={[styles.center, wide && { paddingTop: insets.top }]}>
+        {wide ? null : playersRow(false)}
+        {wide ? null : badges}
         {typeof header === 'function' ? header({ watch, home: () => watch(SEAT), openZone: (seat, zone) => setSheet({ kind: 'zone', zone, seat }) }) : header}
         {/* Solo: you lost (drew from an empty library, life 0…). Said plainly, so the table doesn't look frozen. */}
         {state.players.length === 1 && me.lost ? (
@@ -423,7 +449,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </View>
         {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
         {rules ? <CallBar state={state} rules={rules} /> : null}
-        {rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} undo={{ can: game.canUndo, onPress: game.undo }} /> : null}
+        {wide ? null : stepLine(false)}
 
         {mulligan ? (
           <MulliganBar
@@ -459,7 +485,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             onDiscard={(iid) => handMove(iid, 'graveyard')}
             onMore={openCard}
             onClose={() => setHandOpen(false)}
-            bottomInset={false}
+            bottomInset={wide}
           />
         ) : (
           <Hand
@@ -469,19 +495,29 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             onTap={onHandTap}
             onExpand={() => openHand(null)}
             onCommander={focusCard}
+            width={handW}
+            cardW={wide ? Math.round(Math.min(76, Math.max(40, winH * 0.13))) : undefined}
+            bottomInset={wide ? insets.bottom : 0}
           />
         )}
 
-        <BottomBar
-          state={state}
-          locked={mulligan}
-          rules={rules ?? null}
-          onLibrary={() => setSheet({ kind: 'library' })}
-          onZone={(zone) => setSheet({ kind: 'zone', zone })}
-          onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })}
-          onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })}
-          onMore={() => setSheet({ kind: 'menu' })}
-        />
+        {wide ? null : (
+          <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} testID="bottom-bar">
+            {piles(false)}
+            <View style={styles.barSpacer} />
+            {turnArea}
+          </View>
+        )}
+        </View>
+        {wide ? (
+          <View style={[styles.rightCol, { width: RIGHT_COL_W + insets.right, paddingRight: insets.right + 8, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 8 }]} testID="right-column">
+            {playersRow(true)}
+            {badges}
+            {stepLine(true)}
+            <View style={styles.barSpacer} />
+            <View style={styles.rightTurn} testID="bottom-bar">{turnArea}</View>
+          </View>
+        ) : null}
       </View>
 
       {/* ── Sheets ── */}
@@ -918,30 +954,18 @@ const FieldCard = memo(function FieldCard({
   );
 });
 
-// ─── Bottom bar: piles, More, and the turn's two buttons ─────────────────────
-
-interface BottomBarProps {
-  state: TableState;
-  locked: boolean;
-  rules: RulesControls | null;
-  onLibrary: () => void;
-  onZone: (zone: ZoneId) => void;
-  onNextTurn: () => void;
-  onDraw: () => void;
-  onMore: () => void;
-}
+// ─── Your piles, More, and the turn's two buttons ───────────────────────────
 
 /**
- * The one bar on the bottom edge. Left: your library, graveyard and exile, small, still drop
- * targets, then More. Right, by the thumb: the turn's two buttons. With the rules engine on they
- * are the engine's (TurnButtons); with it off, or while it is stuck, they are Draw and Next turn by hand.
+ * Your library, graveyard and exile, small, still drop targets, then More. A row in the portrait
+ * bottom bar; a column down the left rail in landscape.
  */
-function BottomBar({ state, locked, rules, onLibrary, onZone, onNextTurn, onDraw, onMore }: BottomBarProps) {
+function Piles({ state, vertical, onLibrary, onZone, onMore }: { state: TableState; vertical: boolean; onLibrary: () => void; onZone: (zone: ZoneId) => void; onMore: () => void }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const pileW = Math.min(64, Math.max(32, width * 0.09));
+  const { width, height } = useWindowDimensions();
+  // Sized by the short side of the screen: the same piles whichever way the phone is held.
+  const pileW = vertical ? Math.min(46, Math.max(30, height * 0.1)) : Math.min(64, Math.max(32, width * 0.09));
   const me = state.players[SEAT];
   const top = (zone: ZoneId) => {
     const list = me.zones[zone];
@@ -950,11 +974,9 @@ function BottomBar({ state, locked, rules, onLibrary, onZone, onNextTurn, onDraw
   const libTop = me.zones.library[0];
   const gy = top('graveyard');
   const ex = top('exile');
-  const byHand = !rules || !!rules.stuck;
-
   return (
-    <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} testID="bottom-bar">
-      <View style={styles.barPiles}>
+    <View style={vertical ? styles.pilesColumn : styles.pilesRow}>
+      <View style={vertical ? styles.pilesColumn : styles.barPiles}>
         <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={onLibrary}>
           {me.topRevealed && libTop ? (
             <BoardCard def={state.defs[state.cards[libTop].defId]} card={state.cards[libTop]} width={pileW} />
@@ -972,15 +994,22 @@ function BottomBar({ state, locked, rules, onLibrary, onZone, onNextTurn, onDraw
       <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={tw('bar.more')} style={({ pressed }) => [styles.moreBtn, pressed && styles.pressed]}>
         <Feather name="more-horizontal" size={20} color={T.text} />
       </Pressable>
-      <View style={styles.barSpacer} />
-      {byHand ? (
-        <View style={styles.turnByHand}>
-          <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} />
-          <TurnButton big primary label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT)} onPress={onNextTurn} />
-        </View>
-      ) : (
-        <TurnButtons state={state} rules={rules} />
-      )}
+    </View>
+  );
+}
+
+/**
+ * The turn's two buttons, by the thumb (bottom right in both orientations). With the rules engine on
+ * they are the engine's (TurnButtons); with it off, or while it is stuck, Draw and Next turn by hand.
+ */
+function TurnArea({ state, locked, rules, onNextTurn, onDraw }: { state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const me = state.players[SEAT];
+  if (rules && !rules.stuck) return <TurnButtons state={state} rules={rules} />;
+  return (
+    <View style={styles.turnByHand}>
+      <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} />
+      <TurnButton big primary label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT)} onPress={onNextTurn} />
     </View>
   );
 }
@@ -1114,6 +1143,8 @@ function MulliganBar({
 
 /** How much of a card's height shows in the closed hand, as a share of its width (name, cost and most of the art). */
 const HAND_PEEK = 0.9;
+/** Landscape: less of each card (its name and the top of its art), so the table keeps the height. */
+const HAND_PEEK_LOW = 0.72;
 
 function Hand({
   state,
@@ -1122,6 +1153,9 @@ function Hand({
   onTap,
   onExpand,
   onCommander,
+  width,
+  cardW: given,
+  bottomInset = 0,
 }: {
   state: TableState;
   picks: string[] | null;
@@ -1129,22 +1163,27 @@ function Hand({
   onTap: (iid: string) => void;
   onExpand: () => void;
   onCommander: (iid: string) => void;
+  /** The width the hand row has (the middle of the screen in landscape). */
+  width: number;
+  /** Card width; in landscape it follows the screen's height, so the strip stays low. */
+  cardW?: number;
+  /** Space kept for the home indicator when nothing sits under the hand (landscape). */
+  bottomInset?: number;
 }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef('hand');
-  const { width: screenW } = useWindowDimensions();
   const ids = state.players[SEAT].zones.hand;
-  const cardW = Math.min(110, Math.max(58, screenW * 0.15));
-  const show = Math.round(cardW * HAND_PEEK);
+  const cardW = given ?? Math.min(110, Math.max(58, width * 0.15));
+  const show = Math.round(cardW * (given ? HAND_PEEK_LOW : HAND_PEEK));
   // The commander's slot takes one card's width (two partners share a little more).
   const commanders = state.players[SEAT].zones.command.filter((id) => !isEmblem(state, id)).length;
   const slotW = commanders > 1 ? cardW * 1.6 + 4 : cardW;
-  const available = screenW - 16 - slotW - 8;
+  const available = width - 16 - slotW - 8;
   const step = ids.length > 1 ? Math.min(cardW + 6, (available - cardW) / (ids.length - 1)) : 0;
 
   return (
-    <View style={styles.hand} testID="hand-row">
+    <View style={[styles.hand, bottomInset ? { paddingBottom: bottomInset } : null]} testID="hand-row">
       <CommandSlot state={state} width={cardW} show={show} onOpen={onCommander} />
       <View ref={z.ref} onLayout={z.onLayout} style={styles.handCards}>
         <Pressable onPress={onExpand} hitSlop={{ top: 12, bottom: 4, left: 8, right: 24 }} accessibilityRole="button" accessibilityLabel="Zoom into your hand" style={styles.handHeader}>
@@ -1167,6 +1206,13 @@ function Hand({
 
 const createStyles = tableStyles((T) => ({
   screen: { flex: 1, backgroundColor: T.bg },
+  screenWide: { flexDirection: 'row' },
+  center: { flex: 1, minWidth: 0 },
+  leftRail: { alignItems: 'center', backgroundColor: T.panel, borderRightWidth: 1, borderRightColor: T.line },
+  rightCol: { paddingLeft: 8, gap: 6, backgroundColor: T.panel, borderLeftWidth: 1, borderLeftColor: T.line },
+  rightTurn: { alignItems: 'flex-end' },
+  pilesRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pilesColumn: { alignItems: 'center', gap: 4 },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
   banner: {
