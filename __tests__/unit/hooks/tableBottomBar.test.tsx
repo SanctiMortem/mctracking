@@ -115,10 +115,10 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByText('Draw 1')).toBeTruthy();
     // Picking one puts the line away again.
     expect(screen.queryByTestId('zone-pop')).toBeNull();
-    // Order: table, step line, hand, bar (the buttons are inside the bar).
-    expect(at('table-wrap')).toBeLessThan(at('Turn 1 · Main 1'));
-    expect(at('Turn 1 · Main 1')).toBeLessThan(at('hand-row'));
-    expect(at('hand-row')).toBeLessThan(at('bottom-bar'));
+    // Order: the table with the closed hand held in its bottom-left corner, the step line, the bar.
+    expect(at('table-wrap')).toBeLessThan(at('hand-row'));
+    expect(at('hand-arc')).toBeLessThan(at('Turn 1 · Main 1'));
+    expect(at('Turn 1 · Main 1')).toBeLessThan(at('bottom-bar'));
     expect(at('"Next step"')).toBeGreaterThan(at('bottom-bar'));
   });
 

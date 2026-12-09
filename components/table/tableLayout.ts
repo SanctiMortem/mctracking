@@ -140,3 +140,33 @@ export function battlefieldBox(state: TableState, mat: MatRect): Box {
 export function fanCardWidth(width: number, screenH: number, wide: boolean): number {
   return Math.round(Math.min(150, width * 0.34, (screenH * (wide ? 0.36 : 0.24)) / CARD_RATIO));
 }
+
+/** One card of the closed hand's fan: where it sits (top-left, before turning) and how far it turns. */
+export interface ArcSlot {
+  left: number;
+  top: number;
+  rotate: number;
+}
+
+/**
+ * The closed hand as cards held in a hand: an arc, each card turned along it, the middle one highest.
+ * The spread is at most ±24°, so a big hand overlaps more instead of growing wider. Returns the slots
+ * and the width the fan takes (from the left edge of the first card's reach to the last's).
+ */
+export function handArc(n: number, cardW: number, cardH: number): { slots: ArcSlot[]; width: number } {
+  if (n === 0) return { slots: [], width: 0 };
+  const step = n > 1 ? Math.min(8, 48 / (n - 1)) : 0;
+  const r = cardH * 2.4;
+  const mid = (n - 1) / 2;
+  const max = (mid * step * Math.PI) / 180;
+  // Half the fan's width: the outermost card's centre plus its turned half-width.
+  const half = r * Math.sin(max) + (cardW / 2) * Math.cos(max) + (cardH / 2) * Math.sin(max);
+  const slots = Array.from({ length: n }, (_, i) => {
+    const deg = (i - mid) * step;
+    const a = (deg * Math.PI) / 180;
+    const cx = half + r * Math.sin(a);
+    const cy = cardH / 2 + r * (1 - Math.cos(a));
+    return { left: Math.round(cx - cardW / 2), top: Math.round(cy - cardH / 2), rotate: Math.round(deg * 10) / 10 };
+  });
+  return { slots, width: Math.ceil(half * 2) };
+}
