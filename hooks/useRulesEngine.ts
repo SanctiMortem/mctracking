@@ -58,7 +58,7 @@ export interface RulesControls {
   tapPicker: string | null;
   pickTap: (iid: string | null) => void;
   /** The card's untapped-able abilities with {T} in their cost (mana ones too), with their words. */
-  tapAbilities: (iid: string) => { label: string; index: number; face: number; mana: boolean; disabled?: string }[];
+  tapAbilities: (iid: string) => { label: string; index: number; face: number; mana: boolean; cost?: string; disabled?: string }[];
   /** Cast / Activate with a mana cost the floating pool doesn't cover: the pay sheet. */
   payAsk: PayAsk | null;
   closePay: () => void;
@@ -337,7 +337,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const abilities = b?.faces[face]?.abilities ?? [];
     const words = abilityWords(abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
     return abilities.flatMap((a, index) => (a.kind === 'activated' && a.costs.some((c) => c.kind === 'tap')
-      ? [{ label: words.get(index) ?? 'Ability', index, face, mana: a.isManaAbility,
+      ? [{ label: words.get(index) ?? 'Ability', index, face, mana: a.isManaAbility, cost: a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || undefined,
           disabled: timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, { kind: 'activate', index, face }) ?? undefined }]
       : []));
   }, [catalog]);
@@ -433,9 +433,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     return [...by.values()].sort((x, y) => order.indexOf(x.section) - order.indexOf(y.section) || (x.disabled ? 1 : 0) - (y.disabled ? 1 : 0));
   }, [catalog]);
 
+  const castOrActivateRef = useRef<((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void) | null>(null);
   const floatMana = useCallback((src: FloatSource, color?: ManaKey) => {
     const iid = src.iids.find((x) => gameRef.current.state.cards[x] && !gameRef.current.state.cards[x].tapped) ?? src.iids[0];
     if (!iid) return false;
+    // "{1}, {T}: Add …": the {1} is asked for first (the pay sheet), like any activation cost.
+    if (src.cost) { castOrActivateRef.current?.({ kind: 'activate', iid, index: src.index, face: src.face }); return true; }
     return act({ kind: 'activate', seat: SEAT, iid, index: src.index, face: src.face, ...(color ? { color } : {}) });
   }, [act]);
 
@@ -527,7 +530,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // {X}: the sheet has an X stepper (107.3); the cost follows it. A spell's, or an ability's ({X}{R}{G}, {T}).
     const abilityCost = a.kind === 'activate' ? (() => {
       const ab = catalog.behaviourOf(card.copyOf ?? card.defId)?.faces[a.face ?? card.faceIndex]?.abilities[a.index!];
-      return ab?.kind === 'activated' && !ab.isManaAbility ? ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') : '';
+      return ab?.kind === 'activated' ? ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') : '';
     })() : '';
     const hasX = a.kind === 'cast' ? !a.alt && /\{X\}/.test(def?.manaCost ?? '') : /\{X\}/.test(abilityCost);
     const xMin = hasX && xCantBeZero(def) ? 1 : 0;
@@ -542,7 +545,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     } else {
       const b = catalog.behaviourOf(card.copyOf ?? card.defId);
       const ab = b?.faces[a.face ?? card.faceIndex]?.abilities[a.index!];
-      if (ab?.kind === 'activated' && !ab.isManaAbility) cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+      // A mana ability with a mana cost of its own (a Signet's {1}) is paid like any other cost, before it makes mana.
+      if (ab?.kind === 'activated') cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
       // 702.193, 602.2b: power-up the turn its permanent entered, "costs {1} less to activate for each …": the sheet shows what the engine will charge.
       const powered = ab?.kind === 'activated' ? activationCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab) : null;
       if (powered) { cost = powered.mana; lines = [powered.why]; }
@@ -564,6 +568,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     setPayAsk({ ...what, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
+  castOrActivateRef.current = castOrActivate;
   const pay = useCallback((ask: PayAsk, how: PayHow) => {
     setPayAsk(null);
     const sources = (how.sources ?? []).flatMap((iid) => { const s = ask.sources.find((x) => x.iid === iid); return s ? [{ iid, index: s.index, ...(how.colors?.[iid] ? { color: how.colors[iid] } : {}) }] : []; });

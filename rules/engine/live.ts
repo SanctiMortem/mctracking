@@ -1955,7 +1955,9 @@ class Live {
     }
     let item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...(x !== undefined ? { cast: { x } } : {}) }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
-    if (!a.isManaAbility) this.tapSources(seat, pay);
+    // (A mana ability with a mana cost of its own, a Signet's {1}: the sources picked for that cost are tapped
+    // first too — but not when this ability is itself being tapped as one of another cost's sources.)
+    if (!a.isManaAbility || (!auto && pay?.sources?.length)) this.tapSources(seat, pay);
     // 702.193a: a power-up ability costs less during the turn its permanent entered, and is activated only once.
     // "This ability costs {1} less to activate for each legendary creature you control": counted as it's activated.
     const power = byHand ? null : activationCost(this.view, this.behaviourOf, seat, iid, a);

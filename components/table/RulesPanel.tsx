@@ -341,7 +341,7 @@ export function TapPicker({ state, rules, onJustTap }: { state: TableState; rule
       <Row label="Just tap" hint="no ability" onPress={() => { onJustTap(iid); close(); }} />
       {list.map((a) => (
         <Row key={`${a.face}-${a.index}`} primary={!a.disabled} disabled={!!a.disabled} label={a.label} hint={a.disabled ?? (a.mana ? 'mana · into your floating mana' : 'pays its cost, then onto the stack')}
-          onPress={() => { close(); if (a.mana) rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); else rules.castOrActivate({ kind: 'activate', iid, index: a.index, face: a.face }); }} />
+          onPress={() => { close(); if (a.mana && !a.cost) rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); else rules.castOrActivate({ kind: 'activate', iid, index: a.index, face: a.face }); }} />
       ))}
     </Panel>
   );
