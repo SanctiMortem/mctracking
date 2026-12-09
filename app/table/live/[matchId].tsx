@@ -25,6 +25,7 @@ import { buildCatalog, namesWithoutOracleId, oracleIdsOf, type CouncilRecords, t
 import { apiFetch } from '@/services/api';
 import { isRulesEngineEnabled } from '@/services/labs/aiKeys';
 import type { OpenTable } from '@/services/tables';
+import { tokenArtParams, type TokenArtQuery, type TokenArtResult } from '@/services/tokenArt';
 
 export default function LiveTableScreen() {
   const T = useTableColors();
@@ -68,6 +69,13 @@ export default function LiveTableScreen() {
     else if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   }, [router]);
+
+  // A token made without a picture: the printed token to show (and the others, for "Change art…").
+  const findTokenArt = useCallback(async (q: TokenArtQuery) => {
+    const token = await getTokenRef.current();
+    const res = await apiFetch<{ data: TokenArtResult }>(`/api/table/token-art?${tokenArtParams(q)}`, 'GET', undefined, token ?? undefined);
+    return res.data;
+  }, []);
 
   const searchTokens = useCallback(async (q: string) => {
     const token = await getTokenRef.current();
@@ -129,6 +137,7 @@ export default function LiveTableScreen() {
           deck={deck}
           onExit={exit}
           searchTokens={searchTokens}
+          findTokenArt={findTokenArt}
           onEnd={() => router.push(`/match/${params.matchId}/close` as never)}
           header={(api) => (
             <>

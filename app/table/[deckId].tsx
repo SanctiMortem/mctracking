@@ -21,6 +21,7 @@ import type { TableDeck } from '@/game';
 import { buildCatalog, namesWithoutOracleId, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
 import { apiFetch } from '@/services/api';
 import { isRulesEngineEnabled } from '@/services/labs/aiKeys';
+import { tokenArtParams, type TokenArtQuery, type TokenArtResult } from '@/services/tokenArt';
 
 type Loaded = TableDeck & { unresolved: string[] };
 
@@ -106,6 +107,13 @@ export default function GoldfishScreen() {
     };
   }, [deckId]);
 
+  // A token made without a picture: the printed token to show (and the others, for "Change art…").
+  const findTokenArt = useCallback(async (q: TokenArtQuery) => {
+    const token = await getTokenRef.current();
+    const res = await apiFetch<{ data: TokenArtResult }>(`/api/table/token-art?${tokenArtParams(q)}`, 'GET', undefined, token ?? undefined);
+    return res.data;
+  }, []);
+
   const searchTokens = useCallback(async (q: string) => {
     const token = await getTokenRef.current();
     const res = await apiFetch<{ data: TokenResult[] }>(
@@ -126,6 +134,7 @@ export default function GoldfishScreen() {
           playerName="You"
           onExit={exit}
           searchTokens={searchTokens}
+          findTokenArt={findTokenArt}
           catalog={catalog}
           // Saved as it goes; after a crash ("Back to the table") it comes back from the latest save.
           persist={{ deckId: String(deckId), saved: mount > 0 ? latest.current : status.saved }}

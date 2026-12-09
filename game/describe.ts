@@ -104,6 +104,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return event.count === 1
         ? `Created a ${event.def.name} token`
         : `Created ${event.count} ${event.def.name} tokens`;
+    case 'token_art':
+      return ''; // looks only: no log line
     case 'copy':
       return `Copied ${cardName(before, event.iid)}`;
     case 'top_revealed':

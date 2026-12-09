@@ -677,6 +677,14 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
     }
 
+    case 'token_art': {
+      // Replayed after an undo took the token away, the def may be gone: then nothing changes.
+      const def = s.defs[event.defId];
+      if (!def || !def.id.startsWith('token:')) break;
+      s.defs = { ...s.defs, [def.id]: { ...def, imageNormal: event.imageNormal, imageSmall: event.imageSmall } };
+      break;
+    }
+
     case 'player_counter': {
       if (!state.players[event.seat]) throw new TableError('No such seat');
       const p = d.player(event.seat);

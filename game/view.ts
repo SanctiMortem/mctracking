@@ -252,7 +252,7 @@ export interface ViewPatch {
   initiative?: SeatId;
   /** The rules engine's state as this viewer may see it (rules/engine/live.ts `rulesViewFor`). */
   rules?: TableState['rules'];
-  /** Defs the viewer did not have in the previous view. Defs are never taken away. */
+  /** Defs the viewer did not have in the previous view, or that changed. Defs are never taken away. */
   defs?: Record<string, CardDef>;
   /** Changed or new cards; `null` = gone from view. */
   cards?: Record<string, CardInstance | null>;
@@ -274,8 +274,9 @@ export function diffView(prev: TableState, next: TableState): ViewPatch {
     ...(next.initiative !== undefined ? { initiative: next.initiative } : {}),
     ...(next.rules !== undefined ? { rules: next.rules } : {}),
   };
+  // New defs, and defs that changed (a token's picture, `token_art`): states are immutable, so a changed def is a new object.
   for (const [id, def] of Object.entries(next.defs)) {
-    if (!prev.defs[id]) (patch.defs ??= {})[id] = def;
+    if (prev.defs[id] !== def) (patch.defs ??= {})[id] = def;
   }
   for (const [iid, card] of Object.entries(next.cards)) {
     if (!same(prev.cards[iid], card)) (patch.cards ??= {})[iid] = card;

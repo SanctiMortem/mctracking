@@ -53,6 +53,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import { firstRollWords } from './firstRoll';
 import { tw } from './words';
+import { useTokenArt, type FindTokenArt } from './tokenArt';
 import {
   CardMenu,
   CountersSheet,
@@ -61,6 +62,7 @@ import {
   LookTop,
   NumberPrompt,
   TokenSheet,
+  TokenArtSheet,
   type TokenResult,
   ZoneBrowser,
 } from './TableSheets';
@@ -85,13 +87,16 @@ type SheetState =
   | { kind: 'menu' }
   | { kind: 'modify' }
   | { kind: 'life' }
-  | { kind: 'badges' };
+  | { kind: 'badges' }
+  | { kind: 'token-art'; defId: string };
 
 interface Props {
   deck: TableDeck;
   playerName: string;
   onExit: () => void;
   searchTokens: (q: string) => Promise<TokenResult[]>;
+  /** The printed token for a token made without a picture (components/table/tokenArt.ts). */
+  findTokenArt?: FindTokenArt;
   /** Labs "Rules engine": the cards' records for this game; null/absent = no engine (the table as before). */
   catalog?: TableCatalog | null;
   /** Keep the game on this phone (saved as it goes), maybe resuming a saved one. */
@@ -117,10 +122,10 @@ export interface BoardGame {
   rulesHost?: boolean;
 }
 
-export function GoldfishTable({ deck, playerName, onExit, searchTokens, catalog, persist }: Props) {
+export function GoldfishTable({ deck, playerName, onExit, searchTokens, findTokenArt, catalog, persist }: Props) {
   const solo = useGoldfish(deck, playerName, persist);
   const { game, rules } = useRulesEngine(solo, catalog ?? null);
-  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} rules={rules} />;
+  return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} />;
 }
 
 interface BoardProps {
@@ -128,6 +133,7 @@ interface BoardProps {
   deck: { name: string; commanders: { id: string }[] };
   onExit: () => void;
   searchTokens: (q: string) => Promise<TokenResult[]>;
+  findTokenArt?: FindTokenArt;
   /** Shown under the top bar (opponents at a table game). */
   /** Above the board (table games: the opponents' strip); as a function it gets `watch(seat)` to look at a player's board. */
   header?: ReactNode | ((api: { watch: (seat: number) => void; home: () => void; openZone: (seat: number, zone: 'graveyard' | 'exile') => void }) => ReactNode);
@@ -138,9 +144,11 @@ interface BoardProps {
 }
 
 /** The board for seat 0. A table game shows the phone's own seat as seat 0. */
-export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, rules }: BoardProps) {
+export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, header, onEnd, rules }: BoardProps) {
   const styles = useThemedStyles(createStyles);
   const { state, dispatch } = game;
+  // Tokens made without a picture (by the rules engine, or by hand) get their printed token's.
+  const tokenArt = useTokenArt(state, dispatch, findTokenArt);
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   const [bottomPicks, setBottomPicks] = useState<string[]>([]);
@@ -470,6 +478,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         onCounters={(iid) => setSheet({ kind: 'counters', iid })}
         onAttachPick={setAttachFrom}
         engineActions={rules?.cardActions}
+        onChangeArt={findTokenArt ? (defId) => setSheet({ kind: 'token-art', defId }) : undefined}
       />
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
@@ -493,6 +502,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
       <NumberPrompt prompt={sheet.kind === 'number' ? sheet : null} onClose={close} />
       <CountersSheet state={state} iid={sheet.kind === 'counters' ? sheet.iid : null} dispatch={dispatch} onClose={close} />
       <TokenSheet visible={sheet.kind === 'tokens'} onClose={close} dispatch={dispatch} searchTokens={searchTokens} />
+      <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onClose={close} />
       <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
       <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} />
 

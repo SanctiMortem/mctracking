@@ -77,6 +77,17 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
       const events = Array.isArray(input) ? input : [input];
       if (events.length === 0) return false;
       const h = ref.current;
+      // A token's picture (token_art) is looks only: no undo step, and the earlier states get it too, so undo keeps it.
+      if (events.every((e) => e.type === 'token_art')) {
+        try {
+          const paint = (st: TableState) => events.reduce((acc, e) => (e.type === 'token_art' && acc.defs[e.defId] ? { ...apply(acc, e), seq: acc.seq } : acc), st);
+          setHistory({ ...h, state: paint(h.state), past: h.past.map(paint) });
+          return true;
+        } catch (err) {
+          console.warn('[goldfish]', (err as Error).message);
+          return false;
+        }
+      }
       let state = h.state;
       const lines: LogLine[] = [];
       try {
