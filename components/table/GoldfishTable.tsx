@@ -45,7 +45,7 @@ import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CallBar, CardPeek, CountPrompt, ManaSheet, ModifySheet, PaySheet, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
+import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
 import { tw } from './words';
@@ -383,14 +383,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       onWatch={watch}
       onDetails={(seat) => setSheet({ kind: 'player', seat })}
       onLife={() => setSheet({ kind: 'life' })}
-      // With the rules engine on, Undo sits in the step line, above the hand.
-      undo={rules ? undefined : { can: game.canUndo, onPress: game.undo }}
+      // Top right in portrait (Gabo); in the landscape column it stays with the step words when the engine is on.
+      undo={rules && column ? undefined : { can: game.canUndo, onPress: game.undo }}
       column={column}
     />
   );
   // Your counters (energy, experience…), the monarch, emblems, effects on you: small badges; a tap says what each is.
   const badges = <PlayerBadges state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} />;
-  const stepLine = (stacked: boolean) => (rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} undo={{ can: game.canUndo, onPress: game.undo }} stacked={stacked} /> : null);
+  // Landscape only now: the step words and Undo in the right column (Mana is on the rail, the stack on its card).
+  const stepLine = (stacked: boolean) => (rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} undo={{ can: game.canUndo, onPress: game.undo }} stacked={stacked} onlyUndo /> : null);
   // The open hand's lifted card: its buttons go in the bar (Cast or Play, Discard, More).
   const lifted = handOpen && handSel && !choosingBottom && !mulligan && me.zones.hand.includes(handSel) ? handSel : null;
   const cardButtons = lifted ? (
@@ -405,7 +406,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   ) : null;
   const turnArea = <TurnArea small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
-    <Piles state={state} vertical={vertical} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
+    <Piles state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
   // Portrait: one button for your zones; Library, Graveyard and Exile pop out above it in a line
   // (on a tap, and on their own while you drag a card).
@@ -465,7 +466,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} buttonsBottom={handOpen && !wide ? Math.round(fanCardWidth(handW, winH, false) * CARD_RATIO) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} wide={wide} buttonsBottom={handOpen && !wide ? Math.round(fanCardWidth(handW, winH, false) * CARD_RATIO) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -482,7 +483,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
             />
           ) : null}
-          {rules ? <StackTop state={state} rules={rules} /> : null}
+          {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
           {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} /> : null}
           <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
           {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
@@ -505,7 +506,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </View>
         {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
         {rules ? <CallBar state={state} rules={rules} /> : null}
-        {wide ? null : stepLine(false)}
 
         {mulligan ? (
           <MulliganBar
@@ -529,7 +529,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {wide ? null : (
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 6 }]} testID="bottom-bar">
             {zoneButton}
-            {cardButtons ?? <GameMore onPress={() => setSheet({ kind: 'menu' })} />}
+            {cardButtons ?? (
+              <>
+                <GameMore onPress={() => setSheet({ kind: 'menu' })} />
+                {rules ? <ManaButton rules={rules} /> : null}
+              </>
+            )}
             <View style={styles.barSpacer} />
             {turnArea}
           </View>
@@ -641,6 +646,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label="Untap all" disabled={mulligan} onPress={() => { dispatch({ type: 'untap_all', seat: SEAT }); close(); }} />
         <SheetAction label="Create a token…" disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />
         {rules ? <SheetAction label="Modify creatures…" hint="counters, +X/+Y or keywords on many at once" disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} /> : null}
+        {rules ? <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} /> : null}
         <SheetAction label="Roll a die or flip a coin…" onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label="Game log" onPress={() => setSheet({ kind: 'log' })} />
         <SheetAction label="Discard at random" disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
@@ -752,6 +758,8 @@ interface TableProps {
   onRailCommander?: (seat: number, iid: string) => void;
   /** Keep the camera buttons this far up (the open hand floats over the bottom of the table). */
   buttonsBottom?: number;
+  /** Landscape: the step is in the right column, not on the table's label. */
+  wide?: boolean;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
   /** Rules engine on: identical tokens show as one card with a count. */
@@ -784,7 +792,7 @@ function focusMain(rules: RulesControls, iid: string) {
   return actions.find((x) => x.label === 'Mana') ?? null;
 }
 
-function Table({ state, table, camera, focused, onHome, watching, onRailZone, onRailCommander, buttonsBottom, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
+function Table({ state, table, camera, focused, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -811,7 +819,7 @@ function Table({ state, table, camera, focused, onHome, watching, onRailZone, on
   const overlay = (
     <>
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
-      <TurnLabel state={state} />
+      <TurnLabel state={state} noStep={wide} />
       {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
         <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
       ) : null}
@@ -997,7 +1005,7 @@ const FieldCard = memo(function FieldCard({
  * Your library, graveyard and exile, small, still drop targets, then More. A row in the portrait
  * bottom bar; a column down the left rail in landscape.
  */
-function Piles({ state, vertical, onLibrary, onZone, onMore }: { state: TableState; vertical: boolean; onLibrary: () => void; onZone: (zone: ZoneId) => void; onMore: () => void }) {
+function Piles({ state, vertical, extra, onLibrary, onZone, onMore }: { state: TableState; vertical: boolean; /** Under More (the landscape rail): Mana. */ extra?: ReactNode; onLibrary: () => void; onZone: (zone: ZoneId) => void; onMore: () => void }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width, height } = useWindowDimensions();
@@ -1031,6 +1039,7 @@ function Piles({ state, vertical, onLibrary, onZone, onMore }: { state: TableSta
       <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={tw('bar.more')} style={({ pressed }) => [styles.moreBtn, pressed && styles.pressed]}>
         <Feather name="more-horizontal" size={20} color={T.text} />
       </Pressable>
+      {extra}
     </View>
   );
 }

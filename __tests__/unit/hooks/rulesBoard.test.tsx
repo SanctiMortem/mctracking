@@ -52,18 +52,21 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: CARDS }], {})} />);
   fireEvent.press(screen.getByText('Keep'));
   expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
-  fireEvent.press(screen.getByText('Stack · 0'));
+  // No Stack button any more: the stack list is in More (and on the stack card's tab while something is on it).
+  expect(screen.queryByTestId('stack-tab')).toBeNull();
+  fireEvent.press(screen.getByLabelText('More'));
+  fireEvent.press(screen.getByText('Stack and history'));
   expect(screen.getByText('Nothing on the stack')).toBeTruthy();
   // Open a card in hand, cast it, resolve it, answer the scry.
   fireEvent.press(screen.getByLabelText('Zoom into your hand'));
   const handCards = screen.getAllByTestId(/^hand-c[0-9]+$/);
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Cast'));
-  expect(screen.getByText('Stack · 1')).toBeTruthy();
+  expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
   fireEvent.press(screen.getByText('Resolve'));
   expect(screen.getByText(/scry 1/)).toBeTruthy();
   act(() => { fireEvent.press(screen.getByText('Done')); });
-  expect(screen.getByText('Stack · 0')).toBeTruthy();
+  expect(screen.queryByTestId('stack-tab')).toBeNull();
   expect(screen.getAllByTestId(/^hand-c[0-9]+$/).length).toBe(handCards.length); // −Opt +1 card
 });
 
@@ -138,7 +141,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   const rows = screen.getAllByText('Pay 2 life: Draw a card.');
   fireEvent.press(rows[rows.length - 1]);
   expect(screen.getByLabelText(/^Life 38/)).toBeTruthy();
-  expect(screen.getByText('Stack · 1')).toBeTruthy();
+  expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
 });
 
 it('engine on: a tap opens the card; a long-press taps it, asking which {T} ability first', () => {

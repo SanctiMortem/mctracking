@@ -22,6 +22,7 @@ import { OpponentStrip } from './OpponentStrip';
 import { SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 import { turnMarks } from './turnMarks';
 import { tw } from './words';
+import { snapshotOf } from '@/rules/engine/live';
 
 const SEAT = 0;
 
@@ -58,12 +59,14 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
   const others = state.players.filter((p) => p.seat !== SEAT);
   const cmdr = commanderDamageLines(state, SEAT);
   const mulligan = state.phase === 'mulligan';
+  // Solo with the rules engine: the goldfish it attacks.
+  const fish = snapshotOf(state)?.overlay.goldfish;
   return (
     <View style={column ? styles.grid : [styles.row, { paddingTop: insets.top + 6 }]}>
       {others.length === 0 ? (
         <View style={styles.titleBlock}>
           <Text style={styles.deckName} numberOfLines={1}>{deckName || 'Goldfish'}</Text>
-          <Text style={styles.turn}>{mulligan ? tw('players.mulligan') : tw('players.turnN', { n: state.turn })}</Text>
+          <Text style={styles.turn} numberOfLines={1}>{mulligan ? tw('players.mulligan') : (fish ? tw('players.goldfish', { life: fish.life }) + (fish.poison ? ` (${fish.poison} poison)` : '') : tw('players.turnN', { n: state.turn }))}</Text>
         </View>
       ) : (
         <Chips column={!!column}>
@@ -174,7 +177,7 @@ const createStyles = tableStyles((T) => ({
   turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
   scroll: { flex: 1 },
   chips: { flexGrow: 1, gap: 6, paddingVertical: 2 },
-  chip: { flexGrow: 1, flexBasis: 0, minWidth: 84, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
+  chip: { flexGrow: 1, flexBasis: 0, minWidth: 68, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 8, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
   chipWatched: { borderColor: T.text },
   // Whose turn (gold) and who must act (violet): a sharp border, no glow.
   chipTurn: { borderColor: T.turn, borderWidth: 2 },
@@ -185,17 +188,17 @@ const createStyles = tableStyles((T) => ({
   online: { backgroundColor: T.online },
   offline: { backgroundColor: T.muted },
   name: { flex: 1, fontFamily: T.fontTitle, color: T.text, fontSize: 13 },
-  life: { fontFamily: T.fontNumber, color: T.text, fontSize: 18, lineHeight: 22 },
+  life: { fontFamily: T.fontNumber, color: T.text, fontSize: 17, lineHeight: 22, flexShrink: 0 },
   small: { flex: 1, fontFamily: T.font, color: T.muted, fontSize: 11 },
   tagTurn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 11 },
   tagAct: { fontFamily: T.fontMedium, color: T.priority, fontSize: 11 },
-  lifeChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 12, minHeight: 44, borderRadius: 22, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
+  lifeChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingHorizontal: 9, minHeight: 44, borderRadius: 22, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
   lifeValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 20 },
   poisonValue: { fontFamily: T.fontNumber, color: T.danger, fontSize: 15 },
   cmdrDamage: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, maxWidth: 120 },
   readCard: { alignItems: 'center' as const, marginBottom: 8 },
   readText: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
-  iconBtn: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  iconBtn: { width: 38, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
 }));

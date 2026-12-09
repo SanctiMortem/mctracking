@@ -34,7 +34,7 @@ import { tw } from './words';
 
 const SEAT = 0;
 
-const STEP_LABEL: Record<Step, string> = {
+export const STEP_LABEL: Record<Step, string> = {
   untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', beginning_of_combat: 'Beginning of combat',
   declare_attackers: 'Attackers', declare_blockers: 'Blockers', combat_damage: 'Combat damage', end_of_combat: 'End of combat',
   main2: 'Main 2', end: 'End step', cleanup: 'Cleanup',
@@ -58,7 +58,7 @@ export function isCalled(state: TableState, snap: RulesControls['snap']): boolea
  * The step line, just above the hand: the step in full, what the table waits for, floating mana,
  * then Mana, Stack and Undo. The turn's two buttons are TurnButtons, in the bottom bar.
  */
-export function RulesBar({ state, rules, onStack, undo, stacked }: { state: TableState; rules: RulesControls; onStack: () => void; undo?: { can: boolean; onPress: () => void }; /** Landscape: the words above, the buttons under them, in the right column. */ stacked?: boolean }) {
+export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { state: TableState; rules: RulesControls; onStack: () => void; undo?: { can: boolean; onPress: () => void }; /** Landscape: the words above, the buttons under them, in the right column. */ stacked?: boolean; /** Mana and Stack live elsewhere (the rail, the stack card): only Undo here. */ onlyUndo?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const { snap } = rules;
@@ -104,8 +104,8 @@ export function RulesBar({ state, rules, onStack, undo, stacked }: { state: Tabl
   );
   const buttons = (
     <>
-      <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />
-      <BarButton label={`Stack · ${items}`} onPress={onStack} />
+      {onlyUndo ? null : <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />}
+      {onlyUndo ? null : <BarButton label={`Stack · ${items}`} onPress={onStack} />}
       {undo ? (
         <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={tw('bar.undo')} style={({ pressed }) => [styles.undo, pressed && styles.pressed, !undo.can && styles.disabled]}>
           <Feather name="rotate-ccw" size={20} color={theme.colors.text.primary} />
@@ -177,6 +177,27 @@ export function TurnButtons({ state, rules, small = true }: { state: TableState;
         <Row label="Not yet" onPress={() => setConfirmEnd(false)} />
       </Panel>
     </View>
+  );
+}
+
+/** Mana, beside More: the Mana sheet; floating mana shows on it as pips (106.4), kept-apart mana too (106.6). */
+export function ManaButton({ rules, tall }: { rules: RulesControls; /** The landscape rail: as tall as the piles. */ tall?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const { snap } = rules;
+  const pool = snap.pool?.[String(SEAT)];
+  const mana = poolText(pool);
+  const tied = tiedOf(snap, SEAT);
+  const a11y = [mana ? `Floating mana ${mana}` : 'Mana', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ');
+  return (
+    <Pressable onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={a11y} testID="mana-button"
+      style={({ pressed }) => [styles.manaBtn, tall && styles.manaBtnTall, pressed && styles.pressed]}>
+      {mana || tied.length ? (
+        <View style={styles.manaPips}>
+          <PoolPips pool={pool} size={13} />
+          {tied.map((t, i) => <TiedPips key={i} mana={t.mana} label={tiedLabel(t)} size={13} />)}
+        </View>
+      ) : <Text style={styles.btnText}>Mana</Text>}
+    </Pressable>
   );
 }
 
@@ -1043,7 +1064,7 @@ export function CallBar({ state, rules }: { state: TableState; rules: RulesContr
  * says "Resolving…" while its resolution waits on a question, then "Resolved" / "Fizzled" /
  * "Countered" for a moment as it goes.
  */
-export function StackTop({ state, rules }: { state: TableState; rules: RulesControls }) {
+export function StackTop({ state, rules, onStack }: { state: TableState; rules: RulesControls; /** Open the stack list (its Remove buttons, what the engine left to you, the history). */ onStack?: () => void }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
   const top = snap.stack.items[snap.stack.items.length - 1];
@@ -1072,11 +1093,20 @@ export function StackTop({ state, rules }: { state: TableState; rules: RulesCont
   const ability = top.kind !== 'spell' && top.ability && top.source.iid && state.cards[top.source.iid]
     ? rules.abilitiesOf(top.source.iid).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label
     : top.kind === 'manual' ? top.text : undefined;
+  // The way into the stack list: a tab under the card (there is no Stack button in the bar any more).
+  const tab = onStack ? (
+    <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n: snap.stack.items.length })} testID="stack-tab" style={({ pressed }) => [styles.stackTab, pressed && styles.pressed]}>
+      <Text style={styles.stackTabText}>{tw('bar.stackTab', { n: snap.stack.items.length })}</Text>
+    </Pressable>
+  ) : null;
   if (folded === top.id) {
     return (
-      <Pressable style={styles.topChip} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
-        <Text style={styles.topChipText} numberOfLines={1}>{`Stack: ${top.source.name}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
-      </Pressable>
+      <View style={[styles.topWrap, styles.topFoldedRow]} pointerEvents="box-none">
+        <Pressable style={styles.topChipInline} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
+          <Text style={styles.topChipText} numberOfLines={1}>{`Stack: ${top.source.name}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
+        </Pressable>
+        {tab}
+      </View>
     );
   }
   return (
@@ -1097,6 +1127,7 @@ export function StackTop({ state, rules }: { state: TableState; rules: RulesCont
           <Text style={styles.topFoldText}>–</Text>
         </Pressable>
       </View>
+      {tab}
     </View>
   );
 }
@@ -1153,6 +1184,9 @@ const createStyles = (t: AppTheme) => ({
   barStacked: { gap: 4, paddingVertical: 4 },
   barRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   undo: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  manaBtn: { minWidth: 52, maxWidth: 110, minHeight: 44, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
+  manaBtnTall: { width: 48, minWidth: 48, paddingHorizontal: 2 },
+  manaPips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 2, justifyContent: 'center' as const },
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
   turnBtn: { minWidth: 54, maxWidth: 76, height: 52, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
   turnBtnBig: { minWidth: 104, maxWidth: 180, paddingHorizontal: 10, borderRadius: 14 },
@@ -1224,6 +1258,10 @@ const createStyles = (t: AppTheme) => ({
   divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   divideNum: { color: t.colors.text.primary, fontSize: 18, fontWeight: '800' as const, minWidth: 28, textAlign: 'center' as const },
   stepBtn: { width: 36, height: 36, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
+  topFoldedRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
+  topChipInline: { maxWidth: 200, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.priority },
+  stackTab: { alignSelf: 'flex-start' as const, marginTop: 6, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
+  stackTabText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
   topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: 24 },
   topChipText: { color: t.colors.onPriority, fontSize: 12, fontWeight: '800' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },

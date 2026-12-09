@@ -976,7 +976,11 @@
       "openHand": "Ampliar tu mano",
       "cards": "{{n}} cartas",
       "zones": "Zonas",
-      "zonesLabel": "Tus zonas: biblioteca {{library}}, cementerio {{graveyard}}, exilio {{exile}}. Mostrarlas"
+      "zonesLabel": "Tus zonas: biblioteca {{library}}, cementerio {{graveyard}}, exilio {{exile}}. Mostrarlas",
+      "stackTab": "Pila · {{n}} ›",
+      "stackOpen": "La pila, {{n}} en ella: abrir la lista",
+      "stackMenu": "Pila e historial",
+      "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó"
     },
     "players": {
       "turn": "turno",
@@ -996,7 +1000,8 @@
       "life": "Vida {{life}}, veneno {{poison}}. Cambiar",
       "mulligan": "Mulligan",
       "turnN": "Turno {{n}}",
-      "back": "Volver"
+      "back": "Volver",
+      "goldfish": "Goldfish {{life}}"
     },
     "rail": {
       "label": "Zonas de {{name}}",
@@ -1025,7 +1030,8 @@
       "yourTurn": "Tu turno",
       "theirTurn": "Turno de {{name}}",
       "yourPriority": "Tu prioridad",
-      "toAct": "Le toca a {{name}}"
+      "toAct": "Le toca a {{name}}",
+      "step": "Turno {{n}} · {{step}}"
     }
   }
 }
