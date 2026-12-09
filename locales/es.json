@@ -1020,6 +1020,12 @@
       "byHand": "Ponerla ahí sin lanzarla",
       "byHandHint": "sin pagar ni pila: para corregir el motor",
       "cancel": "Cancelar"
+    },
+    "label": {
+      "yourTurn": "Tu turno",
+      "theirTurn": "Turno de {{name}}",
+      "yourPriority": "Tu prioridad",
+      "toAct": "Le toca a {{name}}"
     }
   }
 }

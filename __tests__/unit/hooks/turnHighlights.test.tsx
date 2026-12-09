@@ -33,6 +33,7 @@ import { layoutTable } from '@/components/table/tableLayout';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
 import { LiveTable } from '../rules/liveTable';
+import { turnLabelWords } from '@/components/table/TurnLabel';
 
 const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
 
@@ -60,6 +61,31 @@ describe('turn and priority highlights', () => {
     const h = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' });
     render(<TableBoard game={gameOf(h)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} />);
     expect(screen.getByLabelText("Gabo's board, their turn, to act")).toBeTruthy();
+  });
+
+  it("the table says it in words, top right (Gabo's pick over the glow): 'Your turn' and 'Ana to act'; then 'Your priority'", () => {
+    const g = twoSeats();
+    render(<TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} />);
+    expect(screen.getByText('Your turn')).toBeTruthy();
+    expect(screen.getByText('Ana to act')).toBeTruthy();
+    expect(screen.getByLabelText('Your turn, Ana to act')).toBeTruthy();
+    expect(turnLabelWords(new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' }).t)).toEqual({ turn: 'Your turn', acting: 'Your priority' });
+    // Ana's turn, seen from Gabo's phone.
+    const h = new LiveTable(CARDS, [[], ['Heal']]);
+    h.t = { ...h.t, activeSeat: 1 };
+    expect(turnLabelWords(h.t).turn).toBe("Ana's turn");
+    // Solo: none (the step line says it).
+    expect(turnLabelWords(new LiveTable(CARDS, [['Heal']]).act({ kind: 'start' }).t)).toEqual({ turn: null, acting: null });
+  });
+
+  it("the players row: a sharp violet border on the chip of the player the table waits on", () => {
+    const g = twoSeats();
+    render(<TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} seats={{ mySeat: 0, connected: [0, 1] }} />);
+    const chip = screen.getByLabelText(/^Ana, .*to act\. Show their board$/);
+    const flat = (st: unknown): Record<string, unknown> => (Array.isArray(st) ? Object.assign({}, ...st.filter(Boolean).map(flat)) : (st as Record<string, unknown>) ?? {});
+    const style = flat(typeof chip.props.style === 'function' ? chip.props.style({ pressed: false }) : chip.props.style);
+    expect(style.borderWidth).toBe(2);
+    expect(style.borderColor).toBe('#b388ff');
   });
 
   it("a tap on Ana's chip in the players row looks at her board; a second tap opens her details; the crosshair comes back to yours", () => {

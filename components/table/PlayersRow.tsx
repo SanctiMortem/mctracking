@@ -18,7 +18,6 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard } from './BoardCard';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
-import { EdgeGlow } from './EdgeGlow';
 import { OpponentStrip } from './OpponentStrip';
 import { SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 import { turnMarks } from './turnMarks';
@@ -76,9 +75,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
             const label = `${tw('players.label', { name: p.name, life: p.life, hand })}${active ? tw('players.theirTurn') : ''}${acting ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`;
             return (
               <Pressable key={p.seat} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
-                style={({ pressed }) => [styles.chip, column && styles.chipHalf, watching === p.seat && styles.chipWatched, p.lost && styles.lost, pressed && styles.pressed]}>
-                {active ? <EdgeGlow color={T.turn} depth={16} peak={0.3} /> : null}
-                {acting ? <EdgeGlow color={T.priority} depth={12} inset={active ? 4 : 0} peak={0.28} /> : null}
+                style={({ pressed }) => [styles.chip, column && styles.chipHalf, watching === p.seat && styles.chipWatched, active && styles.chipTurn, acting && styles.chipActing, p.lost && styles.lost, pressed && styles.pressed]}>
                 <View style={styles.line}>
                   {online === null ? null : <View style={[styles.dot, online ? styles.online : styles.offline]} />}
                   <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
@@ -96,8 +93,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
           })}
         </Chips>
       )}
-      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && others.length > 0 && styles.chipHalf, pressed && styles.pressed]}>
-        {marks.acting === SEAT && others.length > 0 ? <EdgeGlow color={T.priority} depth={12} peak={0.28} /> : null}
+      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && others.length > 0 && styles.chipHalf, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
         <Feather name="heart" size={14} color={T.accent} />
         <Text style={styles.lifeValue}>{me.life}</Text>
         {me.poison > 0 ? (
@@ -180,6 +176,9 @@ const createStyles = tableStyles((T) => ({
   chips: { flexGrow: 1, gap: 6, paddingVertical: 2 },
   chip: { flexGrow: 1, flexBasis: 0, minWidth: 84, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
   chipWatched: { borderColor: T.text },
+  // Whose turn (gold) and who must act (violet): a sharp border, no glow.
+  chipTurn: { borderColor: T.turn, borderWidth: 2 },
+  chipActing: { borderColor: T.priority, borderWidth: 2 },
   lost: { opacity: 0.45 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 4 },
