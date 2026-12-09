@@ -858,6 +858,18 @@
     "unavailable": "This card could not be loaded. Try again in a moment."
   },
   "table": {
+    "tokenArt": {
+      "changeArt": "Change art…",
+      "changeArtHint": "another printed token",
+      "title": "Pick the art",
+      "subtitle": "Every {{name}} token at the table shows it",
+      "searching": "Searching…",
+      "error": "Scryfall isn’t answering. Try again later.",
+      "none": "No printed token with this name.",
+      "other": "different size or colour",
+      "plain": "Plain card",
+      "plainHint": "no picture"
+    },
     "firstRoll": {
       "other": "{{name}} goes first.",
       "you": "You go first.",

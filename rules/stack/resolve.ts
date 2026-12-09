@@ -1318,13 +1318,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * Make `count` tokens of `def` for `seat`; returns the ids they'll get (game/core mints ids in
    * order, so the next ones are known — unless a replacement effect makes more tokens first).
    */
+  /** A token's def says which card made it (public: it resolved), so the phone finds that card's own token picture. */
+  const withMaker = (def: CardDef): CardDef => {
+    const src = item.source.iid ? table.cards[item.source.iid] : undefined;
+    if (def.madeBy || def.imageNormal || !item.source.name || src?.faceDown) return def;
+    return { ...def, madeBy: item.source.name };
+  };
   const mintTokens = (seat: SeatId, def: CardDef, count: number, tapped = false): string[] => {
     // "Create X tokens" with X = 0: nothing is created (the table's own event always makes at least one).
     if (count <= 0) { lastAffected = '@created'; createdNow = []; return []; }
     const before = out.tableEvents.reduce((k, ev) => k + (ev.type === 'token_create' ? Math.max(1, ev.count) : ev.type === 'copy' ? 1 : 0), 0);
     // "a token for each counter on it" with none: no token at all (the table makes at least one per event).
     if (count <= 0) { createdNow = []; return createdNow; }
-    out.tableEvents.push({ type: 'token_create', seat, def, count, ...(tapped ? { tapped: true } : {}) });
+    out.tableEvents.push({ type: 'token_create', seat, def: withMaker(def), count, ...(tapped ? { tapped: true } : {}) });
     lastAffected = '@created';
     createdNow = Array.from({ length: count }, (_, k) => `c${table.nextIid + before + k}`);
     return createdNow;

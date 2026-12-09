@@ -14,6 +14,8 @@
  *   https://scryfall.com/docs/api/cards/search
  */
 
+import { rankTokenArt, type TokenArtQuery, type TokenArtResult } from './tokenArt';
+
 const SCRYFALL_BASE = 'https://api.scryfall.com';
 const USER_AGENT = 'MTGSliverTracker/1.0 (+mailto:support@aboutagency.com)';
 const ACCEPT = 'application/json';
@@ -45,7 +47,7 @@ function lruSet<K, V>(cache: Map<K, V>, key: K, value: V) {
   }
 }
 
-async function scryfallFetch(path: string, init?: RequestInit): Promise<Response> {
+async function scryfallFetch(path: string, init?: RequestInit, retried = false): Promise<Response> {
   const res = await fetch(`${SCRYFALL_BASE}${path}`, {
     ...init,
     headers: {
@@ -54,6 +56,11 @@ async function scryfallFetch(path: string, init?: RequestInit): Promise<Response
       ...(init?.headers ?? {}),
     },
   });
+  // Too many requests: Scryfall asks clients to slow down. Wait a second and try once more.
+  if (res.status === 429 && !retried) {
+    await sleep(1000);
+    return scryfallFetch(path, init, true);
+  }
   return res;
 }
 
@@ -287,6 +294,8 @@ interface ScryfallCard {
   mana_cost?: string;
   image_uris?: ScryfallImageUris;
   card_faces?: ScryfallCardFace[];
+  /** Cards and tokens this one is linked to (a card's tokens: component "token"). */
+  all_parts?: { id: string; component: string; name: string }[];
 }
 
 // ─────────────────────────────────────────────
@@ -402,8 +411,26 @@ export interface ScryfallTokenData {
 
 const MAX_TOKEN_RESULTS = 30;
 
-/** Tokens whose name matches `q` (one result per distinct token). Empty on no match. */
-export async function searchTokens(q: string): Promise<ScryfallTokenData[]> {
+function toTokenData(card: ScryfallCard): ScryfallTokenData {
+  const front = card.card_faces?.[0];
+  return {
+    scryfallId: card.id,
+    name: card.name,
+    typeLine: card.type_line ?? front?.type_line ?? null,
+    oracleText: card.oracle_text ?? front?.oracle_text ?? null,
+    power: card.power ?? front?.power ?? null,
+    toughness: card.toughness ?? front?.toughness ?? null,
+    colors: card.colors ?? front?.colors ?? [],
+    imageNormal: card.image_uris?.normal ?? front?.image_uris?.normal ?? null,
+    imageSmall: card.image_uris?.small ?? front?.image_uris?.small ?? null,
+  };
+}
+
+/**
+ * Tokens whose name matches `q` (one result per distinct token; `everyArt`: one per art, for "Change art…").
+ * Empty on no match.
+ */
+export async function searchTokens(q: string, opts: { everyArt?: boolean } = {}): Promise<ScryfallTokenData[]> {
   const term = q.trim().replace(/["\\]/g, '');
   if (term.length < 2) return [];
   const query = encodeURIComponent(`t:token name:"${term}"`);
@@ -416,26 +443,55 @@ export async function searchTokens(q: string): Promise<ScryfallTokenData[]> {
   const seen = new Set<string>();
   const out: ScryfallTokenData[] = [];
   for (const card of data.data ?? []) {
-    const front = card.card_faces?.[0];
-    const power = card.power ?? front?.power ?? null;
-    const toughness = card.toughness ?? front?.toughness ?? null;
-    const oracleText = card.oracle_text ?? front?.oracle_text ?? null;
-    // Many printings of the same token: keep one per name + stats + rules.
-    const key = `${card.name}|${power}/${toughness}|${(card.colors ?? []).join('')}|${oracleText ?? ''}`;
+    const t = toTokenData(card);
+    // Many printings of the same token: keep one per name + stats + rules (or one per art).
+    const key = opts.everyArt ? card.id : `${t.name}|${t.power}/${t.toughness}|${t.colors.join('')}|${t.oracleText ?? ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({
-      scryfallId: card.id,
-      name: card.name,
-      typeLine: card.type_line ?? front?.type_line ?? null,
-      oracleText,
-      power,
-      toughness,
-      colors: card.colors ?? front?.colors ?? [],
-      imageNormal: card.image_uris?.normal ?? front?.image_uris?.normal ?? null,
-      imageSmall: card.image_uris?.small ?? front?.image_uris?.small ?? null,
-    });
-    if (out.length >= MAX_TOKEN_RESULTS) break;
+    out.push(t);
+    if (out.length >= (opts.everyArt ? MAX_TOKEN_ART_RESULTS : MAX_TOKEN_RESULTS)) break;
   }
   return out;
+}
+
+const MAX_TOKEN_ART_RESULTS = 60;
+
+/** The tokens a card links to on Scryfall (`all_parts`, component "token"). Empty when it has none or isn't found. */
+export async function relatedTokens(cardName: string): Promise<ScryfallTokenData[]> {
+  const name = cardName.split(' // ')[0].trim();
+  if (name.length < 2) return [];
+  const res = await scryfallFetch(`/cards/named?exact=${encodeURIComponent(name)}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Scryfall /cards/named failed: HTTP ${res.status}`);
+  const card = (await res.json()) as ScryfallCard;
+  const ids = [...new Set((card.all_parts ?? []).filter((p) => p.component === 'token').map((p) => p.id))].slice(0, COLLECTION_BATCH);
+  if (!ids.length) return [];
+  await sleep(REQUEST_GAP_MS);
+  const got = await scryfallFetch('/cards/collection', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifiers: ids.map((id) => ({ id })) }),
+  });
+  if (!got.ok) throw new Error(`Scryfall /cards/collection failed: HTTP ${got.status}`);
+  const data = (await got.json()) as { data?: ScryfallCard[] };
+  return (data.data ?? []).map(toTokenData);
+}
+
+const tokenArtCache = new Map<string, TokenArtResult>();
+
+/**
+ * The printed token to show for a token the rules engine made, and the other prints to choose from
+ * (services/tokenArt.ts ranks them). Cached while the server runs: tokens don't change.
+ */
+export async function findTokenArt(q: TokenArtQuery): Promise<TokenArtResult> {
+  const key = JSON.stringify(q);
+  const hit = tokenArtCache.get(key);
+  if (hit) return hit;
+  // The creating card's own tokens first; if it isn't found, the search by name still answers.
+  const related = q.from ? await relatedTokens(q.from).catch(() => [] as ScryfallTokenData[]) : [];
+  if (q.from) await sleep(REQUEST_GAP_MS);
+  const searched = await searchTokens(q.name, { everyArt: true });
+  const result = rankTokenArt(q, related, searched);
+  lruSet(tokenArtCache, key, result);
+  return result;
 }
