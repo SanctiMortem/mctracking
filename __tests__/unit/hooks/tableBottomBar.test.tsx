@@ -207,6 +207,65 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.queryByTestId('zone-rail-1')).toBeNull();
   });
 
+  it('landscape: zones down a left rail, players, step and turn buttons down a right column, the hand along the bottom; rotating keeps the game and every control', () => {
+    const RN = require('react-native');
+    const dims = jest.spyOn(RN, 'useWindowDimensions');
+    const land = { width: 844, height: 390, scale: 2, fontScale: 1 };
+    const port = { width: 390, height: 844, scale: 2, fontScale: 1 };
+    dims.mockReturnValue(land);
+    const g = new LiveTable({ Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] }, [['Heal'], ['Heal']]).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Heal') });
+    const game: BoardGame = { state: g.t, log: [], canUndo: true, dispatch: () => true, undo: () => {} };
+    const act = jest.fn(() => true);
+    const rules = { snap: g.snap, act, catalog: { behaviourOf: g.behaviourOf }, showPrompt: jest.fn(), promptHidden: false, error: null, stuck: null, recent: [], cardActions: () => [], tapAbilities: () => [], floatSources: () => [], peek: null, payAsk: null, countAsk: null, abilityPicker: null, tapPicker: null, manaSheet: null, openManaSheet: jest.fn() } as never;
+    const board = () => <TableBoard game={game} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} rules={rules} seats={{ mySeat: 0, connected: [0, 1] }} />;
+    const r = render(board());
+    const reachable = () => {
+      for (const l of [/^Library, \d+ cards$/, /^Graveyard, \d+ cards$/, /^Exile, \d+ cards$/, /^More$/, /^End turn$/, /^Resolve$/, /^Undo$/, /^Zoom into your hand$/, /^Back to your board$/, /^See the whole table$/, /^Life 40, poison 0\. Change$/, /^Ana, 40 life/]) expect(screen.getAllByLabelText(l).length).toBeGreaterThan(0);
+      expect(screen.getByText('Stack · 1')).toBeTruthy();
+      expect(screen.getByText('Mana')).toBeTruthy();
+    };
+    // Landscape: left rail holds the piles, the right column the players, the step and the buttons.
+    expect(screen.getByTestId('left-rail')).toBeTruthy();
+    expect(screen.getByTestId('right-column')).toBeTruthy();
+    expect(at('left-rail')).toBeLessThan(at('table-wrap'));
+    expect(at('Graveyard')).toBeLessThan(at('table-wrap'));
+    expect(at('table-wrap')).toBeLessThan(at('hand-row'));
+    expect(at('hand-row')).toBeLessThan(at('right-column'));
+    expect(at('right-column')).toBeLessThan(at('Turn 1 · Main 1'));
+    expect(at('Turn 1 · Main 1')).toBeLessThan(at('"Resolve"'));
+    reachable();
+    fireEvent.press(screen.getByLabelText('Resolve'));
+    expect(act).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
+    // Rotate to portrait mid-game: the old bars come back, the same game, nothing lost.
+    dims.mockReturnValue(port);
+    r.rerender(board());
+    expect(screen.queryByTestId('left-rail')).toBeNull();
+    expect(screen.queryByTestId('right-column')).toBeNull();
+    expect(at('table-wrap')).toBeLessThan(at('hand-row'));
+    expect(at('hand-row')).toBeLessThan(at('bottom-bar'));
+    reachable();
+    // And back.
+    dims.mockReturnValue(land);
+    r.rerender(board());
+    expect(screen.getByTestId('right-column')).toBeTruthy();
+    reachable();
+    dims.mockRestore();
+  });
+
+  it('landscape, engine off: Draw and Next turn in the right column, Undo in the players grid', () => {
+    const RN = require('react-native');
+    const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 844, height: 390, scale: 2, fontScale: 1 });
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
+    fireEvent.press(screen.getByText('Keep'));
+    expect(at('right-column')).toBeLessThan(at('Next turn'));
+    expect(screen.getByLabelText('Undo')).toBeTruthy();
+    expect(screen.getByLabelText('Draw')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Next turn: untap, draw'));
+    expect(screen.getByText('Turn 2')).toBeTruthy();
+    dims.mockRestore();
+  });
+
   it('Spanish has the words of the new bar and players row', () => {
     const t = (es as { table: { bar: Record<string, string>; players: Record<string, string> } }).table;
     expect(t.bar.nextStep).toBe('Siguiente paso');

@@ -157,10 +157,10 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         // size the view settles at (first layouts can be transient).
         fit(homeRef.current, false);
       } else if (oldW > 0 && oldH > 0 && (oldW !== width || oldH !== height)) {
-        // The view changed size (rotation, split view, a bar appearing):
-        // keep the same spot in the middle, and zoom with the width.
+        // The view changed size (rotation, split view, a bar appearing): keep the same spot in the
+        // middle, and zoom with whichever side shrank most, so what was in view stays in view.
         const s0 = scale.value;
-        const s = Math.min(MAX_SCALE, s0 * (width / oldW));
+        const s = Math.min(MAX_SCALE, s0 * Math.min(width / oldW, height / oldH));
         const cx = (oldW / 2 - tx.value) / s0;
         const cy = (oldH / 2 - ty.value) / s0;
         scale.value = s;

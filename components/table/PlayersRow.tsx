@@ -9,7 +9,7 @@
  * Reads the board's state, where this phone's own seat is seat 0 (see OpponentStrip).
  */
 import { Feather } from '@expo/vector-icons';
-import { memo, useEffect, useState } from 'react';
+import { memo, type ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -43,12 +43,14 @@ interface Props {
   onLife: () => void;
   /** Undo here (the rules engine's step line holds it when the engine is on). */
   undo?: { can: boolean; onPress: () => void };
+  /** Landscape: the right column, chips two to a line, no top inset (the column has its own). */
+  column?: boolean;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, watching, onWatch, onDetails, onLife, undo }: Props) {
+export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, watching, onWatch, onDetails, onLife, undo, column }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -58,14 +60,14 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
   const cmdr = commanderDamageLines(state, SEAT);
   const mulligan = state.phase === 'mulligan';
   return (
-    <View style={[styles.row, { paddingTop: insets.top + 6 }]}>
+    <View style={column ? styles.grid : [styles.row, { paddingTop: insets.top + 6 }]}>
       {others.length === 0 ? (
         <View style={styles.titleBlock}>
           <Text style={styles.deckName} numberOfLines={1}>{deckName || 'Goldfish'}</Text>
           <Text style={styles.turn}>{mulligan ? tw('players.mulligan') : tw('players.turnN', { n: state.turn })}</Text>
         </View>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.chips}>
+        <Chips column={!!column}>
           {others.map((p) => {
             const online = seats ? seats.connected.includes(toServer(p.seat, seats.mySeat)) : null;
             const active = state.phase === 'playing' && state.activeSeat === p.seat;
@@ -74,7 +76,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
             const label = `${tw('players.label', { name: p.name, life: p.life, hand })}${active ? tw('players.theirTurn') : ''}${acting ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`;
             return (
               <Pressable key={p.seat} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
-                style={({ pressed }) => [styles.chip, watching === p.seat && styles.chipWatched, p.lost && styles.lost, pressed && styles.pressed]}>
+                style={({ pressed }) => [styles.chip, column && styles.chipHalf, watching === p.seat && styles.chipWatched, p.lost && styles.lost, pressed && styles.pressed]}>
                 {active ? <EdgeGlow color={T.turn} depth={16} peak={0.3} /> : null}
                 {acting ? <EdgeGlow color={T.priority} depth={12} inset={active ? 4 : 0} peak={0.28} /> : null}
                 <View style={styles.line}>
@@ -92,9 +94,9 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
               </Pressable>
             );
           })}
-        </ScrollView>
+        </Chips>
       )}
-      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, pressed && styles.pressed]}>
+      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && others.length > 0 && styles.chipHalf, pressed && styles.pressed]}>
         {marks.acting === SEAT && others.length > 0 ? <EdgeGlow color={T.priority} depth={12} peak={0.28} /> : null}
         <Feather name="heart" size={14} color={T.accent} />
         <Text style={styles.lifeValue}>{me.life}</Text>
@@ -117,6 +119,15 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
 });
 
 /** One player's details, from a second tap on their chip: everything the wide strip used to show, and the commander damage steppers. */
+/** The chips: a sideways scroll in portrait; in the landscape column they wrap, two to a line. */
+function Chips({ column, children }: { column: boolean; children: ReactNode }) {
+  const styles = useThemedStyles(createStyles);
+  // In the column, the chips sit straight in the grid, so your life chip takes the next free half.
+  return column ? <>{children}</> : (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.chips}>{children}</ScrollView>
+  );
+}
+
 export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch, onZone, onClose }: {
   state: TableState;
   seat: number | null;
@@ -159,6 +170,9 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
 
 const createStyles = tableStyles((T) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 8, paddingBottom: 6, backgroundColor: T.panel, borderBottomWidth: 1, borderBottomColor: T.line },
+  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6 },
+  // Solo in the column: the deck and turn take the line, your life the next.
+  chipHalf: { flexGrow: 0, flexBasis: '48%' as const, minWidth: 0, maxWidth: '48%' as const },
   titleBlock: { flex: 1, minWidth: 0, paddingLeft: 6 },
   deckName: { fontFamily: T.fontTitle, color: T.text, fontSize: 15 },
   turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
