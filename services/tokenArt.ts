@@ -64,8 +64,9 @@ function ptFits(q: TokenArtQuery, c: TokenPrint, related: boolean): boolean {
   if (!has) return c.power == null && c.toughness == null;
   if (norm(c.power) === norm(q.power ?? '0') && norm(c.toughness) === norm(q.toughness ?? '0')) return true;
   if (!related) return false;
-  const variable = (v: string | null) => v == null || !isNumber(v) || v === '0';
-  return variable(c.power) && variable(c.toughness);
+  // Side by side: "an X/1 Horror" is printed */1.
+  const side = (printed: string | null, want: string | null | undefined) => norm(printed) === norm(want ?? '0') || printed == null || !isNumber(printed) || printed === '0';
+  return side(c.power, q.power) && side(c.toughness, q.toughness);
 }
 
 function colorsFit(q: TokenArtQuery, c: TokenPrint): boolean {
