@@ -58,7 +58,8 @@ async function scryfallFetch(path: string, init?: RequestInit, retried = false):
   });
   // Too many requests: Scryfall asks clients to slow down. Wait a second and try once more.
   if (res.status === 429 && !retried) {
-    await sleep(1000);
+    const after = Number(res.headers.get('Retry-After'));
+    await sleep(Number.isFinite(after) && after > 0 ? Math.min(after, 5) * 1000 : 1500);
     return scryfallFetch(path, init, true);
   }
   return res;
@@ -430,9 +431,14 @@ function toTokenData(card: ScryfallCard): ScryfallTokenData {
  * Tokens whose name matches `q` (one result per distinct token; `everyArt`: one per art, for "Change art…").
  * Empty on no match.
  */
+const tokenSearchCache = new Map<string, ScryfallTokenData[]>();
+
 export async function searchTokens(q: string, opts: { everyArt?: boolean } = {}): Promise<ScryfallTokenData[]> {
   const term = q.trim().replace(/["\\]/g, '');
   if (term.length < 2) return [];
+  const cacheKey = `${opts.everyArt ? 'art' : 'one'}|${term.toLowerCase()}`;
+  const hit = tokenSearchCache.get(cacheKey);
+  if (hit) return hit;
   const query = encodeURIComponent(`t:token name:"${term}"`);
   const res = await scryfallFetch(
     `/cards/search?q=${query}&unique=art&include_extras=true&order=name`,
@@ -451,6 +457,7 @@ export async function searchTokens(q: string, opts: { everyArt?: boolean } = {})
     out.push(t);
     if (out.length >= (opts.everyArt ? MAX_TOKEN_ART_RESULTS : MAX_TOKEN_RESULTS)) break;
   }
+  lruSet(tokenSearchCache, cacheKey, out);
   return out;
 }
 
@@ -483,12 +490,18 @@ const tokenArtCache = new Map<string, TokenArtResult>();
  * The printed token to show for a token the rules engine made, and the other prints to choose from
  * (services/tokenArt.ts ranks them). Cached while the server runs: tokens don't change.
  */
-export async function findTokenArt(q: TokenArtQuery): Promise<TokenArtResult> {
-  const key = JSON.stringify(q);
+export async function findTokenArt(q: TokenArtQuery, opts: { choices?: boolean } = {}): Promise<TokenArtResult> {
+  const key = `${opts.choices ? 'all' : 'best'}|${JSON.stringify(q)}`;
   const hit = tokenArtCache.get(key);
   if (hit) return hit;
   // The creating card's own tokens first; if it isn't found, the search by name still answers.
   const related = q.from ? await relatedTokens(q.from).catch(() => [] as ScryfallTokenData[]) : [];
+  const own = rankTokenArt(q, related, []);
+  // Only the default is wanted and the card's own token fits: no search (Scryfall limits searches hard).
+  if (own.best && !opts.choices) {
+    lruSet(tokenArtCache, key, own);
+    return own;
+  }
   if (q.from) await sleep(REQUEST_GAP_MS);
   const searched = await searchTokens(q.name, { everyArt: true });
   const result = rankTokenArt(q, related, searched);
