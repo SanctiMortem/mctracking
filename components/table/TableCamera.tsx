@@ -45,11 +45,30 @@ export interface Camera {
   minScale: SharedValue<number>;
   /** The player has moved the camera; until then a resize re-fits their board. */
   touched: SharedValue<boolean>;
+  /**
+   * The part of the table (world units) the player chose to look at: set by fit, zoom buttons and
+   * gestures, never by a resize. A resize (rotation, the hand opening, a banner) fits this same part
+   * again, so the view always comes back to it.
+   */
+  intent: SharedValue<Box | null>;
   /** Move so `box` (world units) fills the view. */
   fit: (box: Box, animated?: boolean) => void;
   /** A point in the view (not the window) → world units. */
   toWorld: (x: number, y: number) => { x: number; y: number };
   zoomBy: (factor: number) => void;
+}
+
+/** Where the camera must be for `box` (world units) to fill a w × h view, centred. */
+export function fitTo(box: Box, w: number, h: number, maxScale = MAX_SCALE): { scale: number; tx: number; ty: number } {
+  'worklet';
+  const s = Math.min(maxScale, w / box.width, h / box.height);
+  return { scale: s, tx: w / 2 - (box.x + box.width / 2) * s, ty: h / 2 - (box.y + box.height / 2) * s };
+}
+
+/** What the view shows, in world units. */
+export function viewBox(tx: number, ty: number, s: number, w: number, h: number): Box {
+  'worklet';
+  return { x: -tx / s, y: -ty / s, width: w / s, height: h / s };
 }
 
 function clampWorklet(v: number, lo: number, hi: number) {
@@ -65,6 +84,7 @@ export function useCamera(world: { width: number; height: number }): Camera {
   const vh = useSharedValue(0);
   const minScale = useSharedValue(0.05);
   const touched = useSharedValue(false);
+  const intent = useSharedValue<Box | null>(null);
   const worldRef = useRef(world);
   worldRef.current = world;
 
@@ -72,9 +92,8 @@ export function useCamera(world: { width: number; height: number }): Camera {
     (box: Box, animated = true) => {
       if (vw.value <= 0 || vh.value <= 0) return;
       if (animated) touched.value = true;
-      const s = Math.min(MAX_SCALE, vw.value / box.width, vh.value / box.height);
-      const x = vw.value / 2 - (box.x + box.width / 2) * s;
-      const y = vh.value / 2 - (box.y + box.height / 2) * s;
+      intent.value = box;
+      const { scale: s, tx: x, ty: y } = fitTo(box, vw.value, vh.value);
       if (animated) {
         scale.value = withTiming(s, { duration: FLY_MS });
         tx.value = withTiming(x, { duration: FLY_MS });
@@ -85,7 +104,7 @@ export function useCamera(world: { width: number; height: number }): Camera {
         ty.value = y;
       }
     },
-    [scale, tx, ty, vw, vh, touched],
+    [scale, tx, ty, vw, vh, touched, intent],
   );
 
   const toWorld = useCallback(
@@ -104,13 +123,14 @@ export function useCamera(world: { width: number; height: number }): Camera {
       scale.value = s;
       tx.value = cx - ((cx - tx.value) * s) / s0;
       ty.value = cy - ((cy - ty.value) * s) / s0;
+      intent.value = viewBox(tx.value, ty.value, s, vw.value, vh.value);
     },
-    [scale, tx, ty, vw, vh, minScale, touched],
+    [scale, tx, ty, vw, vh, minScale, touched, intent],
   );
 
   return useMemo(
-    () => ({ tx, ty, scale, vw, vh, minScale, touched, fit, toWorld, zoomBy }),
-    [tx, ty, scale, vw, vh, minScale, touched, fit, toWorld, zoomBy],
+    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, fit, toWorld, zoomBy }),
+    [tx, ty, scale, vw, vh, minScale, touched, intent, fit, toWorld, zoomBy],
   );
 }
 
@@ -127,7 +147,7 @@ interface ViewportProps {
 }
 
 export function TableViewport({ camera, world, home, viewRef, onLayout, children, overlay }: ViewportProps) {
-  const { tx, ty, scale, vw, vh, minScale, touched, fit } = camera;
+  const { tx, ty, scale, vw, vh, minScale, touched, intent, fit } = camera;
   const ww = world.width;
   const wh = world.height;
   const homeRef = useRef(home);
@@ -157,19 +177,18 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         // size the view settles at (first layouts can be transient).
         fit(homeRef.current, false);
       } else if (oldW > 0 && oldH > 0 && (oldW !== width || oldH !== height)) {
-        // The view changed size (rotation, split view, a bar appearing): keep the same spot in the
-        // middle, and zoom with whichever side shrank most, so what was in view stays in view.
-        const s0 = scale.value;
-        const s = Math.min(MAX_SCALE, s0 * Math.min(width / oldW, height / oldH));
-        const cx = (oldW / 2 - tx.value) / s0;
-        const cy = (oldH / 2 - ty.value) / s0;
-        scale.value = s;
-        tx.value = width / 2 - cx * s;
-        ty.value = height / 2 - cy * s;
+        // The view changed size (rotation, the hand opening or closing, a bar appearing): show the
+        // part of the table the player chose again, so shrinking and growing back lands where it was.
+        const box = intent.value ?? viewBox(tx.value, ty.value, scale.value, oldW, oldH);
+        if (!intent.value) intent.value = box;
+        const to = fitTo(box, width, height);
+        scale.value = to.scale;
+        tx.value = to.tx;
+        ty.value = to.ty;
       }
       onLayout?.();
     },
-    [vw, vh, minScale, ww, wh, fit, onLayout, scale, tx, ty, touched],
+    [vw, vh, minScale, ww, wh, fit, onLayout, scale, tx, ty, touched, intent],
   );
 
   // Keep part of the table on screen, however far it is dragged.
@@ -195,6 +214,9 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         tx.value = startX.value + e.translationX;
         ty.value = startY.value + e.translationY;
         clampPan();
+      })
+      .onEnd(() => {
+        intent.value = viewBox(tx.value, ty.value, scale.value, vw.value, vh.value);
       });
 
     const pinch = Gesture.Pinch()
@@ -211,6 +233,9 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         tx.value = e.focalX - startWX.value * s;
         ty.value = e.focalY - startWY.value * s;
         clampPan();
+      })
+      .onEnd(() => {
+        intent.value = viewBox(tx.value, ty.value, scale.value, vw.value, vh.value);
       });
 
     const doubleTap = Gesture.Tap()
@@ -229,6 +254,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         const s = clampWorklet(s0 * 2.5, minScale.value, MAX_SCALE);
         const wx = (e.x - tx.value) / s0;
         const wy = (e.y - ty.value) / s0;
+        intent.value = { x: wx - vw.value / 2 / s, y: wy - vh.value / 2 / s, width: vw.value / s, height: vh.value / s };
         scale.value = withTiming(s, { duration: FLY_MS });
         tx.value = withTiming(vw.value / 2 - wx * s, { duration: FLY_MS });
         ty.value = withTiming(vh.value / 2 - wy * s, { duration: FLY_MS });
@@ -238,7 +264,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       gesture: Gesture.Race(doubleTap, Gesture.Simultaneous(pan, pinch)),
       blockable: [pan, doubleTap] as GestureType[],
     };
-  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY]);
+  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY, intent]);
 
   // Mouse wheel / trackpad zoom on web, centred on the pointer.
   const webRef = useRef<View | null>(null);
@@ -262,6 +288,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         tx.value -= e.deltaX;
       }
       clampPan();
+      intent.value = viewBox(tx.value, ty.value, scale.value, vw.value, vh.value);
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);

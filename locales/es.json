@@ -974,7 +974,9 @@
       "commander": "Comandante",
       "hand": "Mano · {{n}}",
       "openHand": "Ampliar tu mano",
-      "cards": "{{n}} cartas"
+      "cards": "{{n}} cartas",
+      "zones": "Zonas",
+      "zonesLabel": "Tus zonas: biblioteca {{library}}, cementerio {{graveyard}}, exilio {{exile}}. Mostrarlas"
     },
     "players": {
       "turn": "turno",
@@ -1002,6 +1004,22 @@
       "graveyard": "Cementerio de {{name}}, {{n}} cartas. Revisarlo",
       "exile": "Exilio de {{name}}, {{n}} cartas. Revisarlo",
       "commander": "Comandante de {{name}}, {{card}}: leer la carta"
+    },
+    "hand": {
+      "play": "Jugar",
+      "discard": "Descartar",
+      "more": "Más para esta carta",
+      "close": "Cerrar tu mano",
+      "tapToLift": "Toca una carta para levantarla",
+      "pickBottom": "Toca las cartas que van al fondo",
+      "keepFirst": "Primero quédate la mano o haz mulligan"
+    },
+    "dropCast": {
+      "title": "¿Lanzar {{name}}?",
+      "subtitle": "La soltaste en la mesa",
+      "byHand": "Ponerla ahí sin lanzarla",
+      "byHandHint": "sin pagar ni pila: para corregir el motor",
+      "cancel": "Cancelar"
     }
   }
 }

@@ -133,7 +133,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked }: { state: Tabl
  * is End turn; at a table while another player holds priority it is Hold; solo with a pile of
  * triggers it resolves them all.
  */
-export function TurnButtons({ state, rules }: { state: TableState; rules: RulesControls }) {
+export function TurnButtons({ state, rules, small = true }: { state: TableState; rules: RulesControls; /** The small button too (End turn, Hold, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // At a table, only the active player moves the turn on; the others pass priority.
@@ -156,7 +156,7 @@ export function TurnButtons({ state, rules }: { state: TableState; rules: RulesC
   };
   return (
     <View style={styles.turn}>
-      {table && !myPriority ? (
+      {!small ? null : table && !myPriority ? (
         <TurnButton label={holdingMine ? `✋ ${tw('hold.buttonOn')}` : `✋ ${tw('hold.button')}`} a11y={holdingMine ? tw('hold.labelOn') : tw('hold.label')} active={holdingMine}
           onPress={() => rules.act({ kind: 'hold', seat: SEAT, on: !holdingMine })} />
       ) : !table && items > 1 ? (

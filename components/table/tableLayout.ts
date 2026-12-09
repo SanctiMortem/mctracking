@@ -135,3 +135,8 @@ export function battlefieldBox(state: TableState, mat: MatRect): Box {
   }
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
+
+/** The open hand's card width: readable, and well under half the screen's height with the fan. */
+export function fanCardWidth(width: number, screenH: number, wide: boolean): number {
+  return Math.round(Math.min(150, width * 0.34, (screenH * (wide ? 0.36 : 0.24)) / CARD_RATIO));
+}

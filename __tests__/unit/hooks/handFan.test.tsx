@@ -1,6 +1,7 @@
 /**
- * The open hand (HandFan) after Gabo's "too much empty space": no header row; the count and the
- * close button share the row under the cards, with the hint or with the lifted card's buttons.
+ * The open hand (HandFan) after Gabo's "the panel covers well over half the screen": it floats over
+ * the bottom of the table with no panel and no buttons (they are in the bar), cards a readable size
+ * that keeps the fan well under half the screen.
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
@@ -16,7 +17,8 @@ jest.mock('@/components/table/DragLayer', () => {
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { HandFan } from '@/components/table/HandFan';
+import { CARD_RATIO } from '@/components/table/BoardCard';
+import { fanCardWidth, HandFan } from '@/components/table/HandFan';
 import { LiveTable } from '../rules/liveTable';
 
 const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
@@ -24,29 +26,25 @@ const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal:
 describe('the open hand', () => {
   const g = new LiveTable(CARDS, [['Heal']]);
   const heal = g.hand('Heal');
-  const props = () => ({ state: g.t, seat: 0, picks: null, locked: false, onSelect: jest.fn(), onPick: jest.fn(), onPlay: jest.fn(), onDiscard: jest.fn(), onMore: jest.fn(), onClose: jest.fn() });
 
-  it('nothing lifted: the hint and the count with the close button share one row', () => {
-    const p = props();
-    render(<HandFan {...p} selected={null} />);
-    expect(screen.getByText(/Tap a card to lift it/)).toBeTruthy();
-    expect(screen.queryByText(/^Hand · /)).toBeNull();
-    expect(screen.getByText('1')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Make the hand small again'));
-    expect(p.onClose).toHaveBeenCalled();
+  it('a tap lifts a card (and again puts it back); no buttons of its own', () => {
+    const onSelect = jest.fn();
+    const { rerender } = render(<HandFan state={g.t} seat={0} selected={null} picks={null} locked={false} onSelect={onSelect} onPick={jest.fn()} onMore={jest.fn()} />);
     fireEvent.press(screen.getByTestId(`card-${heal}`));
-    expect(p.onSelect).toHaveBeenCalledWith(heal);
+    expect(onSelect).toHaveBeenCalledWith(heal);
+    rerender(<HandFan state={g.t} seat={0} selected={heal} picks={null} locked={false} onSelect={onSelect} onPick={jest.fn()} onMore={jest.fn()} />);
+    fireEvent.press(screen.getByTestId(`card-${heal}`));
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByText('Discard')).toBeNull();
+    expect(screen.queryByText('Cast')).toBeNull();
   });
 
-  it("a lifted card: its buttons, and the close button still beside them", () => {
-    const p = props();
-    render(<HandFan {...p} selected={heal} />);
-    fireEvent.press(screen.getByText('Play'));
-    expect(p.onPlay).toHaveBeenCalledWith(heal);
-    fireEvent.press(screen.getByText('Discard'));
-    expect(p.onDiscard).toHaveBeenCalledWith(heal);
-    expect(screen.queryByText(/Tap a card to lift it/)).toBeNull();
-    fireEvent.press(screen.getByLabelText('Make the hand small again'));
-    expect(p.onClose).toHaveBeenCalled();
+  it('the fan stays well under half the screen, upright and sideways', () => {
+    for (const [w, h, wide] of [[390, 844, false], [430, 932, false], [844, 390, true], [1180, 820, true]] as const) {
+      const cardH = fanCardWidth(wide ? w - 280 : w, h, wide) * CARD_RATIO;
+      expect(cardH + 26).toBeLessThan(h * (wide ? 0.45 : 0.33));
+    }
+    // Still readable on a phone held upright.
+    expect(fanCardWidth(390, 844, false)).toBeGreaterThanOrEqual(110);
   });
 });

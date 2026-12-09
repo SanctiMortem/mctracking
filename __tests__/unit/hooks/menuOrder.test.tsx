@@ -23,7 +23,6 @@ jest.mock('@/components/table/DragLayer', () => {
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { HandFan } from '@/components/table/HandFan';
 import { CardMenu } from '@/components/table/TableSheets';
 import { LiveTable, type CardSpec } from '../rules/liveTable';
 
@@ -35,9 +34,6 @@ const g = new LiveTable(CARDS, [['Bear', 'Forest'], []]);
 const bear = g.hand('Bear');
 const forest = g.hand('Forest');
 const engine = (iid: string) => [iid === forest ? { label: 'Play land', hint: 'your land for the turn', onPress: jest.fn() } : { label: 'Cast', hint: 'onto the stack', onPress: jest.fn() }];
-const fan = (sel: string, engineMain?: (iid: string) => { label: string; onPress: () => void } | null) => render(
-  <HandFan state={g.t} seat={0} selected={sel} picks={null} locked={false} onSelect={() => {}} onPick={() => {}} onPlay={jest.fn()} engineMain={engineMain} onDiscard={() => {}} onMore={() => {}} onClose={() => {}} />,
-);
 const menu = (iid: string, withEngine: boolean) => render(
   <CardMenu state={g.t} iid={iid} commanderDefIds={new Set()} dispatch={() => true} onClose={() => {}} onCounters={() => {}} onAttachPick={() => {}} engineActions={withEngine ? engine : undefined} />,
 );
@@ -48,24 +44,7 @@ const labels = () => screen.getAllByRole('button').map((b) => {
   return texts.join(' ');
 }).filter((x) => x !== '✕');
 
-describe('hand fan', () => {
-  it('engine on: Cast is the main button for a spell, no Play', () => {
-    const cast = jest.fn();
-    fan(bear, () => ({ label: 'Cast', onPress: cast }));
-    expect(screen.queryByText('Play')).toBeNull();
-    fireEvent.press(screen.getByText('Cast'));
-    expect(cast).toHaveBeenCalled();
-  });
-  it('engine on: Play land for a land', () => {
-    fan(forest, () => ({ label: 'Play land', onPress: jest.fn() }));
-    expect(screen.getByText('Play land')).toBeTruthy();
-    expect(screen.queryByText('Play')).toBeNull();
-  });
-  it('engine off: Play as before', () => {
-    fan(bear);
-    expect(screen.getByText('Play')).toBeTruthy();
-  });
-});
+// The lifted hand card's main button (Cast / Play land / Play) now sits in the bottom bar: see tableBottomBar.test.tsx.
 
 describe('More (the card menu)', () => {
   it('a spell: Cast first; Play (by hand, not cast) further down', () => {
