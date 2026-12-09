@@ -81,6 +81,9 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const iconSize = Math.max(8, Math.min(13, width * 0.15));
   const radius = width * 0.05;
 
+  // The power/toughness box already shows the total, +1/+1 and -1/-1 counters included: a "+2/+2" pill
+  // beside a 3/3 reads as five. With the total shown, those counters are listed in the card's details only.
+  const shownCounters = pt ? counters.filter((c) => c.kind !== '+1/+1' && c.kind !== '-1/-1') : counters;
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
       {faceDown ? <CardBack width={width} /> : uri ? (
@@ -135,9 +138,9 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           ))}
         </View>
       ) : null}
-      {counters.length > 0 ? (
+      {shownCounters.length > 0 ? (
         <View style={[styles.counters, pt ? { right: width * 0.3 } : null]} pointerEvents="none">
-          {counters.map((c) => (
+          {shownCounters.map((c) => (
             <View key={c.kind} style={[styles.counterPill, c.kind === '+1/+1' && (c.text.startsWith('+') ? styles.counterUp : styles.counterDown)]} accessibilityLabel={c.line}>
               <Text style={[styles.badgeText, { fontSize: Math.max(8, Math.min(12, width * 0.16)) }]}>
                 {c.glyph && isManaGlyph(c.glyph) ? <Text style={{ fontFamily: MANA_FONT }}>{c.glyph}</Text> : c.glyph}
