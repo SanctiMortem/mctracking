@@ -35,6 +35,8 @@ export interface TokenArtQuery {
   types?: string[];
   /** The card whose spell or ability made it. */
   from?: string | null;
+  /** "Change art…": every print with the name, not just the default (costs a search on Scryfall). */
+  choices?: boolean;
 }
 
 export interface TokenArtResult {
@@ -136,6 +138,7 @@ export function tokenArtParams(q: TokenArtQuery): string {
   if (q.keywords?.length) p.set('keywords', q.keywords.join('|'));
   if (q.types?.length) p.set('types', q.types.join('|'));
   if (q.from) p.set('from', q.from);
+  if (q.choices) p.set('choices', '1');
   return p.toString();
 }
 
@@ -152,5 +155,6 @@ export function tokenArtQueryOf(params: URLSearchParams): TokenArtQuery | null {
     ...(params.get('keywords') ? { keywords: list('keywords') } : {}),
     ...(params.get('types') ? { types: list('types') } : {}),
     ...(params.get('from') ? { from: (params.get('from') ?? '').slice(0, 150) } : {}),
+    ...(params.get('choices') === '1' ? { choices: true } : {}),
   };
 }

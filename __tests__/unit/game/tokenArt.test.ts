@@ -12,6 +12,7 @@ import { tokenGroups } from '@/components/table/tokenGroups';
 import { cachedTokenArt, tokenArtEvent, tokensWithoutArt } from '@/components/table/tokenArt';
 import { rankTokenArt, tokenArtParams, tokenArtQuery, tokenArtQueryOf, tokenFits, type TokenPrint } from '@/services/tokenArt';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
+import { findTokenArt } from '@/services/scryfall';
 
 const IMG = (id: string) => `https://cards.scryfall.io/normal/front/a/b/${id}.jpg`;
 const print = (id: string, name: string, extra: Partial<TokenPrint> = {}): TokenPrint => ({
@@ -215,5 +216,36 @@ describe('token_art at a two-seat table', () => {
     for (const iid of soldiers) expect(send(0, [{ type: 'flip', seat: 0, iid, faceDown: true }])).toBeNull();
     expect(tokensWithoutArt(g.t, 0)).toEqual([]);
     expect(send(0, [art(0, defId)])).toMatch(/no such token/);
+  });
+});
+
+describe('asking Scryfall politely', () => {
+  const card = (id: string, name: string, extra: Record<string, unknown> = {}) => ({ id, name, type_line: `Token Creature — ${name}`, power: '1', toughness: '1', colors: ['W'], image_uris: { normal: IMG(id), small: IMG(`${id}s`) }, ...extra });
+  const json = (body: unknown, status = 200) => ({ ok: status < 400, status, headers: { get: () => null }, json: async () => body }) as unknown as Response;
+
+  it("the creating card's own token fits: no search; Change art… (choices) searches once, then it's cached", async () => {
+    const urls: string[] = [];
+    const real = global.fetch;
+    global.fetch = (async (url: string) => {
+      urls.push(String(url));
+      if (String(url).includes('/cards/named')) return json(card('maker', 'Polite Maker', { all_parts: [{ id: 'rel', component: 'token', name: 'Soldier' }] }));
+      if (String(url).includes('/cards/collection')) return json({ data: [card('rel', 'Soldier')] });
+      return json({ data: [card('s1', 'Soldier'), card('s2', 'Soldier')] });
+    }) as typeof fetch;
+    try {
+      const q = { name: 'Soldier', power: '1', toughness: '1', colors: ['W'], from: 'Polite Maker' };
+      const r = await findTokenArt(q);
+      expect(r.best?.scryfallId).toBe('rel');
+      expect(urls.some((u) => u.includes('/cards/search'))).toBe(false);
+      const all = await findTokenArt(q, { choices: true });
+      expect(all.best?.scryfallId).toBe('rel');
+      expect(all.choices.map((c) => c.scryfallId)).toEqual(['rel', 's1', 's2']);
+      const searches = urls.filter((u) => u.includes('/cards/search')).length;
+      expect(searches).toBe(1);
+      await findTokenArt(q, { choices: true });
+      expect(urls.filter((u) => u.includes('/cards/search')).length).toBe(searches);
+    } finally {
+      global.fetch = real;
+    }
   });
 });
