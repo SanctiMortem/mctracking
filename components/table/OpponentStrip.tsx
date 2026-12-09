@@ -8,7 +8,6 @@
  */
 import { memo, useState } from 'react';
 import { BoardCard } from './BoardCard';
-import { EdgeGlow } from './EdgeGlow';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { TableEvent, TableState } from '@/game';
@@ -74,9 +73,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         // Combat (engine on): what they attack with, or block with, in red.
         const fight = combatLines(state, p.seat);
         return (
-          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={styles.chip} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
-            {active ? <EdgeGlow color={T.turn} depth={16} peak={0.3} /> : null}
-            {marks.acting === p.seat ? <EdgeGlow color={T.priority} depth={12} inset={active ? 4 : 0} peak={0.28} /> : null}
+          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={[styles.chip, active && { borderColor: T.turn, borderWidth: 2 }, marks.acting === p.seat && { borderColor: T.priority, borderWidth: 2 }]} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>

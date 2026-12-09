@@ -1020,6 +1020,12 @@
       "byHand": "Put it there without casting",
       "byHandHint": "no paying, no stack: to fix the engine",
       "cancel": "Cancel"
+    },
+    "label": {
+      "yourTurn": "Your turn",
+      "theirTurn": "{{name}}'s turn",
+      "yourPriority": "Your priority",
+      "toAct": "{{name}} to act"
     }
   }
 }

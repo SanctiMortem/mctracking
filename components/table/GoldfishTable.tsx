@@ -50,7 +50,7 @@ import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
-import { EdgeGlow } from './EdgeGlow';
+import { TurnLabel } from './TurnLabel';
 import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, fanCardWidth, handArc, layoutTable, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -810,6 +810,8 @@ function Table({ state, table, camera, focused, onHome, watching, onRailZone, on
 
   const overlay = (
     <>
+      {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
+      <TurnLabel state={state} />
       {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
         <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
       ) : null}
@@ -909,9 +911,6 @@ function Mat({
   return (
     <>
       <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
-        {/* Whose turn (gold) and who is to act (the priority colour): a faint feathered glow, not a hard frame. */}
-        {turn ? <EdgeGlow color={T.turn} depth={150} /> : null}
-        {acting ? <EdgeGlow color={T.priority} depth={110} inset={turn ? 40 : 0} peak={0.22} /> : null}
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
       </View>
