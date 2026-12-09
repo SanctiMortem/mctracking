@@ -1,0 +1,218 @@
+/**
+ * The table screen's layout (the "one bar at the bottom" design): top to bottom, the players row,
+ * the table, the step line (rules engine on), the commander and hand, and one bottom bar with
+ * Library, Graveyard, Exile, More and the turn's two buttons.
+ *  - engine off: the buttons are Draw and Next turn by hand; Undo sits in the players row;
+ *  - engine on: End turn and the big Next step; Undo, Mana and Stack sit in the step line;
+ *  - engine stuck: the by-hand buttons come back, so the table never freezes;
+ *  - everything that left the top bar is still reachable (Leave the table is in More).
+ */
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaView: ({ children }: { children: unknown }) => children,
+}));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@/components/table/DragLayer', () => {
+  const { Pressable } = require('react-native');
+  return {
+    DragProvider: ({ children }: { children: unknown }) => children,
+    DraggableCard: ({ children, iid, onTap, onLongPress }: { children: unknown; iid: string; onTap: (i: string) => void; onLongPress: (i: string) => void }) =>
+      require('react').createElement(Pressable, { testID: `card-${iid}`, onPress: () => onTap(iid), onLongPress: () => onLongPress(iid) }, children),
+    useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
+  };
+});
+jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+jest.mock('@/components/table/TableCamera', () => ({
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {} }),
+  TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
+}));
+jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: ({ iid }: { iid: string }) => require('react').createElement(require('react-native').View, { testID: `focus-${iid}` }) }));
+jest.mock('@/components/table/HandFan', () => ({ HandFan: () => require('react').createElement(require('react-native').View, { testID: 'hand-fan' }) }));
+
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+
+import { GoldfishTable, TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
+import type { CardDef, TableDeck } from '@/game';
+import { useGoldfish } from '@/hooks/useGoldfish';
+import { useRulesEngine } from '@/hooks/useRulesEngine';
+import { buildCatalog } from '@/rules/engine/catalog';
+import es from '@/locales/es.json';
+import { LiveTable } from '../rules/liveTable';
+
+const card = (name: string, typeLine: string, oracleText: string): CardDef =>
+  ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [] });
+const BEAR = card('Grizzly Bears', 'Creature — Bear', '');
+const CHIEF = card('Bear Chief', 'Legendary Creature — Bear', '');
+const deck: TableDeck = { deckId: 'd', name: 'Bears', commanders: [CHIEF], library: [{ def: BEAR, quantity: 40 }] };
+const catalog = () => buildCatalog([{ seat: 0, defs: [BEAR, CHIEF] }], {});
+
+/** Where each piece first appears in the drawn tree, to check the order top to bottom. */
+const at = (needle: string) => JSON.stringify(screen.toJSON()).indexOf(needle);
+
+describe('the table screen: one bar at the bottom', () => {
+  it('engine off: Draw and Next turn by the thumb, Undo in the players row, no step line; Leave the table is in More', () => {
+    const onExit = jest.fn();
+    render(<GoldfishTable deck={deck} playerName="You" onExit={onExit} searchTokens={async () => []} />);
+    fireEvent.press(screen.getByText('Keep'));
+    // Top: the deck and the turn, your life, Undo.
+    expect(screen.getByText('Bears')).toBeTruthy();
+    expect(screen.getByText('Turn 1')).toBeTruthy();
+    expect(screen.getByLabelText('Life 40, poison 0. Change')).toBeTruthy();
+    expect(screen.getByLabelText('Undo')).toBeTruthy();
+    // No engine: no step line, and the bar's two buttons are the by-hand ones.
+    expect(screen.queryByText(/^Stack · /)).toBeNull();
+    expect(screen.queryByLabelText('Next step')).toBeNull();
+    expect(screen.getByText('Turn 1')).toBeTruthy();
+    const hand = () => Number(String(screen.getByText(/^Hand · \d+$/).props.children).replace(/\D/g, ''));
+    const before = hand();
+    fireEvent.press(screen.getByLabelText('Next turn: untap, draw'));
+    expect(screen.getByText('Turn 2')).toBeTruthy();
+    expect(hand()).toBe(before + 1);
+    fireEvent.press(screen.getByLabelText('Draw'));
+    expect(hand()).toBe(before + 2);
+    // The piles keep their names and counts; the commander sits beside the hand.
+    expect(screen.getByLabelText(`Library, ${40 - before - 2} cards`)).toBeTruthy();
+    expect(screen.getByLabelText('Graveyard, 0 cards')).toBeTruthy();
+    expect(screen.getByLabelText('Exile, 0 cards')).toBeTruthy();
+    expect(screen.getByText('Commander')).toBeTruthy();
+    // Top to bottom: the table, the hand with the commander, the bar.
+    expect(at('table-wrap')).toBeLessThan(at('hand-row'));
+    expect(at('hand-row')).toBeLessThan(at('bottom-bar'));
+    expect(at('"Commander"')).toBeGreaterThan(at('hand-row'));
+    expect(at('"Commander"')).toBeLessThan(at('bottom-bar'));
+    // The ✕ left the top bar: leaving is in More.
+    expect(screen.queryByLabelText('Leave the table')).toBeNull();
+    fireEvent.press(screen.getByLabelText('More'));
+    fireEvent.press(screen.getByText('Leave the table'));
+    expect(onExit).toHaveBeenCalled();
+  });
+
+  it('engine on: the step line sits between the table and the hand with Mana, Stack and Undo; End turn and Next step are in the bar', () => {
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
+    fireEvent.press(screen.getByText('Keep'));
+    expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
+    expect(screen.getByText('Mana')).toBeTruthy();
+    expect(screen.getByText('Stack · 0')).toBeTruthy();
+    expect(screen.getAllByLabelText('Undo')).toHaveLength(1);
+    expect(screen.getByLabelText('End turn')).toBeTruthy();
+    expect(screen.getByLabelText('Next step')).toBeTruthy();
+    // The by-hand pair is gone (Draw stays under Library).
+    expect(screen.queryByLabelText('Next turn: untap, draw')).toBeNull();
+    expect(screen.queryByLabelText('Draw')).toBeNull();
+    fireEvent.press(screen.getByLabelText(/^Library, \d+ cards$/));
+    expect(screen.getByText('Draw 1')).toBeTruthy();
+    // Order: table, step line, hand, bar (the buttons are inside the bar).
+    expect(at('table-wrap')).toBeLessThan(at('Turn 1 · Main 1'));
+    expect(at('Turn 1 · Main 1')).toBeLessThan(at('hand-row'));
+    expect(at('hand-row')).toBeLessThan(at('bottom-bar'));
+    expect(at('"Next step"')).toBeGreaterThan(at('bottom-bar'));
+  });
+
+  it('Next step in the bar moves the game on; the hand opens from its label and the bar stays under it', () => {
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    expect(screen.getByTestId('hand-fan')).toBeTruthy();
+    expect(screen.queryByTestId('hand-row')).toBeNull();
+    expect(at('hand-fan')).toBeLessThan(at('bottom-bar'));
+    fireEvent.press(screen.getByLabelText('Next step'));
+    expect(screen.queryByText('Turn 1 · Main 1')).toBeNull();
+  });
+
+  it('a tap on the commander beside the hand opens it, as it did in the command pile', () => {
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { width: 400, height: 600 } } });
+    // The commander is the first card made (c1).
+    fireEvent.press(screen.getByTestId('card-c1'));
+    expect(screen.getByTestId('focus-c1')).toBeTruthy();
+  });
+
+  it('engine stuck: Draw and Next turn by hand come back in the bar', () => {
+    const { result } = renderHook(() => useRulesEngine(useGoldfish(deck, 'You'), catalog()));
+    act(() => { result.current.game.dispatch({ type: 'keep', seat: 0 }); });
+    const rules = { ...result.current.rules!, stuck: 'The rules engine got stuck on a step: continue by hand' };
+    render(<TableBoard game={result.current.game} deck={deck} onExit={() => {}} searchTokens={async () => []} rules={rules} />);
+    expect(screen.getByLabelText('Next turn: untap, draw')).toBeTruthy();
+    expect(screen.getByLabelText('Draw')).toBeTruthy();
+    expect(screen.queryByLabelText('Next step')).toBeNull();
+    expect(screen.getByText('Try again')).toBeTruthy();
+  });
+
+  it("a table game: the other players are chips in the top row (no second strip of names over the table); another player's spell shows above the buttons and the big button passes", () => {
+    const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
+    const g = new LiveTable(CARDS, [[], ['Heal'], []]).act({ kind: 'start' }).act({ kind: 'pass', seat: 0 });
+    g.act({ kind: 'cast', seat: 1, iid: g.hand('Heal', 1) }).act({ kind: 'pass', seat: 1 }).act({ kind: 'pass', seat: 2 });
+    expect(g.snap.stack.priority).toBe(0);
+    const pass = jest.fn(() => true);
+    const game: BoardGame = { state: g.t, log: [], canUndo: false, dispatch: () => true, undo: () => {} };
+    const rules = { snap: g.snap, act: pass, catalog: { behaviourOf: g.behaviourOf }, showPrompt: jest.fn(), promptHidden: false, error: null, stuck: null, recent: [], cardActions: () => [], tapAbilities: () => [], floatSources: () => [], peek: null, payAsk: null, countAsk: null, abilityPicker: null, tapPicker: null, manaSheet: null } as never;
+    render(<TableBoard game={game} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} rules={rules} seats={{ mySeat: 0, connected: [0, 1] }} />);
+    expect(screen.getByLabelText(/^Ana, 40 life, \d+ cards in hand\. Show their board$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Cara, 40 life, \d+ cards in hand\. Show their board$/)).toBeTruthy();
+    expect(screen.queryByLabelText("Look at Ana's board")).toBeNull();
+    // The call sits under the table and above the step line.
+    expect(screen.getByText('Your priority: respond or pass')).toBeTruthy();
+    expect(at('table-wrap')).toBeLessThan(at('respond or pass'));
+    expect(screen.getByText('Stack · 1')).toBeTruthy();
+    expect(at('respond or pass')).toBeLessThan(at('Stack · 1'));
+    expect(at('Stack · 1')).toBeLessThan(at('bottom-bar'));
+    expect(screen.queryByLabelText('End turn')?.props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(screen.getByLabelText('Pass'));
+    expect(pass).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
+  });
+
+  it("a player's details (second tap on their chip): their commander is read in the same sheet, then Back", () => {
+    const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
+    const g = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' });
+    const heal = g.hand('Heal', 1);
+    const state = { ...g.t, cards: { ...g.t.cards, [heal]: { ...g.t.cards[heal], commander: true } } };
+    const game: BoardGame = { state, log: [], canUndo: false, dispatch: () => true, undo: () => {} };
+    render(<TableBoard game={game} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} seats={{ mySeat: 0, connected: [0, 1] }} />);
+    const chip = () => screen.getByLabelText(/^Ana, 40 life, .*Show their board$/);
+    fireEvent.press(chip());
+    fireEvent.press(chip());
+    // The rail shows it too; the details sheet's copy is drawn last.
+    const reads = screen.getAllByLabelText("Ana's commander Heal: read the card");
+    fireEvent.press(reads[reads.length - 1]);
+    expect(screen.getAllByText('You gain 5 life.').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Look at their board')).toBeNull();
+    fireEvent.press(screen.getByText('Back'));
+    expect(screen.getByText('Look at their board')).toBeTruthy();
+  });
+
+  it("looking at another player's board shows their zones down the left edge; graveyard opens, the commander reads; back home it goes", () => {
+    const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
+    const g = new LiveTable(CARDS, [[], ['Heal', 'Forest']]).act({ kind: 'start' });
+    const [heal, forest] = [g.hand('Heal', 1), g.hand('Forest', 1)];
+    let state = { ...g.t, cards: { ...g.t.cards, [heal]: { ...g.t.cards[heal], commander: true } } };
+    // A Forest in her graveyard.
+    state = { ...state, players: state.players.map((p) => (p.seat === 1 ? { ...p, zones: { ...p.zones, hand: p.zones.hand.filter((i) => i !== forest), graveyard: [forest] } } : p)) };
+    const game: BoardGame = { state, log: [], canUndo: false, dispatch: () => true, undo: () => {} };
+    render(<TableBoard game={game} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} seats={{ mySeat: 0, connected: [0, 1] }} />);
+    expect(screen.queryByTestId('zone-rail-1')).toBeNull();
+    fireEvent.press(screen.getByLabelText(/^Ana, 40 life, .*Show their board$/));
+    expect(screen.getByTestId('zone-rail-1')).toBeTruthy();
+    expect(screen.getByLabelText(/^Ana's library, \d+ cards$/)).toBeTruthy();
+    // Her commander: read in her details sheet.
+    fireEvent.press(screen.getByLabelText("Ana's commander Heal: read the card"));
+    expect(screen.getAllByText('You gain 5 life.').length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByText('Back'));
+    fireEvent.press(screen.getAllByLabelText('Close')[0]);
+    // Her graveyard opens (read-only, her cards).
+    fireEvent.press(screen.getByLabelText("Ana's graveyard, 1 cards. Look through it"));
+    expect(screen.getAllByText(/Forest/).length).toBeGreaterThan(0);
+    // Back to my board: the rail goes.
+    fireEvent.press(screen.getByLabelText('Back to your board'));
+    expect(screen.queryByTestId('zone-rail-1')).toBeNull();
+  });
+
+  it('Spanish has the words of the new bar and players row', () => {
+    const t = (es as { table: { bar: Record<string, string>; players: Record<string, string> } }).table;
+    expect(t.bar.nextStep).toBe('Siguiente paso');
+    expect(t.bar.endTurn).toBe('Terminar turno');
+    expect(t.bar.yourPriority).toBe('Tu prioridad: responde o pasa');
+    expect(t.players.lookBoard).toBe('Ver su mesa');
+    expect(t.players.back).toBe('Volver');
+  });
+});

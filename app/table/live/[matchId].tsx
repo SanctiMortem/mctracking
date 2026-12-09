@@ -14,7 +14,6 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
-import { OpponentStrip } from '@/components/table/OpponentStrip';
 import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -139,13 +138,14 @@ export default function LiveTableScreen() {
           searchTokens={searchTokens}
           findTokenArt={findTokenArt}
           onEnd={() => router.push(`/match/${params.matchId}/close` as never)}
-          header={(api) => (
+          // The other players sit in the board's own players row; under it, what the line to the server says.
+          seats={{ mySeat: table.mySeat, connected: table.connected }}
+          header={
             <>
-              <OpponentStrip state={game.state} mySeat={table.mySeat} connected={table.connected} dispatch={(e) => game.dispatch(e)} onWatch={api.watch} onZone={api.openZone} />
               {table.status === 'reconnecting' ? <Notice text="Reconnecting… your moves will be sent when the line is back." /> : null}
               {table.message ? <Notice text={table.message} /> : null}
             </>
-          )}
+          }
         />
         </TableErrorBoundary>
       </View>

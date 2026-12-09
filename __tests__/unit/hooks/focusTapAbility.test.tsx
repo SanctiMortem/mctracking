@@ -66,9 +66,9 @@ it('a Forest leads with Mana (into the floating pool); Just tap is still there',
   fireEvent.press(screen.getByTestId(`card-${forest}`));
   ui.rerender(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
   expect(screen.getByText(/^Just tap/)).toBeTruthy();
-  // The rules bar has "Mana" too; the focus panel's comes after it.
+  // The step line (under the table) has "Mana" too; the focus panel's comes before it.
   const manas = screen.getAllByText("Mana");
   expect(manas).toHaveLength(2);
-  fireEvent.press(manas[1]);
+  fireEvent.press(manas[0]);
   expect(t.r().manaSheet).toBe(forest);
 });

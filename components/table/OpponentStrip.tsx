@@ -37,6 +37,10 @@ interface Props {
   onWatch?: (seat: number) => void;
   /** Open that player's graveyard or exile (public, read-only). */
   onZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
+  /** Only this player's card (their details, opened from the players row). */
+  only?: number;
+  /** Read a commander somewhere else (the details sheet shows it in place, not in a second sheet). */
+  onRead?: (iid: string) => void;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
@@ -47,11 +51,11 @@ export function commandersOf(state: TableState, seat: number): string[] {
   return Object.values(state.cards).filter((c) => c.commander && c.owner === seat && !c.isToken && !c.faceDown).map((c) => c.iid);
 }
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone }: Props) {
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone, only, onRead }: Props) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const marks = turnMarks(state);
-  const others = state.players.filter((p) => p.seat !== 0);
+  const others = state.players.filter((p) => p.seat !== 0 && (only === undefined || p.seat === only));
   const [open, setOpen] = useState<number | null>(null);
   const [read, setRead] = useState<string | null>(null);
   const who = open === null ? null : state.players[open];
@@ -99,7 +103,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
             {commandersOf(state, p.seat).length ? (
               <View style={styles.cmdrCards}>
                 {commandersOf(state, p.seat).map((iid) => (
-                  <Pressable key={iid} onPress={() => setRead(iid)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.name}'s commander ${state.defs[state.cards[iid].defId]?.name ?? ''}: read the card`} style={styles.cmdrCard}>
+                  <Pressable key={iid} onPress={() => (onRead ? onRead(iid) : setRead(iid))} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.name}'s commander ${state.defs[state.cards[iid].defId]?.name ?? ''}: read the card`} style={styles.cmdrCard}>
                     <BoardCard def={state.defs[state.cards[iid].defId]} card={state.cards[iid]} width={40} />
                     <Text style={styles.cmdrName} numberOfLines={2}>{state.defs[state.cards[iid].defId]?.name ?? 'Commander'}</Text>
                   </Pressable>
