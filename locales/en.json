@@ -995,6 +995,13 @@
       "mulligan": "Mulligan",
       "turnN": "Turn {{n}}",
       "back": "Back"
+    },
+    "rail": {
+      "label": "{{name}}'s zones",
+      "library": "{{name}}'s library, {{n}} cards",
+      "graveyard": "{{name}}'s graveyard, {{n}} cards. Look through it",
+      "exile": "{{name}}'s exile, {{n}} cards. Look through it",
+      "commander": "{{name}}'s commander {{card}}: read the card"
     }
   }
 }

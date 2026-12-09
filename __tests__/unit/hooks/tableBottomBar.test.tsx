@@ -172,11 +172,39 @@ describe('the table screen: one bar at the bottom', () => {
     const chip = () => screen.getByLabelText(/^Ana, 40 life, .*Show their board$/);
     fireEvent.press(chip());
     fireEvent.press(chip());
-    fireEvent.press(screen.getByLabelText("Ana's commander Heal: read the card"));
+    // The rail shows it too; the details sheet's copy is drawn last.
+    const reads = screen.getAllByLabelText("Ana's commander Heal: read the card");
+    fireEvent.press(reads[reads.length - 1]);
     expect(screen.getAllByText('You gain 5 life.').length).toBeGreaterThan(0);
     expect(screen.queryByText('Look at their board')).toBeNull();
     fireEvent.press(screen.getByText('Back'));
     expect(screen.getByText('Look at their board')).toBeTruthy();
+  });
+
+  it("looking at another player's board shows their zones down the left edge; graveyard opens, the commander reads; back home it goes", () => {
+    const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
+    const g = new LiveTable(CARDS, [[], ['Heal', 'Forest']]).act({ kind: 'start' });
+    const [heal, forest] = [g.hand('Heal', 1), g.hand('Forest', 1)];
+    let state = { ...g.t, cards: { ...g.t.cards, [heal]: { ...g.t.cards[heal], commander: true } } };
+    // A Forest in her graveyard.
+    state = { ...state, players: state.players.map((p) => (p.seat === 1 ? { ...p, zones: { ...p.zones, hand: p.zones.hand.filter((i) => i !== forest), graveyard: [forest] } } : p)) };
+    const game: BoardGame = { state, log: [], canUndo: false, dispatch: () => true, undo: () => {} };
+    render(<TableBoard game={game} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} seats={{ mySeat: 0, connected: [0, 1] }} />);
+    expect(screen.queryByTestId('zone-rail-1')).toBeNull();
+    fireEvent.press(screen.getByLabelText(/^Ana, 40 life, .*Show their board$/));
+    expect(screen.getByTestId('zone-rail-1')).toBeTruthy();
+    expect(screen.getByLabelText(/^Ana's library, \d+ cards$/)).toBeTruthy();
+    // Her commander: read in her details sheet.
+    fireEvent.press(screen.getByLabelText("Ana's commander Heal: read the card"));
+    expect(screen.getAllByText('You gain 5 life.').length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByText('Back'));
+    fireEvent.press(screen.getAllByLabelText('Close')[0]);
+    // Her graveyard opens (read-only, her cards).
+    fireEvent.press(screen.getByLabelText("Ana's graveyard, 1 cards. Look through it"));
+    expect(screen.getAllByText(/Forest/).length).toBeGreaterThan(0);
+    // Back to my board: the rail goes.
+    fireEvent.press(screen.getByLabelText('Back to your board'));
+    expect(screen.queryByTestId('zone-rail-1')).toBeNull();
   });
 
   it('Spanish has the words of the new bar and players row', () => {

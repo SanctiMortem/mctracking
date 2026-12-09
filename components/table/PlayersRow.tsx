@@ -117,9 +117,11 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
 });
 
 /** One player's details, from a second tap on their chip: everything the wide strip used to show, and the commander damage steppers. */
-export function PlayerDetailSheet({ state, seat, seats, dispatch, onWatch, onZone, onClose }: {
+export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch, onZone, onClose }: {
   state: TableState;
   seat: number | null;
+  /** Open straight on reading this commander (from the zone rail). */
+  read?: string;
   seats?: TableSeats;
   dispatch: (e: TableEvent) => unknown;
   onWatch: (seat: number) => void;
@@ -128,8 +130,8 @@ export function PlayerDetailSheet({ state, seat, seats, dispatch, onWatch, onZon
 }) {
   const styles = useThemedStyles(createStyles);
   // One of their commanders, read large in this same sheet (no sheet over a sheet).
-  const [reading, setReading] = useState<string | null>(null);
-  useEffect(() => setReading(null), [seat]);
+  const [reading, setReading] = useState<string | null>(read ?? null);
+  useEffect(() => setReading(read ?? null), [seat, read]);
   const who = seat === null ? null : state.players[seat];
   if (!who) return null;
   const card = reading ? state.cards[reading] : undefined;

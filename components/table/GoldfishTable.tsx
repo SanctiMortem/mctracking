@@ -47,6 +47,7 @@ import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { AbilityPicker, CallBar, CardPeek, CountPrompt, ManaSheet, ModifySheet, PaySheet, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
+import { ZoneRail } from './ZoneRail';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { EdgeGlow } from './EdgeGlow';
@@ -91,7 +92,7 @@ type SheetState =
   | { kind: 'modify' }
   | { kind: 'life' }
   | { kind: 'badges' }
-  | { kind: 'player'; seat: number }
+  | { kind: 'player'; seat: number; read?: string }
   | { kind: 'token-art'; defId: string };
 
 interface Props {
@@ -399,7 +400,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -557,7 +558,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       </LifeSheet>
 
       <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
-      <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onClose={close} />
+      <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onClose={close} />
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -673,6 +674,10 @@ interface TableProps {
   focused: string | null;
   /** The camera went back to your board or the whole table: no other player's board is being watched. */
   onHome?: () => void;
+  /** The other player being looked at: their zones show down the left edge. */
+  watching?: number | null;
+  onRailZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
+  onRailCommander?: (seat: number, iid: string) => void;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
   /** Rules engine on: identical tokens show as one card with a count. */
@@ -705,7 +710,7 @@ function focusMain(rules: RulesControls, iid: string) {
   return actions.find((x) => x.label === 'Mana') ?? null;
 }
 
-function Table({ state, table, camera, focused, onHome, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
+function Table({ state, table, camera, focused, onHome, watching, onRailZone, onRailCommander, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -731,6 +736,9 @@ function Table({ state, table, camera, focused, onHome, onTap, onLongPress, stac
 
   const overlay = (
     <>
+      {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
+        <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
+      ) : null}
       <View style={styles.cameraButtons} pointerEvents="box-none">
         {Platform.OS === 'web' ? (
           <>
