@@ -122,7 +122,7 @@ export interface EngineData {
   peeks?: Record<string, string[]>;
 }
 
-const LOG_LINES_ON_WELCOME = 150;
+const LOG_LINES_ON_WELCOME = 2000;
 
 // ─── Engine ───────────────────────────────────────────────────────────────────
 

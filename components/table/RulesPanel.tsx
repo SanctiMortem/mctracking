@@ -1028,6 +1028,10 @@ export function StackTop({ state, rules }: { state: TableState; rules: RulesCont
   const who = top.controller === SEAT ? 'you' : state.players[top.controller]?.name ?? '';
   const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
   const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
+  // The words of the ability itself (a trigger or an activated ability), from the card that has it.
+  const ability = top.kind !== 'spell' && top.ability && top.source.iid && state.cards[top.source.iid]
+    ? rules.abilitiesOf(top.source.iid).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label
+    : top.kind === 'manual' ? top.text : undefined;
   if (folded === top.id) {
     return (
       <Pressable style={styles.topChip} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
@@ -1042,7 +1046,9 @@ export function StackTop({ state, rules }: { state: TableState; rules: RulesCont
         <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
           {card ? <BoardCard def={state.defs[card.defId]} card={card} width={70} /> : null}
           <View style={{ flex: 1 }}>
-            <Text style={styles.topCaption} numberOfLines={4}>{caption}</Text>
+            <Text style={styles.topCaption} numberOfLines={ability ? 2 : 4}>{ability ? `${top.source.name} · ${top.kind === 'triggered' ? 'triggered ability' : 'ability'} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}` : caption}</Text>
+            {/* An ability on the stack: its own words, not just the card's name. */}
+            {ability ? <Text style={styles.topAbility} numberOfLines={6}>{ability}</Text> : null}
             <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
           </View>
         </Pressable>
@@ -1169,6 +1175,7 @@ const createStyles = (t: AppTheme) => ({
   topCard: { flexDirection: 'row' as const, gap: 6, padding: 6, borderRadius: 10, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
   topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, flex: 1 },
   topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
+  topAbility: { color: t.colors.text.primary, fontSize: 12, lineHeight: 16, marginTop: 2 },
   topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
   topFold: { width: 32, alignSelf: 'stretch' as const, alignItems: 'center' as const, justifyContent: 'center' as const, borderLeftWidth: 1, borderLeftColor: t.colors.border.subtle, marginLeft: 2 },
   topFoldText: { color: t.colors.text.secondary, fontSize: 20, fontWeight: '700' as const },

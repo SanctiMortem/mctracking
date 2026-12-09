@@ -866,8 +866,8 @@ function Mat({
     <>
       <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
         {/* Whose turn (gold) and who is to act (the priority colour): a faint feathered glow, not a hard frame. */}
-        {turn ? <EdgeGlow color={T.turn} width={64} rings={22} radius={32} strength={0.4} /> : null}
-        {acting ? <EdgeGlow color={T.priority} width={48} rings={18} radius={32} inset={turn ? 26 : 0} strength={0.36} /> : null}
+        {turn ? <EdgeGlow color={T.turn} depth={150} /> : null}
+        {acting ? <EdgeGlow color={T.priority} depth={110} inset={turn ? 40 : 0} peak={0.22} /> : null}
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
       </View>
@@ -1231,7 +1231,7 @@ const createStyles = tableStyles((T) => ({
   bannerAction: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 14, textDecorationLine: 'underline' },
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.felt },
-  mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
+  mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat, overflow: 'hidden' },
   matName: { fontFamily: T.fontMedium, position: 'absolute', left: 28, color: T.muted, fontSize: 44 },
   emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
   seatChips: { position: 'absolute', top: 8, left: 8, right: 56, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
