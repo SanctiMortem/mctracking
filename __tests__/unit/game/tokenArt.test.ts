@@ -61,6 +61,10 @@ describe('which printed token fits (related token first, then by characteristics
     const q = { name: 'Ooze', power: '3', toughness: '3', colors: ['G'] };
     expect(tokenFits(q, print('x', 'Ooze', { power: '0', toughness: '0', colors: ['G'] }), true)).toBe(true);
     expect(tokenFits(q, print('x', 'Ooze', { power: '0', toughness: '0', colors: ['G'] }), false)).toBe(false);
+    // "an X/1 Horror": printed */1 fits a 4/1, not a 4/2.
+    const horror = print('h', 'Horror', { power: '*', toughness: '1', colors: ['R'] });
+    expect(tokenFits({ name: 'Horror', power: '4', toughness: '1', colors: ['R'] }, horror, true)).toBe(true);
+    expect(tokenFits({ name: 'Horror', power: '4', toughness: '2', colors: ['R'] }, horror, true)).toBe(false);
   });
 
   it('prints without a picture are never offered', () => {
