@@ -486,6 +486,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             onMore={openCard}
             onClose={() => setHandOpen(false)}
             bottomInset={wide}
+            width={handW}
           />
         ) : (
           <Hand
