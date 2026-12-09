@@ -933,6 +933,48 @@
       "labelOn": "Holding your next priority. Tap to lower your hand",
       "you": "You'll get a stop at your next priority",
       "others": "Hand raised: {{names}}"
+    },
+    "bar": {
+      "undo": "Undo",
+      "all": "All {{n}}",
+      "endTurn": "End turn",
+      "answer": "Answer",
+      "pass": "Pass",
+      "resolve": "Resolve",
+      "nextStep": "Next step",
+      "tapAnswer": "Tap Answer to choose",
+      "theirTurn": "{{name}}'s turn",
+      "yourPriority": "Your priority: respond or pass",
+      "nextTurn": "Next turn",
+      "nextTurnHint": "untap, draw",
+      "draw": "Draw",
+      "more": "More",
+      "library": "Library",
+      "graveyard": "Graveyard",
+      "exile": "Exile",
+      "commander": "Commander",
+      "hand": "Hand · {{n}}",
+      "openHand": "Zoom into your hand",
+      "cards": "{{n}} cards"
+    },
+    "players": {
+      "turn": "turn",
+      "toAct": "to act",
+      "kept": "kept",
+      "lost": "out",
+      "cards": "{{n}} cards",
+      "poison": "{{n}} poison",
+      "label": "{{name}}, {{life}} life, {{hand}} cards in hand",
+      "theirTurn": ", their turn",
+      "toActLabel": ", to act",
+      "showBoard": ". Show their board",
+      "again": "Tap again for their details",
+      "lookBoard": "Look at their board",
+      "backToMine": "Back to your board",
+      "cmdr": "Commander damage dealt to {{name}}",
+      "life": "Life {{life}}, poison {{poison}}. Change",
+      "mulligan": "Mulligan",
+      "turnN": "Turn {{n}}"
     }
   }
 }

@@ -933,6 +933,48 @@
       "labelOn": "Guardando tu próxima prioridad. Toca para bajar la mano",
       "you": "Tendrás una parada en tu próxima prioridad",
       "others": "Mano levantada: {{names}}"
+    },
+    "bar": {
+      "undo": "Deshacer",
+      "all": "Las {{n}}",
+      "endTurn": "Terminar turno",
+      "answer": "Responder",
+      "pass": "Pasar",
+      "resolve": "Resolver",
+      "nextStep": "Siguiente paso",
+      "tapAnswer": "Toca Responder para elegir",
+      "theirTurn": "Turno de {{name}}",
+      "yourPriority": "Tu prioridad: responde o pasa",
+      "nextTurn": "Siguiente turno",
+      "nextTurnHint": "enderezar, robar",
+      "draw": "Robar",
+      "more": "Más",
+      "library": "Biblioteca",
+      "graveyard": "Cementerio",
+      "exile": "Exilio",
+      "commander": "Comandante",
+      "hand": "Mano · {{n}}",
+      "openHand": "Ampliar tu mano",
+      "cards": "{{n}} cartas"
+    },
+    "players": {
+      "turn": "turno",
+      "toAct": "le toca",
+      "kept": "se queda",
+      "lost": "fuera",
+      "cards": "{{n}} cartas",
+      "poison": "{{n}} veneno",
+      "label": "{{name}}, {{life}} vidas, {{hand}} cartas en mano",
+      "theirTurn": ", su turno",
+      "toActLabel": ", le toca actuar",
+      "showBoard": ". Ver su mesa",
+      "again": "Toca otra vez para ver sus detalles",
+      "lookBoard": "Ver su mesa",
+      "backToMine": "Volver a tu mesa",
+      "cmdr": "Daño de comandante hecho a {{name}}",
+      "life": "Vida {{life}}, veneno {{poison}}. Cambiar",
+      "mulligan": "Mulligan",
+      "turnN": "Turno {{n}}"
     }
   }
 }

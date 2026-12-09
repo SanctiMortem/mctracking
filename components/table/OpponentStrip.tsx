@@ -36,16 +36,18 @@ interface Props {
   onWatch?: (seat: number) => void;
   /** Open that player's graveyard or exile (public, read-only). */
   onZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
+  /** Only this player's card (their details, opened from the players row). */
+  only?: number;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone }: Props) {
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone, only }: Props) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const marks = turnMarks(state);
-  const others = state.players.filter((p) => p.seat !== 0);
+  const others = state.players.filter((p) => p.seat !== 0 && (only === undefined || p.seat === only));
   const [open, setOpen] = useState<number | null>(null);
   const who = open === null ? null : state.players[open];
   return (

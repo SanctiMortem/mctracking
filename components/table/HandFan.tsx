@@ -44,11 +44,13 @@ interface Props {
   onDiscard: (iid: string) => void;
   onMore: (iid: string) => void;
   onClose: () => void;
+  /** Something sits under the open hand (the table's bottom bar) and keeps clear of the home bar itself. */
+  bottomInset?: boolean;
 }
 
 export interface EngineMain { label: string; hint?: string; disabled?: string; onPress: () => void }
 
-export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onPlay, engineMain, onDiscard, onMore, onClose }: Props) {
+export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onPlay, engineMain, onDiscard, onMore, onClose, bottomInset = true }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -88,7 +90,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const showActions = !picks && !locked && sel;
 
   return (
-    <View ref={zoneRef} onLayout={onLayout} style={[styles.wrap, { paddingBottom: insets.bottom + 6 }]}>
+    <View ref={zoneRef} onLayout={onLayout} style={[styles.wrap, { paddingBottom: (bottomInset ? insets.bottom : 0) + 6 }]}>
       <View style={styles.header}>
         <Text style={styles.label}>Hand · {ids.length}</Text>
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make the hand small again" style={styles.collapse}>

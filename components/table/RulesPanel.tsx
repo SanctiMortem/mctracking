@@ -1,13 +1,17 @@
 /**
  * Virtual table — the rules engine's part of the board (Labs "Rules engine", docs/STACK_DESIGN.md §5):
  *
- *   RulesBar        the step, who has priority, the stack badge, Pass / Next step / Next turn
+ *   RulesBar        the step line: the step, who has priority, Mana, the stack badge, Undo
+ *   TurnButtons     the bottom bar's two buttons: End turn / Hold, and the big Next step / Pass / Resolve / Answer
+ *   CallBar         "Your priority: respond or pass", or the question whose sheet was closed
  *   StackSheet      the stack, top first, with Remove; what the engine left to you; recent history
  *   ManaSheet       float mana at any time: every mana source you control, tap one into the pool
  *   QuestionPrompt  the choice a card gives you (may, pay, choose, scry, search, look at the top…)
  *
  * Plain lists in the app theme, no animation.
  */
+import { Feather } from '@expo/vector-icons';
+
 import { viewerName } from '@/game/faceDown';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
@@ -39,11 +43,20 @@ const nameOf = (state: TableState, iid: string) => viewerName(state, iid);
 
 // ─── Bar ──────────────────────────────────────────────────────────────────────
 
-export function RulesBar({ state, rules, onStack }: { state: TableState; rules: RulesControls; onStack: () => void }) {
+/** The table waits on this phone for someone else's spell or turn (not a question: those have their own prompt). */
+export function isCalled(state: TableState, snap: RulesControls['snap']): boolean {
+  const live = state.players.filter((p) => !p.lost).length > 1;
+  const t = whoActs(state, snap);
+  return live && t.mine && t.kind === 'priority' && (snap.stack.items.length > 0 || state.activeSeat !== SEAT);
+}
+
+/**
+ * The step line, just above the hand: the step in full, what the table waits for, floating mana,
+ * then Mana, Stack and Undo. The turn's two buttons are TurnButtons, in the bottom bar.
+ */
+export function RulesBar({ state, rules, onStack, undo }: { state: TableState; rules: RulesControls; onStack: () => void; undo?: { can: boolean; onPress: () => void } }) {
   const styles = useThemedStyles(createStyles);
-  const [confirmEnd, setConfirmEnd] = useState(false);
-  // At a table, only the active player moves the turn on; the others pass priority.
-  const notMyTurn = state.players.length > 1 && state.activeSeat !== SEAT;
+  const { theme } = useTheme();
   const { snap } = rules;
   const items = snap.stack.items.length;
   const asking = snap.pending?.seat === SEAT;
@@ -62,11 +75,13 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   // …and the mana kept apart from it (106.6): only for some things, or staying longer; its own pips with a few words.
   const tied = tiedOf(snap, SEAT);
   const fishCmdr = Math.max(0, ...Object.values(snap.overlay.commanderDamage?.[-1] ?? {}));
+  // This phone must act (answer, or it holds priority): the line takes the priority colour.
+  const mine = asking || (!snap.pending && myPriority);
   return (
     <View style={styles.bar}>
       <View style={styles.barText}>
-        <Text style={styles.step} numberOfLines={1}>{`Turn ${state.turn} · ${step}`}</Text>
-        <Text style={styles.sub} numberOfLines={2}>
+        <Text style={styles.step} numberOfLines={2}>{`Turn ${state.turn} · ${step}`}</Text>
+        <Text style={[styles.sub, mine && { color: theme.colors.priority }]} numberOfLines={2}>
           {asking ? 'The engine is asking you'
             : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
             : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
@@ -83,36 +98,79 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
           </Pressable>
         ) : null}
       </View>
-      {state.players.length > 1 && !myPriority ? (
-        <BarButton label={holdingMine ? `✋ ${tw('hold.buttonOn')}` : `✋ ${tw('hold.button')}`} a11y={holdingMine ? tw('hold.labelOn') : tw('hold.label')} active={holdingMine}
-          onPress={() => rules.act({ kind: 'hold', seat: SEAT, on: !holdingMine })} />
-      ) : null}
       <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
-      {asking ? (
-        <BarButton primary label="Answer" onPress={() => rules.showPrompt(true)} />
-      ) : items ? (
-        <>
-          <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
-          {/* Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question. */}
-          {state.players.length === 1 && items > 1 ? (
-            <BarButton label={`All ${items}`} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
-          ) : null}
-        </>
+      {undo ? (
+        <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={tw('bar.undo')} style={({ pressed }) => [styles.undo, pressed && styles.pressed, !undo.can && styles.disabled]}>
+          <Feather name="rotate-ccw" size={20} color={theme.colors.text.primary} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The turn's two buttons, bottom right, by the thumb. The big one always does the next thing:
+ * Answer (a question waits), Resolve (your own spell or ability), Pass (someone else's, or their
+ * turn), Next step. It takes the priority colour when the table waits on this phone. The small one
+ * is End turn; at a table while another player holds priority it is Hold; solo with a pile of
+ * triggers it resolves them all.
+ */
+export function TurnButtons({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  // At a table, only the active player moves the turn on; the others pass priority.
+  const table = state.players.length > 1;
+  const notMyTurn = table && state.activeSeat !== SEAT;
+  const { snap } = rules;
+  const items = snap.stack.items.length;
+  const asking = snap.pending?.seat === SEAT;
+  const myPriority = snap.stack.priority === SEAT;
+  const holdingMine = (snap.holds ?? []).includes(SEAT);
+  const blocked = !myPriority || !!snap.pending;
+  const called = isCalled(state, snap);
+  const theirs = items > 0 && snap.stack.items[items - 1].controller !== SEAT;
+  const pass = () => rules.act({ kind: 'pass', seat: SEAT });
+  const endTurn = () => {
+    // In the end step or cleanup, or with nothing left you could do, it just goes; else it asks once.
+    const late = state.step === 'end' || state.step === 'cleanup';
+    if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
+    else setConfirmEnd(true);
+  };
+  return (
+    <View style={styles.turn}>
+      {table && !myPriority ? (
+        <TurnButton label={holdingMine ? `✋ ${tw('hold.buttonOn')}` : `✋ ${tw('hold.button')}`} a11y={holdingMine ? tw('hold.labelOn') : tw('hold.label')} active={holdingMine}
+          onPress={() => rules.act({ kind: 'hold', seat: SEAT, on: !holdingMine })} />
+      ) : !table && items > 1 ? (
+        // Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question.
+        <TurnButton label={tw('bar.all', { n: items })} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={blocked} />
       ) : (
-        <BarButton primary label={notMyTurn ? 'Pass' : 'Next step'} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+        <TurnButton label={tw('bar.endTurn')} onPress={endTurn} disabled={notMyTurn || !!items || !!snap.pending} />
       )}
-      <BarButton label="End turn" onPress={() => {
-        // In the end step or cleanup, or with nothing left you could do, it just goes; else it asks once.
-        const late = state.step === 'end' || state.step === 'cleanup';
-        if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
-        else setConfirmEnd(true);
-      }} disabled={notMyTurn || !!items || !!snap.pending} />
+      {asking ? (
+        <TurnButton big primary label={tw('bar.answer')} onPress={() => rules.showPrompt(true)} />
+      ) : items ? (
+        <TurnButton big primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} onPress={pass} disabled={blocked} />
+      ) : (
+        <TurnButton big primary called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} onPress={pass} disabled={blocked} />
+      )}
       <Panel visible={confirmEnd} title="End your turn?" subtitle={`You're in ${state.step ? STEP_LABEL[state.step] : 'this step'}; the remaining steps will pass.`} onClose={() => setConfirmEnd(false)}>
         <Row primary label="End turn" onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
         <Row label="Not yet" onPress={() => setConfirmEnd(false)} />
       </Panel>
     </View>
+  );
+}
+
+/** One of the bottom bar's two turn buttons (also the by-hand Next turn / Draw with the engine off). */
+export function TurnButton({ label, onPress, big, primary, called, disabled, a11y, active }: { label: string; onPress: () => void; big?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }}
+      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big ? 1 : 2}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -922,70 +980,36 @@ export function whoActs(state: TableState, snap: RulesControls['snap']): Turn {
   return { seat: p, kind: 'priority', mine: p === SEAT };
 }
 
-/** "Waiting for Ana…" at the bottom of a table game's board, dots moving, on every phone that isn't the one to act. */
-export function WaitingBar({ state, rules }: { state: TableState; rules: RulesControls }) {
-  const styles = useThemedStyles(createStyles);
-  const t = whoActs(state, rules.snap);
-  const [dots, setDots] = useState(1);
-  const live = state.players.filter((p) => !p.lost).length > 1;
-  const show = live && t.seat !== null && !t.mine;
-  useEffect(() => {
-    if (!show) return;
-    const id = setInterval(() => setDots((d) => (d % 3) + 1), 450);
-    return () => clearInterval(id);
-  }, [show]);
-  if (!show) return null;
-  const name = state.players[t.seat!]?.name ?? 'a player';
-  return (
-    <View style={styles.waiting} accessibilityRole="text" accessibilityLabel={`Waiting for ${name}`}>
-      <Text style={styles.waitingText}>{`Waiting for ${name}${t.kind === 'answer' ? ' to answer' : ''}`}</Text>
-      <Text style={styles.waitingDots}>{'•'.repeat(dots).padEnd(3, ' ')}</Text>
-    </View>
-  );
-}
-
 /**
- * The phone that must act, at a table game: a centred alert "Your priority: respond or pass" with
- * big Pass / Respond buttons, when someone else's spell or turn is waiting on you. Respond (or ✕)
- * folds it into a pill that brings it back. Questions have their own prompt (QuestionPrompt).
+ * A bar just above the step line when the table needs this phone: "Your priority: respond or pass"
+ * with what is waiting (someone else's spell, or their turn), or the question whose sheet was closed.
+ * The answer is the big button in the bottom bar (Pass, Answer); playing a card is the response.
  */
-export function PriorityAlert({ state, rules }: { state: TableState; rules: RulesControls }) {
+export function CallBar({ state, rules }: { state: TableState; rules: RulesControls }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
-  const t = whoActs(state, snap);
-  const live = state.players.filter((p) => !p.lost).length > 1;
-  const items = snap.stack.items.length;
-  // On your own turn with an empty stack the rules bar is enough; the alert is for being asked to respond.
-  const show = live && t.mine && t.kind === 'priority' && (items > 0 || state.activeSeat !== SEAT);
+  const called = isCalled(state, snap);
+  const asked = snap.pending?.seat === SEAT && rules.promptHidden;
   const key = `${state.turn}|${state.step}|${snap.stack.seq}`;
-  const [folded, setFolded] = useState<string | null>(null);
   useEffect(() => {
-    if (show && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
-  }, [show, key]);
-  if (!show) return null;
-  const top = items ? snap.stack.items[items - 1] : null;
-  const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}` : `${state.players[state.activeSeat]?.name}'s turn`;
-  if (folded === key) {
+    if (called && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
+  }, [called, key]);
+  if (asked) {
     return (
-      <Pressable style={styles.pill} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel="Your priority: show">
-        <Text style={styles.pillText}>Your priority · tap</Text>
+      <Pressable style={styles.call} onPress={() => rules.showPrompt(true)} accessibilityRole="button" accessibilityLabel={`${snap.pending!.text}. ${tw('bar.tapAnswer')}`}>
+        <Text style={styles.callTitle} numberOfLines={2}>{snap.pending!.text}</Text>
+        <Text style={styles.callSub} numberOfLines={1}>{tw('bar.tapAnswer')}</Text>
       </Pressable>
     );
   }
+  if (!called) return null;
+  const items = snap.stack.items.length;
+  const top = items ? snap.stack.items[items - 1] : null;
+  const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}` : tw('bar.theirTurn', { name: state.players[state.activeSeat]?.name ?? '' });
   return (
-    <View style={styles.alertWrap} pointerEvents="box-none">
-      <View style={styles.alert} accessibilityRole="alert">
-        <Text style={styles.alertTitle}>Your priority: respond or pass</Text>
-        <Text style={styles.alertSub} numberOfLines={2}>{what}</Text>
-        <View style={styles.alertButtons}>
-          <Pressable style={[styles.alertBtn, styles.btnPrimary]} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} accessibilityRole="button" accessibilityLabel="Pass">
-            <Text style={[styles.alertBtnText, styles.btnTextPrimary]}>Pass</Text>
-          </Pressable>
-          <Pressable style={styles.alertBtn} onPress={() => setFolded(key)} accessibilityRole="button" accessibilityLabel="Respond">
-            <Text style={styles.alertBtnText}>Respond</Text>
-          </Pressable>
-        </View>
-      </View>
+    <View style={styles.call} accessibilityRole="alert">
+      <Text style={styles.callTitle}>{tw('bar.yourPriority')}</Text>
+      <Text style={styles.callSub} numberOfLines={2}>{what}</Text>
     </View>
   );
 }
@@ -1095,11 +1119,22 @@ export function RollBody({ sides, then, answer }: { sides: number; then?: string
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const createStyles = (t: AppTheme) => ({
-  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: t.colors.background.secondary, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingLeft: 12, paddingRight: 4, paddingVertical: 4, backgroundColor: t.colors.background.secondary, borderTopWidth: 1, borderTopColor: t.colors.border.strong },
   barText: { flex: 1, minWidth: 0 },
   step: { color: t.colors.text.primary, fontSize: 14, fontWeight: '700' as const },
-  sub: { color: t.colors.text.muted, fontSize: 12 },
-  btn: { minHeight: 36, paddingHorizontal: 10, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
+  sub: { color: t.colors.text.secondary, fontSize: 12 },
+  undo: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
+  turnBtn: { minWidth: 54, maxWidth: 76, height: 52, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
+  turnBtnBig: { minWidth: 104, maxWidth: 180, paddingHorizontal: 10, borderRadius: 14 },
+  turnBtnCalled: { backgroundColor: t.colors.priority, borderColor: t.colors.priority },
+  turnBtnText: { color: t.colors.text.primary, fontSize: 12, fontWeight: '600' as const, textAlign: 'center' as const },
+  turnBtnTextBig: { fontSize: 17, fontWeight: '700' as const },
+  turnBtnTextCalled: { color: t.colors.onPriority },
+  call: { marginHorizontal: 8, marginBottom: 6, minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, justifyContent: 'center' as const, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
+  callTitle: { color: t.colors.priority, fontSize: 14, fontWeight: '700' as const },
+  callSub: { color: t.colors.text.secondary, fontSize: 12 },
+  btn: { minHeight: 44, paddingHorizontal: 10, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
   btnPrimary: { backgroundColor: t.colors.accent.primary, borderColor: t.colors.accent.primary },
   btnText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '600' as const },
   btnTextPrimary: { color: t.colors.accent.onPrimary },
@@ -1117,18 +1152,6 @@ const createStyles = (t: AppTheme) => ({
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   hint: { color: t.colors.text.muted, fontSize: 12 },
   danger: { color: t.colors.status.error },
-  waiting: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, paddingVertical: 6, backgroundColor: t.colors.background.secondary, borderTopWidth: 1, borderTopColor: t.colors.border.subtle },
-  waitingText: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '600' as const },
-  waitingDots: { color: t.colors.priority, fontSize: 16, fontWeight: '800' as const, width: 30 },
-  alertWrap: { position: 'absolute' as const, left: 0, right: 0, top: '30%' as const, alignItems: 'center' as const },
-  alert: { width: '86%' as const, maxWidth: 420, padding: 18, gap: 8, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
-  alertTitle: { color: t.colors.priority, fontSize: 19, fontWeight: '800' as const, textAlign: 'center' as const },
-  alertSub: { color: t.colors.text.secondary, fontSize: 14, textAlign: 'center' as const },
-  alertButtons: { flexDirection: 'row' as const, gap: 10, marginTop: 6 },
-  alertBtn: { flex: 1, minHeight: 52, borderRadius: 12, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
-  alertBtnText: { color: t.colors.text.primary, fontSize: 17, fontWeight: '700' as const },
-  pill: { position: 'absolute' as const, right: 12, top: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: t.colors.priority },
-  pillText: { color: t.colors.onPriority, fontSize: 13, fontWeight: '800' as const },
   die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },
   dieFace: { color: t.colors.text.primary, fontSize: 34, fontWeight: '800' as const },
   dieRolling: { color: t.colors.text.muted },

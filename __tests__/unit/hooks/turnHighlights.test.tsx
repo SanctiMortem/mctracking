@@ -62,12 +62,9 @@ describe('turn and priority highlights', () => {
     expect(screen.getByLabelText("Gabo's board, their turn, to act")).toBeTruthy();
   });
 
-  it("a tap on Ana's card looks at her board; the crosshair comes back to yours", () => {
+  it("a tap on Ana's chip in the players row looks at her board; a second tap opens her details; the crosshair comes back to yours", () => {
     const g = twoSeats();
-    render(
-      <TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []}
-        header={(api) => <OpponentStrip state={g.t} mySeat={0} connected={[0, 1]} onWatch={api.watch} />} />,
-    );
+    render(<TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} seats={{ mySeat: 0, connected: [0, 1] }} />);
     // The camera frames the cards on that battlefield (or the middle of an empty mat), inside that player's mat.
     const mats = layoutTable([0, 1], 0).mats;
     const inside = (seat: number) => {
@@ -76,10 +73,25 @@ describe('turn and priority highlights', () => {
       return box.y >= m.y && box.y + box.height <= m.y + m.height && box.width < m.width;
     };
     mockFit.mockClear();
-    fireEvent.press(screen.getByLabelText(/^Ana, .*Show their board$/));
+    const chip = () => screen.getByLabelText(/^Ana, 40 life, 1 cards in hand, to act\. Show their board$/);
+    fireEvent.press(chip());
     expect(inside(1)).toBe(true);
+    expect(mockFit).toHaveBeenCalledTimes(1);
+    // Again: her details (the counts the wide strip used to show, and the commander damage steppers), not the camera.
+    fireEvent.press(chip());
+    expect(mockFit).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Look at their board')).toBeTruthy();
+    expect(screen.getByText('Commander damage dealt to Ana')).toBeTruthy();
+    expect(screen.getByLabelText("Ana's graveyard")).toBeTruthy();
+    fireEvent.press(screen.getByText('Look at their board'));
+    expect(screen.queryByText('Commander damage dealt to Ana')).toBeNull();
+    expect(mockFit).toHaveBeenCalledTimes(2);
+    // The crosshair: back to mine, and her chip looks at her board again on the next tap.
     fireEvent.press(screen.getByLabelText('Back to your board'));
     expect(inside(0)).toBe(true);
-    void Pressable; void Text;
+    fireEvent.press(chip());
+    expect(inside(1)).toBe(true);
+    expect(screen.queryByText('Commander damage dealt to Ana')).toBeNull();
+    void Pressable; void Text; void OpponentStrip;
   });
 });

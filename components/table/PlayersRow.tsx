@@ -1,0 +1,166 @@
+/**
+ * Virtual table — the players row, the one bar above the table.
+ *
+ * Solo: the deck's name and the turn. A table game: every other player as a chip (name, life, cards
+ * in hand; gold on their turn, violet when the table waits on them). A tap looks at their board, a
+ * second tap opens their details (library, graveyard, exile, floating mana, commander damage).
+ * Then your own life (opens Life and poison), and Undo when the step line isn't there to hold it.
+ *
+ * Reads the board's state, where this phone's own seat is seat 0 (see OpponentStrip).
+ */
+import { Feather } from '@expo/vector-icons';
+import { memo } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { TableEvent, TableState } from '@/game';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
+import { EdgeGlow } from './EdgeGlow';
+import { OpponentStrip } from './OpponentStrip';
+import { SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
+import { turnMarks } from './turnMarks';
+import { tw } from './words';
+
+const SEAT = 0;
+
+/** Who sits where at the table server, when this is a table game: this phone's seat and the seats with a phone connected. */
+export interface TableSeats {
+  mySeat: number;
+  connected: number[];
+}
+
+interface Props {
+  state: TableState;
+  deckName: string;
+  seats?: TableSeats;
+  /** The seat whose board the camera was last sent to (its chip is marked; a tap on it opens the details). */
+  watching: number | null;
+  onWatch: (seat: number) => void;
+  onDetails: (seat: number) => void;
+  onLife: () => void;
+  /** Undo here (the rules engine's step line holds it when the engine is on). */
+  undo?: { can: boolean; onPress: () => void };
+}
+
+/** Board index → server seat (the board swaps 0 and mySeat). */
+const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
+
+export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, watching, onWatch, onDetails, onLife, undo }: Props) {
+  const T = useTableColors();
+  const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
+  const marks = turnMarks(state);
+  const me = state.players[SEAT];
+  const others = state.players.filter((p) => p.seat !== SEAT);
+  const cmdr = commanderDamageLines(state, SEAT);
+  const mulligan = state.phase === 'mulligan';
+  return (
+    <View style={[styles.row, { paddingTop: insets.top + 6 }]}>
+      {others.length === 0 ? (
+        <View style={styles.titleBlock}>
+          <Text style={styles.deckName} numberOfLines={1}>{deckName || 'Goldfish'}</Text>
+          <Text style={styles.turn}>{mulligan ? tw('players.mulligan') : tw('players.turnN', { n: state.turn })}</Text>
+        </View>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.chips}>
+          {others.map((p) => {
+            const online = seats ? seats.connected.includes(toServer(p.seat, seats.mySeat)) : null;
+            const active = state.phase === 'playing' && state.activeSeat === p.seat;
+            const acting = marks.acting === p.seat;
+            const hand = p.zones.hand.length;
+            const label = `${tw('players.label', { name: p.name, life: p.life, hand })}${active ? tw('players.theirTurn') : ''}${acting ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`;
+            return (
+              <Pressable key={p.seat} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
+                style={({ pressed }) => [styles.chip, watching === p.seat && styles.chipWatched, p.lost && styles.lost, pressed && styles.pressed]}>
+                {active ? <EdgeGlow color={T.turn} width={10} rings={10} radius={8} strength={0.5} /> : null}
+                {acting ? <EdgeGlow color={T.priority} width={8} rings={8} radius={8} inset={active ? 4 : 0} strength={0.45} /> : null}
+                <View style={styles.line}>
+                  {online === null ? null : <View style={[styles.dot, online ? styles.online : styles.offline]} />}
+                  <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
+                  <Text style={styles.life}>{p.life}</Text>
+                </View>
+                <View style={styles.line}>
+                  <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('players.poison', { n: p.poison }) : tw('players.cards', { n: hand })}</Text>
+                  {p.lost ? <Text style={styles.small}>{tw('players.lost')}</Text>
+                    : mulligan && p.kept ? <Text style={styles.tagTurn}>{tw('players.kept')}</Text>
+                    : acting ? <Text style={styles.tagAct}>{tw('players.toAct')}</Text>
+                    : active ? <Text style={styles.tagTurn}>{tw('players.turn')}</Text> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, pressed && styles.pressed]}>
+        {marks.acting === SEAT && others.length > 0 ? <EdgeGlow color={T.priority} width={8} rings={8} radius={22} strength={0.45} /> : null}
+        <Feather name="heart" size={14} color={T.accent} />
+        <Text style={styles.lifeValue}>{me.life}</Text>
+        {me.poison > 0 ? (
+          <>
+            <Feather name="droplet" size={13} color={T.danger} />
+            <Text style={styles.poisonValue}>{me.poison}</Text>
+          </>
+        ) : null}
+        {cmdr.length && others.length === 0 ? <Text style={styles.cmdrDamage} numberOfLines={1}>{cmdr[0]}</Text> : null}
+        {cmdr.length && others.length > 0 ? <Feather name="shield" size={13} color={T.danger} /> : null}
+      </Pressable>
+      {undo ? (
+        <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={tw('bar.undo')} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed, !undo.can && styles.disabled]}>
+          <Feather name="rotate-ccw" size={20} color={T.text} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+});
+
+/** One player's details, from a second tap on their chip: everything the wide strip used to show, and the commander damage steppers. */
+export function PlayerDetailSheet({ state, seat, seats, dispatch, onWatch, onZone, onClose }: {
+  state: TableState;
+  seat: number | null;
+  seats?: TableSeats;
+  dispatch: (e: TableEvent) => unknown;
+  onWatch: (seat: number) => void;
+  onZone: (seat: number, zone: 'graveyard' | 'exile') => void;
+  onClose: () => void;
+}) {
+  const who = seat === null ? null : state.players[seat];
+  if (!who) return null;
+  return (
+    <Sheet visible title={who.name} subtitle={`${who.life} life`} onClose={onClose}>
+      <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} onZone={(s, zone) => { onClose(); onZone(s, zone); }} />
+      <SheetAction label={tw('players.lookBoard')} onPress={() => { onClose(); onWatch(who.seat); }} />
+      <SectionLabel>{tw('players.cmdr', { name: who.name })}</SectionLabel>
+      <CommanderDamageSteppers state={state} seat={who.seat} actor={SEAT} dispatch={dispatch} />
+    </Sheet>
+  );
+}
+
+const createStyles = tableStyles((T) => ({
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 8, paddingBottom: 6, backgroundColor: T.panel, borderBottomWidth: 1, borderBottomColor: T.line },
+  titleBlock: { flex: 1, minWidth: 0, paddingLeft: 6 },
+  deckName: { fontFamily: T.fontTitle, color: T.text, fontSize: 15 },
+  turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
+  scroll: { flex: 1 },
+  chips: { flexGrow: 1, gap: 6, paddingVertical: 2 },
+  chip: { flexGrow: 1, flexBasis: 0, minWidth: 84, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line },
+  chipWatched: { borderColor: T.text },
+  lost: { opacity: 0.45 },
+  line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  online: { backgroundColor: T.online },
+  offline: { backgroundColor: T.muted },
+  name: { flex: 1, fontFamily: T.fontTitle, color: T.text, fontSize: 13 },
+  life: { fontFamily: T.fontNumber, color: T.text, fontSize: 18, lineHeight: 22 },
+  small: { flex: 1, fontFamily: T.font, color: T.muted, fontSize: 11 },
+  tagTurn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 11 },
+  tagAct: { fontFamily: T.fontMedium, color: T.priority, fontSize: 11 },
+  lifeChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 12, minHeight: 44, borderRadius: 22, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
+  lifeValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 20 },
+  poisonValue: { fontFamily: T.fontNumber, color: T.danger, fontSize: 15 },
+  cmdrDamage: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, maxWidth: 120 },
+  iconBtn: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  disabled: { opacity: 0.35 },
+  pressed: { opacity: 0.6 },
+}));
