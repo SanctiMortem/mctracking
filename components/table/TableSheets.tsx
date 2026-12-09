@@ -668,7 +668,7 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onClose }
     let cancelled = false;
     setResult(null);
     setStatus('loading');
-    cachedTokenArt(find, tokenArtQuery(def))
+    cachedTokenArt(find, { ...tokenArtQuery(def), choices: true })
       .then((r) => { if (!cancelled) { setResult(r); setStatus('idle'); } })
       .catch(() => { if (!cancelled) setStatus('error'); });
     return () => { cancelled = true; };

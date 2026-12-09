@@ -14,7 +14,8 @@ export async function GET(req: Request) {
   const q = tokenArtQueryOf(new URL(req.url).searchParams);
   if (!q) return Response.json({ success: true, data: { choices: [], best: null } });
   try {
-    return Response.json({ success: true, data: await findTokenArt(q) });
+    const { choices, ...want } = q;
+    return Response.json({ success: true, data: await findTokenArt(want, { choices }) });
   } catch (e) {
     console.error('[GET /api/table/token-art]', e);
     return Response.json({ error: 'UPSTREAM', message: 'Scryfall is not answering' }, { status: 502 });
