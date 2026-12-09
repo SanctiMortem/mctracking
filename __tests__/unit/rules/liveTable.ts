@@ -3,6 +3,7 @@
  * Cards are read from inline text with the reader, like the other rules tests.
  */
 import { apply, createTable, type CardDef, type TableEvent, type TableState } from '@/game';
+import { fixedRolls, type Rng } from '@/game/actions';
 import { readCard } from '@/rules/behaviour/read';
 import { behaviourFor } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
@@ -19,6 +20,8 @@ export class LiveTable {
   start: TableState;
   behaviours: Record<string, CardBehaviour | null>;
   behaviourOf;
+  /** The dice for who goes first: seat 0 wins unless a test says otherwise. */
+  rng: Rng = fixedRolls(20, 1, 1, 1);
 
   /** `seats`: per seat, the cards in hand (by name); every seat also gets Forests in the library. */
   constructor(readonly cards: Record<string, CardSpec>, seats: string[][], overrides: Record<string, CardBehaviour> = {}) {
@@ -37,9 +40,11 @@ export class LiveTable {
     this.start = t;
   }
 
+  /** Every seat kept its opening hand: the engine's start is then the very start of the game (the roll for who goes first, turn 1 from its untap step). */
+  opening() { this.t = { ...this.t, players: this.t.players.map((p) => ({ ...p, kept: true })) }; this.start = this.t; return this; }
   /** Run an action; throws on the engine's refusal. */
   act(action: RulesAction) {
-    const r = rulesStep(this.t, action, this.behaviourOf);
+    const r = rulesStep(this.t, action, this.behaviourOf, this.rng);
     if (r.error) throw new Error(r.error);
     for (const e of r.events) this.t = apply(this.t, e);
     this.log.push(...r.events);
@@ -47,7 +52,7 @@ export class LiveTable {
   }
   /** The engine's refusal for an action, or null when it goes through (nothing is applied either way). */
   refusal(action: RulesAction): string | null {
-    return rulesStep(this.t, action, this.behaviourOf).error ?? null;
+    return rulesStep(this.t, action, this.behaviourOf, this.rng).error ?? null;
   }
   find(seat: number, name: string, zone: 'hand' | 'battlefield' | 'graveyard' | 'library' = 'hand') {
     return this.t.players[seat].zones[zone].find((i) => this.t.defs[this.t.cards[i].defId].name === name)!;

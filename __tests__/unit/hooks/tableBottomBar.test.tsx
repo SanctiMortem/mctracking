@@ -162,11 +162,29 @@ describe('the table screen: one bar at the bottom', () => {
     expect(pass).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
   });
 
+  it("a player's details (second tap on their chip): their commander is read in the same sheet, then Back", () => {
+    const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
+    const g = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' });
+    const heal = g.hand('Heal', 1);
+    const state = { ...g.t, cards: { ...g.t.cards, [heal]: { ...g.t.cards[heal], commander: true } } };
+    const game: BoardGame = { state, log: [], canUndo: false, dispatch: () => true, undo: () => {} };
+    render(<TableBoard game={game} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} seats={{ mySeat: 0, connected: [0, 1] }} />);
+    const chip = () => screen.getByLabelText(/^Ana, 40 life, .*Show their board$/);
+    fireEvent.press(chip());
+    fireEvent.press(chip());
+    fireEvent.press(screen.getByLabelText("Ana's commander Heal: read the card"));
+    expect(screen.getAllByText('You gain 5 life.').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Look at their board')).toBeNull();
+    fireEvent.press(screen.getByText('Back'));
+    expect(screen.getByText('Look at their board')).toBeTruthy();
+  });
+
   it('Spanish has the words of the new bar and players row', () => {
     const t = (es as { table: { bar: Record<string, string>; players: Record<string, string> } }).table;
     expect(t.bar.nextStep).toBe('Siguiente paso');
     expect(t.bar.endTurn).toBe('Terminar turno');
     expect(t.bar.yourPriority).toBe('Tu prioridad: responde o pasa');
     expect(t.players.lookBoard).toBe('Ver su mesa');
+    expect(t.players.back).toBe('Volver');
   });
 });

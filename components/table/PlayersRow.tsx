@@ -9,13 +9,14 @@
  * Reads the board's state, where this phone's own seat is seat 0 (see OpponentStrip).
  */
 import { Feather } from '@expo/vector-icons';
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { TableEvent, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
+import { BoardCard } from './BoardCard';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
 import { EdgeGlow } from './EdgeGlow';
 import { OpponentStrip } from './OpponentStrip';
@@ -74,8 +75,8 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
             return (
               <Pressable key={p.seat} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
                 style={({ pressed }) => [styles.chip, watching === p.seat && styles.chipWatched, p.lost && styles.lost, pressed && styles.pressed]}>
-                {active ? <EdgeGlow color={T.turn} width={10} rings={10} radius={8} strength={0.5} /> : null}
-                {acting ? <EdgeGlow color={T.priority} width={8} rings={8} radius={8} inset={active ? 4 : 0} strength={0.45} /> : null}
+                {active ? <EdgeGlow color={T.turn} depth={16} peak={0.3} /> : null}
+                {acting ? <EdgeGlow color={T.priority} depth={12} inset={active ? 4 : 0} peak={0.28} /> : null}
                 <View style={styles.line}>
                   {online === null ? null : <View style={[styles.dot, online ? styles.online : styles.offline]} />}
                   <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
@@ -94,7 +95,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
         </ScrollView>
       )}
       <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, pressed && styles.pressed]}>
-        {marks.acting === SEAT && others.length > 0 ? <EdgeGlow color={T.priority} width={8} rings={8} radius={22} strength={0.45} /> : null}
+        {marks.acting === SEAT && others.length > 0 ? <EdgeGlow color={T.priority} depth={12} peak={0.28} /> : null}
         <Feather name="heart" size={14} color={T.accent} />
         <Text style={styles.lifeValue}>{me.life}</Text>
         {me.poison > 0 ? (
@@ -125,14 +126,31 @@ export function PlayerDetailSheet({ state, seat, seats, dispatch, onWatch, onZon
   onZone: (seat: number, zone: 'graveyard' | 'exile') => void;
   onClose: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
+  // One of their commanders, read large in this same sheet (no sheet over a sheet).
+  const [reading, setReading] = useState<string | null>(null);
+  useEffect(() => setReading(null), [seat]);
   const who = seat === null ? null : state.players[seat];
   if (!who) return null;
+  const card = reading ? state.cards[reading] : undefined;
+  const def = card ? state.defs[card.defId] : undefined;
+  const close = () => { setReading(null); onClose(); };
   return (
-    <Sheet visible title={who.name} subtitle={`${who.life} life`} onClose={onClose}>
-      <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} onZone={(s, zone) => { onClose(); onZone(s, zone); }} />
-      <SheetAction label={tw('players.lookBoard')} onPress={() => { onClose(); onWatch(who.seat); }} />
-      <SectionLabel>{tw('players.cmdr', { name: who.name })}</SectionLabel>
-      <CommanderDamageSteppers state={state} seat={who.seat} actor={SEAT} dispatch={dispatch} />
+    <Sheet visible title={who.name} subtitle={`${who.life} life`} onClose={close}>
+      {card ? (
+        <>
+          <View style={styles.readCard}><BoardCard def={def} card={card} width={240} large /></View>
+          {def?.oracleText ? <Text style={styles.readText}>{def.oracleText}</Text> : null}
+          <SheetAction label={tw('players.back')} onPress={() => setReading(null)} />
+        </>
+      ) : (
+        <>
+          <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} onRead={setReading} onZone={(s, zone) => { close(); onZone(s, zone); }} />
+          <SheetAction label={tw('players.lookBoard')} onPress={() => { close(); onWatch(who.seat); }} />
+          <SectionLabel>{tw('players.cmdr', { name: who.name })}</SectionLabel>
+          <CommanderDamageSteppers state={state} seat={who.seat} actor={SEAT} dispatch={dispatch} />
+        </>
+      )}
     </Sheet>
   );
 }
@@ -144,7 +162,7 @@ const createStyles = tableStyles((T) => ({
   turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
   scroll: { flex: 1 },
   chips: { flexGrow: 1, gap: 6, paddingVertical: 2 },
-  chip: { flexGrow: 1, flexBasis: 0, minWidth: 84, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line },
+  chip: { flexGrow: 1, flexBasis: 0, minWidth: 84, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: T.bg, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
   chipWatched: { borderColor: T.text },
   lost: { opacity: 0.45 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5 },
@@ -156,10 +174,12 @@ const createStyles = tableStyles((T) => ({
   small: { flex: 1, fontFamily: T.font, color: T.muted, fontSize: 11 },
   tagTurn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 11 },
   tagAct: { fontFamily: T.fontMedium, color: T.priority, fontSize: 11 },
-  lifeChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 12, minHeight: 44, borderRadius: 22, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
+  lifeChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 12, minHeight: 44, borderRadius: 22, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
   lifeValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 20 },
   poisonValue: { fontFamily: T.fontNumber, color: T.danger, fontSize: 15 },
   cmdrDamage: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, maxWidth: 120 },
+  readCard: { alignItems: 'center' as const, marginBottom: 8 },
+  readText: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
   iconBtn: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },

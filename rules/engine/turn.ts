@@ -181,7 +181,8 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
       if (view && combat?.behaviourOf) tableEvents.push(...untapDuring(view, combat.behaviourOf, seat));
       break;
     case 'draw':
-      // 103.8a: in a two-player game the starting player skips the first draw. Multiplayer doesn't.
+      // 103.8a: in a two-player game the starting player skips the first draw. Multiplayer doesn't (103.8c),
+      // and neither does a solo table (one player goldfishing: 103.8a is about two players).
       if (!(turn === 1 && table.players.length === 2)) tableEvents.push({ type: 'draw', seat, count: 1 });
       break;
     case 'declare_attackers':

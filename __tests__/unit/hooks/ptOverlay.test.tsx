@@ -15,10 +15,11 @@ const skullbriar: CardDef = { id: 's', name: 'Skullbriar, the Walking Grave', ty
 const inHand: CardInstance = { iid: 'c1', defId: 's', owner: 0, controller: 0, tapped: false, faceDown: false, faceIndex: 0, counters: { '+1/+1': 2 }, attachedTo: null, pos: null, isToken: false };
 
 describe('P/T on the card face', () => {
-  it('in hand or the command zone, counters still count: 3/3 over the printed 1/1, and a "+2/+2" chip', () => {
+  it('in hand or the command zone, counters still count: 3/3 over the printed 1/1, with no "+2/+2" chip beside it', () => {
     render(<BoardCard def={skullbriar} card={inHand} width={90} peek />);
     expect(screen.getByLabelText('3/3')).toBeTruthy();
-    expect(screen.getByText('+2/+2')).toBeTruthy();
+    // The total is the one number on the card: no "+2/+2" pill beside it (it would read as extra).
+    expect(screen.queryByText('+2/+2')).toBeNull();
     expect(screen.queryByText(/×/)).toBeNull();
     expect(screen.queryByText('1/1')).toBeNull();
   });

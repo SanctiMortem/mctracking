@@ -55,6 +55,7 @@ import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from '
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
+import { firstRollWords } from './firstRoll';
 import {
   CardMenu,
   CountersSheet,
@@ -315,6 +316,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   const [tableH, setTableH] = useState(0);
   // The zoomed-in hand (HandFan) and the card lifted in it.
   const [handOpen, setHandOpen] = useState(false);
+  const [rollRead, setRollRead] = useState(false);
   const [handSel, setHandSel] = useState<string | null>(null);
   const togglePick = useCallback(
     (iid: string) =>
@@ -370,6 +372,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
         {/* Solo: you lost (drew from an empty library, life 0…). Said plainly, so the table doesn't look frozen. */}
         {state.players.length === 1 && me.lost ? (
           <Banner text={`You lost: ${LOSS_WORDS[me.lost] ?? me.lost} (turn ${state.turn}).`} action={game.restart ? 'New game' : 'Leave'} onAction={() => (game.restart ? game.restart() : onExit())} />
+        ) : null}
+        {/* Who goes first (103.1): the roll, on every phone, during the first turn or until read. */}
+        {rules?.snap.firstRoll && state.turn === 1 && !rollRead ? (
+          <Banner lines={3} text={firstRollWords(state, rules.snap.firstRoll, SEAT)} action={tw('firstRoll.ok')} onAction={() => setRollRead(true)} />
         ) : null}
         {/* The engine gave up on a step: the table carries on by hand until "Try again". */}
         {rules?.stuck ? <Banner text={rules.stuck} action="Try again" onAction={() => { rules.clearError(); rules.resume(); }} /> : null}
@@ -629,11 +635,11 @@ const LOSS_WORDS: Record<string, string> = {
   card_effect: 'a card says so',
 };
 
-function Banner({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
+function Banner({ text, action, onAction, lines = 2 }: { text: string; action: string; onAction: () => void; lines?: number }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.banner}>
-      <Text style={styles.bannerText} numberOfLines={2}>{text}</Text>
+      <Text style={styles.bannerText} numberOfLines={lines}>{text}</Text>
       <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
         <Text style={styles.bannerAction}>{action}</Text>
       </Pressable>
@@ -812,8 +818,8 @@ function Mat({
     <>
       <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={`${player.name}'s board${turn ? ', their turn' : ''}${acting ? ', to act' : ''}`}>
         {/* Whose turn (gold) and who is to act (the priority colour): a faint feathered glow, not a hard frame. */}
-        {turn ? <EdgeGlow color={T.turn} width={64} rings={22} radius={32} strength={0.4} /> : null}
-        {acting ? <EdgeGlow color={T.priority} width={48} rings={18} radius={32} inset={turn ? 26 : 0} strength={0.36} /> : null}
+        {turn ? <EdgeGlow color={T.turn} depth={150} /> : null}
+        {acting ? <EdgeGlow color={T.priority} depth={110} inset={turn ? 40 : 0} peak={0.22} /> : null}
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
         {ids.length === 0 && mine ? <Text style={styles.emptyField}>Drag cards here to play them</Text> : null}
       </View>
@@ -1157,7 +1163,7 @@ const createStyles = tableStyles((T) => ({
   bannerAction: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 14, textDecorationLine: 'underline' },
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.felt },
-  mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat },
+  mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat, overflow: 'hidden' },
   matName: { fontFamily: T.fontMedium, position: 'absolute', left: 28, color: T.muted, fontSize: 44 },
   emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
   cameraButtons: { position: 'absolute', right: 8, bottom: 8, gap: 8 },

@@ -7,6 +7,7 @@
  * server's seat `mySeat` sits at index 0's old place (see `swapSeats`).
  */
 import { memo, useState } from 'react';
+import { BoardCard } from './BoardCard';
 import { EdgeGlow } from './EdgeGlow';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -38,17 +39,25 @@ interface Props {
   onZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
   /** Only this player's card (their details, opened from the players row). */
   only?: number;
+  /** Read a commander somewhere else (the details sheet shows it in place, not in a second sheet). */
+  onRead?: (iid: string) => void;
 }
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone, only }: Props) {
+/** A player's commanders (the cards themselves, not copies), in whatever zone they are; face-down ones are left out. */
+export function commandersOf(state: TableState, seat: number): string[] {
+  return Object.values(state.cards).filter((c) => c.commander && c.owner === seat && !c.isToken && !c.faceDown).map((c) => c.iid);
+}
+
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone, only, onRead }: Props) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const marks = turnMarks(state);
   const others = state.players.filter((p) => p.seat !== 0 && (only === undefined || p.seat === only));
   const [open, setOpen] = useState<number | null>(null);
+  const [read, setRead] = useState<string | null>(null);
   const who = open === null ? null : state.players[open];
   return (
     <>
@@ -66,8 +75,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         const fight = combatLines(state, p.seat);
         return (
           <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={styles.chip} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
-            {active ? <EdgeGlow color={T.turn} width={10} rings={10} radius={8} strength={0.5} /> : null}
-            {marks.acting === p.seat ? <EdgeGlow color={T.priority} width={8} rings={8} radius={8} inset={active ? 4 : 0} strength={0.45} /> : null}
+            {active ? <EdgeGlow color={T.turn} depth={16} peak={0.3} /> : null}
+            {marks.acting === p.seat ? <EdgeGlow color={T.priority} depth={12} inset={active ? 4 : 0} peak={0.28} /> : null}
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
@@ -90,6 +99,17 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               <Stat value={p.zones.graveyard.length} label="grave" onPress={onZone ? () => onZone(p.seat, 'graveyard') : undefined} a11y={`${p.name}'s graveyard`} />
               <Stat value={p.zones.exile.length} label="exile" onPress={onZone ? () => onZone(p.seat, 'exile') : undefined} a11y={`${p.name}'s exile`} />
             </View>
+            {/* Their commanders, wherever they are: tap one to read it. */}
+            {commandersOf(state, p.seat).length ? (
+              <View style={styles.cmdrCards}>
+                {commandersOf(state, p.seat).map((iid) => (
+                  <Pressable key={iid} onPress={() => (onRead ? onRead(iid) : setRead(iid))} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.name}'s commander ${state.defs[state.cards[iid].defId]?.name ?? ''}: read the card`} style={styles.cmdrCard}>
+                    <BoardCard def={state.defs[state.cards[iid].defId]} card={state.cards[iid]} width={40} />
+                    <Text style={styles.cmdrName} numberOfLines={2}>{state.defs[state.cards[iid].defId]?.name ?? 'Commander'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             <PlayerBadges state={state} seat={p.seat} compact />
             {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
             {tiedCount ? <Text style={styles.floating} numberOfLines={2} accessibilityLabel={`${p.name}: ${tied.map((t) => `${poolText(t.mana)}, ${tiedLabel(t)}`).join('; ')}`}>{`◇ ${tw('mana.keptApartCount', { n: tiedCount })} · ${tiedLabel(tied[0])}${tied.length > 1 ? ' …' : ''}`}</Text> : null}
@@ -100,6 +120,12 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         );
       })}
     </ScrollView>
+    {read && state.cards[read] ? (
+      <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? 'Commander'} subtitle={`${state.players[state.cards[read].owner]?.name ?? ''}'s commander`} onClose={() => setRead(null)}>
+        <View style={styles.readCard}><BoardCard def={state.defs[state.cards[read].defId]} card={state.cards[read]} width={260} large /></View>
+        {state.defs[state.cards[read].defId]?.oracleText ? <Text style={styles.readText}>{state.defs[state.cards[read].defId]!.oracleText}</Text> : null}
+      </Sheet>
+    ) : null}
     {dispatch && who ? (
       <Sheet visible title={`${who.name}: commander damage`} subtitle={`${who.life} life`} onClose={() => setOpen(null)}>
         <CommanderDamageSteppers state={state} seat={who.seat} actor={0} dispatch={dispatch} />
@@ -125,7 +151,12 @@ function Stat({ value, label, big, onPress, a11y }: { value: number; label: stri
 const createStyles = tableStyles((T) => ({
   strip: { flexGrow: 0, backgroundColor: T.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: T.line },
   content: { gap: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  chip: { backgroundColor: T.panel, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: T.line, minWidth: 180 },
+  cmdrCards: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  cmdrCard: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, maxWidth: 170 },
+  cmdrName: { fontFamily: T.fontMedium, color: T.text, fontSize: 12, flexShrink: 1 },
+  readCard: { alignItems: 'center', marginBottom: 8 },
+  readText: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
+  chip: { backgroundColor: T.panel, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: T.line, minWidth: 180, overflow: 'hidden' },
   toAct: { fontFamily: T.fontMedium, color: T.onPriority, backgroundColor: T.priority, fontSize: 11, paddingHorizontal: 5, borderRadius: 6, overflow: 'hidden' },
   cmdrBtn: { marginLeft: 'auto', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: T.raised },
   cmdrBtnText: { color: T.text, fontSize: 13 },

@@ -63,6 +63,28 @@ export function diceEvent(seat: SeatId, sides: number, rng: Rng = defaultRng): T
   return { type: 'dice', seat, sides, result: 1 + Math.floor(rng() * sides) };
 }
 
+/**
+ * Who goes first (103.1, "rolling dice"): every seat rolls a d20, the highest wins, and a tie for
+ * the highest rolls again among the tied seats until one is left.
+ */
+export function rollForFirst(seats: SeatId[], rng: Rng = defaultRng): Extract<TableEvent, { type: 'starting_player' }> {
+  const rounds: [SeatId, number][][] = [];
+  let left = [...seats];
+  for (let guard = 0; guard < 50 && left.length > 1; guard++) {
+    const round = left.map((seat): [SeatId, number] => [seat, 1 + Math.floor(rng() * 20)]);
+    rounds.push(round);
+    const top = Math.max(...round.map(([, n]) => n));
+    left = round.filter(([, n]) => n === top).map(([seat]) => seat);
+  }
+  return { type: 'starting_player', seat: left[0], rounds };
+}
+
+/** Dice that come up as told, in a loop (tests and scripts): `fixedRolls(20, 1)` makes the first seat win a d20 roll-off. */
+export function fixedRolls(...d20: number[]): Rng {
+  let i = 0;
+  return () => (d20[i++ % d20.length] - 0.5) / 20;
+}
+
 /** A token made by hand: name, optional power/toughness, colors. */
 export function customTokenDef(input: {
   name: string;

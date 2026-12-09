@@ -17,6 +17,7 @@
  * Writes rules/data/generated/judge-sim/seed-<n>/ : record.md (readable, turn by turn),
  * record.jsonl (every step), flags.json (the referee), summary.json.
  */
+import { fixedRolls } from '@/game/actions';
 import fs from 'node:fs';
 import path from 'node:path';
 import { apply } from '@/game/core';
@@ -71,7 +72,7 @@ const sim = DECKS.map((n) => {
 });
 const catalog = buildCatalog(sim.map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
 const tableRng = rngOf(SEED);
-const engine = TableEngine.create(sim.map((s, i) => ({ name: NAMES[i], deck: s.deck })), tableRng, rulesPlug(catalog));
+const engine = TableEngine.create(sim.map((s, i) => ({ name: NAMES[i], deck: s.deck })), tableRng, rulesPlug(catalog, fixedRolls(20, 1, 1, 1)));
 const referee = new Referee(engine, catalog.behaviourOf);
 const players = sim.map((_, i) => new SeatPlayer(i, NAMES[i], catalog.behaviourOf, rngOf(SEED * 100 + i + 1)));
 

@@ -78,6 +78,9 @@ describe('useRulesEngine', () => {
   it('"Next turn" walks the steps: untap, draw, main 1 of turn 2', () => {
     const { result } = setup();
     act(() => { result.current.game.dispatch({ type: 'keep', seat: 0 }); });
+    // Turn 1 drew a card (eight in hand): one is put away, or cleanup would ask for a discard (514.1).
+    expect(result.current.game.state.players[0].zones.hand).toHaveLength(8);
+    act(() => { result.current.game.dispatch({ type: 'move', seat: 0, iids: [result.current.game.state.players[0].zones.hand[0]], to: 'library', where: 'bottom' }); });
     const hand = result.current.game.state.players[0].zones.hand.length;
     act(() => { result.current.game.dispatch({ type: 'next_turn', seat: 0 }); });
     expect(result.current.game.state).toMatchObject({ turn: 2, step: 'main1' });

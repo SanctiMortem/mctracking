@@ -17,7 +17,7 @@
 import { publicName } from '@/game/faceDown';
 import { faceUpCost } from './faceDown';
 import { apply, commanderTax } from '@/game/core';
-import { defaultRng, shuffled } from '@/game/actions';
+import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
@@ -106,6 +106,8 @@ export interface RulesSnapshot {
   casts: Record<string, string[]>;
   /** What this step left to the players (the newest of `notes`), shown on the board until dismissed. */
   recent?: string[];
+  /** The roll for who goes first (103.1) at a table of two or more: who won and every round's [seat, result] pairs. Shown on every phone during the first turn. */
+  firstRoll?: { seat: SeatId; rounds: [SeatId, number][][] };
   /** The active player chose End turn in this turn: they pass for the rest of it (others still get their stops). */
   endingTurn?: number;
   /**
@@ -2861,7 +2863,18 @@ class Live {
  * One engine step. Returns the events to apply as one undoable step (the last is the `rules`
  * event with the engine's new state), or an error and no events.
  */
-export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf): RulesStepResult {
+/** Turn 1 has just begun through the opening hands (every player kept one) and the engine hasn't run a step of it: not a scenario set up mid-game. */
+function firstTurnNotBegun(table: TableState): boolean {
+  return table.turn <= 1 && table.step === undefined && table.players.every((p) => p.kept);
+}
+
+/** Nothing has been played yet: every battlefield, graveyard and exile is empty. */
+function untouched(table: TableState): boolean {
+  return table.players.every((p) => !p.zones.battlefield.length && !p.zones.graveyard.length && !p.zones.exile.length && !(p.zones.phased ?? []).length);
+}
+
+/** `rng`: the dice for who goes first (tests and scripts give their own). */
+export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const current = snapshotOf(table);
   if (current?.stuck) {
@@ -2896,14 +2909,14 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const { pending: _asked, ...rest } = current;
     void _asked;
     const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
-    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current);
+    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current, rng);
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind)) return { events: [], error: 'Answer the question first' };
-  return runStep(table, action, behaviourOf, [], current);
+  return runStep(table, action, behaviourOf, [], current, rng);
 }
 
-function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null): RulesStepResult {
+function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const prior = action.kind === 'start' ? startSnapshot(table) : snapshotOf(table);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
@@ -2913,15 +2926,31 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const { events } = withBudget(() => recording(() => {
       switch (action.kind) {
         case 'start':
-          // The engine takes over in the current turn's first main phase.
-          if (live.table.phase === 'playing' && live.table.step === undefined) {
-            // 103.8c: in a multiplayer game nobody skips the draw of their first turn (103.8a: two players, the first does).
-            const firstDraw = live.table.turn <= 1 && live.table.players.filter((p) => !p.lost).length > 2;
-            const evs: TableEvent[] = [
-              ...(firstDraw ? [{ type: 'step', seat: live.table.activeSeat, step: 'draw' } as TableEvent, { type: 'draw', seat: live.table.activeSeat, count: 1 } as TableEvent] : []),
-              { type: 'step', seat: live.table.activeSeat, step: 'main1' },
-            ];
-            for (const e of evs) { live.table = apply(live.table, e); lead.push(e); }
+          if (live.table.phase !== 'playing' || live.table.step !== undefined) break;
+          if (firstTurnNotBegun(live.table)) {
+            // 103.1: at a table of two or more a roll decides who takes the first turn (every seat rolls a
+            // d20, a tie for the highest rolls again). It happens here, as the engine starts (after the
+            // mulligans), not before the opening hands: that is when the table knows the engine is on.
+            // A solo table has nobody to roll against; and when something was already played by hand
+            // (the engine came on a moment late), the turn stays with whoever began it.
+            const seats = liveSeats(live.table);
+            if (seats.length > 1 && untouched(live.table)) {
+              const e = rollForFirst(seats, rng);
+              live.table = apply(live.table, e);
+              lead.push(e);
+              live.snap = { ...live.snap, stack: emptyStack(e.seat, seats), firstRoll: { seat: e.seat, rounds: e.rounds } };
+            }
+            // 103.8: the starting player takes the first turn like any other: untap, upkeep and the draw
+            // step, with its triggers and replacement effects. 103.8a: at a two-player table the starting
+            // player skips that draw; 103.8c: with more players nobody does, and a solo table (one player
+            // goldfishing a Commander deck) draws too. (rules/engine/turn.ts decides.)
+            live.advance(live.table.activeSeat, 'main1');
+            live.skipIdle();
+          } else {
+            // Switched on in a game already under way (played by hand so far): the engine takes over in this turn's first main phase.
+            const e: TableEvent = { type: 'step', seat: live.table.activeSeat, step: 'main1' };
+            live.table = apply(live.table, e);
+            lead.push(e);
           }
           break;
         case 'manual': {
@@ -3000,7 +3029,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     else delete snap.revealed;
     // Keep the private question of a still-pending ask.
     if (!snap.pending) snap.private = {};
-    return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' || action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+    return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' ? live.table.activeSeat : action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
   } catch (err) {
     if (err instanceof AskNeeded) {
       // Nothing of the action happens yet: ask, and replay it with the answer (Pending 'replay').
@@ -3156,6 +3185,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.pool ? { pool: Object.fromEntries(Object.entries(snap.pool).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.tied ? { tied: Object.fromEntries(Object.entries(snap.tied).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.revealed ? { revealed: { ...snap.revealed, seat: sw(snap.revealed.seat) } } : {}),
+    ...(snap.firstRoll ? { firstRoll: { seat: sw(snap.firstRoll.seat), rounds: snap.firstRoll.rounds.map((r) => r.map(([s, n]): [SeatId, number] => [sw(s), n])) } } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),
   };
 }

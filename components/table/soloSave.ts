@@ -86,7 +86,7 @@ export function saveSoloGame(deckId: string, state: TableState, log: LogLine[]):
     const s = theStore();
     if (!s) return;
     if (soloFinished(state)) { s.remove(deckId); return; }
-    const saved: SavedSolo = { v: 1, deckId, savedAt: new Date().toISOString(), state, log: log.slice(-400) };
+    const saved: SavedSolo = { v: 1, deckId, savedAt: new Date().toISOString(), state, log: log.slice(-3000) };
     s.write(deckId, JSON.stringify(saved));
   } catch (e) {
     console.warn('[table] could not save the game', (e as Error).message);

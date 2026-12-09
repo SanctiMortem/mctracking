@@ -61,6 +61,8 @@ async function table(field: string[], hand: string[]) {
   const g = () => h.result.current.game;
   const r = () => h.result.current.rules!;
   act(() => { g().dispatch({ type: 'keep', seat: 0 }); });
+  // Turn 1 draws a card (504.1); these tests count from a hand of seven, so it goes back on top.
+  act(() => { const hand = g().state.players[0].zones.hand; g().dispatch({ type: 'move', seat: 0, iids: [hand[hand.length - 1]], to: 'library' }); });
   const taken = new Set<string>();
   const take = (name: string) => {
     const s = g().state;

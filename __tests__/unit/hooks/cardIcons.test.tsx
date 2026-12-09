@@ -81,12 +81,13 @@ describe('counter icons', () => {
     expect(counterIcons(card({ '-1/-1': 1 })).map((c) => c.text)).toEqual(['−1/−1']);
     expect(counterIcons(card({ '+1/+1': 3, loyalty: 4, charge: 1 })).map((c) => `${c.glyph}${c.text}`)).toEqual(['+3/+3', `${M['counter-loyalty']}4`, `${M['counter-charge']}1`]);
   });
-  it('on the card: "+2/+2", never "+1×2"', () => {
+  it('on the card: the total only, never a "+2/+2" or "+1×2" pill beside it', () => {
     const { g } = granted();
     const bear = g.field('Bear')[0];
     const t: TableState = { ...g.t, cards: { ...g.t.cards, [bear]: { ...g.t.cards[bear], counters: { '+1/+1': 2, loyalty: 3 } } } };
     render(<BoardCard def={t.defs[t.cards[bear].defId]} card={t.cards[bear]} width={90} />);
-    expect(screen.getByText('+2/+2')).toBeTruthy();
+    // The total is the one number on the card: no "+2/+2" pill beside it (it would read as extra).
+    expect(screen.queryByText('+2/+2')).toBeNull();
     expect(screen.getByText(`${M['counter-loyalty']}3`)).toBeTruthy();
     expect(screen.getByText(M['counter-loyalty']).props.style).toEqual({ fontFamily: 'Mana' });
     expect(screen.queryByText(/×/)).toBeNull();
