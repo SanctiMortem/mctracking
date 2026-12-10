@@ -2148,7 +2148,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) {
           // 118.3 / 119.4: a cost that can't be paid isn't offered (no creature to sacrifice, less life than the payment).
           const payable = e.costs.every((c) => {
-            if (c.kind === 'pay_life') { const n = amount(c.amount); return n === null || (table.players[seat]?.life ?? 0) >= n; }
+            if (c.kind === 'pay_life') { const n = amount(c.amount); return n === null || ((table.players[seat]?.life ?? 0) >= n && !ctx.rules?.cantPayLife?.(seat, n)); }
             if (c.kind === 'sacrifice' && c.what.quantifier !== 'this' && c.what.quantifier !== 'that') return table.players.flatMap((p) => p.zones.battlefield).some((x) => table.cards[x].controller === seat && zoneNow(x) === 'battlefield' && fits(x, { ...c.what, quantifier: 'a', controller: 'you' }, seat) && !ctx.rules?.cantSacrifice(x));
             return true;
           });
@@ -2831,6 +2831,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 614.10: skipping is a replacement effect on the next such step, phase or turn.
         const who = players(e.who, i);
         if (!who) return manual(`skip the next ${e.step} (whose?)`);
+        // (A skipped main phase isn't something the turn does by itself yet: said, not stored in silence.)
+        if (e.step === 'main') return manual('skip that main phase by hand (614.10)');
         for (const seat of who) out.overlayEvents.push({ type: 'skip', seat, what: e.step });
         return;
       }
