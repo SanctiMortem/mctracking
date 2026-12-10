@@ -198,10 +198,8 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   champion: (k) => (k.param ? [triggered({ on: 'enters', what: THIS }, [action('champion', '702.72', k.param)])] : []),
   // 702.24a: "At the beginning of your upkeep, if this permanent is on the battlefield, put an age counter on
   // this permanent. Then you may pay [cost] for each age counter on it. If you don't, sacrifice it."
-  'cumulative upkeep': (k) => {
-    const cost = keywordCost(k);
-    return cost ? [triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [action('cumulative upkeep', '702.24', k.param ?? '')])] : [];
-  },
+  // (The age counter doesn't depend on the cost: a cost that isn't a payment, "add {R}", triggers all the same.)
+  'cumulative upkeep': (k) => [triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [action('cumulative upkeep', '702.24', k.param ?? (k.cost ?? []).map((c) => (c.kind === 'unparsed' ? c.text : c.kind === 'mana' ? c.mana : c.kind.replace(/_/g, ' '))).join(', '))])],
   // 702.151a: "[Cost]: Attach this permanent to another target creature you control. Activate only as a
   // sorcery" and "[Cost]: Unattach this permanent. Activate only if this permanent is attached to a creature
   // and only as a sorcery." 702.151b: while attached that way it isn't a creature.
@@ -641,10 +639,26 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     const n = h.countersNow(src, 'age');
     const cost = keywordCost({ kind: 'keyword', name: 'cumulative upkeep', param: e.param });
     const life = cost?.length === 1 && cost[0].kind === 'pay_life' && typeof cost[0].amount === 'number' ? cost[0].amount * n : null;
-    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})`;
+    // "Cumulative upkeep—Add {R}": the cost is adding that mana, once for each age counter (it empties as the step ends, 500.5).
+    const adds = (e.param ?? '').trim().replace(/\.$/, '').match(/^add ((?:\{[WUBRGC]\})+)$/i);
+    if (adds) {
+      const made = Array.from({ length: n }, () => adds[1].toUpperCase().match(/\{[^}]+\}/g) ?? []).flat();
+      const yes = h.ask({ kind: 'pay', seat: h.me, costs: `add ${made.join('')}`, text: `${seatName(h, h.me)}: cumulative upkeep — add ${made.join('')} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)` });
+      if (yes === undefined) return h.manual(`cumulative upkeep: add ${made.join('')} or sacrifice ${cardName(h, src)}`);
+      if (yes === true) { (h.out.mana ??= []).push({ seat: h.me, effect: { kind: 'add_mana', produces: made } as never }); return; }
+      h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true });
+      h.moved[src] = 'graveyard';
+      return;
+    }
+    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : cost ? `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})` : `${(e.param ?? '').replace(/\.$/, '')}, ${n} times`;
     const a = h.ask({ kind: 'pay', seat: h.me, costs: words, text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)` });
     if (a === undefined) return h.manual(`cumulative upkeep: pay ${words} or sacrifice ${cardName(h, src)}`);
-    if (a === true) { if (life !== null) h.out.tableEvents.push({ type: 'life', seat: h.me, delta: -life }); return; }
+    if (a === true) {
+      if (life !== null) h.out.tableEvents.push({ type: 'life', seat: h.me, delta: -life });
+      // A cost the engine can't take itself: the player said it was paid, so the table is told to do it.
+      else if (!cost) h.manual(`${cardName(h, src)}: cumulative upkeep — ${words}`);
+      return;
+    }
     h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true });
     h.moved[src] = 'graveyard';
   },

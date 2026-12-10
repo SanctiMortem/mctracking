@@ -63,6 +63,9 @@ describe('targets', () => {
     const [s1, s2, s3] = g.find(0, 'Swamp');
     g.act(0, { kind: 'cast', seat: 0, iid: m1, pay: { sources: [{ iid: s1, index: 0 }] } });
     g.answer([guard]);
+    // 702.21a: the ward trigger is on the stack above the spell; it asks as it resolves.
+    expect(g.snap.stack.items).toHaveLength(2);
+    g.passAll();
     expect(g.question).toMatchObject({ kind: 'pay', seat: 0, costs: '{2}' });
     g.answer(false);
     expect(g.snap.stack.items).toHaveLength(0);
@@ -71,6 +74,7 @@ describe('targets', () => {
     // Pays this time (two Swamps tapped for it first): the Murder stays and kills it.
     g.act(0, { kind: 'cast', seat: 0, iid: m2, pay: { sources: [{ iid: s2, index: 0 }, { iid: s3, index: 0 }] } });
     g.answer([guard]);
+    g.passAll();
     g.answer(true);
     expect(g.snap.stack.items.map((i) => i.source.name)).toEqual(['Murder']);
     g.passAll();

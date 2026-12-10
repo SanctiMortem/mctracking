@@ -122,6 +122,12 @@ function branches(e: Effect): Effect[] {
   if (e.kind === 'if') return [...e.then, ...(e.else ?? [])];
   if (e.kind === 'may') return [...e.effects, ...(e.ifDo ?? []), ...(e.ifNot ?? [])];
   if (e.kind === 'unless_pays') return e.effects;
+  // "Choose one" on resolution whose options all name the same single target (601.2c: it is chosen as the ability goes on the stack).
+  if (e.kind === 'choose_one') {
+    const specs = e.options.map((o) => o.map(objectOf).filter((x) => !!x && TARGETED_OBJECT.has(x.quantifier)));
+    const first = specs[0]?.[0] ? JSON.stringify(specs[0][0]) : null;
+    return first && specs.every((s) => s.length === 1 && JSON.stringify(s[0]) === first) ? e.options.flat() : [];
+  }
   return [];
 }
 
@@ -719,6 +725,20 @@ function costText(costs: Cost[], amount: (a: Amount) => number | null): string {
   }).join(', ');
 }
 
+/** A cost as an instruction, as the card words it ("pay {2}", "pay 3 life", "sacrifice 3 nonland permanents", "discard a card"). */
+function costSentence(costs: Cost[], amount: (a: Amount) => number | null): string {
+  return costs.map((c) => {
+    if (c.kind === 'unparsed') return /^\{/.test(c.text) ? `pay ${c.text}` : c.text.replace(/\.$/, '').replace(/^[A-Z]/, (m) => m.toLowerCase());
+    if (c.kind === 'discard') { const n = amount(c.amount); return n === 1 ? 'discard a card' : `discard ${n ?? 'X'} cards`; }
+    if (c.kind === 'sacrifice') {
+      const n = typeof c.what.count === 'number' ? c.what.count : 1;
+      const kind = `${(c.what.notTypes ?? []).map((t) => `non${t} `).join('')}${[...(c.what.types ?? []), ...(c.what.anyTypes ?? [])].join(' or ') || (c.what.subtypes ?? []).join(' or ') || 'permanent'}`;
+      return n > 1 ? `sacrifice ${n} ${kind}s` : `sacrifice ${/^[aeiou]/i.test(kind) ? 'an' : 'a'} ${kind}`;
+    }
+    return `pay ${costText([c], amount)}`;
+  }).join(', ');
+}
+
 function describeSpec(s: ObjectSpec): string {
   const what = [...(s.types ?? []), ...(s.anyTypes ?? [])].join(' or ') || s.noun || 'permanent';
   return `${s.quantifier === 'a' || s.quantifier === 'chosen' ? 'a' : s.quantifier} ${what}`;
@@ -883,7 +903,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing. When the
   // engine can't tell, its controller says (never taken as true).
   if (item.condition !== undefined) {
-    let ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    let ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
     if (ok === null) {
       try {
         const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name} — is it true that ${conditionWords(item.condition)}? (603.4)` });
@@ -2572,7 +2592,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           for (const c of energy) { const k = c.kind === 'keyword' && c.amount !== undefined ? amount(c.amount) : c.kind === 'keyword' ? ((c.param ?? '').match(/\{E\}/g) ?? ['']).length : 0; need += k ?? Infinity; }
           const have = (table.players[seat]?.counters?.energy ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'player_counter' && ev.seat === seat && ev.kind === 'energy' ? ev.delta : 0), 0);
           const words = energy.length && Number.isFinite(need) ? [...e.costs.filter((c) => !energy.includes(c)).map((c) => costText([c], amount)), `${need} {E}`].join(', ') : costs;
-          const a = !payable || (energy.length && need > have) ? false : ask({ kind: 'pay', seat, costs: words, text: `${seatName(seat)}: ${item.source.name} — pay ${words}?${energy.length ? ` (you have ${have} {E})` : ''}` });
+          // "Counter it unless its controller pays" (ward, 702.21a): the question says what is at stake.
+          const stake = e.effects.length === 1 && e.effects[0].kind === 'counter_spell' && e.effects[0].what.quantifier === 'that' ? ctx.stackItems?.find((x) => x.id === context.stackId) : undefined;
+          const a = !payable || (energy.length && need > have) || (stake && ctx.rules?.uncounterable(stake.id)) ? false : ask({ kind: 'pay', seat, costs: stake && !e.costs.every((c) => c.kind === 'mana') ? costSentence(e.costs, amount) : words, text: stake ? `${seatName(seat)}: ${item.source.name} — ${costSentence(e.costs, amount)}, or ${stake.source.name} is countered` :`${seatName(seat)}: ${item.source.name} — pay ${words}?${energy.length ? ` (you have ${have} {E})` : ''}` });
           if (a === undefined) { manual(`unless ${seatName(seat)} pays ${words}`); continue; }
           if (a && energy.length && need > 0) out.tableEvents.push({ type: 'player_counter', seat, kind: 'energy', delta: -need });
           tally.did = a === true;
@@ -2599,6 +2621,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               tally.cards_discarded_this_way += picked.length;
               tally.discarded.push(...picked);
             }
+            // A cost only the words give: the player said it was paid, so the table is told to do it.
+            else if (c.kind === 'unparsed') manual(`${seatName(seat)} pays for ${item.source.name}: ${costSentence([c], amount)}`);
           }
         }
         context.player = savedPlayer;
@@ -2713,6 +2737,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const options = optionWords(srcDef?.faces?.[srcCard?.faceIndex ?? 0]?.oracleText ?? srcDef?.oracleText, e.options);
         const a = ask({ kind: 'choose_option', seat: who[0], options, text: `${seatName(who[0])}: ${item.source.name} — choose one` });
         if (a === undefined) return manual(`choose one: ${options.join(' / ')}`);
+        // An option with a target nobody was asked for (the options name different targets): said, never a silent nothing.
+        if (!(`t${i}` in item.targets) && (e.options[a as number] ?? []).some((x) => { const o = objectOf(x); return !!o && TARGETED_OBJECT.has(o.quantifier); })) return manual(`${item.source.name}: ${options[a as number]} (choose its target)`);
         run(e.options[a as number] ?? [], false);
         return;
       }

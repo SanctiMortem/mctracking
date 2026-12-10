@@ -333,10 +333,13 @@ describe('ward with a cost that is not mana (702.21a)', () => {
     g.act({ kind: 'pass', seat: 0 });
     return g;
   };
+  // 702.21a: ward is a trigger on the stack; its question comes as it resolves (both players pass).
+  const toWard = (g: LiveTable) => { for (let k = 0; k < 4 && !g.snap.pending && g.stackNames().length > 1; k++) g.act({ kind: 'pass', seat: g.snap.stack.priority! }); };
 
   it('a record with `cost` and no `param` is not free: paying 3 life is asked and charged', () => {
     const g = setup('Tyrant', ['Murder']);
     g.act({ kind: 'cast', seat: 1, iid: g.hand('Murder', 1), pay: { self: true } }).act({ kind: 'answer', seat: 1, answer: [g.field('Tyrant')[0]] });
+    toWard(g);
     expect(g.question).toMatchObject({ kind: 'pay', costs: 'pay 3 life' });
     g.act({ kind: 'answer', seat: 1, answer: true });
     expect(g.t.players[1].life).toBe(37);
@@ -346,6 +349,7 @@ describe('ward with a cost that is not mana (702.21a)', () => {
   it('declining counters the spell', () => {
     const g = setup('Tyrant', ['Murder']);
     g.act({ kind: 'cast', seat: 1, iid: g.hand('Murder', 1), pay: { self: true } }).act({ kind: 'answer', seat: 1, answer: [g.field('Tyrant')[0]] });
+    toWard(g);
     g.act({ kind: 'answer', seat: 1, answer: false });
     expect(g.stackNames()).toEqual([]);
     expect(g.t.players[1].life).toBe(40);
@@ -354,14 +358,15 @@ describe('ward with a cost that is not mana (702.21a)', () => {
   it('"ward: discard a card": the card is discarded; with nothing to discard the spell is countered', () => {
     const g = setup('Squelcher', ['Murder', 'Bolt']);
     g.act({ kind: 'cast', seat: 1, iid: g.hand('Murder', 1), pay: { self: true } }).act({ kind: 'answer', seat: 1, answer: [g.field('Squelcher')[0]] });
+    toWard(g);
     g.act({ kind: 'answer', seat: 1, answer: true });
     expect(g.t.players[1].zones.graveyard.map((i) => g.t.defs[g.t.cards[i].defId].name)).toEqual(['Bolt']);
     expect(g.stackNames()).toEqual(['Murder']);
     const h = setup('Squelcher', ['Murder']);
     h.act({ kind: 'cast', seat: 1, iid: h.hand('Murder', 1), pay: { self: true } }).act({ kind: 'answer', seat: 1, answer: [h.field('Squelcher')[0]] });
-    h.act({ kind: 'answer', seat: 1, answer: true });
+    toWard(h);
     expect(h.stackNames()).toEqual([]);
-    expect(notes(h)).toMatch(/can't pay ward/);
+    expect(notes(h)).toMatch(/Murder: countered by ward \(Squelcher\)/);
   });
 });
 
