@@ -786,7 +786,9 @@ interface Tally {
 }
 
 export function resolveItem(table: TableState, item: StackItem, ctx: ResolveContext = {}): Resolution {
-  const live = ctx.live ?? table.players.map((p) => p.seat);
+  // 101.4, 608.2e: "each player / each opponent" goes active player first, then in turn order (the goldfish last).
+  const apnap = (s: SeatId) => (s < 0 || !(table.activeSeat >= 0) ? table.players.length : (s - table.activeSeat + table.players.length) % table.players.length);
+  const live = [...(ctx.live ?? table.players.map((p) => p.seat))].sort((a, b) => apnap(a) - apnap(b));
   const slots = targetSlots(item.effects);
   const legal: Record<string, Target[]> = {};
   for (const s of slots) legal[s.slot] = (item.targets[s.slot] ?? []).filter((t) => targetLegal(table, item, s, t, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf, rules: ctx.rules }));
@@ -1632,6 +1634,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const l = amount(c.left), r = amount(c.right);
       return l === null || r === null ? null : compareNums(l, c.op, r);
     }
+    // "Put a counter on this … then if there are four or more counters on it" (608.2c): with the ones this item just put there.
+    if (c.kind === 'compare' && out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === item.source.iid) && [c.left, c.right].some((x) => typeof x === 'object' && 'counters' in x && typeof x.on === 'object' && x.on.quantifier === 'this')) {
+      const l = amount(c.left), r = amount(c.right);
+      return l === null || r === null ? null : compareNums(l, c.op, r);
+    }
     // "If you control three or more artifacts" by number, right after this item created one (608.2c): its own count.
     if (c.kind === 'compare' && madeSoFar.length && [c.left, c.right].some((x) => typeof x === 'object' && 'countOf' in x)) {
       const l = amount(c.left), r = amount(c.right);
@@ -2105,6 +2112,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : q === 'equipped' || q === 'enchanted' ? [attached]
             : TARGETED_OBJECT.has(q) ? (legal[`t${i}`] ?? []).map((t) => ('iid' in t ? t.iid : null)) : [null];
           const src = from.filter((x): x is string => !!x && !!table.cards[x]);
+          // 608.2c, 707.2: a copy of a token this resolution made a moment ago (not on the table yet): the same token again.
+          const justMade = src.length || e.token.attacking ? [] : madeSoFar.filter((m) => from.includes(m.iid));
+          if (justMade.length) {
+            for (const m of justMade) for (const seat of who) { mintTokens(seat, m.def, n, !!e.token.tapped); if (e.token.exceptions && Object.keys(e.token.exceptions).length) (out.copies ??= []).push({ defId: m.def.id, seat, exceptions: e.token.exceptions }); }
+            if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
+            return;
+          }
           if (!src.length) return manual(`create ${n} token copies of ${describeSpec(e.token.copyOf)}`);
           for (const iid of src) {
             const card = table.cards[iid];
@@ -2575,7 +2589,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
           if (!able) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         }
-        const a = ask({ kind: 'may', seat: who[0], text: `${seatName(who[0])}: ${item.source.name} — ${e.effects.map(effectWords).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
+        // The question is addressed to the asked player by name: what "that player" does is said plainly ("discard your hand").
+        const selfWords = e.who === 'you' ? '' : `${String(e.who).replace(/_/g, ' ')}: `;
+        const a = ask({ kind: 'may', seat: who[0], text: `${seatName(who[0])}: ${item.source.name} — ${e.effects.map(effectWords).map((w) => (selfWords && w.startsWith(selfWords) ? w.slice(selfWords.length) : w)).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
         if (a === undefined) return manual(`${seatName(who[0])} may: ${e.effects.map(effectWords).join(', then ')}`);
         tally.did = a === true;
         if (a && onceKey) out.overlayEvents.push({ type: 'seen', key: onceKey, turn: table.turn });
@@ -2613,6 +2629,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               return !!o && (Object.keys(filter).length === 0 || fitsObject({ ...filter, quantifier: 'a', noun: undefined, controller: undefined } as ObjectSpec, o, { controller: me, sourceIid: item.source.iid, chosen: chosenNow }) !== false);
             });
           } else objs = objects(keepQ ? e.of : { ...e.of, quantifier: 'each' }, i);
+          // 608.2c: the tokens this resolution made before this part are among them ("for each token you control that entered this turn").
+          if (objs && !keepQ && madeSoFar.length) { const had = objs; objs = [...had, ...madeFitting(e.of, me).filter((x) => !had.includes(x))]; }
           if (objs === null) return manual('for each object …');
           const saved = context.iid, savedParent = parent;
           parent = -1; // a target inside "for each …" is chosen per object: not held on the stack yet
@@ -2874,7 +2892,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (at === 'library') { const own = table.cards[card].owner; library[own] = library[own].filter((x) => x !== card); castFromLibrary.push(card); }
           return;
         }
-        const pool = (table.players[seat]?.zones[zone] ?? []).filter((iid) => zoneNow(iid) === zone).filter((iid) => {
+        // 608.2c: cards this same resolution already put into the hand ("draw cards … then you may cast a spell from your hand") are in it.
+        const cameToHand = zone === 'hand' ? Object.entries(moved).filter(([iid, z]) => z === 'hand' && table.cards[iid]?.owner === seat && !(table.players[seat]?.zones.hand ?? []).includes(iid)).map(([iid]) => iid) : [];
+        const pool = [...(table.players[seat]?.zones[zone] ?? []), ...cameToHand].filter((iid) => zoneNow(iid) === zone).filter((iid) => {
           // 601.2a, 608.2n: a spell on the stack (this one, while it resolves) isn't a card in the hand.
           if (iid === item.source.iid || (ctx.stackItems ?? []).some((it) => it.kind === 'spell' && it.source.iid === iid)) return false;
           const o = objInfo(table, iid);

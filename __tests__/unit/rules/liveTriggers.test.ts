@@ -209,7 +209,7 @@ describe('Sagas (714)', () => {
     g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
     expect(g.t.step).toBe('main1');
     expect(g.t.cards[tale].counters.lore).toBe(2);
-    // 714.4: not sacrificed while its last chapter is on the stack.
+    // 715.4: not sacrificed while its last chapter is on the stack.
     expect(g.field('Tale')).toEqual([tale]);
     resolve(g);
     expect(life(g)).toBe(43);

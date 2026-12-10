@@ -30,7 +30,7 @@ import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
 import { evalCondition } from './conditions';
 import type { UsedShield } from './replace';
-import { conditionWords } from '../stack/words';
+import { conditionWords, effectWords } from '../stack/words';
 import { unknownNote } from './unknown';
 import { evalAmount } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
@@ -64,7 +64,7 @@ import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
 import { activationCost, exhaustKey, powerUpKey } from './timing';
 import { activationCostFromOthers } from './timing';
-import { nextFreeCasts } from './restrictions';
+import { castInfo, nextFreeCasts } from './restrictions';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -495,7 +495,7 @@ class Live {
   }
 
   /**
-   * 714.4 (704.5s): a Saga with as many lore counters as its last chapter, and no chapter ability of
+   * 715.4 (704.5s): a Saga with as many lore counters as its last chapter, and no chapter ability of
    * it waiting on the stack, is sacrificed.
    */
   private sacrificeFinishedSagas() {
@@ -510,7 +510,7 @@ class Live {
       busy ??= new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid ? [i.source.iid] : [])));
       if (busy.has(iid)) continue;
       done.push({ type: 'move', seat: c.controller, iids: [iid], to: 'graveyard', sacrifice: true });
-      this.note(`${nameOfCard(this.table, iid)}: its last chapter is done, so it's sacrificed (714.4)`);
+      this.note(`${nameOfCard(this.table, iid)}: its last chapter is done, so it's sacrificed (715.4)`);
     }
     if (done.length) this.settleWith(done, []);
   }
@@ -628,7 +628,8 @@ class Live {
     const granted = !!this.grantFor(seat, iid, mode);
     if (zone === 'library' && !granted && this.table.players[seat].zones.library[0] !== iid) throw new Error('Only the top card of your library can be played from there, when a card lets you');
     if (granted) return;
-    const me = objInfo(this.table, iid);
+    // (With the keywords printed on it: "you may cast spells with flying from the top of your library", 113.6.)
+    const me = castInfo(this.view, this.behaviourOf, iid);
     const zones = zone === 'library' ? ['library_top', 'library'] : [zone];
     let usedUp: string | null = null;
     const covering: { key: string; once: boolean }[] = [];
@@ -1046,7 +1047,10 @@ class Live {
     const spec = slot.kind === 'object' ? slot.spec : undefined;
     const limit = spec?.totalManaValue ? Live.totalLimit(spec, item) : null;
     const group = spec ? groupWords(limit !== null && spec.totalManaValue ? { ...spec, totalManaValue: { ...spec.totalManaValue, value: limit } } : spec) : '';
-    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${group ? ` (${group})` : ''}`;
+    // Two parts of one spell or ability that would ask the very same question (two modes, 700.2): each says what its target is for.
+    const twin = targetSlots(item.effects).some((s) => s.effectIndex !== slot.effectIndex && (s.kind === 'object' && s.spec ? groupWords(s.spec) : '') === (spec ? group : ''));
+    const part = twin && item.effects[slot.effectIndex] ? ` — ${effectWords(item.effects[slot.effectIndex])}` : '';
+    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${part}${group ? ` (${group})` : ''}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
   }
