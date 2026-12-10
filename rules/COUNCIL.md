@@ -83,3 +83,13 @@ Write `final.json` and run `council.ts validate` on it until it is clean (checks
   "blocked": [ { "oracleId": "…", "missing": "…" } ]
 }
 ```
+
+## Reviewed drafts of blocked cards (`rules/data/partial/`)
+
+A card blocked on vocabulary used to run the reader's unchecked draft. Since night 2 (2026-12-10) the
+council's reviewed draft of it (complete but for its `unparsed` piece) is kept in
+`rules/data/partial/<batch>.json` as `{ "drafts": { "<oracleId>": { "name", "faces" } } }`.
+`build-records.ts` puts a draft into `records.json` only while the card has no complete record. The
+card stays on the blocked list, so the table still says it is not fully known, and the `unparsed`
+piece is still "do it by hand". Committed council files (`rules/data/behaviours/`) stay complete-only.
+When the vocabulary arrives: write the complete record in a council file and delete the draft.

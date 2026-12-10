@@ -969,6 +969,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'each_opponent': return opponents;
       case 'each_player': return live;
       case 'each_other_player': return live.filter((x) => x !== me);
+      // "Each other opponent": your opponents other than the one the trigger is about (who may have just lost, 800.4a).
+      case 'each_other_opponent': { const first = context.player ?? Object.values(item.targets).flatMap((ts) => (ts ?? []).flatMap((t) => ('seat' in t ? [t.seat] : [])))[0]; return first === undefined ? null : opponents.filter((x) => x !== first); }
       case 'that_player': {
         // "That player": the trigger's player, else the player an earlier part of this item targeted.
         const seat = context.player ?? Object.entries(item.targets).flatMap(([slot, ts]) => (ts ?? []).flatMap((t) => ('seat' in t && (legal[slot] ?? []).includes(t) ? [t.seat] : [])))[0];
@@ -2125,6 +2127,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);
         // "You may put …. If you do, …": whether a card was actually moved.
         if (e.optional) tally.did = iids.length > 0;
+        // "Put them into the graveyard, then deal that much damage": "that much" is how many cards were moved
+        // (608.2c), when the event that set this off gave no number of its own.
+        if (context.amount === undefined && e.what.quantifier === 'each') context.amount = iids.length;
         if (to === 'battlefield') toBattlefield(iids, e, i);
         else if (to === 'library' && e.nthFromTop && e.nthFromTop > 1) {
           // "Third from the top": on top, then the cards that were above it go back on top in their order

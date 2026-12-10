@@ -1196,6 +1196,36 @@
    "missing": "more than each other player"
   },
   {
+   "oracleId": "562d71b9-1646-474e-9293-55da6947a758",
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "batch": "night2-001",
+   "missing": "targets with different mana values"
+  },
+  {
+   "oracleId": "adfcdadd-ddda-477b-8e72-0cae2430fb63",
+   "name": "Baleful Mastery",
+   "batch": "night2-001",
+   "missing": "condition: alternative cost was paid"
+  },
+  {
+   "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
+   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+   "batch": "night2-001",
+   "missing": "boast twice each turn"
+  },
+  {
+   "oracleId": "1fef13d8-5da2-46a6-91ed-7a31bd46e538",
+   "name": "Bumi, Unleashed",
+   "batch": "night2-001",
+   "missing": "attack restriction during the extra combat"
+  },
+  {
+   "oracleId": "d9f01177-2237-475e-ad91-114bfae077ce",
+   "name": "Calix, Destiny's Hand",
+   "batch": "night2-001",
+   "missing": "exile until another target permanent leaves"
+  },
+  {
    "oracleId": "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
    "name": "Case of the Locked Hothouse",
    "batch": "night2-002",
@@ -1230,6 +1260,30 @@
    "name": "Desert Were-Worm",
    "batch": "night2-002",
    "missing": "attack with total power N or more"
+  },
+  {
+   "oracleId": "f7d52eac-edc9-464b-a163-07c136aa6e4c",
+   "name": "Elegy Acolyte",
+   "batch": "night2-003",
+   "missing": "condition: a spell was warped this turn"
+  },
+  {
+   "oracleId": "c9db5293-4866-46ec-9ae8-059d27bd50fc",
+   "name": "Entity Tracker",
+   "batch": "night2-003",
+   "missing": "trigger: you fully unlock a Room"
+  },
+  {
+   "oracleId": "96cc63af-69d1-4493-b241-0cb244a9e48a",
+   "name": "Firebender Ascension",
+   "batch": "night2-003",
+   "missing": "trigger: a creature's attack makes its own triggered ability trigger"
+  },
+  {
+   "oracleId": "dc440b62-0bf0-4f23-9210-3550ff0a8d4d",
+   "name": "Fortune, Loyal Steed",
+   "batch": "night2-003",
+   "missing": "object: creature that saddled it this turn"
   },
   {
    "oracleId": "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29",
@@ -1358,60 +1412,6 @@
    "missing": "enters with counters only if cast from hand"
   },
   {
-   "oracleId": "562d71b9-1646-474e-9293-55da6947a758",
-   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
-   "batch": "night2-001",
-   "missing": "targets with different mana values"
-  },
-  {
-   "oracleId": "adfcdadd-ddda-477b-8e72-0cae2430fb63",
-   "name": "Baleful Mastery",
-   "batch": "night2-001",
-   "missing": "condition: alternative cost was paid"
-  },
-  {
-   "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
-   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
-   "batch": "night2-001",
-   "missing": "boast twice each turn"
-  },
-  {
-   "oracleId": "1fef13d8-5da2-46a6-91ed-7a31bd46e538",
-   "name": "Bumi, Unleashed",
-   "batch": "night2-001",
-   "missing": "attack restriction during the extra combat"
-  },
-  {
-   "oracleId": "d9f01177-2237-475e-ad91-114bfae077ce",
-   "name": "Calix, Destiny's Hand",
-   "batch": "night2-001",
-   "missing": "exile until another target permanent leaves"
-  },
-  {
-   "oracleId": "f7d52eac-edc9-464b-a163-07c136aa6e4c",
-   "name": "Elegy Acolyte",
-   "batch": "night2-003",
-   "missing": "condition: a spell was warped this turn"
-  },
-  {
-   "oracleId": "c9db5293-4866-46ec-9ae8-059d27bd50fc",
-   "name": "Entity Tracker",
-   "batch": "night2-003",
-   "missing": "trigger: you fully unlock a Room"
-  },
-  {
-   "oracleId": "96cc63af-69d1-4493-b241-0cb244a9e48a",
-   "name": "Firebender Ascension",
-   "batch": "night2-003",
-   "missing": "trigger: a creature's attack makes its own triggered ability trigger"
-  },
-  {
-   "oracleId": "dc440b62-0bf0-4f23-9210-3550ff0a8d4d",
-   "name": "Fortune, Loyal Steed",
-   "batch": "night2-003",
-   "missing": "object: creature that saddled it this turn"
-  },
-  {
    "oracleId": "888e711a-1251-4704-8ef1-b4b98ec54b5a",
    "name": "Nahiri's Lithoforming",
    "batch": "night2-006",
@@ -1440,12 +1440,6 @@
    "name": "Pyrewood Gearhulk",
    "batch": "night2-006",
    "missing": "all damage can't be prevented this turn"
-  },
-  {
-   "oracleId": "796009b3-73b5-42c0-a490-66f12be5a42e",
-   "name": "Braid of Fire",
-   "batch": "night2-010",
-   "missing": "cost that adds mana"
   },
   {
    "oracleId": "11765eaf-87a1-48bd-90c1-7a5f21be5918",
@@ -1572,6 +1566,12 @@
    "name": "Worldsoul's Rage",
    "batch": "night2-009",
    "missing": "move choosing cards across two zones (hand and/or graveyard)"
+  },
+  {
+   "oracleId": "796009b3-73b5-42c0-a490-66f12be5a42e",
+   "name": "Braid of Fire",
+   "batch": "night2-010",
+   "missing": "cost that adds mana"
   }
  ]
 }

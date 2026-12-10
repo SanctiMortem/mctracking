@@ -480,3 +480,49 @@ describe('numbers read later (107.3m, 608.2h)', () => {
     expect(life(g)).toBe(43);
   });
 });
+
+describe('"each other opponent" (the opponents other than the one the trigger is about)', () => {
+  const CARDS = { ...BASE, Lizard: ['Creature — Lizard', '', ['3', '3'], 2, '{1}{R}'] as CardSpec };
+  const lizard = rec('Lizard', 'Creature — Lizard', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'this' }, player: 'opponent' }, effects: [{ kind: 'damage', to: 'each_other_opponent', amount: { ref: 'that_much' }, source: { quantifier: 'this' } }] }], ['3', '3']);
+  const play = (g: LiveTable) => {
+    for (let i = 0; i < 40 && g.t.step !== 'main2'; i++) {
+      const p = g.snap.pending; const q = g.question;
+      if (!p || !q) { g.act({ kind: 'pass', seat: g.snap.stack.priority! }); continue; }
+      if (q.kind === 'choose_objects') g.act({ kind: 'answer', seat: p.seat, answer: p.seat === 0 ? g.field('Lizard') : [] });
+      else g.act({ kind: 'answer', seat: p.seat, answer: 0 });
+    }
+  };
+
+  it('3 combat damage to one opponent: 3 to each of the other two, none more to the first, no by-hand note', () => {
+    const g = new LiveTable(CARDS, [['Lizard'], ['Bear'], ['Bear'], ['Bear']], { Lizard: lizard }).put(0, 'Lizard').act({ kind: 'start' });
+    play(g);
+    expect(g.t.players.map((p) => p.life)).toEqual([40, 37, 37, 37]);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('still hits the others when the damaged opponent lost to that combat damage (800.4a)', () => {
+    const g = new LiveTable(CARDS, [['Lizard'], ['Bear'], ['Bear'], ['Bear']], { Lizard: lizard }).put(0, 'Lizard').act({ kind: 'start' });
+    const e = { type: 'life' as const, seat: 1, delta: -38 };
+    g.t = apply(g.t, e); g.log.push(e);
+    play(g);
+    expect(g.t.players[1].lost).toBeTruthy();
+    expect([g.t.players[2].life, g.t.players[3].life]).toEqual([37, 37]);
+  });
+});
+
+describe('"that much" after cards were moved (608.2c)', () => {
+  const CARDS = { ...BASE, Vent: ['Enchantment', ''] as CardSpec, Ogre: ['Creature — Ogre', '', ['3', '3'], 3, '{2}{R}'] as CardSpec };
+  const vent = rec('Vent', 'Enchantment', [{ kind: 'activated', isManaAbility: false, costs: [], effects: [
+    { kind: 'move', what: { quantifier: 'each', noun: 'card', zone: 'hand', controller: 'you' }, from: 'hand', to: 'graveyard' },
+    { kind: 'damage', to: 'each_opponent', amount: { ref: 'that_much' } },
+  ] }]);
+
+  it('two cards moved: 2 damage to each opponent, no by-hand note', () => {
+    const g = new LiveTable(CARDS, [['Vent', 'Ogre', 'Bear'], ['Bear']], { Vent: vent }).put(0, 'Vent').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Vent')[0], index: 0 });
+    settle(g);
+    expect(g.t.players[0].zones.graveyard).toHaveLength(2);
+    expect(g.t.players[1].life).toBe(38);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+});
