@@ -91,6 +91,8 @@ export interface RulesOverlay {
   extraCombatsAfterMain?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
+  /** While extra turns are being taken: the player whose turn (not an extra one) came last; the turn order carries on after them (500.7). */
+  orderFrom?: SeatId;
   /** Beside `extraTurns`: whether power-up abilities can't be activated during that extra turn; and the turn that holds for once it began. */
   extraTurnNoPowerUp?: boolean[];
   noPowerUpNext?: boolean;
@@ -119,7 +121,7 @@ export type OverlayEvent =
   /** End of combat step (511.3): "this combat" effects end. */
   | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
-  | { type: 'turn_started'; seat?: SeatId; turn?: number }
+  | { type: 'turn_started'; seat?: SeatId; turn?: number; /** 500.7: an extra turn begins: the seat the turn order carries on after (null: a turn in the normal order begins). */ orderFrom?: SeatId | null }
   /** `seat`'s end step began (513.1): their "until your next end step" effects end (611.2b). */
   | { type: 'end_step'; seat: SeatId }
   /** Replace the turn's memory. */
@@ -151,7 +153,7 @@ export type OverlayEvent =
   /** An additional combat phase after this one (500.8); `used` when it starts. */
   | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
-  | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
   | { type: 'city_blessing'; seat: SeatId }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
@@ -465,14 +467,14 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       // (A rule that comes with an extra turn is kept beside it, and holds for the turn once it starts.)
       if (e.noPowerUp || o.extraTurnNoPowerUp?.some(Boolean)) {
         const flags = (o.extraTurns ?? []).map((_, k) => !!o.extraTurnNoPowerUp?.[k]);
-        return e.used ? { ...o, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] ? { noPowerUpNext: true } : {}) }
+        return e.used ? { ...o, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] && !e.gone ? { noPowerUpNext: true } : {}) }
           : { ...o, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
       }
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
     case 'city_blessing':
       return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
     case 'control_changed': {

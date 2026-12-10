@@ -114,26 +114,33 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   if (now === undefined) step = 'untap'; // the engine takes over at the start of the current turn
   else if (now === 'cleanup' && again) step = 'cleanup';
   else if (now === 'cleanup') {
-    // 500.7: an extra turn comes before the next player's.
-    const extra = (view?.overlay.extraTurns ?? []).find((x) => table.players[x] && !table.players[x].lost);
-    seat = extra !== undefined ? extra : nextLiveSeat(table, table.activeSeat);
-    if (view?.overlay.extraTurns?.length) overlayEvents.push({ type: 'extra_turn', seat: view.overlay.extraTurns[0], used: true });
+    // 500.7: an extra turn comes before the next player's (the most recently created first); a turn of a player
+    // who left is never taken (800.4): its entries are dropped with the one taken. After the extra turns the order
+    // carries on from the player whose turn (not an extra one) came last, kept in the overlay (`orderFrom`).
+    const queue = view?.overlay.extraTurns ?? [];
+    const at = queue.findIndex((x) => table.players[x] && !table.players[x].lost);
+    const extra = at < 0 ? undefined : queue[at];
+    const base = view?.overlay.orderFrom ?? table.activeSeat;
+    let isExtra = extra !== undefined;
+    seat = extra !== undefined ? extra : nextLiveSeat(table, base);
+    for (let k = 0; k < (at < 0 ? queue.length : at + 1); k++) overlayEvents.push({ type: 'extra_turn', seat: queue[k], used: true, ...(k !== at ? { gone: true } : {}) });
     // 614.10: a player told to skip their next turn doesn't take it; one such effect is used for each turn skipped (614.10a).
     const turnSkips = (view?.overlay.skips ?? []).filter((x) => x.what === 'turn').map((x) => x.seat);
     for (let k = 0; k < 12 && turnSkips.includes(seat); k++) {
       turnSkips.splice(turnSkips.indexOf(seat), 1);
       overlayEvents.push({ type: 'skip', seat, what: 'turn', used: true });
       manual.push(`${table.players[seat]?.name} skips this turn (614.10)`);
-      seat = nextLiveSeat(table, k === 0 && extra !== undefined ? table.activeSeat : seat);
+      seat = nextLiveSeat(table, isExtra ? base : seat);
+      isExtra = false;
     }
     newTurn = true;
     step = 'untap';
     // 800.4k-m: a player who left the game and whose turn would have begun now doesn't take it, but what lasted
     // "until your next turn" for them ends here (their goad, their "until my next turn" effects): never forever.
-    if (extra === undefined) {
+    if (!isExtra) {
       const n = table.players.length;
       for (let k = 1; k < n; k++) {
-        const gone = (table.activeSeat + k) % n;
+        const gone = (base + k) % n;
         if (gone === seat) break;
         if (!table.players[gone].lost) continue;
         overlayEvents.push({ type: 'turn_started', seat: gone });
@@ -144,7 +151,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
       }
     }
     tableEvents.push({ type: 'begin_turn', seat });
-    overlayEvents.push({ type: 'turn_started', seat, turn: table.turn + 1 }); // 611.2b; 302.6 needs when it began
+    overlayEvents.push({ type: 'turn_started', seat, turn: table.turn + 1, ...(isExtra ? { orderFrom: base } : view?.overlay.orderFrom !== undefined ? { orderFrom: null } : {}) }); // 611.2b; 302.6 needs when it began
   } else if (view?.overlay.combatEnded && now !== 'main2' && /combat|declare/.test(now)) {
     // 725.2d-e: an effect ended the combat phase: straight to the next phase (another combat phase when one
     // was added, else the postcombat main phase); the end of combat step is skipped, so nothing triggers "at end of combat".
