@@ -32,3 +32,17 @@ export function excessDamage(amount: number, t: ExcessTarget, deathtouch: boolea
   // Several of those types: the greatest of the amounts (120.4a, 120.10).
   return Math.max(0, ...parts);
 }
+
+/**
+ * 120.3f, 119.9, 510.2: the lifelink of one source is ONE life gain for all the damage that source deals at the
+ * same time (a trampler's damage to its blocker and to the player, one effect's damage to several things): the
+ * gain is added to the life event that source already has among `events`. Another source is its own gain.
+ */
+const lifelinkEvents = new WeakMap<object, string>();
+export function lifelinkGain<E extends { type: string }>(events: E[], seat: number, source: string, amount: number): void {
+  const had = events.find((x) => lifelinkEvents.get(x) === source) as unknown as { delta: number } | undefined;
+  if (had) { had.delta += amount; return; }
+  const ev = { type: 'life', seat, delta: amount };
+  lifelinkEvents.set(ev, source);
+  events.push(ev as unknown as E);
+}

@@ -10,7 +10,7 @@ import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
-import { freeCast } from './restrictions';
+import { freeCast, grantedAltCosts } from './restrictions';
 import { activeStatics } from './statics';
 import { fitsObject, objInfo } from './objects';
 
@@ -153,6 +153,13 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
         if (mana && !out.some((o) => o.alt === 'warp' && o.mana === mana)) out.push({ alt: 'warp', label: `Warp ${mana} (${from})`, mana, costs: [] });
       }
     }
+  }
+  // 118.9: "you may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast" (a permanent gives its controller's spells the cost).
+  if (!view.table.players[seat]?.zones.battlefield.includes(iid)) for (const g of grantedAltCosts(view, behaviourOf, seat, iid)) {
+    if (g.costs === 'free') continue;
+    const mana = g.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
+    const rest = g.costs.filter((c) => c.kind !== 'mana');
+    out.push({ alt: 'other', label: `For ${mana}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''} (${g.source})`, mana, costs: rest });
   }
   // "You may cast spells from your hand without paying their mana costs" (a permanent's standing permission).
   const free = freeCast(view, behaviourOf, seat, iid);

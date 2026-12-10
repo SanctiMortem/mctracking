@@ -37,7 +37,7 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
-import { excessDamage } from '../engine/excess';
+import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
@@ -691,7 +691,7 @@ export function targetLegal(
   const e = item.effects[slot.effectIndex];
   if ('seat' in t) {
     if (!live.includes(t.seat)) return false;
-    if (extra.playerShield?.(t.seat, item.controller, itemQuality(table, item, extra.charsOf))) return false;
+    if ((extra.playerShield ?? extra.rules?.playerShield)?.(t.seat, item.controller, itemQuality(table, item, extra.charsOf))) return false;
     // "target opponent, creature an opponent controls, or planeswalker an opponent controls" (All Will Be One).
     if (slot.kind === 'object') return orPlayerCovers(slot.spec?.orPlayer, t.seat, item.controller);
     return !(whoOf(e) === 'target_opponent' && t.seat === item.controller);
@@ -1513,14 +1513,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!ok) manual(`that division doesn't give each at least 1 and add up to ${total}: the engine split it evenly (601.2d) — fix it by hand if needed`);
     return ok ? shares : preset;
   };
+  /** Counts the damage effects of this resolution: one effect's damage is dealt at the same time (120.3f: one lifelink gain per source). */
+  let damageBatch = 0;
   /** Damage to a player or object; from this item's source unless `from` names another object (fight). */
   const damageTo = (t: Target, dealt: number, from?: string, was?: ObjInfo) => {
     let n = dealt;
     const src = from ?? item.source.iid;
     if ('stackId' in t) return;
     // `was`: the source as it last existed on the battlefield (608.2h), when it has left it.
-    const srcKw = was ? was.keywords ?? [] : kw(src);
-    const srcInfo = was || (src && objInfo(table, src, { keywords: kw(src) })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
+    // 113.7a, 702.2 / 702.15b: this ability's own source left the battlefield: its keywords as it last was there.
+    const lastKw = !was && !from && src && item.kind !== 'spell' && zoneNow(src) !== 'battlefield' ? context.srcLki?.keywords ?? (context.iid === src ? context.lki?.keywords : undefined) : undefined;
+    const srcKw = was ? was.keywords ?? [] : lastKw ?? kw(src);
+    const srcInfo = was || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
     if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n);
     if (n <= 0) return;
     // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
@@ -1556,7 +1560,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
     }
     tally.damage_dealt_this_way += n;
-    if (srcKw.includes('lifelink')) { out.tableEvents.push({ type: 'life', seat: me, delta: n }); tally.life_gained_this_way += n; } // 702.15b
+    if (srcKw.includes('lifelink')) { lifelinkGain(out.tableEvents, me, `${damageBatch}:${src ?? item.id}`, n); tally.life_gained_this_way += n; } // 702.15b; one gain per source and effect (120.3f)
   };
 
   /**
@@ -1849,6 +1853,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'damage': {
+        // (Records write "to each creature and each opponent" as two damage effects in a row: still one event.)
+        if (i <= 0 || item.effects[i - 1]?.kind !== 'damage') damageBatch++;
         // 120.1: the source is this card, or the objects the card names ("each creature you control deals damage
         // equal to its power to …"): each deals its own amount ("its power" is that source's).
         if (e.source && e.source.quantifier !== 'this') {
@@ -2615,6 +2621,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
           if (!able) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         }
+        // 119.4, 118.3: "you may pay N life" with less life than N (or while that player can't pay life) can't be chosen either.
+        const payer = first?.kind === 'pay' ? players(first.who, i) : null;
+        if (first?.kind === 'pay' && payer?.length === 1 && table.players[payer[0]] && first.costs.some((c) => {
+          const n = c.kind === 'pay_life' ? amount(c.amount) : null;
+          return n !== null && n > 0 && (table.players[payer[0]].life + out.tableEvents.reduce((k, ev) => k + (ev.type === 'life' && ev.seat === payer[0] ? ev.delta : 0), 0) < n || !!ctx.rules?.cantPayLife?.(payer[0], n));
+        })) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         // The question is addressed to the asked player by name: what "that player" does is said plainly ("discard your hand").
         const selfWords = e.who === 'you' ? '' : `${String(e.who).replace(/_/g, ' ')}: `;
         const a = ask({ kind: 'may', seat: who[0], text: `${seatName(who[0])}: ${item.source.name} — ${e.effects.map(effectWords).map((w) => (selfWords && w.startsWith(selfWords) ? w.slice(selfWords.length) : w)).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
@@ -3288,16 +3300,23 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const twoTargets = TARGETED_OBJECT.has(e.from.quantifier) && TARGETED_OBJECT.has(e.to.quantifier);
         const toIds = twoTargets ? (legal[`u${i}`] ?? []).flatMap((x) => ('iid' in x ? [x.iid] : [])) : objects(e.to, i, me, 'move the counters onto');
         if (fromIds === null || toIds === null) return manual(`move ${e.counter} counters`);
-        const to = toIds[0];
+        let to = toIds[0];
         if (!to) return;
         // "If one or more counters are moved this way, … that much": the number moved is this ability's "that much".
         context.amount = 0;
+        // "Any number of counters onto other creatures" (a receiver chosen as it resolves): asked again while counters are left.
+        const several = e.amount === 'any_number' && e.to.quantifier === 'chosen';
+        for (let round = 0; to && round < 50; round++) {
+        const movedBefore: number = context.amount ?? 0;
         for (const from of fromIds) {
           if (from === to) continue;
           const kinds = e.counter === 'any' ? Object.keys(table.cards[from]?.counters ?? {}).filter((k) => countersNow(from, k) > 0) : [e.counter];
           for (const k of kinds) {
             const have = countersNow(from, k);
             if (have <= 0) continue;
+            // 122.5: a counter that can't be put on the second permanent isn't moved: it stays where it is.
+            const barred = ctx.rules?.countersBarred?.(to, k);
+            if (barred) { manual(`${objInfo(table, to)?.name || 'it'} can't have ${k} counters put on it (${barred}): none are moved, they stay on ${objInfo(table, from)?.name || 'it'} (122.5)`); continue; }
             let n: number | null = e.amount === 'all' ? have : e.amount === 'any_number' ? null : amount(e.amount);
             if (e.amount === 'any_number') {
               const a = ask({ kind: 'number', seat: me, text: `${seatName(me)}: move how many ${k} counters from ${objInfo(table, from)?.name || 'it'} (it has ${have})?` });
@@ -3310,6 +3329,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             context.amount += take;
             out.tableEvents.push({ type: 'counter', seat: me, iid: from, kind: k, delta: -take }, { type: 'counter', seat: me, iid: to, kind: k, delta: take });
           }
+        }
+        if (!several || context.amount === movedBefore || !fromIds.some((from) => countersNow(from, e.counter) > 0)) break;
+        to = (objects(e.to, i, me, 'move more counters onto', true) ?? [])[0];
         }
         return;
       }
