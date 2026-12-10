@@ -209,6 +209,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
   // Permanents on the battlefield of players still in the game.
   const legends = new Map<string, string[]>();
   const worlds: string[] = [];
+  const roles = new Map<string, string[]>();
   for (const p of live) {
     for (const iid of p.zones.battlefield) {
       const card = state.cards[iid];
@@ -317,6 +318,10 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         });
       }
       if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'World')) worlds.push(iid);
+      if (options.auras && card.attachedTo && /\bRole\b/.test((options.typeLineOf?.(iid) ?? face.typeLine).split(' — ')[1] ?? '')) {
+        const k = `${card.attachedTo}\u0000${card.controller}`;
+        roles.set(k, [...(roles.get(k) ?? []), iid]);
+      }
       if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary') && !options.legendRuleOff?.(iid)) {
         const k = `${card.controller}\u0000${face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
@@ -326,9 +331,11 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
   // 704.5k: two or more permanents with the supertype world: all but the one that has been a world
   // permanent for the shortest time go to their owners' graveyards (a tie for shortest: all of them).
   if (worlds.length > 1) {
-    const since = (iid: string) => options.overlay?.entered?.[iid]?.seq;
-    if (worlds.every((iid) => since(iid) !== undefined)) {
-      const newest = Math.max(...worlds.map((iid) => since(iid)!));
+    // (Permanents that entered in one event share its number, `at`: that is the tie.)
+    // One with no entry number was on the table before the engine was watching: older than any that has one.
+    const since = (iid: string) => { const n = options.overlay?.entered?.[iid]; return n === undefined ? -1 : n.at ?? n.seq; };
+    if (worlds.some((iid) => since(iid) >= 0)) {
+      const newest = Math.max(...worlds.map((iid) => since(iid)));
       const keep = worlds.filter((iid) => since(iid) === newest);
       for (const iid of worlds) {
         if (keep.length === 1 && iid === keep[0]) continue;
@@ -339,6 +346,18 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false,
         });
       }
+    }
+  }
+  // 704.5z: several Roles of one player on one permanent: only the newest stays.
+  for (const iids of roles.values()) {
+    if (iids.length < 2) continue;
+    const at = (iid: string) => options.overlay?.entered?.[iid]?.seq ?? -1;
+    const newest = Math.max(...iids.map(at));
+    if (iids.filter((iid) => at(iid) === newest).length !== 1) continue;
+    for (const iid of iids) {
+      if (at(iid) === newest || out.some((p) => p.kind === 'to_graveyard' && p.iid === iid)) continue;
+      const card = state.cards[iid];
+      out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5z', reason: `${state.defs[card.copyOf ?? card.defId]?.name ?? 'A Role'}: a newer Role of the same player is on that permanent`, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });
     }
   }
   for (const [k, iids] of legends) {

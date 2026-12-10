@@ -76,6 +76,18 @@ export function playerCant(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   return null;
 }
 
+/**
+ * Why `seat` can't pay `n` life, or null: a life total that can't change or go down (119.8), or less life
+ * than the payment (119.4). A cost that can't be paid isn't offered or taken (118.3, 614.17b).
+ */
+export function cantPayLife(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, n: number): string | null {
+  if (n <= 0) return null;
+  const rule = playerCant(view, behaviourOf, seat, ['life_change', 'lose_life']);
+  if (rule) return `${ruleSource(view, rule)}: that life total can't go down, so life can't be paid (119.8)`;
+  const has = view.table.players[seat]?.life ?? 0;
+  return has < n ? `only ${has} life (119.4)` : null;
+}
+
 /** What made the rule, in words, for a note. */
 export function ruleSource(view: EngineView, s: ActiveStatic): string {
   if (s.sourceName) return s.sourceName;
@@ -544,6 +556,8 @@ export interface TableRules {
   search(seat: SeatId): { top: number; source: string } | null;
   /** Why this seat can't win the game, or null. */
   cantWin(seat: SeatId): string | null;
+  /** Why this player can't pay that much life (119.4, 119.8), or null. */
+  cantPayLife?(seat: SeatId, n: number): string | null;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
@@ -558,6 +572,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     cantSacrifice: (iid) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed']); return s ? ruleSource(view, s) : null; },
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
+    cantPayLife: (seat, n) => cantPayLife(view, behaviourOf, seat, n),
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
     cascadePuts: (seat) => liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'as_you_cascade' && s.certain && s.controller === seat ? [{ put: s.effect.put, tapped: !!s.effect.tapped, source: ruleSource(view, s) }] : [])),
   };

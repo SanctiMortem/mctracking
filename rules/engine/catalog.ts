@@ -60,14 +60,23 @@ export function withKeywordAbilities(b: CardBehaviour, def?: CardDef): CardBehav
       }
       if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'equip') return a;
       const m = (a.param ?? '').match(/^(?:(legendary )?(creature|planeswalker) )?((?:\{[^}]+\})+)$/i);
+      // 702.6c: "Equip [quality] {cost}": worthy (700.16: legendary, not a Villain, red and/or white), legendary, or a creature type.
+      const q = m ? null : (a.param ?? '').match(/^(worthy|legendary|[A-Z][a-z]+)(?: creature)? ((?:\{[^}]+\})+)$/);
+      if (q) {
+        changed = true;
+        const w = q[1].toLowerCase();
+        const to = { quantifier: 'target' as const, types: ['creature'], controller: 'you' as const,
+          ...(w === 'worthy' ? { supertypes: ['legendary' as const], notSubtypes: ['Villain'], colors: ['red', 'white'] } : w === 'legendary' ? { supertypes: ['legendary' as const] } : { subtypes: [q[1]] }) };
+        return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: q[2] }], effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };
+      }
       if (!m) {
         // 702.6a: "Equip—{2}, Pay 2 life": the cost is whatever the keyword's `cost` lists. 702.6c: "Equip [quality] {1}":
         // only a creature you control with that quality; a quality the engine can't judge stays in words (`other`),
         // so the players are told to check the creature.
-        const q = (a.param ?? '').match(/^(?:([A-Za-z][A-Za-z' -]*?) )?((?:\{[^}]+\})+)?$/);
-        const costs = a.cost?.length ? a.cost : q?.[2] ? [{ kind: 'mana' as const, mana: q[2] }] : null;
-        if (!q || !costs) return a;
-        const quality = (q[1] ?? '').replace(/ ?creature$/i, '').trim();
+        const q2 = (a.param ?? '').match(/^(?:([A-Za-z][A-Za-z' -]*?) )?((?:\{[^}]+\})+)?$/);
+        const costs = a.cost?.length ? a.cost : q2?.[2] ? [{ kind: 'mana' as const, mana: q2[2] }] : null;
+        if (!q2 || !costs) return a;
+        const quality = (q2[1] ?? '').replace(/ ?creature$/i, '').trim();
         // "Worthy": a legendary creature that is red and/or white and isn't a Villain (the card's own definition).
         const read = !quality ? null : quality.toLowerCase() === 'worthy' ? { supertypes: ['legendary'], colors: ['red', 'white'], notSubtypes: ['Villain'] } : readObject(`target ${quality} creature you control`);
         const known = read && !('other' in read && read.other) ? { ...read, quantifier: undefined, zone: undefined, controller: undefined, types: undefined } : quality ? { other: quality } : {};

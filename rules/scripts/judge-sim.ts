@@ -31,6 +31,7 @@ import { rulesPlug } from '../engine/server';
 import { defaultAnswer } from '../engine/sandbox';
 import type { Question } from '../stack/resolve';
 import type { StackItem, Target } from '../stack/stack';
+import { charsFor } from '../engine/characteristics';
 import { appDecks, DEFAULT_DECKS, tableDeckOf } from './judge-sim/decks';
 import { SeatPlayer } from './judge-sim/player';
 import { newNotes, Referee } from './judge-sim/referee';
@@ -43,7 +44,8 @@ const SEED = Number(opt('seed', '1'));
 const ROUNDS = Number(opt('rounds', '12'));
 const MAX_STEPS = Number(opt('steps', '9000'));
 const DECKS = opt('decks', DEFAULT_DECKS.join(',')).split(',').map((s) => s.trim());
-const NAMES = ['Gabo', 'Ana', 'Cara', 'Dani'];
+const NAMES = ['Gabo', 'Ana', 'Cara', 'Dani'].slice(0, DECKS.length);
+if (DECKS.length < 2 || DECKS.length > 4) throw new Error('Two to four decks, separated by commas (a deck name with a comma: use part of its commander\'s name)');
 const OUT = path.join(__dirname, '..', 'data', 'generated', 'judge-sim', `seed-${SEED}`);
 
 /** mulberry32: a small seeded random source, so a seed replays the same game. */
@@ -72,7 +74,7 @@ const sim = DECKS.map((n) => {
 });
 const catalog = buildCatalog(sim.map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
 const tableRng = rngOf(SEED);
-const engine = TableEngine.create(sim.map((s, i) => ({ name: NAMES[i], deck: s.deck })), tableRng, rulesPlug(catalog, fixedRolls(20, 1, 1, 1)));
+const engine = TableEngine.create(sim.map((s, i) => ({ name: NAMES[i], deck: s.deck })), tableRng, rulesPlug(catalog, fixedRolls(...sim.map((_, i) => (i === SEED % sim.length ? 20 : 1 + i)))));
 const referee = new Referee(engine, catalog.behaviourOf);
 const players = sim.map((_, i) => new SeatPlayer(i, NAMES[i], catalog.behaviourOf, rngOf(SEED * 100 + i + 1)));
 
@@ -82,6 +84,8 @@ interface StepRecord {
   result: string; lines: string[]; notes: string[]; ask?: string; life: number[];
   /** What each seat's phone showed for this step: its log lines, the board notes, and its own question. */
   seen?: Record<string, string[]>;
+  /** The whole table before this step, in a judge's words (written at the first step of each turn and each combat). */
+  board?: string[];
 }
 const steps: StepRecord[] = [];
 const refusals: { turn: number; step?: string; seat: SeatId; action: string; reason: string }[] = [];
@@ -153,16 +157,71 @@ function linesOf(before: TableState, entries: LogEntry[]): { lines: string[]; no
         if (pt(prev) !== pt(next)) lines.push(`  ⤷ effects: ${(next.overlay.pumps ?? []).length} pump(s), ${(next.overlay.effects ?? []).length} continuous`);
       }
     } else {
-      lines.push(`  · ${describe(t, ev).replace(/\b(c\d+)\b/g, (m) => nm(t, m))}${ev.type === 'move' && ev.iids.length ? ` [${ev.iids.map((i) => nm(t, i)).join(', ')}]` : ''}`);
+      const who = ev.type === 'token_create' || ev.type === 'draw' || ev.type === 'mill' || ev.type === 'search_library' || ev.type === 'poison' || ev.type === 'shuffle' ? ` {${t.players[ev.seat]?.name}}` : '';
+      const what = ev.type === 'counter' || ev.type === 'attach' || ev.type === 'transform' || ev.type === 'flip' || ev.type === 'control' || ev.type === 'become_copy' ? ` [${nm(t, ev.iid)}${ev.type === 'attach' ? ` → ${ev.to ? nm(t, ev.to) : 'nothing'}` : ''}${ev.type === 'control' ? ` → ${t.players[ev.controller]?.name}` : ''}]` : ev.type === 'tap' || ev.type === 'phase' || ev.type === 'goad' || ev.type === 'reveal' ? ` [${ev.iids.map((i) => nm(t, i)).join(', ')}]` : '';
+      lines.push(`  · ${describe(t, ev).replace(/\b(c\d+)\b/g, (m) => nm(t, m))}${ev.type === 'move' && ev.iids.length ? ` [${ev.iids.map((i) => nm(t, i)).join(', ')}]` : ''}${who}${what}`);
     }
     t = apply(t, ev);
   }
   return { lines, notes };
 }
 
+/** The whole table in a judge's words: every zone of every player, hidden ones included (the judges see everything). */
+function boardWords(t: TableState): string[] {
+  const s = snapOf(t);
+  if (!s) return [];
+  const chars = charsFor({ table: t, overlay: s.overlay }, catalog.behaviourOf);
+  const out: string[] = [];
+  const plain = (i: string) => t.defs[t.cards[i]?.defId ?? '']?.name ?? i;
+  for (const p of t.players) {
+    if (p.lost) { out.push(`${p.name}: out of the game (${p.lost})`); continue; }
+    const cd = Object.entries(p.commanderDamage ?? {}).filter(([, n]) => n).map(([k, n]) => `${n} from ${t.defs[k.split(':').slice(1).join(':')]?.name ?? t.defs[t.cards[k]?.defId ?? '']?.name ?? k}`).join(', ');
+    out.push(`${p.name}: life ${p.life}${p.poison ? `, poison ${p.poison}` : ''}${cd ? `, commander damage ${cd}` : ''}, library ${p.zones.library.length}${poolWords(s, p.seat)}`);
+    out.push(`  hand (${p.zones.hand.length}): ${p.zones.hand.map(plain).join(', ') || '—'}`);
+    if (p.zones.command.length) out.push(`  command zone: ${p.zones.command.map(plain).join(', ')}`);
+    const perms = p.zones.battlefield.map((i) => {
+      const c = t.cards[i];
+      const ch = chars(i);
+      const tl = ch?.typeLine ?? t.defs[c.defId]?.typeLine ?? '';
+      const bits: string[] = [];
+      if (/\bCreature\b/.test(tl)) bits.push(`${ch?.power ?? '?'}/${ch?.toughness ?? '?'}`);
+      if (c.controller !== p.seat) bits.push(`controlled by ${t.players[c.controller]?.name}`);
+      if (c.owner !== p.seat) bits.push(`owned by ${t.players[c.owner]?.name}`);
+      if (c.tapped) bits.push('tapped');
+      if (c.faceDown) bits.push('FACE DOWN');
+      if (c.isToken) bits.push('token');
+      if (c.faceIndex) bits.push('back face');
+      if (c.copyOf) bits.push(`copy of ${t.defs[c.copyOf]?.name ?? c.copyOf}`);
+      const counters = Object.entries(c.counters).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
+      if (counters) bits.push(`counters: ${counters}`);
+      if (c.attachedTo) bits.push(`on ${plain(c.attachedTo)}`);
+      if (s.overlay.damage[i]) bits.push(`damage ${s.overlay.damage[i]}`);
+      if (c.goadedBy?.length) bits.push(`goaded by ${c.goadedBy.map((g) => t.players[g]?.name).join('+')}`);
+      if (c.chosen && Object.keys(c.chosen).length) bits.push(`chosen ${JSON.stringify(c.chosen)}`);
+      const kws = (ch?.keywords ?? []).filter((k) => !/^(equip|enchant)/.test(k));
+      if (kws.length && /\bCreature\b/.test(tl)) bits.push(kws.join(' '));
+      const entered = s.overlay.entered?.[i];
+      if (entered && entered.turn === t.turn) bits.push('new this turn');
+      return { land: /\bLand\b/.test(tl) && !/\bCreature\b/.test(tl), text: `${ch?.name ?? plain(i)}${bits.length ? ` (${bits.join('; ')})` : ''}` };
+    });
+    out.push(`  lands: ${perms.filter((x) => x.land).map((x) => x.text).join(', ') || '—'}`);
+    out.push(`  other permanents: ${perms.filter((x) => !x.land).map((x) => x.text).join(', ') || '—'}`);
+    if (p.zones.graveyard.length) out.push(`  graveyard (${p.zones.graveyard.length}): ${p.zones.graveyard.map(plain).join(', ')}`);
+    if (p.zones.exile.length) out.push(`  exile (${p.zones.exile.length}): ${p.zones.exile.map((i) => `${plain(i)}${t.cards[i]?.faceDown ? ' (face down)' : ''}${Object.keys(t.cards[i]?.counters ?? {}).length ? ` (${Object.entries(t.cards[i].counters).map(([k, n]) => `${n} ${k}`).join(', ')})` : ''}`).join(', ')}`);
+  }
+  if (s.stack.items.length) out.push(`stack (top last): ${s.stack.items.map((i) => itemWords(t, s, i)).join(' | ')}`);
+  return out;
+}
+function poolWords(s: RulesSnapshot, seat: SeatId): string {
+  const pool = s.pool?.[String(seat)] as Record<string, number> | undefined;
+  const got = pool ? Object.entries(pool).filter(([, n]) => typeof n === 'number' && n > 0).map(([k, n]) => `${n}${k}`).join(' ') : '';
+  return got ? `, floating mana ${got}` : '';
+}
+
 // ── Play ──
 /** How long each engine step took (ms), and the slow ones (over 250 ms: a phone would stutter). */
 const timings: number[] = [];
+const boardKeys = new Set<string>();
 const slow: { ms: number; turn: number; step?: string; seat: SeatId; action: string }[] = [];
 function step(seat: SeatId, action: RulesAction | { kind: 'events'; events: TableEvent[] }, why: string): boolean {
   const before = engine.state;
@@ -175,6 +234,8 @@ function step(seat: SeatId, action: RulesAction | { kind: 'events'; events: Tabl
   const words = 'events' in action ? action.events.map((e) => e.type).join(',') : actionWords(before, action);
   const rec: StepRecord = { n: steps.length + 1, turn: before.turn, step: before.step, active: before.activeSeat, seat, action: words, why, result: rej ? `REFUSED: ${rej.reason}` : 'ok', lines: [], notes: [], life: before.players.map((p) => p.life) };
   if (ms > 250) slow.push({ ms: Math.round(ms), turn: before.turn, step: before.step, seat, action: words });
+  const key = `${before.turn}:${before.step === 'declare_attackers' ? before.step : ''}`;
+  if (!boardKeys.has(key) && snapOf(before)) { boardKeys.add(key); rec.board = boardWords(before); }
   if (rej) {
     refusals.push({ turn: before.turn, step: before.step, seat, action: words, reason: rej.reason });
     steps.push(rec);
@@ -215,7 +276,7 @@ function step(seat: SeatId, action: RulesAction | { kind: 'events'; events: Tabl
 }
 
 engine.start(new Date(0));
-for (let seat = 0; seat < 4; seat++) step(seat, { kind: 'events', events: [{ type: 'keep', seat }] }, 'keep the opening hand');
+for (let seat = 0; seat < sim.length; seat++) step(seat, { kind: 'events', events: [{ type: 'keep', seat }] }, 'keep the opening hand');
 step(0, { kind: 'start' }, 'the host switches the rules engine on');
 
 let stuck = 0;
@@ -284,7 +345,8 @@ const md: string[] = [`# Judge simulation — seed ${SEED}`, '', ...summary.deck
 let turn = -1;
 for (const r of steps) {
   if (r.turn !== turn) { turn = r.turn; md.push('', `## Turn ${turn} — ${NAMES[r.active]} (life ${r.life.map((l, i) => `${NAMES[i]} ${l}`).join(', ')})`, ''); }
-  const quiet = r.action === 'pass' && !r.lines.some((l) => l.includes('stack') || /Cast|Played|→/.test(l)) && !r.ask && !r.notes.length;
+  if (r.board?.length) md.push('', `> Table before #${r.n} [${r.step ?? '-'}]:`, ...r.board.map((b) => `> ${b}`), '');
+  const quiet = r.action === 'pass' && !r.lines.length && !r.ask && !r.notes.length;
   if (quiet) continue;
   md.push(`- **#${r.n}** [${r.step ?? '-'}] ${NAMES[r.seat]}: ${r.action}${r.why ? ` — _${r.why}_` : ''}${r.result !== 'ok' ? ` — **${r.result}**` : ''}`);
   for (const l of r.lines) if (!/^ {2}· (Shuffled|Untapped all|.*step)/.test(l)) md.push(`  ${l.trim()}`);

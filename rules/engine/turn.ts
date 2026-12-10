@@ -41,9 +41,12 @@ export function maxHandSize(view: EngineView | undefined, behaviourOf: Behaviour
   let max: number | null = MAX_HAND_SIZE;
   const why: string[] = [];
   const statics = activeStatics(view, behaviourOf);
-  for (const s of statics) if (s.effect.kind === 'hand_size' && s.effect.set !== undefined && covers(s.effect.who, s.controller)) { max = s.effect.set; why.push(`${name(s.sourceIid)}: ${s.effect.set}`); }
-  for (const s of statics) if (s.effect.kind === 'hand_size' && s.effect.delta && covers(s.effect.who, s.controller)) { max = (max ?? 0) + s.effect.delta; why.push(`${name(s.sourceIid)}: ${s.effect.delta > 0 ? '+' : '−'}${Math.abs(s.effect.delta)}`); }
-  for (const s of statics) if (s.effect.kind === 'no_max_hand_size' && covers(s.effect.who, s.controller)) { max = null; why.push(`${name(s.sourceIid)}: no maximum`); }
+  // 613.11: in timestamp order (the list is sorted by it): a later "is N" overrides an earlier "no maximum", and the other way round.
+  for (const s of statics) {
+    if (s.effect.kind === 'hand_size' && s.effect.set !== undefined && covers(s.effect.who, s.controller)) { max = s.effect.set; why.push(`${name(s.sourceIid)}: ${s.effect.set}`); }
+    if (s.effect.kind === 'hand_size' && s.effect.delta && max !== null && covers(s.effect.who, s.controller)) { max += s.effect.delta; why.push(`${name(s.sourceIid)}: ${s.effect.delta > 0 ? '+' : '−'}${Math.abs(s.effect.delta)}`); }
+    if (s.effect.kind === 'no_max_hand_size' && covers(s.effect.who, s.controller)) { max = null; why.push(`${name(s.sourceIid)}: no maximum`); }
+  }
   return { max: max === null ? null : Math.max(0, max), why };
 }
 
@@ -115,6 +118,14 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     const extra = (view?.overlay.extraTurns ?? []).find((x) => table.players[x] && !table.players[x].lost);
     seat = extra !== undefined ? extra : nextLiveSeat(table, table.activeSeat);
     if (view?.overlay.extraTurns?.length) overlayEvents.push({ type: 'extra_turn', seat: view.overlay.extraTurns[0], used: true });
+    // 614.10: a player told to skip their next turn doesn't take it; one such effect is used for each turn skipped (614.10a).
+    const turnSkips = (view?.overlay.skips ?? []).filter((x) => x.what === 'turn').map((x) => x.seat);
+    for (let k = 0; k < 12 && turnSkips.includes(seat); k++) {
+      turnSkips.splice(turnSkips.indexOf(seat), 1);
+      overlayEvents.push({ type: 'skip', seat, what: 'turn', used: true });
+      manual.push(`${table.players[seat]?.name} skips this turn (614.10)`);
+      seat = nextLiveSeat(table, k === 0 && extra !== undefined ? table.activeSeat : seat);
+    }
     newTurn = true;
     step = 'untap';
     // 800.4k-m: a player who left the game and whose turn would have begun now doesn't take it, but what lasted
@@ -157,9 +168,11 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     return !!view && !!combat?.behaviourOf && activeStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'));
   };
   if (!newTurn) {
-    if (step === 'upkeep' && skips('upkeep')) step = 'draw';
-    if (step === 'draw' && skips('draw')) step = 'main1';
-    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skips('combat')) step = 'main2';
+    // (Said to the table, so nobody wonders where the step went.)
+    const skipped = (what: 'upkeep' | 'draw' | 'combat', words: string) => { if (!skips(what)) return false; manual.push(`${table.players[seat]?.name} skips this ${words} (614.10)`); return true; };
+    if (step === 'upkeep' && skipped('upkeep', 'upkeep step')) step = 'draw';
+    if (step === 'draw' && skipped('draw', 'draw step')) step = 'main1';
+    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skipped('combat', 'combat phase')) step = 'main2';
   }
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 
@@ -201,6 +214,9 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     }
     case 'end_of_combat':
       overlayEvents.push({ type: 'end_combat' });
+      break;
+    case 'end':
+      overlayEvents.push({ type: 'end_step', seat }); // 513.1: "until your next end step" is over (611.2b)
       break;
     case 'cleanup': {
       // 514.1: discard down to the maximum hand size (402.2), when there is one.

@@ -45,7 +45,7 @@ export interface RulesOverlay {
    */
   exiledWith?: Record<string, string>;
   /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
-  entered?: Record<string, { turn: number; seq: number }>;
+  entered?: Record<string, { turn: number; seq: number; /** The event it entered in: equal for permanents that entered together (704.5k's tie). */ at?: number }>;
   /** The current combat (rules/engine/combat.ts). */
   combat?: CombatState | null;
   /** The combat that ended this turn, kept until cleanup so every phone can still see what it dealt. */
@@ -70,6 +70,12 @@ export interface RulesOverlay {
   delayed?: Delayed[];
   /** How each permanent on the battlefield was cast, if it was ("if it was kicked", "if you cast it"). */
   castOf?: Record<string, CastInfo>;
+  /**
+   * Timestamps a permanent got after it entered (613.7): `seq` when it became attached to something (613.7e),
+   * was turned face up or down or transformed (613.7f–g); `counters`: when the newest counter of each kind was
+   * put on it (613.7c). `at`, `face`, `n`: what it was attached to, its face and its counters when last looked at.
+   */
+  stamps?: Record<string, { at?: string; face?: string; seq?: number; counters?: Record<string, number>; n?: Record<string, number> }>;
   /** Cards a player may play from where they are (impulse draw, "you may cast it this turn"), until a time. */
   mayPlay?: MayPlay[];
   /**
@@ -112,6 +118,8 @@ export type OverlayEvent =
   | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
   | { type: 'turn_started'; seat?: SeatId; turn?: number }
+  /** `seat`'s end step began (513.1): their "until your next end step" effects end (611.2b). */
+  | { type: 'end_step'; seat: SeatId }
   /** Replace the turn's memory. */
   | { type: 'memory'; memory: TurnMemory }
   | { type: 'entered'; iids: string[]; turn: number }
@@ -338,8 +346,10 @@ export interface DealtLine {
 }
 
 /** Does an effect with this duration end at this moment? */
-function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'end_combat' } | { type: 'turn_started'; seat?: SeatId }): boolean {
+function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'end_combat' } | { type: 'turn_started'; seat?: SeatId } | { type: 'end_step'; seat: SeatId }): boolean {
   switch (at.type) {
+    case 'end_step':
+      return p.until === 'until_your_next_end_step' && (p.by === undefined || p.by === at.seat);
     case 'cleanup':
       if (p.until === 'end_of_turn' || p.until === 'this_combat') return true;
       // "until the end of your next turn": the cleanup of a later turn of the same player.
@@ -373,6 +383,14 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       };
     case 'pump':
       return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq, ...(e.source ? { source: e.source } : {}) }] };
+    case 'end_step':
+      return {
+        ...o, seq,
+        pumps: o.pumps.filter((p) => !ends(p, e)),
+        ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
+        ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+        ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
+      };
     case 'cleanup':
       return {
         ...o, seq, damage: {}, deathtouch: {}, ...(o.lastCombat ? { lastCombat: null } : {}),
@@ -497,7 +515,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'entered': {
       const entered = { ...(o.entered ?? {}) };
-      e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k }; });
+      e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k, at: seq }; });
       return { ...o, seq, entered };
     }
     case 'combat':
@@ -564,6 +582,7 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
     damage: keep(o.damage)!, deathtouch: keep(o.deathtouch)!, pumps: o.pumps.filter((p) => !iids.has(p.iid) || p.seq > since),
     ...(o.effects ? { effects: o.effects.filter((x) => x.seq > since || (x.kind === 'prevent' ? !(x.toIid && iids.has(x.toIid)) : !iids.has(x.iid))) } : {}),
     ...(o.entered ? { entered: keep(o.entered) } : {}),
+    ...(o.stamps ? { stamps: keep(o.stamps) } : {}),
     ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
     ...(o.combat ? { combat } : {}),
@@ -584,8 +603,26 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
     blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => inPlay.has(b))),
   };
+  // 613.7c, 613.7e–g: a new timestamp for a permanent that became attached, changed face, or got a counter
+  // since the last look (later than every effect made so far, earlier than the next one).
+  const stamps: NonNullable<RulesOverlay['stamps']> = {};
+  const ts = o.seq * 100 + 99;
+  for (const iid of here) {
+    const c = table.cards[iid];
+    if (!c) continue;
+    const was = o.stamps?.[iid];
+    const face = c.faceDown ? 'down' : c.faceIndex ? String(c.faceIndex) : undefined;
+    const seq = (c.attachedTo && c.attachedTo !== was?.at) || face !== was?.face ? ts : was?.seq;
+    const kinds = Object.keys(c.counters).filter((k) => c.counters[k] > 0 && !k.includes('/'));
+    if (!c.attachedTo && !face && seq === undefined && !kinds.length) continue;
+    stamps[iid] = {
+      ...(c.attachedTo ? { at: c.attachedTo } : {}), ...(face ? { face } : {}), ...(seq !== undefined ? { seq } : {}),
+      ...(kinds.length ? { n: Object.fromEntries(kinds.map((k) => [k, c.counters[k]])), counters: Object.fromEntries(kinds.map((k) => [k, c.counters[k] > (was?.n?.[k] ?? 0) ? ts : was?.counters?.[k] ?? 0])) } : {}),
+    };
+  }
   return {
     ...o, damage: keep(o.damage), deathtouch: keep(o.deathtouch), pumps: o.pumps.filter((p) => here.has(p.iid)),
+    ...(o.stamps || Object.keys(stamps).length ? { stamps } : {}),
     ...(o.entered ? { entered: keep(o.entered) } : {}),
     ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
@@ -594,7 +631,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // A card that left exile is no longer "the exiled card" (400.7).
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
-    ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !(x.until === 'while_source_on_battlefield' && x.source && !here.has(x.source))) } : {}),
+    ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !here.has(x.source)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
   };
 }

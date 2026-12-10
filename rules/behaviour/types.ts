@@ -235,6 +235,8 @@ export type Duration =
   | 'this_combat'
   /** "for as long as this remains on the battlefield / you control this". */
   | 'while_source_on_battlefield'
+  /** "for as long as you control this" (611.2b): also ends when the source changes controller. */
+  | 'while_you_control_source'
   | 'until_your_next_end_step'
   | 'rest_of_game'
   /** "Doesn't untap during its controller's next untap step": until that untap step is over. */
@@ -637,6 +639,8 @@ export type StaticEffect =
   /** Permanents become something else while this applies: types, colours and base power/toughness together (layers 4, 5 and 7b). */
   | {
       kind: 'animate'; what: ObjectSpec; addTypes?: string[]; addSubtypes?: string[]; removeTypes?: string[]; colors?: string[]; power?: Amount; toughness?: Amount; layer: '4';
+      /** A name it has instead of its own ("… named Legitimate Businessperson", 612.8). */
+      name?: string;
       /** Card types that replace the ones it has ("enchanted permanent is a Forest land": no longer a creature). */
       setTypes?: string[];
       /** Subtypes that replace the ones it has (205.1a); with a basic land type, 305.7 applies: it loses its abilities and taps for that mana. */
