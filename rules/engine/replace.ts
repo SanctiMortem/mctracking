@@ -589,7 +589,9 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
   for (const y of pick.rest) {
     if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
-    else ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: also ${y.kind.replace(/_/g, ' ')}`);
+    // "… exile it instead and you gain 2 life" (614.1a, 614.6): the life is part of the replaced event, for the effect's controller.
+    else if ((y.kind === 'gain_life' || y.kind === 'lose_life') && y.who === 'you' && typeof y.amount === 'number' && after) after.push(...replaceEvents([{ type: 'life', seat: pick.r.controller, delta: y.kind === 'gain_life' ? y.amount : -y.amount }], ctx));
+    else ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: ${nameOf(table, iid)} was exiled instead; the rest of that effect (${y.kind.replace(/_/g, ' ')}) is not done — do it by hand`);
   }
   // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
   if (srcKeeps(pick.r)) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: pick.r.sourceIid });

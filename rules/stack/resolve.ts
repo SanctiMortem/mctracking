@@ -81,6 +81,8 @@ function objectOf(e: Effect): ObjectSpec | null {
   // "Double target creature's power" (Bulk Up): the doubled object.
   if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
+  // "Prevent the next 3 damage that would be dealt to target creature" / "… that target creature would deal": the target is chosen as it's cast (601.2c).
+  if (e.kind === 'prevent_damage') return e.to && typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier) ? e.to : e.from && TARGETED_OBJECT.has(e.from.quantifier) ? e.from : null;
   // "Exchange control of this and target creature": whichever of the two is the target (both: a second slot).
   if (e.kind === 'exchange_control') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : TARGETED_OBJECT.has(e.b.quantifier) ? e.b : null;
   // "Exchange your life total with target creature's toughness".
@@ -2415,6 +2417,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           ...(e.then?.length ? { then: e.then } : {}),
         };
         // The sources it stops: a target, "that creature" / this, or a description ("creatures you don't control").
+        // (One target per shield: with a target on both ends the engine can't tell them apart.)
+        if (e.from && TARGETED_OBJECT.has(e.from.quantifier) && e.to && typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier)) return manual('prevent that damage (from one target to another)');
         let from: ({ fromIid: string } | { fromSpec: ObjectSpec } | Record<string, never>)[] = [{}];
         if (e.from && TARGETED_OBJECT.has(e.from.quantifier)) from = (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [{ fromIid: t.iid }] : []));
         else if (e.from && (e.from.quantifier === 'that' || e.from.quantifier === 'this')) { const o = objects(e.from, i); if (o === null) return manual('prevent damage (from what?)'); from = o.map((x) => ({ fromIid: x })); }

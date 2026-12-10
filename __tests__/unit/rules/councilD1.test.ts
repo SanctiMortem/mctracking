@@ -3,7 +3,7 @@
  * information): each finding the review agreed with, pinned on the phone path with made-up cards.
  */
 import type { Effect, ObjectSpec } from '@/rules/behaviour/types';
-import { cast, type CardSpec, chars, life, names, notes, picking, settle, spell, table, where, type LiveTable } from './liveZonesKit';
+import { cast, type CardSpec, chars, life, names, notes, picking, rec, settle, spell, table, where, type LiveTable } from './liveZonesKit';
 
 const CARDS: Record<string, CardSpec> = {
   Dragon: ['Creature — Dragon', 'Flying', ['5', '5'], 5],
@@ -67,5 +67,88 @@ describe('D1-03: a later instruction of one resolution sees what the earlier one
     expect(zone(g, 'Dragon')).toBe('graveyard');
     expect(life(g)).toEqual([40, 40]);
     expect(notes(g)).not.toMatch(/by hand/);
+  });
+});
+
+const MORE: Record<string, CardSpec> = {
+  Grove: ['Land Creature — Forest Dryad', '', ['1', '1'], 0],
+  Dunes: ['Land — Desert', '', undefined, 0],
+  Moon: ['Enchantment', 'x', undefined, 3],
+  Crystal: ['Artifact', 'x', undefined, 4],
+  Scout: ['Creature — Human Scout', 'As Scout enters, choose a creature type.\nWhenever a creature of the chosen type dies, you may draw a card.', ['2', '3'], 3],
+  Mirror: ['Artifact', 'x', undefined, 3],
+  Salve: ['Instant', 'x', undefined, 1],
+};
+const MORE_RECORDS = {
+  // "Nonbasic lands are Mountains."
+  Moon: rec('Moon', [{ kind: 'static', effect: { kind: 'animate', what: { quantifier: 'each', types: ['land'], notSupertypes: ['basic'] }, setSubtypes: ['Mountain'], layer: '4' } } as never]),
+  // "If a nontoken creature an opponent controls would die, exile it instead and you gain 2 life."
+  Crystal: rec('Crystal', [{ kind: 'replacement', effect: { kind: 'instead', event: { on: 'dies', what: { quantifier: 'a', types: ['creature'], controller: 'opponent' } }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }, { kind: 'gain_life', who: 'you', amount: 2 }] } } as never]),
+  // "{0}: This becomes a copy of target creature until end of turn."
+  Mirror: rec('Mirror', [{ kind: 'activated', costs: [], isManaAbility: false, effects: [{ kind: 'becomes', what: { quantifier: 'this' }, copyOf: { quantifier: 'target', types: ['creature'] }, duration: 'end_of_turn' }] } as never]),
+  // "Prevent the next 3 damage that would be dealt to target creature this turn."
+  Salve: spell('Salve', [{ kind: 'prevent_damage', to: { quantifier: 'target', types: ['creature'] }, amount: 3, duration: 'end_of_turn' }] as Effect[]),
+};
+
+describe('D1-01: a set basic land type replaces land types only (305.7, 205.1a)', () => {
+  it('a land creature keeps its creature type; a plain nonbasic land has only the new type', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Grove', 'Dunes', 'Moon', 'Forest']], MORE_RECORDS);
+    g.put(0, 'Grove'); g.put(0, 'Dunes'); g.put(0, 'Forest');
+    g.act({ kind: 'start' });
+    expect(chars(g, g.field('Grove')[0])?.typeLine).toBe('Land Creature — Forest Dryad');
+    g.put(0, 'Moon');
+    expect(chars(g, g.field('Grove')[0])?.typeLine).toBe('Land Creature — Mountain Dryad');
+    expect(chars(g, g.field('Grove')[0])?.power).toBe(1);
+    expect(chars(g, g.field('Dunes')[0])?.typeLine).toBe('Land — Mountain');
+    expect(chars(g, g.field('Forest')[0])?.typeLine).toBe('Basic Land — Forest');
+  });
+});
+
+describe('D1-04: "exile it instead and you gain life": the life is part of the replaced event (614.1a, 614.6)', () => {
+  it("the creature is exiled and the effect's controller gains the life, with no by-hand note", () => {
+    const g = table({ ...CARDS, ...MORE }, [['Crystal', 'Murder', ...Array(6).fill('Forest')], ['Giant']], MORE_RECORDS);
+    g.put(0, 'Crystal'); g.put(1, 'Giant');
+    g.act({ kind: 'start' });
+    cast(g, 'Murder', 0, [g.field('Giant', 1)[0]]);
+    settle(g, picking(g));
+    expect(zone(g, 'Giant')).toBe('exile');
+    expect(life(g)).toEqual([42, 40]);
+    expect(notes(g)).not.toMatch(/Crystal/);
+  });
+});
+
+describe('D1-05: a permanent that became a copy made no "as this enters" choice (607.2d, 707.2)', () => {
+  it('its "of the chosen type" trigger does nothing and nothing is asked by hand; the original still triggers', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Scout', 'Mirror', 'Elf', 'Murder', ...Array(8).fill('Forest')], ['Bear']], MORE_RECORDS);
+    g.put(0, 'Mirror'); g.put(0, 'Elf');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Scout'), pay: { self: true } });
+    settle(g, (q) => (q.kind === 'choose_option' && q.options.includes('Elf') ? q.options.indexOf('Elf') : picking(g)(q)));
+    const scout = g.field('Scout')[0];
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Mirror')[0], index: 0, pay: { self: true } } as never);
+    settle(g, picking(g, scout));
+    expect(chars(g, g.field('Mirror')[0])?.typeLine).toMatch(/Scout/);
+    const before = names(g, 'hand').length;
+    let asked = 0;
+    cast(g, 'Murder', 0, [g.field('Elf')[0]]);
+    settle(g, (q) => { if (q.kind === 'may') { asked++; return true; } return picking(g)(q); });
+    expect(asked).toBe(1);
+    expect(names(g, 'hand').length).toBe(before - 1 + 1);
+    expect(notes(g)).not.toMatch(/can't tell whether/);
+  });
+});
+
+describe('D1-06: a shield on a target (615.7, 601.2c)', () => {
+  it('the target is asked as it is cast and the next 3 damage to it is prevented', () => {
+    const g = table({ ...CARDS, ...MORE }, [['Salve', 'Shock', ...Array(6).fill('Forest')], ['Giant']], MORE_RECORDS);
+    g.put(1, 'Giant');
+    g.act({ kind: 'start' });
+    cast(g, 'Salve', 0, [g.field('Giant', 1)[0]]);
+    settle(g, picking(g));
+    cast(g, 'Shock', 0, [g.field('Giant', 1)[0]]);
+    settle(g, picking(g));
+    expect(dmg(g, 'Giant', 1)).toBe(0);
+    // The shield has 1 left.
+    expect((g.snap.overlay.effects ?? []).filter((x) => x.kind === 'prevent').map((x) => (x as { amount?: unknown }).amount)).toEqual([1]);
   });
 });

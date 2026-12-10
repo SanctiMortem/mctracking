@@ -336,6 +336,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   for (const iid of iids) if (work.get(iid)!.keywords.has('changeling')) work.get(iid)!.allCreatureTypes = true;
   const loses = (iid: string, ts: number) => { const w = work.get(iid)!; w.noAbilities = true; w.lostAt = Math.max(w.lostAt ?? -Infinity, ts); };
   const basic = (subs: string[] | undefined) => !!subs?.some((t) => BASIC_TYPES.includes(cap(t)));
+  // 305.7, 205.1a: setting a basic land type replaces the LAND types only; on a land that is also a creature
+  // (or an artifact, an enchantment) the subtypes of its other card types stay ("Land Creature — Mountain Dryad").
+  const LAND_TYPES = ['Cave', 'Desert', 'Forest', 'Gate', 'Island', 'Lair', 'Locus', 'Mine', 'Mountain', 'Plains', 'Planet', 'Power-Plant', 'Sphere', 'Swamp', 'Tower', 'Town', "Urza's", 'Urza’s'];
+  const landOnly = (w: { types: string[]; subtypes: string[] }, set: string[]) => set.every((t) => BASIC_TYPES.includes(cap(t))) && w.types.some((t) => !/^land$/i.test(t));
+  const setSubs = (w: { types: string[]; subtypes: string[] }, set: string[]) => [...set, ...(landOnly(w, set) ? w.subtypes.filter((t) => !LAND_TYPES.includes(cap(t)) && !set.includes(t)) : [])];
   type Step4 = Step & { s?: ActiveStatic; only?: string; /** 305.7: sets a basic land type, so what it covers loses its abilities here. */ blanks: boolean };
   const steps4: Step4[] = [
     // 722.2b: a station permanent with enough charge counters is a creature with its box's power and toughness.
@@ -356,7 +361,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       } else if (e.kind === 'animate') {
         // "Enchanted permanent is a Forest land": these replace its card types and subtypes (205.1a); supertypes stay.
         if (e.setTypes) w.types = e.setTypes.map(cap);
-        if (e.setSubtypes) { w.subtypes = [...e.setSubtypes]; w.allCreatureTypes = false; }
+        if (e.setSubtypes) { if (!landOnly(w, e.setSubtypes)) w.allCreatureTypes = false; w.subtypes = setSubs(w, e.setSubtypes); }
         if (e.removeTypes) w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
         for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
         for (const t of e.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
@@ -365,7 +370,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     }) })),
     ...effects.flatMap((e): Step4[] => (e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), only: e.iid, blanks: basic(e.setSubtypes) || basic(e.setTypes), run: () => {
       const w = work.get(e.iid)!;
-      if (e.setSubtypes || (e.addSubtypes && e.loseAbilities) || e.setTypes?.some((t) => !CARD_TYPES.has(t.toLowerCase()))) w.allCreatureTypes = false;
+      if ((e.setSubtypes && (e.setTypes || !landOnly(w, e.setSubtypes))) || (e.addSubtypes && e.loseAbilities) || e.setTypes?.some((t) => !CARD_TYPES.has(t.toLowerCase()))) w.allCreatureTypes = false;
       // "It's a Forest land": Forest is a land type, a subtype (205.3i), and its only one ("no other types").
       if (e.setTypes) { w.types = e.setTypes.filter((t) => CARD_TYPES.has(t.toLowerCase())).map(cap); const subs = e.setTypes.filter((t) => !CARD_TYPES.has(t.toLowerCase())).map(cap); if (subs.length) w.subtypes = subs; }
       // "It becomes a Bear in addition to its other types": a creature type is a subtype (205.3).
@@ -373,7 +378,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         if (!CARD_TYPES.has(t.toLowerCase())) { if (!w.subtypes.includes(cap(t))) w.subtypes.push(cap(t)); continue; }
         if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
       }
-      if (e.setSubtypes) w.subtypes = [...e.setSubtypes];
+      if (e.setSubtypes) w.subtypes = setSubs(w, e.setSubtypes);
       if (e.addSubtypes) w.subtypes = e.loseAbilities && !e.setSubtypes ? [...e.addSubtypes] : [...w.subtypes, ...e.addSubtypes.filter((x) => !w.subtypes.includes(x))];
       if (e.setSupertypes) w.supers = e.setSupertypes.map(cap);
       if (e.name) w.name = e.name;
