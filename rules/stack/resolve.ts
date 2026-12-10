@@ -2238,7 +2238,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) {
           // 118.3 / 119.4: a cost that can't be paid isn't offered (no creature to sacrifice, less life than the payment).
           const payable = e.costs.every((c) => {
-            if (c.kind === 'pay_life') { const n = amount(c.amount); return n === null || (table.players[seat]?.life ?? 0) >= n; }
+            if (c.kind === 'pay_life') { const n = amount(c.amount); return n === null || ((table.players[seat]?.life ?? 0) >= n && !ctx.rules?.cantPayLife?.(seat, n)); }
             if (c.kind === 'sacrifice' && c.what.quantifier !== 'this' && c.what.quantifier !== 'that') return table.players.flatMap((p) => p.zones.battlefield).some((x) => table.cards[x].controller === seat && zoneNow(x) === 'battlefield' && fits(x, { ...c.what, quantifier: 'a', controller: 'you' }, seat) && !ctx.rules?.cantSacrifice(x));
             return true;
           });
@@ -2719,6 +2719,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         if (!what || typeof what !== 'object') return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
+        // 611.2c: an untargeted "creatures can't block this turn" changes no characteristic and no controller: a rule
+        // of the game for its duration, so it also binds the ones that arrive later. Kept like a rule about a player.
+        if (e.rule.kind === 'cant' && (e.rule.action === 'block' || e.rule.action === 'attack') && what.quantifier === 'each' && e.duration !== 'until_controllers_next_untap' && !/"(target|that|chosen)/.test(JSON.stringify(what))) {
+          out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+          return;
+        }
         const iids = objects(what, i);
         if (iids === null) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
         // "During its controller's next untap step": timed by that permanent's controller, not this effect's.
@@ -2953,6 +2959,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 614.10: skipping is a replacement effect on the next such step, phase or turn.
         const who = players(e.who, i);
         if (!who) return manual(`skip the next ${e.step} (whose?)`);
+        // (A skipped main phase isn't something the turn does by itself yet: said, not stored in silence.)
+        if (e.step === 'main') return manual('skip that main phase by hand (614.10)');
         for (const seat of who) out.overlayEvents.push({ type: 'skip', seat, what: e.step });
         return;
       }

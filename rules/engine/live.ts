@@ -34,7 +34,7 @@ import { conditionWords } from '../stack/words';
 import { unknownNote } from './unknown';
 import { evalAmount } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
-import { activateVerdict, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable } from './restrictions';
+import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
 import { doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
@@ -1076,7 +1076,8 @@ class Live {
       for (const h of parts.hybrid) {
         if (!h.includes('life')) { kept.push(h); continue; }
         const colour = h.find((x) => x !== 'life');
-        if (this.choose({ kind: 'pay', seat, costs: '2 life', text: `${who}: ${what} — pay 2 life for {${colour}/P} instead of {${colour}}? (107.4f)` }) === true) life += 2;
+        // (119.4, 119.8: not offered to a player who can't pay that life.)
+        if (!cantPayLife(this.view, this.behaviourOf, seat, life + 2) && this.choose({ kind: 'pay', seat, costs: '2 life', text: `${who}: ${what} — pay 2 life for {${colour}/P} instead of {${colour}}? (107.4f)` }) === true) life += 2;
         else kept.push(h.filter((x) => x !== 'life'));
       }
       parts = { ...parts, hybrid: kept };
@@ -1250,6 +1251,7 @@ class Live {
     if (lifeCost !== null) cast.free = true;
     // 119.4: life can be paid only by a player whose life total is at least the payment.
     if (lifeCost && (this.table.players[seat]?.life ?? 0) < lifeCost) throw new Error(`${def?.name}: you need ${lifeCost} life to pay for it (119.4)`);
+    if (lifeCost && cantPayLife(this.view, this.behaviourOf, seat, lifeCost)) throw new Error(`${def?.name}: you can't pay ${lifeCost} life — ${cantPayLife(this.view, this.behaviourOf, seat, lifeCost)}`);
     const who = this.table.players[seat]?.name;
     // 709.3: a split card: which half (or both, fused from the hand, 702.102a). An adventurer card: the
     // permanent, or its Adventure (an instant or sorcery with its own name, cost and type). A Room
@@ -1780,6 +1782,9 @@ class Live {
         case 'mana_amount': if (!pay?.self) this.spendMana(seat, num(c.amount, 'mana'), name, payFor); break;
         case 'pay_life': {
           const n = num(c.amount, 'life');
+          // 119.4, 119.8: life can be paid only by a player who has that much and whose life total can change.
+          const no = cantPayLife(this.view, this.behaviourOf, seat, n);
+          if (no) throw new Error(`${name}: you can't pay ${n} life — ${no}`);
           if (n > 0) out.push({ type: 'life', seat, delta: -n });
           break;
         }
@@ -2386,7 +2391,9 @@ class Live {
       // A rule about a player ("can't cast spells this turn", "your life total can't change") or keywords they gain.
       // "The next face-down creature spell you cast this turn costs {3} less": said, so everyone knows it is waiting.
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cost_change') said.push(`${ev.effect.next ? 'the next' : 'each'} ${ev.effect.rule.what.is?.includes('face_down') ? 'face-down ' : ''}${[...(ev.effect.rule.what.supertypes ?? []), ...(ev.effect.rule.what.subtypes ?? []), ...(ev.effect.rule.what.types ?? [])].join(' ')} spell ${this.table.players[ev.effect.seat]?.name ?? 'that player'} casts costs ${ev.effect.rule.delta.replace(/^-/, '').replace(/^\+/, '')} ${ev.effect.rule.delta.startsWith('+') ? 'more' : 'less'}${until(ev.effect.until)}`.replace(/ {2,}/g, ' '));
-      if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant') said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'}${ev.effect.rule.action === 'be_countered' ? "'s spells can't be countered" : ` can't ${ev.effect.rule.action === 'life_change' ? 'gain or lose life' : String(ev.effect.rule.action).replace(/_/g, ' ')}`}${until(ev.effect.until)}`);
+      // (611.2c: a rule about every permanent of a kind, not about that player.)
+      if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant' && ev.effect.rule.what?.quantifier === 'each' && ev.effect.rule.what.noun !== 'spell') said.push(`the ${(ev.effect.rule.what.types ?? ['permanent']).join(' ')}s it names can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}, those that arrive later too`);
+      else if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant') said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'}${ev.effect.rule.action === 'be_countered' ? "'s spells can't be countered" : ` can't ${ev.effect.rule.action === 'life_change' ? 'gain or lose life' : String(ev.effect.rule.action).replace(/_/g, ' ')}`}${until(ev.effect.until)}`);
       if (ev.type === 'player_effect' && ev.effect.keywords?.length) said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'} gains ${ev.effect.keywords.join(', ')}${until(ev.effect.until)}`);
       if (ev.type === 'effect' && ev.effect.kind === 'rule' && ev.effect.rule.kind === 'cant') said.push(`${nameOfCard(this.table, ev.effect.iid)} can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}`);
     }

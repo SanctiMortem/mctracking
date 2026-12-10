@@ -736,7 +736,7 @@ const EFFECT_READERS: Reader[] = [
     const m = s.match(/^gain control of (.+?)(?: (until end of turn|for as long as you control this))?$/i);
     if (!m) return null;
     const o = /^(it|that creature)$/i.test(m[1]) ? { quantifier: 'that' as const } : readObject(m[1]);
-    const duration = !m[2] ? 'permanent' : /end of turn/i.test(m[2]) ? 'end_of_turn' : 'while_source_on_battlefield';
+    const duration = !m[2] ? 'permanent' : /end of turn/i.test(m[2]) ? 'end_of_turn' : 'while_you_control_source';
     return o ? { kind: 'gain_control', what: o, duration } : null;
   },
   // "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."
@@ -1823,6 +1823,15 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^If a source you control would deal damage to a permanent or player, it deals (double|triple) that damage to that permanent or player instead$/))) {
     return rp({ kind: 'multiply', what: 'damage', factor: m[1] === 'double' ? 2 : 3, who: 'you' });
   }
+  // "If a [red or artifact] source you control would deal [noncombat] damage to an opponent [or a permanent an
+  // opponent controls], it deals that much damage plus N instead."
+  if ((m = l.match(/^If an? (?:(.+) )?source you control would deal (noncombat )?damage to an opponent( or a permanent an opponent controls)?, it deals that much damage plus (\w+) instead$/))) {
+    const plus = readNumber(m[4]);
+    const kinds = (m[1] ?? '').split(' or ').filter(Boolean).map((w): ObjectSpec | null => (COLORS.includes(w) ? { quantifier: 'a', colors: [w] } : CARD_TYPES.includes(w) ? { quantifier: 'a', types: [w] } : null));
+    if (typeof plus === 'number' && !kinds.includes(null)) {
+      return rp({ kind: 'multiply', what: 'damage', plus, ...(m[2] ? { noncombatOnly: true } : {}), source: { quantifier: 'a', noun: 'object', controller: 'you', ...(kinds.length ? { anyOf: kinds as ObjectSpec[] } : {}) }, to: m[3] ? { quantifier: 'a', noun: 'permanent', controller: 'opponent', orPlayer: 'opponent' } : 'each_opponent' });
+    }
+  }
   // "If a creature an opponent controls would die, exile it instead."
   if ((m = l.match(/^If (an? .+?) would die, exile it instead$/))) {
     const o = readObject(m[1]);
@@ -2174,6 +2183,12 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
   // Replacement: enters tapped.
   const tapped = line.match(/^this enters tapped(?: unless (.+))?\.$/i);
   if (tapped) return [{ kind: 'replacement', effect: { kind: 'enters_tapped', ...(tapped[1] ? { unless: readCondition(tapped[1]) } : {}) } }];
+  // "If you control two or more other lands, this enters tapped": tapped unless that isn't so.
+  const tappedIf = line.match(/^If (.+), this enters tapped\.$/i);
+  if (tappedIf) return [{ kind: 'replacement', effect: { kind: 'enters_tapped', unless: { kind: 'not', of: readCondition(tappedIf[1]) } } }];
+  // "This enters tapped with six stun counters on it": both, as it enters (614.1c-d).
+  const tappedWith = line.match(/^this enters tapped with (\w+) ([+-]1\/[+-]1|\w+) counters? on it\.$/i);
+  if (tappedWith && typeof readNumber(tappedWith[1]) === 'number') return [{ kind: 'replacement', effect: { kind: 'enters_tapped' } }, { kind: 'replacement', effect: { kind: 'enters_with_counters', counter: tappedWith[2].toLowerCase(), amount: readNumber(tappedWith[1])! } }];
 
   if (isSpell) {
     const st = readStatic(line.replace(/\.$/, ''));

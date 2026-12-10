@@ -14,9 +14,9 @@
  *   7d switch                   — not yet (no record uses it)
  *
  * Statics come from rules/engine/statics.ts; one-shot effects from the rules
- * overlay (`pumps`, `effects`). Simplifications, said out loud: dependencies
- * (613.8) aren't computed, and a permanent that loses all abilities simply
- * stops applying its own static abilities.
+ * overlay (`pumps`, `effects`). Dependencies (613.8) are worked out in layer 4
+ * only (types); elsewhere a permanent that loses all abilities simply stops
+ * applying its own static abilities.
  */
 import { ownTypeLine } from './halves';
 import type { SeatId, TableState } from '@/game/types';
@@ -138,7 +138,7 @@ const typeLineOf = (w: Work) => `${[...w.supers, ...[...w.types].sort((a, b) => 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const UNTIL: Record<string, string> = {
   end_of_turn: 'until end of turn', until_your_next_turn: 'until your next turn', until_end_of_your_next_turn: 'until the end of your next turn',
-  this_combat: 'this combat', while_source_on_battlefield: 'while its source stays', until_your_next_end_step: 'until your next end step', rest_of_game: 'for the rest of the game',
+  this_combat: 'this combat', while_source_on_battlefield: 'while its source stays', while_you_control_source: 'while its controller controls its source', until_your_next_end_step: 'until your next end step', rest_of_game: 'for the rest of the game',
 };
 /** "until end of turn", "this combat": a duration in words. */
 const untilWords = (d: unknown) => UNTIL[String(d)] ?? String(d).replace(/_/g, ' ');
@@ -244,7 +244,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const baseOf = (iid: string) => { let b = bases.get(iid); if (!b) { b = objInfo(table, iid)!; bases.set(iid, b); } return b; };
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
-    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), ...(attackingWhom.has(iid) ? { attackingSeat: attackingWhom.get(iid)! } : {}), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}), ...(overlay.copyExceptions?.[iid]?.noManaCost ? { manaValue: 0, manaCost: '' } : {}) };
+    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], colors: w.colors, attacking: attacking.has(iid), ...(attackingWhom.has(iid) ? { attackingSeat: attackingWhom.get(iid)! } : {}), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}), ...(overlay.copyExceptions?.[iid]?.noManaCost ? { manaValue: 0, manaCost: '' } : {}) };
   };
   // ("For as long as it has a blight counter on it": such an effect waits while the counter is gone.)
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid) && !(e.whileCounter && !((table.cards[e.iid]?.counters[e.whileCounter] ?? 0) > 0))).sort((a, b) => a.seq - b.seq);
@@ -259,6 +259,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   /** An ability its permanent lost (layer 6) doesn't apply from layer 6 on; what it did in earlier layers stays (613.6). */
   const lost = (s: ActiveStatic) => !s.fromEffect && !!work.get(s.sourceIid)?.noAbilities;
 
+  const began = new Map<ActiveStatic, Set<string>>();
   const apply = (s: ActiveStatic, kinds: StaticEffect['kind'][], fn: (w: Work, iid: string) => void) => {
     if (!kinds.includes(s.effect.kind)) return;
     if (!s.certain) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: a condition the engine can't check`); return; }
@@ -267,32 +268,54 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     // need to check every permanent on the battlefield against it (most statics are one of these).
     const q = what?.quantifier;
     const only = q === 'this' ? s.sourceIid : q === 'equipped' || q === 'enchanted' ? s.attachedTo ?? null : undefined;
-    for (const iid of only === undefined ? iids : only && work.has(only) ? [only] : []) {
-      const m = covers(what, info(iid), s);
+    // 613.6: an effect that works in several layers (animate) keeps the objects it began with in layer 4.
+    const set = s.effect.kind === 'animate' ? began.get(s) : undefined;
+    const now = s.effect.kind === 'animate' && !set ? new Set<string>() : undefined;
+    if (now) began.set(s, now);
+    for (const iid of set ?? (only === undefined ? iids : only && work.has(only) ? [only] : [])) {
+      const m = set ? true : covers(what, info(iid), s);
       if (m === null) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: check whether it affects ${table.defs[table.cards[iid].defId]?.name}`); continue; }
-      if (m) fn(work.get(iid)!, iid);
+      if (m) { now?.add(iid); fn(work.get(iid)!, iid); }
     }
   };
+  /** 613.4a, 613.5: a number counted inside the layers sees the types, colours and controllers worked out so far. */
+  const infoNow = (iid: string): ObjInfo | null => (work.has(iid) ? info(iid) : objInfo(table, iid));
   const amount = (a: number | Amount, s: ActiveStatic): number | null => {
     if (typeof a === 'number') return a;
     // "… the number of lands defending player controls": the player this permanent is attacking (none while it isn't: 0).
     if (JSON.stringify(a).includes('"defending_player"')) {
       const atk = overlay.combat?.attackers.find((x) => x.iid === s.sourceIid);
       if (!atk) return 0;
-      return evalAmount(JSON.parse(JSON.stringify(a).replace(/"defending_player"/g, '"that_player"')) as Amount, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory, context: { player: atk.defender } });
+      return evalAmount(JSON.parse(JSON.stringify(a).replace(/"defending_player"/g, '"that_player"')) as Amount, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory, infoOf: infoNow, context: { player: atk.defender } });
     }
-    return evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
+    return evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory, infoOf: infoNow });
   };
 
   // Layer 2: control (the newest effect wins).
-  inOrder([
+  // 611.2b: "for as long as you control [its source]" is over once that player doesn't (worked out here, so
+  // what it held goes back at once; the overlay drops the effect at its next clean-up).
+  const over = (e: (typeof effects)[number]) => e.until === 'while_you_control_source' && !!e.source && e.by !== undefined && work.has(e.source) && work.get(e.source)!.controller !== e.by;
+  const layer2 = () => inOrder([
     ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['control'], (w) => { if (s.effect.kind === 'control' && s.effect.who === 'you') w.controller = s.controller; }) })),
-    ...effects.flatMap((e): Step[] => (e.kind === 'control' ? [{ ts: stamp(e.seq), run: () => { work.get(e.iid)!.controller = e.controller; } }] : [])),
+    ...effects.flatMap((e): Step[] => (e.kind === 'control' && !ended.has(e) ? [{ ts: stamp(e.seq), run: () => { work.get(e.iid)!.controller = e.controller; } }] : [])),
   ]);
+  const ended = new Set<(typeof effects)[number]>();
+  layer2();
+  for (let guard = 0; guard < 4; guard++) {
+    const more = effects.filter((e) => e.kind === 'control' && !ended.has(e) && over(e));
+    if (!more.length) break;
+    for (const e of more) ended.add(e);
+    for (const iid of iids) work.get(iid)!.controller = overlay.baseController?.[iid] ?? table.cards[iid].controller;
+    layer2();
+  }
 
-  // Layer 4: types.
-  inOrder([
-    ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['add_types', 'animate'], (w) => {
+  // Layer 4: types. 613.3: a changeling's own types come first; they stay when the ability goes in layer 6.
+  for (const iid of iids) if (work.get(iid)!.keywords.has('changeling')) work.get(iid)!.allCreatureTypes = true;
+  const loses = (iid: string, ts: number) => { const w = work.get(iid)!; w.noAbilities = true; w.lostAt = Math.max(w.lostAt ?? -Infinity, ts); };
+  const basic = (subs: string[] | undefined) => !!subs?.some((t) => BASIC_TYPES.includes(cap(t)));
+  type Step4 = Step & { s?: ActiveStatic; only?: string; /** 305.7: sets a basic land type, so what it covers loses its abilities here. */ blanks: boolean };
+  const steps4: Step4[] = [
+    ...statics.filter((s) => s.effect.kind === 'add_types' || s.effect.kind === 'animate').map((s): Step4 => ({ ts: s.timestamp, s, blanks: s.effect.kind === 'animate' && basic(s.effect.setSubtypes), run: () => apply(s, ['add_types', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'add_types') {
         for (const t of e.types ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
@@ -308,14 +331,16 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       } else if (e.kind === 'animate') {
         // "Enchanted permanent is a Forest land": these replace its card types and subtypes (205.1a); supertypes stay.
         if (e.setTypes) w.types = e.setTypes.map(cap);
-        if (e.setSubtypes) w.subtypes = [...e.setSubtypes];
+        if (e.setSubtypes) { w.subtypes = [...e.setSubtypes]; w.allCreatureTypes = false; }
         if (e.removeTypes) w.types = w.types.filter((t) => !e.removeTypes!.some((r) => r.toLowerCase() === t.toLowerCase()));
         for (const t of e.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
         for (const t of e.addSubtypes ?? []) if (!w.subtypes.includes(t)) w.subtypes.push(t);
+        if (e.name) w.name = e.name;
       }
     }) })),
-    ...effects.flatMap((e): Step[] => (e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
+    ...effects.flatMap((e): Step4[] => (e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), only: e.iid, blanks: basic(e.setSubtypes) || basic(e.setTypes), run: () => {
       const w = work.get(e.iid)!;
+      if (e.setSubtypes || (e.addSubtypes && e.loseAbilities) || e.setTypes?.some((t) => !CARD_TYPES.has(t.toLowerCase()))) w.allCreatureTypes = false;
       // "It's a Forest land": Forest is a land type, a subtype (205.3i), and its only one ("no other types").
       if (e.setTypes) { w.types = e.setTypes.filter((t) => CARD_TYPES.has(t.toLowerCase())).map(cap); const subs = e.setTypes.filter((t) => !CARD_TYPES.has(t.toLowerCase())).map(cap); if (subs.length) w.subtypes = subs; }
       // "It becomes a Bear in addition to its other types": a creature type is a subtype (205.3).
@@ -328,7 +353,44 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (e.setSupertypes) w.supers = e.setSupertypes.map(cap);
       if (e.name) w.name = e.name;
     } }])),
-  ]);
+  ].map((x, k) => ({ x, k })).sort((a, b) => a.x.ts - b.x.ts || a.k - b.k).map(({ x }) => x);
+  // 613.8: an effect waits for another that would change what it applies to, or whether it exists at all
+  // (305.7: a land given a basic land type loses its abilities); a loop falls back to timestamps (613.8b).
+  // Checked again after each effect (613.8c).
+  const covered = (b: Step4): string[] => (b.only !== undefined ? [b.only] : !b.s!.certain ? [] : began.get(b.s!) ? [...began.get(b.s!)!] : iids.filter((iid) => covers((b.s!.effect as { what?: ObjectSpec }).what, info(iid), b.s!) === true));
+  const dependsOn = (a: Step4, b: Step4, hit: string[]): boolean => {
+    if (!a.s || !a.s.certain || !hit.length) return false;
+    if (b.blanks && !a.s.fromEffect && hit.includes(a.s.sourceIid)) return true;
+    const what = (a.s.effect as { what?: ObjectSpec }).what;
+    const fits = () => hit.map((iid) => covers(what, info(iid), a.s!) === true).join();
+    const pre = fits();
+    const saved = hit.map((iid) => { const w = work.get(iid)!; return { w, was: { types: [...w.types], subtypes: [...w.subtypes], supers: [...w.supers], allCreatureTypes: w.allCreatureTypes, name: w.name } }; });
+    const hadBegun = b.s ? began.get(b.s) : undefined;
+    const said = warnings.length;
+    b.run();
+    const post = fits();
+    for (const { w, was } of saved) Object.assign(w, was);
+    if (b.s) { if (hadBegun) began.set(b.s, hadBegun); else began.delete(b.s); }
+    warnings.length = said;
+    return pre !== post;
+  };
+  while (steps4.length) {
+    let at = 0;
+    if (steps4.length > 1 && steps4.some((x) => x.s)) {
+      const hits = new Map<Step4, string[]>();
+      const hitBy = (b: Step4) => hits.get(b) ?? hits.set(b, covered(b)).get(b)!;
+      at = Math.max(0, steps4.findIndex((a) => !steps4.some((b) => b !== a && dependsOn(a, b, hitBy(b)))));
+    }
+    const [x] = steps4.splice(at, 1);
+    const blanked = x.blanks ? covered(x) : [];
+    x.run();
+    for (const iid of blanked) {
+      // (305.7 takes its own abilities only: what other effects gave it stays, whenever they began.)
+      loses(iid, -Infinity);
+      // Its own abilities that hadn't begun to apply never do.
+      for (let k = steps4.length - 1; k >= 0; k--) { const s = steps4[k].s; if (s && !s.fromEffect && s.sourceIid === iid && s !== x.s) { began.set(s, new Set()); steps4.splice(k, 1); } }
+    }
+  }
 
   // Layer 5: colours.
   inOrder([
@@ -344,34 +406,34 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // Layer 6: abilities. First, who lost all abilities (one-shot effects and "lose all abilities"
   // statics, read with the types of layer 4): their own abilities stop from here on. An ability that
   // would be removed by another effect waits for it (613.8, dependency), whatever the timestamps.
-  const loses = (iid: string, ts: number) => { const w = work.get(iid)!; w.noAbilities = true; w.lostAt = Math.max(w.lostAt ?? -Infinity, ts); };
-  for (const e of effects) if (e.kind === 'becomes' && e.loseAbilities) loses(e.iid, stamp(e.seq));
+  for (const e of effects) if ((e.kind === 'becomes' && e.loseAbilities) || (e.kind === 'grant' && e.removeAll)) loses(e.iid, stamp(e.seq));
   for (const s of statics.filter((x) => !lost(x))) {
     // "… loses all abilities": a static that says so (an Aura's "enchanted creature loses all abilities", "is a Forest land").
     const takes = (s.effect.kind === 'grant_all' && s.effect.removeAll) || (s.effect.kind === 'animate' && s.effect.loseAbilities);
     if (!takes || !s.certain) continue;
     const what = (s.effect as { what?: ObjectSpec }).what;
-    for (const iid of iids) if (covers(what, info(iid), s)) loses(iid, s.timestamp);
+    for (const iid of s.effect.kind === 'animate' ? began.get(s) ?? [] : iids) if (s.effect.kind === 'animate' || covers(what, info(iid), s)) loses(iid, s.timestamp);
   }
   /** Given before it lost all abilities: gone with the rest (613.7: the later effect wins). */
   const before = (w: Work, ts: number) => w.lostAt !== undefined && ts < w.lostAt;
   const late = statics.filter((s) => !lost(s));
   for (const iid of iids) if (work.get(iid)!.noAbilities) work.get(iid)!.keywords.clear();
-  // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword. (When
-  // each counter was put isn't kept: they count as the oldest, so a later "loses flying" still removes it.)
+  // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword, with the
+  // timestamp of when it was put on (613.7c; one the engine didn't see put on counts as the oldest).
+  const counterSteps: Step[] = [];
   for (const iid of iids) {
     const w = work.get(iid)!;
     // 701.60c: suspected (a designation, not an ability: it stays even without abilities).
     if (table.cards[iid].chosen?.suspected) { w.keywords.add('menace'); w.kw.set('menace', { source: 'suspected' }); }
-    if (w.noAbilities) continue;
     for (const [kind, n] of Object.entries(table.cards[iid].counters)) {
       const k = kind.toLowerCase();
       if (!n || n < 1 || !KEYWORD_COUNTERS.has(k)) continue;
-      w.keywords.add(k);
-      w.kw.set(k, { source: `a ${k} counter` });
+      const ts = overlay.stamps?.[iid]?.counters?.[kind] ?? 0;
+      counterSteps.push({ ts, run: () => { if (w.noAbilities && !(w.lostAt !== undefined && ts >= w.lostAt)) return; w.keywords.add(k); w.kw.set(k, { source: `a ${k} counter` }); } });
     }
   }
   inOrder([
+    ...counterSteps,
     ...late.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['grant_all'], (w) => {
       if (s.effect.kind !== 'grant_all' || before(w, s.timestamp)) return;
       // "Spells you cast … have cascade" is about spells on the stack, never the permanents they become (113.6).
@@ -427,6 +489,19 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
       if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
     });
+  }
+  // 107.2, 613.4a: a "*" whose defining ability is gone (lost in layer 6) is 0.
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    const c = table.cards[iid];
+    if (!w.noAbilities || c.faceDown || !w.types.some((t) => t.toLowerCase() === 'creature')) continue;
+    const d = table.defs[defIdOf(c)];
+    const star = (v: string | null | undefined) => (v != null && v.includes('*') ? Number(/\d+/.exec(v)?.[0] ?? 0) : undefined);
+    const p = w.power === undefined ? star(c.faceIndex === 0 ? d?.power : d?.faces?.[c.faceIndex]?.power) : undefined;
+    const t = w.toughness === undefined ? star(c.faceIndex === 0 ? d?.toughness : d?.faces?.[c.faceIndex]?.toughness) : undefined;
+    if (p !== undefined) w.power = p;
+    if (t !== undefined) w.toughness = t;
+    if ((p !== undefined || t !== undefined) && w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness });
   }
   // Layer 7b: setting base P/T, newest last ("base power and toughness 1/1", animate, "becomes a 3/3").
   // An animate effect that began in layer 4 goes on here even if its ability was lost in layer 6 (613.6).
