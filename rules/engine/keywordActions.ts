@@ -328,7 +328,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (lands === null) return h.manual(`earthbend ${times}: choose a land you control`);
       for (const land of lands) {
         if (h.zoneNow(land) !== 'battlefield') continue;
-        h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid: land, until: 'permanent', by: h.me, turn: h.table.turn, source: h.item.source.iid, addTypes: ['creature'], power: 0, toughness: 0, keywords: ['haste'] } });
+        h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid: land, until: 'permanent', by: h.me, turn: h.table.turn, source: h.item.source.iid, addTypes: ['land', 'creature'], power: 0, toughness: 0, keywords: ['haste'] } });
         if (times > 0) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: land, kind: '+1/+1', delta: times });
         h.out.overlayEvents.push({ type: 'delayed_add', delayed: {
           id: `${h.item.id}:earthbend:${land}:${h.out.overlayEvents.length}`, controller: h.me, source: land, sourceName: nameOf(h, land),
