@@ -428,6 +428,7 @@ function landwalk(ctx: Ctx, attacker: Chars, defender: SeatId): string | null {
 /** Why `blocker` can't block `attacker` on its own, or null. */
 function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[]): string | null {
   const b = ctx.name(blocker.iid), a = ctx.name(attacker.iid);
+  if (has(blocker, 'decayed')) return `${b} can't block: it has decayed (702.147a)`;
   if (has(attacker, 'flying') && !has(blocker, 'flying') && !has(blocker, 'reach')) return `${b} can't block ${a}: it has flying (702.9b)`;
   if (has(attacker, 'shadow') !== has(blocker, 'shadow')) return `${b} can't block ${a}: shadow (702.28b)`;
   if (has(attacker, 'horsemanship') && !has(blocker, 'horsemanship')) return `${b} can't block ${a}: horsemanship (702.31b)`;

@@ -11,7 +11,6 @@
  *
  * The engine only proposes: moving a card by hand is never checked here.
  */
-import { withGrantedAbilities } from './statics';
 import type { SeatId, TableState } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import type { StackState } from '../stack/stack';
@@ -22,7 +21,7 @@ import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers } from './statics';
-import { splitSecondOnStack } from './keywordAbilities';
+import { splitSecondOnStack, withAllGranted } from './keywordAbilities';
 import { offeringChoices } from './costs';
 import { activateVerdict, castVerdict } from './restrictions';
 
@@ -201,7 +200,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   if (step === undefined) return null; // the engine isn't running the turn
   const card = table.cards[iid];
   if (!card) return null;
-  const b = what.kind === 'activate' ? withGrantedAbilities(view, behaviourOf, iid, behaviourOf(card.copyOf ?? card.defId)) : behaviourOf(card.copyOf ?? card.defId);
+  const b = what.kind === 'activate' ? withAllGranted(view, behaviourOf, iid, behaviourOf(card.copyOf ?? card.defId)) : behaviourOf(card.copyOf ?? card.defId);
   const face = what.kind === 'activate' ? what.face ?? card.faceIndex : 0;
   const ability = what.kind === 'activate' ? b?.faces[face]?.abilities[what.index] : undefined;
   // 101.2: a "can't" rule comes first ("your opponents can't cast spells during your turn", "its

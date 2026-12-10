@@ -106,6 +106,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       turn: { whose: `'your'|'not_your'|'opponent'` },
       kicked: {}, foretold: {}, not_exerted_this_turn: {}, suspected: {}, saddled: {}, full_party: {}, cleave_paid: {}, your_combat: {}, first_combat_this_turn: {}, city_blessing: {}, gift_promised: {}, bargained: {}, your_main_phase: {}, attached: {}, any_combat: {}, before_attackers: {}, during_combat: {}, cast_from_graveyard: {}, cast_from_hand: {}, was_cast: {}, did: {}, did_not: {},
       that_is: { what: 'ObjectSpec' },
+      escaped: {},
       step: { step: `'upkeep'|'draw'|'main1'|'main2'|'combat'|'declare_attackers'|'declare_blockers'|'combat_damage'|'end_combat'|'end'`, whose: `'your'|'opponent'?` },
       mana_spent_from: { what: 'ObjectSpec' },
       this_turn: { event: 'TriggerEvent?', happened: 'string?' },

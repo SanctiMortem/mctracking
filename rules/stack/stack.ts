@@ -70,6 +70,8 @@ export interface StackItem {
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
 export interface TriggerContext {
   player?: SeatId;
+  /** "Becomes blocked": the defending player (the blockers' controller), where `player` is the attacker's controller. */
+  defender?: SeatId;
   /** A spell on the stack the trigger is about (storm: "copy it"). */
   stackId?: string;
   /** For a "whenever … casts a spell" trigger: the card of that spell ("copy that spell" finds it on the stack by this). */

@@ -2206,6 +2206,13 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     const read = readLine(exhaust[1], false, ctx);
     return read.length === 1 && read[0].kind === 'activated' ? [{ ...read[0], keyword: 'exhaust' }] : [{ kind: 'unparsed', text: rawLine }];
   }
+  // 702.142a: "Boast — [cost]: [effect]" is that activated ability, only if this creature attacked this turn and only once each turn.
+  const boast = rawLine.match(/^Boast — ([\s\S]+)$/);
+  if (boast) {
+    const read = readLine(boast[1], false, ctx);
+    return read.length === 1 && read[0].kind === 'activated' && !read[0].restriction
+      ? [{ ...read[0], oncePerTurn: true, restriction: { kind: 'this_turn', event: { on: 'attacks', what: { quantifier: 'this' } } } }] : [{ kind: 'unparsed', text: rawLine }];
+  }
   activeCtx = ctx;
   // 702.178a: "Max speed — [ability]" works only while its controller's speed is 4, and the engine doesn't track speed
   // (702.179): left unread, so the card says "by hand" instead of having the ability all the time.

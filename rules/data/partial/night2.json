@@ -1065,8 +1065,22 @@
        },
        "effects": [
         {
-         "kind": "unparsed",
-         "text": "sacrifice it unless it escaped"
+         "kind": "if",
+         "condition": {
+          "kind": "not",
+          "of": {
+           "kind": "escaped"
+          }
+         },
+         "then": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "this"
+           }
+          }
+         ]
         }
        ]
       },

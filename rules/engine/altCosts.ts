@@ -108,7 +108,7 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       // 702.148a: cleave: for this cost, the words in square brackets aren't there.
       if (k === 'cleave' && mana) out.push({ alt: 'cleave', label: `Cleave ${mana}`, mana, costs: [] });
       // 702.143a: foretold (exiled face down from the hand on an earlier turn): cast from exile for the foretell cost.
-      if (k === 'foretell' && mana && card.faceDown && card.owner === seat && !!view.table.players[seat]?.zones.exile.includes(iid)) out.push({ alt: 'foretell', label: `Foretell ${mana} (on a later turn than it was foretold)`, mana, costs: [] });
+      if (k === 'foretell' && mana && card.faceDown && card.chosen?.foretoldTurn !== String(view.table.turn) && card.owner === seat && !!view.table.players[seat]?.zones.exile.includes(iid)) out.push({ alt: 'foretell', label: `Foretell ${mana} (on a later turn than it was foretold)`, mana, costs: [] });
       // 702.103a: bestow: cast as an Aura with enchant creature for this cost (mana, or the record's worded cost),
       // from the hand or command zone — from the graveyard only when the card itself says so.
       if (k === 'bestow' && (inHand || !!view.table.players[seat]?.zones.command.includes(iid) || (inYard && bestowFromGraveyard(behaviourOf, card.copyOf ?? card.defId)))) {

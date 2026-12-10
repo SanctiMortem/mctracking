@@ -41,8 +41,8 @@ import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, la
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
-import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
-import { activeStatics, choiceAllows, covers, levelOf, withGrantedAbilities } from './statics';
+import { grantedListeners, grantedSpellKeywords, withAllGranted } from './keywordAbilities';
+import { activeStatics, choiceAllows, covers, levelOf } from './statics';
 import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
@@ -1491,9 +1491,9 @@ class Live {
     const face = backDef ? 1 : (isSplit || isAdventure) && cast.half !== undefined && cast.half !== 'fuse' ? cast.half : 0;
     const half = twoWay && (cast.half === 0 || cast.half === 1) ? halves![cast.half] : null;
     // The spell as cast: a half has only its own name, mana cost and types on the stack (709.3b).
-    const castName = backDef?.name ?? half?.name ?? def.faces?.[0]?.name ?? def.name;
+    const castName = backDef?.name ?? half?.name ?? (cast.alt === 'disturb' ? def.faces?.[1]?.name : undefined) ?? def.faces?.[0]?.name ?? def.name;
     // 702.103b: cast bestowed, it is an Aura enchantment spell (not a creature spell).
-    const castType = cast.alt === 'bestow' ? `${(def.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` : backDef?.typeLine ?? half?.typeLine ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
+    const castType = cast.alt === 'bestow' ? `${(def.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` : backDef?.typeLine ?? half?.typeLine ?? (cast.alt === 'disturb' ? def.faces?.[1]?.typeLine : undefined) ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
     const castCost = backDef ? null : half ? half.manaCost : ownManaCost(def);
     // 118.6, 118.6a: a card known to have no mana cost (an empty one, not {0}) can't be cast by paying it: only for an
     // alternative cost or "without paying its mana cost". (A cost the table doesn't know, null, is left to the player.)
@@ -1644,6 +1644,7 @@ class Live {
       : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] }
       // "You may spend mana as though it were mana of any type to cast it": its cost, payable with any mana.
       : grant?.anyManaType && !cast.free && !cast.alt && def.manaCost ? { alt: 'other' as const, label: def.name, mana: anyTypeCost(def.manaCost), costs: [] } : undefined;
+    if (cast.alt === 'foretell' && !duringResolution && card.chosen?.foretoldTurn === String(this.table.turn)) throw new Error(`${def.name}: it was foretold this turn — it can be cast for its foretell cost only on a later turn (702.143a)`);
     if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) throw new Error(`${def.name}: it can't be cast that way now`);
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
     // 118.9: "if the … cost was paid": the card's own alternative cost is the one being paid (the engine's word, never the phone's).
@@ -2280,7 +2281,7 @@ class Live {
     // The face that's up (a modal double-faced land played as its back face, 712.12).
     const face = faceAsked ?? card.faceIndex;
     // Its own abilities, then the ones other permanents grant it (Goldspan's Treasures).
-    const b = withGrantedAbilities(this.view, this.behaviourOf, iid, this.behaviourOf(card.copyOf ?? card.defId));
+    const b = withAllGranted(this.view, this.behaviourOf, iid, this.behaviourOf(card.copyOf ?? card.defId));
     const a = b?.faces[face]?.abilities[index];
     // 708.2: a face-down permanent has none of its card's abilities (only the special action of turning it face
     // up); an ability it was given while face down (a face-down Forest land's mana, 305.6) is its own.
@@ -2306,7 +2307,7 @@ class Live {
       if (this.table.step !== undefined && this.table.activeSeat !== seat) throw new Error('Foretell only during your own turn (702.143a)');
       this.tapSources(seat, pay);
       this.payMana(seat, '{2}', 2, 'Foretell', { self: pay?.self, short: pay?.short });
-      this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile', faceDown: true }], []);
+      this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile', faceDown: true }, { type: 'choose', seat, iid, key: 'foretoldTurn', value: String(this.table.turn) }], []);
       this.note(`${this.table.players[seat]?.name} foretold a card: it can be cast for its foretell cost on a later turn (702.143a)`);
       return;
     }
@@ -2670,7 +2671,7 @@ class Live {
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) {
         onAdventure = adventure && r.outcome === 'resolved' && !isOmen(srcDef);
         const omen = adventure && r.outcome === 'resolved' && isOmen(srcDef);
-        tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: omen ? 'library' : onAdventure || exiledAfter(top.cast) ? 'exile' : 'graveyard', resolved: true }];
+        tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: omen ? 'library' : onAdventure || this.exiledOffStack(top) ? 'exile' : 'graveyard', resolved: true }];
         if (omen) { (r.shuffles ??= []).push({ seat: this.table.cards[src].owner }); this.note(`${top.source.name}: an Omen — ${srcDef?.name.split(' // ')[0]} is shuffled into its owner's library`); }
       }
     }
@@ -2801,7 +2802,7 @@ class Live {
       // (A countered copy just stops existing: the card it copies stays where it is.)
       const iid = gone?.kind === 'spell' && !gone.copy ? gone.source.iid : null;
       // 702.34a: a countered flashback spell is exiled, not put into the graveyard.
-      const to = exiledAfter(gone?.cast) ? 'exile' : 'graveyard';
+      const to = this.exiledOffStack(gone) ? 'exile' : 'graveyard';
       if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to, resolved: true }], []);
     }
     if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
@@ -3346,6 +3347,20 @@ class Live {
   zoneOf(iid: string) {
     for (const p of this.table.players) for (const [z, ids] of Object.entries(p.zones)) if (ids.includes(iid)) return z;
     return null;
+  }
+
+  /**
+   * A spell leaving the stack for the graveyard (countered, its targets gone, an instant that resolved) is
+   * exiled instead: flashback / aftermath (702.34a), or the face it was cast as says so of itself "from
+   * anywhere" (712.8a: a spell cast with disturb is its back face on the stack).
+   */
+  private exiledOffStack(item: { cast?: CastInfo; source: { iid?: string | null } } | undefined): boolean {
+    if (exiledAfter(item?.cast)) return true;
+    const c = item?.source.iid ? this.table.cards[item.source.iid] : undefined;
+    if (!c) return false;
+    const face = item?.cast?.alt === 'disturb' || item?.cast?.face === 1 ? 1 : 0;
+    return (this.behaviourOf(c.copyOf ?? c.defId)?.faces[face]?.abilities ?? []).some((a) => a.kind === 'replacement' && a.effect.kind === 'instead' && 'on' in a.effect.event
+      && a.effect.event.on === 'put_into_graveyard' && (a.effect.event.from ?? 'anywhere') === 'anywhere' && a.effect.event.what.quantifier === 'this' && a.effect.effects[0]?.kind === 'exile');
   }
 
   /** A single card that isn't a permanent, moved by hand onto the battlefield from where it could be cast. */
