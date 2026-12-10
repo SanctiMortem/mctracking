@@ -15,7 +15,7 @@ import { commanderTax } from '@/game/core';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
-import { activationCost, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { activationCost, activationCostFromOthers, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
@@ -550,6 +550,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       // 702.193, 602.2b: power-up the turn its permanent entered, "costs {1} less to activate for each …": the sheet shows what the engine will charge.
       const powered = ab?.kind === 'activated' ? activationCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab) : null;
       if (powered) { cost = powered.mana; lines = [powered.why]; }
+      // 601.2f, 602.2b: and what other permanents change ("activated abilities of … cost {1} less to activate"). (With {X}, the engine works it out as it's paid.)
+      const others = ab?.kind === 'activated' && !/\{X\}/.test(cost ?? '') ? activationCostFromOthers({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab, powered?.mana) : null;
+      if (others) { cost = others.mana; lines = [...lines, others.why]; }
     }
     if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
     // Floating mana that may only pay for this kind of thing pays first (106.6): the sheet shows what is left.

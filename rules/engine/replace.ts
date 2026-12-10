@@ -581,7 +581,9 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     const e = r.effect;
     if (!whoCovers(e.who ?? 'you', source.controller, r.controller)) continue;
     const srcSpec = e.source ?? (e.filter && typeof e.filter !== 'string' ? e.filter : undefined);
-    if (srcSpec && fitsObject({ ...srcSpec, quantifier: 'a', noun: undefined }, source as ObjInfo, persp(r)) !== true) continue;
+    // 614.1: "damage equipped / enchanted creature would deal": only the permanent this is attached to (nothing while unattached).
+    const worn = srcSpec?.quantifier === 'equipped' || srcSpec?.quantifier === 'enchanted';
+    if (srcSpec && fitsObject({ ...srcSpec, quantifier: worn ? srcSpec.quantifier : 'a', noun: undefined }, source as ObjInfo, worn ? { ...persp(r), attachedTo: table.cards[r.sourceIid]?.attachedTo ?? null } : persp(r)) !== true) continue;
     if (e.noncombatOnly && combat) continue;
     if (e.during && (e.during === 'your_turn') !== (table.activeSeat === r.controller)) continue;
     if (!toMatches(e.to, r)) continue;

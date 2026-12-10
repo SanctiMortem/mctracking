@@ -120,7 +120,8 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (per === null || per <= 0) return;
     changes.push({ ...d, times: per, from, ...(e.coloredOnly ? { coloredOnly: true } : {}) });
   };
-  for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid) consider(s.effect, s.sourceIid, s.controller, false);
+  // (A change to what abilities cost to activate isn't about spells: rules/engine/timing.ts applies it, 602.2b.)
+  for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid && s.effect.what.noun !== 'ability') consider(s.effect, s.sourceIid, s.controller, false);
   // "The next face-down creature spell you cast this turn costs {3} less": an effect on the player, used up by this spell.
   const usedEffects: number[] = [];
   for (const pe of overlay.playerEffects ?? []) {

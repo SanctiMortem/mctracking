@@ -492,6 +492,16 @@ export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   return null;
 }
 
+/**
+ * 118.9: "The next creature spell you cast this turn can be cast without paying its mana cost": the
+ * one-shot permissions (by `seq`) this spell is "the next" one for. Casting it uses them up, free or paid.
+ */
+export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string): number[] {
+  const zone = zoneOfCard(view, iid);
+  return (view.overlay.playerEffects ?? []).filter((pe) => !!pe.next && pe.seat === seat && pe.rule?.kind === 'free_cast'
+    && spellFits(view, pe.rule.what, iid, seat, { sourceIid: '', controller: seat } as ActiveStatic, zone, true) === true).map((pe) => pe.seq);
+}
+
 /** "You may look at the top card of your library any time": the card that lets `seat` do so, or null. */
 export function looksAtTop(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): string | null {
   const s = liveStatics(view, behaviourOf).find((x) => x.effect.kind === 'look_at_top' && x.certain && whoCoversSeat(x.effect.who, seat, x.controller));
