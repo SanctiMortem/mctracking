@@ -387,7 +387,7 @@ export type Effect =
   | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean }
   /** Roll a die; the result is `{ ref: 'die_result' }`. `results` lists what each range does, when the card has a table. */
   | { kind: 'roll_die'; who: Who; sides: number; results?: { min: number; max: number; effects: Effect[] }[] }
-  | { kind: 'copy_spell'; what: ObjectSpec; newTargets?: boolean; times?: Amount; exceptions?: CopyExceptions }
+  | { kind: 'copy_spell'; /** Who copies it, and so controls the copy (707.10). Default: the player an enclosing "may" is about, else you. */ who?: Who; what: ObjectSpec; newTargets?: boolean; times?: Amount; exceptions?: CopyExceptions }
   | { kind: 'change_targets'; what: ObjectSpec; /** The new target, when the card names it. */ to?: ObjectSpec }
   | { kind: 'turn_face_up'; what: ObjectSpec }
   /** "Turn this face down" (701.x / 708.2a: a 2/2 creature with no name, types or abilities; it may be turned up for its morph / disguise cost). */

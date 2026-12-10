@@ -37,6 +37,10 @@ The record (`rules/scripts/judge-sim.ts`): two to four seats; the whole table (e
 | 1004 | Forest all forests (Yedora) · Facedown (Yarus) · Tokens (Kambal) · Captain Howler | 4 | 36 | Cara (Tokens) | A + B |
 | 1005 | Skullbriar · Landing Party (Kirk) · Dragons (Scion) · Beorn | 4 | 44 | Ana (Landing Party) | A + B |
 | 1006 | Errant and Giada · Kitt · Deck1 | 3 | 25 | Gabo (Errant and Giada) | A + B |
+| 1005 again | same four decks, after batch 1 | 4 | 39 | Ana (Landing Party) | referee only: the top-card trigger now casts the revealed card; no crash |
+| 1007 | Toph, Hardheaded Teacher · Raph & Mikey · Toph, Greatest Earthbender · Aerid Konstrari | 4 | 32 | Dani (Aerid) | A + B |
+| 1008 | Goldwaker · Tuvasa · Ingris Stingerquill · Tannuk | 4 | 34 | Ana (Tuvasa) | A + B |
+| 1009 | Ozai · Kolodin · Toph, the First Metalbender · Hearthhull | 4 | 39 | Ana (Kolodin) | A + B |
 
 Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (local, git-ignored, like the records).
 
@@ -84,6 +88,26 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 | PC-36 | option | A land with "activate only if you control five or more lands" stays refused while another permanent gives it a second mana ability | 602.5b | 1003 A | open: the pay sheet now skips the restricted ability (PC-02); whether the granted one is then offered was not checked |
 | PC-37 | option | A spell's "sacrifice a creature" cost was asked before its target | 601.2c, 601.2h | 1006 A | open: not reproduced (no wrong state) |
 | PC-38 | wording | A Saga's sacrifice note cites 714.4 | 715.4 | 1006 A | open: not checked |
+| PC-39 | option | Cards in the graveyard of a player who left the game were still there to be targeted (one was exiled) | 800.4a | 1007 A+B | fixed: "PC-39 …" (`livePlayCouncilC`): their graveyard, exile and command zone leave with them |
+| PC-40 | option | A snow cost {S} was paid with mana from a non-snow land | 107.4h | 1007 A+B | fixed in part: "PC-40 …" (2 tests, `livePlayCouncilD`): refused when the player controls no snow permanent; otherwise a note asks the player to check, because the pool doesn't remember which mana is snow |
+| PC-41 | option | "Up to X targets" with X=4 offered one target | 601.2b-c | 1007 A+B | fixed: "PC-41 …" (3 tests, `livePlayCouncilF`), on the phone path; the sandbox still reads 1 |
+| PC-42 | state | "Create a token, then +X/+0 where X is the number of artifacts you control" counted before the token existed | 608.2c, 608.2h | 1007 A+B | fixed: "PC-42 …" (`livePlayCouncilF`). Open: an "if you control …" condition still doesn't see tokens made in the same resolution |
+| PC-43 | state | "When this dies, manifest a card for each counter on it" did nothing and said nothing | 603.10a, 701.40a | 1007 A+B | fixed: "PC-43 …" (2 tests, `livePlayCouncilF`): "counters on it" of any kind were looked up as a counter named "any" |
+| PC-44 | state | Triggers from Treasures sacrificed while paying went on the stack under the ability being paid for | 603.3b, 601.2h | 1007 A+B | fixed: "PC-44 …" (3 tests, `livePlayCouncilF`). Not asked: the order between those triggers and the cast's own triggers |
+| PC-45 | state | A land earthbent twice: the second "return it" trigger moved and tapped the land the first had already returned | 603.7c, 400.7 | 1007 A+B | fixed: "PC-45 …" (`livePlayCouncilF`). Open: if the land dies again between the two triggers the second still returns it |
+| PC-46 | state | A permanent entering as a copy of a Saga got no lore counter; its first chapter came a turn late | 707.2, 714.3a | 1008 A+B | fixed: "PC-46 …" (`livePlayCouncilD`; fails without the fix) |
+| PC-47 | option | A permanent that is not a creature right now (a static makes it "not a creature") was offered as "any target" | 115.4, 613.1d | 1008 A+B | fixed: "PC-47 …" (`livePlayCouncilG`) |
+| PC-48 | option | "Any player may pay; if a player does, they may copy this spell": the copy went on the stack under the original caster, who chose its target | 707.10, 707.10c | 1009 A+B | fixed: "PC-48 …" (`livePlayCouncilG`) |
+| PC-49 | option | "Cast a spell from your hand without paying" listed the spell that was resolving | 601.2a, 608.2n | 1009 A+B | fixed: "PC-49 …" (`livePlayCouncilG`) |
+| PC-50 | wording | A search that put the card on top of the library logged "found nothing"; the revealed card was not named for the others | 701.23 | 1008 A+B | fixed: "PC-50 …" (`livePlayCouncilG`) |
+| PC-51 | wording | The search question for "a basic Swamp, Mountain, or Forest card" read "a basic card" | n/a | 1009 A+B | fixed: "PC-51 …" (`livePlayCouncilG`); the list offered was already right |
+| PC-52 | hand | A spell was cast with part of its cost "pay it by hand" while lands that could pay stood untapped | 601.2h | 1008 A+B; referee `mana-unpaid` | open, by design: the pool is "a helper beside the table, not a gate" (`rules/engine/mana.ts`); the simulated player named sources that could not make the colours. "PC-52 …" pins the present behaviour. Gabo's call whether a short payment should refuse |
+| PC-53 | question | Miracle was never offered on the first card drawn in a turn | 702.94a | 1008 A+B (both unsure of the draw order) | open: the engine has no miracle; not built |
+| PC-54 | wording | A copy is called by its printed name in attack and damage lines | 707.2 | 1008 A+B | open: not started |
+| PC-55 | option | A player was asked to order next turn's triggers during another player's end step | 603.3b | 1008 B | open: not reproduced |
+| PC-56 | wording | Refusals "nothing to sacrifice for it" (with three of the five needed) and "it hasn't 1 charge counters" | n/a | 1009 A+B | open: not started |
+| PC-57 | option | The non-active player got priority first after choosing targets for triggers in the damage step | 117.3b | 1007 A | open: not reproduced |
+| PC-58 | wording | "Turned Face-down creature 2 face up" for a hideaway card being played; "Created a Elemental token"; "X — becomes?" | n/a | 1007 A+B, 1008 A+B | open: not started |
 
 ## Rulings (where the judges disagreed, or one judge was overruled)
 

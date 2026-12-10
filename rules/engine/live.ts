@@ -43,7 +43,7 @@ import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
 import { activeStatics, choiceAllows, covers, levelOf, withGrantedAbilities } from './statics';
-import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, type BehaviourOf } from './run';
+import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -614,6 +614,7 @@ class Live {
 
   private pushTriggers(triggered: Triggered[]) {
     if (!triggered.length) return;
+    if (this.paying) { this.heldTriggers.push(...triggered); return; }
     // (An "if" the engine couldn't judge is asked of the controller as the trigger resolves, 603.4: no note for it here.)
     this.note(...triggered.flatMap((t) => t.caveats.filter((c) => !c.startsWith('only if:')).map((c) => `${t.behaviour.name}: ${c}`)));
     const before = new Set(this.stack.items.map((i) => i.id));
@@ -909,6 +910,11 @@ class Live {
       if (n === null) this.note(`${item.source.name}: the engine can't work out how many targets it may have — check the number by hand`);
       else slot = { ...given, max: Math.max(0, n), min: Math.min(given.min, Math.max(0, n)) };
     }
+    // "up to X target …", "X target …": the X announced for the spell or ability (601.2b-c), never a default of one.
+    if (given.spec?.count === 'X') {
+      if (item.cast?.x === undefined) this.note(`${item.source.name}: the engine doesn't know X, so it can't tell how many targets it may have — check the number by hand`);
+      else slot = { ...given, max: Math.max(0, item.cast.x), min: given.min === 0 ? 0 : Math.max(0, item.cast.x) };
+    }
     const among = slot.max === 0 ? [] : this.candidates(itemId, slot);
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
@@ -1050,7 +1056,22 @@ class Live {
 
   /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
   tapSources(seat: SeatId, pay?: Payment) {
-    for (const s of pay?.sources ?? []) this.activate(seat, s.iid, s.index, undefined, {}, false, undefined, undefined, s.color, true);
+    if (!pay?.sources?.length) return;
+    this.paying++;
+    try { for (const s of pay.sources) this.activate(seat, s.iid, s.index, undefined, {}, false, undefined, undefined, s.color, true); } finally { this.paying--; }
+  }
+  /**
+   * 603.3b: an ability that triggers while a cost is being paid (a Treasure sacrificed for mana: "whenever you
+   * sacrifice a Treasure") waits until a player would receive priority: it goes on the stack above the spell or
+   * ability being paid for, never under it.
+   */
+  private paying = 0;
+  private heldTriggers: Triggered[] = [];
+  releaseHeldTriggers() {
+    if (!this.heldTriggers.length || this.paying) return;
+    const held = this.heldTriggers;
+    this.heldTriggers = [];
+    this.pushTriggers(held);
   }
 
   /** May this mana be spent on that (106.6)? null when only the card's words say (the player is asked). */
@@ -1064,6 +1085,15 @@ class Live {
    * `for`: the spell or ability being paid for. Returns what the mana spent gives the spell (106.6).
    */
   payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean; parts?: CostParts; short?: Payment['short']; for?: PayFor } = {}): Gives | undefined {
+    // 107.4h: {S} is paid with one mana from a snow source. The pool doesn't remember where mana came from: with no
+    // snow permanent the cost can't be paid at all; with one, the player is told to check it (never a guess).
+    const snow = (cost?.match(/\{S\}/gi) ?? []).length;
+    if (snow) {
+      const mine = this.table.players[seat]?.zones.battlefield ?? [];
+      const chars = charsFor(this.view, this.behaviourOf);
+      if (!mine.some((iid) => /\bSnow\b/.test((chars(iid)?.typeLine ?? '').split(' — ')[0]))) throw new Error(`${what}: {S} is paid only with mana from a snow source, and you control none (107.4h)`);
+      this.note(`${what}: ${snow > 1 ? `${snow} of the mana` : 'one mana'} must come from a snow source (107.4h) — the engine doesn't track which mana is snow: check it by hand`);
+    }
     if (opts.self) { this.flushFlex(seat); return undefined; }
     let parts: CostParts = opts.parts ?? (cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] });
     this.flushFlex(seat, parts);
@@ -2194,6 +2224,7 @@ class Live {
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, defaultRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
+      tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
@@ -2238,6 +2269,7 @@ class Live {
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, defaultRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
+      tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
@@ -3118,6 +3150,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'modify': live.modify(action.seat, action.iids, action.power ?? 0, action.toughness ?? 0, action.keywords ?? [], action.until); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
       }
+      live.releaseHeldTriggers();
       live.flushFlex();
       // A raised hand is used up once that player has priority with nothing being asked (their stop).
       const at = live.stack.priority;

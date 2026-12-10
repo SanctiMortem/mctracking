@@ -114,6 +114,13 @@ function leaveGame(out: Settled, seats: SeatId[]) {
       }
     }
   }
+  // 800.4a: every object they own leaves, not only their permanents: the cards in their graveyard, exile and
+  // command zone are no longer there to be targeted, counted or brought back.
+  for (const seat of seats) {
+    const z = t.players[seat]?.zones;
+    const rest = z ? [...z.graveyard, ...z.exile, ...z.command].filter((iid) => t.cards[iid]?.owner === seat) : [];
+    if (rest.length) t = applyRecorded(t, { type: 'move', seat, iids: rest, to: 'library', where: 'bottom', leftGame: true });
+  }
   for (const seat of seats) out.notes.push(`${t.players[seat]?.name} left the game: everything they own left with them (800.4a)`);
   out.table = t;
   out.overlay = pruneOverlay(overlay, t);
@@ -385,6 +392,13 @@ export function happenedIf(table: TableState, events: TableEvent[], overlay?: Ru
   try { return applyTableEvents(table, events, overlay, memory, behaviourOf).happened; } finally { recorder = outer; rememberTable(table); }
 }
 
+/** The table a list of table events would leave, without applying or recording anything: for "the number of … you control" read in the middle of a resolution (608.2h). */
+export function tableIf(table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf): TableState {
+  const outer = recorder;
+  recorder = null;
+  try { return applyTableEvents(table, events, overlay, memory, behaviourOf).table; } finally { recorder = outer; rememberTable(table); }
+}
+
 export interface Detected {
   overlay: RulesOverlay;
   triggered: Triggered[];
@@ -584,7 +598,15 @@ export function settle(
     const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library') ? [e.obj.iid] : []));
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast })] : [];
     // 714.3a: as a Saga enters, its controller puts a lore counter on it.
-    for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
+    // (A permanent that enters as a copy of a Saga is a Saga as it enters, 707.2 / 614.1c: it gets the counter too;
+    // one that enters as a copy of something else isn't its printed Saga any more.)
+    const entersAs = (iid: string): boolean => {
+      const copy = entry.find((e) => e.type === 'become_copy' && e.iid === iid);
+      if (!copy || copy.type !== 'become_copy' || !copy.of) return isSaga(first.table, iid);
+      const d = first.table.defs[copy.of];
+      return !first.table.cards[iid]?.faceDown && hasType(d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '', 'saga');
+    };
+    for (const iid of entered) if (entersAs(iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
     for (const iid of entered) {
       const c = first.table.cards[iid], d = c && first.table.defs[c.copyOf ?? c.defId];
