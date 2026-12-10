@@ -2176,6 +2176,8 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     const isManaAbility =
       effects.some(addsMana) &&
       !costs.some((c) => c.kind === 'loyalty') &&
+      // (605.1a: neither its cost nor its effect moves a card to or from a library.)
+      !costs.some((c) => c.kind === 'mill') && !/"kind":"(?:mill|draw|search_library|dig|impulse|surveil)"/.test(JSON.stringify(effects)) &&
       !/"(?:target|up_to_target|another_target|any_target|target_player|target_opponent)"/.test(JSON.stringify(effects));
     return [{ kind: 'activated', costs, effects, isManaAbility, ...(timing ? { timing } : {}), ...extra }];
   }

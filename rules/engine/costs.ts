@@ -103,7 +103,10 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   }
   // Reductions and increases the catalog understands.
   const real = objInfo(table, iid);
-  const me = real && as.spell ? { ...real, name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
+  const seen = real && as.spell ? { ...real, name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
+  // 601.2f: "spells cast from graveyards or from exile cost {2} more": it is being cast from the zone the card is in now.
+  const fromZone = table.players.flatMap((p) => Object.entries(p.zones).filter(([, ids]) => (ids as string[]).includes(iid)).map(([z]) => z))[0];
+  const me = seen && fromZone && !seen.castFrom ? { ...seen, castFrom: fromZone } : seen;
   const changes: { sign: 1 | -1; mana: string; times: number; from: string; coloredOnly?: boolean }[] = [];
   let minimum = 0;
   let minimumFrom = '';

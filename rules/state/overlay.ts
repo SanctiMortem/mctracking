@@ -101,6 +101,8 @@ export interface RulesOverlay {
   skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn' }[];
   /** Effects of a prevention or replacement that are done right after it applied (615.5), in order. */
   pendingThen?: PendingThen[];
+  /** 616.1: the order a player chose for a set of replacement effects (their source permanents) on a kind of event, reused while the set is the same. By `kind|seat`. */
+  orderChoice?: Record<string, { set: string; order: string[] }>;
   /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
   cityBlessing?: Record<string, true>;
   seq: number;
@@ -120,6 +122,8 @@ export type OverlayEvent =
   | { type: 'turn_started'; seat?: SeatId; turn?: number }
   /** Replace the turn's memory. */
   | { type: 'memory'; memory: TurnMemory }
+  /** 616.1: remember the order chosen for a set of replacement effects on a kind of event. */
+  | { type: 'order_choice'; key: string; set: string; order: string[] }
   | { type: 'entered'; iids: string[]; turn: number }
   | { type: 'combat'; combat: CombatState | null }
   | { type: 'commander_damage'; to: SeatId; commander: string; amount: number }
@@ -412,6 +416,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, pendingThen: [...(o.pendingThen ?? []), e.then] };
     case 'then_done':
       return { ...o, seq, pendingThen: (o.pendingThen ?? []).slice(1) };
+    case 'order_choice':
+      return { ...o, seq, orderChoice: { ...(o.orderChoice ?? {}), [e.key]: { set: e.set, order: e.order } } };
     case 'effect_remove':
       return { ...o, seq, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
     case 'prevent_used':

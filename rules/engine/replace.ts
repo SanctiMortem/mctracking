@@ -53,6 +53,8 @@ export interface ReplaceCtx {
    * choice would deal damage to you, prevent it"): the caller ends each (`effect_used`) and deals what it reflects.
    */
   used?: UsedShield[];
+  /** Orders chosen earlier in this same batch of events (the overlay hears them only afterwards). */
+  remembered?: Record<string, { set: string; order: string[] }>;
 }
 
 /** A one-shot prevention shield that just prevented damage. */
@@ -81,13 +83,14 @@ function whoCovers(who: string | undefined, seat: SeatId, controller: SeatId): b
  * that is used up: -1, the less the better; one that does something for each 1 prevented: +1); `used` hears how
  * much it took off, once the order is settled.
  */
-type Step = { label: string; apply: (n: number) => number; gain?: 1 | -1; used?: (prevented: number) => void };
+type Step = { label: string; apply: (n: number) => number; gain?: 1 | -1; used?: (prevented: number) => void; /** The permanent the effect comes from (for the remembered order). */ id?: string };
 
 function stepOf(r: ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'multiply' }> }, t: TableState): Step {
   const e = r.effect;
   const label = `${nameOf(t, r.sourceIid)} (${e.plus !== undefined ? `+${e.plus}` : `×${e.factor ?? 2}`})`;
   return {
     label,
+    id: r.sourceIid,
     apply: (n) => {
       if (n <= 0) return n;
       if (e.plus !== undefined) return n + e.plus;
@@ -114,15 +117,32 @@ function permutations<T>(xs: T[], max = 24): T[][] {
  * chooses. `prefer` says what they'd pick by default (more tokens/counters,
  * less damage to themselves).
  */
-function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: 'max' | 'min', ctx: ReplaceCtx): number {
+function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: 'max' | 'min', ctx: ReplaceCtx, /** The kind of event, when the order chosen is remembered for the same effects (counters). */ memo?: string): number {
   let left = steps;
   let v = n;
   const done = (order: Step[]) => order.reduce((x, s) => { const y = s.apply(x); if (x > y) s.used?.(x - y); return y; }, v);
+  // The order a player chose for these same effects (the same source permanents) on this kind of event is
+  // reused for the rest of the game; a different set of effects is asked about again.
+  const ids = steps.map((s) => s.id);
+  const key = memo && steps.length > 1 && ids.every((x): x is string => !!x) && new Set(ids).size === ids.length ? `${memo}|${seat}` : null;
+  const set = key ? [...(ids as string[])].sort().join(',') : '';
+  const known = key ? ctx.remembered?.[key] ?? ctx.view.overlay.orderChoice?.[key] : undefined;
+  if (known && known.set === set) return done(known.order.flatMap((x) => steps.filter((s) => s.id === x)));
+  const picked: Step[] = [];
+  let asked = false;
+  const remember = (rest: Step[]) => {
+    if (!key || !asked) return;
+    const order = [...picked, ...rest];
+    const entry = { set, order: order.map((s) => s.id as string) };
+    (ctx.remembered ??= {})[key] = entry;
+    ctx.overlayOut?.push({ type: 'order_choice', key, ...entry });
+    if (ctx.overlayOut) ctx.notes.push(`${ctx.view.table.players[seat]?.name}: ${order.map((s) => s.label).join(' then ')} — that order is remembered for these effects for the rest of the game (the engine asks again when the effects change)`);
+  };
   while (left.length) {
     const orders = permutations(left, 24);
     // What an order gives: the number, and how much each shield that counts what it prevents took off.
     const runs = orders.map((o) => { let x = v, gain = 0; const took = o.map((s) => { const y = s.apply(x); const d = x - y; x = y; if (s.gain) gain += s.gain * d; return s.gain ? `${left.indexOf(s)}:${d}` : ''; }); return { x, gain, key: `${x}|${took.sort().join(',')}` }; });
-    if (new Set(runs.map((r) => r.key)).size <= 1) return done(orders[0]);
+    if (new Set(runs.map((r) => r.key)).size <= 1) { remember(orders[0]); return done(orders[0]); }
     // The order they'd most likely want goes first (the plain answer; the only one when there's nobody to ask).
     const goal = prefer === 'max' ? Math.max(...runs.map((r) => r.x)) : Math.min(...runs.map((r) => r.x));
     const top = Math.max(...runs.filter((r) => r.x === goal).map((r) => r.gain));
@@ -137,9 +157,12 @@ function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: '
     const options = [best[0], ...left.filter((s) => s !== best[0])].filter((s, i, all) => all.findIndex((o) => o.label === s.label) === i);
     const a = ctx.choose({ kind: 'choose_option', seat, options: options.map((s) => s.label), text: `${who}: ${what} — several effects change it; which applies first? (616.1)` });
     const pick = options[typeof a === 'number' ? a : 0] ?? options[0];
+    asked = true;
+    picked.push(pick);
     v = done([pick]);
     left = left.filter((s) => s !== pick);
   }
+  remember([]);
   return v;
 }
 
@@ -244,7 +267,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           .map((r) => stepOf(r, table));
         const owner = target?.controller ?? e.seat;
         // (Counters nobody wants more of: fewer is the plain choice.)
-        out.push({ ...e, delta: ordered(e.delta, steps, owner, `${e.delta} ${e.kind} counter(s) on ${nameOf(table, e.iid)}`, e.kind === '-1/-1' || e.kind === 'stun' ? 'min' : 'max', ctx) });
+        out.push({ ...e, delta: ordered(e.delta, steps, owner, `${e.delta} ${e.kind} counter(s) on ${nameOf(table, e.iid)}`, e.kind === '-1/-1' || e.kind === 'stun' ? 'min' : 'max', ctx, `counters:${e.kind}`) });
         break;
       }
       case 'poison': case 'player_counter': {
@@ -260,7 +283,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
             return e.by !== undefined && whoCovers(r.effect.who ?? 'you', e.by, r.controller);
           })
           .map((r) => stepOf(r, table));
-        out.push({ ...e, delta: ordered(e.delta, steps, e.seat, `${e.delta} ${kind} counter(s)`, e.type === 'poison' ? 'min' : 'max', ctx) });
+        out.push({ ...e, delta: ordered(e.delta, steps, e.seat, `${e.delta} ${kind} counter(s)`, e.type === 'poison' ? 'min' : 'max', ctx, `player counters:${kind}`) });
         break;
       }
       case 'life': {

@@ -45,7 +45,7 @@ function kw(b: CardBehaviour | null, face: number, name: string): boolean {
 }
 
 /** Has the card flash, printed or given ("you may cast spells as though they had flash")? */
-export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, withoutOffering = false): boolean {
+export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, withoutOffering = false, /** 601.3b: the type line of the spell as it will be cast (bestowed: an Aura, not a creature spell), for permissions that name a kind of spell. */ asType?: string): boolean {
   const card = view.table.cards[iid];
   if (!card) return false;
   const def = view.table.defs[card.defId];
@@ -53,8 +53,9 @@ export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   if (kw(b, 0, 'flash') || /^flash\b/im.test(def?.oracleText ?? '')) return true;
   // 702.48a: with something to offer, a spell with offering may be cast any time you could cast an instant.
   if (!withoutOffering && kw(b, 0, 'offering') && offeringChoices(view, behaviourOf, seat, iid, charsFor(view, behaviourOf)).length) return true;
-  const me = objInfo(view.table, iid);
-  if (!me) return false;
+  const real = objInfo(view.table, iid);
+  if (!real) return false;
+  const me = asType ? { ...real, typeLine: asType } : real;
   return activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
     && (s.effect.who === 'you' || s.effect.who === 'each_player')
     && fitsObject({ ...s.effect.what, quantifier: 'a', zone: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== false);
@@ -181,6 +182,8 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
     const p = activationProblem(view, behaviourOf, seat, iid, face, what.index, ability, b?.name);
     if (p) return p;
   }
+  // 605.1 with 602.5d: a timing restriction written on a mana ability ("activate only as a sorcery") still applies.
+  if (ability?.kind === 'activated' && ability.isManaAbility && ability.timing === 'sorcery' && (seat !== table.activeSeat || !isMain(step) || rules.stack.items.length > 0 || rules.stack.pendingTriggers.length > 0)) return 'Activate only as a sorcery: your main phase, with the stack empty (602.5d)';
   if (ability?.kind === 'activated' && ability.isManaAbility) return null; // 605.3a: the player's word
   if (rules.pending) return 'Answer the question first';
   if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';
@@ -209,7 +212,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
     const def = table.defs[card.defId];
     const typeLine = what.typeLine ?? charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
     if (/\bInstant\b/.test(typeLine.split(' — ')[0])) return null; // 117.1a
-    if (!what.half && hasFlash(view, behaviourOf, seat, iid)) return null; // 702.8a
+    if (!what.half && hasFlash(view, behaviourOf, seat, iid, false, what.typeLine)) return null; // 702.8a
     return sorcery(/\bSorcery\b/.test(typeLine) ? '307.1' : '301.1');
   }
   // 702.49a: ninjutsu, once blockers are declared, with an unblocked attacker of yours.
