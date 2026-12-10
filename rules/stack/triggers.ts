@@ -557,7 +557,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
       ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.manaValue !== undefined)
-        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}) } } : {}),
+        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}) } } : {}),
     };
   }
 }

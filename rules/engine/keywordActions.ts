@@ -133,7 +133,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       // One move, face down: nobody else (the log included) reads it.
       h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [pick], to: 'exile', faceDown: true });
       h.moved[pick] = 'exile';
-      if (src) h.out.overlayEvents.push({ type: 'hidden', source: src, iid: pick });
+      // (A second instance of hideaway on the same permanent: its card is linked as one more card exiled with it, 607.2a.)
+      const first = src ? h.ctx.overlay?.hidden?.[src] : undefined;
+      if (src && first && first !== pick && h.table.players.some((p) => p.zones.exile.includes(first))) h.out.overlayEvents.push({ type: 'exiled_with', source: src, iids: [pick] });
+      else if (src) h.out.overlayEvents.push({ type: 'hidden', source: src, iid: pick });
       const rest = top.filter((x) => x !== pick);
       if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
       h.keywordEvent(h.me, 'hideaway');

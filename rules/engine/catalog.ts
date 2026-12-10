@@ -89,9 +89,10 @@ export function withKeywordAbilities(b: CardBehaviour, def?: CardDef): CardBehav
     if (!n && !hide) return f;
     changed = true;
     const trigger = { kind: 'triggered' as const, event: { on: 'cast' as const, what: { quantifier: 'this' as const }, who: 'you' as const }, zone: 'stack' as const, effects: [{ kind: 'keyword_action' as const, name: 'cascade', rule: '702.85' }] };
-    const hideaway = hide && hide.kind === 'keyword'
-      ? [{ kind: 'triggered' as const, event: { on: 'enters' as const, what: { quantifier: 'this' as const } }, effects: [{ kind: 'keyword_action' as const, name: 'hideaway', param: hide.param && /^\d+$/.test(hide.param) ? hide.param : '4', rule: '702.75' }] }]
-      : [];
+    // (Each instance triggers by itself: a permanent with two hides two cards.)
+    const hideaway = f.abilities.flatMap((h) => (h.kind === 'keyword' && h.name.toLowerCase() === 'hideaway'
+      ? [{ kind: 'triggered' as const, event: { on: 'enters' as const, what: { quantifier: 'this' as const } }, effects: [{ kind: 'keyword_action' as const, name: 'hideaway', param: h.param && /^\d+$/.test(h.param) ? h.param : '4', rule: '702.75' }] }]
+      : []));
     return { ...f, abilities: [...f.abilities, ...Array.from({ length: n }, () => trigger), ...hideaway] };
   });
   // Every other keyword that stands for abilities (cycling, exalted, undying, crew…): appended after the rest.

@@ -61,7 +61,7 @@ import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
-import { loyaltyUsedThisTurn } from './timing';
+import { landsLeft, loyaltyUsedThisTurn } from './timing';
 import { activationCost, exhaustKey, powerUpKey } from './timing';
 import { activationCostFromOthers } from './timing';
 import { nextFreeCasts } from './restrictions';
@@ -348,7 +348,18 @@ class Live {
   }
   get stack() { return this.snap.stack; }
   /** The "can't" rules in force now, for targets and resolutions (rules/engine/restrictions.ts). */
-  get rules() { return tableRules(this.view, this.behaviourOf, this.snap.stack.items); }
+  get rules() {
+    return {
+      ...tableRules(this.view, this.behaviourOf, this.snap.stack.items),
+      // 305.2b, 305.3, 101.2: why this seat can't play a land now, even when an effect says to play one.
+      cantPlayLand: (seat: SeatId): string | null => {
+        const no = playerCant(this.view, this.behaviourOf, seat, ['play_lands']);
+        if (no) return `${nameOfCard(this.table, no.sourceIid)} says you can't play lands`;
+        if (seat !== this.table.activeSeat) return "it isn't your turn, 305.3";
+        return landsLeft(this.view, this.behaviourOf, seat) <= 0 ? 'no land play left this turn, 305.2b' : null;
+      },
+    };
+  }
   set stack(s: StackState) { this.snap = { ...this.snap, stack: s }; }
 
   note(...lines: string[]) { this.snap.notes.push(...lines.filter(Boolean)); }
@@ -730,7 +741,11 @@ class Live {
    */
   candidates(itemId: string, slot: TargetSlot): string[] {
     const item = this.stack.items.find((i) => i.id === itemId);
-    return item ? this.candidatesOf(item, slot) : [];
+    if (!item) return [];
+    // 115.3: "another target" / "any other target" names a different target from the ones the same spell or ability already has.
+    const other = slot.kind === 'object' && (slot.spec?.quantifier === 'another_target' || slot.spec?.quantifier === 'up_to_another_target');
+    const taken = other ? new Set(Object.entries(item.targets).flatMap(([k, ts]) => (k === slot.slot ? [] : ts.map((t) => ('seat' in t ? `p${t.seat}` : 'iid' in t ? t.iid : t.stackId))))) : null;
+    return taken?.size ? this.candidatesOf(item, slot).filter((x) => !taken.has(x)) : this.candidatesOf(item, slot);
   }
 
   /** Candidates for a slot of an item, on the stack or not yet (a mode being weighed). */
@@ -886,7 +901,13 @@ class Live {
     // "up to X target …, where X is …": the number is worked out as the targets are chosen (601.2c).
     let slot = given;
     if (given.spec?.countAmount !== undefined) {
-      const n = evalAmount(given.spec.countAmount, { table: this.table, overlay: this.snap.overlay, controller: item.controller, sourceIid: item.source.iid, ...(item.context ? { context: item.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), ...(item.cast ? { cast: item.cast } : {}) });
+      let n = evalAmount(given.spec.countAmount, { table: this.table, overlay: this.snap.overlay, controller: item.controller, sourceIid: item.source.iid, ...(item.context ? { context: item.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), ...(item.cast ? { cast: item.cast } : {}) });
+      // 601.2c: "… where X is the number of … target player controls": the player this same spell or ability
+      // targets, chosen just before; the number is read as these targets are chosen.
+      const aimed = Object.values(item.targets).flat().find((t): t is { seat: SeatId } => 'seat' in t);
+      if (n === null && aimed && JSON.stringify(given.spec.countAmount).includes('"target_player"')) {
+        n = evalAmount(JSON.parse(JSON.stringify(given.spec.countAmount).replace(/"target_player"/g, '"that_player"')) as NonNullable<ObjectSpec['countAmount']>, { table: this.table, overlay: this.snap.overlay, controller: item.controller, sourceIid: item.source.iid, context: { ...(item.context ?? {}), player: aimed.seat }, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), ...(item.cast ? { cast: item.cast } : {}) });
+      }
       if (n === null) this.note(`${item.source.name}: the engine can't work out how many targets it may have — check the number by hand`);
       else slot = { ...given, max: Math.max(0, n), min: Math.min(given.min, Math.max(0, n)) };
     }
@@ -1467,6 +1488,8 @@ class Live {
       const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras);
       // "The next … spell you cast this turn costs less": that effect is used up by this spell.
       if (total?.usedEffects?.length) this.snap = { ...this.snap, overlay: total.usedEffects.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
+      // A reduction of its own the engine couldn't judge (it looks at the spell's targets, chosen after the cost here): said, never dropped silently.
+      for (const u of total?.unsure ?? []) this.note(u);
       // 702.51 convoke, 702.126 improvise, 702.66 delve: part of the total paid by tapping or exiling, asked now.
       let parts = total?.parts;
       // "… a creature that convoked this spell": the spell remembers which did (asked even when the mana is paid by hand).
@@ -1547,6 +1570,9 @@ class Live {
       const permanentSpell = this.isPermanentCard(iid, face) && !asAdventure;
       if (b && idx < 0 && !enchant && !onlyKeywords && !permanentSpell && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
       else if (!permanentSpell && !asAdventure) this.sayIfUnknown(iid, b);
+      // 702.62a: suspend isn't run by the engine: said as the card is cast from the hand (the moment it could be suspended instead).
+      const suspend = !duringResolution && !cast.free && (cast.from ?? 'hand') === 'hand' ? b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'suspend') : undefined;
+      if (suspend && suspend.kind === 'keyword') this.note(`${def.name}: the engine doesn't run suspend${suspend.param ? ` ${suspend.param}` : ''} — to suspend it instead of casting it, undo this, pay its suspend cost and exile it from your hand with its time counters by hand; at each of your upkeeps remove one, and when the last is removed you may cast it without paying its mana cost (702.62a)`);
     }
     if (additional.length || altExtra.length || helped.length || offered.length || bargain.length) this.settleWith([...altExtra, ...additional, ...offered, ...bargain, ...helped], []);
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
@@ -2539,6 +2565,13 @@ class Live {
     if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
     const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
     if (r.advance.step === 'upkeep') this.snap = { ...this.snap, held: [] };
+    // 702.62a: suspend isn't run by the engine: a face-up exiled card with suspend and time counters is said at its owner's upkeep.
+    if (r.advance.step === 'upkeep') for (const iid of this.table.players[this.table.activeSeat]?.zones.exile ?? []) {
+      const c = this.table.cards[iid];
+      const time = c?.counters?.time ?? 0;
+      if (!c || c.faceDown || time <= 0 || !this.behaviourOf(c.copyOf ?? c.defId)?.faces[0]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'suspend')) continue;
+      this.note(`${nameOfCard(this.table, iid)} is suspended with ${time} time counter${time === 1 ? '' : 's'}: the engine doesn't run suspend — remove one by hand now${time === 1 ? ', then you may cast it without paying its mana cost (a creature cast this way has haste)' : ''} (702.62a)`);
+    }
     this.pushTriggers(triggered);
     // Prevention effects that do something for the damage they prevented in this step (615.5).
     this.runPendingThen();

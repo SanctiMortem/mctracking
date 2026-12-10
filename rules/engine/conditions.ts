@@ -142,8 +142,11 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
     for (const iid of p.zones[zone] ?? []) {
       const seen = objInfo(env.table, iid);
       if (!seen) continue; // a card this phone can't see
+      // 603.7c, 607.2a: "those cards still exiled" in a delayed trigger: only the cards its effect was about.
+      if (spec.quantifier === 'that' && env.context?.iids && !env.context.iids.includes(iid)) continue;
       // "cards exiled with this" (607.2a): the links the engine keeps.
-      const o = zone === 'exile' && spec.exiledWith && env.overlay ? { ...seen, exiledWith: env.overlay.exiledWith?.[iid] ? [env.overlay.exiledWith[iid]] : [] } : seen;
+      // (702.75a: the card a permanent's hideaway hid is exiled with it too.)
+      const o = zone === 'exile' && spec.exiledWith && env.overlay ? { ...seen, exiledWith: [...(env.overlay.exiledWith?.[iid] ? [env.overlay.exiledWith[iid]] : []), ...Object.entries(env.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([src]) => src)] } : seen;
       const m = fitsObject({ ...spec, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
       if (m === true) out.push(o); else if (m === null) out.push(null);
     }
@@ -527,7 +530,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       // (Back in a hand or library the card has a new id: only what it was is known.)
       const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
       if (!seen) return null;
-      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}) } : seen;
+      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}) } : seen;
       return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {

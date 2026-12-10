@@ -548,6 +548,8 @@ export interface TableRules {
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
   cascadePuts?(seat: SeatId): { put: ObjectSpec; tapped: boolean; source: string }[];
+  /** Why this seat can't play a land now (305.2b no land play left, 305.3 not their turn, "you can't play lands"), or null. */
+  cantPlayLand?(seat: SeatId): string | null;
 }
 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
