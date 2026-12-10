@@ -482,6 +482,20 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       }
       return;
     }
+    // 702.170c-d: "it becomes plotted": a card in exile its owner may cast without paying its mana cost, in their own
+    // main phase with an empty stack, on a later turn (the engine checks all three as it is cast).
+    case 'plot': {
+      // ("Exile target spell. It becomes plotted": the card this resolution just exiled.)
+      const exiled = (xs: string[]) => xs.filter((x) => h.zoneNow(x) === 'exile' && !h.table.cards[x]?.isToken);
+      const said = exiled((e.what ? h.objects(e.what, i) : null) ?? []);
+      const iids = said.length ? said : exiled(Object.keys(h.moved));
+      if (!iids.length) return h.manual(`plot${e.rule ? ` (${e.rule})` : ''} — do it by hand`);
+      for (const x of iids) {
+        h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, free: true, plotted: true } });
+        h.manual(`${nameOf(h, x)} is plotted: its owner (${h.table.players[h.table.cards[x].owner]?.name}) may cast it from exile without paying its mana cost, in their own main phase with an empty stack, on a later turn — the engine checks that as it is cast (702.170d)`);
+      }
+      return;
+    }
     // 702.189b: a firebending ability resolved: its controller firebended (the mana was added just before).
     case 'firebend': h.keywordEvent(h.me, 'firebend'); return;
     // 702.171a: saddle — the Mount becomes saddled until end of turn (noted with the turn it holds for).

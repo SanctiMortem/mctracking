@@ -1408,6 +1408,8 @@ class Live {
     if (zone === 'library' && !duringResolution) this.permissionFor(seat, iid, zone, 'cast');
     // 702.185a: a card its own warp ability exiled is cast by its owner only once the turn it was exiled has ended.
     if (zone === 'exile' && grant?.warped && !duringResolution && (grant.turn ?? 0) >= this.table.turn) throw new Error(`${nameOfCard(this.table, iid)}: it was exiled by warp this turn — its owner may cast it once this turn has ended (702.185a)`);
+    // 702.170d: a plotted card is cast only on a later turn, in its owner's main phase, with an empty stack.
+    if (zone === 'exile' && grant?.plotted && !duringResolution && ((grant.turn ?? 0) >= this.table.turn || this.table.activeSeat !== seat || !/^main/.test(this.table.step ?? '') || this.stack.items.length)) throw new Error(`${nameOfCard(this.table, iid)}: a plotted card is cast in your own main phase with an empty stack, on a later turn than it became plotted (702.170d)`);
     // (601.3: a card exiled some other way has no warp permission, 702.185b: the player is asked below, like any cast from exile.)
     const def = this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
@@ -2259,6 +2261,7 @@ class Live {
           if (!can.length || can.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: ${crewLike ? `you need untapped creatures with total power ${need} or more to ${c.name} it (${c.name === 'crew' ? '702.122a' : '702.171a'})` : 'you need another untapped creature to tap (702.184a)'}`);
           const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: crewLike ? can.length : 1, text: `${who}: ${crewLike ? `${c.name} ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}` }) as string[];
           const ids = [...new Set(a.filter((x) => can.includes(x)))].slice(0, crewLike ? can.length : 1);
+          if (!crewLike && !ids.length) throw new Error(`${name}: station — tap one other untapped creature you control (702.184a)`);
           if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, ${c.name} needs ${need} (${c.name === 'crew' ? '702.122a' : '702.171a'})`);
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
           break;

@@ -1677,6 +1677,10 @@ export function readCondition(text: string): Condition {
     if (o) return { kind: 'controls', who: 'you', what: { ...o, notThis: true }, atLeast: 1 };
   }
   if (/^this was kicked$|^it was kicked$/i.test(text)) return { kind: 'kicked' };
+  // 702.174k, 702.166c: known from the cast, never asked.
+  if (/^(?:the|its) gift was promised$/i.test(text)) return { kind: 'gift_promised' };
+  if (/^(?:the|its) gift wasn't promised$/i.test(text)) return { kind: 'not', of: { kind: 'gift_promised' } };
+  if (/^(?:this spell|this|it) was bargained$/i.test(text)) return { kind: 'bargained' };
   if (/^this is suspected$/i.test(text)) return { kind: 'suspected' };
   if (/^you played a land this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'land_played', who: 'you' } };
   if (/^you(?:'ve)? gained life this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'gains_life', who: 'you' } };
@@ -2203,6 +2207,9 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     return read.length === 1 && read[0].kind === 'activated' ? [{ ...read[0], keyword: 'exhaust' }] : [{ kind: 'unparsed', text: rawLine }];
   }
   activeCtx = ctx;
+  // 702.178a: "Max speed — [ability]" works only while its controller's speed is 4, and the engine doesn't track speed
+  // (702.179): left unread, so the card says "by hand" instead of having the ability all the time.
+  if (/^Max speed — /i.test(rawLine)) return [{ kind: 'unparsed', text: rawLine }];
   const line = dropAbilityWord(rawLine);
   // Strive (207.2c): "this spell costs {1}{G} more to cast for each target beyond the first".
   const strive = line.match(/^this (?:spell )?costs ((?:\{[^}]+\})+) more to cast for each target beyond the first\.?$/i);
