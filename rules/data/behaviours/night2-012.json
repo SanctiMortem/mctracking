@@ -1,0 +1,44 @@
+{
+ "batch": "night2-012",
+ "createdAt": "2026-12-10T05:47:53.735Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "e8ff6780-5f22-42fa-a7c1-7406e8203063": {
+   "name": "Redress Fate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Redress Fate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "miracle",
+       "param": "{3}{W}",
+       "rule": "702.94"
+      }
+     ]
+    }
+   ],
+   "notes": "Either card type is enough (anyTypes); the reader's types asked for both at once. Only your graveyard, all such cards, not optional. Miracle is a keyword (702.94)."
+  }
+ }
+}

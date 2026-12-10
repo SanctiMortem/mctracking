@@ -1,6 +1,6 @@
 {
  "batch": "night2-014",
- "createdAt": "2026-12-10T05:43:11.676Z",
+ "createdAt": "2026-12-10T05:47:41.763Z",
  "by": "council: author + independent reviewer",
  "records": {
   "7472af8e-2e93-43b2-bc32-a3741f6d7502": {
@@ -140,6 +140,159 @@
     }
    ],
    "notes": "702.171b: the Mount becomes saddled until end of turn without any creature saddling it. The Vehicle becomes an artifact creature until end of turn without being crewed (301.7a: it uses its printed power and toughness)."
+  },
+  "ff321c13-03ae-4cb9-b371-1242290f8433": {
+   "name": "Aggressive Mining",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Aggressive Mining",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "you",
+        "action": "play_lands"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false,
+       "oncePerTurn": true
+      }
+     ]
+    }
+   ],
+   "notes": "305.1-305.2: its controller can't play lands; the sacrifice ability is once each turn."
+  },
+  "e9a24ed8-e844-4c50-b386-bc28da9989b1": {
+   "name": "Bitter Work",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Bitter Work",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "target": "player",
+        "perPlayerAttacked": true
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "4",
+         "rule": "701.66"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "turn",
+        "whose": "your"
+       },
+       "keyword": "exhaust"
+      }
+     ]
+    }
+   ],
+   "notes": "First ability: once for each player attacked by at least one creature of yours with power 4 or more as attackers are declared; planeswalkers and battles do not count. Exhaust (CR 702.177a): the ability can be activated once for as long as the permanent stays."
+  },
+  "82563a5f-cae4-4ece-876c-0df245d2dc58": {
+   "name": "Raph & Mikey, Troublemakers",
+   "typeLine": "Legendary Creature — Mutant Ninja Turtle",
+   "faces": [
+    {
+     "name": "Raph & Mikey, Troublemakers",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "reveal_until",
+         "who": "you",
+         "until": {
+          "quantifier": "a",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "rest": "bottom_random",
+         "attacking": "chosen"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "508.4: the card put onto the battlefield attacking was never declared as an attacker; its controller chooses whom it attacks. No creature card: the whole library is revealed and goes to the bottom at random."
   }
  }
 }
