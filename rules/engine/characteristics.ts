@@ -224,7 +224,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
     if (ex.colors) w.colors = ex.colors.map((c) => COLOR_CODE[c] ?? c);
     for (const k of ex.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
-    if (ex.abilities?.length) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with extra abilities — those are played by hand`);
+    if (ex.abilities?.some((a) => a.kind === 'static' || a.kind === 'replacement' || a.kind === 'unparsed')) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with extra abilities — those are played by hand`);
   }
 
   // Combat and "modified" (700.9: counters, or equipped / enchanted by its controller's permanent), for filters.

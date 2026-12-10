@@ -508,6 +508,8 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
   // Quoted abilities other cards give it (613.1f): "creatures you control have 'Whenever this attacks, …'".
   const quoted = new Set<string>();
   for (const e of view.overlay.effects ?? []) if ((e.kind === 'grant' || e.kind === 'becomes') && e.abilities?.length) quoted.add(e.iid);
+  // 707.9a: an ability a copy gained as part of copying ("except it has …") is its own, like the copied ones.
+  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (ex.abilities?.length) quoted.add(iid);
   const granting = activeStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
   if (granting.length) {
     for (const p of view.table.players) for (const iid of p.zones.battlefield) {

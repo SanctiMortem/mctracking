@@ -3,7 +3,7 @@
  * cards): what the section check found, each pinned on the phone path with made-up cards.
  */
 import { behaviourFor } from '@/rules/engine/catalog';
-import { cast, chars, type CardSpec, life, names, notes, printed, rec, settle, setup, table, type LiveTable, type Q } from './liveZonesKit';
+import { cast, chars, type CardSpec, life, names, notes, printed, rec, settle, setup, table, toTurn, type LiveTable, type Q } from './liveZonesKit';
 
 const first = (q: Q): unknown => (q.kind === 'choose_objects' ? q.among.slice(0, Math.max(1, q.min)) : q.kind === 'choose_modes' ? ['0'] : q.kind === 'order_items' ? q.items.map((i) => i.id) : q.kind === 'choose_option' ? 0 : true);
 const face = (name: string, typeLine: string, more: object = {}) => ({ name, typeLine, oracleText: '', imageNormal: null, imageSmall: null, ...more });
@@ -197,5 +197,54 @@ describe('707: copies of double-faced, face-down and Aura permanents', () => {
     expect(chars(g, morpher)).toMatchObject({ name: '', typeLine: 'Creature', power: 2, toughness: 2, manaValue: 0 });
     // Nobody learns what the face-down card is.
     expect(JSON.stringify(g.snap.notes)).not.toContain('Sneak');
+  });
+});
+
+describe('707.9a / 707.5: what a copy gains, and what it may copy', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Echo: ['Enchantment', '', undefined, 3],
+    Lamp: ['Enchantment', '', undefined, 2],
+    Parrot: ['Creature — Bird', '', ['1', '1'], 2, '{G}{G}'],
+  };
+  const RECORDS = {
+    Echo: rec('Echo', [{ kind: 'replacement', effect: { kind: 'enters_as_copy', of: { quantifier: 'a', types: ['enchantment'], zone: 'battlefield' }, optional: true, exceptions: { abilities: [{ kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, effects: [{ kind: 'gain_life', who: 'you', amount: 3 }] }] } } } as never]),
+    Parrot: rec('Parrot', [{ kind: 'replacement', effect: { kind: 'enters_as_copy', of: { quantifier: 'a', types: ['creature'], zone: 'battlefield', stat: { stat: 'mana_value', op: '<=', value: { ref: 'mana_spent_to_cast', of: { quantifier: 'this' } } } }, optional: true } } as never]),
+  };
+  const copying = (q: Q): unknown => (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '') ? q.among.slice(0, 1) : first(q));
+
+  it('707.9a: a triggered ability the copy gains "except it has …" triggers like its copied ones', () => {
+    const g = table(CARDS, [['Echo', 'Lamp']], RECORDS);
+    g.put(0, 'Lamp');
+    g.act({ kind: 'start' });
+    cast(g, 'Echo');
+    settle(g, copying);
+    expect(chars(g, g.field('Echo')[0])!.name).toBe('Lamp');
+    toTurn(g, 0);
+    expect(life(g)[0]).toBe(43);
+    expect(notes(g)).not.toMatch(/extra abilities/);
+  });
+
+  it('707.5: "mana value up to the mana spent to cast it": the creatures that fit are offered', () => {
+    const g = table(CARDS, [['Parrot', 'Bear', 'Ogre']], RECORDS);
+    g.put(0, 'Bear', 'Ogre');
+    const forests = g.t.players[0].zones.library.slice(0, 2);
+    setup(g, { type: 'move', seat: 0, iids: forests, to: 'battlefield' });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Parrot'), pay: { sources: forests.map((iid) => ({ iid, index: 0 })) } } as never);
+    let among: string[] = [];
+    settle(g, (q) => { if (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '')) among = q.among.map((x) => g.t.defs[g.t.cards[x].defId].name); return copying(q); });
+    expect(among).toEqual(['Bear']);
+    expect(chars(g, g.field('Parrot')[0])).toMatchObject({ name: 'Bear', power: 2 });
+  });
+
+  it('707.5: paid by hand, the number is unknown: every creature is offered and the player is told', () => {
+    const g = table(CARDS, [['Parrot', 'Bear', 'Ogre']], RECORDS);
+    g.put(0, 'Bear', 'Ogre');
+    g.act({ kind: 'start' });
+    cast(g, 'Parrot');
+    let among: string[] = [];
+    settle(g, (q) => { if (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '')) among = q.among.map((x) => g.t.defs[g.t.cards[x].defId].name); return copying(q); });
+    expect(among.sort()).toEqual(['Bear', 'Ogre']);
+    expect(notes(g)).toMatch(/Parrot: the engine doesn't know the number/);
   });
 });

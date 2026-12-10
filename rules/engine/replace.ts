@@ -573,10 +573,20 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       if (e.kind === 'enters_as_copy' && r.sourceIid === iid) {
         // Clone (707.2, 614.1c): as it enters, its controller chooses what it copies; it enters as that.
+        // A number the description compares with ("mana value up to the mana spent to cast this") is worked out for
+        // the entering card; when the engine can't know it (paid by hand), everything else that fits is offered, with a word.
+        const seen = { controller: r.controller, sourceIid: r.sourceIid, amount: (a: Amount) => evalAmount(a, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0, manaSpent: 0 } } : {}) }) };
+        let unsureCopy = false;
         const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !entered.includes(x)).filter((x) => {
           const o = chars(x);
-          return o && covers({ ...e.of, zone: undefined }, o, r) === true;
+          if (!o) return false;
+          const m = covers({ ...e.of, zone: undefined }, o, r) ?? fitsObject({ ...e.of, zone: undefined, quantifier: 'a' }, o, seen);
+          if (m !== null || !e.of.stat) return m === true;
+          if (fitsObject({ ...e.of, zone: undefined, quantifier: 'a', stat: undefined }, o, seen) !== true) return false;
+          unsureCopy = true;
+          return true;
         });
+        if (unsureCopy) ctx.notes.push(`${nameOf(table, iid)}: the engine doesn't know the number its text limits the copy by — choose only what it may copy`);
         const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of …` });
         if (a === undefined) { ctx.notes.push(`${nameOf(table, iid)}: choose what it enters as a copy of`); continue; }
         const pick = (a as string[]).find((x) => among.includes(x));
