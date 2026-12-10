@@ -325,6 +325,9 @@ class AskNeeded extends Error {
   constructor(readonly question: Question) { super(question.text); }
 }
 
+/** In place of an answer: the player asked has left the game (800.4f–h); what was being done goes on with the answers so far. Never sent by a phone. */
+const WITHDRAWN = { withdrawn: true } as unknown as Answer;
+
 /** Does this answer fit that question? (A replay after the table changed could misalign them.) */
 function fits(q: Question, a: Answer): boolean {
   switch (q.kind) {
@@ -395,7 +398,7 @@ class Live {
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
     this.sayUnsure(activeStatics(this.view, this.behaviourOf, true).filter((x) => !x.certain).map((x) => `${nameOfCard(this.table, x.sourceIid)}: the engine can't tell whether the condition of its static ability holds, so it isn't applied`), 'if it does hold, apply it by hand');
-    for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
@@ -2158,7 +2161,7 @@ class Live {
     delete this.snap.pending;
     if (p.kind === 'targets') {
       const item = this.stack.items.find((i) => i.id === p.itemId);
-      if (!item) return;
+      if (!item || answer === WITHDRAWN) return;
       const ids = (answer as string[]) ?? [];
       // Limits on the whole choice ("that share a creature type", "with total mana value X or less").
       const spec = targetSlots(item.effects).find((s) => s.slot === p.slot)?.spec;
@@ -2179,9 +2182,11 @@ class Live {
       this.askNextTargets();
       return;
     }
-    if (p.kind === 'combat') { this.nextStep([], {}, [...p.answers, answer]); return; }
-    if (p.kind === 'resolve') this.resolveTop([...p.answers, answer]);
-    else this.nextStep([...p.answers, answer]);
+    // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
+    const given = answer === WITHDRAWN ? p.answers : [...p.answers, answer];
+    if (p.kind === 'combat') { this.nextStep([], {}, given); return; }
+    if (p.kind === 'resolve') this.resolveTop(given);
+    else this.nextStep(given);
   }
 
   /** "As this transforms into [the other face], …": that face's own instructions for the moment it turns (not a trigger). */
@@ -2562,7 +2567,7 @@ class Live {
     }
     this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
     this.stack = r.stack;
-    for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // 502.4: nobody gets priority in the untap step; the turn goes straight on to upkeep.
     if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
     const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
@@ -2994,6 +2999,32 @@ function untouched(table: TableState): boolean {
 
 /** `rng`: the dice for who goes first (tests and scripts give their own). */
 export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
+  let r = rulesStepOnce(table, action, behaviourOf, rng);
+  // 800.4f–h: the player being asked has left the game (they conceded with the question open): the question is
+  // withdrawn and what was being done goes on without them (a cost is not paid; what they would have chosen among
+  // left with them). Only if the same thing still asks them is the plain answer taken in their place, and said.
+  for (let guard = 0; guard < 5 && !r.error; guard++) {
+    const last = r.events[r.events.length - 1];
+    const snap = last?.type === 'rules' ? (last.state as unknown as RulesSnapshot | null) : null;
+    const p = snap?.pending;
+    if (!snap || !p || snap.stuck || !(table.players[p.seat]?.lost || r.events.some((e) => e.type === 'player_lost' && e.seat === p.seat))) break;
+    let after: TableState;
+    try { after = r.events.reduce(apply, table); } catch { break; }
+    if (gameEnded(after)) break;
+    const q = snap.private?.[String(p.seat)]?.question;
+    // Their own action was waiting for the answer (a spell they were casting): it is dropped.
+    const own = p.kind === 'replay' && p.action.kind !== 'manual' && 'seat' in p.action && p.action.seat === p.seat;
+    const next = rulesStepOnce(after, own ? { kind: 'cancel', seat: p.seat } : { kind: 'answer', seat: p.seat, answer: guard === 0 || !q ? WITHDRAWN : defaultAnswer(q) }, behaviourOf, rng);
+    if (next.error || !next.events.length) { if (guard === 0 && !own && q) continue; break; }
+    const end = next.events[next.events.length - 1];
+    const note = guard === 0 || own ? '' : `${after.players[p.seat]?.name} left the game while being asked "${p.text}": the engine took the plain choice in their place (800.4g: the controller of that effect picks another player to choose; fix it by hand if it matters)`;
+    const told = note && end.type === 'rules' && end.state ? { ...end, state: { ...end.state, notes: [...((end.state as unknown as RulesSnapshot).notes ?? []), note], recent: [...((end.state as unknown as RulesSnapshot).recent ?? []), note] } as typeof end.state } : end;
+    r = { events: [...r.events, ...next.events.slice(0, -1), told] };
+  }
+  return r;
+}
+
+function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const current = snapshotOf(table);
   if (current?.stuck) {
@@ -3029,7 +3060,7 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const { pending: _asked, ...rest } = current;
     void _asked;
     const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
-    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current, rng);
+    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng);
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind)) return { events: [], error: 'Answer the question first' };

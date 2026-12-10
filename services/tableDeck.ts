@@ -37,6 +37,8 @@ function toDef(card: NonNullable<DecklistCard['card']>, faces: ScryfallFaceData[
     imageSmall: smallImageUrl(card.image_url),
     faces: faces ?? null,
     colors: card.colors,
+    // 903.4: the commander's colour identity counts the back face and colour indicators; the card data knows it.
+    ...(Array.isArray(card.color_identity) ? { colorIdentity: card.color_identity } : {}),
     // For "mana value 3 or less" searches; the table ignores it with the rules engine off.
     manaValue: card.cmc ?? null,
   };

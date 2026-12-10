@@ -72,7 +72,7 @@ export function describe(before: TableState, event: TableEvent): string {
       if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
       if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;
       // 800.4a: a player left the game and their cards with them (nothing is put into a library).
-      if (event.leftGame) return `${what} left the game`;
+      if (event.leftGame) return from === 'hand' ? `${plural(event.iids.length, 'card')} in hand left the game` : `${what} left the game`;
       if (event.to === 'library') {
         const where = event.where === 'bottom' ? 'bottom' : 'top';
         if (event.random) return `Put ${names(before, [...event.iids].sort((a, b) => cardName(before, a).localeCompare(cardName(before, b))))} on the ${where} of the library in a random order`;

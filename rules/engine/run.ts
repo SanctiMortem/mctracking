@@ -91,32 +91,62 @@ let recorder: TableEvent[] | null = null;
  * again), effects giving them control of something end (it goes back to its owner), and anything
  * else they still control is exiled. Done as one step, with no triggers: they left the game.
  */
-function leaveGame(out: Settled, seats: SeatId[]) {
+function leaveGame(out: Settled, seats: SeatId[]): TableEvent[] {
   const gone = new Set(seats);
   let t = out.table;
   let overlay = out.overlay;
-  // Control effects that gave a leaving player something end (800.4a).
-  if (overlay.effects?.some((e) => e.kind === 'control' && gone.has(e.controller))) {
-    overlay = { ...overlay, effects: overlay.effects.filter((e) => !(e.kind === 'control' && gone.has(e.controller))) };
+  const inPlay = (x: TableState) => new Set(x.players.flatMap((p) => [...p.zones.battlefield, ...(p.zones.phased ?? [])]));
+  const wasInPlay = inPlay(t);
+  // Control effects that gave a leaving player something end (800.4a). Not "it entered under their control" (the
+  // rule's own example): nothing ends there, and the permanent is exiled below.
+  const enteredUnder = new Set((overlay.effects ?? []).flatMap((e) => (e.kind === 'control' && e.entered && gone.has(e.controller) ? [e.iid] : [])));
+  if (overlay.effects?.some((e) => e.kind === 'control' && gone.has(e.controller) && !e.entered)) {
+    overlay = { ...overlay, effects: overlay.effects.filter((e) => !(e.kind === 'control' && gone.has(e.controller) && !e.entered)) };
+  }
+  // Everything they own leaves the game, in every zone: their hand, graveyard, exile and command zone too, and a
+  // phased-out permanent (it still exists, 702.26d). A line per permanent, one per other zone; the log never names
+  // a card in a hand.
+  for (const p of t.players) {
+    for (const z of ['battlefield', 'phased', 'hand', 'graveyard', 'exile', 'command'] as ZoneId[]) {
+      const theirs = ((p.zones[z] as string[] | undefined) ?? []).filter((iid) => t.cards[iid] && gone.has(t.cards[iid].owner));
+      const groups = z === 'battlefield' || (z as string) === 'phased' ? theirs.map((iid) => [iid]) : [...new Set(theirs.map((iid) => t.cards[iid].owner))].map((owner) => theirs.filter((iid) => t.cards[iid].owner === owner));
+      for (const iids of groups) t = applyRecorded(t, { type: 'move', seat: t.cards[iids[0]].owner, iids, to: 'library', where: 'bottom', leftGame: true });
+    }
   }
   for (const p of t.players) {
-    for (const iid of [...p.zones.battlefield]) {
+    for (const iid of [...p.zones.battlefield, ...(p.zones.phased ?? [])]) {
       const c = t.cards[iid];
-      if (!c) continue;
-      if (gone.has(c.owner)) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'library', where: 'bottom', leftGame: true });
-      else if (gone.has(c.controller)) {
-        // A control effect gave it to them: the effect ends and it goes back. It entered under their control
-        // (a creature of yours they cast or put onto the battlefield): nothing to end, it is exiled (800.4a).
-        const before = out.overlay.baseController?.[iid];
-        const back = before !== undefined && !gone.has(before) && !t.players[before]?.lost ? before : undefined;
-        if (back !== undefined) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: back });
-        else t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'exile' });
+      if (!c || !gone.has(c.controller)) continue;
+      // A control effect gave it to them: the effect ends and it goes back. It entered under their control
+      // (a creature of yours they cast or put onto the battlefield): nothing to end, it is exiled (800.4a).
+      const before = out.overlay.baseController?.[iid];
+      const back = !enteredUnder.has(iid) && before !== undefined && !gone.has(before) && !t.players[before]?.lost ? before : undefined;
+      if (back === undefined) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'exile' });
+      else if (p.zones.battlefield.includes(iid)) t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: back });
+      else {
+        // Phased out: it goes back as it is, still phased out, and phases in with that player's untap step (702.26).
+        t = applyRecorded(t, { type: 'phase', seat: back, iids: [iid], out: false });
+        t = applyRecorded(t, { type: 'control', seat: c.owner, iid, controller: back });
+        t = applyRecorded(t, { type: 'phase', seat: back, iids: [iid], out: true });
       }
     }
+  }
+  // 610.3: "exiled until this leaves the battlefield" by a permanent that just left with them: the cards it still
+  // holds come back at once (a card whose owner has left is no longer in exile, and never returns).
+  const stillInPlay = inPlay(t);
+  const inExile = new Set(t.players.flatMap((p) => p.zones.exile));
+  const returns: TableEvent[] = [];
+  for (const dl of overlay.delayed ?? []) {
+    const back = dl.effects[0];
+    if (dl.event.on !== 'leaves' || !dl.source || !wasInPlay.has(dl.source) || stillInPlay.has(dl.source) || back?.kind !== 'move' || back.from !== 'exile') continue;
+    overlay = { ...overlay, delayed: (overlay.delayed ?? []).filter((x) => x.id !== dl.id) };
+    const to = typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
+    for (const iid of dl.objects) if (t.cards[iid] && inExile.has(iid)) returns.push({ type: 'move', seat: t.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
   }
   for (const seat of seats) out.notes.push(`${t.players[seat]?.name} left the game: everything they own left with them (800.4a)`);
   out.table = t;
   out.overlay = pruneOverlay(overlay, t);
+  return returns;
 }
 
 function applyRecorded(t: TableState, e: TableEvent): TableState {
@@ -631,6 +661,8 @@ export function settle(
     const moved: string[] = [];
     for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
       const want = chars(iid)?.controller;
+      // 800.4c: the effect that gave it to someone else ended and the player it would go back to has left: it is exiled.
+      if (want !== undefined && want !== table.cards[iid].controller && table.players[want]?.lost && table.players.filter((p) => !p.lost).length > 1) { synced = applyRecorded(synced, { type: 'move', seat: table.cards[iid].owner, iids: [iid], to: 'exile' }); continue; }
       if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
     }
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
@@ -657,6 +689,17 @@ export function settle(
       .map((iid) => ({ type: 'counter' as const, seat: main1.activeSeat, iid, kind: 'lore', delta: 1 }))
     : [];
   batch([...tableEvents, ...lore], overlayEvents, options.extraEvents);
+  // 800.4a: a player who left (conceded, or lost) takes their things along at once, before the next state-based
+  // check (an Aura left on nothing goes in the same step). Not when that ends the game (104.2a: the board stays).
+  const departed = new Set<SeatId>();
+  const depart = () => {
+    const now = out.table.players.filter((p) => p.lost && !view.table.players[p.seat].lost && !departed.has(p.seat)).map((p) => p.seat);
+    if (!now.length || out.table.players.filter((p) => !p.lost).length <= 1) return;
+    for (const seat of now) departed.add(seat);
+    const returns = leaveGame(out, now);
+    if (returns.length) batch(returns, []);
+  };
+  depart();
   // 303.4f: an Aura with "enchant player" on the battlefield attached to no player (it wasn't cast): its controller chooses one.
   enchantPlayers(out, behaviourOf, options.choose);
   // 704.3: check, perform all at once, repeat until none apply.
@@ -729,11 +772,12 @@ export function settle(
     // 724.4 / 725.4: a monarch who left hands it to the active player (or the next one).
     const handed = handOverDesignations(beforeLoss, out.table);
     if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
+    depart();
   }
   out.unsure = [...new Set(out.unsure)];
   out.lost = out.table.players.filter((p) => p.lost && !view.table.players[p.seat].lost).map((p) => p.seat);
   // (When that ends the game, 104.2a, the board stays as it was.)
-  if (out.lost.length && out.table.players.filter((p) => !p.lost).length > 1) leaveGame(out, out.lost);
+  depart();
   // 800.4a: a player who left takes no more part; their triggers don't go on the stack.
   out.triggered = out.triggered.filter((t) => !out.table.players[t.controller]?.lost);
   // 104.2a: one player left means the game is over; nothing more goes on the stack.
