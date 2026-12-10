@@ -1,0 +1,1462 @@
+{
+ "batch": "night2-007",
+ "createdAt": "2026-12-10T05:43:11.673Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "0935faa2-fb90-48db-8a92-906ba0f374c7": {
+   "name": "Restless Vinestalk",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Restless Vinestalk",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{U}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 5,
+         "toughness": 5,
+         "addTypes": [
+          "creature"
+         ],
+         "addSubtypes": [
+          "Plant"
+         ],
+         "colors": [
+          "green",
+          "blue"
+         ],
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "set_pt",
+          "what": {
+           "quantifier": "up_to_target",
+           "count": 1,
+           "types": [
+            "creature"
+           ],
+           "notThis": true
+          },
+          "power": 3,
+          "toughness": 3,
+          "layer": "7b"
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Animation adds creature + Plant and sets colours (it stays a land, 205.1b). The attack trigger sets base P/T of up to one other creature in layer 7b."
+  },
+  "af94fd87-ea37-49eb-b5e6-0b1846f23859": {
+   "name": "Rite of Harmony",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Rite of Harmony",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "enters",
+          "what": {
+           "quantifier": "a",
+           "anyTypes": [
+            "creature",
+            "enchantment"
+           ],
+           "controller": "you"
+          }
+         },
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "repeatsUntil": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "param": "{2}{G}{W}",
+       "rule": "702.34"
+      }
+     ]
+    }
+   ],
+   "notes": "A delayed trigger that fires every time for the rest of the turn (603.7)."
+  },
+  "a659c29f-aaca-44c5-8426-cdafcb195f86": {
+   "name": "Rocky Roads",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Rocky Roads",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Mount",
+           "Vehicle"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Pilot",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Pilot"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "crew_power",
+             "what": {
+              "quantifier": "this"
+             },
+             "plus": 2
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "850e2dbd-b904-41b9-8ffe-0aa562837bde": {
+   "name": "Sandstone Oracle",
+   "typeLine": "Artifact Creature — Sphinx",
+   "faces": [
+    {
+     "name": "Sandstone Oracle",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "opponent"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "ref": "cards_in_hand",
+           "of": "that_player"
+          },
+          "op": ">",
+          "right": {
+           "ref": "cards_in_hand",
+           "of": "you"
+          }
+         },
+         "then": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": {
+            "sum": [
+             {
+              "ref": "cards_in_hand",
+              "of": "that_player"
+             },
+             {
+              "multiply": {
+               "ref": "cards_in_hand",
+               "of": "you"
+              },
+              "by": -1
+             }
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The opponent is chosen on resolution, not targeted. The difference is their hand size minus yours."
+  },
+  "dacf7f0d-9ce2-4e28-98a5-e7ec270a4c83": {
+   "name": "Sarinth Steelseeker",
+   "typeLine": "Creature — Human Artificer Scout",
+   "faces": [
+    {
+     "name": "Sarinth Steelseeker",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "artifact"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": "top_of_library",
+         "of": "you"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "types": [
+            "land"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "reveal",
+             "who": "you",
+             "what": {
+              "quantifier": "that"
+             }
+            },
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "that"
+             },
+             "from": "library",
+             "to": "hand"
+            }
+           ],
+           "ifNot": [
+            {
+             "kind": "may",
+             "who": "you",
+             "effects": [
+              {
+               "kind": "move",
+               "what": {
+                "quantifier": "that"
+               },
+               "from": "library",
+               "to": "graveyard"
+              }
+             ]
+            }
+           ]
+          }
+         ],
+         "else": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "that"
+             },
+             "from": "library",
+             "to": "graveyard"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Either way the card did not go to hand (not a land, or you declined) you may put it into the graveyard; otherwise it stays on top."
+  },
+  "929117cd-caa6-402b-9d7b-1f684d75695c": {
+   "name": "Scythecat Cub",
+   "typeLine": "Creature — Cat",
+   "faces": [
+    {
+     "name": "Scythecat Cub",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "ref": "times_resolved_this_turn"
+          },
+          "op": "==",
+          "right": 2
+         },
+         "then": [
+          {
+           "kind": "double",
+           "what": "counters",
+           "of": {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           },
+           "counter": "+1/+1"
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "target",
+            "types": [
+             "creature"
+            ],
+            "controller": "you"
+           },
+           "counter": "+1/+1",
+           "amount": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "One target either way; the second resolution in a turn doubles instead of adding one."
+  },
+  "c6d89c4a-351f-4d63-ba57-b978a695191e": {
+   "name": "Seedship Impact",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Seedship Impact",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "stat": {
+            "stat": "mana_value",
+            "op": "<=",
+            "value": 2
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Lander",
+            "types": [
+             "artifact",
+             "Lander"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The mana value is looked up as it last was (608.2h); the token does not depend on the destruction succeeding."
+  },
+  "0c12abcc-6ada-43b3-8750-9cb6ce2b0785": {
+   "name": "Shadow the Hedgehog",
+   "typeLine": "Legendary Creature — Hedgehog Mercenary",
+   "faces": [
+    {
+     "name": "Shadow the Hedgehog",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "dies",
+          "what": {
+           "quantifier": "another",
+           "types": [
+            "creature"
+           ],
+           "controller": "you",
+           "hasKeywordAny": [
+            "flash",
+            "haste"
+           ]
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you",
+         "manaSpentFrom": {
+          "quantifier": "a",
+          "types": [
+           "artifact"
+          ]
+         }
+        },
+        "keywords": [
+         "split second"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Shadow itself dying always counts, whether or not it still has haste; other creatures need flash or haste as they die (603.10a looks back). Two events so the keyword test is not put on Shadow."
+  },
+  "78301998-fd9b-4cd5-afad-dbcb43cac2a7": {
+   "name": "Shatterskull Smashing // Shatterskull, the Hammer Pass",
+   "typeLine": "Sorcery // Land",
+   "faces": [
+    {
+     "name": "Shatterskull Smashing",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": "X",
+          "op": ">=",
+          "right": 6
+         },
+         "then": [
+          {
+           "kind": "damage",
+           "to": {
+            "quantifier": "up_to_target",
+            "count": 2,
+            "anyTypes": [
+             "creature",
+             "planeswalker"
+            ]
+           },
+           "amount": {
+            "multiply": "X",
+            "by": 2
+           },
+           "divided": true
+          }
+         ],
+         "else": [
+          {
+           "kind": "damage",
+           "to": {
+            "quantifier": "up_to_target",
+            "count": 2,
+            "anyTypes": [
+             "creature",
+             "planeswalker"
+            ]
+           },
+           "amount": "X",
+           "divided": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Shatterskull, the Hammer Pass",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "One group of up to two targets; the amount divided is X, or twice X when X is 6 or more (601.2d: divided as the spell is cast)."
+  },
+  "9e9d538b-a9e5-4d59-b7c1-208fe18110e3": {
+   "name": "Siege-Gang Lieutenant",
+   "typeLine": "Creature — Goblin",
+   "faces": [
+    {
+     "name": "Siege-Gang Lieutenant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "atLeast": 1
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Goblin",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Goblin"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Goblin"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "\"Your commander\": a commander you own that you control (903.3)."
+  },
+  "ff1dd9c1-d1e5-49dd-b8b2-df3e4a41d3e5": {
+   "name": "Skitterbeam Battalion",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Skitterbeam Battalion",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "prototype",
+       "param": "{3}{R}{R} — 2/2",
+       "rule": "702.160"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "was_cast"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The tokens copy it as it is, including the prototype characteristics when it was cast prototyped (707.2, 718.3b)."
+  },
+  "7b1519b1-665c-47b8-8f96-0027410ed81c": {
+   "name": "Skittering Precursor",
+   "typeLine": "Creature — Eldrazi Drone",
+   "faces": [
+    {
+     "name": "Skittering Precursor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "devoid",
+       "rule": "702.114"
+      },
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "is": [
+          "nontoken"
+         ],
+         "noun": "permanent"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Eldrazi Spawn",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Eldrazi",
+           "Spawn"
+          ],
+          "abilities": [
+           {
+            "kind": "activated",
+            "costs": [
+             {
+              "kind": "sacrifice",
+              "what": {
+               "quantifier": "this"
+              }
+             }
+            ],
+            "effects": [
+             {
+              "kind": "add_mana",
+              "produces": [
+               "{C}"
+              ]
+             }
+            ],
+            "isManaAbility": true
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "50b14338-9318-4327-a1dd-c0ef38903cc4": {
+   "name": "Skysovereign, Consul Flagship",
+   "typeLine": "Legendary Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Skysovereign, Consul Flagship",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "opponent"
+         },
+         "amount": 3
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "3",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ]
+  },
+  "2d73a3bd-f052-4f48-9a72-12db03e27249": {
+   "name": "Soul of Windgrace",
+   "typeLine": "Legendary Creature — Cat Avatar",
+   "faces": [
+    {
+     "name": "Soul of Windgrace",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "chosen",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "any"
+         },
+         "from": "graveyard",
+         "to": "battlefield",
+         "tapped": true,
+         "underControlOf": "you"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{B}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "tap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "The land card is chosen on resolution from any graveyard (no target)."
+  },
+  "3c0f99b8-0222-4fac-932a-eb5d77826564": {
+   "name": "Soulstone Sanctuary",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Soulstone Sanctuary",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "creature"
+         ],
+         "keywords": [
+          "vigilance"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "add_types",
+          "what": {
+           "quantifier": "this"
+          },
+          "subtypes": "every_creature_type",
+          "layer": "4"
+         },
+         "duration": "permanent"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "No duration is printed: the change lasts while it stays on the battlefield (611.2a)."
+  },
+  "bc0da02c-2b85-4ddc-9ce0-63934dd14164": {
+   "name": "Sozin's Comet",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Sozin's Comet",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "firebending 5"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "foretell",
+       "param": "{2}{R}",
+       "rule": "702.143"
+      }
+     ]
+    }
+   ],
+   "notes": "Only the creatures you control as it resolves get it (611.2c)."
+  },
+  "e49b902f-a556-4dab-8928-93caf0a3f609": {
+   "name": "Spiked Corridor // Torture Pit",
+   "typeLine": "Enchantment — Room // Enchantment — Room",
+   "faces": [
+    {
+     "name": "Spiked Corridor // Torture Pit",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unlocked",
+        "what": {
+         "quantifier": "this"
+        },
+        "door": 0
+       },
+       "door": 0,
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 3,
+         "token": {
+          "name": "Devil",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Devil"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "damage",
+              "to": "any_target",
+              "amount": 1
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "door": 1,
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "plus": 2,
+        "source": {
+         "quantifier": "a",
+         "controller": "you"
+        },
+        "noncombatOnly": true,
+        "to": "each_opponent"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Room (709.5): each ability works only while its door is unlocked. The right door adds 2 to noncombat damage from your sources to an opponent (players only, not their permanents)."
+  },
+  "6883e79e-0b4f-4fb8-aee3-a3905246a408": {
+   "name": "Spinner of Souls",
+   "typeLine": "Creature — Spider Spirit",
+   "faces": [
+    {
+     "name": "Spinner of Souls",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "reveal_until",
+         "who": "you",
+         "until": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "noun": "card"
+         },
+         "to": "hand",
+         "rest": "bottom_random"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "fde2653f-5270-4b8f-9642-0835dbb076c2": {
+   "name": "Spiteful Banditry",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Spiteful Banditry",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": "X"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "opponent",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "X is the value chosen as it was cast (107.3m); 0 if it entered without being cast."
+  },
+  "58cbac5c-d58e-4794-87f3-9563fce1b53f": {
+   "name": "Spiteful Prankster",
+   "typeLine": "Creature — Devil",
+   "faces": [
+    {
+     "name": "Spiteful Prankster",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "first strike"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_player_or_planeswalker",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

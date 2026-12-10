@@ -1,0 +1,41 @@
+{
+ "batch": "night2-011",
+ "createdAt": "2026-12-10T05:43:11.675Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "48ddba1e-2ad7-463f-9307-d2379a800e51": {
+   "name": "Mizzium Mortars",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Mizzium Mortars",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "notController": "you"
+         },
+         "amount": 4
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "overload",
+       "param": "{3}{R}{R}{R}",
+       "rule": "702.96"
+      }
+     ]
+    }
+   ],
+   "notes": "Target is a creature not controlled by you (notController), not only an opponent-controlled one; overload (702.96b) makes it each."
+  }
+ }
+}

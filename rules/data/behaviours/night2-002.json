@@ -1,0 +1,1696 @@
+{
+ "batch": "night2-002",
+ "createdAt": "2026-12-10T05:32:45.889Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "2e4865c5-a590-4820-81ec-926014ddb8c4": {
+   "name": "Cataclysmic Gearhulk",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Cataclysmic Gearhulk",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "sacrifice_rest",
+         "who": "each_player",
+         "among": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "keep": [
+          {
+           "quantifier": "a",
+           "types": [
+            "artifact"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "types": [
+            "enchantment"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "types": [
+            "planeswalker"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Each player keeps up to one permanent per listed type (one permanent may be kept for only one type), then sacrifices their other nonland permanents."
+  },
+  "1e4146d2-cfa0-4f5e-9761-3c83519b90c3": {
+   "name": "Cave of the Frost Dragon",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Cave of the Frost Dragon",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "fewerThan": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{W}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 3,
+         "toughness": 4,
+         "addTypes": [
+          "creature"
+         ],
+         "addSubtypes": [
+          "Dragon"
+         ],
+         "colors": [
+          "white"
+         ],
+         "keywords": [
+          "flying"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Enters tapped exactly when two or more other lands are controlled, written as \"unless fewer than two\". Still a land: types are added, not set."
+  },
+  "8785f42f-87b9-4a0a-89ce-ea423649ba9c": {
+   "name": "Chain Lightning",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Chain Lightning",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 3
+        },
+        {
+         "kind": "may",
+         "who": "controller_of_target",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "controller_of_target",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{R}{R}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "may",
+           "who": "controller_of_target",
+           "effects": [
+            {
+             "kind": "copy_spell",
+             "what": {
+              "quantifier": "this"
+             },
+             "newTargets": true
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The payer is the targeted player, or the controller of the targeted permanent. The copy is controlled by the player who paid (CR 707.10)."
+  },
+  "515cee6a-a2e1-4eeb-8e1d-293724313b14": {
+   "name": "Chandra's Incinerator",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Chandra's Incinerator",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "thisTurn": {
+          "on": "dealt_damage",
+          "what": "each_opponent",
+          "combat": false
+         },
+         "total": "damage"
+        }
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_damage",
+        "what": {
+         "quantifier": "a",
+         "noun": "object",
+         "controller": "you"
+        },
+        "to": "opponent",
+        "combat": false
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "that_player"
+         },
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Reduction counts all noncombat damage dealt to opponents this turn, from any source. The trigger target must be controlled by the opponent who was dealt the damage."
+  },
+  "5a0eb270-b142-45da-87a2-2f1c4e25db17": {
+   "name": "Chandra's Spitfire",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Chandra's Spitfire",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": "each_opponent",
+        "combat": false
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 3,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Triggers once per opponent dealt noncombat damage, from any source."
+  },
+  "30bb01c1-9253-4251-80e7-fb8236b3d858": {
+   "name": "Chandra, Spark Hunter",
+   "typeLine": "Legendary Planeswalker — Chandra",
+   "faces": [
+    {
+     "name": "Chandra, Spark Hunter",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "subtypes": [
+           "Vehicle"
+          ],
+          "controller": "you"
+         },
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "choose_one",
+           "who": "you",
+           "options": [
+            [
+             {
+              "kind": "sacrifice",
+              "who": "you",
+              "what": {
+               "quantifier": "a",
+               "types": [
+                "artifact"
+               ]
+              }
+             }
+            ],
+            [
+             {
+              "kind": "discard",
+              "who": "you",
+              "amount": 1
+             }
+            ]
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Vehicle",
+          "power": "3",
+          "toughness": "2",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "Vehicle"
+          ],
+          "keywords": [
+           "crew 1"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -7
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "enters",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "artifact"
+             ],
+             "controller": "you"
+            }
+           },
+           "effects": [
+            {
+             "kind": "damage",
+             "to": "any_target",
+             "amount": 3
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "9f50ec9f-78e6-403f-8f41-84d603fee0eb": {
+   "name": "Charred Foyer // Warped Space",
+   "typeLine": "Enchantment — Room // Enchantment — Room",
+   "faces": [
+    {
+     "name": "Charred Foyer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 1,
+         "mode": "play",
+         "until": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Warped Space",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "free_cast",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "zone": "exile"
+        },
+        "oncePerTurn": true
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Paying {0} in place of the mana cost is an alternative cost (CR 118.9) and plays the same as casting without paying the mana cost; alt_cost has no once-per-turn limit, so the standing free-cast permission with oncePerTurn is used. Applies to any spell you cast from exile, whoever owns the card."
+  },
+  "d3bdfb25-dfb2-4df4-b502-ef0909a39f86": {
+   "name": "Cid, Freeflier Pilot",
+   "typeLine": "Legendary Creature — Human Warrior Pilot",
+   "faces": [
+    {
+     "name": "Cid, Freeflier Pilot",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Equipment",
+          "Vehicle"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "subtypes": [
+           "Equipment",
+           "Vehicle"
+          ],
+          "noun": "card"
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "d4d65797-2b92-4265-9169-133120c86c7f": {
+   "name": "Cityscape Leveler",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Cityscape Leveler",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "this"
+        },
+        "who": "you"
+       },
+       "zone": "stack",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "controller_of_target",
+         "amount": 1,
+         "token": {
+          "name": "Powerstone",
+          "types": [
+           "artifact",
+           "Powerstone"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "controller_of_target",
+         "amount": 1,
+         "token": {
+          "name": "Powerstone",
+          "types": [
+           "artifact",
+           "Powerstone"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "unearth",
+       "param": "{8}",
+       "rule": "702.84"
+      }
+     ]
+    }
+   ],
+   "notes": "The one printed ability has two trigger events in two zones (cast: on the stack; attacks: on the battlefield). A triggered ability carries a single zone, so it is written as two triggers with identical effects, which plays the same. With no target chosen nobody creates a Powerstone."
+  },
+  "ceba3d03-be5a-4dd7-b829-7db216a0f44e": {
+   "name": "Clive, Ifrit's Dominant // Ifrit, Warden of Inferno",
+   "typeLine": "Legendary Creature — Human Noble Warrior // Legendary Enchantment Creature — Saga Demon",
+   "faces": [
+    {
+     "name": "Clive, Ifrit's Dominant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "you",
+         "amount": "hand"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": {
+          "devotion": [
+           "red"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{R}{R}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "its_owner"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    },
+    {
+     "name": "Ifrit, Warden of Inferno",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 9,
+        "toughness": 9,
+        "layer": "7b"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "fight",
+         "a": {
+          "quantifier": "this"
+         },
+         "b": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "notThis": true
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2,
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{R}",
+          "{R}",
+          "{R}"
+         ]
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "lore",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 3
+         },
+         "then": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "exile",
+           "to": "battlefield"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The \"you may\" covers the whole enter effect (discard, then draw). Back face 9/9 written as set_pt 7b (convention 18g). Chapters II and III return it front face up under the control of the player whose ability it is (CR 110.2a), so no underControlOf; the activated ability names its owner as printed."
+  },
+  "65d8b481-ebe9-4029-98a8-dd4693340bff": {
+   "name": "Cloudspire Coordinator",
+   "typeLine": "Creature — Human Pilot",
+   "faces": [
+    {
+     "name": "Cloudspire Coordinator",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "thisTurn": {
+           "on": "enters",
+           "what": {
+            "quantifier": "a",
+            "noun": "permanent",
+            "subtypes": [
+             "Mount",
+             "Vehicle"
+            ],
+            "controller": "you"
+           }
+          }
+         },
+         "token": {
+          "name": "Pilot",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Pilot"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "crew_power",
+             "what": {
+              "quantifier": "this"
+             },
+             "plus": 2
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "X counts Mounts and Vehicles that entered under your control this turn, even if they have since left. Each Pilot token counts as 2 more power when crewing or saddling (CR 702.122a, 702.171a)."
+  },
+  "4cdf524a-1a99-4143-823b-d3c5c867c580": {
+   "name": "Colossal Plow",
+   "typeLine": "Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Colossal Plow",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}",
+          "{W}",
+          "{W}"
+         ],
+         "persists": "end_of_turn"
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 3
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "6",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ]
+  },
+  "c5a39f76-dd1b-442c-9f52-08561ecb91ad": {
+   "name": "Country Roads",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Country Roads",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Mount",
+           "Vehicle"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{W}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Pilot",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Pilot"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "crew_power",
+             "what": {
+              "quantifier": "this"
+             },
+             "plus": 2
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "The Pilot token counts as 2 more power when crewing or saddling (CR 702.122a, 702.171a)."
+  },
+  "5e696f9a-425c-470a-870e-10d2ba3bb27d": {
+   "name": "D-7 Battle Cruiser",
+   "typeLine": "Artifact — Spacecraft",
+   "faces": [
+    {
+     "name": "D-7 Battle Cruiser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "station",
+       "rule": "702.184"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "step",
+           "step": "combat",
+           "whose": "your"
+          },
+          "effects": [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Klingon Warrior",
+             "power": "2",
+             "toughness": "1",
+             "colors": [
+              "red"
+             ],
+             "types": [
+              "creature",
+              "Klingon",
+              "Warrior"
+             ],
+             "keywords": [
+              "haste"
+             ]
+            }
+           },
+           {
+            "kind": "delayed",
+            "event": {
+             "on": "step",
+             "step": "end",
+             "whose": "next"
+            },
+            "effects": [
+             {
+              "kind": "sacrifice",
+              "who": "you",
+              "what": {
+               "quantifier": "that"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 3
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "this"
+        },
+        "addTypes": [
+         "creature"
+        ],
+        "power": 3,
+        "toughness": 3,
+        "layer": "4"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "charge",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 8
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Station symbols are static abilities (CR 722.2a-b): with 3 or more charge counters it has the combat trigger (granted, so the count is not rechecked as the trigger resolves); with 8 or more it has flying and is a 3/3 creature as well."
+  },
+  "fdfac093-a5c0-47b4-9052-e0af517d83cf": {
+   "name": "Dance of the Manse",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Dance of the Manse",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": "X",
+          "noun": "card",
+          "anyOf": [
+           {
+            "quantifier": "a",
+            "types": [
+             "artifact"
+            ]
+           },
+           {
+            "quantifier": "a",
+            "types": [
+             "enchantment"
+            ],
+            "notSubtypes": [
+             "Aura"
+            ]
+           }
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": "X"
+          },
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": "X",
+          "op": ">=",
+          "right": 6
+         },
+         "then": [
+          {
+           "kind": "becomes",
+           "what": {
+            "quantifier": "that"
+           },
+           "power": 4,
+           "toughness": 4,
+           "addTypes": [
+            "creature"
+           ],
+           "duration": "permanent"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The 4/4 creature effect has no end; it adds the creature type and sets base power and toughness."
+  },
+  "40760bfa-a423-487c-ba29-043b2d00c736": {
+   "name": "Dark Fortress",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Dark Fortress",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "or",
+        "of": [
+         {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "this",
+           "enteredThisTurn": true
+          }
+         },
+         {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ],
+           "supertypes": [
+            "basic"
+           ]
+          },
+          "atLeast": 1
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "cc913f28-18ef-485e-8d2b-ae0115523020": {
+   "name": "Depala, Pilot Exemplar",
+   "typeLine": "Legendary Creature — Dwarf Pilot",
+   "faces": [
+    {
+     "name": "Depala, Pilot Exemplar",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Dwarf"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "subtypes": [
+          "Vehicle"
+         ],
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_tapped",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{X}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "dig",
+           "who": "you",
+           "amount": "X",
+           "reveal": true,
+           "take": {
+            "upTo": "any",
+            "all": true,
+            "what": {
+             "quantifier": "each",
+             "noun": "card",
+             "subtypes": [
+              "Dwarf",
+              "Vehicle"
+             ]
+            },
+            "to": "hand"
+           },
+           "rest": "bottom_random"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "X is chosen as the trigger resolves. Every Dwarf card and every Vehicle card among the revealed cards must be taken."
+  },
+  "23bf0648-7097-41df-a539-1d36ac42cf9c": {
+   "name": "Depthshaker Titan",
+   "typeLine": "Artifact Creature — Robot",
+   "faces": [
+    {
+     "name": "Depthshaker Titan",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "any_number_target",
+          "types": [
+           "artifact"
+          ],
+          "notTypes": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "artifact",
+          "creature"
+         ]
+        },
+        "keywords": [
+         "melee",
+         "trample",
+         "haste"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "The animation has no stated end (it lasts until they are sacrificed, or on if the sacrifice fails)."
+  },
+  "0157faee-f307-43c0-b308-bbf36ce02e32": {
+   "name": "Dr. Leonard \"Bones\" McCoy",
+   "typeLine": "Legendary Creature — Human Doctor",
+   "faces": [
+    {
+     "name": "Dr. Leonard \"Bones\" McCoy",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flash",
+       "rule": "702.8"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "target",
+             "noun": "card",
+             "anyTypes": [
+              "artifact",
+              "battle",
+              "creature",
+              "enchantment",
+              "land",
+              "planeswalker"
+             ],
+             "notSubtypes": [
+              "Doctor"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "choose",
+            "who": "you",
+            "choice": "object",
+            "what": {
+             "quantifier": "up_to_target",
+             "count": 1,
+             "types": [
+              "creature"
+             ],
+             "notThis": true
+            }
+           },
+           {
+            "kind": "delayed",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "that"
+             }
+            },
+            "repeatsUntil": "end_of_turn",
+            "effects": [
+             {
+              "kind": "delayed",
+              "event": {
+               "on": "step",
+               "step": "end",
+               "whose": "next"
+              },
+              "effects": [
+               {
+                "kind": "move",
+                "what": {
+                 "quantifier": "that"
+                },
+                "from": "graveyard",
+                "to": "battlefield",
+                "underControlOf": "its_owner",
+                "withCounters": {
+                 "counter": "+1/+1",
+                 "amount": 1
+                }
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Second mode: a delayed trigger watching the target for the rest of this turn (it can die only once), which sets up the return at the next end step (CR 603.7)."
+  },
+  "6745e850-68f6-480b-a1e0-e06180dde169": {
+   "name": "Draconic Visitor",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Draconic Visitor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "token_created",
+         "who": "you",
+         "what": {
+          "quantifier": "one_or_more",
+          "noun": "token",
+          "types": [
+           "artifact"
+          ]
+         }
+        },
+        "effects": [
+         {
+          "kind": "create_token",
+          "who": "you",
+          "amount": {
+           "ref": "that_much"
+          },
+          "token": {
+           "name": "Dragon",
+           "power": "5",
+           "toughness": "5",
+           "colors": [
+            "red"
+           ],
+           "types": [
+            "creature",
+            "Dragon"
+           ],
+           "keywords": [
+            "flying"
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Same shape as the accepted record for the Angel version of this replacement (CR 614.1a)."
+  }
+ }
+}

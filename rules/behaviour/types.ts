@@ -366,7 +366,7 @@ export type Effect =
   /** Any other zone change: "put a land card from your hand onto the battlefield", "exile target player's graveyard" uses `exile`. */
   | { kind: 'move'; what: ObjectSpec; from?: Zone; to: Zone | 'library_top' | 'library_bottom'; tapped?: boolean; underControlOf?: Who; optional?: boolean; faceDown?: boolean; transformed?: boolean; /** Enters attacking this player. */ attacking?: 'that_player' | 'defending_player' | 'chosen'; /** With `to: 'library_top'`: that many cards down from the top ("third from the top": 3). */ nthFromTop?: number; /** Enters with these counters (only when it matches `if`). */ withCounters?: { counter: string; amount: Amount; if?: ObjectSpec } | { counter: string; amount: Amount; if?: ObjectSpec }[] }
   /** Reveal cards from the top of a library until one matches; it goes `to`, the others go to `rest`. */
-  | { kind: 'reveal_until'; /** Stop after this many matches (default 1). */ count?: Amount; tapped?: boolean; who: Who; until: ObjectSpec; to: Zone | 'library_top'; optional?: boolean; rest: 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle' }
+  | { kind: 'reveal_until'; /** Stop after this many matches (default 1). */ count?: Amount; tapped?: boolean; who: Who; until: ObjectSpec; to: Zone | 'library_top'; optional?: boolean; rest: 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle'; /** "… onto the battlefield tapped and attacking" (508.4): whom it attacks, as on `move`. */ attacking?: 'that_player' | 'defending_player' | 'chosen' }
   /**
    * Look at / reveal the top N cards, take some, put the rest somewhere.
    * Ponder: amount 3, rest 'top_any_order'. Impulse-style: take { upTo: 1, to: 'hand' }, rest 'bottom_any_order'.

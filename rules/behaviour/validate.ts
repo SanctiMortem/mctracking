@@ -145,7 +145,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       shuffle: { who: 'Who', what: 'ObjectSpec?', zones: 'Zone[]?' },
       scry: { who: 'Who', amount: 'Amount' }, surveil: { who: 'Who', amount: 'Amount' },
       return_from_graveyard: { what: 'ObjectSpec', to: 'Zone', tapped: 'boolean?', underControlOf: 'Who?', faceDown: 'boolean?', transformed: 'boolean?' },
-      reveal_until: { count: 'Amount?', tapped: 'boolean?', who: 'Who', until: 'ObjectSpec', to: `Zone / 'library_top'`, optional: 'boolean?', rest: `'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'` },
+      reveal_until: { count: 'Amount?', tapped: 'boolean?', who: 'Who', until: 'ObjectSpec', to: `Zone / 'library_top'`, optional: 'boolean?', rest: `'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'`, attacking: `'that_player'|'defending_player'|'chosen'?` },
       move: { what: 'ObjectSpec', from: 'Zone?', to: `Zone / 'library_top'|'library_bottom'`, tapped: 'boolean?', underControlOf: 'Who?', optional: 'boolean?', faceDown: 'boolean?', transformed: 'boolean?', attacking: `'that_player'|'defending_player'|'chosen'?`, nthFromTop: 'number?', withCounters: 'WithCounters / WithCounters[]?' },
       dig: { who: 'Who', amount: 'Amount', reveal: 'boolean?', take: 'Take?', rest: `'top_any_order'|'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'|'stay'|'hand'` },
       impulse: { who: 'Who', from: 'Who', amount: 'Amount', mode: `'play'|'cast'`, until: `Duration / 'end_of_next_turn'|'resolution'`, free: 'boolean?', what: 'ObjectSpec?', faceDown: 'boolean?', anyManaType: 'boolean?', rest: `'bottom_random'|'bottom_any_order'|'graveyard'?`, limit: 'number?', altCosts: 'Cost[]?' },

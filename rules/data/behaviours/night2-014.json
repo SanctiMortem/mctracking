@@ -1,0 +1,145 @@
+{
+ "batch": "night2-014",
+ "createdAt": "2026-12-10T05:43:11.676Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "7472af8e-2e93-43b2-bc32-a3741f6d7502": {
+   "name": "Ozai, the Phoenix King",
+   "typeLine": "Legendary Creature — Human Noble",
+   "faces": [
+    {
+     "name": "Ozai, the Phoenix King",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "firebending",
+       "param": "4",
+       "rule": "702.189"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "keep_mana",
+        "who": "you",
+        "becomes": "{R}"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [
+         "flying",
+         "indestructible"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "unspent_mana",
+         "of": "you"
+        },
+        "op": ">=",
+        "right": 6
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "500.5 replaced: mana that would empty from its controller's pool stays as red mana (restrictions on it stay). The six-or-more test reads the whole pool, any colours."
+  },
+  "45682055-d02a-450c-a41d-aa67162ff015": {
+   "name": "Kolodin, Triumph Caster",
+   "typeLine": "Legendary Creature — Human Pilot",
+   "faces": [
+    {
+     "name": "Kolodin, Triumph Caster",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "subtypes": [
+          "Mount",
+          "Vehicle"
+         ]
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "subtypes": [
+          "Mount"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "saddle",
+         "what": {
+          "quantifier": "that"
+         },
+         "rule": "702.171"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "subtypes": [
+          "Vehicle"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "that"
+         },
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "702.171b: the Mount becomes saddled until end of turn without any creature saddling it. The Vehicle becomes an artifact creature until end of turn without being crewed (301.7a: it uses its printed power and toughness)."
+  }
+ }
+}

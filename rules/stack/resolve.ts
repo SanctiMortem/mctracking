@@ -2362,7 +2362,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!a) put = [];
         }
         const to = e.to === 'library_top' ? 'library' : e.to;
-        if (to === 'battlefield') toBattlefield(put, { tapped: e.tapped }, i);
+        if (to === 'battlefield') toBattlefield(put, { tapped: e.tapped, attacking: e.attacking }, i);
         else moveEach(put, to as ZoneId);
         const rest = revealed.filter((x) => !put.includes(x));
         library[seat] = lib.slice(k);

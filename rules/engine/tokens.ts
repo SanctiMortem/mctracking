@@ -12,6 +12,7 @@ import { readCard } from '../behaviour/read';
 import { keywordMatcher } from '../oracle/analyze';
 import type { CardBehaviour } from '../behaviour/types';
 import type { BehaviourOf } from './run';
+import { keywordAbilities } from './keywordAbilities';
 
 const PREDEFINED: Record<string, { type: string; text: string; colors?: string[]; keywords?: string[] }> = {
   Treasure: { type: 'Artifact', text: '{T}, Sacrifice this artifact: Add one mana of any color.' },
@@ -67,7 +68,13 @@ export function tokenBehaviour(id: string): CardBehaviour | null {
     const name = id.split(':')[2] ?? 'token';
     let extra: unknown[] = [];
     try { extra = ab ? (JSON.parse(decodeURIComponent(ab[1])) as unknown[]) : []; } catch { extra = []; }
-    const abilities = [...(kw ? kw[1].split('|').map((k) => ({ kind: 'keyword' as const, name: k })) : []), ...extra];
+    const kws = kw ? kw[1].split('|').map((k) => ({ kind: 'keyword' as const, name: k })) : [];
+    // A keyword that stands for an ability ("crew 1" on a Vehicle token, 702.122a): spelled out, as on a card.
+    const spelled = kws.flatMap((k) => {
+      const m = k.name.match(/^([a-z]+) (\d+)$/i);
+      return m ? keywordAbilities({ kind: 'keyword', name: m[1], param: m[2] }, { name, typeLine: '', manaCost: null, manaValue: null }) : [];
+    });
+    const abilities = [...kws, ...extra, ...spelled];
     const b = { oracleId: id, name, faces: [{ name, abilities }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour;
     cache.set(id, b);
     return b;

@@ -2489,7 +2489,7 @@ class Live {
       const turnOver = r.advance.newTurn || this.table.turn !== turnBefore;
       const stays = (t: TiedMana) => !!t.persists && !(turnOver && t.persists === 'end_of_turn') && !(t.persists === 'end_of_turn' && t.turn !== this.table.turn)
         // "Until end of combat" (firebending, 702.189a): gone once the combat phase is over.
-        && !(t.persists === 'this_combat' && (turnOver || !COMBAT_STEPS.has(this.table.step)));
+        && !(t.persists === 'this_combat' && (turnOver || !COMBAT_STEPS.has(this.table.step ?? '')));
       // Mana with strings attached that would be lost is kept the same way (it keeps its strings).
       const kept = Object.fromEntries(Object.entries(this.snap.tied).map(([k, list]) => [k, list.flatMap((t) => {
         if (stays(t)) return [t];

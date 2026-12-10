@@ -12,9 +12,10 @@
  *  - 702.177a: an exhaust ability is activated only once.
  *  - 702.189: firebending N adds N {R} as the creature attacks; the mana stays until end of combat.
  */
-import type { CardDef } from '@/game';
+import { apply, type CardDef } from '@/game';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
 import { behaviourFor } from '@/rules/engine/catalog';
+import { charsFor } from '@/rules/engine/characteristics';
 import { tokenBehaviour, predefinedTokenDef } from '@/rules/engine/tokens';
 import { LiveTable, type CardSpec } from './liveTable';
 
@@ -201,6 +202,22 @@ describe('crewing with more than its power (702.122a)', () => {
     settle(g);
     expect(g.t.cards[g.field('Ox')[0]].tapped).toBe(true);
   });
+
+  it('a Vehicle token made with "crew 1" can be crewed', () => {
+    const cards = { ...CARDS, Yard: ['Artifact', ''] as CardSpec };
+    const g = new LiveTable(cards, [['Yard', 'Cub'], ['Bear']], { Yard: rec('Yard', 'Artifact', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Buggy', power: '3', toughness: '2', types: ['artifact', 'vehicle'], keywords: ['crew 1'] } }], isManaAbility: false }]) })
+      .put(0, 'Yard', 'Cub').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Yard')[0], index: 0 });
+    settle(g);
+    const buggy = g.field('Buggy')[0];
+    expect(buggy).toBeTruthy();
+    const index = g.behaviourOf(g.t.cards[buggy].defId)!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'crew');
+    expect(index).toBeGreaterThanOrEqual(0);
+    g.act({ kind: 'activate', seat: 0, iid: buggy, index });
+    if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: g.field('Cub') });
+    settle(g);
+    expect(g.t.cards[g.field('Cub')[0]].tapped).toBe(true);
+  });
 });
 
 describe('unspent mana that is not lost (500.5 replaced)', () => {
@@ -344,5 +361,65 @@ describe('exhaust (702.177a)', () => {
     expect(g.field('Racer')).toHaveLength(0);
     g.put(0, 'Racer');
     expect(g.refusal({ kind: 'activate', seat: 0, iid: g.field('Racer')[0], index: 0, pay: { self: true } })).toBeNull();
+  });
+});
+
+describe('revealed until a creature card, which enters tapped and attacking (508.4)', () => {
+  const CARDS = {
+    ...BASE,
+    Twins: ['Creature — Turtle', '', ['7', '7'], 7, '{5}{R}{G}'] as CardSpec,
+    Ogre: ['Creature — Ogre', '', ['3', '3'], 3, '{2}{R}'] as CardSpec,
+    Scroll: ['Artifact', '', undefined, 1, '{1}'] as CardSpec,
+  };
+  const twins = rec('Twins', 'Creature — Turtle', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'reveal_until', who: 'you', until: { quantifier: 'a', noun: 'card', types: ['creature'] }, to: 'battlefield', tapped: true, rest: 'bottom_random', attacking: 'chosen' }] }], ['7', '7']);
+
+  it('the creature card joins the attack tapped, without having attacked; the rest goes to the bottom', () => {
+    const g = new LiveTable(CARDS, [['Twins', 'Scroll', 'Ogre'], ['Bear']], { Twins: twins }).put(0, 'Twins').act({ kind: 'start' });
+    for (const e of [{ type: 'move' as const, seat: 0, iids: [g.hand('Scroll'), g.hand('Ogre')], to: 'library' as const, where: 'top' as const }]) { g.t = apply(g.t, e); g.log.push(e); }
+    const top = g.t.players[0].zones.library.slice(0, 2).map((i) => g.t.defs[g.t.cards[i].defId].name);
+    expect(top).toEqual(['Scroll', 'Ogre']);
+    for (let i = 0; i < 8 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    g.act({ kind: 'answer', seat: 0, answer: g.field('Twins') });
+    settle(g);
+    const ogre = g.field('Ogre')[0];
+    expect(ogre).toBeTruthy();
+    expect(g.t.cards[ogre].tapped).toBe(true);
+    const attackers = (g.snap.overlay.combat?.attackers ?? g.snap.overlay.lastCombat?.attackers ?? []).map((a) => [g.t.defs[g.t.cards[a.iid].defId].name, a.defender]);
+    expect(attackers).toEqual([['Twins', 1], ['Ogre', 1]]);
+    // The artifact card revealed on the way is on the bottom of the library, not in a graveyard.
+    expect(g.t.players[0].zones.library.map((i) => g.t.defs[g.t.cards[i].defId].name)).toContain('Scroll');
+    expect(g.t.players[0].zones.graveyard).toHaveLength(0);
+  });
+});
+
+describe('a Mount that becomes saddled and a Vehicle that becomes a creature as they enter (702.171b, 301.7)', () => {
+  const CARDS = {
+    ...BASE,
+    Marshal: ['Creature — Human Pilot', '', ['2', '3'], 2, '{R}{W}'] as CardSpec,
+    Pony: ['Creature — Horse Mount', 'Saddle 3', ['2', '2'], 0, '{0}'] as CardSpec,
+    Wagon: ['Artifact — Vehicle', 'Crew 3', ['4', '4'], 0, '{0}'] as CardSpec,
+  };
+  const marshal = rec('Marshal', 'Creature — Human Pilot', [
+    { kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', controller: 'you', subtypes: ['Mount', 'Vehicle'] }, keywords: ['haste'], layer: '6' } },
+    { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'a', controller: 'you', subtypes: ['Mount'] } }, effects: [{ kind: 'keyword_action', name: 'saddle', what: { quantifier: 'that' }, rule: '702.171' }] },
+    { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'a', controller: 'you', subtypes: ['Vehicle'] } }, effects: [{ kind: 'becomes', what: { quantifier: 'that' }, addTypes: ['artifact', 'creature'], duration: 'end_of_turn' }] },
+  ], ['2', '3']);
+  const chars = (g: LiveTable) => charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf);
+
+  it('the Mount is saddled this turn with nobody tapped; the Vehicle is a 4/4 artifact creature with haste until end of turn', () => {
+    const g = new LiveTable(CARDS, [['Marshal', 'Pony', 'Wagon'], ['Bear']], { Marshal: marshal }).put(0, 'Marshal').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Pony') });
+    settle(g); settle(g);
+    const pony = g.field('Pony')[0];
+    expect(g.t.cards[pony].chosen?.saddled).toBe(String(g.t.turn));
+    expect(g.t.cards[g.field('Marshal')[0]].tapped).toBeFalsy();
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Wagon') });
+    settle(g); settle(g);
+    const wagon = g.field('Wagon')[0];
+    const c = chars(g)(wagon)!;
+    expect(c.typeLine).toMatch(/Creature/);
+    expect(c.typeLine).toMatch(/Artifact/);
+    expect([c.power, c.toughness]).toEqual([4, 4]);
+    expect(c.keywords.map((k) => k.toLowerCase())).toContain('haste');
   });
 });

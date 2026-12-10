@@ -1,0 +1,1553 @@
+{
+ "batch": "night2-008",
+ "createdAt": "2026-12-10T05:43:38.127Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "bbe3726b-e14d-48d1-8bbf-40d48f1ef8c7": {
+   "name": "Start Your Engines",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Start Your Engines",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Vehicle"
+          ],
+          "controller": "you"
+         },
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 2,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Effects in printed order, so the Vehicles animated first are creatures when the +2/+0 locks in its set (CR 611.2c)."
+  },
+  "d81ade13-e7c7-4fe3-bb0c-5007ed9f1198": {
+   "name": "Sunset Strikemaster",
+   "typeLine": "Creature — Human Monk",
+   "faces": [
+    {
+     "name": "Sunset Strikemaster",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "hasKeyword": "flying"
+         },
+         "amount": 6
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; author record kept."
+  },
+  "68555673-2833-459a-b415-e2805f837778": {
+   "name": "Super Combo",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Super Combo",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "replicate",
+       "param": "{2}",
+       "rule": "702.56"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "source": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "One-sided: your creature is the source, the amount is its power; two targets."
+  },
+  "bf9421d2-54e2-44d8-8b39-2e41192a6517": {
+   "name": "Surgehacker Mech",
+   "typeLine": "Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Surgehacker Mech",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "opponent"
+         },
+         "amount": {
+          "multiply": {
+           "countOf": {
+            "quantifier": "each",
+            "subtypes": [
+             "Vehicle"
+            ],
+            "controller": "you"
+           }
+          },
+          "by": 2
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "4",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "Counted as it resolves, so it counts itself if still there."
+  },
+  "53745903-de8f-42cf-a949-842e5831de30": {
+   "name": "Survey Mechan",
+   "typeLine": "Artifact Creature — Robot",
+   "faces": [
+    {
+     "name": "Survey Mechan",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{10}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 3
+        },
+        {
+         "kind": "draw",
+         "who": "target_player",
+         "amount": 3
+        },
+        {
+         "kind": "gain_life",
+         "who": "target_player",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false,
+       "costChange": {
+        "delta": "-{1}",
+        "per": {
+         "distinct": "name",
+         "among": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Two separate targets: any target for the damage, a target player who both draws and gains. Convention 17 for the reduction."
+  },
+  "1f3c3365-7dc8-47e1-b304-2a09aa229292": {
+   "name": "Szarel, Genesis Shepherd",
+   "typeLine": "Legendary Creature — Insect Druid",
+   "faces": [
+    {
+     "name": "Szarel, Genesis Shepherd",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "graveyard",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "you",
+        "what": {
+         "quantifier": "another",
+         "noun": "permanent",
+         "is": [
+          "nontoken"
+         ]
+        }
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       },
+       "conditionOnTrigger": true,
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "notThis": true
+         },
+         "counter": "+1/+1",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "\"During your turn\" is part of the trigger event, not an intervening if (CR 603.4): conditionOnTrigger. Power read as it resolves."
+  },
+  "12401ad1-b5c9-43dc-9389-04aaf5db8b26": {
+   "name": "Tempestra, Dame of Games",
+   "typeLine": "Legendary Creature — Elemental Illusion",
+   "faces": [
+    {
+     "name": "Tempestra, Dame of Games",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "artifact"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "another_target",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          },
+          "exceptions": {
+           "notLegendary": true
+          }
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Haste is gained after the copy (not a copiable value, CR 707.2), so a separate grant with no end."
+  },
+  "cdda2f04-d59e-4ef8-a26d-964d80750940": {
+   "name": "Terminal Velocity",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Terminal Velocity",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "zone": "hand",
+          "controller": "you",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "creature"
+          ]
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "optional": true
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "leaves",
+            "what": {
+             "quantifier": "this"
+            }
+           },
+           "effects": [
+            {
+             "kind": "damage",
+             "to": {
+              "quantifier": "each",
+              "types": [
+               "creature"
+              ]
+             },
+             "amount": {
+              "stat": "mana_value",
+              "of": {
+               "quantifier": "this"
+              }
+             }
+            }
+           ]
+          },
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "step",
+            "step": "end",
+            "whose": "your"
+           },
+           "effects": [
+            {
+             "kind": "sacrifice",
+             "who": "you",
+             "what": {
+              "quantifier": "this"
+             }
+            }
+           ]
+          }
+         ],
+         "duration": "permanent"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The reader draft lost \"you may\". The gained abilities have no end date."
+  },
+  "57ee0730-3ac5-4f17-ac82-bd4a6673c2bb": {
+   "name": "The Endstone",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Endstone",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "land_played",
+          "who": "you"
+         },
+         {
+          "on": "cast",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell"
+          },
+          "who": "you"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "set_life",
+         "who": "you",
+         "amount": {
+          "multiply": {
+           "ref": "starting_life_total"
+          },
+          "by": 0.5,
+          "round": "up"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Life total becomes a number: gain or lose the difference (CR 119.5)."
+  },
+  "6b78e417-44f8-4ab6-9d3c-e71704fc648e": {
+   "name": "The Great Mound",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "The Great Mound",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Vibranium",
+          "types": [
+           "artifact",
+           "Vibranium"
+          ],
+          "tapped": true
+         }
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{6}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; author record kept."
+  },
+  "2f26f270-26d9-46d3-957f-19f52d51eb03": {
+   "name": "The Legend of Roku // Avatar Roku",
+   "typeLine": "Enchantment — Saga // Legendary Creature — Avatar",
+   "faces": [
+    {
+     "name": "The Legend of Roku",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 3,
+         "mode": "play",
+         "until": "until_end_of_your_next_turn"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Avatar Roku",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "firebending",
+       "param": "4",
+       "rule": "702.189"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{8}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Dragon",
+          "power": "4",
+          "toughness": "4",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Dragon"
+          ],
+          "keywords": [
+           "flying",
+           "firebending 4"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; author record kept."
+  },
+  "82a6fa6f-13c2-4ea3-bec2-c51b56b2783b": {
+   "name": "The Ooze",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Ooze",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "+1/+1"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "counters": "+1/+1",
+          "on": {
+           "quantifier": "that"
+          }
+         },
+         "token": {
+          "name": "Mutagen",
+          "types": [
+           "artifact",
+           "Mutagen"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "noun": "card"
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Mutagen",
+          "types": [
+           "artifact",
+           "Mutagen"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Leaves-the-battlefield trigger looks back at the creature as it last was (CR 603.10a) for both the filter and the count."
+  },
+  "f6ea8085-5ba9-43b6-994d-04be35c5793b": {
+   "name": "The Prydwen, Steel Flagship",
+   "typeLine": "Legendary Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "The Prydwen, Steel Flagship",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ],
+         "types": [
+          "artifact"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Human Knight",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Human",
+           "Knight"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "pump_all",
+             "what": {
+              "quantifier": "this"
+             },
+             "power": 2,
+             "toughness": 2,
+             "layer": "7c"
+            },
+            "condition": {
+             "kind": "this_turn",
+             "event": {
+              "on": "enters",
+              "what": {
+               "quantifier": "a",
+               "types": [
+                "artifact"
+               ],
+               "controller": "you"
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "2",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; author record kept."
+  },
+  "27a7610e-acbe-4a2b-9f61-81b383eb20a5": {
+   "name": "The Regalia",
+   "typeLine": "Legendary Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "The Regalia",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "reveal_until",
+         "who": "you",
+         "until": {
+          "quantifier": "a",
+          "noun": "card",
+          "types": [
+           "land"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "rest": "bottom_random"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "1",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; author record kept."
+  },
+  "9d9b52b2-2edc-4f7f-a8d9-e024b1398847": {
+   "name": "The Restoration of Eiganjo // Architect of Restoration",
+   "typeLine": "Enchantment — Saga // Enchantment Creature — Fox Monk",
+   "faces": [
+    {
+     "name": "The Restoration of Eiganjo",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "subtypes": [
+           "Plains"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "hand",
+         "reveal": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 1
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "target",
+              "noun": "card",
+              "notTypes": [
+               "instant",
+               "sorcery"
+              ],
+              "zone": "graveyard",
+              "controller": "you",
+              "stat": {
+               "stat": "mana_value",
+               "op": "<=",
+               "value": 2
+              }
+             },
+             "to": "battlefield",
+             "tapped": true
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Architect of Restoration",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "blocks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spirit",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Permanent card = not an instant or sorcery card (CR 110.4a). The reflexive trigger targets only once the discard happened (CR 603.12)."
+  },
+  "a46bfaf5-e631-4603-850a-f0074395b2f5": {
+   "name": "The Stasis Coffin",
+   "typeLine": "Legendary Artifact",
+   "faces": [
+    {
+     "name": "The Stasis Coffin",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant_player",
+         "who": "you",
+         "keywords": [
+          "protection from everything"
+         ],
+         "duration": "until_your_next_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; author record kept."
+  },
+  "de4e5120-b958-4dcb-ad78-d0f726b7a881": {
+   "name": "There and Back Again",
+   "typeLine": "Enchantment — Saga",
+   "faces": [
+    {
+     "name": "There and Back Again",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "up_to_target",
+           "count": 1,
+           "types": [
+            "creature"
+           ]
+          },
+          "action": "block"
+         },
+         "duration": "while_source_on_battlefield"
+        },
+        {
+         "kind": "keyword_action",
+         "name": "the ring tempts you",
+         "who": "you",
+         "rule": "701.54"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Mountain"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Smaug",
+          "power": "6",
+          "toughness": "6",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "legendary",
+           "creature",
+           "Dragon"
+          ],
+          "keywords": [
+           "flying",
+           "haste"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "create_token",
+              "who": "you",
+              "amount": 14,
+              "token": {
+               "name": "Treasure",
+               "types": [
+                "artifact",
+                "Treasure"
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Chapter I lasts while you control the Saga (it is sacrificed after III, so normally until then). The Mountain need not be basic and enters untapped."
+  },
+  "70e58068-90d2-4720-a11c-5d243046b4a3": {
+   "name": "Thirst for Meaning",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Thirst for Meaning",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "unless_pays",
+         "who": "you",
+         "costs": [
+          {
+           "kind": "discard",
+           "amount": 1,
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "enchantment"
+            ]
+           }
+          }
+         ],
+         "effects": [
+          {
+           "kind": "discard",
+           "who": "you",
+           "amount": 2
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Either discard one enchantment card, or discard two cards."
+  },
+  "16604fee-cd8d-41e4-8269-3c7ff756613d": {
+   "name": "Tomik, Izzet Sparkmage",
+   "typeLine": "Legendary Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Tomik, Izzet Sparkmage",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "prowess",
+       "rule": "702.108"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "plus": 1,
+        "noncombatOnly": true,
+        "source": {
+         "quantifier": "a",
+         "noun": "object",
+         "controller": "you"
+        },
+        "to": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "opponent",
+         "orPlayer": "opponent"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Prowess stays a keyword; the reader draft also spelled it out as a trigger, dropped."
+  },
+  "2ce20f43-9357-448f-bb40-7315feb08433": {
+   "name": "Toph, the Blind Bandit",
+   "typeLine": "Legendary Creature — Human Warrior Ally",
+   "faces": [
+    {
+     "name": "Toph, the Blind Bandit",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "amount": 2,
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "counters": "+1/+1",
+         "on": {
+          "quantifier": "each",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7a"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Characteristic-defining ability for power only (CR 604.3, layer 7a); toughness is the printed 3."
+  },
+  "99c70f4e-de8a-426d-99aa-17b2f87625ba": {
+   "name": "Training Compound",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Training Compound",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "or",
+        "of": [
+         {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "this",
+           "enteredThisTurn": true
+          }
+         },
+         {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "land"
+           ],
+           "supertypes": [
+            "basic"
+           ]
+          },
+          "atLeast": 1
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; author record kept."
+  }
+ }
+}

@@ -80,12 +80,6 @@
    "missing": "power-up abilities"
   },
   {
-   "oracleId": "45682055-d02a-450c-a41d-aa67162ff015",
-   "name": "Kolodin, Triumph Caster",
-   "batch": "top-017",
-   "missing": "stop being suspected or saddled / become saddled"
-  },
-  {
    "oracleId": "ae9f5c80-bc96-4ab3-bb5b-e8bd470e9eab",
    "name": "Magus Lucea Kane",
    "batch": "top-017",
@@ -120,18 +114,6 @@
    "name": "Opal Palace",
    "batch": "top-018",
    "missing": "spell paid with this mana enters with counters"
-  },
-  {
-   "oracleId": "7472af8e-2e93-43b2-bc32-a3741f6d7502",
-   "name": "Ozai, the Phoenix King",
-   "batch": "top-018",
-   "missing": "unspent mana (amount and keeping it)"
-  },
-  {
-   "oracleId": "82563a5f-cae4-4ece-876c-0df245d2dc58",
-   "name": "Raph & Mikey, Troublemakers",
-   "batch": "top-018",
-   "missing": "reveal_until card enters attacking"
   },
   {
    "oracleId": "35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44",
@@ -230,12 +212,6 @@
    "missing": "opening-hand start with condition, counter and follow-up cost"
   },
   {
-   "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",
-   "name": "Sylvan Library",
-   "batch": "top-021",
-   "missing": "choose among cards drawn this turn"
-  },
-  {
    "oracleId": "ac2173f9-f223-440a-9231-fd98762bdc6f",
    "name": "Force of Negation",
    "batch": "top-021",
@@ -278,28 +254,10 @@
    "missing": "protection from colours outside commander's identity"
   },
   {
-   "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
-   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
-   "batch": "top-022",
-   "missing": "boast twice each turn"
-  },
-  {
-   "oracleId": "6c5b02eb-7829-436a-8555-fea200e4b67f",
-   "name": "Oracle of Mul Daya",
-   "batch": "top-022",
-   "missing": "play with top card of library revealed"
-  },
-  {
    "oracleId": "aa286dd5-aa19-446d-9003-684d81eb57ca",
    "name": "Laboratory Maniac",
    "batch": "top-022",
    "missing": "replacement that applies only under a condition (empty library)"
-  },
-  {
-   "oracleId": "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
-   "name": "Conduit of Worlds",
-   "batch": "top-022",
-   "missing": "cast a card now paying its costs; no more spells this turn"
   },
   {
    "oracleId": "b01e698b-608a-4fc7-8073-b01d044743ec",
@@ -356,12 +314,6 @@
    "missing": "opponent splits cards into two piles"
   },
   {
-   "oracleId": "92f6c063-a740-4c3c-a60a-569fd298854d",
-   "name": "Sphere of Safety",
-   "batch": "top-023",
-   "missing": "attack restriction covering your planeswalkers"
-  },
-  {
    "oracleId": "08b13e1f-27ca-40a8-b5ed-88ac933d24bf",
    "name": "Archivist of Oghma",
    "batch": "top-023",
@@ -398,22 +350,10 @@
    "missing": "copy a card in exile and cast the copy"
   },
   {
-   "oracleId": "92cfba68-12f6-4f97-9187-0f6a39656a0f",
-   "name": "The Soul Stone",
-   "batch": "top-023",
-   "missing": "harness and harnessed-only ability"
-  },
-  {
    "oracleId": "690c7f8e-fea2-4920-afa7-02ff120701a1",
    "name": "Spinerock Knoll",
    "batch": "top-023",
    "missing": "condition on damage dealt to a player this turn"
-  },
-  {
-   "oracleId": "188da0ad-8524-4fb2-915e-1876dc9df89f",
-   "name": "Peregrin Took",
-   "batch": "top-023",
-   "missing": "extra token added when creating tokens"
   },
   {
    "oracleId": "40362fe0-a1a9-4d76-8c35-eac474b91af5",
@@ -504,12 +444,6 @@
    "name": "Devoted Druid",
    "batch": "top-024",
    "missing": "put a counter on itself as a cost"
-  },
-  {
-   "oracleId": "562d71b9-1646-474e-9293-55da6947a758",
-   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
-   "batch": "top-024",
-   "missing": "targets must each have a different mana value"
   },
   {
    "oracleId": "39d8406a-90c3-460c-b4e8-0f590573db51",
@@ -614,22 +548,10 @@
    "missing": "prevent only the next damage from a chosen source"
   },
   {
-   "oracleId": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
-   "name": "Silent Arbiter",
-   "batch": "top-025",
-   "missing": "limit on number of attackers or blockers"
-  },
-  {
    "oracleId": "40eb9904-dea3-47cf-963a-04821f98ba64",
    "name": "The Black Gate",
    "batch": "top-025",
    "missing": "choose a player with the most life"
-  },
-  {
-   "oracleId": "3db16fb8-5650-4568-b975-42ad3d44ebcd",
-   "name": "Electro, Assaulting Battery",
-   "batch": "top-025",
-   "missing": "unspent mana of a colour persists (static)"
   },
   {
    "oracleId": "d0dd425b-fdba-41b4-b9e6-f5161610bd7e",
@@ -812,12 +734,6 @@
    "missing": "trigger: Ring-bearer chosen"
   },
   {
-   "oracleId": "78301998-fd9b-4cd5-afad-dbcb43cac2a7",
-   "name": "Shatterskull Smashing // Shatterskull, the Hammer Pass",
-   "batch": "top-029",
-   "missing": "damage divided among targets"
-  },
-  {
    "oracleId": "8a83ecee-092b-456c-803f-a9aaa17c4da9",
    "name": "Exploration Broodship",
    "batch": "top-029",
@@ -828,12 +744,6 @@
    "name": "No Mercy",
    "batch": "top-029",
    "missing": "trigger: creature deals damage to you"
-  },
-  {
-   "oracleId": "9070c98b-fd01-4eeb-a4ec-fc464946c7c0",
-   "name": "Stridehangar Automaton",
-   "batch": "top-029",
-   "missing": "token creation adds a different extra token"
   },
   {
    "oracleId": "6aea681e-88d2-48df-a717-3ce0bc95205b",
@@ -864,12 +774,6 @@
    "name": "Invasion of Ikoria // Zilortha, Apex of Ikoria",
    "batch": "top-030",
    "missing": "assign combat damage as though unblocked"
-  },
-  {
-   "oracleId": "adfcdadd-ddda-477b-8e72-0cae2430fb63",
-   "name": "Baleful Mastery",
-   "batch": "top-030",
-   "missing": "alternative cost was paid condition"
   },
   {
    "oracleId": "7424560f-557f-4bc9-a3e7-eb890c73aaa3",
@@ -944,12 +848,6 @@
    "missing": "chosen cards must have different names"
   },
   {
-   "oracleId": "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
-   "name": "Case of the Locked Hothouse",
-   "batch": "top-032",
-   "missing": "Case solved state"
-  },
-  {
    "oracleId": "94fac5fe-97d5-4c12-a80c-8efff9d853ae",
    "name": "Blood Moon",
    "batch": "top-033",
@@ -974,12 +872,6 @@
    "missing": "escaped condition"
   },
   {
-   "oracleId": "605f719d-01f8-406c-9d4c-3f4992c6a69f",
-   "name": "Smuggler's Surprise",
-   "batch": "top-033",
-   "missing": "take cards from among the milled cards"
-  },
-  {
    "oracleId": "3c22e031-4804-4c31-bd3c-c3f29d456b34",
    "name": "Fiery Confluence",
    "batch": "top-033",
@@ -990,12 +882,6 @@
    "name": "Cultivator Colossus",
    "batch": "top-033",
    "missing": "repeat process until declined"
-  },
-  {
-   "oracleId": "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29",
-   "name": "Goblin Welder",
-   "batch": "top-033",
-   "missing": "both targets must still be legal; simultaneous swap"
   },
   {
    "oracleId": "f63c2438-27d4-449a-828f-f0a2ea86ff16",
@@ -1178,12 +1064,6 @@
    "missing": "control a player during their turn"
   },
   {
-   "oracleId": "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169",
-   "name": "Lazotep Quarry",
-   "batch": "top-040",
-   "missing": "copy exception: sets colour and creature type"
-  },
-  {
    "oracleId": "0cdece2a-0bdf-4e6d-9ddc-4a8d58b2ec29",
    "name": "Tree of Perdition",
    "batch": "top-040",
@@ -1212,12 +1092,6 @@
    "name": "Summon: Fenrir",
    "batch": "top-041",
    "missing": "delayed 'next spell you cast this turn' trigger; that permanent enters with an extra counter"
-  },
-  {
-   "oracleId": "fd1998c0-c18e-4310-82de-b6320be5fe10",
-   "name": "The Last Agni Kai",
-   "batch": "top-041",
-   "missing": "excess damage as an amount; mana of one colour kept until end of turn"
   },
   {
    "oracleId": "891d2690-7144-4f87-b6ef-96f2469780a9",
@@ -1328,12 +1202,6 @@
    "missing": "all opponents choose first, then effects grouped by choice"
   },
   {
-   "oracleId": "483c747a-b602-4747-95bc-72c2c17ed509",
-   "name": "The Aetherspark",
-   "batch": "top-038",
-   "missing": "permanent can't be attacked"
-  },
-  {
    "oracleId": "dbf0ad03-ab31-49d2-89b1-05b45948a61f",
    "name": "Vorinclex, Voice of Hunger",
    "batch": "top-038",
@@ -1350,6 +1218,348 @@
    "name": "Battle Angels of Tyr",
    "batch": "top-038",
    "missing": "more than each other player"
+  },
+  {
+   "oracleId": "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
+   "name": "Case of the Locked Hothouse",
+   "batch": "night2-002",
+   "missing": "Case solved state"
+  },
+  {
+   "oracleId": "626e8acc-20da-496c-9a79-bfbf7529c01d",
+   "name": "Chandra, Acolyte of Flame",
+   "batch": "night2-002",
+   "missing": "cast a card now paying its costs"
+  },
+  {
+   "oracleId": "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
+   "name": "Conduit of Worlds",
+   "batch": "night2-002",
+   "missing": "cast a card now paying its costs"
+  },
+  {
+   "oracleId": "1b30210d-10e9-4703-8967-032063bb4f26",
+   "name": "Cut Down",
+   "batch": "night2-002",
+   "missing": "filter: total power and toughness"
+  },
+  {
+   "oracleId": "9c6ac895-0644-47ea-8a40-8f35cbbeba42",
+   "name": "Cybership",
+   "batch": "night2-002",
+   "missing": "face-down permanents with set characteristics"
+  },
+  {
+   "oracleId": "81c2913f-42b7-4cfa-adc0-b3416fbe2ec6",
+   "name": "Desert Were-Worm",
+   "batch": "night2-002",
+   "missing": "attack with total power N or more"
+  },
+  {
+   "oracleId": "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29",
+   "name": "Goblin Welder",
+   "batch": "night2-004",
+   "missing": "second target in the first target's controller's graveyard; both-or-nothing simultaneous swap"
+  },
+  {
+   "oracleId": "a4e34165-4e53-4c31-bf61-eb772bc3c054",
+   "name": "Gremlin Tamer",
+   "batch": "night2-004",
+   "missing": "fully unlock a Room trigger"
+  },
+  {
+   "oracleId": "c8f8b4ed-8455-45cd-a24c-e2f42cd5e5b1",
+   "name": "Hawkeye, Young Avenger",
+   "batch": "night2-004",
+   "missing": "damage increased by a computed amount"
+  },
+  {
+   "oracleId": "7dc7d90d-5979-4c4a-9183-392e0e0b878a",
+   "name": "Hell to Pay",
+   "batch": "night2-004",
+   "missing": "excess damage as an amount"
+  },
+  {
+   "oracleId": "4abb227a-534e-4300-9009-065a10f10e8a",
+   "name": "Inquisitive Glimmer",
+   "batch": "night2-004",
+   "missing": "unlock cost reduction"
+  },
+  {
+   "oracleId": "4fca09ac-8134-43d9-a84b-686db5e2bf69",
+   "name": "Kalain, Reclusive Painter",
+   "batch": "night2-004",
+   "missing": "amount of mana from a Treasure spent to cast a spell"
+  },
+  {
+   "oracleId": "9ea58595-fcb9-455c-9558-b6a3fb2b83c5",
+   "name": "Karmic Justice",
+   "batch": "night2-004",
+   "missing": "trigger on a permanent destroyed by an opponent's spell or ability"
+  },
+  {
+   "oracleId": "39f4bf0e-47d5-4ae8-a504-71acda849850",
+   "name": "Kozilek, the Broken Reality",
+   "batch": "night2-005",
+   "missing": "up to N target players; number of cards manifested this way"
+  },
+  {
+   "oracleId": "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795",
+   "name": "Kroxa, Titan of Death's Hunger",
+   "batch": "night2-005",
+   "missing": "condition \"it escaped\"; players who did not discard a nonland card this way"
+  },
+  {
+   "oracleId": "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169",
+   "name": "Lazotep Quarry",
+   "batch": "night2-005",
+   "missing": "copy exception that replaces creature types"
+  },
+  {
+   "oracleId": "7cbdba72-ed33-40c6-a9c0-4d65c280a4d0",
+   "name": "Lifestream's Blessing",
+   "batch": "night2-005",
+   "missing": "amount locked in as the spell was cast"
+  },
+  {
+   "oracleId": "0ba134d8-ee7d-48ec-8dc6-57942b8e9261",
+   "name": "Liliana of the Veil",
+   "batch": "night2-005",
+   "missing": "separate into piles"
+  },
+  {
+   "oracleId": "a800bec4-bacc-43f9-a773-dd795959935b",
+   "name": "Locke, Treasure Hunter",
+   "batch": "night2-005",
+   "missing": "condition on what was milled this way; cast only one spell from among those cards"
+  },
+  {
+   "oracleId": "59322432-591a-4e8d-aff5-12ca1feb1028",
+   "name": "Magmatic Galleon",
+   "batch": "night2-005",
+   "missing": "excess damage trigger"
+  },
+  {
+   "oracleId": "e8c36337-135c-460d-a1da-cc01743dda71",
+   "name": "Master of Barbs",
+   "batch": "night2-005",
+   "missing": "damage trigger once per batch"
+  },
+  {
+   "oracleId": "800fb917-8898-4eba-9f94-aec6e9d75236",
+   "name": "Mazemind Tome",
+   "batch": "night2-005",
+   "missing": "put a counter on the source as a cost; state trigger (603.8)"
+  },
+  {
+   "oracleId": "1939679b-ea2e-4a75-b3ce-d7af68437484",
+   "name": "Michelangelo, Improviser",
+   "batch": "night2-005",
+   "missing": "one of each type from hand at once"
+  },
+  {
+   "oracleId": "22fa2860-d746-4429-b7e3-3403bef27f7b",
+   "name": "Midnight Crusader Shuttle",
+   "batch": "night2-005",
+   "missing": "put a permanent already on the battlefield into the attack"
+  },
+  {
+   "oracleId": "a806f4ee-f48a-46c3-8772-5aaabebe4c7e",
+   "name": "Mindslaver",
+   "batch": "night2-005",
+   "missing": "control another player's turn"
+  },
+  {
+   "oracleId": "5542ea4d-34ab-4f89-8894-793a7038f501",
+   "name": "Monstrous Emergence",
+   "batch": "night2-005",
+   "missing": "choose a permanent as a cost"
+  },
+  {
+   "oracleId": "20d20254-0f77-429a-a74e-0aec08d18f2d",
+   "name": "Myojin of Roaring Blades",
+   "batch": "night2-005",
+   "missing": "enters with counters only if cast from hand"
+  },
+  {
+   "oracleId": "562d71b9-1646-474e-9293-55da6947a758",
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "batch": "night2-001",
+   "missing": "targets with different mana values"
+  },
+  {
+   "oracleId": "adfcdadd-ddda-477b-8e72-0cae2430fb63",
+   "name": "Baleful Mastery",
+   "batch": "night2-001",
+   "missing": "condition: alternative cost was paid"
+  },
+  {
+   "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
+   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+   "batch": "night2-001",
+   "missing": "boast twice each turn"
+  },
+  {
+   "oracleId": "1fef13d8-5da2-46a6-91ed-7a31bd46e538",
+   "name": "Bumi, Unleashed",
+   "batch": "night2-001",
+   "missing": "attack restriction during the extra combat"
+  },
+  {
+   "oracleId": "d9f01177-2237-475e-ad91-114bfae077ce",
+   "name": "Calix, Destiny's Hand",
+   "batch": "night2-001",
+   "missing": "exile until another target permanent leaves"
+  },
+  {
+   "oracleId": "f7d52eac-edc9-464b-a163-07c136aa6e4c",
+   "name": "Elegy Acolyte",
+   "batch": "night2-003",
+   "missing": "condition: a spell was warped this turn"
+  },
+  {
+   "oracleId": "c9db5293-4866-46ec-9ae8-059d27bd50fc",
+   "name": "Entity Tracker",
+   "batch": "night2-003",
+   "missing": "trigger: you fully unlock a Room"
+  },
+  {
+   "oracleId": "96cc63af-69d1-4493-b241-0cb244a9e48a",
+   "name": "Firebender Ascension",
+   "batch": "night2-003",
+   "missing": "trigger: a creature's attack makes its own triggered ability trigger"
+  },
+  {
+   "oracleId": "dc440b62-0bf0-4f23-9210-3550ff0a8d4d",
+   "name": "Fortune, Loyal Steed",
+   "batch": "night2-003",
+   "missing": "object: creature that saddled it this turn"
+  },
+  {
+   "oracleId": "888e711a-1251-4704-8ef1-b4b98ec54b5a",
+   "name": "Nahiri's Lithoforming",
+   "batch": "night2-006",
+   "missing": "enters-tapped replacement with a duration (this turn)"
+  },
+  {
+   "oracleId": "4012b400-7dcd-43d6-8806-39a3cb743d8f",
+   "name": "Neyali, Suns' Vanguard",
+   "batch": "night2-006",
+   "missing": "play permission open only in turns you attacked with a token"
+  },
+  {
+   "oracleId": "6c5b02eb-7829-436a-8555-fea200e4b67f",
+   "name": "Oracle of Mul Daya",
+   "batch": "night2-006",
+   "missing": "play with top card of library revealed"
+  },
+  {
+   "oracleId": "188da0ad-8524-4fb2-915e-1876dc9df89f",
+   "name": "Peregrin Took",
+   "batch": "night2-006",
+   "missing": "extra token added when creating tokens"
+  },
+  {
+   "oracleId": "c4c6083a-b0b5-4c6b-9f11-9f4fe38417c2",
+   "name": "Pyrewood Gearhulk",
+   "batch": "night2-006",
+   "missing": "all damage can't be prevented this turn"
+  },
+  {
+   "oracleId": "796009b3-73b5-42c0-a490-66f12be5a42e",
+   "name": "Braid of Fire",
+   "batch": "night2-010",
+   "missing": "cost that adds mana"
+  },
+  {
+   "oracleId": "11765eaf-87a1-48bd-90c1-7a5f21be5918",
+   "name": "Roxanne, Starfall Savant",
+   "batch": "night2-007",
+   "missing": "mana of a type the tapped permanent produced"
+  },
+  {
+   "oracleId": "429eff2b-635b-43f6-b20f-82e25992c0b9",
+   "name": "Sandwurm Convergence",
+   "batch": "night2-007",
+   "missing": "attack restriction covering your planeswalkers"
+  },
+  {
+   "oracleId": "44443716-8356-40cd-a879-35264b29108c",
+   "name": "Scheming Silvertongue // Sign in Blood",
+   "batch": "night2-007",
+   "missing": "prepared"
+  },
+  {
+   "oracleId": "25443ea4-3177-4e29-a2b1-f3fee60b3205",
+   "name": "Secret Invasion",
+   "batch": "night2-007",
+   "missing": "target other than the enchanted creature"
+  },
+  {
+   "oracleId": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
+   "name": "Silent Arbiter",
+   "batch": "night2-007",
+   "missing": "limit on number of attackers or blockers"
+  },
+  {
+   "oracleId": "605f719d-01f8-406c-9d4c-3f4992c6a69f",
+   "name": "Smuggler's Surprise",
+   "batch": "night2-007",
+   "missing": "take cards from among the milled cards"
+  },
+  {
+   "oracleId": "92f6c063-a740-4c3c-a60a-569fd298854d",
+   "name": "Sphere of Safety",
+   "batch": "night2-007",
+   "missing": "attack restriction covering your planeswalkers"
+  },
+  {
+   "oracleId": "9070c98b-fd01-4eeb-a4ec-fc464946c7c0",
+   "name": "Stridehangar Automaton",
+   "batch": "night2-008",
+   "missing": "token creation adds a different extra token"
+  },
+  {
+   "oracleId": "79d46e09-2548-440f-9c02-3c3dc39a0cd1",
+   "name": "Sundial of the Infinite",
+   "batch": "night2-008",
+   "missing": "end the turn"
+  },
+  {
+   "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",
+   "name": "Sylvan Library",
+   "batch": "night2-008",
+   "missing": "choose among cards drawn this turn"
+  },
+  {
+   "oracleId": "483c747a-b602-4747-95bc-72c2c17ed509",
+   "name": "The Aetherspark",
+   "batch": "night2-008",
+   "missing": "permanent can't be attacked"
+  },
+  {
+   "oracleId": "43040c34-acad-4d62-893d-fd606fa9d8fe",
+   "name": "The Brothers' War",
+   "batch": "night2-008",
+   "missing": "two target players"
+  },
+  {
+   "oracleId": "fd1998c0-c18e-4310-82de-b6320be5fe10",
+   "name": "The Last Agni Kai",
+   "batch": "night2-008",
+   "missing": "excess damage as an amount"
+  },
+  {
+   "oracleId": "9b0b217d-cc9d-4187-89cb-f13160ed2983",
+   "name": "The Rise of Sozin // Fire Lord Sozin",
+   "batch": "night2-008",
+   "missing": "searching an opponent's graveyard, hand and library"
+  },
+  {
+   "oracleId": "92cfba68-12f6-4f97-9187-0f6a39656a0f",
+   "name": "The Soul Stone",
+   "batch": "night2-008",
+   "missing": "harness and harnessed-only ability"
   }
  ]
 }
