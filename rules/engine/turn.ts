@@ -115,6 +115,14 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     const extra = (view?.overlay.extraTurns ?? []).find((x) => table.players[x] && !table.players[x].lost);
     seat = extra !== undefined ? extra : nextLiveSeat(table, table.activeSeat);
     if (view?.overlay.extraTurns?.length) overlayEvents.push({ type: 'extra_turn', seat: view.overlay.extraTurns[0], used: true });
+    // 614.10: a player told to skip their next turn doesn't take it; one such effect is used for each turn skipped (614.10a).
+    const turnSkips = (view?.overlay.skips ?? []).filter((x) => x.what === 'turn').map((x) => x.seat);
+    for (let k = 0; k < 12 && turnSkips.includes(seat); k++) {
+      turnSkips.splice(turnSkips.indexOf(seat), 1);
+      overlayEvents.push({ type: 'skip', seat, what: 'turn', used: true });
+      manual.push(`${table.players[seat]?.name} skips this turn (614.10)`);
+      seat = nextLiveSeat(table, k === 0 && extra !== undefined ? table.activeSeat : seat);
+    }
     newTurn = true;
     step = 'untap';
     // 800.4k-m: a player who left the game and whose turn would have begun now doesn't take it, but what lasted
@@ -157,9 +165,11 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     return !!view && !!combat?.behaviourOf && activeStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'));
   };
   if (!newTurn) {
-    if (step === 'upkeep' && skips('upkeep')) step = 'draw';
-    if (step === 'draw' && skips('draw')) step = 'main1';
-    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skips('combat')) step = 'main2';
+    // (Said to the table, so nobody wonders where the step went.)
+    const skipped = (what: 'upkeep' | 'draw' | 'combat', words: string) => { if (!skips(what)) return false; manual.push(`${table.players[seat]?.name} skips this ${words} (614.10)`); return true; };
+    if (step === 'upkeep' && skipped('upkeep', 'upkeep step')) step = 'draw';
+    if (step === 'draw' && skipped('draw', 'draw step')) step = 'main1';
+    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skipped('combat', 'combat phase')) step = 'main2';
   }
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 

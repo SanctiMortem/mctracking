@@ -18,6 +18,7 @@
  */
 import { keywordEntryEvents } from './keywordAbilities';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
+import { apply } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
@@ -30,7 +31,7 @@ import { activeReplacements, activeStatics, covers, type ActiveReplacement } fro
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
-import { countersBarred, drawCap, permanentCant, ruleSource, untapStep } from './restrictions';
+import { cantPayLife, countersBarred, drawCap, permanentCant, ruleSource, untapStep } from './restrictions';
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -75,7 +76,12 @@ function whoCovers(who: string | undefined, seat: SeatId, controller: SeatId): b
   return false;
 }
 
-type Step = { label: string; apply: (n: number) => number };
+/**
+ * One replacement or prevention effect on a number. `gain`: what it takes off matters beyond the result (a shield
+ * that is used up: -1, the less the better; one that does something for each 1 prevented: +1); `used` hears how
+ * much it took off, once the order is settled.
+ */
+type Step = { label: string; apply: (n: number) => number; gain?: 1 | -1; used?: (prevented: number) => void };
 
 function stepOf(r: ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'multiply' }> }, t: TableState): Step {
   const e = r.effect;
@@ -109,18 +115,32 @@ function permutations<T>(xs: T[], max = 24): T[][] {
  * less damage to themselves).
  */
 function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: 'max' | 'min', ctx: ReplaceCtx): number {
-  if (!steps.length) return n;
-  const orders = permutations(steps, 24);
-  const results = orders.map((o) => o.reduce((v, s) => s.apply(v), n));
-  if (new Set(results).size <= 1) return results[0];
-  const labels = orders.map((o) => o.map((s) => s.label).join(' then '));
-  // 616.1: the affected player orders them. Asked on every counter or token (Hardened Scales with
-  // Branching Evolution: thousands of times in a game), so the engine applies the order that's best
-  // for them, as they'd choose, and says so once; they can fix it by hand on the rare time they wouldn't.
-  void what;
-  const best = prefer === 'max' ? Math.max(...results) : Math.min(...results);
-  ctx.notes.push(`${labels[results.indexOf(best)]}: the order best for ${ctx.view.table.players[seat]?.name} (616.1)`);
-  return best;
+  let left = steps;
+  let v = n;
+  const done = (order: Step[]) => order.reduce((x, s) => { const y = s.apply(x); if (x > y) s.used?.(x - y); return y; }, v);
+  while (left.length) {
+    const orders = permutations(left, 24);
+    // What an order gives: the number, and how much each shield that counts what it prevents took off.
+    const runs = orders.map((o) => { let x = v, gain = 0; const took = o.map((s) => { const y = s.apply(x); const d = x - y; x = y; if (s.gain) gain += s.gain * d; return s.gain ? `${left.indexOf(s)}:${d}` : ''; }); return { x, gain, key: `${x}|${took.sort().join(',')}` }; });
+    if (new Set(runs.map((r) => r.key)).size <= 1) return done(orders[0]);
+    // The order they'd most likely want goes first (the plain answer; the only one when there's nobody to ask).
+    const goal = prefer === 'max' ? Math.max(...runs.map((r) => r.x)) : Math.min(...runs.map((r) => r.x));
+    const top = Math.max(...runs.filter((r) => r.x === goal).map((r) => r.gain));
+    const best = orders[runs.findIndex((r) => r.x === goal && r.gain === top)];
+    const who = ctx.view.table.players[seat]?.name;
+    // (Nobody to ask: no chooser, or the one affected isn't a player at a phone, as the solo table's goldfish.)
+    if (!ctx.choose || !ctx.view.table.players[seat] || ctx.view.table.players[seat].lost) {
+      ctx.notes.push(`${best.map((s) => s.label).join(' then ')}: the order best for ${who} (616.1)`);
+      return done(best);
+    }
+    // 616.1: the affected player chooses which applies first; then what still applies is looked at again (616.1f).
+    const options = [best[0], ...left.filter((s) => s !== best[0])].filter((s, i, all) => all.findIndex((o) => o.label === s.label) === i);
+    const a = ctx.choose({ kind: 'choose_option', seat, options: options.map((s) => s.label), text: `${who}: ${what} — several effects change it; which applies first? (616.1)` });
+    const pick = options[typeof a === 'number' ? a : 0] ?? options[0];
+    v = done([pick]);
+    left = left.filter((s) => s !== pick);
+  }
+  return v;
 }
 
 const multiplies = (rs: ActiveReplacement[], what: string) =>
@@ -174,6 +194,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       case 'token_create': {
         // "Instead" (Divine Visitation): tokens of one kind become another.
         let ev = e;
+        let changedBy = '';
         for (const r of reps) {
           const x = r.effect;
           if (x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'token_created') continue;
@@ -181,13 +202,24 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           if (x.event.what && !fitsObject({ ...x.event.what, quantifier: 'a', noun: undefined }, tokenInfo(e.def, e.seat), { controller: r.controller, sourceIid: r.sourceIid })) continue;
           const make = x.effects.length === 1 && x.effects[0].kind === 'create_token' ? x.effects[0] : null;
           if (!make || make.token.copyOf) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replace the tokens by hand`); continue; }
+          changedBy = nameOf(table, r.sourceIid);
           ev = { ...ev, def: { ...e.def, id: `token:${make.token.name}:${make.token.power ?? ''}/${make.token.toughness ?? ''}`, name: make.token.name, power: make.token.power ?? null, toughness: make.token.toughness ?? null, typeLine: `Token ${make.token.types.filter((t) => t !== make.token.name).map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${make.token.name}` } };
         }
-        const steps = multiplies(reps, 'tokens')
+        const doublers = (def: CardDef) => multiplies(reps, 'tokens')
           .filter((r) => whoCovers(r.effect.who, ev.seat, r.controller))
-          .filter((r) => !r.effect.filter || typeof r.effect.filter === 'string' || fitsObject({ ...r.effect.filter, quantifier: 'a', noun: undefined }, tokenInfo(ev.def, ev.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true)
-          .map((r) => stepOf(r, table));
-        out.push({ ...ev, count: ordered(ev.count, steps, ev.seat, `${ev.count} ${ev.def.name} token(s)`, 'max', ctx) });
+          .filter((r) => !r.effect.filter || typeof r.effect.filter === 'string' || fitsObject({ ...r.effect.filter, quantifier: 'a', noun: undefined }, tokenInfo(def, ev.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true);
+        let count = ev.count;
+        let rs = doublers(ev.def);
+        // 616.1: tokens that become another kind, and an effect that counts only the kind they were: the player
+        // creating them chooses which applies first; what still applies is looked at again after it (616.1f).
+        const early = changedBy ? doublers(e.def).filter((r) => !rs.includes(r)) : [];
+        if (early.length) {
+          const options = [changedBy, ...early.map((r) => nameOf(table, r.sourceIid))];
+          const a = ctx.choose?.({ kind: 'choose_option', seat: e.seat, options, text: `${table.players[e.seat]?.name}: ${e.count} ${e.def.name} token(s) — several effects change them; which applies first? (616.1)` });
+          if (a === undefined) ctx.notes.push(`${options.join(', ')}: each changes those tokens; ${changedBy} was applied first — ${table.players[e.seat]?.name} chooses (616.1)`);
+          else if (typeof a === 'number' && a > 0) { count = ordered(count, [early[a - 1], ...early.filter((_, k) => k !== a - 1)].map((r) => stepOf(r, table)), ev.seat, `${e.count} ${e.def.name} token(s)`, 'max', ctx); rs = rs.filter((r) => !early.includes(r)); }
+        }
+        out.push({ ...ev, count: ordered(count, rs.map((r) => stepOf(r, table)), ev.seat, `${count} ${ev.def.name} token(s)`, 'max', ctx) });
         break;
       }
       case 'counter': {
@@ -211,7 +243,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           })
           .map((r) => stepOf(r, table));
         const owner = target?.controller ?? e.seat;
-        out.push({ ...e, delta: ordered(e.delta, steps, owner, `${e.delta} ${e.kind} counter(s) on ${nameOf(table, e.iid)}`, 'max', ctx) });
+        // (Counters nobody wants more of: fewer is the plain choice.)
+        out.push({ ...e, delta: ordered(e.delta, steps, owner, `${e.delta} ${e.kind} counter(s) on ${nameOf(table, e.iid)}`, e.kind === '-1/-1' || e.kind === 'stun' ? 'min' : 'max', ctx) });
         break;
       }
       case 'poison': case 'player_counter': {
@@ -282,20 +315,45 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           if (allowed > 0) out.push({ ...e, count: allowed });
           break;
         }
-        // "If you would draw a card (except the first one in your draw step), draw two instead."
-        const r = reps.find((x) => x.effect.kind === 'instead' && 'on' in x.effect.event && x.effect.event.on === 'draws' && whoCovers(x.effect.event.who, e.seat, x.controller));
-        if (!r || r.effect.kind !== 'instead') { out.push(e); break; }
-        const ev = r.effect.event as Extract<ReplacementEffect, { kind: 'instead' }>['event'] & { exceptFirstInDrawStep?: boolean };
-        const instead = r.effect.effects.length === 1 && r.effect.effects[0].kind === 'draw' && typeof r.effect.effects[0].amount === 'number' ? r.effect.effects[0].amount : null;
-        if (instead === null) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replace the draw by hand`); out.push(e); break; }
+        // "If you would draw a card (except the first one in your draw step), draw two instead."; "if an opponent
+        // would draw a card, instead you draw a card"; ones the engine leaves by hand. Each applies once (614.5).
+        type DrawRep = ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'instead' }> };
+        let rest = reps.filter((x): x is DrawRep => x.effect.kind === 'instead' && 'on' in x.effect.event && x.effect.event.on === 'draws' && whoCovers(x.effect.event.who, e.seat, x.controller));
+        if (!rest.length) { out.push(e); break; }
         const drewInDrawStep = (ctx.view.overlay.memory?.events ?? []).some((m) => m.kind === 'draws' && m.seat === e.seat && m.firstInDrawStep);
-        let count = 0;
-        for (let k = 0; k < e.count; k++) {
+        const firstHere = table.step === 'draw' && e.seat === table.activeSeat && !drewInDrawStep;
+        /** "Draw N instead": how many, and who draws them (the effect's "you" is its controller). */
+        const plain = (r: DrawRep) => { const d = r.effect.effects.length === 1 ? r.effect.effects[0] : null; return d && d.kind === 'draw' && typeof d.amount === 'number' ? { n: d.amount, to: d.who === 'you' ? r.controller : e.seat } : null; };
+        const who = table.players[e.seat]?.name;
+        let count = e.count;
+        while (rest.length && count > 0) {
           tick('replacement effects');
-          const exempt = ev.exceptFirstInDrawStep && table.step === 'draw' && e.seat === table.activeSeat && k === 0 && !drewInDrawStep;
-          count += exempt ? 1 : instead;
+          let pick = rest[0];
+          // 616.1: when the order matters (not only "draw N instead" for the same player), the player drawing chooses.
+          if (rest.length > 1 && rest.some((r) => plain(r)?.to !== e.seat)) {
+            const options = rest.map((r) => nameOf(table, r.sourceIid));
+            const a = ctx.choose?.({ kind: 'choose_option', seat: e.seat, options, text: `${who}: you would draw ${count} card${count === 1 ? '' : 's'} — several effects replace that; which applies first? (616.1)` });
+            if (typeof a === 'number' && rest[a]) pick = rest[a];
+            else ctx.notes.push(`${options.join(', ')}: each replaces ${who}'s draw; ${options[0]} was applied first — ${who} chooses (616.1)`);
+          }
+          rest = rest.filter((r) => r !== pick);
+          const exempt = (pick.effect.event as { exceptFirstInDrawStep?: boolean }).exceptFirstInDrawStep && firstHere ? 1 : 0;
+          const draws = plain(pick);
+          const src = nameOf(table, pick.sourceIid);
+          if (draws && draws.to === e.seat) count = exempt + (count - exempt) * draws.n;
+          else if (draws) {
+            // Another player draws instead (614.6): the one who would have drawn doesn't, even from an empty library (614.11).
+            if ((count - exempt) * draws.n > 0) out.push({ type: 'draw', seat: draws.to, count: (count - exempt) * draws.n });
+            count = exempt;
+          } else if (count > exempt) {
+            // One the engine can't do itself: the draw doesn't happen when it's replaced (614.6, 614.11); the rest is by hand.
+            const many = count - exempt;
+            const a = pick.effect.optional ? ctx.choose?.({ kind: 'may', seat: e.seat, text: `${who}: ${src} — replace drawing ${many} card${many === 1 ? '' : 's'} with its effect? (you then do it by hand)` }) : true;
+            if (a === undefined || pick.effect.effects.some((x) => x.kind === 'draw')) ctx.notes.push(`${src}: replace the draw by hand`);
+            else if (a === true) { ctx.notes.push(`${src}: ${many} draw${many === 1 ? ' was' : 's were'} replaced, no card drawn — do what it says instead by hand${many === 1 ? '' : ', once for each'}`); count = exempt; }
+          }
         }
-        out.push({ ...e, count });
+        if (count > 0) out.push({ ...e, count });
         break;
       }
       default:
@@ -335,6 +393,13 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   }
   // "If it would die this turn, exile it instead" (614.1a): an effect a spell or ability put on this creature.
   if (fromBattlefield && /\bcreature\b/i.test(obj.typeLine.split(' — ')[0]) && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_instead' && x.iid === iid)) return 'exile';
+  // 122.1h: a finality counter: exiled instead of going to a graveyard from the battlefield.
+  if (fromBattlefield && (card.counters.finality ?? 0) > 0) {
+    ctx.notes.push(`${nameOf(table, iid)} has a finality counter: it's exiled instead (122.1h)`);
+    return 'exile';
+  }
+  /** "… instead" effects that apply to this card: one is applied, the others then have nothing to replace (616.1e-f). `rest`: what an "exile it instead" does besides; none for one the engine leaves by hand. */
+  const exiles: { r: ActiveReplacement; rest?: Effect[] }[] = [];
   for (const r of reps) {
     const x = r.effect;
     if (x.kind !== 'instead' || !('on' in x.event)) continue;
@@ -352,20 +417,36 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     const first = x.effects[0];
     // ("If THIS would be put into a graveyard from anywhere, exile it instead": the card speaks of itself.)
     if (first?.kind === 'exile' && (first.what.quantifier === 'that' || (first.what.quantifier === 'this' && r.sourceIid === iid))) {
-      // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
-      const rest = x.effects.slice(1);
-      for (const y of rest) {
-        if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
-        else ctx.notes.push(`${nameOf(table, r.sourceIid)}: also ${y.kind.replace(/_/g, ' ')}`);
-      }
-      // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
-      const srcCard = table.cards[r.sourceIid];
-      if (srcCard && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(srcCard))?.faces ?? '').includes('"exiledWith"')) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: r.sourceIid });
-      return 'exile';
+      exiles.push({ r, rest: x.effects.slice(1) });
+      continue;
     }
-    ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
+    exiles.push({ r });
   }
-  return to;
+  if (!exiles.length) return to;
+  // What each would do beyond the exile: with a counter, "exiled with" its source (who may play it later).
+  const srcKeeps = (r: ActiveReplacement) => !!table.cards[r.sourceIid] && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(table.cards[r.sourceIid]))?.faces ?? '').includes('"exiledWith"');
+  const outcome = (x: (typeof exiles)[number]) => (!x.rest || x.rest.length || srcKeeps(x.r) ? x.r.sourceIid : '');
+  // When they'd do different things, the card's controller (its owner when it has none) chooses which one applies
+  // (616.1, 616.1e); the plain choice is the first the engine can do itself.
+  let pick = exiles.find((x) => x.rest) ?? exiles[0];
+  if (new Set(exiles.map(outcome)).size > 1) {
+    const options = exiles.map((x) => nameOf(table, x.r.sourceIid));
+    const a = ctx.choose?.({ kind: 'choose_option', seat: obj.controller, options, text: `${table.players[obj.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — several effects replace that; which one applies? (616.1)` });
+    if (typeof a === 'number' && exiles[a]) pick = exiles[a];
+    else ctx.notes.push(`${options.join(', ')}: each would replace ${nameOf(table, iid)} going to the graveyard; ${nameOf(table, pick.r.sourceIid)} was applied — its ${chars ? 'controller' : 'owner'} chooses (616.1)`);
+  }
+  if (!pick.rest) {
+    ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
+    return to;
+  }
+  // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
+  for (const y of pick.rest) {
+    if (y.kind === 'add_counters' && (y.what as { quantifier?: string }).quantifier === 'that' && typeof y.amount === 'number') after?.push({ type: 'counter', seat: card.owner, iid, kind: y.counter, delta: y.amount });
+    else ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: also ${y.kind.replace(/_/g, ' ')}`);
+  }
+  // 607.2a: "cards exiled with this", when its text speaks of them: the card remembers what exiled it.
+  if (srcKeeps(pick.r)) after?.push({ type: 'choose', seat: card.owner, iid, key: 'exiledWith', value: pick.r.sourceIid });
+  return 'exile';
 }
 
 /**
@@ -378,10 +459,14 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
   const reps = activeReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   const out: TableEvent[] = [];
+  /** Life each seat already pays for permanents entering in this batch (614.12b: together it must be payable). */
+  const lifePaid = new Map<SeatId, number>();
   for (const iid of entered) {
     const c = table.cards[iid];
-    const me = chars(iid);
-    if (!c || !me) continue;
+    const printedMe = chars(iid);
+    if (!c || !printedMe) continue;
+    /** What is entering, as it will be on the battlefield (614.12): the copied object once it enters as a copy. */
+    let me = printedMe;
     let tapped = false;
     // 306.5b / 122.6: a planeswalker enters with loyalty counters equal to its printed loyalty
     // (the starting loyalty of the face that's up; a copy's own, 707.2).
@@ -402,8 +487,11 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     }
     const own = reps.filter((r) => r.sourceIid === iid);
     const others = reps.filter((r) => r.sourceIid !== iid);
-    for (const r of [...own, ...others]) {
+    const todo = [...own, ...others];
+    for (const r of todo) {
       const e = r.effect;
+      // 614.12: a general effect ("permanents enter tapped") doesn't apply to its own source, nor to what enters at the same time as it.
+      if ((e.kind === 'enters_tapped' || e.kind === 'enters_untapped' || e.kind === 'enters_with_counters') && e.what && e.what.quantifier !== 'this' && entered.includes(r.sourceIid)) continue;
       if (e.kind === 'enters_tapped') {
         if (e.what ? covers(e.what, me, r) !== true : r.sourceIid !== iid) continue;
         if (e.unless !== undefined) {
@@ -425,8 +513,11 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           const life = e.unlessPays.find((x) => x.kind === 'pay_life');
           if (!life && shown) { tapped = true; continue; }
           const cost = life && life.kind === 'pay_life' ? `${life.amount} life` : 'the cost';
+          // 119.4, 119.8, 614.17b: a payment of life that can't be made isn't offered.
+          const no = life && life.kind === 'pay_life' && typeof life.amount === 'number' ? cantPayLife(ctx.view, ctx.behaviourOf, c.controller, life.amount + (lifePaid.get(c.controller) ?? 0)) : null;
+          if (no) { ctx.notes.push(`${nameOf(table, iid)}: entered tapped — ${table.players[c.controller]?.name} can't pay ${cost}: ${no}`); tapped = true; continue; }
           const a = ctx.choose?.({ kind: 'pay', seat: c.controller, costs: cost, text: `${table.players[c.controller]?.name}: pay ${cost} to have ${nameOf(table, iid)} enter untapped?` });
-          if (a === true && life && life.kind === 'pay_life' && typeof life.amount === 'number') { out.push({ type: 'life', seat: c.controller, delta: -life.amount }); continue; }
+          if (a === true && life && life.kind === 'pay_life' && typeof life.amount === 'number') { lifePaid.set(c.controller, (lifePaid.get(c.controller) ?? 0) + life.amount); out.push({ type: 'life', seat: c.controller, delta: -life.amount }); continue; }
           if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: entered tapped; its controller could have paid instead`);
         }
         tapped = true;
@@ -492,7 +583,15 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
           continue;
         }
-        out.push({ type: 'become_copy', seat: c.controller, iid, of: defIdOf(target) });
+        const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: defIdOf(target) };
+        out.push(becomes);
+        // 614.12, 707.5 (the copy effect first, 616.1c): it enters as that object, so the copied card's own "enters tapped",
+        // "enters with counters" and "as this enters, choose" apply to it, and a Saga's or planeswalker's first counters.
+        me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
+        todo.splice(todo.indexOf(r) + 1, 0, ...(ctx.behaviourOf(defIdOf(target))?.faces[target.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind !== 'enters_as_copy' ? [{ ...r, effect: a.effect }] : [])));
+        if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
+        const loyal = Number(table.defs[defIdOf(target)]?.loyalty);
+        if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
         // The copied object's own "except" values come along (707.3), then this effect's own.
         const inherited = overlay.copyExceptions?.[pick];
         const ex = { ...(inherited ?? {}), ...(e.exceptions ?? {}) };
@@ -574,12 +673,28 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
   /**
    * Prevention that needs to know how much it prevented: a shield with a number ("prevent the next 3
    * damage", 615.7: used up as it prevents) and "for each 1 damage prevented this way, …" (615.5).
-   * Applied after the doubling and other shields, in the order they were made.
+   * Each is one more effect for the affected player to order (616.1); it hears what it prevented once the order is settled.
    */
-  const after: { all: boolean; seq?: number; left?: number; then?: Effect[]; controller: SeatId; source: string | null; sourceName: string }[] = [];
+  const shield = (p: { all: boolean; seq?: number; left?: number; then?: Effect[]; controller: SeatId; source: string | null; sourceName: string }): Step => ({
+    label: `${p.sourceName} (prevent ${p.all ? 'all' : `the next ${p.left ?? 0}`})`,
+    apply: (n) => (n <= 0 ? n : p.all ? 0 : n - Math.min(n, p.left ?? 0)),
+    gain: p.then?.length ? 1 : -1,
+    used: (prevented) => {
+      if (!p.all && p.seq !== undefined) {
+        (ctx.shieldUsed ??= {})[p.seq] = (ctx.shieldUsed[p.seq] ?? 0) + prevented;
+        ctx.overlayOut?.push({ type: 'prevent_used', seq: p.seq, amount: prevented });
+      }
+      // 615.5: the rest of the prevention effect happens right after, with the amount it prevented.
+      if (p.then?.length) {
+        if (ctx.overlayOut) ctx.overlayOut.push({ type: 'then_add', then: { effects: p.then, amount: prevented, controller: p.controller, source: p.source, sourceName: p.sourceName, ...('seat' in to ? { seat: to.seat } : { iid: to.iid }) } });
+        else ctx.notes.push(`${p.sourceName}: ${prevented} damage was prevented — do what it says for that by hand`);
+      }
+    },
+  });
   for (const r of multiplies(reps, 'damage')) {
     const e = r.effect;
-    if (!whoCovers(e.who ?? 'you', source.controller, r.controller)) continue;
+    // Whose sources: as the words say ("a source you control" names its controller; with none named, any source, 614.1a).
+    if (!whoCovers(e.who ?? 'any', source.controller, r.controller)) continue;
     const srcSpec = e.source ?? (e.filter && typeof e.filter !== 'string' ? e.filter : undefined);
     if (srcSpec && fitsObject({ ...srcSpec, quantifier: 'a', noun: undefined }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.noncombatOnly && combat) continue;
@@ -615,7 +730,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     // "… for each 1 damage prevented this way": applied last, so what it prevents is known (see below).
     // "Prevent 1 of that damage" (615.1): that much comes off each such damage; it isn't used up.
     if (typeof e.amount === 'number' && !e.then?.length) { const k = e.amount; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent ${k})`, apply: (n) => Math.max(0, n - k) }); continue; }
-    if (e.then?.length) { after.push({ all: true, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) }); continue; }
+    if (e.then?.length) { steps.push(shield({ all: true, then: e.then, controller: r.controller, source: r.sourceIid, sourceName: nameOf(table, r.sourceIid) })); continue; }
     steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent all)`, apply: () => 0 });
   }
   // 702.16e: damage from a source with the quality a permanent or player has protection from is prevented
@@ -639,34 +754,17 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) continue;
     if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) continue;
     if (x.once) {
-      // "The next time …": one event only. What it prevents is the damage as the other effects leave it.
+      // "The next time …": one event only. What it prevents is the damage as the effects ordered before it leave it (616.1).
       if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
-      const before = ordered(amount, steps, affected, '', 'min', { ...ctx, notes: [] });
-      if (before <= 0) continue;
-      ctx.used.push({ seq: x.seq, amount: before, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) });
-      return 0;
+      const used = ctx.used;
+      steps.push({ label: `${x.sourceName ?? x.reflect ?? 'A prevention effect'} (prevent it this once)`, apply: () => 0, gain: x.reflect ? 1 : -1, used: (prevented) => { used.push({ seq: x.seq, amount: prevented, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) }); } });
+      continue;
     }
     const all = x.amount === 'all' || x.amount === undefined;
     if (all && !x.then?.length) { steps.push({ label: 'a prevention effect', apply: () => 0 }); continue; }
-    after.push({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, (x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') });
+    steps.push(shield({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, (x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') }));
   }
-  let n = ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
-  for (const p of after) {
-    if (n <= 0) break;
-    const prevented = p.all ? n : Math.min(n, p.left ?? 0);
-    if (prevented <= 0) continue;
-    n -= prevented;
-    if (!p.all && p.seq !== undefined) {
-      (ctx.shieldUsed ??= {})[p.seq] = (ctx.shieldUsed[p.seq] ?? 0) + prevented;
-      ctx.overlayOut?.push({ type: 'prevent_used', seq: p.seq, amount: prevented });
-    }
-    // 615.5: the rest of the prevention effect happens right after, with the amount it prevented.
-    if (p.then?.length) {
-      if (ctx.overlayOut) ctx.overlayOut.push({ type: 'then_add', then: { effects: p.then, amount: prevented, controller: p.controller, source: p.source, sourceName: p.sourceName, ...('seat' in to ? { seat: to.seat } : { iid: to.iid }) } });
-      else ctx.notes.push(`${p.sourceName}: ${prevented} damage was prevented — do what it says for that by hand`);
-    }
-  }
-  return n;
+  return ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
 }
 
 /** A one-shot prevention effect from a resolving spell ("prevent all combat damage that would be dealt this turn"). */

@@ -528,16 +528,16 @@ export const SCENARIOS: Scenario[] = [
         g.run();
         return g;
       };
-      // 616.1: the affected player orders them. Asked on every counter (thousands of times a game with
-      // Hardened Scales and Branching Evolution), the engine applies the order best for them, as they'd
-      // choose: Scales first, (1+1)x2 = 4, not Season first, 1x2+1 = 3. Nothing is asked.
+      // 616.1: the affected player chooses which applies first when the order changes the result: Scales first,
+      // (1+1)x2 = 4; Season first, 1x2+1 = 3. Asked, and the answer is what happens.
       const g = run('Doubling Season');
       const counters = g.table.cards[g.find(0, "Ajani's Pridemate", 'battlefield')].counters['+1/+1'] ?? 0;
-      const said = g.notes.some((n) => /Hardened Scales \(\+1\) then Doubling Season \(×2\): the order best for Gabo \(616\.1\)/.test(n));
+      const other = run('Hardened Scales');
+      const most = other.table.cards[other.find(0, "Ajani's Pridemate", 'battlefield')].counters['+1/+1'] ?? 0;
+      const asked = g.asked.filter((x) => x.q.kind === 'choose_option' && /which applies first\? \(616\.1\)/.test(x.q.text)).length;
       g.cast(0, 'Raise the Alarm'); g.run();
       return { sandbox: g, checks: [
-        c('the best order for Gabo: Scales first, (1+1)x2 = 4', 4, counters),
-        c('nobody is asked; the order is noted', [[], true], [g.asked.filter((x) => x.q.kind === 'choose_option').map((x) => x.q.text), said]),
+        c('Gabo is asked which applies first; Season first: 1x2+1 = 3, Scales first: (1+1)x2 = 4', [1, 3, 4], [asked, counters, most]),
         c('Raise the Alarm with Doubling Season: 4 Soldiers', 4, g.all(0, 'Soldier').length),
       ] };
     },
