@@ -459,6 +459,27 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
 }
 
 /**
+ * Casting this card from a graveyard or exile: does its own "you may cast this card from …" cover it now,
+ * and which other cards' permissions do too (the counter of "if you do" belongs to its own only).
+ */
+export function ownPlayFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { own: boolean; others: string[] } {
+  const p = view.table.players[seat];
+  const zone = p?.zones.graveyard.includes(iid) ? 'graveyard' : p?.zones.exile.includes(iid) ? 'exile' : null;
+  const o = zone ? objInfo(view.table, iid) : null;
+  const out = { own: false, others: [] as string[] };
+  if (!zone || !o) return out;
+  for (const s of liveStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'play_from' || !s.certain || e.zone !== zone || e.using || !whoCoversSeat(e.who, seat, s.controller)) continue;
+    if (e.ownTurnOnly && view.table.activeSeat !== seat) continue;
+    if (!playFromFits(e.what, o, s)) continue;
+    if (s.sourceIid === iid && e.what.quantifier === 'this') out.own = true;
+    else out.others.push(ruleSource(view, s));
+  }
+  return out;
+}
+
+/**
  * "You may play cards exiled with this" (a permanent's static ability, 607.2a): the permission it gives
  * `seat` for this card now, in the shape of an effect's "you may play that card" (the card may sit in
  * another player's exile). null when no such ability covers it.
@@ -504,6 +525,16 @@ export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   return null;
 }
 
+/**
+ * 118.9: "The next creature spell you cast this turn can be cast without paying its mana cost": the
+ * one-shot permissions (by `seq`) this spell is "the next" one for. Casting it uses them up, free or paid.
+ */
+export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string): number[] {
+  const zone = zoneOfCard(view, iid);
+  return (view.overlay.playerEffects ?? []).filter((pe) => !!pe.next && pe.seat === seat && pe.rule?.kind === 'free_cast'
+    && spellFits(view, pe.rule.what, iid, seat, { sourceIid: '', controller: seat } as ActiveStatic, zone, true) === true).map((pe) => pe.seq);
+}
+
 /** "You may look at the top card of your library any time": the card that lets `seat` do so, or null. */
 export function looksAtTop(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): string | null {
   const s = liveStatics(view, behaviourOf).find((x) => x.effect.kind === 'look_at_top' && x.certain && whoCoversSeat(x.effect.who, seat, x.controller));
@@ -531,6 +562,8 @@ export interface TableRules {
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
   cascadePuts?(seat: SeatId): { put: ObjectSpec; tapped: boolean; source: string }[];
+  /** Why this seat can't play a land now (305.2b no land play left, 305.3 not their turn, "you can't play lands"), or null. */
+  cantPlayLand?(seat: SeatId): string | null;
 }
 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {

@@ -133,7 +133,10 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       // One move, face down: nobody else (the log included) reads it.
       h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [pick], to: 'exile', faceDown: true });
       h.moved[pick] = 'exile';
-      if (src) h.out.overlayEvents.push({ type: 'hidden', source: src, iid: pick });
+      // (A second instance of hideaway on the same permanent: its card is linked as one more card exiled with it, 607.2a.)
+      const first = src ? h.ctx.overlay?.hidden?.[src] : undefined;
+      if (src && first && first !== pick && h.table.players.some((p) => p.zones.exile.includes(first))) h.out.overlayEvents.push({ type: 'exiled_with', source: src, iids: [pick] });
+      else if (src) h.out.overlayEvents.push({ type: 'hidden', source: src, iid: pick });
       const rest = top.filter((x) => x !== pick);
       if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
       h.keywordEvent(h.me, 'hideaway');
@@ -325,7 +328,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (lands === null) return h.manual(`earthbend ${times}: choose a land you control`);
       for (const land of lands) {
         if (h.zoneNow(land) !== 'battlefield') continue;
-        h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid: land, until: 'permanent', by: h.me, turn: h.table.turn, source: h.item.source.iid, addTypes: ['creature'], power: 0, toughness: 0, keywords: ['haste'] } });
+        h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid: land, until: 'permanent', by: h.me, turn: h.table.turn, source: h.item.source.iid, addTypes: ['land', 'creature'], power: 0, toughness: 0, keywords: ['haste'] } });
         if (times > 0) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: land, kind: '+1/+1', delta: times });
         h.out.overlayEvents.push({ type: 'delayed_add', delayed: {
           id: `${h.item.id}:earthbend:${land}:${h.out.overlayEvents.length}`, controller: h.me, source: land, sourceName: nameOf(h, land),

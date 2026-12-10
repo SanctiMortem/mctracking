@@ -49,19 +49,19 @@ export type GameEvent =
   /** A face-down permanent was turned face up (708.8, 116.2b). */
   | { kind: 'turned_face_up'; obj: ObjInfo }
   /** 709.5h: a Room's door got its unlocked designation (as it entered, or by the special action). */
-  | { kind: 'unlocked'; obj: ObjInfo; door: number }
+  | { kind: 'unlocked'; obj: ObjInfo; door: number; /** 709.5i: this was its second unlocked designation: the Room is now fully unlocked. */ fully?: boolean }
   /** Counters were put on a player (poison, 122.1f): "on a permanent or player" triggers see it. */
   | { kind: 'player_counter_placed'; seat: SeatId; counter: string; amount: number; by: SeatId }
   /** A card went from a hand to a graveyard (discarding). */
   | { kind: 'discards'; seat: SeatId; obj: ObjInfo }
   /** A card was discarded to pay a cycling cost (702.29c): "when you cycle this", "whenever you cycle a card". */
-  | { kind: 'cycled'; seat: SeatId; obj: ObjInfo }
+  | { kind: 'cycled'; seat: SeatId; obj: ObjInfo; /** The X paid for it ("Cycling {X}{1}"). */ x?: number }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
   | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo; /** false: not the first attacker this creature blocks in this declaration (509.3a). */ first?: boolean }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
-  | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
+  | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo; /** How much of it was excess damage to that permanent (120.10), when any. */ excess?: number }
   /** A keyword action was done (701: investigate, proliferate, connive, explore, …; also 'monarch', 'initiative'). */
   | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo }
   /** A Class became this level (716.2c: "When this Class becomes level N"). */
@@ -337,7 +337,7 @@ export function matches(
       if (ev.kind !== 'turned_face_up') return false;
       return fits(te.what, ev.obj);
     case 'unlocked':
-      if (ev.kind !== 'unlocked' || (te.door !== undefined && te.door !== ev.door)) return false;
+      if (ev.kind !== 'unlocked' || (te.door !== undefined && te.door !== ev.door) || (te.fully && !ev.fully)) return false;
       return fits(te.what, ev.obj);
     case 'land_played': {
       if (ev.kind !== 'land_played') return false;
@@ -432,6 +432,7 @@ export function matches(
       if (ev.kind !== 'damage' || ev.amount <= 0) return false;
       if (te.combat === true && !ev.combat) return false;
       if (te.combat === false && ev.combat) return false; // "noncombat damage" (Niv-Mizzet, Visionary)
+      if (te.excess && !((ev.excess ?? 0) > 0)) return false; // 120.10: "deals excess damage"
       const to = te.to ?? 'any';
       if (to === 'player' && ev.toSeat === undefined) return false;
       if (to === 'opponent' && (ev.toSeat === undefined || ev.toSeat === listener.controller)) return false;
@@ -442,6 +443,7 @@ export function matches(
       if (ev.kind !== 'damage' || ev.amount <= 0) return false;
       // "is dealt combat damage" / "is dealt noncombat damage".
       if (te.combat !== undefined && te.combat !== ev.combat) return false;
+      if (te.excess && !((ev.excess ?? 0) > 0)) return false; // 120.10: "is dealt excess damage"
       if (typeof te.what === 'string') return whoIs(te.what, ev.toSeat, listener);
       return ev.toObj ? fits(te.what, ev.toObj) : false;
     }
@@ -525,7 +527,7 @@ export function matches(
 export function contextOf(ev: GameEvent): TriggerContext {
   switch (ev.kind) {
     // "That spell's mana value" (the spell as cast, its X included; 202.3).
-    case 'cast': return { player: ev.seat, ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}) };
+    case 'cast': return { player: ev.seat, ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}), spell: spellInfo(ev) };
     case 'step': return { player: ev.activeSeat };
     case 'draws': return { player: ev.seat };
     case 'life': return { player: ev.seat, amount: Math.abs(ev.delta) };
@@ -538,7 +540,8 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
-    case 'discards': case 'cycled': return { player: ev.seat, iid: ev.obj.iid };
+    case 'discards': return { player: ev.seat, iid: ev.obj.iid };
+    case 'cycled': return { player: ev.seat, iid: ev.obj.iid, ...(ev.x !== undefined ? { x: ev.x } : {}) }; // 107.3e
     case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined ? { lki: { power: ev.obj.power, ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}) } } : {}) };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
@@ -556,7 +559,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
       ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.manaValue !== undefined)
-        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}) } } : {}),
+        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}) } } : {}),
     };
   }
 }

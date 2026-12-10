@@ -1,0 +1,2894 @@
+{
+ "batch": "night2",
+ "by": "council: author + independent reviewer",
+ "note": "Reviewed drafts of cards on the blocked list: complete but for one unparsed piece.",
+ "drafts": {
+  "562d71b9-1646-474e-9293-55da6947a758": {
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "faces": [
+    {
+     "name": "Agadeem's Awakening",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "targets with different mana values"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Agadeem, the Undercrypt",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ]
+  },
+  "fb81e4d3-1d8c-4779-be62-87cf49277e51": {
+   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+   "faces": [
+    {
+     "name": "Birgi, God of Storytelling",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ],
+         "persists": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "boast twice each turn"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Harnfel, Horn of Bounty",
+     "manaCost": "{4}{R}",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 2,
+         "mode": "play",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "1fef13d8-5da2-46a6-91ed-7a31bd46e538": {
+   "name": "Bumi, Unleashed",
+   "faces": [
+    {
+     "name": "Bumi, Unleashed",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "4",
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "extra_combat"
+        },
+        {
+         "kind": "unparsed",
+         "text": "attack restriction during the extra combat"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "d9f01177-2237-475e-ad91-114bfae077ce": {
+   "name": "Calix, Destiny's Hand",
+   "faces": [
+    {
+     "name": "Calix, Destiny's Hand",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 4,
+         "take": {
+          "upTo": 1,
+          "to": "hand",
+          "reveal": true,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "types": [
+            "enchantment"
+           ]
+          },
+          "optional": true
+         },
+         "rest": "bottom_random"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "exile until another target permanent leaves"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -7
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "enchantment"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6": {
+   "name": "Case of the Locked Hothouse",
+   "faces": [
+    {
+     "name": "Case of the Locked Hothouse",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "unparsed",
+       "text": "Case solved state"
+      }
+     ]
+    }
+   ]
+  },
+  "626e8acc-20da-496c-9a79-bfbf7529c01d": {
+   "name": "Chandra, Acolyte of Flame",
+   "faces": [
+    {
+     "name": "Chandra, Acolyte of Flame",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "planeswalker"
+          ]
+         },
+         "counter": "loyalty",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Elemental",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Elemental"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 3
+          },
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "unparsed",
+           "text": "cast a card now paying its costs"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "ed14be15-8f8d-4fe3-a147-f5da8ed873bf": {
+   "name": "Conduit of Worlds",
+   "faces": [
+    {
+     "name": "Conduit of Worlds",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "graveyard",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "battle",
+           "creature",
+           "enchantment",
+           "planeswalker"
+          ],
+          "notTypes": [
+           "land"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "not",
+          "of": {
+           "kind": "this_turn",
+           "event": {
+            "on": "cast",
+            "what": {
+             "quantifier": "a",
+             "noun": "spell"
+            },
+            "who": "you"
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "unparsed",
+             "text": "cast a card now paying its costs"
+            }
+           ],
+           "ifDo": [
+            {
+             "kind": "rule",
+             "rule": {
+              "kind": "cant",
+              "who": "you",
+              "action": "cast_spells"
+             },
+             "duration": "end_of_turn"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "9c6ac895-0644-47ea-8a40-8f35cbbeba42": {
+   "name": "Cybership",
+   "faces": [
+    {
+     "name": "Cybership",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "each",
+          "count": 2,
+          "noun": "card",
+          "zone": "library",
+          "position": "top",
+          "controller": "that_player"
+         },
+         "from": "library",
+         "to": "battlefield",
+         "faceDown": true,
+         "underControlOf": "you"
+        },
+        {
+         "kind": "unparsed",
+         "text": "face-down permanents with set characteristics"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "4",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ]
+  },
+  "81c2913f-42b7-4cfa-adc0-b3416fbe2ec6": {
+   "name": "Desert Were-Worm",
+   "faces": [
+    {
+     "name": "Desert Were-Worm",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "multiply": {
+          "countOf": {
+           "quantifier": "each",
+           "controller": "you",
+           "subtypes": [
+            "Mountain"
+           ]
+          }
+         },
+         "by": 2
+        },
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "attack with total power N or more"
+       },
+       "firstTimeEachTurn": true,
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "f7d52eac-edc9-464b-a163-07c136aa6e4c": {
+   "name": "Elegy Acolyte",
+   "faces": [
+    {
+     "name": "Elegy Acolyte",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "this_turn",
+          "event": {
+           "on": "leaves",
+           "what": {
+            "quantifier": "a",
+            "noun": "permanent",
+            "notTypes": [
+             "land"
+            ]
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Robot",
+            "power": "2",
+            "toughness": "2",
+            "colors": [
+             "colorless"
+            ],
+            "types": [
+             "artifact",
+             "creature",
+             "Robot"
+            ]
+           }
+          }
+         ],
+         "else": [
+          {
+           "kind": "unparsed",
+           "text": "intervening if: or a spell was warped this turn"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "96cc63af-69d1-4493-b241-0cb244a9e48a": {
+   "name": "Firebender Ascension",
+   "faces": [
+    {
+     "name": "Firebender Ascension",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Soldier",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Soldier"
+          ],
+          "keywords": [
+           "firebending 1"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "a creature you control attacking makes its own triggered ability trigger"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "quest",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "quest",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 4
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "copy_spell",
+             "what": {
+              "quantifier": "that",
+              "noun": "ability"
+             },
+             "newTargets": true
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dc440b62-0bf0-4f23-9210-3550ff0a8d4d": {
+   "name": "Fortune, Loyal Steed",
+   "faces": [
+    {
+     "name": "Fortune, Loyal Steed",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "saddled"
+       },
+       "conditionOnTrigger": true,
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end_combat",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          {
+           "kind": "unparsed",
+           "text": "creature that saddled it this turn"
+          },
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "exile",
+           "to": "battlefield",
+           "underControlOf": "its_owner"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "saddle",
+       "param": "1",
+       "rule": "702.171"
+      }
+     ]
+    }
+   ]
+  },
+  "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29": {
+   "name": "Goblin Welder",
+   "faces": [
+    {
+     "name": "Goblin Welder",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "second target in the first target's controller's graveyard; both-or-nothing simultaneous swap"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "c8f8b4ed-8455-45cd-a24c-e2f42cd5e5b1": {
+   "name": "Hawkeye, Young Avenger",
+   "faces": [
+    {
+     "name": "Hawkeye, Young Avenger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "damage increased by a computed amount (this creature's power)"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "4fca09ac-8134-43d9-a84b-686db5e2bf69": {
+   "name": "Kalain, Reclusive Painter",
+   "faces": [
+    {
+     "name": "Kalain, Reclusive Painter",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "unparsed",
+        "text": "enters with counters per mana from a Treasure spent to cast it"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "9ea58595-fcb9-455c-9558-b6a3fb2b83c5": {
+   "name": "Karmic Justice",
+   "faces": [
+    {
+     "name": "Karmic Justice",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "opponent's spell or ability destroys a noncreature permanent you control"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "controller": "that_player"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "39f4bf0e-47d5-4ae8-a504-71acda849850": {
+   "name": "Kozilek, the Broken Reality",
+   "faces": [
+    {
+     "name": "Kozilek, the Broken Reality",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "this"
+        },
+        "who": "you"
+       },
+       "zone": "stack",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "up to two target players each manifest two cards from hand; you draw one per card manifested"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "colors": [
+          "colorless"
+         ],
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 3,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795": {
+   "name": "Kroxa, Titan of Death's Hunger",
+   "faces": [
+    {
+     "name": "Kroxa, Titan of Death's Hunger",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "sacrifice it unless it escaped"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "unparsed",
+         "text": "each opponent who did not discard a nonland card this way loses 3 life"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "escape",
+       "param": "{B}{B}{R}{R}",
+       "rule": "702.138",
+       "cost": [
+        {
+         "kind": "mana",
+         "mana": "{B}{B}{R}{R}"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "another",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "count": 5
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169": {
+   "name": "Lazotep Quarry",
+   "faces": [
+    {
+     "name": "Lazotep Quarry",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Desert"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": "X"
+          },
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "unparsed",
+         "text": "create a token copy of it, except 4/4, black, and Zombie replaces its creature types"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "7cbdba72-ed33-40c6-a9c0-4d65c280a4d0": {
+   "name": "Lifestream's Blessing",
+   "faces": [
+    {
+     "name": "Lifestream's Blessing",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "draw X, X = greatest power among your creatures as this was cast; if cast from exile, gain twice X life"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "foretell",
+       "param": "{4}{G}",
+       "rule": "702.143"
+      }
+     ]
+    }
+   ]
+  },
+  "0ba134d8-ee7d-48ec-8dc6-57942b8e9261": {
+   "name": "Liliana of the Veil",
+   "faces": [
+    {
+     "name": "Liliana of the Veil",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_player",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "target_player",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -6
+        }
+       ],
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "separate all permanents target player controls into two piles; that player sacrifices one pile of their choice"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "a800bec4-bacc-43f9-a773-dd795959935b": {
+   "name": "Locke, Treasure Hunter",
+   "faces": [
+    {
+     "name": "Locke, Treasure Hunter",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked",
+        "by": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">",
+          "value": {
+           "stat": "power",
+           "of": {
+            "quantifier": "this"
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "each_player",
+         "amount": 1
+        },
+        {
+         "kind": "unparsed",
+         "text": "if a land card was milled this way, create a Treasure; until end of turn you may cast one spell from among the milled cards"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "e8c36337-135c-460d-a1da-cc01743dda71": {
+   "name": "Master of Barbs",
+   "faces": [
+    {
+     "name": "Master of Barbs",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "one or more opponents are dealt noncombat damage (once per batch)"
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "800fb917-8898-4eba-9f94-aec6e9d75236": {
+   "name": "Mazemind Tome",
+   "faces": [
+    {
+     "name": "Mazemind Tome",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "unparsed",
+         "text": "put a page counter on this as a cost"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "unparsed",
+         "text": "put a page counter on this as a cost"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unparsed",
+        "text": "state trigger: four or more page counters on this"
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "did"
+         },
+         "then": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 4
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "1939679b-ea2e-4a75-b3ce-d7af68437484": {
+   "name": "Michelangelo, Improviser",
+   "faces": [
+    {
+     "name": "Michelangelo, Improviser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "sneak",
+       "param": "{2}{G}{G}",
+       "rule": "702.190"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "put a creature card and/or a land card from hand onto the battlefield, both at once"
+        }
+       ],
+       "optional": true
+      }
+     ]
+    }
+   ]
+  },
+  "22fa2860-d746-4429-b7e3-3403bef27f7b": {
+   "name": "Midnight Crusader Shuttle",
+   "faces": [
+    {
+     "name": "Midnight Crusader Shuttle",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "defending_player",
+         "options": [
+          [
+           {
+            "kind": "sacrifice",
+            "who": "defending_player",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "creature"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "gain_control",
+            "what": {
+             "quantifier": "chosen",
+             "types": [
+              "creature"
+             ],
+             "controller": "defending_player"
+            },
+            "duration": "end_of_turn"
+           },
+           {
+            "kind": "tap",
+            "what": {
+             "quantifier": "that"
+            }
+           },
+           {
+            "kind": "unparsed",
+            "text": "that creature becomes an attacker, attacking that player"
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "2",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ]
+  },
+  "a806f4ee-f48a-46c3-8772-5aaabebe4c7e": {
+   "name": "Mindslaver",
+   "faces": [
+    {
+     "name": "Mindslaver",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "you control target player during their next turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "5542ea4d-34ab-4f89-8894-793a7038f501": {
+   "name": "Monstrous Emergence",
+   "faces": [
+    {
+     "name": "Monstrous Emergence",
+     "abilities": [
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "one_of",
+         "options": [
+          [
+           {
+            "kind": "unparsed",
+            "text": "choose a creature you control (as a cost)"
+           }
+          ],
+          [
+           {
+            "kind": "reveal",
+            "what": {
+             "quantifier": "a",
+             "noun": "card",
+             "types": [
+              "creature"
+             ],
+             "zone": "hand",
+             "controller": "you"
+            }
+           }
+          ]
+         ]
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "4012b400-7dcd-43d6-8806-39a3cb743d8f": {
+   "name": "Neyali, Suns' Vanguard",
+   "faces": [
+    {
+     "name": "Neyali, Suns' Vanguard",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "is": [
+          "attacking",
+          "token"
+         ]
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "is": [
+          "token"
+         ]
+        },
+        "target": "player",
+        "perPlayerAttacked": true
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         }
+        },
+        {
+         "kind": "unparsed",
+         "text": "may play that card during any turn you attacked with a token"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "6c5b02eb-7829-436a-8555-fea200e4b67f": {
+   "name": "Oracle of Mul Daya",
+   "faces": [
+    {
+     "name": "Oracle of Mul Daya",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "top card of your library is revealed"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "library_top",
+        "mode": "play"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "11765eaf-87a1-48bd-90c1-7a5f21be5918": {
+   "name": "Roxanne, Starfall Savant",
+   "faces": [
+    {
+     "name": "Roxanne, Starfall Savant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Meteorite",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact"
+          ],
+          "tapped": true,
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "enters",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "damage",
+              "to": "any_target",
+              "amount": 2
+             }
+            ]
+           },
+           {
+            "kind": "activated",
+            "costs": [
+             {
+              "kind": "tap"
+             }
+            ],
+            "effects": [
+             {
+              "kind": "add_mana",
+              "produces": [],
+              "amount": 1,
+              "choice": "any_color"
+             }
+            ],
+            "isManaAbility": true
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "artifact"
+         ],
+         "is": [
+          "token"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "mana of a type the tapped permanent produced"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "44443716-8356-40cd-a879-35264b29108c": {
+   "name": "Scheming Silvertongue // Sign in Blood",
+   "faces": [
+    {
+     "name": "Scheming Silvertongue",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "main2",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "ref": "life_gained_this_turn"
+        },
+        "op": ">=",
+        "right": 2
+       },
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "prepared"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sign in Blood",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "target_player",
+         "amount": 2
+        },
+        {
+         "kind": "lose_life",
+         "who": "target_player",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "25443ea4-3177-4e29-a2b1-f3fee60b3205": {
+   "name": "Secret Invasion",
+   "faces": [
+    {
+     "name": "Secret Invasion",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature you control",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "target other than the enchanted creature"
+        },
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "enchanted",
+          "types": [
+           "creature"
+          ]
+         },
+         "copyOf": {
+          "quantifier": "that"
+         },
+         "duration": "while_source_on_battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "ward {2}"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "1cdf30de-d88c-421a-80df-4917bbd2f09e": {
+   "name": "Silent Arbiter",
+   "faces": [
+    {
+     "name": "Silent Arbiter",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "unparsed",
+        "text": "limit on number of attackers or blockers"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_player",
+        "action": "block",
+        "limit": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "605f719d-01f8-406c-9d4c-3f4992c6a69f": {
+   "name": "Smuggler's Surprise",
+   "faces": [
+    {
+     "name": "Smuggler's Surprise",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 3,
+         "modeCosts": [
+          "{2}",
+          "{4}{G}",
+          "{1}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "mill",
+            "who": "you",
+            "amount": 4
+           },
+           {
+            "kind": "unparsed",
+            "text": "take cards from among the milled cards"
+           }
+          ],
+          [
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "up_to",
+             "count": 2,
+             "types": [
+              "creature"
+             ],
+             "noun": "card",
+             "zone": "hand",
+             "controller": "you"
+            },
+            "from": "hand",
+            "to": "battlefield"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you",
+             "stat": {
+              "stat": "power",
+              "op": ">=",
+              "value": 4
+             }
+            },
+            "keywords": [
+             "hexproof",
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "79d46e09-2548-440f-9c02-3c3dc39a0cd1": {
+   "name": "Sundial of the Infinite",
+   "faces": [
+    {
+     "name": "Sundial of the Infinite",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "end the turn"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "92eed395-62ca-4293-882b-8565c40daab5": {
+   "name": "Sylvan Library",
+   "faces": [
+    {
+     "name": "Sylvan Library",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "draw",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 2
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "unparsed",
+           "text": "choose two cards in hand drawn this turn; for each, pay 4 life or put it on top"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "483c747a-b602-4747-95bc-72c2c17ed509": {
+   "name": "The Aetherspark",
+   "faces": [
+    {
+     "name": "The Aetherspark",
+     "abilities": [
+      {
+       "kind": "unparsed",
+       "text": "this permanent can't be attacked (while attached)"
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "attached"
+       },
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [],
+        "layer": "6",
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "deals_damage",
+           "what": {
+            "quantifier": "equipped"
+           },
+           "combat": true
+          },
+          "condition": {
+           "kind": "turn",
+           "whose": "your"
+          },
+          "conditionOnTrigger": true,
+          "effects": [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "this"
+            },
+            "counter": "loyalty",
+            "amount": {
+             "ref": "that_much"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -5
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -10
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 10,
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "43040c34-acad-4d62-893d-fd606fa9d8fe": {
+   "name": "The Brothers' War",
+   "faces": [
+    {
+     "name": "The Brothers' War",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Powerstone",
+          "types": [
+           "artifact",
+           "Powerstone"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "two target players; until your next turn each one's creatures must attack the other chosen player"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "another_target",
+          "anyTypes": [
+           "creature",
+           "planeswalker",
+           "battle"
+          ],
+          "orPlayer": "any"
+         },
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "9b0b217d-cc9d-4187-89cb-f13160ed2983": {
+   "name": "The Rise of Sozin // Fire Lord Sozin",
+   "faces": [
+    {
+     "name": "The Rise of Sozin",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "card_name"
+        },
+        {
+         "kind": "unparsed",
+         "text": "search target opponent's graveyard, hand and library for up to four cards with that name, exile them, that player shuffles"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "transformed": true,
+         "underControlOf": "you"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Fire Lord Sozin",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "keyword",
+       "name": "firebending",
+       "param": "3",
+       "rule": "702.189"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "pay",
+           "who": "you",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{X}"
+            }
+           ]
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "effects": [
+            {
+             "kind": "return_from_graveyard",
+             "what": {
+              "quantifier": "any_number_target",
+              "types": [
+               "creature"
+              ],
+              "noun": "card",
+              "zone": "graveyard",
+              "controller": "that_player",
+              "totalManaValue": {
+               "op": "<=",
+               "value": "X"
+              }
+             },
+             "to": "battlefield",
+             "underControlOf": "you"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "92cfba68-12f6-4f97-9187-0f6a39656a0f": {
+   "name": "The Soul Stone",
+   "faces": [
+    {
+     "name": "The Soul Stone",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{6}{B}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "harness",
+         "what": {
+          "quantifier": "this"
+         },
+         "rule": "701.64"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "unparsed",
+       "text": "infinity ability: only while harnessed, at your upkeep return target creature card from your graveyard to the battlefield"
+      }
+     ]
+    }
+   ]
+  },
+  "3d240726-5214-4493-8537-29bf65db1e4b": {
+   "name": "Unable to Scream",
+   "faces": [
+    {
+     "name": "Unable to Scream",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "enchanted"
+        },
+        "addTypes": [
+         "artifact",
+         "creature"
+        ],
+        "addSubtypes": [
+         "Toy"
+        ],
+        "power": 0,
+        "toughness": 2,
+        "loseAbilities": true,
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "unparsed",
+       "text": "can't be turned face up"
+      }
+     ]
+    }
+   ]
+  },
+  "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7": {
+   "name": "Walk-In Closet // Forgotten Cellar",
+   "faces": [
+    {
+     "name": "Walk-In Closet",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "graveyard",
+        "mode": "play"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Forgotten Cellar",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "unlocked",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "play_from",
+          "who": "you",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell"
+          },
+          "zone": "graveyard",
+          "mode": "cast"
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "unparsed",
+         "text": "graveyard-bound cards exiled instead, this turn"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "10aff3f6-8347-4e1b-b8e7-c204c9e46657": {
+   "name": "Wheel of Misfortune",
+   "faces": [
+    {
+     "name": "Wheel of Misfortune",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "unparsed",
+         "text": "secret number choice, highest and lowest"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "a5f5e71e-83a7-468d-829a-6392b764c76e": {
+   "name": "Witness Protection",
+   "faces": [
+    {
+     "name": "Witness Protection",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "enchanted"
+        },
+        "setTypes": [
+         "creature"
+        ],
+        "setSubtypes": [
+         "Citizen"
+        ],
+        "colors": [
+         "green",
+         "white"
+        ],
+        "power": 1,
+        "toughness": 1,
+        "loseAbilities": true,
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "unparsed",
+       "text": "sets its name"
+      }
+     ]
+    }
+   ]
+  },
+  "3b6ef144-bb98-4686-9718-204f1c3cf020": {
+   "name": "Worldsoul's Rage",
+   "faces": [
+    {
+     "name": "Worldsoul's Rage",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": "X"
+        },
+        {
+         "kind": "unparsed",
+         "text": "put cards chosen across hand and graveyard"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "796009b3-73b5-42c0-a490-66f12be5a42e": {
+   "name": "Braid of Fire",
+   "faces": [
+    {
+     "name": "Braid of Fire",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "cumulative upkeep",
+       "param": "Add {R}",
+       "rule": "702.24",
+       "cost": [
+        {
+         "kind": "unparsed",
+         "text": "cost that adds mana"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "3416ac84-c5ef-44be-894f-ab3b89e592ce": {
+   "name": "Undead Sprinter",
+   "faces": [
+    {
+     "name": "Undead Sprinter",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        },
+        "zone": "graveyard",
+        "mode": "cast"
+       },
+       "condition": {
+        "kind": "this_turn",
+        "event": {
+         "on": "dies",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "notSubtypes": [
+           "Zombie"
+          ]
+         }
+        }
+       },
+       "zone": "graveyard"
+      },
+      {
+       "kind": "unparsed",
+       "text": "enters with a counter if cast by its own permission"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

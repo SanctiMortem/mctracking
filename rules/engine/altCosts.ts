@@ -22,6 +22,8 @@ export interface AltCost {
   mana: string;
   /** Other costs it adds ("tap four untapped creatures you control with flying"). */
   costs: Cost[];
+  /** The card's own printed alternative cost (not a keyword's, not another permanent's permission). */
+  own?: boolean;
 }
 
 const describeCost = (c: Cost): string => {
@@ -113,10 +115,10 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
     if (a.kind === 'static' && a.effect.kind === 'alt_cost' && (a.zone ?? 'stack') === 'stack' && !a.effect.what) {
       const e = a.effect;
       if (e.condition !== undefined && evalCondition(e.condition, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory }) !== true) continue;
-      if (e.costs === 'free') { out.push({ alt: 'other', label: 'Without paying its mana cost', mana: '{0}', costs: [] }); continue; }
+      if (e.costs === 'free') { out.push({ alt: 'other', label: 'Without paying its mana cost', mana: '{0}', costs: [], own: true }); continue; }
       const mana = e.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
       const rest = e.costs.filter((c) => c.kind !== 'mana');
-      out.push({ alt: 'other', label: `For ${mana}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana, costs: rest });
+      out.push({ alt: 'other', label: `For ${mana}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana, costs: rest, own: true });
     }
   }
   // "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus …"
