@@ -320,12 +320,6 @@
    "missing": "trigger on a player searching their library"
   },
   {
-   "oracleId": "53987a39-c18c-4c13-b1ea-fd1b2a369f9e",
-   "name": "Whip of Erebos",
-   "batch": "top-023",
-   "missing": "exile instead if it would leave the battlefield"
-  },
-  {
    "oracleId": "a492a323-df8a-40fd-bff0-50091baa7700",
    "name": "Kenrith's Transformation",
    "batch": "top-023",
@@ -588,12 +582,6 @@
    "name": "Amphibian Downpour",
    "batch": "top-026",
    "missing": "overwrite card types and subtypes"
-  },
-  {
-   "oracleId": "10aff3f6-8347-4e1b-b8e7-c204c9e46657",
-   "name": "Wheel of Misfortune",
-   "batch": "top-026",
-   "missing": "secret simultaneous number choice"
   },
   {
    "oracleId": "83cf1169-5853-4332-b897-7b17d72d76ab",
@@ -1154,12 +1142,6 @@
    "missing": "condition: not the spell controller's turn"
   },
   {
-   "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",
-   "name": "Walk-In Closet // Forgotten Cellar",
-   "batch": "top-042",
-   "missing": "door unlock trigger; replacement effect lasting a turn (exile instead of graveyard)"
-  },
-  {
    "oracleId": "6284ef01-d17d-4584-aecb-1b841ae638e5",
    "name": "Deafening Silence",
    "batch": "top-042",
@@ -1176,12 +1158,6 @@
    "name": "Drana and Linvala",
    "batch": "top-042",
    "missing": "has other permanents' activated abilities"
-  },
-  {
-   "oracleId": "a5f5e71e-83a7-468d-829a-6392b764c76e",
-   "name": "Witness Protection",
-   "batch": "top-042",
-   "missing": "sets name and removes other types"
   },
   {
    "oracleId": "2bfc7467-1316-43d3-9ca6-ff36cc2de607",
@@ -1560,6 +1536,42 @@
    "name": "The Soul Stone",
    "batch": "night2-008",
    "missing": "harness and harnessed-only ability"
+  },
+  {
+   "oracleId": "3d240726-5214-4493-8537-29bf65db1e4b",
+   "name": "Unable to Scream",
+   "batch": "night2-009",
+   "missing": "cant action: be turned face up"
+  },
+  {
+   "oracleId": "3416ac84-c5ef-44be-894f-ab3b89e592ce",
+   "name": "Undead Sprinter",
+   "batch": "night2-009",
+   "missing": "enters with a counter only if cast by its own permission"
+  },
+  {
+   "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",
+   "name": "Walk-In Closet // Forgotten Cellar",
+   "batch": "night2-009",
+   "missing": "replacement effect lasting a turn (to graveyard: exile instead)"
+  },
+  {
+   "oracleId": "10aff3f6-8347-4e1b-b8e7-c204c9e46657",
+   "name": "Wheel of Misfortune",
+   "batch": "night2-009",
+   "missing": "secret simultaneous number choice (highest / lowest chooser)"
+  },
+  {
+   "oracleId": "a5f5e71e-83a7-468d-829a-6392b764c76e",
+   "name": "Witness Protection",
+   "batch": "night2-009",
+   "missing": "static animate that sets the name"
+  },
+  {
+   "oracleId": "3b6ef144-bb98-4686-9718-204f1c3cf020",
+   "name": "Worldsoul's Rage",
+   "batch": "night2-009",
+   "missing": "move choosing cards across two zones (hand and/or graveyard)"
   }
  ]
 }

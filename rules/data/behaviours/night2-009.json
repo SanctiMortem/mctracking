@@ -1,0 +1,1698 @@
+{
+ "batch": "night2-009",
+ "createdAt": "2026-12-10T05:49:45.802Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "a68e57f3-f138-4c26-b8d5-55d1adec44a8": {
+   "name": "Transmutation Font",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Transmutation Font",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_one",
+         "who": "you",
+         "options": [
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Blood",
+             "types": [
+              "artifact",
+              "Blood"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Clue",
+             "types": [
+              "artifact",
+              "Clue"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Food",
+             "types": [
+              "artifact",
+              "Food"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "count": 3,
+          "types": [
+           "artifact"
+          ],
+          "is": [
+           "token"
+          ],
+          "differentNames": true
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "artifact"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "The three sacrificed tokens must each have a different name (a limit on the whole choice)."
+  },
+  "0b55eac6-a745-4bf4-8926-5ce83bc38d7d": {
+   "name": "Treasure Map // Treasure Cove",
+   "typeLine": "Artifact // Land",
+   "faces": [
+    {
+     "name": "Treasure Map",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "landmark",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "landmark",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 3
+         },
+         "then": [
+          {
+           "kind": "remove_counters",
+           "what": {
+            "quantifier": "this"
+           },
+           "counter": "landmark",
+           "amount": "all"
+          },
+          {
+           "kind": "transform",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 3,
+           "token": {
+            "name": "Treasure",
+            "types": [
+             "artifact",
+             "Treasure"
+            ]
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    },
+    {
+     "name": "Treasure Cove",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Treasure"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "b53f216d-1592-4eee-b204-502a805fbc8c": {
+   "name": "Treetop Village",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Treetop Village",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "creature",
+          "Ape"
+         ],
+         "colors": [
+          "green"
+         ],
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "d9cc9fc9-522e-4598-9a09-c95824d77acd": {
+   "name": "Tri-Sentinel, Act of Vengeance",
+   "typeLine": "Legendary Artifact Creature — Robot Villain",
+   "faces": [
+    {
+     "name": "Tri-Sentinel, Act of Vengeance",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "damage",
+           "to": {
+            "quantifier": "up_to_target",
+            "count": 1,
+            "types": [
+             "creature"
+            ],
+            "controller": "that_player"
+           },
+           "amount": 3
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "unearth",
+       "param": "{7}",
+       "rule": "702.84"
+      }
+     ]
+    }
+   ],
+   "notes": "One optional target per opponent, each a creature that opponent controls."
+  },
+  "1c70b9d8-b04e-48f8-a4e0-12ce077d22f2": {
+   "name": "Tributary Instructor",
+   "typeLine": "Creature — Merfolk Shaman",
+   "faces": [
+    {
+     "name": "Tributary Instructor",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "mentor",
+       "rule": "702.134"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "hasCounter": "+1/+1"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Leaves-the-battlefield trigger: looks back at the creature as it last was (CR 603.10a), so the Instructor itself counts if it had a counter."
+  },
+  "aaa14260-2537-4668-8517-c825118777cc": {
+   "name": "Tune Up",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Tune Up",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "artifact"
+          ]
+         },
+         "to": "battlefield"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "subtypes": [
+            "Vehicle"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "becomes",
+           "what": {
+            "quantifier": "that"
+           },
+           "addTypes": [
+            "artifact",
+            "creature"
+           ],
+           "duration": "permanent"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The type change has no stated end: it lasts as long as the permanent stays on the battlefield (CR 611.2a)."
+  },
+  "23d7d8ba-5237-4ffc-bd5f-b07ff9ec73af": {
+   "name": "Turntimber Sower",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Turntimber Sower",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "land"
+         ],
+         "noun": "card",
+         "zone": "graveyard",
+         "controller": "you"
+        },
+        "from": "anywhere"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Plant",
+          "power": "0",
+          "toughness": "1",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Plant"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "count": 3
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "land"
+          ]
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "One trigger per batch of land cards arriving together."
+  },
+  "d565cd3d-68d4-4039-9e45-7e69e31d0ffb": {
+   "name": "Ugin's Labyrinth",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Ugin's Labyrinth",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "zone": "hand",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": ">=",
+           "value": 7
+          },
+          "colors": [
+           "colorless"
+          ],
+          "noun": "card"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "countOf": {
+            "quantifier": "each",
+            "noun": "card",
+            "zone": "exile",
+            "exiledWith": "this"
+           }
+          },
+          "op": ">=",
+          "right": 1
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}",
+            "{C}"
+           ]
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that",
+          "noun": "card",
+          "zone": "exile",
+          "exiledWith": "this"
+         },
+         "from": "exile",
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "The mana ability gives two colourless in place of one while a card exiled by this land is still in exile (linked abilities, CR 607.2a)."
+  },
+  "bde67dfb-706b-4942-a365-984ea6e97a2b": {
+   "name": "Unidentified Hovership",
+   "typeLine": "Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Unidentified Hovership",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "stat": {
+           "stat": "toughness",
+           "op": "<=",
+           "value": 5
+          },
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "manifest dread",
+         "who": "its_owner",
+         "rule": "701.62"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "1",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "The exile is permanent (no return). The player who manifests dread is the owner of the card the first ability exiled (linked, CR 607.2a)."
+  },
+  "a3023de2-61e7-4f46-aa4a-09d08ee7d939": {
+   "name": "Valor's Flagship",
+   "typeLine": "Legendary Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Valor's Flagship",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "3",
+       "rule": "702.122"
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{X}{2}{W}",
+       "rule": "702.29"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cycles",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "zone": "hand",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": "X",
+         "token": {
+          "name": "Pilot",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Pilot"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "crew_power",
+             "what": {
+              "quantifier": "this"
+             },
+             "plus": 2
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "X is the X paid in the cycling cost."
+  },
+  "3003e19e-ae60-4e10-b688-d0cac2a63cb2": {
+   "name": "Viridescent Wisps",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Viridescent Wisps",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "colors": [
+          "green"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Becoming green replaces its other colours (CR 105.3)."
+  },
+  "131096a3-2d53-4ec2-96d3-fcb58e698a13": {
+   "name": "Vraska, Golgari Queen",
+   "typeLine": "Legendary Planeswalker — Vraska",
+   "faces": [
+    {
+     "name": "Vraska, Golgari Queen",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "another",
+            "noun": "permanent"
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": 1
+          },
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 3
+          },
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -9
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "triggered",
+           "event": {
+            "on": "deals_combat_damage_to_player",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            }
+           },
+           "effects": [
+            {
+             "kind": "lose_game",
+             "who": "that_player"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "73b3682f-396a-4ebe-aaac-6ce3ee36283a": {
+   "name": "Weatherlight",
+   "typeLine": "Legendary Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Weatherlight",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 5,
+         "take": {
+          "upTo": 1,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "is": [
+            "historic"
+           ]
+          },
+          "reveal": true,
+          "to": "hand",
+          "optional": true
+         },
+         "rest": "bottom_random"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "3",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ]
+  },
+  "494b31b2-27ef-4ca1-ac72-c2fcfc8a23a1": {
+   "name": "Weaver of Harmony",
+   "typeLine": "Enchantment Creature — Snake Druid",
+   "faces": [
+    {
+     "name": "Weaver of Harmony",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "enchantment",
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "copy_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "ability",
+          "controller": "you",
+          "types": [
+           "enchantment"
+          ]
+         },
+         "newTargets": true
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "An ability's types are its source's types: the target is an activated or triggered ability you control whose source is an enchantment."
+  },
+  "53987a39-c18c-4c13-b1ea-fd1b2a369f9e": {
+   "name": "Whip of Erebos",
+   "typeLine": "Legendary Enchantment Artifact",
+   "faces": [
+    {
+     "name": "Whip of Erebos",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "lifelink"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{B}{B}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "battlefield"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        },
+        {
+         "kind": "exile_if_dies",
+         "what": {
+          "quantifier": "that"
+         },
+         "duration": "permanent",
+         "leaves": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "76ff6653-f9b9-4bfe-92a9-52bda275b340": {
+   "name": "Wildfire Elemental",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Wildfire Elemental",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": "each_opponent",
+        "combat": false
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Triggers once for each opponent dealt noncombat damage; only creatures you control as it resolves get the bonus (CR 611.2c)."
+  },
+  "8c4da760-8913-46ca-b00c-bba6d877d482": {
+   "name": "World War Hulk",
+   "typeLine": "Enchantment — Saga",
+   "faces": [
+    {
+     "name": "World War Hulk",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "free_cast",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "noun": "spell",
+           "types": [
+            "creature"
+           ],
+           "colors": [
+            "red",
+            "green"
+           ]
+          }
+         },
+         "duration": "end_of_turn",
+         "next": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 3
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "double",
+         "what": "power_and_toughness",
+         "of": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Chapter I is a permission for the next red or green creature spell this turn only, used up by that spell whether or not it is taken."
+  },
+  "254f87cc-e0c2-484d-b5e8-1ea8c366990c": {
+   "name": "Worldspine Wurm",
+   "typeLine": "Creature — Wurm",
+   "faces": [
+    {
+     "name": "Worldspine Wurm",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 3,
+         "token": {
+          "name": "Wurm",
+          "power": "5",
+          "toughness": "5",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Wurm"
+          ],
+          "keywords": [
+           "trample"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "put_into_graveyard",
+        "what": {
+         "quantifier": "this"
+        },
+        "from": "anywhere"
+       },
+       "effects": [
+        {
+         "kind": "shuffle",
+         "who": "its_owner",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "zone": "graveyard"
+      }
+     ]
+    }
+   ],
+   "notes": "The last trigger works from the graveyard, so it also fires when the card is milled or discarded (CR 603.6, 400.7e)."
+  },
+  "4566fb92-448e-4b3f-9045-9d74323c35d1": {
+   "name": "Wrenn and Realmbreaker",
+   "typeLine": "Legendary Planeswalker — Wrenn",
+   "faces": [
+    {
+     "name": "Wrenn and Realmbreaker",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "land"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 1,
+            "choice": "any_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "creature",
+          "Elemental"
+         ],
+         "keywords": [
+          "vigilance",
+          "hexproof",
+          "haste"
+         ],
+         "duration": "until_your_next_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "mill",
+         "who": "you",
+         "amount": 3
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "one_of_those",
+            "noun": "card",
+            "anyTypes": [
+             "artifact",
+             "battle",
+             "creature",
+             "enchantment",
+             "land",
+             "planeswalker"
+            ]
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -7
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "play_from",
+            "who": "you",
+            "what": {
+             "quantifier": "each",
+             "noun": "card",
+             "anyTypes": [
+              "artifact",
+              "battle",
+              "creature",
+              "enchantment",
+              "land",
+              "planeswalker"
+             ]
+            },
+            "zone": "graveyard",
+            "mode": "play"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "A permanent card is an artifact, battle, creature, enchantment, land or planeswalker card (CR 110.4a). The emblem lets lands be played and the other permanent cards be cast from the graveyard. The card taken is one of the milled cards wherever they went (CR 701.17c)."
+  },
+  "108ae90a-50fa-4cfd-b751-d630e41425fe": {
+   "name": "Wrenn and Six",
+   "typeLine": "Legendary Planeswalker — Wrenn",
+   "faces": [
+    {
+     "name": "Wrenn and Six",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "land"
+          ]
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -7
+        }
+       ],
+       "effects": [
+        {
+         "kind": "emblem",
+         "who": "you",
+         "abilities": [
+          {
+           "kind": "static",
+           "effect": {
+            "kind": "grant_all",
+            "what": {
+             "quantifier": "each",
+             "noun": "card",
+             "anyTypes": [
+              "instant",
+              "sorcery"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "keywords": [
+             "retrace"
+            ],
+            "layer": "6"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "3dee768a-612c-4960-bad2-2fe5b83a70c3": {
+   "name": "Yuna, Hope of Spira",
+   "typeLine": "Legendary Creature — Human Cleric",
+   "faces": [
+    {
+     "name": "Yuna, Hope of Spira",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "anyOf": [
+          {
+           "quantifier": "this"
+          },
+          {
+           "quantifier": "each",
+           "types": [
+            "enchantment",
+            "creature"
+           ],
+           "controller": "you"
+          }
+         ]
+        },
+        "keywords": [
+         "trample",
+         "lifelink",
+         "ward {2}"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "card",
+          "types": [
+           "enchantment"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "from": "graveyard",
+         "to": "battlefield",
+         "withCounters": {
+          "counter": "finality",
+          "amount": 1
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
