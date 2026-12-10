@@ -266,14 +266,21 @@ export function countersBarred(view: EngineView, behaviourOf: BehaviourOf, iid: 
  * untap step" (Meekstone, Mana Vault), and 122.1d: a permanent with a stun counter has one removed
  * instead of untapping. null when everything simply untaps (the usual `untap_all`).
  */
+/** 701.43a: is this the untap step the permanent's exert note waits for: the exerting player's (the controller's when the note has no player). */
+export function exertEndsFor(card: { controller: SeatId; chosen?: Record<string, string> }, seat: SeatId): boolean {
+  if (card.chosen?.exerted === undefined) return false;
+  return card.chosen.exertedBy !== undefined ? card.chosen.exertedBy === String(seat) : card.controller === seat;
+}
+
 export function untapStep(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): { untap: string[]; stays: { iid: string; why: string }[] } | null {
   const { table } = view;
   const mine = table.players.flatMap((p) => p.zones.battlefield).filter((iid) => table.cards[iid]?.controller === seat && table.cards[iid].tapped);
   const rules = cants(view, behaviourOf, ['untap']).filter((s) => !!s.effect.what);
   const stunned = (iid: string) => (table.cards[iid].counters.stun ?? 0) > 0;
   // 701.43a: an exerted permanent doesn't untap during its controller's next untap step (the note comes off then).
-  const exerted = (iid: string) => table.cards[iid].chosen?.exerted !== undefined;
-  if (!rules.length && !mine.some(stunned) && !table.players.some((p) => p.zones.battlefield.some((iid) => table.cards[iid]?.controller === seat && exerted(iid)))) return null;
+  // "Your next untap step" is the exerting player's: under another controller it untaps as usual.
+  const exerted = (iid: string) => exertEndsFor(table.cards[iid], seat);
+  if (!rules.length && !mine.some(stunned) && !table.players.some((p) => [...p.zones.battlefield, ...(p.zones.phased ?? [])].some((iid) => !!table.cards[iid] && exerted(iid)))) return null;
   const chars = charsFor(view, behaviourOf);
   const untap: string[] = [];
   const stays: { iid: string; why: string }[] = [];
@@ -281,7 +288,7 @@ export function untapStep(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     const me = chars(iid);
     const rule = me ? rules.find((s) => covers(s.effect.what, me, s) === true) : undefined;
     if (rule) stays.push({ iid, why: ruleSource(view, rule) });
-    else if (exerted(iid)) stays.push({ iid, why: 'it was exerted, 701.43a' });
+    else if (exerted(iid) && table.cards[iid].controller === seat) stays.push({ iid, why: 'it was exerted, 701.43a' });
     else untap.push(iid);
   }
   return { untap, stays };
@@ -564,6 +571,8 @@ export interface TableRules {
   cantWin(seat: SeatId): string | null;
   /** Why this player can't pay that much life (119.4, 119.8), or null. */
   cantPayLife?(seat: SeatId, n: number): string | null;
+  /** What stops this player's life total from going up (delta > 0) or down (119.7–8), or null. */
+  cantChangeLife?(seat: SeatId, delta: number): string | null;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
@@ -579,6 +588,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
     cantPayLife: (seat, n) => cantPayLife(view, behaviourOf, seat, n),
+    cantChangeLife: (seat, delta) => { const s = delta ? playerCant(view, behaviourOf, seat, ['life_change', delta > 0 ? 'gain_life' : 'lose_life']) : null; return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
     cascadePuts: (seat) => liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'as_you_cascade' && s.certain && s.controller === seat ? [{ put: s.effect.put, tapped: !!s.effect.tapped, source: ruleSource(view, s) }] : [])),
   };

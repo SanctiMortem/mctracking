@@ -33,7 +33,7 @@ import { tick } from './budget';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 import { predefinedTokenDef, tokenTypeLine } from './tokens';
 import { customTokenDef } from '@/game/actions';
-import { cantPayLife, countersBarred, drawCap, permanentCant, ruleSource, untapStep } from './restrictions';
+import { cantPayLife, countersBarred, drawCap, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -285,7 +285,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         for (const [why, names] of by) ctx.notes.push(`${names.join(', ')} ${names.length > 1 ? "don't" : "doesn't"} untap (${why})`);
         out.push(...untapOrUnstun(e.seat, plan.untap));
         // 701.43a: that was the exerted permanent's "next untap step": the note comes off (tapped or not).
-        for (const iid of table.players.flatMap((p) => p.zones.battlefield)) if (table.cards[iid]?.controller === e.seat && table.cards[iid].chosen?.exerted !== undefined) out.push({ type: 'choose', seat: e.seat, iid, key: 'exerted', value: null });
+        // It is the EXERTING player's untap step that ends it, whoever controls the permanent by then.
+        for (const iid of table.players.flatMap((p) => [...p.zones.battlefield, ...(p.zones.phased ?? [])])) if (table.cards[iid] && exertEndsFor(table.cards[iid], e.seat)) out.push({ type: 'choose', seat: e.seat, iid, key: 'exerted', value: null }, ...(table.cards[iid].chosen?.exertedBy !== undefined ? [{ type: 'choose' as const, seat: e.seat, iid, key: 'exertedBy', value: null }] : []));
         break;
       }
       case 'tap': {
