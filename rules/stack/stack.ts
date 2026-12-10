@@ -82,6 +82,8 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean };
+  /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
+  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number> };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
@@ -107,6 +109,11 @@ export interface StackState {
   mustOrder: SeatId[];
   /** Who has priority now; null while triggers wait to be ordered. */
   priority: SeatId | null;
+  /**
+   * 117.3c, 116.3: the player who cast a spell, activated an ability or took a special action since the
+   * last pass or resolution: they receive priority afterwards, also once the triggers it caused are on the stack.
+   */
+  actor?: SeatId;
   /** Seats that passed since the last action; all live seats → resolve or end step. */
   passed: SeatId[];
   activeSeat: SeatId;
@@ -220,7 +227,7 @@ function flushTriggers(s: StackState) {
   }
   // Triggers controlled by a seat no longer in the game are dropped (800.4a).
   s.pendingTriggers = [];
-  s.priority = activePriority(s);
+  s.priority = s.actor !== undefined && s.seats.includes(s.actor) ? s.actor : activePriority(s);
   s.passed = [];
 }
 
@@ -228,7 +235,7 @@ function fixed(s: StackState, seat: SeatId, what: string) {
   s.fixes.push({ seq: s.seq, by: seat, what });
   // A fix is an action: everyone gets a new chance to respond, starting with the fixer (117.3c by analogy).
   s.passed = [];
-  if (s.priority !== null) s.priority = seat;
+  if (s.priority !== null) s.priority = s.actor !== undefined && s.seats.includes(s.actor) ? s.actor : seat;
 }
 
 export function applyStack(state: StackState, event: StackEvent): StackState {
@@ -256,6 +263,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (event.during && event.at !== undefined && event.at >= 0 && event.at < s.items.length) s.items.splice(event.at, 0, mint(s, event.item));
       else s.items.push(mint(s, event.item));
       s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
+      if (!event.during) s.actor = event.seat;
       s.passed = [];
       break;
     }
@@ -284,6 +292,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     }
     case 'pass': {
       if (s.priority !== event.seat) throw new StackError('Only the player with priority can pass');
+      delete s.actor;
       if (!s.passed.includes(event.seat)) s.passed.push(event.seat);
       if (s.seats.every((x) => s.passed.includes(x))) {
         if (s.items.length === 0) {
@@ -302,6 +311,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       s.items.pop();
       s.history.push({ item: top, outcome: event.outcome, by: 'engine' });
       s.priority = activePriority(s); // 117.3b
+      delete s.actor;
       s.passed = [];
       break;
     }
@@ -361,6 +371,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       s.activeSeat = event.activeSeat;
       if (event.seats) s.seats = [...event.seats];
       s.priority = activePriority(s); // 117.3a
+      delete s.actor;
       s.passed = [];
       break;
     }

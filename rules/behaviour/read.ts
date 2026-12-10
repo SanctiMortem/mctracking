@@ -416,6 +416,7 @@ const PASS2_EFFECT_READERS: Reader[] = [
     return a && b ? { kind: 'exchange_control', a, b } : null;
   },
   (s) => (/^end the combat phase$/i.test(s) ? { kind: 'end_combat' } : null),
+  (s) => (/^end the turn$/i.test(s) ? { kind: 'end_turn' } : null),
   (s) => {
     // 119.5: "That player's life total becomes 1", "your life total becomes 10".
     const m = s.match(/^(your|that player's|target player's|target opponent's|each opponent's|each player's) life total becomes (\w+)$/i);
@@ -794,10 +795,11 @@ const EFFECT_READERS: Reader[] = [
   },
   (s) => {
     const COLOR = '(?:white|blue|black|red|green|colorless)';
-    const m = s.match(new RegExp(`^(?:(its controller|you) )?creates? (\\w+) (\\d+|X)\\/(\\d+|X) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) ((?:(?:artifact|enchantment|land) )*)creature tokens?(?: with ((?:${TOKEN_KEYWORDS})(?:(?:, and |, | and )(?:${TOKEN_KEYWORDS}))*))?$`, 'i'));
+    const m = s.match(new RegExp(`^(?:(its controller|you|target opponent|target player) )?creates? (\\w+) (\\d+|X)\\/(\\d+|X) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) ((?:(?:artifact|enchantment|land) )*)creature tokens?(?: with ((?:${TOKEN_KEYWORDS})(?:(?:, and |, | and )(?:${TOKEN_KEYWORDS}))*))?$`, 'i'));
     if (!m) return null;
     m.shift();
-    const owner: Who = m[0]?.toLowerCase() === 'its controller' ? 'controller_of_target' : 'you';
+    // 111.2: the player the effect names creates the token and owns it.
+    const owner: Who = m[0]?.toLowerCase() === 'its controller' ? 'controller_of_target' : m[0]?.toLowerCase() === 'target opponent' ? 'target_opponent' : m[0]?.toLowerCase() === 'target player' ? 'target_player' : 'you';
     m.shift();
     m.unshift('');
     const amount = readNumber(m[1]);
@@ -813,11 +815,26 @@ const EFFECT_READERS: Reader[] = [
       },
     };
   },
+  // 111.4: "create NAME, a legendary 1/1 red Hamster creature token with trample": its own name, its subtypes apart.
   (s) => {
-    const m = s.match(/^(?:(its controller|you) )?creates? (\w+) (tapped )?(Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk|Shard) tokens?$/i);
+    const COLOR = '(?:white|blue|black|red|green|colorless)';
+    const m = s.match(new RegExp(`^create ([A-Z][\\w' -]*?), an? (legendary )?(\\d+)\\/(\\d+) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) ((?:(?:artifact|enchantment) )*)creature token(?: with ((?:${TOKEN_KEYWORDS})(?:(?:, and |, | and )(?:${TOKEN_KEYWORDS}))*))?$`));
+    if (!m) return null;
+    return {
+      kind: 'create_token', who: 'you', amount: 1,
+      token: {
+        name: m[1], power: m[3], toughness: m[4],
+        ...(m[5].trim() ? { colors: m[5].trim().split(/,? and |, | /).filter((c) => c && c !== 'colorless') } : {}),
+        types: [...(m[2] ? ['legendary'] : []), ...(m[7] ? m[7].trim().toLowerCase().split(' ') : []), 'creature', ...m[6].split(' ')],
+        ...(m[8] ? { keywords: m[8].toLowerCase().split(/, and |, | and /) } : {}),
+      },
+    };
+  },
+  (s) => {
+    const m = s.match(/^(?:(its controller|you|target opponent|target player) )?creates? (\w+) (tapped )?(Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk|Shard|Lander|Mutagen|Vibranium|Heartwood) tokens?$/i);
     const amount = m && readNumber(m[2]);
     if (!m || amount === null) return null;
-    const owner: Who = m[1]?.toLowerCase() === 'its controller' ? 'controller_of_target' : 'you';
+    const owner: Who = m[1]?.toLowerCase() === 'its controller' ? 'controller_of_target' : m[1]?.toLowerCase() === 'target opponent' ? 'target_opponent' : m[1]?.toLowerCase() === 'target player' ? 'target_player' : 'you';
     const name = capitalFirst(m[4].toLowerCase());
     return { kind: 'create_token', who: owner, amount, token: { name, types: [name === 'Shard' ? 'enchantment' : 'artifact', name], ...(m[3] ? { tapped: true } : {}) } };
   },
@@ -1142,6 +1159,17 @@ function guardThatMuch(effects: Effect[], ok: boolean): Effect[] {
     if (['unparsed', 'discard', 'sacrifice', 'mill', 'destroy', 'exile', 'may'].includes(out.kind)) blocked = true;
     return out;
   });
+}
+
+/**
+ * 608.2d: "You may [do something]." as the whole instruction of a spell or an activated ability is the
+ * player's choice as it resolves: the effects are wrapped in a "may", so the player is asked. (A trigger
+ * keeps `optional` on the ability.) Several sentences are left as read: which ones the "may" covers isn't known here.
+ */
+function readEffectsAsking(text: string): Effect[] {
+  const r = readEffects(text);
+  if (!r.optional || !r.effects.length || /\.\s+\S/.test(text.trim()) || r.effects.some((e) => e.kind === 'unparsed' || e.kind === 'may')) return r.effects;
+  return [{ kind: 'may', who: 'you', effects: r.effects }];
 }
 
 export function readEffects(text: string): { effects: Effect[]; optional: boolean } {
@@ -1488,7 +1516,7 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   if ((m = h.match(/^At the beginning of (each combat|each end step|the end step|each upkeep|each player's upkeep|your first main phase|your second main phase)$/))) {
     const step = /combat/.test(m[1]) ? 'combat' : /end step/.test(m[1]) ? 'end' : /upkeep/.test(m[1]) ? 'upkeep' : /first/.test(m[1]) ? 'main1' : 'main2';
-    return { on: 'step', step, whose: /^your/.test(m[1]) ? 'your' : 'each' };
+    return { on: 'step', step, whose: /^your/.test(m[1]) ? 'your' : 'each', ...(/second/.test(m[1]) ? { second: true } : {}) };
   }
   if ((m = h.match(/^(?:When|Whenever) (.+?) enters(?: the battlefield)?(?: under your control)?$/))) {
     if (/^a land you control$/i.test(m[1])) return { on: 'landfall', who: 'you' };
@@ -1535,7 +1563,7 @@ function readTrigger(head: string): TriggerEvent | null {
     return { on: 'step', step: 'combat', whose: m[1] === 'your' ? 'your' : m[1] === 'each player\'s' ? 'each' : 'opponent' };
   }
   if ((m = h.match(/^At the beginning of (your|each) (precombat|postcombat|first|second) main phase$/))) {
-    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each' };
+    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each', ...(m[2] === 'second' ? { second: true } : {}) };
   }
   if ((m = h.match(/^At the beginning of (your|each|each opponent's) (upkeep|end step|draw step|combat on your turn)$/))) {
     const step = m[2] === 'end step' ? 'end' : m[2] === 'draw step' ? 'draw' : m[2].startsWith('combat') ? 'combat' : 'upkeep';
@@ -1752,6 +1780,9 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     const o = m[1].trim() ? readObject(`each ${m[1].trim()} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };
     if (o) return st({ kind: 'cast_as_though_flash', who: 'you', what: o });
   }
+  // 401.5: the top card of a library kept revealed.
+  if (/^Play with the top card of your library revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'you' });
+  if (/^Players play with the top card of their libraries revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'each_player' });
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }
@@ -2277,7 +2308,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     // "Discard this" / "Exile this from your hand": activated from hand (channel and friends).
     if (costs.some((c) => c.kind === 'discard' && c.what?.quantifier === 'this') || /Exile this from your hand/i.test(line.slice(0, colon))) extra.zone = 'hand';
     if (/Exile this from your graveyard/i.test(line.slice(0, colon))) extra.zone = 'graveyard';
-    const effects = guardThatMuch(resolveIt(readEffects(rest).effects, false), false);
+    const effects = guardThatMuch(resolveIt(readEffectsAsking(rest), false), false);
     // Rule 605.1a: could add mana, has no target, isn't a loyalty ability. A rider ("… deals 1 damage to you") doesn't change that.
     const addsMana = (e: Effect): boolean => e.kind === 'add_mana' || (e.kind === 'if' && e.then.every(addsMana) && !!e.else?.every(addsMana));
     const isManaAbility =
@@ -2307,7 +2338,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
       const cost = readCosts(capitalFirst(extra[1]));
       return [{ kind: 'spell', effects: [], additionalCosts: cost }];
     }
-    const { effects } = readEffects(line);
+    const effects = readEffectsAsking(line);
     return [{ kind: 'spell', effects: guardThatMuch(resolveIt(effects, false, true), false) }];
   }
 

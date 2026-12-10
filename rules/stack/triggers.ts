@@ -32,7 +32,7 @@ export type GameEvent =
   | { kind: 'leaves'; obj: ObjInfo; to: ZoneId | null }
   | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId }
   /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 507.1, 513.1). */
-  | { kind: 'step'; step: Step; activeSeat: SeatId }
+  | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
   /** One card drawn (each card is its own event, 121.2). `index`: how many this seat drew this turn, this one included. */
   | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
@@ -156,6 +156,13 @@ export interface Listener {
 export type Permanent = Listener;
 
 /** Every card whose abilities may trigger from where it is: permanents, plus cards whose abilities work from their zone. */
+/**
+ * 113.6k: "when this card is put into a graveyard from anywhere" (or from a zone other than the
+ * battlefield) can't always trigger from the battlefield: it works from the graveyard the card arrived in.
+ */
+const arrivesInYard = (a: Ability): boolean =>
+  a.kind === 'triggered' && a.zone === undefined && a.event.on === 'put_into_graveyard' && a.event.what.quantifier === 'this' && (a.event.from ?? 'anywhere') !== 'battlefield';
+
 export function listenersOf(table: TableState, behaviourOf: (defId: string) => CardBehaviour | null): Listener[] {
   const out: Listener[] = [];
   for (const p of table.players) {
@@ -169,7 +176,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         if (!b) continue;
         // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
         const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
-        if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && a.zone === zone)) continue;
+        if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && (a.zone === zone || (zone === 'graveyard' && arrivesInYard(a))))) continue;
         out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}) });
       }
     }
@@ -271,10 +278,14 @@ export function matches(
       if (ev.kind !== 'to_graveyard') return false;
       const from = te.from ?? 'anywhere';
       if (from === 'not_battlefield' ? ev.from === 'battlefield' : from !== 'anywhere' && from !== ev.from) return false;
+      // 111.6: a token isn't a card: "whenever a creature card is put into a graveyard" doesn't see one.
+      if (te.what.noun === 'card' && ev.obj.isToken) return false;
       return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, ev.obj);
     }
     case 'step': {
       if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
+      // 505.1b: "your second main phase" counts the turn's main phases: a third one (after an added combat phase) isn't it.
+      if (te.second && ev.mainNth !== undefined && ev.mainNth !== 2) return false;
       switch (te.whose) {
         case 'your': return ev.activeSeat === listener.controller;
         case 'each': return true;
@@ -622,7 +633,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // A triggered mana ability (605.1b: on tapping for mana, only adds mana) doesn't use the stack:
         // the engine adds its mana as the mana ability resolves (rules/engine/manaBoost.ts).
         if (a.event.on === 'tapped_for_mana' && a.effects.length && a.effects.every((e) => e.kind === 'add_mana')) return;
-        if ((a.zone ?? 'battlefield') !== l.zone) return;
+        if ((a.zone ?? 'battlefield') !== l.zone && !(l.zone === 'graveyard' && ev.kind === 'to_graveyard' && ev.from !== 'battlefield' && ev.obj.iid === l.iid && arrivesInYard(a))) return;
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
         if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
