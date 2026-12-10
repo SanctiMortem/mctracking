@@ -1694,7 +1694,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // 610.3: it comes back to the zone it was in (a card exiled from a hand returns to its owner's hand).
           const fromZone = e.what.zone && e.what.zone !== 'battlefield' ? e.what.zone : 'battlefield';
           const back: Effect[] = [fromZone === 'battlefield' ? { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' } : { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: fromZone as Zone }];
-          if (e.until === 'source_leaves') registerDelayed({ on: 'leaves', what: { quantifier: 'this' } }, back, i);
+          if (e.until === 'source_leaves') {
+            registerDelayed({ on: 'leaves', what: { quantifier: 'this' } }, back, i);
+            // 610.3: the return is a second one-shot effect right after the event, not a triggered ability.
+            const made = out.overlayEvents[out.overlayEvents.length - 1];
+            if (made?.type === 'delayed_add') made.delayed.atOnce = true;
+          }
           else registerDelayed({ on: 'step', step: 'end', whose: 'next' }, back, i);
           return;
         }
@@ -2735,7 +2740,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const acted = Array.isArray(lastAffected) && lastAffected.length && (context.iid === undefined || (context.iid === item.source.iid && !lastAffected.includes(context.iid))) ? lastAffected : null;
         const was = acted && moved[acted[0]] && moved[acted[0]] !== 'battlefield' ? ctx.charsOf?.(acted[0]) ?? objInfo(table, acted[0]) : null;
         const lki = was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}) } } : {};
-        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], iids: acted, ...lki } : {}) } });
+        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], ...(context.iid === undefined ? { iids: acted } : {}), ...lki } : {}) } });
         return;
       }
       case 'remove_counters': {

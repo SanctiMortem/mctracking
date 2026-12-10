@@ -254,6 +254,8 @@ export interface Delayed {
   until?: Duration;
   /** The player the creating effect was about ("whenever a creature deals combat damage to that player this turn"). */
   player?: SeatId;
+  /** "Exile … until this leaves the battlefield" (610.3): not a trigger; the cards return right after the source leaves, without the stack. */
+  atOnce?: true;
 }
 
 /** A one-shot effect that lasts (611.2): what it changes on one permanent. */

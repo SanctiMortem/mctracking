@@ -218,3 +218,115 @@ describe('B07-01: a "when you do" ability is about what the action was done to, 
     expect(board(g)[0].battlefield).toEqual(['Bear 2/2', 'Piercer 4/3']);
   });
 });
+
+describe('B07-07: an Aura that returns itself when the enchanted creature dies is found in the graveyard (603.6e)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Halo: ['Enchantment — Aura', "Enchant creature\nEnchanted creature gets +1/+1.\nWhen enchanted creature dies, return this card to its owner's hand."],
+    Banish: ['Instant', 'Exile target creature.'],
+  };
+
+  it('the creature dies: the Aura card goes from the graveyard to its owner\'s hand', () => {
+    const g = table(CARDS, [['Halo', 'Murder', 'Bear'], []]);
+    g.put(0, 'Bear');
+    g.act({ kind: 'start' });
+    cast(g, 'Halo', 0, [g.field('Bear')[0]]);
+    settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Bear 3/3', 'Halo on:Bear']);
+    cast(g, 'Murder', 0, [g.field('Bear')[0]]);
+    settle(g);
+    expect(board(g)[0]).toEqual({ graveyard: ['Bear', 'Murder'], hand: ['Halo'] });
+  });
+
+  it('the creature is exiled, not dead: no trigger, the Aura stays in the graveyard', () => {
+    const g = table(CARDS, [['Halo', 'Banish', 'Bear'], []]);
+    g.put(0, 'Bear');
+    g.act({ kind: 'start' });
+    cast(g, 'Halo', 0, [g.field('Bear')[0]]);
+    settle(g);
+    cast(g, 'Banish', 0, [g.field('Bear')[0]]);
+    settle(g);
+    expect(board(g)[0]).toEqual({ graveyard: ['Banish', 'Halo'], exile: ['Bear'] });
+  });
+});
+
+describe('B07-04: "exile until this leaves the battlefield" returns at once, without the stack (610.3)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Cage: ['Enchantment', 'When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield.'],
+    Sweep: ['Instant', 'Destroy all enchantments.'],
+    Greeter: ['Creature — Human', 'Whenever another creature enters, you gain 1 life.', ['2', '2'], 2],
+  };
+
+  it('two sources destroyed together: both cards are back as the spell finishes, at the same time, under their owner\'s control', () => {
+    const g = table(CARDS, [['Cage', 'Cage', 'Sweep'], ['Greeter', 'Greeter']]);
+    g.put(1, 'Greeter', 'Greeter');
+    g.act({ kind: 'start' });
+    cast(g, 'Cage'); settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    cast(g, 'Cage'); settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    expect(board(g)[1]).toEqual({ exile: ['Greeter', 'Greeter'] });
+    cast(g, 'Sweep');
+    // Sweep resolves: the next thing anyone can respond to is already the returned creatures' own triggers.
+    for (let i = 0; i < 4 && g.stackNames().includes('Sweep'); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    if (g.snap.pending) g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: (g.question as Extract<Q, { kind: 'order_items' }>).items.map((x) => x.id) as never });
+    expect(board(g)[1].battlefield).toEqual(['Greeter 2/2', 'Greeter 2/2']);
+    expect(board(g)[1].exile).toBeUndefined();
+    // Each saw the other enter (610.3d): two triggers, and nothing else on the stack.
+    expect(g.stackNames()).toEqual(['Greeter', 'Greeter']);
+    settle(g, pick(g));
+    expect(life(g)).toEqual([40, 42]);
+    expect(names(g, 'graveyard').sort()).toEqual(['Cage', 'Cage', 'Sweep']);
+  });
+
+  it('the source is gone before its ability resolves: nothing is exiled (610.3b)', () => {
+    const g = table(CARDS, [['Cage', 'Sweep'], ['Greeter']]);
+    g.put(1, 'Greeter');
+    g.act({ kind: 'start' });
+    cast(g, 'Cage');
+    for (let i = 0; i < 4 && !g.snap.pending && g.stackNames().length === 1 && g.snap.stack.items[0].kind === 'spell'; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    if (g.snap.pending) g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: (g.question as Extract<Q, { kind: 'choose_objects' }>).among.slice(0, 1) as never });
+    cast(g, 'Sweep');
+    settle(g, pick(g));
+    expect(board(g)[1]).toEqual({ battlefield: ['Greeter 2/2'] });
+  });
+});
+
+describe('B07-06: changeling works in every zone (604.3)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Shifter: ['Creature — Shapeshifter', 'Changeling', ['1', '1'], 1],
+    Recall: ['Sorcery', 'Return target Elf card from your graveyard to your hand.'],
+    Tutor: ['Sorcery', 'Search your library for an Elf card, reveal it, put it into your hand, then shuffle.'],
+    Usher: ['Sorcery', 'You may put an Elf card from your hand onto the battlefield.'],
+  };
+  const nameOf = (g: LiveTable, i: string) => g.t.defs[g.t.cards[i].defId].name;
+
+  it('in a graveyard it is an Elf card (and a Bear there is not)', () => {
+    const g = table(CARDS, [['Recall', 'Shifter', 'Bear'], []]);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Shifter'), g.hand('Bear')], to: 'graveyard' });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Recall'), pay: { self: true } });
+    const q = g.question as Extract<Q, { kind: 'choose_objects' }>;
+    expect(q.among.map((i) => nameOf(g, i))).toEqual(['Shifter']);
+    settle(g, pick(g, 'Shifter'));
+    expect(names(g, 'hand')).toEqual(['Shifter']);
+  });
+
+  it('in a library a search for an Elf card finds it', () => {
+    const g = table(CARDS, [['Tutor', 'Shifter', 'Bear'], []]);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Shifter'), g.hand('Bear')], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Tutor'), pay: { self: true } });
+    let found: string[] = [];
+    settle(g, (q) => { if (q.kind === 'search') { found = q.among.map((i) => nameOf(g, i)); return q.among.slice(0, 1); } return pick(g)(q); });
+    expect(found).toEqual(['Shifter']);
+    expect(names(g, 'hand')).toEqual(['Shifter']);
+  });
+
+  it('in a hand it is an Elf card', () => {
+    const g = table(CARDS, [['Usher', 'Shifter', 'Bear'], []]);
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Usher'), pay: { self: true } });
+    let offered: string[] = [];
+    settle(g, (q) => { if (q.kind === 'choose_objects') { offered = q.among.map((i) => nameOf(g, i)); return q.among.slice(0, 1); } return pick(g)(q); });
+    expect(offered).toEqual(['Shifter']);
+    expect(board(g)[0].battlefield).toEqual(['Shifter 1/1 changeling']);
+  });
+});

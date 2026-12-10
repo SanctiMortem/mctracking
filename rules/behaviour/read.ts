@@ -2104,10 +2104,14 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     readingDiesSelf = selfIs('dies');
     readingDiesOther = event.on === 'dies' && !readingDiesSelf;
     readingSelfToGraveyard = selfIs('put_into_graveyard');
-    const { effects: read, optional } = readEffects(trig[3]);
+    const { effects: readAs, optional } = readEffects(trig[3]);
     readingDiesSelf = false;
     readingDiesOther = false;
     readingSelfToGraveyard = false;
+    // An Aura's "when enchanted creature dies, return this card to its owner's hand" (603.6e): by the time it
+    // resolves the Aura card is in its owner's graveyard, and it is found there.
+    const auraGone = (event.on === 'dies' || event.on === 'leaves') && (event as { what?: ObjectSpec }).what?.quantifier === 'enchanted';
+    const read = auraGone ? readAs.map((e): Effect => (e.kind === 'bounce' && e.to === 'hand' && e.what.quantifier === 'this' ? { kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'hand' } : e)) : readAs;
     // "That many": the damage dealt, the life gained or lost, or how many of "one or more" it was.
     const counted = ['deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'gains_life', 'loses_life'].includes(event.on) || (event as { what?: ObjectSpec }).what?.quantifier === 'one_or_more';
     let effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);
