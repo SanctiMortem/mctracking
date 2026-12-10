@@ -523,7 +523,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
-      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}), ...(a.alt || a.half !== undefined ? { info: { ...(a.alt ? { alt: a.alt.alt } : {}), ...(a.half !== undefined ? { half: a.half } : {}) } } : {}) })
+      ? act({ kind: 'cast', seat: SEAT, iid: a.iid, ...(pay ? { pay } : {}), ...(a.alt || a.half !== undefined ? { info: { ...(a.alt ? { alt: a.alt.alt, ...(a.alt.alt === 'warp' ? { altCost: a.alt.mana } : {}) } : {}), ...(a.half !== undefined ? { half: a.half } : {}) } } : {}) })
       : act({ kind: 'activate', seat: SEAT, iid: a.iid, index: a.index!, face: a.face, ...(pay ? { pay } : {}) }));
     const def = g.state.defs[card.defId];
     let cost: string | null = null;
@@ -582,7 +582,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (ask.kind === 'unlock') { act({ kind: 'unlock', seat: SEAT, iid: ask.iid, door: ask.door, pay: p }); return; }
     if (ask.kind === 'cast' && ask.faceDown) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { faceDown: ask.faceDown } }); return; }
     if (ask.kind === 'cast' && ask.backFace) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { face: 1 } }); return; }
-    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
+    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.x !== undefined || ask.alt || ask.half !== undefined ? { info: { ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt, ...(ask.alt.alt === 'warp' ? { altCost: ask.alt.mana } : {}) } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p, ...(ask.x !== undefined ? { x: ask.x } : {}) });
   }, [act]);
 
@@ -687,7 +687,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         }
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
-          out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
+          out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : alt.alt === 'warp' ? 'exiled at the next end step; cast it from exile on a later turn' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
         }
       }
     }

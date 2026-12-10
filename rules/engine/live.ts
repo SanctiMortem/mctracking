@@ -574,7 +574,7 @@ class Live {
 
   /** The permission an earlier effect gave `seat` to play this card ("you may play that card this turn"), if any. A land needs one that says "play". */
   private grantFor(seat: SeatId, iid: string, mode: 'cast' | 'play' = 'cast') {
-    const given = (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && (mode === 'cast' || m.mode === 'play'));
+    const given = (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && (mode === 'cast' || m.mode === 'play') && (!m.warped || this.zoneOf(iid) === 'exile'));
     if (given) return given;
     // "You may play cards exiled with this" (a permanent's standing permission): the same thing, while it lasts.
     const standing = exiledWithGrant(this.view, this.behaviourOf, seat, iid);
@@ -1114,10 +1114,12 @@ class Live {
     const after: TiedMana[] = [];
     let gives: Gives | undefined;
     let tiedTotal = 0;
+    /** The tied mana that may pay for this (said with the plain pool when the whole doesn't cover the cost). */
+    const tiedOk: string[] = [];
     for (const t of tied) {
       let ok = costTotal(rest) > 0 ? this.mayPay(t, seat, opts.for) : false;
       if (ok === null) ok = this.choose({ kind: 'may', seat, text: `${this.table.players[seat]?.name}: ${t.source} made ${poolText(t.mana)} that can be spent only ${t.spendOnly ? `to ${t.spendOnly}` : `on ${t.only ?? 'certain things'}`}. Does paying for ${what} count?` }) === true;
-      if (ok) tiedTotal += poolTotal(t.mana);
+      if (ok) { tiedTotal += poolTotal(t.mana); tiedOk.push(poolText(t.mana)); }
       const r = ok ? payPartly(t.mana, rest) : null;
       if (!r || !r.used) { after.push(t); continue; }
       rest = r.rest;
@@ -1136,7 +1138,7 @@ class Live {
       this.note(`${what}: cast for ${opts.short.paid} (engine expected ${opts.short.expected})`);
       return gives;
     }
-    if (poolTotal(now) + tied.reduce((n, t) => n + poolTotal(t.mana), 0) > 0) this.note(`${what}: the floating mana (${poolText(now) || 'none that may be spent on this'}) doesn't cover ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand`);
+    if (poolTotal(now) + tied.reduce((n, t) => n + poolTotal(t.mana), 0) > 0) this.note(`${what}: the floating mana (${[poolText(now), ...tiedOk].filter(Boolean).join(' · ') || 'none that may be spent on this'}) doesn't cover ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand`);
     return undefined;
   }
 
@@ -1257,6 +1259,14 @@ class Live {
     if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');
     // 601.3: from the top of the library only when something lets you ("you may cast spells from the top of your library").
     if (zone === 'library' && !duringResolution) this.permissionFor(seat, iid, zone, 'cast');
+    // 702.185a: a card its own warp ability exiled is cast by its owner only once the turn it was exiled has ended.
+    if (zone === 'exile' && grant?.warped && !duringResolution && (grant.turn ?? 0) >= this.table.turn) throw new Error(`${nameOfCard(this.table, iid)}: it was exiled by warp this turn — its owner may cast it once this turn has ended (702.185a)`);
+    // 601.3: from exile only when something lets you (a card exiled some other way has no warp permission, 702.185b):
+    // with nothing the engine sees, it goes through by hand, said.
+    if (zone === 'exile' && !duringResolution && !grant && !info.alt && !info.faceDown && !(this.snap.adventures ?? []).includes(iid)) {
+      const way = ownPlayFrom(this.view, this.behaviourOf, seat, iid);
+      if (!way.own && !way.others.length) this.note(`${this.table.players[seat]?.name} cast ${nameOfCard(this.table, iid)} from exile: the engine doesn't see what allows it — check that a card does (done by hand)`);
+    }
     const def = this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     // 101.2: "can't cast spells" also stops a spell an effect lets you cast as it resolves (cascade, "you may cast it").
@@ -1440,7 +1450,7 @@ class Live {
     const halfCost = twoWay && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     // "… by paying {2} rather than its mana cost": the grant's own cost (118.9).
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
-    const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
+    const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt && (!cast.altCost || a.mana === cast.altCost))
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] }
       : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] }
       // "You may spend mana as though it were mana of any type to cast it": its cost, payable with any mana.
@@ -2402,6 +2412,14 @@ class Live {
       return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
     });
     this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, top.kind !== 'spell' || this.isPermanentCardSafe(src) ? src : null, reflexive);
+    // 702.185a–b: exiled by its own warp ability (the delayed trigger made as it resolved): its owner may cast it
+    // for as long as it stays exiled, once this turn has ended. (Exiled any other way, it has no such permission.)
+    const warpedNow = top.kind !== 'spell' && /^delayed:.*:warp$/.test(top.source.oracleId ?? '') ? top.context?.iid : undefined;
+    if (warpedNow && onFieldBefore.has(warpedNow) && this.zoneOf(warpedNow) === 'exile') {
+      const owner = this.table.cards[warpedNow].owner;
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [warpedNow], seat: owner, mode: 'cast', until: 'permanent', by: owner, turn: this.table.turn, warped: true } }) };
+      this.note(`${nameOfCard(this.table, warpedNow)}: exiled by warp — ${this.table.players[owner]?.name} may cast it from exile for its mana cost once this turn has ended (702.185a)`);
+    }
     if (onAdventure && src && this.zoneOf(src) === 'exile') {
       // Its controller may cast it later from exile, as the permanent only.
       const owner = this.table.cards[src].owner;
