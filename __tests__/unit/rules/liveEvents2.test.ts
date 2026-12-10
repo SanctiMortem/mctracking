@@ -263,13 +263,13 @@ describe('mana from a kind of permanent spent to cast a spell', () => {
   const SMAUG = listens('Watcher', { on: 'cast', who: 'you', what: { quantifier: 'a', noun: 'spell', manaSpentFrom: { quantifier: 'a', subtypes: ['Treasure'] } } });
 
   it('paid with a Treasure: it triggers; paid with a Forest: it doesn\'t', () => {
-    const g = new LiveTable(CARDS, [['Watcher', 'Trinket', 'Forest', 'Zap', 'Zap', 'Bear']], { Watcher: SMAUG }).put(0, 'Watcher', 'Trinket', 'Forest', 'Bear').act({ kind: 'start' });
+    const g = new LiveTable(CARDS, [['Watcher', 'Trinket', 'Forest', 'Zap', 'Zap', 'Bear', 'Bear']], { Watcher: SMAUG }).put(0, 'Watcher', 'Trinket', 'Forest', 'Bear', 'Bear').act({ kind: 'start' });
     const [bear] = g.field('Bear');
     const zaps = g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Zap');
     g.act({ kind: 'cast', seat: 0, iid: zaps[0], targets: { t0: [{ iid: bear }] }, pay: { sources: [{ iid: g.field('Forest')[0], index: 0 }] } });
     expect(g.stackNames()).toEqual(['Zap']);
     resolve(g);
-    g.act({ kind: 'cast', seat: 0, iid: zaps[1], targets: { t0: [{ iid: g.field('Watcher')[0] }] }, pay: { sources: [{ iid: g.field('Trinket')[0], index: 0, color: 'G' }] } });
+    g.act({ kind: 'cast', seat: 0, iid: zaps[1], targets: { t0: [{ iid: g.field('Bear')[0] }] }, pay: { sources: [{ iid: g.field('Trinket')[0], index: 0, color: 'G' }] } });
     expect(g.stackNames()).toEqual(['Zap', 'Watcher']);
     expect(g.snap.notes.join(' ')).not.toMatch(/can't tell/);
   });
@@ -283,7 +283,7 @@ describe('mana from a kind of permanent spent to cast a spell', () => {
 
   it('"the first spell you cast each turn that mana from a Treasure was spent to cast": only the first such spell', () => {
     const FIRST = listens('Watcher', { on: 'cast', who: 'you', what: { quantifier: 'a', noun: 'spell', nthThisTurn: 1, manaSpentFrom: { quantifier: 'a', subtypes: ['Treasure'] } } });
-    const g = new LiveTable(CARDS, [['Watcher', 'Trinket', 'Trinket', 'Forest', 'Zap', 'Zap', 'Zap', 'Bear']], { Watcher: FIRST }).put(0, 'Watcher', 'Trinket', 'Trinket', 'Forest', 'Bear').act({ kind: 'start' });
+    const g = new LiveTable(CARDS, [['Watcher', 'Trinket', 'Trinket', 'Forest', 'Zap', 'Zap', 'Zap', 'Bear', 'Bear', 'Bear']], { Watcher: FIRST }).put(0, 'Watcher', 'Trinket', 'Trinket', 'Forest', 'Bear', 'Bear', 'Bear').act({ kind: 'start' });
     const zaps = g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Zap');
     const [bear] = g.field('Bear');
     const [t1, t2] = g.field('Trinket');
@@ -291,10 +291,10 @@ describe('mana from a kind of permanent spent to cast a spell', () => {
     g.act({ kind: 'cast', seat: 0, iid: zaps[0], targets: { t0: [{ iid: bear }] }, pay: { sources: [{ iid: g.field('Forest')[0], index: 0 }] } });
     expect(g.stackNames()).toEqual(['Zap']);
     resolve(g);
-    g.act({ kind: 'cast', seat: 0, iid: zaps[1], targets: { t0: [{ iid: g.field('Watcher')[0] }] }, pay: { sources: [{ iid: t1, index: 0, color: 'G' }] } });
+    g.act({ kind: 'cast', seat: 0, iid: zaps[1], targets: { t0: [{ iid: g.field('Bear')[0] }] }, pay: { sources: [{ iid: t1, index: 0, color: 'G' }] } });
     expect(g.stackNames()).toEqual(['Zap', 'Watcher']);
     resolve(g);
-    g.act({ kind: 'cast', seat: 0, iid: zaps[2], targets: { t0: [{ iid: g.field('Watcher')[0] }] }, pay: { sources: [{ iid: t2, index: 0, color: 'G' }] } });
+    g.act({ kind: 'cast', seat: 0, iid: zaps[2], targets: { t0: [{ iid: g.field('Bear')[0] }] }, pay: { sources: [{ iid: t2, index: 0, color: 'G' }] } });
     expect(g.stackNames()).toEqual(['Zap']);
   });
 
