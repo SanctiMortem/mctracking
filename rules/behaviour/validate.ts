@@ -283,6 +283,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       free_cast: { who: 'Who', what: 'ObjectSpec', oncePerTurn: 'boolean?' },
       skip: { who: 'Who', step: `'untap'|'upkeep'|'draw'|'combat'|'main'` },
       damage_by_toughness: { what: 'ObjectSpec' },
+      crew_power: { what: 'ObjectSpec', plus: 'number?', useToughness: 'boolean?', only: 'string?' },
       attack_despite_defender: { what: 'ObjectSpec', whom: `'attacked_you_last_turn'?` },
       assign_as_unblocked: { what: 'ObjectSpec' },
       no_max_hand_size: { who: 'Who' },

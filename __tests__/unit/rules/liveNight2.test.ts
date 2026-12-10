@@ -4,6 +4,7 @@
  *
  *  - 111.10h/u/v/w/x: the predefined Powerstone, Lander, Mutagen, Vibranium and Heartwood tokens;
  *    mana that "can't be spent to cast a nonartifact spell" pays for anything else (106.6).
+ *  - 702.122a / 702.171a: "crews Vehicles as though its power were N greater", "… using its toughness".
  *  - 702.189: firebending N adds N {R} as the creature attacks; the mana stays until end of combat.
  */
 import type { CardDef } from '@/game';
@@ -149,5 +150,50 @@ describe('firebending (702.189)', () => {
     settle(g);
     expect(tied(g).map((t) => t.mana)).toEqual([{ R: 3 }]);
     expect(g.t.players[0].life).toBe(life + 1);
+  });
+});
+
+describe('crewing with more than its power (702.122a)', () => {
+  const CARDS = {
+    ...BASE,
+    Cart: ['Artifact — Vehicle', 'Crew 3', ['4', '4'], 3, '{3}'] as CardSpec,
+    Pilot: ['Creature — Pilot', 'This creature saddles Mounts and crews Vehicles as though its power were 2 greater.', ['1', '1'], 1, '{W}'] as CardSpec,
+    Ox: ['Creature — Ox', 'This creature crews Vehicles using its toughness rather than its power.', ['0', '6'], 2, '{1}{W}'] as CardSpec,
+    Cub: ['Creature — Bear', '', ['1', '1'], 1, '{G}'] as CardSpec,
+  };
+  const crew = (g: LiveTable, name: string) => {
+    const cart = g.field('Cart')[0];
+    const index = g.behaviourOf('Cart')!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'crew');
+    g.act({ kind: 'activate', seat: 0, iid: cart, index });
+    g.act({ kind: 'answer', seat: 0, answer: g.field(name) });
+    return cart;
+  };
+
+  it('the reader knows both sentences', () => {
+    const g = new LiveTable(CARDS, [['Pilot', 'Ox'], ['Bear']]);
+    expect(g.behaviourOf('Pilot')!.faces[0].abilities).toEqual([{ kind: 'static', effect: { kind: 'crew_power', what: { quantifier: 'this' }, plus: 2 } }]);
+    expect(g.behaviourOf('Ox')!.faces[0].abilities).toEqual([{ kind: 'static', effect: { kind: 'crew_power', what: { quantifier: 'this' }, useToughness: true, only: 'crew' } }]);
+  });
+
+  it('a 1/1 that crews as though its power were 2 greater crews 3 alone', () => {
+    const g = new LiveTable(CARDS, [['Cart', 'Pilot'], ['Bear']]).put(0, 'Cart', 'Pilot').act({ kind: 'start' });
+    const cart = crew(g, 'Pilot');
+    settle(g);
+    expect(g.t.cards[g.field('Pilot')[0]].tapped).toBe(true);
+    expect(g.snap.overlay && cart).toBeTruthy();
+    expect(notes(g)).not.toMatch(/total power/);
+  });
+
+  it('a plain 1/1 does not', () => {
+    const g = new LiveTable(CARDS, [['Cart', 'Cub'], ['Bear']]).put(0, 'Cart', 'Cub').act({ kind: 'start' });
+    const index = g.behaviourOf('Cart')!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'crew');
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: g.field('Cart')[0], index })).toMatch(/total power 3 or more/);
+  });
+
+  it('a 0/6 that crews with its toughness crews 3', () => {
+    const g = new LiveTable(CARDS, [['Cart', 'Ox'], ['Bear']]).put(0, 'Cart', 'Ox').act({ kind: 'start' });
+    crew(g, 'Ox');
+    settle(g);
+    expect(g.t.cards[g.field('Ox')[0]].tapped).toBe(true);
   });
 });

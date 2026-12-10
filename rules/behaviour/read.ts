@@ -1878,6 +1878,14 @@ function readStatic(line: string): StaticEffect | null {
     const o = readObject(m[1]);
     if (o) return { kind: 'attack_despite_defender', what: o, ...(m[2] ? { whom: 'attacked_you_last_turn' as const } : {}) };
   }
+  // 702.122 / 702.171: "This creature (saddles Mounts and) crews Vehicles as though its power were 2 greater" /
+  // "… using its toughness rather than its power".
+  m = line.match(/^(.+?) (saddles Mounts and crews Vehicles|crews Vehicles|saddles Mounts) (?:as though its power were (\d+) greater|(using its toughness rather than its power))$/);
+  if (m) {
+    const o = readObject(m[1]);
+    const only = m[2] === 'crews Vehicles' ? { only: 'crew' as const } : m[2] === 'saddles Mounts' ? { only: 'saddle' as const } : {};
+    if (o) return { kind: 'crew_power', what: o, ...(m[3] ? { plus: Number(m[3]) } : { useToughness: true }), ...only };
+  }
   // "This creature can block any number of creatures."
   m = line.match(/^(.+?) can block any number of creatures$/);
   if (m) {

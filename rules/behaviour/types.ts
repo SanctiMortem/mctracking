@@ -639,6 +639,12 @@ export type StaticEffect =
   | { kind: 'untap_during'; what: ObjectSpec; when: 'each_other_untap_step' }
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped" (after the last card is exiled, before deciding whether to cast). */
   | { kind: 'as_you_cascade'; put: ObjectSpec; tapped?: boolean }
+  /**
+   * "Crews Vehicles (and saddles Mounts) as though its power were N greater" (`plus`), or "… using its
+   * toughness rather than its power" (`useToughness`): what `what` counts for when tapped for a crew or
+   * saddle cost (702.122a, 702.171a). `only`: just one of the two.
+   */
+  | { kind: 'crew_power'; what: ObjectSpec; plus?: number; useToughness?: boolean; only?: 'crew' | 'saddle' }
   | { kind: 'unparsed'; text: string };
 
 export type ReplacementEffect =
