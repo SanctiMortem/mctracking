@@ -671,7 +671,8 @@ export function targetLegal(
   if (slot.kind === 'player') return false;
   if (slot.kind === 'any') {
     if (!('iid' in t)) return false;
-    const tl = typeLineOf(table, t.iid).toLowerCase();
+    // 115.4: what it is now (a land that became a creature is "any target"), not what is printed on it.
+    const tl = (extra.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
     const kinds = whoOf(e) === 'target_player_or_planeswalker' ? /\bplaneswalker\b/ : /\b(creature|planeswalker|battle)\b/;
     return zoneOf(table, t.iid)?.zone === 'battlefield' && kinds.test(tl);
   }

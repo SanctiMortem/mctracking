@@ -526,3 +526,29 @@ describe('"that much" after cards were moved (608.2c)', () => {
     expect(notes(g)).not.toMatch(/by hand/);
   });
 });
+
+describe('"any target" looks at what a permanent is now (115.4)', () => {
+  const CARDS = { ...BASE, Shaper: ['Artifact', ''] as CardSpec, Zap: ['Instant', '', undefined, 1, '{R}'] as CardSpec };
+  const shaper = rec('Shaper', 'Artifact', [{ kind: 'activated', isManaAbility: false, costs: [], effects: [{ kind: 'becomes', what: { quantifier: 'each', types: ['land'], controller: 'you' }, power: 2, toughness: 2, addTypes: ['creature'], duration: 'end_of_turn' }] }]);
+  const zap = rec('Zap', 'Instant', [{ kind: 'spell', effects: [{ kind: 'damage', to: 'any_target', amount: 2 }] }]);
+
+  it('a land that became a creature is offered as a target and takes the damage; a plain land is not offered', () => {
+    const g = new LiveTable(CARDS, [['Shaper', 'Forest', 'Zap', 'Zap'], ['Bear']], { Shaper: shaper, Zap: zap }).put(0, 'Shaper').put(0, 'Forest').act({ kind: 'start' });
+    const land = g.field('Forest')[0];
+    const zaps = () => g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Zap');
+    const offered = (): string[] => { const q = g.question; return q?.kind === 'choose_objects' ? q.among : q?.kind === 'choose_target' ? (q as unknown as { among: string[] }).among : []; };
+    g.act({ kind: 'cast', seat: 0, iid: zaps()[0], pay: { self: true } });
+    expect(offered()).not.toContain(land);
+
+    const h = new LiveTable(CARDS, [['Shaper', 'Forest', 'Zap'], ['Bear']], { Shaper: shaper, Zap: zap }).put(0, 'Shaper').put(0, 'Forest').act({ kind: 'start' });
+    const land2 = h.field('Forest')[0];
+    h.act({ kind: 'activate', seat: 0, iid: h.field('Shaper')[0], index: 0 });
+    settle(h);
+    h.act({ kind: 'cast', seat: 0, iid: h.hand('Zap'), pay: { self: true } });
+    const q = h.question;
+    expect(q?.kind === 'choose_objects' ? q.among : []).toContain(land2);
+    h.act({ kind: 'answer', seat: 0, answer: [land2] });
+    settle(h);
+    expect(h.t.players[0].zones.graveyard).toContain(land2);
+  });
+});

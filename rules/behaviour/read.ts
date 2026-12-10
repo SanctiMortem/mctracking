@@ -191,6 +191,9 @@ export function readObject(phrase: string): ObjectSpec | null {
   const all: string[] = [];
   const any: string[] = [];
   let sawOr = false;
+  // "artifacts and enchantments", "artifacts, creatures, and enchantments": a list of card types means any of them
+  // (an "artifact creature" is both: two type words side by side).
+  let sawAnd = false, lastWasType = false, sepSince = false, sideBySide = false;
   // "a creature or Spacecraft card" (a card type or a subtype) is not one flat filter: such a phrase is not read.
   let before: 'type' | 'sub' | null = null;
   let orAfter: 'type' | 'sub' | null = null;
@@ -214,7 +217,7 @@ export function readObject(phrase: string): ObjectSpec | null {
       orAfter = before;
       continue;
     }
-    if (w === 'and') continue;
+    if (w === 'and') { sawAnd = true; sepSince = true; continue; }
     const non = w.match(/^non-?(\w+)$/);
     if (non && non[1] === 'token') {
       (spec.is ??= []).push('nontoken');
@@ -228,6 +231,8 @@ export function readObject(phrase: string): ObjectSpec | null {
     } else if (CARD_TYPES.includes(w)) {
       if (seen('type')) return null;
       (sawOr ? any : all).push(w);
+      if (lastWasType && !sepSince) sideBySide = true;
+      lastWasType = true; sepSince = raw.endsWith(',');
     } else if (w === 'card' && spec.noun === 'permanent') {
       // "permanent card" (110.4b): a card that isn't an instant or sorcery.
       spec.noun = 'card';
@@ -260,6 +265,10 @@ export function readObject(phrase: string): ObjectSpec | null {
   if (sawOr && all.length + any.length > 0) {
     // "artifact or enchantment": the first word went to `all` before we saw "or".
     spec.anyTypes = [...all, ...any];
+  } else if (sawAnd && all.length > 1) {
+    // "artifact creatures and lands" mixes both meanings: not one flat filter, so it is not read.
+    if (sideBySide) return null;
+    spec.anyTypes = all;
   } else if (all.length) {
     spec.types = all;
   }
