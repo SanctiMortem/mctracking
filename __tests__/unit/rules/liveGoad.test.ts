@@ -89,6 +89,9 @@ describe('goad (701.15b) and attack requirements (508.1d)', () => {
     expect(g.t.players[2].life).toBe(35);
     expect(g.t.players[1].life).toBe(40);
     expect(g.snap.notes.join(' | ')).toMatch(/the attack was set the way the rules require/);
+    // The note names what the engine changed (play council PC-75).
+    expect(g.snap.notes.join(' | ')).toMatch(/Changed by the engine: .*Ogre attacks Cara/);
+    expect(g.snap.notes.join(' | ')).toMatch(/Changed by the engine: .*Wolf attacks Cara/);
   });
 
   it('no pass ever throws: a non-active player\'s pass that ends the step only makes the active player be asked', () => {

@@ -262,6 +262,7 @@ describe('judge sim findings', () => {
     for (let k = 0; k < 4 && g.question?.seat === 1; k++) g.answer(g.question.kind === 'choose_objects' ? [g.field(1, 'Bear')] : 0);
     const ana = g.view(1).rules as unknown as RulesSnapshot;
     expect([...(ana.recent ?? []), ...ana.notes].join(' | ')).toMatch(/that block was dropped/);
+    expect([...(ana.recent ?? []), ...ana.notes].join(' | ')).toMatch(/Changed by the engine: Bear doesn't block Brute/);
   });
 
   // F15 · rules wrong · 122.1b: a keyword counter gives its permanent that keyword.

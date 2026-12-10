@@ -3192,8 +3192,18 @@ class Live {
       problems = declareAttackers(this.view, this.behaviourOf, decl, chars).problems;
       if (!problems.length) break;
       if (attempt === 2) {
+        const asked = decl;
         decl = legalAttack(this.view, this.behaviourOf, decl, chars);
         this.note(...[...new Set(problems)].map((p) => `${p}: the attack was set the way the rules require`));
+        // Say what the engine changed (play council PC-75): who was left out, who was added, who attacks somebody else.
+        const changed: string[] = [];
+        for (const a of asked) {
+          const now = decl.find((x) => x.iid === a.iid);
+          if (!now) changed.push(`${nameOfCard(this.table, a.iid)} doesn't attack`);
+          else if (!same(now, a)) changed.push(`${nameOfCard(this.table, a.iid)} attacks ${label(now)} instead of ${label(a)}`);
+        }
+        for (const a of decl) if (!asked.some((x) => x.iid === a.iid)) changed.push(`${nameOfCard(this.table, a.iid)} attacks ${label(a)}`);
+        if (changed.length) this.note(`Changed by the engine: ${changed.join('; ')}`);
       }
     }
     // 508.1h-i: a cost to attack ("can't attack you unless its controller pays {2}") is paid as attackers
@@ -3285,6 +3295,13 @@ class Live {
           out.push(...kept);
           const dropped = kept.every((k) => mine.some((m) => m.blocker === k.blocker && m.attacker === k.attacker));
           this.note(...[...new Set(problems)].map((p) => `${p}: ${dropped ? 'that block was dropped' : 'the blocks were set the way the rules require'}`));
+          // Say what the engine changed: blocks taken away and blocks added.
+          const sameBlock = (x: BlockDecl, y: BlockDecl) => x.blocker === y.blocker && x.attacker === y.attacker;
+          const changedBlocks = [
+            ...mine.filter((m) => !kept.some((k) => sameBlock(k, m))).map((m) => `${nameOfCard(this.table, m.blocker)} doesn't block ${nameOfCard(this.table, m.attacker)}`),
+            ...kept.filter((k) => !mine.some((m) => sameBlock(k, m))).map((k) => `${nameOfCard(this.table, k.blocker)} blocks ${nameOfCard(this.table, k.attacker)}`),
+          ];
+          if (changedBlocks.length) this.note(`Changed by the engine: ${changedBlocks.join('; ')}`);
         }
       }
     }

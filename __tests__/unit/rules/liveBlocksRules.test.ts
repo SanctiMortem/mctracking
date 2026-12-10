@@ -202,6 +202,7 @@ describe('blocking requirements (509.1c)', () => {
     expect(g.t.players[1].life).toBe(40);
     expect(g.field('Squire', 1)).toHaveLength(0);
     expect(g.snap.notes.join(' | ')).toMatch(/the blocks were set the way the rules require/);
+    expect(g.snap.notes.join(' | ')).toMatch(/Changed by the engine: Squire blocks Lure/);
   });
 
   it('a requirement never beats a restriction: nobody able to block it means no blocks are fine', () => {
