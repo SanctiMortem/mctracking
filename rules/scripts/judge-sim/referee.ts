@@ -47,6 +47,8 @@ export class Referee {
   /** Permanents the untap step rightly left tapped (exerted, stunned). */
   private keptTapped = new Set<string>();
   private handAtTurnStart = new Map<SeatId, number>();
+  /** Names shown to everyone this turn (cascade, discover, explore): saying them is no leak even if another player hides a card of that name. */
+  private spokenThisTurn = new Set<string>();
   /** Cards that were face up in a public zone during the step being checked. */
   private publicThisStep = new Set<string>();
 
@@ -79,12 +81,55 @@ export class Referee {
     }
     this.hiddenInfo(after, entries, before);
     this.sba(after);
+    this.councilChecks(before, after, entries);
+  }
+
+  /**
+   * Classes of mistake the play council's judges found (docs/PLAY_COUNCIL.md) that a machine can see:
+   * an option offered and then refused, a land on the stack, a player who left the game still being dealt
+   * damage or the game going on with one player left, a permission that outlived its time, raw ids and
+   * garbled words on a phone, a leaving player's cards said to go to a library.
+   */
+  private councilChecks(before: TableState, after: TableState, entries: LogEntry[]) {
+    const s = snapOf(after);
+    const prior = snapOf(before);
+    const asked = s?.pending?.text ?? '';
+    const fresh = newNotes(prior?.notes ?? [], s?.notes ?? []);
+    // PC-06: the engine refuses what it offered ("Not allowed: …" in the next question; "set the way the rules require").
+    if (/^Not allowed: /.test(asked) && asked !== (prior?.pending?.text ?? '')) this.flag(after, 'offered-then-refused', asked.slice(0, 200));
+    for (const n of fresh) if (/set the way the rules require/.test(n)) this.flag(after, 'offered-then-refused', n);
+    // PC-18: a land is never a spell (305.1).
+    for (const i of s?.stack.items ?? []) {
+      const def = i.kind === 'spell' && i.source.iid ? after.defs[after.cards[i.source.iid]?.defId] : undefined;
+      const front = (def?.faces?.[0]?.typeLine ?? def?.typeLine ?? '').split(' — ')[0];
+      if (def && /\bLand\b/.test(front) && !def.faces?.[1]) this.flag(after, 'land-on-stack', `${def.name} is on the stack as a spell (305.1)`);
+    }
+    // PC-20 / PC-16: a player who left the game (800.4e) and the end of the game (104.2a).
+    for (const p of before.players) {
+      const q = after.players[p.seat];
+      if (p.lost && q && (q.life !== p.life || q.poison !== p.poison || JSON.stringify(q.commanderDamage ?? {}) !== JSON.stringify(p.commanderDamage ?? {}))) this.flag(after, 'departed-player', `${p.name} has left the game and their life, poison or commander damage still changed (800.4e)`);
+    }
+    if (before.players.length > 1 && before.players.filter((p) => !p.lost).length <= 1 && entries.some((e) => e.event.type === 'step')) this.flag(after, 'game-over', `the game went on to another step with one player left (104.2a)`);
+    // PC-07: a permission to play a card that outlived "until end of turn" / "until your next end step" by a full round.
+    for (const m of s?.overlay.mayPlay ?? []) {
+      if ((m.until === 'end_of_turn' || m.until === 'until_your_next_end_step') && m.turn !== undefined && m.iids.length && after.turn - m.turn > after.players.length) this.flag(after, 'stale-permission', `${after.players[m.seat]?.name} may still play ${m.iids.map((i) => this.nameOf(after, i)).join(', ')} (${m.until.replace(/_/g, ' ')}, granted on turn ${m.turn}) (611.2b)`);
+    }
+    // PC-12/13/14: what a phone is told.
+    const lostNow = after.players.some((p) => p.lost && !before.players[p.seat]?.lost);
+    const words = [asked, ...fresh, ...entries.flatMap((e) => Object.values(e.text))];
+    for (const w of new Set(words)) {
+      if (!w) continue;
+      if (/\bc\d{2,}\b/.test(w) || /\(players are p0/.test(w)) this.flag(after, 'raw-id', w.slice(0, 160));
+      if (/\bone an? \w|\b(a|an) (a|an) \w|is it true that/i.test(w)) this.flag(after, 'garbled-words', w.slice(0, 160));
+      if (lostNow && /on the bottom of the library/.test(w)) this.flag(after, 'left-game-words', `a player lost and the log says: ${w.slice(0, 120)} (800.4a)`);
+    }
   }
 
   private event(before: TableState, e: TableEvent, after: TableState) {
     if (after.turn !== this.turnSeen) {
       this.turnSeen = after.turn;
       this.landsThisTurn.clear();
+      this.spokenThisTurn.clear();
       this.drewThisTurn.clear();
       for (const p of after.players) this.handAtTurnStart.set(p.seat, p.zones.hand.length);
     }
@@ -178,6 +223,14 @@ export class Referee {
           });
         }
       }
+      // 702.85a, 701.57a, 701.44a: cards exiled by cascade or discover and the card revealed by explore are shown to
+      // everyone; the engine asks its question before it moves them, so the question may name them (no leak).
+      const asked = s?.pending?.text ?? '';
+      // So does "reveal the top card … you may cast it / put it onto the battlefield": revealed, then asked about by name.
+      if (s?.pending && /\b(cascade|discover)\b.*\bexiled\b|\bexplore\b| — (cast|put) .+ (without paying its mana cost|onto the battlefield( tapped)?)\?$/i.test(asked)) {
+        const owner = after.players[s.pending.seat];
+        for (const iid of owner?.zones.library ?? []) { const n = this.nameOf(after, iid); if (asked.includes(n)) { this.revealedNames.add(`${owner.seat}:${n}`); this.spokenThisTurn.add(n); } }
+      }
       // Names of cards secret from this viewer, mentioned in what its phone shows.
       const secret = this.secretNames(after, view, viewer, this.engine.view(viewer) === view ? before : before);
       if (!secret.size) continue;
@@ -211,7 +264,7 @@ export class Referee {
       for (const z of HIDDEN) for (const iid of p.zones[z]) {
         if (this.revealed.has(iid) || this.publicThisStep.has(iid)) continue;
         const n = this.nameOf(t, iid);
-        if (this.revealedNames.has(`${p.seat}:${n}`)) continue;
+        if (this.revealedNames.has(`${p.seat}:${n}`) || this.spokenThisTurn.has(n)) continue;
         if (!visible.has(n)) out.add(n);
       }
     }

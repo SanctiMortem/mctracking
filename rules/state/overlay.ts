@@ -118,6 +118,8 @@ export type OverlayEvent =
   | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
   | { type: 'turn_started'; seat?: SeatId; turn?: number }
+  /** `seat`'s end step began (513.1): their "until your next end step" effects end (611.2b). */
+  | { type: 'end_step'; seat: SeatId }
   /** Replace the turn's memory. */
   | { type: 'memory'; memory: TurnMemory }
   | { type: 'entered'; iids: string[]; turn: number }
@@ -342,8 +344,10 @@ export interface DealtLine {
 }
 
 /** Does an effect with this duration end at this moment? */
-function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'end_combat' } | { type: 'turn_started'; seat?: SeatId }): boolean {
+function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'end_combat' } | { type: 'turn_started'; seat?: SeatId } | { type: 'end_step'; seat: SeatId }): boolean {
   switch (at.type) {
+    case 'end_step':
+      return p.until === 'until_your_next_end_step' && (p.by === undefined || p.by === at.seat);
     case 'cleanup':
       if (p.until === 'end_of_turn' || p.until === 'this_combat') return true;
       // "until the end of your next turn": the cleanup of a later turn of the same player.
@@ -377,6 +381,14 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       };
     case 'pump':
       return { ...o, seq, pumps: [...o.pumps, { iid: e.iid, power: e.power, toughness: e.toughness, until: e.until, by: e.by, turn: e.turn, seq, ...(e.source ? { source: e.source } : {}) }] };
+    case 'end_step':
+      return {
+        ...o, seq,
+        pumps: o.pumps.filter((p) => !ends(p, e)),
+        ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
+        ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+        ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
+      };
     case 'cleanup':
       return {
         ...o, seq, damage: {}, deathtouch: {}, ...(o.lastCombat ? { lastCombat: null } : {}),

@@ -803,7 +803,7 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
   if (!q) return null;
   const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   return (
-    <Panel visible={!rules.promptHidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+    <Panel visible={!rules.promptHidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
       <QuestionBody key={pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />
       {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : (
         <>
@@ -858,10 +858,10 @@ export function QuestionBody({ q, state, answer, engine }: { q: Question; state:
       const left = q.items.filter((i) => !picked.includes(i.id));
       return (
         <>
-          <Text style={styles.hint}>Tap them in the order they go on the stack. The last one on the stack resolves first.</Text>
+          <Text style={styles.hint}>{q.top ? 'Tap them in the order they go back. The first one ends on top.' : 'Tap them in the order they go on the stack. The last one on the stack resolves first.'}</Text>
           {q.items.map((i) => {
             const n = picked.indexOf(i.id);
-            return <Row key={i.id} label={i.label} hint={n >= 0 ? `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}` : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
+            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? 'top card' : `#${n + 1} from the top`) : `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
           })}
           <Row primary label={left.length ? `Keep this order${picked.length ? ' (rest after)' : ''}` : 'Confirm'} onPress={() => answer([...picked, ...left.map((i) => i.id)])} />
         </>
