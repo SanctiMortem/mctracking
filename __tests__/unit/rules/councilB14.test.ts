@@ -3,6 +3,9 @@
  * review agreed with, pinned on the phone path with made-up cards.
  */
 import { apply } from '@/game';
+import { validate } from '@/game/validate';
+import en from '@/locales/en.json';
+import es from '@/locales/es.json';
 import { describe as describeEvent } from '@/game/describe';
 import { applyStack, emptyStack } from '@/rules/stack/stack';
 import { identityOf } from '@/rules/engine/identity';
@@ -258,5 +261,53 @@ describe('B14-11: a commander\'s colour identity counts its back face (903.4d)',
     expect(pool(g, 'R')).toBe('{"R":1}');
     // A colour outside it is not made (the land gives one that is in it).
     expect(pool(g, 'G')).not.toBe('{"G":1}');
+  });
+});
+
+describe('B14-13: a commander that a draw would put into its owner\'s hand may go to the command zone instead (903.9b, 121.1)', () => {
+  const DRAW: Record<string, CardSpec> = {
+    Captain: ['Legendary Creature — Human', '', ['2', '2'], 2],
+    Insight: ['Sorcery', 'Draw two cards.', undefined, 1],
+  };
+  const tucked = () => {
+    const g = table(DRAW, [['Captain', 'Insight'], ['Bear']]);
+    const iid = commander(g, 'Captain');
+    setup(g, { type: 'move', seat: 0, iids: [iid], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    cast(g, 'Insight');
+    for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    return g;
+  };
+
+  it('its owner is asked, and only they read its name; yes: it goes to the command zone and that draw brings no other card', () => {
+    const g = tucked();
+    expect(g.snap.pending?.seat).toBe(0);
+    expect(g.question?.text).toMatch(/Captain.*command zone instead\? \(903\.9b\)/);
+    expect(g.snap.pending?.text).not.toMatch(/Captain/);
+    g.act({ kind: 'answer', seat: 0, answer: true });
+    settle(g);
+    expect(names(g, 'command', 0)).toEqual(['Captain']);
+    expect(names(g, 'hand', 0)).toEqual(['Forest']);
+  });
+
+  it('no: it is drawn like any card', () => {
+    const g = tucked();
+    g.act({ kind: 'answer', seat: 0, answer: false });
+    settle(g);
+    expect(names(g, 'command', 0)).toEqual([]);
+    expect(names(g, 'hand', 0).sort()).toEqual(['Captain', 'Forest']);
+  });
+});
+
+describe('B14-09: conceding (104.3a)', () => {
+  it('the event the "Concede" control sends is accepted from a phone for its own seat, with its words in both languages; any other loss is the engine\'s to decide', () => {
+    const g = table(CARDS, [['Bear'], ['Bear'], ['Bear']]);
+    g.act({ kind: 'start' });
+    expect(validate(g.t, { type: 'player_lost', seat: 1, reason: 'conceded' }, 1)).toBeNull();
+    expect(validate(g.t, { type: 'player_lost', seat: 1, reason: 'life' }, 1)).not.toBeNull();
+    for (const l of [en, es]) expect(Object.keys((l as { table: { concede: object } }).table.concede).sort()).toEqual(['cancel', 'confirm', 'menu', 'menuHint', 'subtitle', 'title']);
+    concede(g, 1);
+    expect(g.t.players[1].lost).toBe('conceded');
+    expect(g.snap.stack.seats).toEqual([0, 2]);
   });
 });

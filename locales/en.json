@@ -1026,6 +1026,14 @@
       "byHandHint": "no paying, no stack: to fix the engine",
       "cancel": "Cancel"
     },
+    "concede": {
+      "menu": "Concede…",
+      "menuHint": "you lose and leave the game; the others play on",
+      "title": "Concede the game?",
+      "subtitle": "You lose and leave the game. Everything you own leaves with you.",
+      "confirm": "Concede",
+      "cancel": "Keep playing"
+    },
     "label": {
       "yourTurn": "Your turn",
       "theirTurn": "{{name}}'s turn",
