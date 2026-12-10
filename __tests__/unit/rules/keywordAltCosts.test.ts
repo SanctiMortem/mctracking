@@ -180,6 +180,12 @@ describe('foretell (702.143)', () => {
     // Nobody else is told which card it is.
     expect(g.snap.notes.join(' ')).not.toMatch(/Far Sight/);
     expect(g.snap.notes.join(' ')).toMatch(/foretold a card/);
+    // 702.143a: only after the turn it was foretold has ended (rules council B13c-05).
+    expect(alts(g, card)).toEqual([]);
+    for (let i = 0; i < 80 && !(g.t.turn === 3 && g.t.step === 'main1'); i++) {
+      if (g.snap.pending) g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: (g.question!.kind === 'choose_objects' ? [] : true) as never });
+      else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? g.t.activeSeat });
+    }
     expect(alts(g, card)).toEqual(['foretell']);
     expect(costOf(g, card, 'foretell')).toBe(2);
     g.act({ kind: 'cast', seat: 0, iid: card, info: { alt: 'foretell' }, pay: { self: true } });

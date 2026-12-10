@@ -183,7 +183,7 @@ export interface CastInfo {
   /** Times kicked: 1 for kicker, more for multikicker (702.33). */
   kicked?: number;
   /** An alternative or additional cost it was cast with. */
-  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow';
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak';
   /** Without paying its mana cost (118.9). */
   free?: boolean;
   /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
@@ -227,6 +227,10 @@ export interface CastInfo {
   altCost?: string;
   /** Rules engine: an effect gave it split second as it was cast (702.61a); the engine's word, never the phone's. */
   splitSecond?: boolean;
+  /** Offspring (702.175a): whether its offspring cost was paid as it was cast (absent: the engine didn't ask). */
+  offspring?: boolean;
+  /** Rules engine: cast for its sneak cost (702.190b): what the unblocked creature returned to pay it was attacking. */
+  sneakAttacks?: { defender: SeatId; planeswalker?: string };
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

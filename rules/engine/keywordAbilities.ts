@@ -157,6 +157,22 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     return n === null ? [] : [triggered({ on: 'any_of', events: [{ on: 'blocks', what: THIS }, { on: 'becomes_blocked', what: THIS }] },
       [{ kind: 'pump', what: THIS, power: n, toughness: n, duration: 'end_of_turn' }])];
   },
+  // 702.130a: afflict N. When it becomes blocked, the defending player loses N life.
+  afflict: (k) => {
+    const n = numberOf(k);
+    return n === null ? [] : [triggered({ on: 'becomes_blocked', what: THIS }, [{ kind: 'lose_life', who: 'defending_player', amount: n }])];
+  },
+  // 702.121a: melee. When it attacks, +1/+1 until end of turn for each opponent its controller attacked
+  // with a creature this combat (players only; counted as the trigger resolves).
+  melee: () => [triggered({ on: 'attacks', what: THIS },
+    [{ kind: 'pump', what: THIS, power: { ref: 'opponents_attacked_this_combat' }, toughness: { ref: 'opponents_attacked_this_combat' }, duration: 'end_of_turn' }])],
+  // 702.147a: decayed. It can't block (rules/engine/combat.ts); when it attacks, it is sacrificed at end of combat.
+  decayed: () => [triggered({ on: 'attacks', what: THIS },
+    [{ kind: 'delayed', event: { on: 'step', step: 'end_combat', whose: 'next' }, effects: [{ kind: 'sacrifice', who: 'you', what: THIS }] }])],
+  // 702.124j: "partner with [name]". When it enters, target player may search their library for the
+  // named card, reveal it and put it into their hand, then shuffle.
+  'partner with': (k) => (k.param ? [triggered({ on: 'enters', what: THIS },
+    [{ kind: 'search_library', who: 'target_player', what: { quantifier: 'a', noun: 'card', named: [k.param] }, to: 'hand', reveal: true, optional: true, shuffle: true }])] : []),
   // 702.123a: "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N
   // 1/1 colorless Servo artifact creature tokens."
   fabricate: (k) => {
@@ -291,17 +307,25 @@ export function expandFace(abilities: Ability[], face: KeywordFace): Ability[] {
  * effect or a counter: "creatures you control have exalted"): the same expansions, for the trigger
  * detector and the card menu. `has`: its keywords now; `printed`: the ones its own face lists.
  */
-export function grantedKeywordAbilities(has: string[], printed: string[], face: KeywordFace): Ability[] {
+export function grantedKeywordAbilities(has: string[], printed: string[], face: KeywordFace, /** The printed keywords with their number or cost ("crew 3"). */ printedFull?: string[]): Ability[] {
   const own = new Set(printed.map((k) => k.toLowerCase()));
   const out: Ability[] = [];
   for (const raw of has) {
     const full = raw.toLowerCase();
     if (own.has(full)) continue;
+    // 702.6a: a given equip ("Equipment you control have equip {1}") is an ability of its own beside any printed one (113.2c).
+    const eq = full.match(/^equip ((?:\{[^}]+\})+)$/);
+    if (eq) { out.push(activated('equip', [{ kind: 'mana', mana: eq[1].toUpperCase() }], [{ kind: 'attach', what: THIS, to: { quantifier: 'target', types: ['creature'], controller: 'you' } }], { timing: 'sorcery' })); continue; }
     // "annihilator 2", "afterlife 1", "toxic 1": the name, then its number or cost.
     const name = Object.keys(KEYWORD_ABILITIES).filter((n) => full === n || full.startsWith(`${n} `)).sort((a, b) => b.length - a.length)[0];
-    if (!name || own.has(name)) continue;
+    if (!name) continue;
     const param = full.slice(name.length).trim();
-    out.push(...keywordAbilities({ kind: 'keyword', name, ...(param ? { param } : {}) }, face));
+    const made = keywordAbilities({ kind: 'keyword', name, ...(param ? { param } : {}) }, face);
+    // 603.2c (702.189a, 702.86b, 702.135b…): a given instance of a triggered keyword it also has in print is a
+    // second ability and triggers on its own (given ones carry their number; a printed one is listed bare).
+    // 113.2c: the same keyword given with another number or cost is one more ability (crew 1 beside a printed crew 3).
+    if (own.has(name) && !(param && made.some((a) => a.kind === 'triggered')) && (!param || !printedFull || printedFull.includes(full))) continue;
+    out.push(...made);
   }
   return out;
 }
@@ -312,6 +336,9 @@ export function keywordLabel(a: Ability, abilities: Ability[]): string | null {
   // (702.6a: an equip cost that isn't only mana is named too: "Equip {2}, pay 2 life".)
   if (a.keyword === 'equip') return `Equip ${a.costs.map((c) => (c.kind === 'mana' ? c.mana : c.kind === 'pay_life' && typeof c.amount === 'number' ? `pay ${c.amount} life` : 'and another cost')).join(', ')}`.trim();
   const k = abilities.find((x): x is KeywordAbility => x.kind === 'keyword' && (x.name.toLowerCase() === a.keyword || x.name.toLowerCase() === `commander ${a.keyword}`));
+  // (A crew ability given beside the printed one has its own number: named by its cost.)
+  const own = a.keyword === 'crew' || a.keyword === 'saddle' ? a.costs.flatMap((c) => (c.kind === 'keyword' && c.param ? [c.param] : []))[0] : undefined;
+  if (own && own !== k?.param) return `${cap(a.keyword)} ${own}: tap creatures with total power ${own} or more`;
   const what = a.keyword === 'crew' || a.keyword === 'saddle' ? `: tap creatures with total power ${k?.param ?? 'N'} or more`
     : a.keyword === 'station' ? ': tap another creature, charge counters equal to its power'
     : a.keyword === 'reconfigure' ? (a.effects[0]?.kind === 'attach' ? ': attach to a creature' : ': unattach')
@@ -465,10 +492,19 @@ export function keywordEntryEvents(
   const { table } = ctx.view;
   // (A face-down creature — manifested, cloaked, cast for its morph — is named only as that: 708.2, no hidden card is told.)
   const name = publicName(table, iid, 'It');
-  if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot — it enters with your choice of a +1/+1 counter or haste: do it by hand (702.136a)`); return devoured; }
-  const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot — ${name} enters with a +1/+1 counter or with haste? (702.136a)` });
-  if (Number(a) === 1) { ctx.overlayOut.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: ['haste'], until: 'permanent', by: me.controller, turn: table.turn, source: iid } }); return devoured; }
-  return [...devoured, { type: 'counter', seat: me.controller, iid, kind: '+1/+1', delta: 1 }];
+  // 702.136b: each instance works separately: the printed ones, and one for each static ability that gives it.
+  const card = table.cards[iid];
+  const printed = ctx.behaviourOf && card && !card.faceDown ? (ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? []).filter((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'riot').length : 0;
+  const given = ctx.behaviourOf ? activeStatics(ctx.view, ctx.behaviourOf).filter((s) => s.effect.kind === 'grant_all' && s.effect.keywords.some((k) => k.toLowerCase() === 'riot') && covers(s.effect.what, me as Parameters<typeof covers>[1], s) === true).length : 0;
+  const times = Math.max(1, printed + given);
+  if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot${times > 1 ? ` (${times} times, 702.136b)` : ''} — it enters with your choice of a +1/+1 counter or haste${times > 1 ? ', chosen for each' : ''}: do it by hand (702.136a)`); return devoured; }
+  let counters = 0, haste = false;
+  for (let k = 1; k <= times; k++) {
+    const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot${times > 1 ? ` (${k} of ${times})` : ''} — ${name} enters with a +1/+1 counter or with haste? (702.136a)` });
+    if (Number(a) === 1) haste = true; else counters++;
+  }
+  if (haste) ctx.overlayOut.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: ['haste'], until: 'permanent', by: me.controller, turn: table.turn, source: iid } });
+  return counters ? [...devoured, { type: 'counter', seat: me.controller, iid, kind: '+1/+1', delta: counters }] : devoured;
 }
 
 /**
@@ -510,7 +546,7 @@ export function grantedSpellKeywords(
 const expandableMemo = new Map<string, boolean>();
 const expandable = (kw: string) => {
   let hit = expandableMemo.get(kw);
-  if (hit === undefined) { const k = kw.toLowerCase(); hit = Object.keys(KEYWORD_ABILITIES).some((n) => k === n || k.startsWith(`${n} `)); expandableMemo.set(kw, hit); }
+  if (hit === undefined) { const k = kw.toLowerCase(); hit = Object.keys(KEYWORD_ABILITIES).some((n) => k === n || k.startsWith(`${n} `)) || /^equip \{/.test(k); expandableMemo.set(kw, hit); }
   return hit;
 };
 
@@ -530,7 +566,9 @@ export function withGrantedKeywords(view: EngineView, behaviourOf: BehaviourOf, 
   const def = view.table.defs[defIdOf(c)];
   const face: KeywordFace = { name: def?.name ?? '', typeLine: def?.faces?.[c.faceIndex]?.typeLine ?? def?.typeLine ?? '', manaCost: def?.manaCost ?? null, manaValue: def?.manaValue ?? null };
   // A token's keywords are part of its definition, which nobody spelled out: all of them count as given.
-  const extra = grantedKeywordAbilities(has, c.defId.startsWith('token:') ? [] : printedKeywords(view.table, behaviourOf, iid), face);
+  const printedFull = (behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' && a.param ? [`${a.name} ${a.param}`.toLowerCase()] : []));
+  // (But a token's keywords with a number are spelled out already by rules/engine/tokens.ts: "crew 1", "afflict 1".)
+  const extra = grantedKeywordAbilities(has, c.defId.startsWith('token:') ? printedKeywords(view.table, behaviourOf, iid).filter((k) => /^[a-z]+ \d+$/.test(k)) : printedKeywords(view.table, behaviourOf, iid), face, printedFull);
   if (!extra.length) return b;
   const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: face.name || 'a permanent', faces: [{ name: face.name, abilities: [] }], source: 'reader', version: 1, schema: 1 } as CardBehaviour);
   const key = `${c.faceIndex}|${has.filter(expandable).sort().join('|')}`;
@@ -542,6 +580,16 @@ export function withGrantedKeywords(view: EngineView, behaviourOf: BehaviourOf, 
     byKey.set(key, out);
   }
   return out;
+}
+
+/**
+ * A permanent's behaviour with everything it was given: the quoted abilities (rules/engine/statics.ts),
+ * then the abilities of the keywords it was given ("Vehicles you control have crew 1"), in the order the
+ * trigger detector uses. For activating: the index of a given ability is its place in this list.
+ */
+export function withAllGranted(view: EngineView, behaviourOf: BehaviourOf, iid: string, b: CardBehaviour | null): CardBehaviour | null {
+  const quoted = withGrantedAbilities(view, behaviourOf, iid, b);
+  return view.table.players.some((p) => p.zones.battlefield.includes(iid)) ? withGrantedKeywords(view, behaviourOf, iid, quoted) : quoted;
 }
 
 /** The trigger detector's listeners, each permanent with the abilities of the keywords it was given. */

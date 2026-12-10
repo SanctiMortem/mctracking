@@ -21,7 +21,7 @@ import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
-import { keywordLabel } from '@/rules/engine/keywordAbilities';
+import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf } from '@/rules/engine/halves';
 import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
@@ -692,7 +692,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
           // (601.3b: bestowed, it is an Aura spell: its timing is judged as one.)
-          const d = alt.alt === 'bestow' ? why({ kind: 'cast', typeLine: `${(def?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }) : dPlain;
+          const d = alt.alt === 'bestow' ? why({ kind: 'cast', typeLine: `${(def?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }) : alt.alt === 'sneak' ? why({ kind: 'cast', typeLine: 'Instant' }) /* 702.190a: whenever an instant could be cast (offered only in your declare blockers step) */ : dPlain;
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : alt.alt === 'warp' ? 'exiled at the next end step; cast it from exile on a later turn' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
         }
       }
@@ -751,6 +751,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
         out.push({ label: 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+      });
+      // Keyword abilities it was given ("Vehicles you control have crew 1", 113.2c): after its own, at the engine's number.
+      const all = withAllGranted({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, iid, b)?.faces[card.faceIndex]?.abilities ?? [];
+      all.forEach((a, index) => {
+        if (index < face.abilities.length || a.kind !== 'activated' || !a.keyword || a.isManaAbility) return;
+        const d = why({ kind: 'activate', index, face: card.faceIndex });
+        out.push({ label: 'Activate', hint: d ?? keywordLabel(a, all) ?? 'Ability', disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
     // A group of identical tokens (shown as one card): act on several at once.

@@ -50,6 +50,10 @@ export function unparsedParts(b: CardBehaviour): string[] {
  * Take a name off this list when the keyword gets built.
  */
 const NOT_RUN: Record<string, string> = {
+  blitz: '702.152', casualty: '702.153', enlist: '702.154', 'read ahead': '702.155', ravenous: '702.156', squad: '702.157', 'living metal': '702.161',
+  'more than meets the eye': '702.162', 'for mirrodin!': '702.163', backup: '702.165', craft: '702.167', freerunning: '702.173', harmonize: '702.180',
+  mobilize: '702.181', 'job select': '702.182', mayhem: '702.187', 'web-slinging': '702.188', increment: '702.191', paradigm: '702.192', teamwork: '702.194',
+  storied: '702.195', 'beam me up': '702.196',
   rampage: '702.23', flanking: '702.25', buyback: '702.27', echo: '702.30', fading: '702.32', amplify: '702.38', provoke: '702.39',
   entwine: '702.42', modular: '702.43', sunburst: '702.44', soulshift: '702.46', splice: '702.47', epic: '702.50',
 };

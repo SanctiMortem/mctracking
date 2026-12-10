@@ -294,6 +294,12 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'opponents_attacked_this_turn':
         if (one === null || !env.memory) return null;
         return new Set(turnEvents(env).flatMap((e) => (e.kind === 'attack_declared' && e.seat === one ? e.defenders : []))).size;
+      // 702.121a (melee): the players attacked with a creature in this combat's declaration (the latest one this turn).
+      case 'opponents_attacked_this_combat': {
+        if (one === null || !env.memory) return null;
+        const last = turnEvents(env).filter((e) => e.kind === 'attack_declared' && e.seat === one).pop();
+        return last && last.kind === 'attack_declared' ? (last.players ?? last.defenders).length : 0;
+      }
       // How many times an ability of this card has resolved this turn, this time included (the live table counts them).
       case 'times_resolved_this_turn':
         if (!env.memory || !env.sourceIid) return null;
@@ -518,6 +524,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     // 701.60: suspected is a designation the permanent remembers.
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }
+    // 702.138b: it escaped when the spell that became it was cast from a graveyard with an escape ability.
+    case 'escaped': { const ci = castInfo(env); return ci ? ci.alt === 'escape' : notCast(env); }
     case 'that_is': {
       // "If that spell is a …" on a cast trigger (608.2h): the spell that caused it to trigger, as it was cast, wherever it is now.
       if (c.what.quantifier === 'that' && c.what.noun === 'spell' && env.context?.spell) return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: undefined }, env.context.spell, { controller: env.controller, sourceIid: env.sourceIid, thatPlayer: env.context.player });

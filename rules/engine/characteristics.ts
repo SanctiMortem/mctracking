@@ -27,6 +27,7 @@ import { defIdOf, fitsObject, objInfo, type ObjInfo, rememberTable } from './obj
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, timestampOf, type ActiveStatic } from './statics';
 import { tick } from './budget';
+import { manaCostValue } from './mana';
 import { publicName } from '@/game/faceDown';
 
 export interface Chars extends ObjInfo {
@@ -253,7 +254,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const baseOf = (iid: string) => { let b = bases.get(iid); if (!b) { b = objInfo(table, iid)!; bases.set(iid, b); } return b; };
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
-    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], colors: w.colors, attacking: attacking.has(iid), ...(attackingWhom.has(iid) ? { attackingSeat: attackingWhom.get(iid)! } : {}), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}), ...(overlay.copyExceptions?.[iid]?.noManaCost ? { manaValue: 0, manaCost: '' } : {}) };
+    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], colors: w.colors, attacking: attacking.has(iid), ...(attackingWhom.has(iid) ? { attackingSeat: attackingWhom.get(iid)! } : {}), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}), ...(overlay.copyExceptions?.[iid]?.noManaCost ? { manaValue: 0, manaCost: '' } : overlay.copyExceptions?.[iid]?.manaCost ? { manaValue: manaCostValue(overlay.copyExceptions[iid].manaCost!), manaCost: overlay.copyExceptions[iid].manaCost! } : {}) };
   };
   // ("For as long as it has a blight counter on it": such an effect waits while the counter is gone.)
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid) && !(e.whileCounter && !((table.cards[e.iid]?.counters[e.whileCounter] ?? 0) > 0))).sort((a, b) => a.seq - b.seq);
