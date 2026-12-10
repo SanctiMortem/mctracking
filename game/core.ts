@@ -268,6 +268,7 @@ function moveOne(
   fromList.splice(fromList.indexOf(iid), 1);
 
   const card = d.card(iid);
+  delete card.unseen; // 406.3: only while it stays in exile
   // A phased-out permanent moved by hand leaves like any permanent (a token stops existing).
   const leavingBattlefield = (from === 'battlefield' || (from as string) === 'phased') && to !== 'battlefield';
 
@@ -422,6 +423,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       placeLibraryBatch(d, batch, where);
       // Put onto the battlefield face down (manifest, 701.40): part of the move, so it enters face down.
       if (event.faceDown && (event.to === 'battlefield' || event.to === 'exile')) for (const iid of event.iids) d.card(iid).faceDown = true;
+      if (event.faceDown && event.unseen && event.to === 'exile') for (const iid of event.iids) d.card(iid).unseen = true;
       if (bottomingFromHand) {
         d.player(event.seat).toBottom -= event.iids.length;
         maybeStartPlaying(d);

@@ -161,6 +161,8 @@ export interface RulesSnapshot {
   manaFrom?: Record<string, ManaSource[]>;
   /** Things the engine couldn't check about a trigger, already said once this turn (not repeated every step). */
   unsureSaid?: { turn: number; lines: string[] };
+  /** Seats whose top card the engine turned face up for a static ability (401.5), so it turns it back when the ability is gone (a switch set by hand stays). */
+  topRevealed?: SeatId[];
 }
 
 export interface ManaSource { iid: string; typeLine: string; face: number; index: number }
@@ -1165,6 +1167,26 @@ class Live {
    */
   private paying = 0;
   private heldTriggers: Triggered[] = [];
+  /** 401.5: "play with the top card of your library revealed": the table's own switch follows the static ability. */
+  syncTopRevealed() {
+    const mine = this.snap.topRevealed ?? [];
+    if (!mine.length && !this.hasTopRevealed) return;
+    const want = new Set<SeatId>();
+    for (const s of activeStatics(this.view, this.behaviourOf)) if (s.effect.kind === 'top_revealed') for (const p of this.table.players) if (!p.lost && (s.effect.who === 'each_player' || p.seat === s.controller)) want.add(p.seat);
+    const events: TableEvent[] = [];
+    let kept = mine.filter((x) => want.has(x));
+    for (const p of this.table.players) {
+      if (want.has(p.seat) && !p.topRevealed) { events.push({ type: 'top_revealed', seat: p.seat, on: true }); kept = [...kept, p.seat]; }
+      else if (!want.has(p.seat) && mine.includes(p.seat) && p.topRevealed) events.push({ type: 'top_revealed', seat: p.seat, on: false });
+    }
+    if (events.length) this.settleWith(events, []);
+    if (kept.length !== mine.length || events.length) { this.snap = { ...this.snap, topRevealed: kept }; if (!kept.length) delete this.snap.topRevealed; }
+  }
+  /** Whether any card at the table has such a static at all (so the check above costs nothing otherwise). */
+  private get hasTopRevealed(): boolean {
+    return this.table.players.some((p) => p.zones.battlefield.some((iid) => { const c = this.table.cards[iid]; const b = c && !c.faceDown ? this.behaviourOf(c.copyOf ?? c.defId) : null; return !!b?.faces.some((f) => f.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'top_revealed')); }));
+  }
+
   releaseHeldTriggers() {
     if (!this.heldTriggers.length || this.paying) return;
     const held = this.heldTriggers;
@@ -2699,7 +2721,7 @@ class Live {
       if (iids.length) this.settleWith([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom', random: true }], []);
     }
     // 725.2d-f: the combat phase was ended: nobody gets priority, the game goes straight to the next phase.
-    if (this.snap.overlay.combatEnded && !casts.length) this.autoPass();
+    if ((this.snap.overlay.combatEnded || this.snap.overlay.turnEnded) && !casts.length) this.autoPass();
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
     if ((this.table.step === 'combat_damage' || this.table.step === 'end_of_combat') && !this.stack.items.length && !this.snap.pending && !casts.length) this.autoPass();
     // 608.2g, 603.3b: a spell cast while this resolved went on the stack then; the triggers of this resolution are
@@ -2944,7 +2966,7 @@ class Live {
     tick('passing through empty steps');
     if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length || this.stack.priority === null) return;
     const step = this.table.step;
-    const stops = !this.snap.overlay.combatEnded && (step === 'declare_attackers' || step === 'combat_damage' || step === 'end_of_combat');
+    const stops = !this.snap.overlay.combatEnded && !this.snap.overlay.turnEnded && (step === 'declare_attackers' || step === 'combat_damage' || step === 'end_of_combat');
     for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) {
       const p = this.stack.priority;
       if (stops && (this.holding(p) || (step === 'combat_damage' && (p !== this.table.activeSeat || this.snap.endingTurn !== this.table.turn) && this.stopsHere(p, step)))) return;
@@ -3429,6 +3451,14 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
               if (a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`} target${q.max === 1 ? '' : 's'} (601.2c)`);
             }
           }
+          // 514.1: the cleanup discard brings the hand down to the maximum: exactly that many different cards of the hand.
+          if (prior.pending?.kind === 'step' && prior.pending.seat === action.seat) {
+            const q = prior.private?.[String(action.seat)]?.question;
+            if (q?.kind === 'choose_objects') {
+              const a = Array.isArray(action.answer) ? (action.answer as unknown[]).map(String) : [];
+              if (new Set(a).size !== a.length || a.some((x) => !q.among.includes(x)) || a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Discard ${q.min} card${q.min === 1 ? '' : 's'} from your hand (514.1)`);
+            }
+          }
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
           live.skipIdle();
@@ -3445,6 +3475,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       }
       live.releaseHeldTriggers();
       live.flushFlex();
+      live.syncTopRevealed();
       // A raised hand is used up once that player has priority with nothing being asked (their stop).
       const at = live.stack.priority;
       if (at !== null && action.kind !== 'hold' && !live.snap.pending && live.holding(at)) {
@@ -3571,7 +3602,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|stays where it is \(400\.4a\)$/i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 
@@ -3664,6 +3695,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.tied ? { tied: Object.fromEntries(Object.entries(snap.tied).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     ...(snap.revealed ? { revealed: { ...snap.revealed, seat: sw(snap.revealed.seat) } } : {}),
     ...(snap.firstRoll ? { firstRoll: { seat: sw(snap.firstRoll.seat), rounds: snap.firstRoll.rounds.map((r) => r.map(([s, n]): [SeatId, number] => [sw(s), n])) } } : {}),
+    ...(snap.topRevealed ? { topRevealed: snap.topRevealed.map(sw) } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),
   };
 }
@@ -3688,6 +3720,7 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     ...(o.skips ? { skips: o.skips.map((s) => ({ ...s, seat: sw(s.seat) })) } : {}),
     ...(o.cityBlessing ? { cityBlessing: bySeat(o.cityBlessing) } : {}),
     ...(o.extraTurns ? { extraTurns: o.extraTurns.map(sw) } : {}),
+    ...(o.orderFrom !== undefined ? { orderFrom: sw(o.orderFrom) } : {}),
     ...(o.hurtBy ? { hurtBy: Object.fromEntries(Object.entries(o.hurtBy).map(([k, v]) => [String(sw(Number(k))), sw(v)])) as Record<SeatId, SeatId> } : {}),
     ...(o.baseController ? { baseController: Object.fromEntries(Object.entries(o.baseController).map(([k, v]) => [k, sw(v)])) } : {}),
     ...(o.effects ? { effects: o.effects.map((e) => ({

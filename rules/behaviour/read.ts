@@ -416,6 +416,7 @@ const PASS2_EFFECT_READERS: Reader[] = [
     return a && b ? { kind: 'exchange_control', a, b } : null;
   },
   (s) => (/^end the combat phase$/i.test(s) ? { kind: 'end_combat' } : null),
+  (s) => (/^end the turn$/i.test(s) ? { kind: 'end_turn' } : null),
   (s) => {
     // 119.5: "That player's life total becomes 1", "your life total becomes 10".
     const m = s.match(/^(your|that player's|target player's|target opponent's|each opponent's|each player's) life total becomes (\w+)$/i);
@@ -1488,7 +1489,7 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   if ((m = h.match(/^At the beginning of (each combat|each end step|the end step|each upkeep|each player's upkeep|your first main phase|your second main phase)$/))) {
     const step = /combat/.test(m[1]) ? 'combat' : /end step/.test(m[1]) ? 'end' : /upkeep/.test(m[1]) ? 'upkeep' : /first/.test(m[1]) ? 'main1' : 'main2';
-    return { on: 'step', step, whose: /^your/.test(m[1]) ? 'your' : 'each' };
+    return { on: 'step', step, whose: /^your/.test(m[1]) ? 'your' : 'each', ...(/second/.test(m[1]) ? { second: true } : {}) };
   }
   if ((m = h.match(/^(?:When|Whenever) (.+?) enters(?: the battlefield)?(?: under your control)?$/))) {
     if (/^a land you control$/i.test(m[1])) return { on: 'landfall', who: 'you' };
@@ -1535,7 +1536,7 @@ function readTrigger(head: string): TriggerEvent | null {
     return { on: 'step', step: 'combat', whose: m[1] === 'your' ? 'your' : m[1] === 'each player\'s' ? 'each' : 'opponent' };
   }
   if ((m = h.match(/^At the beginning of (your|each) (precombat|postcombat|first|second) main phase$/))) {
-    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each' };
+    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each', ...(m[2] === 'second' ? { second: true } : {}) };
   }
   if ((m = h.match(/^At the beginning of (your|each|each opponent's) (upkeep|end step|draw step|combat on your turn)$/))) {
     const step = m[2] === 'end step' ? 'end' : m[2] === 'draw step' ? 'draw' : m[2].startsWith('combat') ? 'combat' : 'upkeep';
@@ -1752,6 +1753,9 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     const o = m[1].trim() ? readObject(`each ${m[1].trim()} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };
     if (o) return st({ kind: 'cast_as_though_flash', who: 'you', what: o });
   }
+  // 401.5: the top card of a library kept revealed.
+  if (/^Play with the top card of your library revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'you' });
+  if (/^Players play with the top card of their libraries revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'each_player' });
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }

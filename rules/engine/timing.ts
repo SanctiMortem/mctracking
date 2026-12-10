@@ -67,7 +67,7 @@ export function landsLeft(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const mem = overlay.memory?.turn === table.turn ? overlay.memory : undefined;
   const played = (mem?.events ?? []).filter((e) => e.kind === 'land_played' && e.seat === seat).length;
   const extra = activeStatics(view, behaviourOf)
-    .filter((s) => s.effect.kind === 'extra_land' && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'))
+    .filter((s) => s.effect.kind === 'extra_land' && (s.effect.who === 'each_player' || (s.controller === seat && s.effect.who === 'you')))
     .reduce((n, s) => n + (s.effect.kind === 'extra_land' ? s.effect.amount : 0), 0);
   // "You may play an additional land this turn" from a resolved spell or ability.
   const granted = (overlay.playerEffects ?? []).filter((e) => e.seat === seat).reduce((n, e) => n + (e.extraLands ?? 0), 0);

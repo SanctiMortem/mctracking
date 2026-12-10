@@ -1349,7 +1349,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (n === 0) return [];
       const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
       // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
-      if (among.length <= n && min === among.length && zone !== 'hand' && zone !== 'library') return among;
+      // (The top card of a library is no choice either, and asking would show it: 406.3, 401.2.)
+      if (among.length <= n && min === among.length && ((zone !== 'hand' && zone !== 'library') || (zone === 'library' && spec.position === 'top'))) return among;
       if (!among.length) return [];
       const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${seatName(chooser)}: ${item.source.name} — ${verb} ${min === 0 ? 'up to ' : ''}${n === 1 ? specWords({ ...spec, quantifier: 'a', controller: undefined }) : `${n} ${specWords({ ...spec, quantifier: 'a', controller: undefined }, true)}`}` });
       if (a === undefined) return null;
@@ -1361,7 +1362,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     for (const iid of iids) {
-      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags });
+      // 400.4a: an instant or sorcery card can't enter the battlefield: it stays where it is.
+      const front = to === 'battlefield' && !table.cards[iid].isToken && !table.cards[iid].copyOf && zoneNow(iid) !== 'battlefield' ? (table.defs[table.cards[iid].defId]?.faces?.[0]?.typeLine ?? table.defs[table.cards[iid].defId]?.typeLine ?? '').split(' — ')[0] : '';
+      if (/\b(Instant|Sorcery)\b/.test(front) && !flags.faceDown) { manual(`${table.defs[table.cards[iid].defId]?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays where it is (400.4a)`); continue; }
+      // 406.3: exiled face down straight from a library by an effect that lets nobody look: not even its owner sees it.
+      const unseen = to === 'exile' && !!flags.faceDown && zoneNow(iid) === 'library' && !item.effects.some((x) => /^(look|dig|scry|surveil|search|reveal)/.test(x.kind));
+      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
       // 607.2a: "the exiled card" / "cards exiled with this" are the ones this very source exiled.
@@ -2190,6 +2196,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           keywords.push(k.replace(CHOICE, value));
         }
         if (!keywords.length && e.keywords.length && !e.abilities?.length) return;
+        // 400.7a: "that spell gains haste": the trigger is about a spell still on the stack: the effect is kept for the permanent it becomes.
+        const onStack = !iids.length && e.what.quantifier === 'that' && context.iid ? ctx.stackItems?.find((x) => x.kind === 'spell' && x.source.iid === context.iid && (!context.stackId || x.id === context.stackId)) : undefined;
+        if (onStack && context.iid && zoneNow(context.iid) !== 'battlefield') { out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid: context.iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid, spell: true } }); return; }
         // Quoted abilities ("gains 'Whenever this attacks, …'") come with it for the same time (613.1f).
         for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), ...(e.remove ? { remove: e.remove } : {}), ...(e.removeAll ? { removeAll: true } : {}), ...(e.whileCounter ? { whileCounter: e.whileCounter } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
         return;
@@ -2386,7 +2395,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 603.7c, 400.7: "return it to the battlefield" when it is there already (another such trigger returned it):
         // that permanent is a new object, not the card this is about; nothing happens to it.
         if (thatNow === 'battlefield' && to === 'battlefield') { if (e.optional) tally.did = false; return; }
-        const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, `put onto ${String(to)}`, !!e.optional);
+        // 401.4: several cards put on top together: their owner chooses the order, by the order they are picked in (said in the question).
+        const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, e.to === 'library_top' && typeof e.what.count === 'number' && e.what.count > 1 ? 'put back on top of the library (the last one you pick ends on top):' : `put onto ${String(to)}`, !!e.optional);
         if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);
         // "You may put it onto the battlefield": "it" is no choice among cards, so the "may" itself is asked (608.2d).
         if (e.optional && e.what.quantifier === 'that' && iids.length) {
@@ -2875,6 +2885,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const picked = (pick as string[]).filter((x) => playable.includes(x)).slice(0, max);
           for (const iid of picked) (out.casts ??= []).push({ seat: who[0], iid, info: { from: 'exile', ...(e.free ? { free: true } : {}) } });
           putRest(cards.filter((x) => !picked.includes(x)));
+          // "If you don't, …" (608.2d): whether a card was cast this way.
+          tally.did = picked.length > 0;
           return;
         }
         const until = e.until === 'end_of_next_turn' ? 'until_end_of_your_next_turn' : e.until;
@@ -3507,14 +3519,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         context.iid = got;
         return;
       }
-      case 'end_combat': {
+      case 'end_combat':
+      case 'end_turn': {
         // "End the combat phase": all attackers and blockers leave combat, and every spell and ability
         // on the stack is exiled, this one included. The rest of the combat steps have nothing in them.
-        if (!ctx.overlay?.combat && !/combat|attackers|blockers/.test(String(table.step ?? ''))) return;
-        out.overlayEvents.push({ type: 'end_combat', skip: 'set' });
+        // "End the turn" (725.1b-d): the same, in any step, and the game goes straight to the cleanup step.
+        if (e.kind === 'end_combat' && !ctx.overlay?.combat && !/combat|attackers|blockers/.test(String(table.step ?? ''))) return;
+        out.overlayEvents.push({ type: 'end_combat', skip: e.kind === 'end_turn' ? 'turn' : 'set' });
         for (const it of ctx.stackItems ?? []) {
           if (it.id === item.id) continue;
-          out.stackEvents.push({ type: 'fix_remove', seat: me, id: it.id, reason: `${item.source.name} ended the combat phase` });
+          out.stackEvents.push({ type: 'fix_remove', seat: me, id: it.id, reason: `${item.source.name} ended the ${e.kind === 'end_turn' ? 'turn' : 'combat phase'}` });
           if (it.kind === 'spell' && it.source.iid && table.cards[it.source.iid] && !table.cards[it.source.iid].isToken && zoneNow(it.source.iid) !== 'battlefield') moveEach([it.source.iid], 'exile');
         }
         if (item.kind === 'spell' && item.source.iid && table.cards[item.source.iid]) moveEach([item.source.iid], 'exile');
