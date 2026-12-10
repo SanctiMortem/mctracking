@@ -13,6 +13,7 @@
 import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import type { SeatId, TableState } from '@/game/types';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
+import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { landsLeft, timingProblem } from '@/rules/engine/timing';
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
@@ -27,6 +28,9 @@ export type Rng = () => number;
 
 /** What the player wanted and how it went, for the record (the judges read these). */
 export interface Intent { seat: SeatId; text: string }
+
+/** Alternative costs that cast a card from its owner's graveyard. */
+const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb']);
 
 const HARMFUL = new Set(['destroy', 'exile', 'damage', 'bounce', 'counter_spell', 'tap', 'gain_control', 'sacrifice', 'remove_counters', 'lose_life', 'discard', 'mill', 'phase_out']);
 
@@ -150,7 +154,7 @@ export class SeatPlayer {
   decide(view: TableState): RulesAction | null {
     const s = snap(view);
     if (!s) return null;
-    if (view.turn !== this.refusedTurn) { this.refused.clear(); this.activated.clear(); this.refusedTurn = view.turn; }
+    if (view.turn !== this.refusedTurn) { this.refused.clear(); this.activated.clear(); this.triedInCombat.clear(); this.combatAim = []; this.refusedTurn = view.turn; }
     if (s.pending) {
       if (s.pending.seat !== this.seat) return null;
       const q = s.private[String(this.seat)]?.question;
@@ -194,23 +198,36 @@ export class SeatPlayer {
           return { kind: 'play_land', seat: this.seat, iid: pick };
         }
       }
+      // 1b. A land or exiled card an effect lets me play (305.1 with a permission).
+      const granted = this.grantedLand(view, s);
+      if (granted) return granted;
       // 2. Equip / sorcery-speed activations in main 1 (before attacks).
       const eq = this.activations(view, s, chars, true);
       if (eq) return eq;
+      // 2b. Abilities of lands, artifacts, enchantments and planeswalkers (fetch lands first: mana before spells).
+      const early = this.activations(view, s, chars, false, 'noncreature');
+      if (early) return early;
       // 3. Casting: the most expensive thing we can pay for that makes sense now.
       const cast = this.bestCast(view, s, chars);
       if (cast) return cast;
-      // 4. Other abilities, in main 2 only (keep creatures for combat).
+      // 4. Creatures' abilities, in main 2 only (keep creatures for combat).
       if (view.step === 'main2') {
         const other = this.activations(view, s, chars, false);
         if (other) return other;
       }
       return null;
     }
-    // Opponent's end step: instant-speed removal or draw.
+    // Combat, with priority and an empty stack: a trick on my creature in combat, or removal on what attacks me.
+    if (view.step === 'declare_attackers' || view.step === 'declare_blockers') {
+      const r = this.combatPlay(view, s, chars);
+      if (r) return r;
+    }
+    // Opponent's end step: instant-speed removal or draw, a creature with flash, an ability held until now.
     if (!mine && view.step === 'end') {
       const r = this.instantAtEnd(view, s, chars);
       if (r) return r;
+      const a = this.activations(view, s, chars, false, 'instant');
+      if (a) return a;
     }
     void timing;
     return null;
@@ -252,12 +269,21 @@ export class SeatPlayer {
     const me = view.players[this.seat];
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
-    const cands: { iid: string; score: number; why: string; x?: number }[] = [];
-    for (const iid of [...me.zones.hand, ...me.zones.command]) {
+    const cands: { iid: string; score: number; why: string; x?: number; alt?: { alt: string; mana: string; label: string } }[] = [];
+    const landCount = me.zones.battlefield.filter((i) => /\bLand\b/.test(frontType(view.defs[view.cards[i]?.defId]?.typeLine))).length;
+    // Cards an effect lets me cast from exile or a library top ("you may play it this turn"), and my graveyard's flashback / escape cards.
+    const grantedIids = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat).flatMap((m) => m.iids).filter((i) => view.cards[i] && !isPlaceholder(i));
+    const yard = me.zones.graveyard.filter((i) => this.altsOf(view, i).some((a) => FROM_YARD.has(a.alt)));
+    for (const iid of [...me.zones.hand, ...me.zones.command, ...grantedIids, ...yard]) {
       const c = view.cards[iid];
       const def = c && view.defs[c.defId];
       if (!def || /\bLand\b/.test(frontType(def.typeLine)) || this.refused.has(`cast:${iid}`)) continue;
       if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'cast' })) continue;
+      // An alternative cost (118.9): the only way from a graveyard; from the hand, now and then (overload, dash, a free cast).
+      const alts = this.altsOf(view, iid).filter((a) => !a.costs.length || a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind)));
+      const inYard = yard.includes(iid);
+      const altPick = inYard ? alts.find((a) => FROM_YARD.has(a.alt)) : alts.length && this.rng() < 0.5 ? alts.find((a) => !FROM_YARD.has(a.alt)) : undefined;
+      if (inYard && !altPick) continue;
       const effects = this.spellEffects(view, iid);
       const kinds = this.kinds(effects);
       const permanent = /\b(Creature|Artifact|Enchantment|Planeswalker|Battle)\b/.test(frontType(def.typeLine));
@@ -280,7 +306,14 @@ export class SeatPlayer {
           if (!ours.length) continue;
         }
       } else if (/\b(Aura|Equipment)\b/.test(def.typeLine ?? '') && !this.myCreatures(view, chars).length) continue;
+      // Mana first while short of it: rocks, dorks and ramp spells before the big thing.
+      if (landCount < 6 && (kinds.includes('search') || kinds.includes('add_mana') || (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility))) { score += 4; why = `${why}, mana first`; }
       let x: number | undefined;
+      if (altPick) {
+        if (this.payForAbility(view, iid, altPick.mana === '{0}' ? '' : altPick.mana) === null) continue;
+        cands.push({ iid, score: score + this.rng() * 0.5, why: `${why}, ${altPick.label}`, alt: altPick });
+        continue;
+      }
       if (/\{X\}/.test(def.manaCost ?? '')) {
         x = this.bestX(view, iid);
         if (x < 2) continue;
@@ -291,6 +324,11 @@ export class SeatPlayer {
     cands.sort((a, b) => b.score - a.score);
     const best = cands[0];
     if (!best) return null;
+    if (best.alt) {
+      const pay = this.payForAbility(view, best.iid, best.alt.mana === '{0}' ? '' : best.alt.mana);
+      this.lastWhy = `cast ${this.name_(view, best.iid)} (${best.why})`;
+      return { kind: 'cast', seat: this.seat, iid: best.iid, info: { alt: best.alt.alt } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
+    }
     if (best.x !== undefined) {
       // As the phone does: X set on the pay sheet, the sources for that cost tapped as it's cast.
       const pay = this.payFor(view, best.iid, best.x);
@@ -303,6 +341,62 @@ export class SeatPlayer {
     return { kind: 'cast', seat: this.seat, iid: best.iid, ...(pay && pay !== 'none' ? { pay } : {}) };
   }
   private pendingX = 0;
+
+  private altsOf(view: TableState, iid: string): { alt: string; mana: string; label: string; costs: { kind: string }[] }[] {
+    try { return altCosts(this.ev(view), this.behaviourOf, this.seat, iid) as never; } catch { return []; }
+  }
+
+  /** A land an effect lets me play from somewhere else (exile, the top of my library), while I have a land drop. */
+  private grantedLand(view: TableState, s: RulesSnapshot): RulesAction | null {
+    for (const m of s.overlay.mayPlay ?? []) {
+      if (m.seat !== this.seat || m.mode !== 'play') continue;
+      for (const iid of m.iids) {
+        if (!view.cards[iid] || isPlaceholder(iid) || this.refused.has(`land:${iid}`)) continue;
+        if (!/\bLand\b/.test(frontType(view.defs[view.cards[iid].defId]?.typeLine))) continue;
+        this.lastWhy = `land drop from where an effect lets me play it: ${this.name_(view, iid)}`;
+        return { kind: 'play_land', seat: this.seat, iid };
+      }
+    }
+    return null;
+  }
+
+  /** In combat with priority: a pump or protection on my creature that fights, or removal on a creature attacking me. */
+  private combatPlay(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
+    const combat = s.overlay.combat;
+    if (!combat?.attackers.length) return null;
+    const me = view.players[this.seat];
+    const ev = this.ev(view);
+    const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
+    const attackingMe = combat.attackers.filter((a) => a.defender === this.seat && view.cards[a.iid]);
+    const mineFighting = [
+      ...combat.attackers.filter((a) => view.cards[a.iid]?.controller === this.seat && a.blocked).map((a) => a.iid),
+      ...Object.keys(combat.blockers ?? {}).filter((b) => view.cards[b]?.controller === this.seat),
+    ];
+    for (const iid of me.zones.hand) {
+      const def = view.defs[view.cards[iid]?.defId];
+      if (!def || this.refused.has(`cast:${iid}`) || this.triedInCombat.has(iid)) continue;
+      if (!/\bInstant\b/.test(frontType(def.typeLine))) continue;
+      if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'cast' })) continue;
+      const kinds = this.kinds(this.spellEffects(view, iid));
+      const trick = (kinds.includes('pump') || kinds.includes('grant') || kinds.includes('add_counters')) && !kinds.some((k) => HARMFUL.has(k));
+      const removal = kinds.some((k) => k === 'destroy' || k === 'exile' || k === 'damage' || k === 'bounce' || k === 'tap') && !this.isWipe(this.spellEffects(view, iid));
+      const use = trick ? view.step === 'declare_blockers' && mineFighting.length > 0 : removal ? attackingMe.length > 0 && view.step === 'declare_attackers' : false;
+      if (!use) continue;
+      const x = /\{X\}/.test(def.manaCost ?? '') ? this.bestX(view, iid) : undefined;
+      const pay = this.payFor(view, iid, x ?? 0);
+      if (pay === null) continue;
+      if (x !== undefined) this.pendingX = x;
+      this.triedInCombat.add(iid);
+      this.combatAim = trick ? mineFighting : attackingMe.map((a) => a.iid);
+      this.lastWhy = trick ? `combat trick on my creature in the fight: ${this.name_(view, iid)}` : `removal on a creature attacking me: ${this.name_(view, iid)}`;
+      return { kind: 'cast', seat: this.seat, iid, ...(x !== undefined ? { info: { x } } : {}), ...(pay !== 'none' ? { pay } : {}) };
+    }
+    void chars;
+    return null;
+  }
+  private triedInCombat = new Set<string>();
+  /** What the combat play just cast is meant for (the target question prefers these). */
+  private combatAim: string[] = [];
 
   /** Mana this seat could make now: untapped sources (not `exclude`) plus the floating pool. */
   private available(view: TableState, exclude?: string): number {
@@ -318,17 +412,25 @@ export class SeatPlayer {
   }
 
   /** Activated abilities worth using: equip (sorcery) in main 1; others once a turn in main 2. */
-  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean): RulesAction | null {
+  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'instant'): RulesAction | null {
+    const landCount = view.players[this.seat].zones.battlefield.filter((i) => /\bLand\b/.test(frontType(view.defs[view.cards[i]?.defId]?.typeLine))).length;
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
     const creatures = this.myCreatures(view, chars);
-    for (const iid of view.players[this.seat].zones.battlefield) {
+    const inHand = new Set(view.players[this.seat].zones.hand);
+    // From the hand too: cycling, channel and the like (in main 2 or at an opponent's end step, half the time).
+    const fromHand = !equipOnly && only !== 'noncreature' && this.rng() < 0.5 ? [...inHand] : [];
+    for (const iid of [...view.players.flatMap((p) => p.zones.battlefield), ...fromHand]) {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat) continue;
       const b = this.bOf(view, iid);
       const abilities = b?.faces[c.faceIndex]?.abilities ?? [];
       for (let index = 0; index < abilities.length; index++) {
         const a = abilities[index];
+        // An ability works from one zone: the battlefield unless it says otherwise (cycling and channel: the hand).
+        if (a.kind === 'activated' && ((a.zone ?? 'battlefield') === 'hand') !== inHand.has(iid)) continue;
+        if (a.kind === 'activated' && a.zone && a.zone !== 'hand' && a.zone !== 'battlefield') continue;
+        if (a.kind !== 'activated' && inHand.has(iid)) continue;
         // Equip is filed as a keyword ability (702.6); the phone shows only 'activated' rows, so try it the way an engine call would.
         if (equipOnly && a.kind === 'keyword' && a.name.toLowerCase() === 'equip' && creatures.length && !(c.attachedTo && creatures.includes(c.attachedTo))) {
           const key = `act:${iid}:${index}`;
@@ -346,8 +448,23 @@ export class SeatPlayer {
         const isEquip = this.kinds(a.effects).includes('attach') && /\bEquipment\b/.test(view.defs[c.defId]?.typeLine ?? '');
         if (equipOnly !== isEquip) continue;
         if (isEquip && (!creatures.length || (c.attachedTo && creatures.includes(c.attachedTo)))) continue;
-        // Only costs a phone pays without a further choice: mana, {T}, loyalty.
-        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind))) continue;
+        const isCreature = /\bCreature\b/.test(chars(iid)?.typeLine ?? '');
+        if (only === 'noncreature' && isCreature) continue;
+        const kindsA = this.kinds(a.effects);
+        const selfSac = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
+        const isLand = /\bLand\b/.test(frontType(view.defs[c.defId]?.typeLine));
+        // A land that sacrifices itself: only to fetch another (Fabled Passage), and while lands are still wanted.
+        if (selfSac && isLand && !(kindsA.includes('search') && landCount < 9)) continue;
+        // A creature that sacrifices itself, or a cost that gives up something else (sacrifice, discard, exile, life): now and then.
+        const steep = a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'));
+        if ((steep || (selfSac && isCreature)) && this.rng() > 0.35) continue;
+        // Costs the engine doesn't model for a phone (tap other creatures and the like) are left to the question it asks; unknown kinds are skipped.
+        if (a.costs.some((x) => !['mana', 'tap', 'loyalty', 'sacrifice', 'discard', 'pay_life', 'exile', 'remove_counters', 'tap_other'].includes(x.kind))) continue;
+        // Explore and the like need a creature of mine.
+        if (kindsA.includes('explore') && !creatures.length) continue;
+        if (a.costs.some((x) => x.kind === 'pay_life' && typeof x.amount === 'number' && x.amount >= view.players[this.seat].life - 5)) continue;
+        // At an opponent's end step: only what does something then (not a sorcery-speed pump of my own team).
+        if (only === 'instant' && !(kindsA.some((k) => HARMFUL.has(k)) || kindsA.includes('draw') || kindsA.includes('create_token') || kindsA.includes('add_counters') || kindsA.includes('scry'))) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
         if (a.costs.some((x) => x.kind === 'loyalty' && typeof x.amount === 'number' && x.amount < 0 && (c.counters.loyalty ?? 0) + x.amount < 0)) continue;
         if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: c.faceIndex })) continue;
@@ -453,10 +570,18 @@ export class SeatPlayer {
     const text = q.text;
     const set = (w: string) => { this.lastWhy = w; };
     switch (q.kind) {
-      case 'may': set('yes'); return true;
+      case 'may': {
+        // The commander goes back to the command zone; other "you may": mostly yes, now and then no.
+        const no = !/command zone/i.test(text) && this.rng() < 0.12;
+        set(no ? 'no (declined this time)' : 'yes');
+        return !no;
+      }
       case 'pay': {
         const life = /life/i.test(q.costs);
-        const ok = life ? me.life > 14 : /kick/i.test(text) ? false : !/\{/.test(q.costs);
+        // Mana asked while something resolves: pay when the untapped sources and the pool cover it.
+        const mana = (q.costs.match(/\{[^}]+\}/g) ?? []).join('');
+        const afford = !mana || (() => { try { return this.payForAbility(view, '', mana) !== null; } catch { return false; } })();
+        const ok = life ? me.life > 14 : afford;
         set(`${ok ? 'pay' : "don't pay"} ${q.costs}`);
         return ok;
       }
@@ -466,7 +591,15 @@ export class SeatPlayer {
         return x;
       }
       case 'roll': { const r = 1 + Math.floor(this.rng() * q.sides); set(`rolled ${r}`); return r; }
-      case 'choose_modes': set('first modes'); return q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]).slice(0, Math.max(q.min, 1));
+      case 'choose_modes': {
+        // Modes that can be done, in a random order; one more than the minimum now and then.
+        const open = q.options.map((_, i) => String(i)).filter((i) => !q.unavailable?.[i]);
+        for (let i = open.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); [open[i], open[j]] = [open[j], open[i]]; }
+        const n = Math.min(open.length, Math.max(q.min, 1) + (q.max > Math.max(q.min, 1) && this.rng() < 0.5 ? 1 : 0));
+        const pick = open.slice(0, n).sort();
+        set(`modes: ${pick.map((i) => q.options[Number(i)]).join(' + ') || 'none'}`);
+        return pick;
+      }
       case 'order_items': set('as offered'); return q.items.map((i) => i.id);
       case 'divide': {
         // Trample: lethal to blockers, the rest past them; else the preset.
@@ -485,7 +618,11 @@ export class SeatPlayer {
         return { top, away: q.cards.filter((c) => !top.includes(c)) };
       }
       case 'search': {
-        const pick = [...q.among, ...q.unsure].slice(0, q.max);
+        const isLand = (i: string) => /\bLand\b/.test(frontType(view.defs[view.cards[i]?.defId]?.typeLine));
+        const lands = me.zones.battlefield.filter(isLand).length;
+        // Short of lands: a land; else the best card (a basic over nothing).
+        const ranked = [...q.among, ...q.unsure].sort((a, b) => (lands < 5 ? Number(isLand(b)) - Number(isLand(a)) : 0) || (view.defs[view.cards[b]?.defId]?.manaValue ?? 0) - (view.defs[view.cards[a]?.defId]?.manaValue ?? 0));
+        const pick = ranked.slice(0, q.max);
         set(`find ${pick.map((t) => this.name_(view, t)).join(', ') || 'nothing'}`);
         return pick;
       }
@@ -507,8 +644,10 @@ export class SeatPlayer {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
           const ours = q.among.filter((i) => ctl(i) === this.seat);
           const pool = harmful ? (theirs.length ? theirs : ours) : (ours.length ? ours : theirs);
-          const sorted = [...pool].sort((a, b) => (harmful ? val(b) - val(a) : val(b) - val(a)));
-          const n = Math.max(q.min, Math.min(q.max, 1));
+          const aim = this.combatAim.filter((i) => pool.includes(i));
+          const sorted = [...(aim.length ? aim : pool)].sort((a, b) => val(b) - val(a));
+          // "Up to two / three targets": as many as are worth it.
+          const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
           const pick = harmful && !theirs.length && q.min === 0 ? [] : sorted.slice(0, n);
           set(`target ${pick.map((p) => `${this.name_(view, p)}${ctl(p) === this.seat ? ' (mine)' : ` (${view.players[ctl(p)!]?.name}'s)`}`).join(', ') || 'none'} — ${harmful ? 'removal' : 'help'}`);
           return pick;
@@ -535,13 +674,16 @@ export class SeatPlayer {
     const text = q.text;
     // Attack whom: the weakest-defended opponent with the lowest life.
     if (/attack whom|attacks whom/i.test(text)) {
+      // Several attackers and several opponents: now and then send them at different players.
+      const splitAt = q.options.findIndex((o) => /Split/.test(o));
+      if (splitAt >= 0 && this.rng() < 0.3) { this.lastWhy = 'split the attackers between opponents'; return splitAt; }
       const opts = q.options.map((o, i) => ({ o, i })).filter((x) => !/Split/.test(x.o));
       const seatOf = (label: string) => view.players.find((p) => label.endsWith(p.name))?.seat;
       const scored = opts.map((x) => {
         const seat = seatOf(x.o);
         const p = seat !== undefined ? view.players[seat] : null;
         const blockers = p ? p.zones.battlefield.filter((i) => view.cards[i]?.controller === p.seat && !view.cards[i].tapped && /\bCreature\b/.test(chars(i)?.typeLine ?? '')).length : 9;
-        return { ...x, score: (p?.life ?? 99) + blockers * 4 };
+        return { ...x, score: (p?.life ?? 99) + blockers * 4 + this.rng() * 6 };
       }).sort((a, b) => a.score - b.score);
       const pick = scored[0]?.i ?? 0;
       this.lastWhy = `attack ${q.options[pick]}`;
@@ -556,15 +698,33 @@ export class SeatPlayer {
       this.lastWhy = `block ${q.options[k]}`;
       return k;
     }
-    this.lastWhy = `option "${q.options[0]}"`;
+    // A colour: the one most of my cards are.
+    const COLOURS: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+    if (q.options.length >= 2 && q.options.every((o) => COLOURS[o.toLowerCase()])) {
+      const mine = [...view.players[this.seat].zones.hand, ...view.players[this.seat].zones.battlefield].flatMap((i) => view.defs[view.cards[i]?.defId]?.colors ?? []);
+      const k = q.options.map((o, i) => ({ i, n: mine.filter((c) => c === COLOURS[o.toLowerCase()]).length })).sort((a, b) => b.n - a.n)[0].i;
+      this.lastWhy = `colour ${q.options[k]} (most of my cards)`;
+      return k;
+    }
+    // A creature type: the one most of my creatures share.
+    if (/creature type/i.test(text)) {
+      const types = this.myCreatures(view, chars).flatMap((i) => (chars(i)?.typeLine ?? '').split(' — ')[1]?.split(' ') ?? []);
+      const k = q.options.map((o, i) => ({ i, n: types.filter((t) => t === o).length })).sort((a, b) => b.n - a.n)[0];
+      if (k && k.n > 0) { this.lastWhy = `creature type ${q.options[k.i]} (most of my creatures)`; return k.i; }
+    }
+    // Anything else: the first option mostly, another now and then (so every branch gets played).
+    const k = q.options.length > 1 && this.rng() < 0.3 ? 1 + Math.floor(this.rng() * (q.options.length - 1)) : 0;
+    this.lastWhy = `option "${q.options[k]}"`;
     void s;
-    return 0;
+    return k;
   }
 
   private attackers(view: TableState, q: Extract<Question, { kind: 'choose_objects' }>, chars: CharsOf): string[] {
     const me = view.players[this.seat];
     // Keep one blocker home when low on life.
-    const pick = q.among.filter((iid) => (chars(iid)?.power ?? 0) > 0)
+    // Not the small creatures that tap for mana or for an ability (they do more at home).
+    const utility = (iid: string) => (chars(iid)?.power ?? 0) <= 1 && (this.bOf(view, iid)?.faces[view.cards[iid]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.costs.some((x) => x.kind === 'tap'));
+    const pick = q.among.filter((iid) => (chars(iid)?.power ?? 0) > 0 && !utility(iid))
       .sort((a, b) => (chars(b)?.power ?? 0) - (chars(a)?.power ?? 0));
     const out = me.life < 15 && pick.length > 1 ? pick.slice(0, pick.length - 1) : pick;
     this.lastWhy = `attack with ${out.map((i) => `${this.name_(view, i)} ${chars(i)?.power}/${chars(i)?.toughness}`).join(', ') || 'nobody'}`;
@@ -586,10 +746,24 @@ export class SeatPlayer {
       const options = [...free].sort((x, y) => this.value(view, chars, x) - this.value(view, chars, y));
       const survive = options.find((b) => T(b) > P(a) && !kw(a, 'deathtouch'));
       const kill = options.find((b) => (P(b) >= T(a) || kw(b, 'deathtouch')) && this.value(view, chars, b) <= this.value(view, chars, a));
-      const chump = me.life - left <= 8 ? options[0] : undefined;
-      const b = survive ?? kill ?? chump;
+      const canBlock = (b: string) => !(kw(a, 'flying') && !kw(b, 'flying') && !kw(b, 'reach'));
+      const able = options.filter(canBlock);
+      // Two blockers that kill it together (and menace needs two anyway): the attacker divides its damage.
+      const pair = able.length >= 2 && (kw(a, 'menace') || !(survive ?? kill)) ? (() => {
+        for (let i = 0; i < able.length; i++) for (let j = i + 1; j < able.length; j++) {
+          if (P(able[i]) + P(able[j]) >= T(a) && this.value(view, chars, able[i]) + this.value(view, chars, able[j]) <= this.value(view, chars, a) * 2 + 2) return [able[i], able[j]];
+        }
+        return null;
+      })() : null;
+      if (pair) {
+        for (const b of pair) { plan.set(b, a); free.delete(b); }
+        if (!kw(a, 'trample')) left -= P(a);
+        continue;
+      }
+      if (kw(a, 'menace')) continue;
+      const chump = me.life - left <= 8 ? able[0] : undefined;
+      const b = [survive, kill, chump].find((x) => x && canBlock(x));
       if (!b) continue;
-      if (kw(a, 'flying') && !kw(b, 'flying') && !kw(b, 'reach')) continue;
       plan.set(b, a);
       free.delete(b);
       if (!kw(a, 'trample')) left -= P(a);

@@ -178,6 +178,13 @@ export class Referee {
           });
         }
       }
+      // 702.85a, 701.57a, 701.44a: cards exiled by cascade or discover and the card revealed by explore are shown to
+      // everyone; the engine asks its question before it moves them, so the question may name them (no leak).
+      const asked = s?.pending?.text ?? '';
+      if (s?.pending && /\b(cascade|discover)\b.*\bexiled\b|\bexplore\b/i.test(asked)) {
+        const owner = after.players[s.pending.seat];
+        for (const iid of owner?.zones.library ?? []) { const n = this.nameOf(after, iid); if (asked.includes(n)) this.revealedNames.add(`${owner.seat}:${n}`); }
+      }
       // Names of cards secret from this viewer, mentioned in what its phone shows.
       const secret = this.secretNames(after, view, viewer, this.engine.view(viewer) === view ? before : before);
       if (!secret.size) continue;
