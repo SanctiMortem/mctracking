@@ -1202,12 +1202,6 @@
    "missing": "targets with different mana values"
   },
   {
-   "oracleId": "adfcdadd-ddda-477b-8e72-0cae2430fb63",
-   "name": "Baleful Mastery",
-   "batch": "night2-001",
-   "missing": "condition: alternative cost was paid"
-  },
-  {
    "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
    "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
    "batch": "night2-001",
@@ -1244,12 +1238,6 @@
    "missing": "cast a card now paying its costs"
   },
   {
-   "oracleId": "1b30210d-10e9-4703-8967-032063bb4f26",
-   "name": "Cut Down",
-   "batch": "night2-002",
-   "missing": "filter: total power and toughness"
-  },
-  {
    "oracleId": "9c6ac895-0644-47ea-8a40-8f35cbbeba42",
    "name": "Cybership",
    "batch": "night2-002",
@@ -1266,12 +1254,6 @@
    "name": "Elegy Acolyte",
    "batch": "night2-003",
    "missing": "condition: a spell was warped this turn"
-  },
-  {
-   "oracleId": "c9db5293-4866-46ec-9ae8-059d27bd50fc",
-   "name": "Entity Tracker",
-   "batch": "night2-003",
-   "missing": "trigger: you fully unlock a Room"
   },
   {
    "oracleId": "96cc63af-69d1-4493-b241-0cb244a9e48a",
@@ -1292,28 +1274,10 @@
    "missing": "second target in the first target's controller's graveyard; both-or-nothing simultaneous swap"
   },
   {
-   "oracleId": "a4e34165-4e53-4c31-bf61-eb772bc3c054",
-   "name": "Gremlin Tamer",
-   "batch": "night2-004",
-   "missing": "fully unlock a Room trigger"
-  },
-  {
    "oracleId": "c8f8b4ed-8455-45cd-a24c-e2f42cd5e5b1",
    "name": "Hawkeye, Young Avenger",
    "batch": "night2-004",
    "missing": "damage increased by a computed amount"
-  },
-  {
-   "oracleId": "7dc7d90d-5979-4c4a-9183-392e0e0b878a",
-   "name": "Hell to Pay",
-   "batch": "night2-004",
-   "missing": "excess damage as an amount"
-  },
-  {
-   "oracleId": "4abb227a-534e-4300-9009-065a10f10e8a",
-   "name": "Inquisitive Glimmer",
-   "batch": "night2-004",
-   "missing": "unlock cost reduction"
   },
   {
    "oracleId": "4fca09ac-8134-43d9-a84b-686db5e2bf69",
@@ -1364,12 +1328,6 @@
    "missing": "condition on what was milled this way; cast only one spell from among those cards"
   },
   {
-   "oracleId": "59322432-591a-4e8d-aff5-12ca1feb1028",
-   "name": "Magmatic Galleon",
-   "batch": "night2-005",
-   "missing": "excess damage trigger"
-  },
-  {
    "oracleId": "e8c36337-135c-460d-a1da-cc01743dda71",
    "name": "Master of Barbs",
    "batch": "night2-005",
@@ -1406,18 +1364,6 @@
    "missing": "choose a permanent as a cost"
   },
   {
-   "oracleId": "20d20254-0f77-429a-a74e-0aec08d18f2d",
-   "name": "Myojin of Roaring Blades",
-   "batch": "night2-005",
-   "missing": "enters with counters only if cast from hand"
-  },
-  {
-   "oracleId": "888e711a-1251-4704-8ef1-b4b98ec54b5a",
-   "name": "Nahiri's Lithoforming",
-   "batch": "night2-006",
-   "missing": "enters-tapped replacement with a duration (this turn)"
-  },
-  {
    "oracleId": "4012b400-7dcd-43d6-8806-39a3cb743d8f",
    "name": "Neyali, Suns' Vanguard",
    "batch": "night2-006",
@@ -1430,28 +1376,10 @@
    "missing": "play with top card of library revealed"
   },
   {
-   "oracleId": "188da0ad-8524-4fb2-915e-1876dc9df89f",
-   "name": "Peregrin Took",
-   "batch": "night2-006",
-   "missing": "extra token added when creating tokens"
-  },
-  {
-   "oracleId": "c4c6083a-b0b5-4c6b-9f11-9f4fe38417c2",
-   "name": "Pyrewood Gearhulk",
-   "batch": "night2-006",
-   "missing": "all damage can't be prevented this turn"
-  },
-  {
    "oracleId": "11765eaf-87a1-48bd-90c1-7a5f21be5918",
    "name": "Roxanne, Starfall Savant",
    "batch": "night2-007",
    "missing": "mana of a type the tapped permanent produced"
-  },
-  {
-   "oracleId": "429eff2b-635b-43f6-b20f-82e25992c0b9",
-   "name": "Sandwurm Convergence",
-   "batch": "night2-007",
-   "missing": "attack restriction covering your planeswalkers"
   },
   {
    "oracleId": "44443716-8356-40cd-a879-35264b29108c",
@@ -1478,18 +1406,6 @@
    "missing": "take cards from among the milled cards"
   },
   {
-   "oracleId": "92f6c063-a740-4c3c-a60a-569fd298854d",
-   "name": "Sphere of Safety",
-   "batch": "night2-007",
-   "missing": "attack restriction covering your planeswalkers"
-  },
-  {
-   "oracleId": "9070c98b-fd01-4eeb-a4ec-fc464946c7c0",
-   "name": "Stridehangar Automaton",
-   "batch": "night2-008",
-   "missing": "token creation adds a different extra token"
-  },
-  {
    "oracleId": "79d46e09-2548-440f-9c02-3c3dc39a0cd1",
    "name": "Sundial of the Infinite",
    "batch": "night2-008",
@@ -1514,12 +1430,6 @@
    "missing": "two target players"
   },
   {
-   "oracleId": "fd1998c0-c18e-4310-82de-b6320be5fe10",
-   "name": "The Last Agni Kai",
-   "batch": "night2-008",
-   "missing": "excess damage as an amount"
-  },
-  {
    "oracleId": "9b0b217d-cc9d-4187-89cb-f13160ed2983",
    "name": "The Rise of Sozin // Fire Lord Sozin",
    "batch": "night2-008",
@@ -1536,12 +1446,6 @@
    "name": "Unable to Scream",
    "batch": "night2-009",
    "missing": "cant action: be turned face up"
-  },
-  {
-   "oracleId": "3416ac84-c5ef-44be-894f-ab3b89e592ce",
-   "name": "Undead Sprinter",
-   "batch": "night2-009",
-   "missing": "enters with a counter only if cast by its own permission"
   },
   {
    "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",

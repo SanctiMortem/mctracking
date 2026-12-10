@@ -56,48 +56,6 @@
     }
    ]
   },
-  "adfcdadd-ddda-477b-8e72-0cae2430fb63": {
-   "name": "Baleful Mastery",
-   "faces": [
-    {
-     "name": "Baleful Mastery",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "alt_cost",
-        "costs": [
-         {
-          "kind": "mana",
-          "mana": "{1}{B}"
-         }
-        ]
-       },
-       "zone": "stack"
-      },
-      {
-       "kind": "spell",
-       "effects": [
-        {
-         "kind": "unparsed",
-         "text": "if alternative cost was paid, an opponent draws"
-        },
-        {
-         "kind": "exile",
-         "what": {
-          "quantifier": "target",
-          "anyTypes": [
-           "creature",
-           "planeswalker"
-          ]
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "fb81e4d3-1d8c-4779-be62-87cf49277e51": {
    "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
    "faces": [
@@ -565,25 +523,6 @@
     }
    ]
   },
-  "1b30210d-10e9-4703-8967-032063bb4f26": {
-   "name": "Cut Down",
-   "faces": [
-    {
-     "name": "Cut Down",
-     "abilities": [
-      {
-       "kind": "spell",
-       "effects": [
-        {
-         "kind": "unparsed",
-         "text": "filter: total power and toughness"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "9c6ac895-0644-47ea-8a40-8f35cbbeba42": {
    "name": "Cybership",
    "faces": [
@@ -785,50 +724,6 @@
     }
    ]
   },
-  "c9db5293-4866-46ec-9ae8-059d27bd50fc": {
-   "name": "Entity Tracker",
-   "faces": [
-    {
-     "name": "Entity Tracker",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "flash",
-       "rule": "702.8"
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "any_of",
-        "events": [
-         {
-          "on": "enters",
-          "what": {
-           "quantifier": "a",
-           "types": [
-            "enchantment"
-           ],
-           "controller": "you"
-          }
-         },
-         {
-          "on": "unparsed",
-          "text": "fully unlock a Room"
-         }
-        ]
-       },
-       "effects": [
-        {
-         "kind": "draw",
-         "who": "you",
-         "amount": 1
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "96cc63af-69d1-4493-b241-0cb244a9e48a": {
    "name": "Firebender Ascension",
    "faces": [
@@ -1018,57 +913,6 @@
     }
    ]
   },
-  "a4e34165-4e53-4c31-bf61-eb772bc3c054": {
-   "name": "Gremlin Tamer",
-   "faces": [
-    {
-     "name": "Gremlin Tamer",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "any_of",
-        "events": [
-         {
-          "on": "enters",
-          "what": {
-           "quantifier": "a",
-           "types": [
-            "enchantment"
-           ],
-           "controller": "you"
-          }
-         },
-         {
-          "on": "unparsed",
-          "text": "you fully unlock a Room"
-         }
-        ]
-       },
-       "effects": [
-        {
-         "kind": "create_token",
-         "who": "you",
-         "amount": 1,
-         "token": {
-          "name": "Gremlin",
-          "power": "1",
-          "toughness": "1",
-          "colors": [
-           "red"
-          ],
-          "types": [
-           "creature",
-           "Gremlin"
-          ]
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "c8f8b4ed-8455-45cd-a24c-e2f42cd5e5b1": {
    "name": "Hawkeye, Young Avenger",
    "faces": [
@@ -1085,67 +929,6 @@
        "effect": {
         "kind": "unparsed",
         "text": "damage increased by a computed amount (this creature's power)"
-       }
-      }
-     ]
-    }
-   ]
-  },
-  "7dc7d90d-5979-4c4a-9183-392e0e0b878a": {
-   "name": "Hell to Pay",
-   "faces": [
-    {
-     "name": "Hell to Pay",
-     "abilities": [
-      {
-       "kind": "spell",
-       "effects": [
-        {
-         "kind": "damage",
-         "to": {
-          "quantifier": "target",
-          "types": [
-           "creature"
-          ]
-         },
-         "amount": "X"
-        },
-        {
-         "kind": "unparsed",
-         "text": "tapped Treasures equal to excess damage dealt"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  "4abb227a-534e-4300-9009-065a10f10e8a": {
-   "name": "Inquisitive Glimmer",
-   "faces": [
-    {
-     "name": "Inquisitive Glimmer",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "cost_change",
-        "what": {
-         "quantifier": "each",
-         "noun": "spell",
-         "types": [
-          "enchantment"
-         ]
-        },
-        "delta": "-{1}",
-        "who": "you"
-       }
-      },
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "unparsed",
-        "text": "unlock costs you pay cost {1} less"
        }
       }
      ]
@@ -1592,65 +1375,6 @@
     }
    ]
   },
-  "59322432-591a-4e8d-aff5-12ca1feb1028": {
-   "name": "Magmatic Galleon",
-   "faces": [
-    {
-     "name": "Magmatic Galleon",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "enters",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "damage",
-         "to": {
-          "quantifier": "target",
-          "types": [
-           "creature"
-          ],
-          "controller": "opponent"
-         },
-         "amount": 5
-        }
-       ]
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "unparsed",
-        "text": "one or more creatures opponents control are dealt excess noncombat damage"
-       },
-       "effects": [
-        {
-         "kind": "create_token",
-         "who": "you",
-         "amount": 1,
-         "token": {
-          "name": "Treasure",
-          "types": [
-           "artifact",
-           "Treasure"
-          ]
-         }
-        }
-       ]
-      },
-      {
-       "kind": "keyword",
-       "name": "crew",
-       "param": "2",
-       "rule": "702.122"
-      }
-     ]
-    }
-   ]
-  },
   "e8c36337-135c-460d-a1da-cc01743dda71": {
    "name": "Master of Barbs",
    "faces": [
@@ -1962,95 +1686,6 @@
     }
    ]
   },
-  "20d20254-0f77-429a-a74e-0aec08d18f2d": {
-   "name": "Myojin of Roaring Blades",
-   "faces": [
-    {
-     "name": "Myojin of Roaring Blades",
-     "abilities": [
-      {
-       "kind": "replacement",
-       "effect": {
-        "kind": "unparsed",
-        "text": "enters with an indestructible counter only if cast from your hand"
-       }
-      },
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "remove_counters",
-         "counter": "indestructible",
-         "amount": 1,
-         "from": {
-          "quantifier": "this"
-         }
-        }
-       ],
-       "effects": [
-        {
-         "kind": "damage",
-         "to": "any_target",
-         "targets": 3,
-         "upTo": true,
-         "amount": 7
-        }
-       ],
-       "isManaAbility": false
-      }
-     ]
-    }
-   ]
-  },
-  "888e711a-1251-4704-8ef1-b4b98ec54b5a": {
-   "name": "Nahiri's Lithoforming",
-   "faces": [
-    {
-     "name": "Nahiri's Lithoforming",
-     "abilities": [
-      {
-       "kind": "spell",
-       "effects": [
-        {
-         "kind": "sacrifice",
-         "who": "you",
-         "what": {
-          "quantifier": "a",
-          "count": "X",
-          "types": [
-           "land"
-          ]
-         }
-        },
-        {
-         "kind": "draw",
-         "who": "you",
-         "amount": {
-          "ref": "sacrificed_this_way"
-         }
-        },
-        {
-         "kind": "repeat",
-         "times": "X",
-         "effects": [
-          {
-           "kind": "extra_land",
-           "who": "you",
-           "amount": 1,
-           "duration": "end_of_turn"
-          }
-         ]
-        },
-        {
-         "kind": "unparsed",
-         "text": "lands you control enter tapped this turn"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "4012b400-7dcd-43d6-8806-39a3cb743d8f": {
    "name": "Neyali, Suns' Vanguard",
    "faces": [
@@ -2146,109 +1781,6 @@
         "zone": "library_top",
         "mode": "play"
        }
-      }
-     ]
-    }
-   ]
-  },
-  "188da0ad-8524-4fb2-915e-1876dc9df89f": {
-   "name": "Peregrin Took",
-   "faces": [
-    {
-     "name": "Peregrin Took",
-     "abilities": [
-      {
-       "kind": "replacement",
-       "effect": {
-        "kind": "unparsed",
-        "text": "an extra Food token whenever tokens are created"
-       }
-      },
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "sacrifice",
-         "what": {
-          "quantifier": "a",
-          "subtypes": [
-           "Food"
-          ],
-          "count": 3
-         }
-        }
-       ],
-       "effects": [
-        {
-         "kind": "draw",
-         "who": "you",
-         "amount": 1
-        }
-       ],
-       "isManaAbility": false
-      }
-     ]
-    }
-   ]
-  },
-  "c4c6083a-b0b5-4c6b-9f11-9f4fe38417c2": {
-   "name": "Pyrewood Gearhulk",
-   "faces": [
-    {
-     "name": "Pyrewood Gearhulk",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "vigilance",
-       "rule": "702.20"
-      },
-      {
-       "kind": "keyword",
-       "name": "menace",
-       "rule": "702.111"
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "enters",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "pump",
-         "what": {
-          "quantifier": "another_each",
-          "controller": "you",
-          "types": [
-           "creature"
-          ]
-         },
-         "power": 2,
-         "toughness": 2,
-         "duration": "end_of_turn"
-        },
-        {
-         "kind": "grant",
-         "what": {
-          "quantifier": "another_each",
-          "controller": "you",
-          "types": [
-           "creature"
-          ]
-         },
-         "keywords": [
-          "vigilance",
-          "menace"
-         ],
-         "duration": "end_of_turn"
-        },
-        {
-         "kind": "unparsed",
-         "text": "damage can't be prevented this turn"
-        }
-       ]
       }
      ]
     }
@@ -2351,50 +1883,6 @@
         {
          "kind": "unparsed",
          "text": "mana of a type the tapped permanent produced"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  "429eff2b-635b-43f6-b20f-82e25992c0b9": {
-   "name": "Sandwurm Convergence",
-   "faces": [
-    {
-     "name": "Sandwurm Convergence",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "unparsed",
-        "text": "attack restriction covering your planeswalkers"
-       }
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "step",
-        "step": "end",
-        "whose": "your"
-       },
-       "effects": [
-        {
-         "kind": "create_token",
-         "who": "you",
-         "amount": 1,
-         "token": {
-          "name": "Wurm",
-          "power": "5",
-          "toughness": "5",
-          "colors": [
-           "green"
-          ],
-          "types": [
-           "creature",
-           "Wurm"
-          ]
-         }
         }
        ]
       }
@@ -2627,53 +2115,6 @@
          ]
         }
        ]
-      }
-     ]
-    }
-   ]
-  },
-  "92f6c063-a740-4c3c-a60a-569fd298854d": {
-   "name": "Sphere of Safety",
-   "faces": [
-    {
-     "name": "Sphere of Safety",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "unparsed",
-        "text": "attack restriction covering your planeswalkers"
-       }
-      }
-     ]
-    }
-   ]
-  },
-  "9070c98b-fd01-4eeb-a4ec-fc464946c7c0": {
-   "name": "Stridehangar Automaton",
-   "faces": [
-    {
-     "name": "Stridehangar Automaton",
-     "abilities": [
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "pump_all",
-        "what": {
-         "quantifier": "each",
-         "controller": "you",
-         "subtypes": [
-          "Thopter"
-         ]
-        },
-        "power": 1,
-        "toughness": 1,
-        "layer": "7c"
-       }
-      },
-      {
-       "kind": "unparsed",
-       "text": "token creation adds a different extra token (one Thopter)"
       }
      ]
     }
@@ -2975,53 +2416,6 @@
     }
    ]
   },
-  "fd1998c0-c18e-4310-82de-b6320be5fe10": {
-   "name": "The Last Agni Kai",
-   "faces": [
-    {
-     "name": "The Last Agni Kai",
-     "abilities": [
-      {
-       "kind": "spell",
-       "effects": [
-        {
-         "kind": "fight",
-         "a": {
-          "quantifier": "target",
-          "controller": "you",
-          "types": [
-           "creature"
-          ]
-         },
-         "b": {
-          "quantifier": "target",
-          "controller": "opponent",
-          "types": [
-           "creature"
-          ]
-         }
-        },
-        {
-         "kind": "unparsed",
-         "text": "excess damage as an amount: add that much {R} if the opposing creature was dealt excess damage"
-        },
-        {
-         "kind": "rule",
-         "rule": {
-          "kind": "keep_mana",
-          "who": "you",
-          "only": [
-           "{R}"
-          ]
-         },
-         "duration": "end_of_turn"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "9b0b217d-cc9d-4187-89cb-f13160ed2983": {
    "name": "The Rise of Sozin // Fire Lord Sozin",
    "faces": [
@@ -3271,58 +2665,6 @@
       {
        "kind": "unparsed",
        "text": "can't be turned face up"
-      }
-     ]
-    }
-   ]
-  },
-  "3416ac84-c5ef-44be-894f-ab3b89e592ce": {
-   "name": "Undead Sprinter",
-   "faces": [
-    {
-     "name": "Undead Sprinter",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "trample",
-       "rule": "702.19"
-      },
-      {
-       "kind": "keyword",
-       "name": "haste",
-       "rule": "702.10"
-      },
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "play_from",
-        "who": "you",
-        "what": {
-         "quantifier": "this"
-        },
-        "zone": "graveyard",
-        "mode": "cast"
-       },
-       "condition": {
-        "kind": "this_turn",
-        "event": {
-         "on": "dies",
-         "what": {
-          "quantifier": "a",
-          "types": [
-           "creature"
-          ],
-          "notSubtypes": [
-           "Zombie"
-          ]
-         }
-        }
-       },
-       "zone": "graveyard"
-      },
-      {
-       "kind": "unparsed",
-       "text": "enters with a counter if cast by its own permission"
       }
      ]
     }

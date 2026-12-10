@@ -157,6 +157,8 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
       if (a.defender !== s.controller) continue;
       // 506.2, 508.1c: a planeswalker is attacked in its own right: "can't attack you" covers it only when the card adds "or planeswalkers you control".
       if (a.planeswalker && !e.planeswalkers) continue;
+      // (A battle is attacked through the same field; "planeswalkers you control" doesn't name it, 506.2.)
+      if (a.planeswalker && /\bBattle\b/.test((table.defs[table.cards[a.planeswalker]?.defId ?? '']?.typeLine ?? '').split(' — ')[0])) continue;
       const whom = `${seatName(view, s.controller)}${e.planeswalkers ? ' or their planeswalkers' : ''}`;
       if (e.unless) tax(s, ` ${whom}`);
       else problems.push(`${n} can't attack ${whom} (${ctx.name(s.sourceIid)})`);
