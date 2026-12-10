@@ -254,3 +254,25 @@ export function offeringChoices(view: EngineView, behaviourOf: BehaviourOf, seat
     return !!c && c.controller === seat && (hasType(c.typeLine, quality) || (!!c.allCreatureTypes && /\bcreature\b/i.test(c.typeLine)));
   });
 }
+
+/**
+ * A Room's unlock cost (709.5e: the locked door's mana cost, paid as a special action) after "unlock
+ * costs you pay cost {1} less": increases first, then reductions (118.7), generic mana only, never
+ * below zero. `from`: the permanents that changed it; `unknown`: the ones whose change isn't generic mana.
+ */
+export function unlockCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, printed: string): { cost: string; from: string[]; unknown: string[] } {
+  let more = 0, less = 0;
+  const from: string[] = [], unknown: string[] = [];
+  for (const s of activeStatics(view, behaviourOf)) {
+    if (s.effect.kind !== 'unlock_cost_change' || (s.effect.who === 'opponent' ? s.controller === seat : s.effect.who !== 'any' && s.controller !== seat)) continue;
+    const d = s.effect.delta.match(/^([+-])\{(\d+)\}$/);
+    if (!d) { unknown.push(s.sourceIid); continue; }
+    if (d[1] === '-') less += Number(d[2]); else more += Number(d[2]);
+    from.push(s.sourceIid);
+  }
+  if (!more && !less) return { cost: printed, from, unknown };
+  const symbols = [...printed.matchAll(/\{([^}]+)\}/g)].map((x) => x[1]);
+  const rest = symbols.filter((x) => !/^\d+$/.test(x)).map((x) => `{${x}}`).join('');
+  const generic = Math.max(0, symbols.reduce((n, x) => n + (/^\d+$/.test(x) ? Number(x) : 0), 0) + more - less);
+  return { cost: `${generic || !rest ? `{${generic}}` : ''}${rest}`, from, unknown };
+}

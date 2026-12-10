@@ -25,7 +25,7 @@ import { keywordLabel } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf } from '@/rules/engine/halves';
 import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
-import { spellCost } from '@/rules/engine/costs';
+import { spellCost, unlockCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { activateVerdict, activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
@@ -602,7 +602,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const card = g.state.cards[iid];
     const halves = card ? halvesOf(g.state.defs[card.copyOf ?? card.defId]) : null;
     if (!catalog || !s || !halves) return;
-    const cost = halves[door]?.manaCost ?? '{0}';
+    // The unlock cost after "unlock costs you pay cost {1} less" (709.5e), as the engine will charge it.
+    const cost = unlockCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, halves[door]?.manaCost ?? '{0}').cost;
     const left = afterTied(parseCost(cost));
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }

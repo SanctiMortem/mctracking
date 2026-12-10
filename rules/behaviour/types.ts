@@ -515,7 +515,7 @@ export type TriggerEvent =
   | { on: 'chapter'; chapters: number[] }
   | { on: 'turned_face_up'; what: ObjectSpec }
   /** "When you unlock this door" (709.5h): the Room gets that door's unlocked designation, as it enters or later. `door`: which one (set by the catalog). */
-  | { on: 'unlocked'; what: ObjectSpec; door?: number }
+  | { on: 'unlocked'; what: ObjectSpec; door?: number; /** "Whenever you fully unlock a Room" (709.5i): only when the Room gets its second unlocked designation (or both at once). */ fully?: boolean }
   /** "When that mana is spent to cast …": mana from this card's own ability pays for `what`. */
   | { on: 'mana_spent'; what?: ObjectSpec }
   | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any'; /** The object that did it ("a creature you control explores"). */ what?: ObjectSpec }
@@ -655,7 +655,9 @@ export type StaticEffect =
    * ("you don't lose unspent red mana": ["{R}"]).
    */
   | { kind: 'keep_mana'; who: Who; becomes?: string; only?: string[] }
-  | { kind: 'unparsed'; text: string };
+  | { kind: 'unparsed'; text: string }
+  /** "Unlock costs you pay cost {1} less" (709.5e: the cost of the special action that unlocks a door). `delta`: "-{1}", "+{1}" (generic mana); `who`: whose unlock costs, seen from this permanent's controller (default 'you'). */
+  | { kind: 'unlock_cost_change'; delta: string; who?: 'you' | 'opponent' | 'any' };
 
 export type ReplacementEffect =
   | {

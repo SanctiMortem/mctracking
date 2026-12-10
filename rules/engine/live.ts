@@ -52,7 +52,7 @@ import { canAct } from './autopass';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo } from './objects';
 import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
-import { applyPayHelp, offeringChoices, payHelps, spellCost, type ExtraCost } from './costs';
+import { applyPayHelp, offeringChoices, payHelps, spellCost, unlockCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
@@ -1689,12 +1689,19 @@ class Live {
     const who = this.table.players[seat]?.name;
     const door = doorAsked ?? (locked.length === 1 ? locked[0]
       : locked[Number(this.choose({ kind: 'choose_option', seat, options: locked.map((d) => `${halves[d].name}${halves[d].manaCost ? ` ${halves[d].manaCost}` : ''}`), text: `${who}: unlock which door of ${def!.name}?` })) || 0] ?? locked[0]);
-    const cost = halves[door].manaCost ?? '{0}';
+    let cost = halves[door].manaCost ?? '{0}';
+    // "Unlock costs you pay cost {1} less" (709.5e's unlock cost; 118.7: increases first, then reductions, generic mana only, never below zero).
+    const changed = unlockCost(this.view, this.behaviourOf, seat, cost);
+    cost = changed.cost;
+    const changedBy = changed.from.map((x) => nameOfCard(this.table, x));
+    for (const x of changed.unknown) this.note(`${nameOfCard(this.table, x)} changes this unlock cost in a way the engine can't work out — fix the mana paid by hand`);
     this.tapSources(seat, pay);
     this.payMana(seat, cost, manaCostValue(cost), `Unlock ${halves[door].name}`, { self: pay?.self, short: pay?.short });
     const obj = charsFor(this.view, this.behaviourOf)(iid) ?? objInfo(this.table, iid)!;
-    this.settleWith([{ type: 'choose', seat, iid, key: `door${door}`, value: '1' }], [], [{ kind: 'unlocked', obj, door }]);
-    this.note(`${who} unlocked ${halves[door].name} (${cost})`);
+    // 709.5i: it had the other unlocked designation and got this one: the Room is fully unlocked.
+    const fully = locked.length === 1;
+    this.settleWith([{ type: 'choose', seat, iid, key: `door${door}`, value: '1' }], [], [{ kind: 'unlocked', obj, door, ...(fully ? { fully: true } : {}) }]);
+    this.note(`${who} unlocked ${halves[door].name} (${cost}${changedBy.length ? `: ${[...new Set(changedBy)].join(', ')}` : ''})`);
   }
 
   /**

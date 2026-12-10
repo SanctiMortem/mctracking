@@ -238,7 +238,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       activates: { who: PLAYER3, what: 'ObjectSpec?', manaAbility: 'boolean?' },
       chapter: { chapters: 'number[]' },
       turned_face_up: { what: 'ObjectSpec' },
-      unlocked: { what: 'ObjectSpec', door: 'number?' },
+      unlocked: { what: 'ObjectSpec', door: 'number?', fully: 'boolean?' },
       mana_spent: { what: 'ObjectSpec?' },
       keyword_action: { name: 'string', who: PLAYER3, what: 'ObjectSpec?' },
       any_of: { events: 'TriggerEvent[]' },
@@ -304,6 +304,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       untap_during: { what: 'ObjectSpec', when: `'each_other_untap_step'` },
       as_you_cascade: { put: 'ObjectSpec', tapped: 'boolean?' },
       unparsed: { text: 'string' },
+      unlock_cost_change: { delta: 'string', who: `${PLAYER3}?` },
     },
   },
   ReplacementEffect: {
