@@ -82,6 +82,8 @@ export interface CardInstance {
   controller: SeatId;
   tapped: boolean;
   faceDown: boolean;
+  /** Exiled face down by an effect that lets nobody look at it (406.3): hidden from every seat, its owner's too, while it stays in exile. */
+  unseen?: boolean;
   /** 0 = front, 1 = back. */
   faceIndex: number;
   /** '+1/+1', '-1/-1', 'loyalty', 'charge', or a custom label → amount. */
@@ -291,6 +293,8 @@ export type TableEvent =
       noRegen?: boolean;
       /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
       played?: boolean;
+      /** Rules engine, with `faceDown` to exile: no player may look at the card, its owner included (406.3). */
+      unseen?: boolean;
       /** Rules engine: put there by a spell's or ability's effect (Kaalia), not played or cast. */
       put?: boolean;
       /** This move is a spell being cast (601), with how it was cast. All of it optional. */
@@ -327,6 +331,8 @@ export type TableEvent =
       tapped?: boolean;
       /** Rules engine: an emblem (114): made in the command zone, where it stays for the rest of the game. */
       emblem?: boolean;
+      /** Rules engine: a copy of a permanent spell becoming a token as it resolves: it isn't "created" (111.13, 608.3f). */
+      notCreated?: boolean;
     }
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
   /**

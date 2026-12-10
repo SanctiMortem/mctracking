@@ -295,6 +295,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       }
       case 'token_create': {
         if (e.emblem) { out.push(e); break; } // 114.1: an emblem is not a token
+        if (e.notCreated) { out.push(e); break; } // 111.13: a spell copy becoming a token isn't "created": no doublers, no "instead"
         // "Instead" (Divine Visitation): tokens of one kind become another.
         let ev = e;
         let changedBy = '';

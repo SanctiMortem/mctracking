@@ -1762,8 +1762,8 @@
       {
        "kind": "static",
        "effect": {
-        "kind": "unparsed",
-        "text": "top card of your library is revealed"
+        "kind": "top_revealed",
+        "who": "you"
        }
       },
       {
@@ -2139,8 +2139,7 @@
        ],
        "effects": [
         {
-         "kind": "unparsed",
-         "text": "end the turn"
+         "kind": "end_turn"
         }
        ],
        "isManaAbility": false,

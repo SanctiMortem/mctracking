@@ -913,6 +913,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // 608.2h: it left the battlefield (its own "when this dies" trigger): the counters it had as it last existed there.
       // (Also an ability whose cost sacrificed its own source — "Sacrifice this: draw a card for each charge counter on it":
       // the cost's last-known information rides on the item with no other object named.)
+      // 113.7a: the source left while this ability was on the stack: the counters it last had.
+      if (item.context?.srcLki && !item.context.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.srcLki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.srcLki.counters?.[a.counters] ?? 0;
       if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
       // "The number of counters on it", of any kind: every kind it has, with the ones this item already put there.
       if (a.counters === 'any') return [...new Set([...Object.keys(table.cards[item.source.iid].counters), ...out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.iid === item.source.iid ? [ev.kind] : []))])].reduce((n, k) => n + Math.max(0, countersNow(item.source.iid!, k)), 0);
@@ -1027,6 +1029,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const mv = iid ? objInfo(table, iid)?.manaValue : undefined;
       return mv ?? null;
     }
+    // 113.7a: an ability whose source left the battlefield while it was on the stack reads the source as it last was.
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'this' && context.srcLki?.[a.stat] !== undefined && item.source.iid && zoneNow(item.source.iid) !== 'battlefield') return context.srcLki[a.stat]!;
     if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;
@@ -1351,7 +1355,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (n === 0) return [];
       const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
       // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
-      if (among.length <= n && min === among.length && zone !== 'hand' && zone !== 'library') return among;
+      // (The top card of a library is no choice either, and asking would show it: 406.3, 401.2.)
+      if (among.length <= n && min === among.length && ((zone !== 'hand' && zone !== 'library') || (zone === 'library' && spec.position === 'top'))) return among;
       if (!among.length) return [];
       const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${seatName(chooser)}: ${item.source.name} — ${verb} ${min === 0 ? 'up to ' : ''}${n === 1 ? specWords({ ...spec, quantifier: 'a', controller: undefined }) : `${n} ${specWords({ ...spec, quantifier: 'a', controller: undefined }, true)}`}` });
       if (a === undefined) return null;
@@ -1363,7 +1368,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     for (const iid of iids) {
-      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags });
+      // 400.4a: an instant or sorcery card can't enter the battlefield: it stays where it is.
+      const front = to === 'battlefield' && !table.cards[iid].isToken && !table.cards[iid].copyOf && zoneNow(iid) !== 'battlefield' ? (table.defs[table.cards[iid].defId]?.faces?.[0]?.typeLine ?? table.defs[table.cards[iid].defId]?.typeLine ?? '').split(' — ')[0] : '';
+      if (/\b(Instant|Sorcery)\b/.test(front) && !flags.faceDown) { manual(`${table.defs[table.cards[iid].defId]?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays where it is (400.4a)`); continue; }
+      // 406.3: exiled face down straight from a library by an effect that lets nobody look: not even its owner sees it.
+      const unseen = to === 'exile' && !!flags.faceDown && zoneNow(iid) === 'library' && !item.effects.some((x) => /^(look|dig|scry|surveil|search|reveal)/.test(x.kind));
+      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
       // 607.2a: "the exiled card" / "cards exiled with this" are the ones this very source exiled.
@@ -1689,30 +1699,59 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
 
   /**
-   * New targets for a spell or ability on the stack, chosen by `seat` (115.7, 707.10c): asked slot by
-   * slot, only legal ones; choosing nothing keeps that slot's targets. Returns the whole new set, null
-   * when nothing changed, undefined when the choice couldn't be asked.
+   * New targets for a spell or ability on the stack, chosen by `seat` (115.7, 707.10c): asked target by
+   * target, only legal ones; choosing nothing keeps that target (115.7d), so the number of targets
+   * never changes. The new set is legal as a whole (115.7e, 115.3): no object twice for one "target"
+   * word, "another target" never the same as the other one. `must` (115.7a, "change the target"): the
+   * target is changed when another legal target exists. Returns the whole new set, null when nothing
+   * changed, undefined when the choice couldn't be asked.
    */
-  const newTargetsFor = (target: StackItem, seat: SeatId, rule: string, what = target.source.name): Record<string, Target[]> | null | undefined => {
+  const newTargetsFor = (target: StackItem, seat: SeatId, rule: string, what = target.source.name, must = false): Record<string, Target[]> | null | undefined => {
     let changed = false;
     const next: Record<string, Target[]> = { ...target.targets };
     // The copy is its new controller's: legality is judged for them ("target creature you control").
     const asMine: StackItem = { ...target, controller: seat };
-    for (const sl of targetSlots(target.effects)) {
+    const idOf = (x: Target) => ('seat' in x ? `p${x.seat}` : 'stackId' in x ? x.stackId : x.iid);
+    const wordsOf = (x: Target) => ('seat' in x ? seatName(x.seat) : 'stackId' in x ? ctx.stackItems?.find((it) => it.id === x.stackId)?.source.name ?? 'that spell' : table.cards[x.iid]?.faceDown ? 'the face-down permanent' : table.defs[table.cards[x.iid]?.defId ?? '']?.name ?? 'that target');
+    const isOther = (sl: TargetSlot) => sl.kind === 'object' && (sl.spec?.quantifier === 'another_target' || sl.spec?.quantifier === 'up_to_another_target');
+    const slots = targetSlots(target.effects);
+    for (let k = 0; k < slots.length; k++) {
+      const sl = slots[k];
+      const current = [...(next[sl.slot] ?? [])];
+      if (!current.length) continue;
       const stackNoun = sl.kind === 'object' && STACK_NOUNS.has(sl.spec?.noun ?? '');
       const pool: Target[] = stackNoun ? (ctx.stackItems ?? []).filter((x) => x.id !== target.id && stackItemFits(table, x, sl.spec!, seat)).map((x) => ({ stackId: x.id })) : [
         ...(sl.kind !== 'object' || sl.spec?.orPlayer ? live.map((s) => ({ seat: s })) : []),
         ...(sl.kind !== 'player' ? table.players.flatMap((p) => p.zones[(sl.spec?.zone ?? 'battlefield') as ZoneId] ?? []).map((iid) => ({ iid })) : []),
       ];
       const ok = pool.filter((x) => targetLegal(table, asMine, sl, x, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf, rules: ctx.rules }));
-      if (!ok.length) continue;
-      const ids = ok.map((x) => ('seat' in x ? `p${x.seat}` : 'stackId' in x ? x.stackId : x.iid));
-      const a = ask({ kind: 'choose_objects', seat, among: ids, min: 0, max: sl.max, none: 'Keep the target', text: `${seatName(seat)}: new target for ${what}? (${rule})` });
-      if (a === undefined) return undefined;
-      const pick = (a as string[]).filter((x) => ids.includes(x));
-      if (!pick.length) continue;
-      next[sl.slot] = pick.map((x) => (/^p-?\d+$/.test(x) ? { seat: Number(x.slice(1)) } : (ctx.onStack ?? []).includes(x) ? { stackId: x } : { iid: x }));
-      changed = true;
+      // 115.3 / 115.7e: the targets settled so far for the other "target" words this one must differ from.
+      const taken = new Set(slots.slice(0, k).filter((o) => isOther(sl) || isOther(o)).flatMap((o) => (next[o.slot] ?? []).map(idOf)));
+      for (let j = 0; j < current.length; j++) {
+        const mine = idOf(current[j]);
+        const others = new Set(current.filter((_, n) => n !== j).map(idOf));
+        const ids = ok.map(idOf).filter((x) => !taken.has(x) && !others.has(x) && x !== mine);
+        // A target an earlier change made illegal ("another target" is now the same object) has to move.
+        const clash = taken.has(mine);
+        if (!ids.length) {
+          if (clash) { manual(`${what}: the engine kept all its targets, the new ones weren't a legal set (115.7e)`); return null; }
+          if (must) manual(`${what} keeps its target: the engine finds no other legal target (115.7a)`);
+          continue;
+        }
+        const forced = clash || must;
+        const many = current.length > 1 || slots.length > 1;
+        const a = ask({ kind: 'choose_objects', seat, among: ids, min: forced ? 1 : 0, max: 1, ...(forced ? {} : { none: 'Keep the target' }), text: `${seatName(seat)}: new target for ${what}${many || forced ? ` in place of ${wordsOf(current[j])}` : ''}? (${rule})` });
+        if (a === undefined) return undefined;
+        const pick = (a as string[]).filter((x) => ids.includes(x)).slice(0, 1);
+        if (!pick.length) {
+          if (clash) { manual(`${what}: the engine kept all its targets, the new ones weren't a legal set (115.7e)`); return null; }
+          if (must) manual(`${what}: its target has to change to another legal target (115.7a) and none was chosen: change it on the stack by hand`);
+          continue;
+        }
+        current[j] = /^p-?\d+$/.test(pick[0]) ? { seat: Number(pick[0].slice(1)) } : (ctx.onStack ?? []).includes(pick[0]) ? { stackId: pick[0] } : { iid: pick[0] };
+        next[sl.slot] = [...current];
+        changed = true;
+      }
     }
     return changed ? next : null;
   };
@@ -2204,6 +2243,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           keywords.push(k.replace(CHOICE, value));
         }
         if (!keywords.length && e.keywords.length && !e.abilities?.length) return;
+        // 400.7a: "that spell gains haste": the trigger is about a spell still on the stack: the effect is kept for the permanent it becomes.
+        const onStack = !iids.length && e.what.quantifier === 'that' && context.iid ? ctx.stackItems?.find((x) => x.kind === 'spell' && x.source.iid === context.iid && (!context.stackId || x.id === context.stackId)) : undefined;
+        if (onStack && context.iid && zoneNow(context.iid) !== 'battlefield') { out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid: context.iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid, spell: true } }); return; }
         // Quoted abilities ("gains 'Whenever this attacks, …'") come with it for the same time (613.1f).
         for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), ...(e.remove ? { remove: e.remove } : {}), ...(e.removeAll ? { removeAll: true } : {}), ...(e.whileCounter ? { whileCounter: e.whileCounter } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
         return;
@@ -2400,7 +2442,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 603.7c, 400.7: "return it to the battlefield" when it is there already (another such trigger returned it):
         // that permanent is a new object, not the card this is about; nothing happens to it.
         if (thatNow === 'battlefield' && to === 'battlefield') { if (e.optional) tally.did = false; return; }
-        const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, `put onto ${String(to)}`, !!e.optional);
+        // 401.4: several cards put on top together: their owner chooses the order, by the order they are picked in (said in the question).
+        const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, e.to === 'library_top' && typeof e.what.count === 'number' && e.what.count > 1 ? 'put back on top of the library (the last one you pick ends on top):' : `put onto ${String(to)}`, !!e.optional);
         if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);
         // "You may put it onto the battlefield": "it" is no choice among cards, so the "may" itself is asked (608.2d).
         if (e.optional && e.what.quantifier === 'that' && iids.length) {
@@ -2895,6 +2938,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const picked = (pick as string[]).filter((x) => playable.includes(x)).slice(0, max);
           for (const iid of picked) (out.casts ??= []).push({ seat: who[0], iid, info: { from: 'exile', ...(e.free ? { free: true } : {}) } });
           putRest(cards.filter((x) => !picked.includes(x)));
+          // "If you don't, …" (608.2d): whether a card was cast this way.
+          tally.did = picked.length > 0;
           return;
         }
         const until = e.until === 'end_of_next_turn' ? 'until_end_of_your_next_turn' : e.until;
@@ -3059,7 +3104,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const target = ctx.stackItems?.find((x) => x.id === t.stackId);
           if (!target) continue;
           if (e.what.singleTarget && targetSlots(target.effects).reduce((n, sl) => n + (target.targets[sl.slot]?.length ?? 0), 0) !== 1) { manual(`${target.source.name} has more than one target`); continue; }
-          const next = newTargetsFor(target, me, '115.7');
+          const next = newTargetsFor(target, me, '115.7', target.source.name, !!e.what.singleTarget);
           if (next === undefined) return manual(`change the target of ${target.source.name}`);
           if (next) out.stackEvents.push({ type: 'fix_targets', seat: me, id: target.id, targets: next, reason: `new targets from ${item.source.name} (115.7)` });
         }
@@ -3527,14 +3572,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         context.iid = got;
         return;
       }
-      case 'end_combat': {
+      case 'end_combat':
+      case 'end_turn': {
         // "End the combat phase": all attackers and blockers leave combat, and every spell and ability
         // on the stack is exiled, this one included. The rest of the combat steps have nothing in them.
-        if (!ctx.overlay?.combat && !/combat|attackers|blockers/.test(String(table.step ?? ''))) return;
-        out.overlayEvents.push({ type: 'end_combat', skip: 'set' });
+        // "End the turn" (725.1b-d): the same, in any step, and the game goes straight to the cleanup step.
+        if (e.kind === 'end_combat' && !ctx.overlay?.combat && !/combat|attackers|blockers/.test(String(table.step ?? ''))) return;
+        out.overlayEvents.push({ type: 'end_combat', skip: e.kind === 'end_turn' ? 'turn' : 'set' });
         for (const it of ctx.stackItems ?? []) {
           if (it.id === item.id) continue;
-          out.stackEvents.push({ type: 'fix_remove', seat: me, id: it.id, reason: `${item.source.name} ended the combat phase` });
+          out.stackEvents.push({ type: 'fix_remove', seat: me, id: it.id, reason: `${item.source.name} ended the ${e.kind === 'end_turn' ? 'turn' : 'combat phase'}` });
           if (it.kind === 'spell' && it.source.iid && table.cards[it.source.iid] && !table.cards[it.source.iid].isToken && zoneNow(it.source.iid) !== 'battlefield') moveEach([it.source.iid], 'exile');
         }
         if (item.kind === 'spell' && item.source.iid && table.cards[item.source.iid]) moveEach([item.source.iid], 'exile');

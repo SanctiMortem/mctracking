@@ -52,6 +52,8 @@ export interface RulesOverlay {
   lastCombat?: CombatState | null;
   /** 725.2d: an effect ended this combat phase: the game goes straight to the next phase (no end of combat step). */
   combatEnded?: boolean;
+  /** An effect ended the turn (725.1): the game goes straight to the cleanup step. */
+  turnEnded?: boolean;
   /** Combat damage the goldfish took from each commander (seat -1). Real players keep theirs on the table (PlayerState.commanderDamage). */
   commanderDamage?: Record<SeatId, Record<string, number>>;
   /** The player who last dealt damage to or took life from each player ("Killed by"). */
@@ -89,8 +91,12 @@ export interface RulesOverlay {
   extraCombats?: number;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
   extraCombatsAfterMain?: number;
+  /** Main phases after the first begun this turn (505.1b: "your second main phase" is the first of them only). */
+  mainPhases?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
+  /** While extra turns are being taken: the player whose turn (not an extra one) came last; the turn order carries on after them (500.7). */
+  orderFrom?: SeatId;
   /** Beside `extraTurns`: whether power-up abilities can't be activated during that extra turn; and the turn that holds for once it began. */
   extraTurnNoPowerUp?: boolean[];
   noPowerUpNext?: boolean;
@@ -117,9 +123,11 @@ export type OverlayEvent =
   /** Cleanup step (514.2) of `seat`'s turn `turn`: damage is removed and "until end of turn" effects end. */
   | { type: 'cleanup'; seat?: SeatId; turn?: number }
   /** End of combat step (511.3): "this combat" effects end. */
-  | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' }
+  | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' | /** 725.1: an effect ended the turn: straight to cleanup. */ 'turn' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
-  | { type: 'turn_started'; seat?: SeatId; turn?: number }
+  | { type: 'turn_started'; seat?: SeatId; turn?: number; /** 500.7: an extra turn begins: the seat the turn order carries on after (null: a turn in the normal order begins). */ orderFrom?: SeatId | null }
+  /** A main phase after the turn's first began (505.1b). */
+  | { type: 'main_phase' }
   /** `seat`'s end step began (513.1): their "until your next end step" effects end (611.2b). */
   | { type: 'end_step'; seat: SeatId }
   /** Replace the turn's memory. */
@@ -151,7 +159,7 @@ export type OverlayEvent =
   /** An additional combat phase after this one (500.8); `used` when it starts. */
   | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
-  | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
   | { type: 'city_blessing'; seat: SeatId }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
@@ -284,6 +292,8 @@ export type Continuous = {
   source?: string | null;
   /** "For as long as it has a … counter on it": applies only while `iid` has a counter of this kind. */
   whileCounter?: string;
+  /** 400.7a: made for a permanent spell on the stack: it waits for the permanent that spell becomes (the mark comes off as it enters). */
+  spell?: true;
   seq: number;
 } & (
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
@@ -467,14 +477,16 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       // (A rule that comes with an extra turn is kept beside it, and holds for the turn once it starts.)
       if (e.noPowerUp || o.extraTurnNoPowerUp?.some(Boolean)) {
         const flags = (o.extraTurns ?? []).map((_, k) => !!o.extraTurnNoPowerUp?.[k]);
-        return e.used ? { ...o, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] ? { noPowerUpNext: true } : {}) }
+        return e.used ? { ...o, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] && !e.gone ? { noPowerUpNext: true } : {}) }
           : { ...o, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
       }
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+    case 'main_phase':
+      return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1 };
     case 'city_blessing':
       return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
     case 'control_changed': {
@@ -542,8 +554,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'hurt':
       return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
     case 'end_combat': {
-      if (e.skip === 'done') { const { combatEnded: _c, ...rest } = o; void _c; return { ...rest, seq }; }
-      return { ...o, seq, ...(e.skip === 'set' ? { combatEnded: true } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      if (e.skip === 'done') { const { combatEnded: _c, turnEnded: _t, ...rest } = o; void _c; void _t; return { ...rest, seq }; }
+      return { ...o, seq, ...(e.skip === 'set' ? { combatEnded: true } : {}), ...(e.skip === 'turn' ? { turnEnded: true } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
     }
   }
 }
@@ -641,7 +653,8 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // A card that left exile is no longer "the exiled card" (400.7).
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
-    ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !here.has(x.source)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
+    // (400.7a: an effect on a permanent spell waits for the permanent it becomes, and is then an effect like any other.)
+    ...(o.effects ? { effects: o.effects.map((x) => (x.spell && here.has(x.iid) ? (({ spell: _s, ...rest }) => rest as Continuous)(x) : x)).filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid) || (!!x.spell && !!table.cards[x.iid])) &&!((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !here.has(x.source)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
   };
 }
