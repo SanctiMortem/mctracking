@@ -2837,6 +2837,58 @@
      ]
     }
    ]
+  },
+  "3416ac84-c5ef-44be-894f-ab3b89e592ce": {
+   "name": "Undead Sprinter",
+   "faces": [
+    {
+     "name": "Undead Sprinter",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        },
+        "zone": "graveyard",
+        "mode": "cast"
+       },
+       "condition": {
+        "kind": "this_turn",
+        "event": {
+         "on": "dies",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "notSubtypes": [
+           "Zombie"
+          ]
+         }
+        }
+       },
+       "zone": "graveyard"
+      },
+      {
+       "kind": "unparsed",
+       "text": "enters with a counter if cast by its own permission"
+      }
+     ]
+    }
+   ]
   }
  }
 }

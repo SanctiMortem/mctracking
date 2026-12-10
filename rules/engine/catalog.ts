@@ -60,7 +60,20 @@ export function withKeywordAbilities(b: CardBehaviour, def?: CardDef): CardBehav
       }
       if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'equip') return a;
       const m = (a.param ?? '').match(/^(?:(legendary )?(creature|planeswalker) )?((?:\{[^}]+\})+)$/i);
-      if (!m) return a;
+      if (!m) {
+        // 702.6a: "Equip—{2}, Pay 2 life": the cost is whatever the keyword's `cost` lists. 702.6c: "Equip [quality] {1}":
+        // only a creature you control with that quality; a quality the engine can't judge stays in words (`other`),
+        // so the players are told to check the creature.
+        const q = (a.param ?? '').match(/^(?:([A-Za-z][A-Za-z' -]*?) )?((?:\{[^}]+\})+)?$/);
+        const costs = a.cost?.length ? a.cost : q?.[2] ? [{ kind: 'mana' as const, mana: q[2] }] : null;
+        if (!q || !costs) return a;
+        const quality = (q[1] ?? '').replace(/ ?creature$/i, '').trim();
+        // "Worthy": a legendary creature that is red and/or white and isn't a Villain (the card's own definition).
+        const read = !quality ? null : quality.toLowerCase() === 'worthy' ? { supertypes: ['legendary'], colors: ['red', 'white'], notSubtypes: ['Villain'] } : readObject(`target ${quality} creature you control`);
+        const known = read && !('other' in read && read.other) ? { ...read, quantifier: undefined, zone: undefined, controller: undefined, types: undefined } : quality ? { other: quality } : {};
+        changed = true;
+        return { kind: 'activated' as const, costs, effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to: { ...known, quantifier: 'target' as const, types: ['creature'], controller: 'you' as const } as ObjectSpec }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };
+      }
       changed = true;
       const to = { quantifier: 'target' as const, types: [m[2]?.toLowerCase() ?? 'creature'], controller: 'you' as const, ...(m[1] ? { supertypes: ['legendary' as const] } : {}) };
       return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: m[3] }], effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };

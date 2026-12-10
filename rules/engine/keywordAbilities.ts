@@ -280,7 +280,8 @@ export function expandFace(abilities: Ability[], face: KeywordFace): Ability[] {
   let changed = false;
   const fixed = abilities.map((a) => {
     // 702.29c: "When you cycle this card" triggers from wherever the card went (the graveyard).
-    if (a.kind === 'triggered' && a.event.on === 'cycles' && a.event.what?.quantifier === 'this' && a.zone === undefined) { changed = true; return { ...a, zone: 'graveyard' as const }; }
+    // (A record that marks it "from hand", where the card was cycled from, means the same: left as 'hand' it never triggered.)
+    if (a.kind === 'triggered' && a.event.on === 'cycles' && a.event.what?.quantifier === 'this' && (a.zone === undefined || a.zone === 'hand')) { changed = true; return { ...a, zone: 'graveyard' as const }; }
     return a;
   });
   const extra = abilities.flatMap((a) => (a.kind === 'keyword' ? keywordAbilities(a, face) : []));
@@ -310,7 +311,8 @@ export function grantedKeywordAbilities(has: string[], printed: string[], face: 
 /** What the card menu calls an expanded keyword ability: "Cycling {2}", "Crew 3". */
 export function keywordLabel(a: Ability, abilities: Ability[]): string | null {
   if (a.kind !== 'activated' || !a.keyword) return null;
-  if (a.keyword === 'equip') return `Equip ${a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('')}`.trim();
+  // (702.6a: an equip cost that isn't only mana is named too: "Equip {2}, pay 2 life".)
+  if (a.keyword === 'equip') return `Equip ${a.costs.map((c) => (c.kind === 'mana' ? c.mana : c.kind === 'pay_life' && typeof c.amount === 'number' ? `pay ${c.amount} life` : 'and another cost')).join(', ')}`.trim();
   const k = abilities.find((x): x is KeywordAbility => x.kind === 'keyword' && (x.name.toLowerCase() === a.keyword || x.name.toLowerCase() === `commander ${a.keyword}`));
   const what = a.keyword === 'crew' || a.keyword === 'saddle' ? `: tap creatures with total power ${k?.param ?? 'N'} or more`
     : a.keyword === 'station' ? ': tap another creature, charge counters equal to its power'

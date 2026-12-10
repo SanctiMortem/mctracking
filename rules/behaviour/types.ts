@@ -50,7 +50,9 @@ export type Who =
   | 'other_chosen_player'
   /** "Each opponent attacking that player": your opponents with a creature attacking the player the ability is about. */
   | 'each_opponent_attacking_that_player'
-  | 'it'; // the card itself ("this creature")
+  | 'it' // the card itself ("this creature")
+  /** "The exiled card's owner": the owner of the card this permanent's other ability exiled (607.2a); nobody when it exiled nothing. */
+  | 'owner_of_exiled';
 
 export type Comparison = '<' | '<=' | '==' | '>=' | '>' | '!=';
 

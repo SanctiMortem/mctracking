@@ -1,6 +1,6 @@
 {
  "batch": "night2-009",
- "createdAt": "2026-12-10T06:16:04.553Z",
+ "createdAt": "2026-12-10T06:30:35.922Z",
  "by": "council: author + independent reviewer",
  "records": {
   "a68e57f3-f138-4c26-b8d5-55d1adec44a8": {
@@ -707,7 +707,7 @@
         {
          "kind": "keyword_action",
          "name": "manifest dread",
-         "who": "its_owner",
+         "who": "owner_of_exiled",
          "rule": "701.62"
         }
        ]
@@ -721,7 +721,7 @@
      ]
     }
    ],
-   "notes": "The exile is permanent (no return). The player who manifests dread is the owner of the card the first ability exiled (linked, CR 607.2a)."
+   "notes": "The exile is permanent (no return). The player who manifests dread is the owner of the card the first ability exiled, written as who: owner_of_exiled (linked abilities, CR 607.2a; owner, CR 108.3); nobody does when nothing was exiled."
   },
   "a3023de2-61e7-4f46-aa4a-09d08ee7d939": {
    "name": "Valor's Flagship",

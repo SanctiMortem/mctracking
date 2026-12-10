@@ -88,6 +88,8 @@ export interface TriggerContext {
   reflexive?: boolean;
   /** On a delayed trigger: the player the effect that made it was about ("its controller may draw … at the beginning of the next turn's upkeep"). */
   aboutPlayer?: SeatId;
+  /** The X paid for the cycling ability that triggered this (107.3e, 702.29c): "when you cycle this card, create X …". */
+  x?: number;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

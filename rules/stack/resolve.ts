@@ -613,8 +613,16 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
     });
     if (!hit) return false;
   }
-  if (!isSpell) return !spec.types?.length && !spec.anyTypes?.length && !(spec.singleTarget && Object.values(it.targets).flat().length !== 1);
   const card = it.source.iid ? table.cards[it.source.iid] : undefined;
+  if (!isSpell) {
+    if (spec.singleTarget && Object.values(it.targets).flat().length !== 1) return false;
+    if (!spec.types?.length && !spec.anyTypes?.length && !spec.notTypes?.length) return true;
+    // 113.7: "target ability from an enchantment source": the types are its source's (its card's, once the source has left).
+    if (!card) return false;
+    const from = typeLineOf(table, it.source.iid!).split(' — ')[0].toLowerCase();
+    const is = (x: string) => new RegExp(`\\b${x.toLowerCase()}\\b`).test(from);
+    return (spec.types ?? []).every(is) && (!spec.anyTypes?.length || spec.anyTypes.some(is)) && !(spec.notTypes ?? []).some(is);
+  }
   // The half or face being cast gives the spell its types (709.3b, 712.8c): an Adventure is an instant or sorcery, not a creature spell.
   const def = card ? table.defs[defIdOf(card)] : undefined;
   const half = it.cast?.half === 0 || it.cast?.half === 1 ? halvesOf(def)?.[it.cast.half].typeLine : it.cast?.face === 1 ? def?.faces?.[1]?.typeLine ?? undefined : undefined;
@@ -829,6 +837,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const x = ctx.overlay.castOf?.[item.source.iid]?.x;
         if (x !== undefined) xValue = x;
       }
+      // 107.3e: "when you cycle this card, … X …": the X paid for the cycling ability that triggered it.
+      if (xValue === undefined && item.context?.x !== undefined) xValue = item.context.x;
       if (xValue === undefined) {
         const q = ask({ kind: 'number', seat: me, text: `${seatName(me)}: what was X for ${item.source.name}?` });
         xValue = typeof q === 'number' ? q : null;
@@ -997,6 +1007,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iid = context.iid ?? firstTargetIid() ?? item.source.iid;
         const c = iid ? table.cards[iid] : null;
         return c ? [c.owner] : null;
+      }
+      // 607.2a, 108.3: "the exiled card's owner": the owner of each card this permanent's other ability exiled
+      // (the ones it held as it left the battlefield); nobody when it exiled nothing.
+      case 'owner_of_exiled': {
+        const held = (context.exiledWith ?? Object.entries(ctx.overlay?.exiledWith ?? {}).filter(([, s]) => s === item.source.iid).map(([x]) => x)).filter((x) => table.cards[x] && zoneNow(x) === 'exile');
+        return [...new Set(held.map((x) => table.cards[x].owner))].filter((s) => live.includes(s));
       }
       // "enchanted player": the player the source Aura is attached to (remembered as its chosen player).
       case 'chosen_player': case 'enchanted_player': return chosenSeat !== undefined && live.includes(chosenSeat) ? [chosenSeat] : null;
@@ -2048,7 +2064,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.what) {
           const objs = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
           if (objs === null) return manual(`shuffle ${describeSpec(e.what)} into the library`);
-          into.push(...objs.filter((x) => table.cards[x]));
+          // 400.7: "shuffle this card into your library from your graveyard" finds it only there (not once it was exiled in response).
+          const fromZone = e.what.quantifier === 'this' ? e.what.zone : undefined;
+          into.push(...objs.filter((x) => table.cards[x] && (!fromZone || zoneNow(x) === fromZone)));
         }
         for (const seat of who) for (const z of e.zones ?? []) into.push(...(zonesOf(seat)[z as ZoneId] ?? []).filter((x) => zoneNow(x) === z));
         if (into.length) moveEach(into, 'library');

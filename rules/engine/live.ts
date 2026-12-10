@@ -63,6 +63,8 @@ import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor
 import type { EngineView } from './run';
 import { loyaltyUsedThisTurn } from './timing';
 import { activationCost, exhaustKey, powerUpKey } from './timing';
+import { activationCostFromOthers } from './timing';
+import { nextFreeCasts } from './restrictions';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -1402,6 +1404,9 @@ class Live {
     // 118.9: "if the … cost was paid": the card's own alternative cost is the one being paid (the engine's word, never the phone's).
     delete cast.ownAlt;
     if (altPick && (altPick as { own?: boolean }).own) cast.ownAlt = true;
+    // 118.9: "the next creature spell you cast this turn can be cast without paying its mana cost" is this one: used up now, free or paid.
+    const nextFree = nextFreeCasts(this.view, seat, iid);
+    if (nextFree.length) this.snap = { ...this.snap, overlay: nextFree.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
     // 702.143a: a foretold card is turned face up as it's cast.
     if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name) : [];
@@ -1776,7 +1781,11 @@ class Live {
           const stuck = (x: string) => { const no = this.rules.cantSacrifice(x); if (no) throw new Error(`${name}: ${nameOfCard(this.table, x)} can't be sacrificed (${no})`); };
           if (c.what.quantifier === 'this') { stuck(iid); out.push({ type: 'move', seat, iids: [iid], to: 'graveyard', sacrifice: true }); break; }
           const n = typeof c.what.count === 'number' ? c.what.count : 1;
-          const ids = pick(c.what, 'battlefield', n, `sacrifice ${n}`);
+          // 118.3, 201.2c: "… with different names": each has a name and no two share one; fewer such names than needed can't pay it.
+          const named = (xs: string[]) => xs.map((y) => chars(y)?.name ?? '').filter(Boolean);
+          if (c.what.differentNames && new Set(named(fitting(c.what, 'battlefield'))).size < n) throw new Error(`${name}: it needs ${n} to sacrifice with different names`);
+          const ids = pick(c.what, 'battlefield', n, `sacrifice ${n}${c.what.differentNames ? ' with different names' : ''}`);
+          if (c.what.differentNames && new Set(named(ids)).size < ids.length) throw new Error(`${name}: the ones sacrificed must have different names`);
           if (ids.length < n) throw new Error(`${name}: nothing to sacrifice for it`);
           ids.forEach(stuck);
           out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
@@ -2001,8 +2010,12 @@ class Live {
     if (!a.isManaAbility || (!auto && pay?.sources?.length)) this.tapSources(seat, pay);
     // 702.193a: a power-up ability costs less during the turn its permanent entered, and is activated only once.
     // "This ability costs {1} less to activate for each legendary creature you control": counted as it's activated.
-    const power = byHand ? null : activationCost(this.view, this.behaviourOf, seat, iid, a);
-    if (power) this.note(`${b.name}: ${power.why}: pay ${power.mana}`);
+    const ownCost = byHand ? null : activationCost(this.view, this.behaviourOf, seat, iid, a);
+    if (ownCost) this.note(`${b.name}: ${ownCost.why}: pay ${ownCost.mana}`);
+    // 601.2f, 602.2b: then what other permanents change ("activated abilities of … cost {1} less to activate").
+    const othersCost = byHand ? null : activationCostFromOthers(this.view, this.behaviourOf, seat, iid, a, ownCost?.mana, x ?? 0);
+    if (othersCost) this.note(`${b.name}: ${othersCost.why}: pay ${othersCost.mana}`);
+    const power = othersCost ?? ownCost;
     const costs = this.payCosts(seat, iid, power ? [{ kind: 'mana', mana: power.mana }, ...a.costs.filter((c) => c.kind !== 'mana')] : a.costs, b.name, pay, x, { kind: 'ability', iid });
     if (a.keyword === 'power-up' && !byHand) costs.push({ type: 'choose', seat, iid, key: powerUpKey(face, index), value: '1' });
     if (a.keyword === 'exhaust' && !byHand) costs.push({ type: 'choose', seat, iid, key: exhaustKey(face, index), value: '1' });
@@ -2072,7 +2085,7 @@ class Live {
     const top = topItem(this.stack);
     if (top && !byHand) this.requireTargets(top.id);
     // 702.29c: discarding a card to pay for cycling is "cycling" it.
-    const cycled: GameEvent[] = a.keyword && /cycling$/.test(a.keyword) && a.zone === 'hand' ? [{ kind: 'cycled', seat, obj: objInfo(this.table, iid)! }] : [];
+    const cycled: GameEvent[] = a.keyword && /cycling$/.test(a.keyword) && a.zone === 'hand' ? [{ kind: 'cycled', seat, obj: objInfo(this.table, iid)!, ...(x !== undefined ? { x } : {}) }] : [];
     if (costs.length) this.settleWith(costs, [], cycled);
     if (top && selfInfo && !byHand && this.hears('activates')) this.fire([{ kind: 'activated', seat, obj: selfInfo, mana: false, stackId: top.id }]);
     if (top) this.targeted(top.id, Object.values(top.targets).flat());

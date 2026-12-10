@@ -1442,10 +1442,22 @@
    "missing": "harness and harnessed-only ability"
   },
   {
+   "oracleId": "796009b3-73b5-42c0-a490-66f12be5a42e",
+   "name": "Braid of Fire",
+   "batch": "night2-010",
+   "missing": "cost that adds mana"
+  },
+  {
    "oracleId": "3d240726-5214-4493-8537-29bf65db1e4b",
    "name": "Unable to Scream",
    "batch": "night2-009",
    "missing": "cant action: be turned face up"
+  },
+  {
+   "oracleId": "3416ac84-c5ef-44be-894f-ab3b89e592ce",
+   "name": "Undead Sprinter",
+   "batch": "night2-009",
+   "missing": "enters with a counter only if cast by its own permission"
   },
   {
    "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",
@@ -1470,12 +1482,6 @@
    "name": "Worldsoul's Rage",
    "batch": "night2-009",
    "missing": "move choosing cards across two zones (hand and/or graveyard)"
-  },
-  {
-   "oracleId": "796009b3-73b5-42c0-a490-66f12be5a42e",
-   "name": "Braid of Fire",
-   "batch": "night2-010",
-   "missing": "cost that adds mana"
   }
  ]
 }
