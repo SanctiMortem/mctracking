@@ -1280,7 +1280,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
-  const toBattlefield = (iids: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
+  const toBattlefield = (all: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
+    // 712.11a: a card that isn't double-faced, told to enter transformed, stays where it is.
+    const iids = e.transformed ? all.filter((x) => (table.defs[table.cards[x]?.defId]?.faces?.length ?? 0) > 1) : all;
+    for (const x of all) if (!iids.includes(x)) manual(`${publicName(table, x)} isn't a double-faced card, so the engine left it where it is (712.11a)`);
     // 708.2 / 701.40: put onto the battlefield face down, it enters face down (a 2/2 creature with no name or abilities).
     moveEach(iids, 'battlefield', undefined, e.faceDown ? { faceDown: true } : {});
     if (!iids.length) return;
@@ -2017,14 +2020,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : q === 'that' ? (Array.isArray(lastAffected) && lastAffected.length ? lastAffected.slice(0, 1) : context.iid ? [context.iid] : firstTargetIid() ? [firstTargetIid()!] : [])
             : objects(e.copyOf, i, me, 'copy');
           if (from === null) return manual(`becomes a copy of ${describeSpec(e.copyOf)}`);
-          const src = from.find((x) => table.cards[x] && !table.cards[x].faceDown);
+          const src = from.find((x) => table.cards[x]);
           if (!src) return;
-          const defId = defIdOf(table.cards[src]);
+          // 707.2 / 708.2: of a face-down permanent, the nameless 2/2 it is; 707.8: of a double-faced one, the face that is up.
+          const down = table.cards[src].faceDown;
+          const defId = down ? FACE_DOWN_COPY_DEF.id : defIdOf(table.cards[src]);
+          const upFace = !down && table.defs[defId]?.faces?.length ? { face: table.cards[src].faceIndex } : {};
           for (const iid of iids) {
             if (zoneNow(iid) !== 'battlefield' || !table.cards[iid]) continue;
-            out.tableEvents.push({ type: 'become_copy', seat: me, iid, of: defId });
+            out.tableEvents.push({ type: 'become_copy', seat: me, iid, of: defId, ...upFace });
             // The copied object's own exceptions come along (707.3), then this effect's.
-            const ex: CopyExceptions = { ...(ctx.overlay?.copyExceptions?.[src] ?? {}), ...(e.exceptions ?? {}) };
+            const ex: CopyExceptions = { ...((down ? undefined : ctx.overlay?.copyExceptions?.[src]) ?? {}), ...(e.exceptions ?? {}) };
             out.overlayEvents.push({ type: 'copy_exceptions', iid, exceptions: Object.keys(ex).length ? ex : null });
             // A copy for a while: when the time is over it is what it was (the engine turns it back).
             if (e.duration !== 'permanent') out.overlayEvents.push({ type: 'effect', effect: { kind: 'copy', iid, was: table.cards[iid].copyOf ?? null, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });

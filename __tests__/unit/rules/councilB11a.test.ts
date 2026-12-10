@@ -2,7 +2,8 @@
  * Rules council, block B11a (707 copying, 708 face-down, 709 split cards and Rooms, 712 double-faced
  * cards): what the section check found, each pinned on the phone path with made-up cards.
  */
-import { cast, chars, type CardSpec, life, names, notes, printed, settle, setup, table, type LiveTable, type Q } from './liveZonesKit';
+import { behaviourFor } from '@/rules/engine/catalog';
+import { cast, chars, type CardSpec, life, names, notes, printed, rec, settle, setup, table, type LiveTable, type Q } from './liveZonesKit';
 
 const first = (q: Q): unknown => (q.kind === 'choose_objects' ? q.among.slice(0, Math.max(1, q.min)) : q.kind === 'choose_modes' ? ['0'] : q.kind === 'order_items' ? q.items.map((i) => i.id) : q.kind === 'choose_option' ? 0 : true);
 const face = (name: string, typeLine: string, more: object = {}) => ({ name, typeLine, oracleText: '', imageNormal: null, imageSmall: null, ...more });
@@ -98,4 +99,103 @@ describe('712.6: a back face that is up has its own colours, a modal one its own
   });
 });
 
-void names; void notes;
+describe('707: copies of double-faced, face-down and Aura permanents', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Shifter: ['Creature — Shapeshifter', 'You may have this creature enter as a copy of any creature on the battlefield.', ['0', '0'], 4, '{3}{U}'],
+    Glass: ['Enchantment', 'You may have this enchantment enter as a copy of any enchantment on the battlefield.', undefined, 3, '{1}{U}{U}'],
+    Morpher: ['Creature — Shapeshifter', '', ['1', '1'], 2],
+    Wolfman: ['Creature — Human', 'Daybound', ['2', '2'], 4, '{2}{R}{R}'],
+    Warden: ['Creature — God', 'When this creature dies, return it to the battlefield tapped and transformed under its owner\'s control.', ['6', '6'], 6, '{4}{W}{W}'],
+    Wings: ['Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +2/+2 and has flying.', undefined, 2],
+    Hexer: ['Creature — Wizard', 'Hexproof', ['1', '1'], 1],
+    Sneak: ['Creature — Rogue', 'Menace', ['3', '1'], 3, '{2}{B}'],
+  };
+  const dfc = (g: LiveTable) => {
+    if (g.t.defs.Wolfman) printed(g, 'Wolfman', { colors: ['R'], faces: [face('Wolfman', 'Creature — Human', { manaCost: '{2}{R}{R}', power: '2', toughness: '2', oracleText: 'Daybound' }), face('Wolfbeast', 'Creature — Wolf', { power: '5', toughness: '5', colors: ['R', 'G'], oracleText: 'Trample\nNightbound' })] });
+    if (g.t.defs.Warden) printed(g, 'Warden', { colors: ['W'], faces: [face('Warden', 'Creature — God', { manaCost: '{4}{W}{W}', power: '6', toughness: '6', oracleText: CARDS.Warden[1] }), face('Temple', 'Land', { oracleText: '(Transforms from Warden.)' })] });
+    for (const n of ['Wolfman', 'Warden']) if (g.t.defs[n]) g.behaviours[n] = behaviourFor(g.t.defs[n], {});
+    return g;
+  };
+  const MORPHER = { Morpher: rec('Morpher', [{ kind: 'activated', costs: [], isManaAbility: false, effects: [{ kind: 'becomes', what: { quantifier: 'this' }, copyOf: { quantifier: 'target', types: ['creature'] }, duration: 'end_of_turn' }] } as never]) };
+  const copyPick = (g: LiveTable, name: string) => (q: Q): unknown => (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '') ? q.among.filter((x) => g.t.defs[g.t.cards[x].defId].name === name).slice(0, 1) : first(q));
+
+  it('707.8: a clone of a permanent with its back face up is that back face, with mana value 0 (712.6d)', () => {
+    const g = dfc(table(CARDS, [['Shifter', 'Wolfman']], {}));
+    g.put(0, 'Wolfman');
+    setup(g, { type: 'transform', seat: 0, iid: g.field('Wolfman')[0] });
+    g.act({ kind: 'start' });
+    cast(g, 'Shifter');
+    settle(g, copyPick(g, 'Wolfman'));
+    const clone = g.field('Shifter')[0];
+    expect(chars(g, clone)).toMatchObject({ name: 'Wolfbeast', power: 5, toughness: 5, manaValue: 0 });
+    expect(sorted(chars(g, clone)!.colors)).toBe('GR');
+    expect(chars(g, clone)!.keywords).toContain('trample');
+  });
+
+  it('707.8: "becomes a copy until end of turn" takes the face that is up, and its own face comes back', () => {
+    const g = dfc(table(CARDS, [['Morpher', 'Wolfman']], MORPHER));
+    g.put(0, 'Morpher', 'Wolfman');
+    const [morpher, wolf] = [g.field('Morpher')[0], g.field('Wolfman')[0]];
+    setup(g, { type: 'transform', seat: 0, iid: wolf });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: morpher, index: 0, pay: { self: true } } as never);
+    settle(g, (q) => (q.kind === 'choose_objects' ? [wolf] : first(q)));
+    expect(chars(g, morpher)).toMatchObject({ name: 'Wolfbeast', power: 5 });
+    setup(g, { type: 'become_copy', seat: 0, iid: morpher, of: null });
+    expect(g.t.cards[morpher].faceIndex).toBe(0);
+    expect(chars(g, morpher)).toMatchObject({ name: 'Morpher', power: 1 });
+  });
+
+  it('712.11a: a clone of a "returns transformed" creature is not double-faced: it stays in the graveyard', () => {
+    const g = dfc(table({ ...CARDS, Kill: ['Instant', 'Destroy target creature.'] }, [['Shifter', 'Warden', 'Kill', 'Kill']], {}));
+    g.put(0, 'Warden');
+    g.act({ kind: 'start' });
+    cast(g, 'Shifter');
+    settle(g, copyPick(g, 'Warden'));
+    const clone = g.field('Shifter')[0];
+    expect(chars(g, clone)!.name).toBe('Warden');
+    cast(g, 'Kill', 0, [clone]);
+    settle(g, first);
+    expect(names(g, 'graveyard')).toContain('Shifter');
+    expect(names(g, 'battlefield')).not.toContain('Shifter');
+    expect(notes(g)).toMatch(/712\.11a/);
+    // The real double-faced card does return, back face up.
+    const warden = g.field('Warden')[0];
+    cast(g, 'Kill', 0, [warden]);
+    settle(g, first);
+    expect(g.field('Warden').map((x) => chars(g, x)!.name)).toEqual(['Temple']);
+  });
+
+  it('707.5 / 303.4f: entering as a copy of an Aura, its controller chooses what it enchants (hexproof is no bar)', () => {
+    const g = table(CARDS, [['Glass', 'Wings'], ['Hexer']], {});
+    g.put(1, 'Hexer');
+    const hexer = g.field('Hexer', 1)[0];
+    g.put(0, 'Wings');
+    setup(g, { type: 'attach', seat: 0, iid: g.field('Wings')[0], to: hexer });
+    g.act({ kind: 'start' });
+    cast(g, 'Glass');
+    const asked: string[] = [];
+    settle(g, (q) => { asked.push(q.text ?? ''); return copyPick(g, 'Wings')(q); });
+    expect(asked.some((t) => /303\.4f/.test(t))).toBe(true);
+    const glass = g.field('Glass')[0];
+    expect(g.t.cards[glass].attachedTo).toBe(hexer);
+    expect(chars(g, hexer)).toMatchObject({ power: 5, toughness: 5 });
+  });
+
+  it('707.2 / 708.2: a clone of a face-down creature is a nameless 2/2 with no subtypes and mana value 0; "becomes a copy" too', () => {
+    const g = table(CARDS, [['Shifter', 'Sneak', 'Morpher']], MORPHER);
+    g.put(0, 'Sneak', 'Morpher');
+    const [sneak, morpher] = [g.field('Sneak')[0], g.field('Morpher')[0]];
+    setup(g, { type: 'flip', seat: 0, iid: sneak, faceDown: true });
+    g.act({ kind: 'start' });
+    cast(g, 'Shifter');
+    settle(g, (q) => (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '') ? [sneak] : first(q)));
+    const clone = g.field('Shifter')[0];
+    expect(chars(g, clone)).toMatchObject({ name: '', typeLine: 'Creature', power: 2, toughness: 2, manaValue: 0, colors: [], keywords: [] });
+    g.act({ kind: 'activate', seat: 0, iid: morpher, index: 0, pay: { self: true } } as never);
+    settle(g, (q) => (q.kind === 'choose_objects' ? [sneak] : first(q)));
+    expect(chars(g, morpher)).toMatchObject({ name: '', typeLine: 'Creature', power: 2, toughness: 2, manaValue: 0 });
+    // Nobody learns what the face-down card is.
+    expect(JSON.stringify(g.snap.notes)).not.toContain('Sneak');
+  });
+});

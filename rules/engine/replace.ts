@@ -471,6 +471,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     /** What is entering, as it will be on the battlefield (614.12): the copied object once it enters as a copy. */
     let me = printedMe;
     let tapped = false;
+    let copied: { defId: string; face: number } | null = null;
     // 306.5b / 122.6: a planeswalker enters with loyalty counters equal to its printed loyalty
     // (the starting loyalty of the face that's up; a copy's own, 707.2).
     if (/\bplaneswalker\b/i.test(me.typeLine) && c.counters.loyalty === undefined) {
@@ -581,15 +582,14 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const pick = (a as string[]).find((x) => among.includes(x));
         if (!pick) continue;
         const target = table.cards[pick];
-        if (target.faceDown) {
-          // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
-          // no name, types or abilities. The hidden card is never copied (nobody learns what it is).
-          ctx.overlayOut?.push({ type: 'effect', effect: { kind: 'becomes', iid, power: 2, toughness: 2, setTypes: ['creature'], colors: [], loseAbilities: true, until: 'permanent', by: c.controller, turn: table.turn, source: null } });
-          ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
-          continue;
-        }
-        const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: defIdOf(target) };
+        // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
+        // no name, subtypes, abilities or mana cost. The hidden card is never copied (nobody learns what it is).
+        if (target.faceDown) ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
+        // 707.8: of a double-faced permanent, the face that is up.
+        const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), ...(!target.faceDown && table.defs[defIdOf(target)]?.faces?.length ? { face: target.faceIndex } : {}) };
         out.push(becomes);
+        copied = { defId: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), face: target.faceDown ? 0 : target.faceIndex };
+        if (target.faceDown) continue;
         // 614.12, 707.5 (the copy effect first, 616.1c): it enters as that object, so the copied card's own "enters tapped",
         // "enters with counters" and "as this enters, choose" apply to it, and a Saga's or planeswalker's first counters.
         me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
@@ -610,7 +610,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     // 303.4f: an Aura put onto the battlefield without being cast: its controller chooses what it
     // enchants as it enters (not a target: hexproof doesn't stop it). With nothing legal it stays
     // unattached, and 704.5m puts it into the graveyard.
-    const aura = !c.attachedTo ? enchantSpec(ctx.behaviourOf(defIdOf(c)), c.faceIndex) : null;
+    // (707.5: a permanent that entered as a copy of an Aura is that Aura as it enters.)
+    const aura = !c.attachedTo ? enchantSpec(ctx.behaviourOf(copied?.defId ?? defIdOf(c)), copied?.face ?? c.faceIndex) : null;
     if (aura) {
       const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
         const o = x !== iid ? chars(x) : null;

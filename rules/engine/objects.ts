@@ -444,7 +444,7 @@ export function objInfo(
   return {
     // 708.2: face down it has no name, no colour, no mana cost (and the shared state must not carry them).
     // An adventurer card is only its permanent half off the stack; a Room's doors share one type line (rules/engine/halves.ts).
-    iid, name: c.faceDown ? '' : room ? room.name : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
+    iid, name: c.faceDown || d.id === 'token:face-down-copy' ? '' : room ? room.name : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
     ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],

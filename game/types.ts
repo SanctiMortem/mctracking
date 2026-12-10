@@ -346,7 +346,7 @@ export type TableEvent =
    */
   | { type: 'reveal'; seat: SeatId; iids: string[] }
   /** A permanent becomes a copy of a card definition (Clone, 707.2); `of: null` stops it being one. */
-  | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
+  | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null; /** The face that is up on the double-faced permanent it copies (707.8). */ face?: number }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
   | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
   /**
