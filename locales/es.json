@@ -880,6 +880,7 @@
     "cast": {
       "backFace": "la cara de atrás ·",
       "backFaceByHand": "la cara de atrás · paga su coste a mano",
+      "needsPermission": "solo si una carta te deja lanzarla desde aquí (601.3): el motor te preguntará",
       "aftermathOnly": "Secuela: lanza esta mitad solo desde tu cementerio (702.127b)",
       "aftermath": "secuela: desde tu cementerio, luego se exilia",
       "omenThen": "luego se baraja en tu biblioteca"
