@@ -72,7 +72,7 @@ export function describe(before: TableState, event: TableEvent): string {
       if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
       if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;
       // 800.4a: a player left the game and their cards with them (nothing is put into a library).
-      if (event.leftGame) return `${what} left the game`;
+      if (event.leftGame) return from === 'hand' ? `${plural(event.iids.length, 'card')} in hand left the game` : `${what} left the game`;
       if (event.to === 'library') {
         const where = event.where === 'bottom' ? 'bottom' : 'top';
         if (event.random) return `Put ${names(before, [...event.iids].sort((a, b) => cardName(before, a).localeCompare(cardName(before, b))))} on the ${where} of the library in a random order`;
@@ -121,8 +121,8 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Revealed ${names(before, event.iids)}`;
     case 'become_copy':
       return event.of === null
-        ? `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} is no longer a copy`
-        : `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became a copy of ${before.defs[event.of]?.name ?? 'a card'}`;
+        ? `${cardName(before, event.iid)} is no longer a copy`
+        : `${cardName(before, event.iid)} became a copy of ${before.defs[event.of]?.name ?? 'a card'}`;
     case 'search_library': {
       if (!event.found.length) return 'Searched their library and found nothing';
       const shown = event.found.filter((f) => event.reveal || (f.to !== 'hand' && f.to !== 'library'));
@@ -132,7 +132,7 @@ export function describe(before: TableState, event: TableEvent): string {
         : `Searched their library and put ${plural(event.found.length, 'card')} into their ${where}`;
     }
     case 'control':
-      return `${before.players[event.controller]?.name ?? 'A player'} now controls ${before.defs[before.cards[event.iid]?.defId]?.name ?? 'a permanent'}`;
+      return `${before.players[event.controller]?.name ?? 'A player'} now controls ${cardName(before, event.iid)}`;
     case 'choose':
       return event.key === 'level'
         ? `${cardName(before, event.iid)} is now level ${event.value}`
@@ -141,9 +141,9 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'phase':
       return `${names(before, event.iids)} phased ${event.out ? 'out' : 'in'}`;
     case 'goad':
-      return `${event.end ? 'No longer goaded:' : 'Goaded'} ${event.iids.map((i) => before.defs[before.cards[i]?.defId]?.name ?? 'a creature').join(', ')}`;
+      return `${event.end ? 'No longer goaded:' : 'Goaded'} ${event.iids.map((i) => cardName(before, i)).join(', ')}`;
     case 'monstrous':
-      return `${before.defs[before.cards[event.iid]?.defId]?.name ?? 'A permanent'} became monstrous`;
+      return `${cardName(before, event.iid)} became monstrous`;
     case 'designation':
       return event.which === 'monarch' ? 'Became the monarch' : 'Took the initiative';
     case 'venture':
@@ -160,7 +160,11 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'poison':
       return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     case 'commander_damage': {
-      const name = before.defs[event.commander.slice(event.commander.indexOf(':') + 1)]?.name ?? 'a commander';
+      // 708.5: a commander that is face down on the battlefield isn't named (with two commanders, nobody learns which it is).
+      const owner = Number(event.commander.slice(0, event.commander.indexOf(':'))), defId = event.commander.slice(event.commander.indexOf(':') + 1);
+      const field = before.players.flatMap((p) => p.zones.battlefield).map((i) => before.cards[i]).filter((c) => c && c.owner === owner);
+      const hidden = !field.some((c) => !c.faceDown && c.defId === defId) && field.some((c) => c.faceDown && c.commander);
+      const name = hidden ? 'a face-down commander' : before.defs[defId]?.name ?? 'a commander';
       return `${before.players[event.to]?.name ?? 'A player'}: commander damage from ${name} ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
     }
     case 'mulligan':

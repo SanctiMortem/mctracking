@@ -1027,6 +1027,14 @@
       "byHandHint": "sin pagar ni pila: para corregir el motor",
       "cancel": "Cancelar"
     },
+    "concede": {
+      "menu": "Rendirse…",
+      "menuHint": "pierdes y sales de la partida; los demás siguen jugando",
+      "title": "¿Rendirte?",
+      "subtitle": "Pierdes y sales de la partida. Todo lo que es tuyo se va contigo.",
+      "confirm": "Rendirme",
+      "cancel": "Seguir jugando"
+    },
     "label": {
       "yourTurn": "Tu turno",
       "theirTurn": "Turno de {{name}}",

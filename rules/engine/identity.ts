@@ -8,11 +8,13 @@ export type Colour = 'W' | 'U' | 'B' | 'R' | 'G';
 const FIVE: readonly Colour[] = ['W', 'U', 'B', 'R', 'G'];
 const BY_NAME: Record<string, Colour> = { w: 'W', u: 'U', b: 'B', r: 'R', g: 'G', white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 
-export function identityOf(def: Pick<CardDef, 'colors' | 'manaCost' | 'oracleText' | 'faces'> | undefined): Colour[] {
+export function identityOf(def: Pick<CardDef, 'colors' | 'manaCost' | 'oracleText' | 'faces' | 'colorIdentity'> | undefined): Colour[] {
   const out = new Set<Colour>();
   if (!def) return [];
+  // 903.4, 903.4d: the card data's own colour identity, when the table has it (it counts a back face's colour indicator).
+  for (const c of def.colorIdentity ?? []) { const k = BY_NAME[c.toLowerCase()]; if (k) out.add(k); }
   for (const c of def.colors ?? []) { const k = BY_NAME[c.toLowerCase()]; if (k) out.add(k); }
-  const text = [def.manaCost ?? '', def.oracleText ?? '', ...(def.faces ?? []).map((f) => f.oracleText ?? '')].join(' ').replace(/\([^)]*\)/g, '');
+  const text = [def.manaCost ?? '', def.oracleText ?? '', ...(def.faces ?? []).flatMap((f) => [f.manaCost ?? '', f.oracleText ?? ''])].join(' ').replace(/\([^)]*\)/g, '');
   for (const m of text.matchAll(/\{([^}]+)\}/g)) for (const part of m[1].toUpperCase().split('/')) if ((FIVE as readonly string[]).includes(part)) out.add(part as Colour);
   return FIVE.filter((k) => out.has(k));
 }
