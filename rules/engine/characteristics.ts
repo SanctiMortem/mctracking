@@ -597,6 +597,15 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       }
     }
   }
+  // Changeling is a characteristic-defining ability (604.3, 702.73a): the card is every creature type in every zone.
+  const changelings = new Map<string, boolean>();
+  for (const p of table.players) for (const z of ['hand', 'library', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) {
+    const c = table.cards[iid];
+    if (!c || c.faceDown || everyType.has(iid)) continue;
+    const key = `${defIdOf(c)}:${c.faceIndex}`;
+    if (!changelings.has(key)) changelings.set(key, printedKeywords(table, behaviourOf, iid).includes('changeling'));
+    if (changelings.get(key)) everyType.add(iid);
+  }
   const of: CharsOf = Object.assign((iid: string) => out.get(iid) ?? null, { everyType });
   return { of, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
 }

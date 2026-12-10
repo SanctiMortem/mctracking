@@ -26,7 +26,7 @@ import { tick } from '../engine/budget';
 export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 
 /** A chosen target: a card on the table, a player seat, or another item on the stack (for counterspells). */
-export type Target = { iid: string } | { seat: SeatId } | { stackId: string };
+export type Target = { iid: string; /** 400.7: the object left the zone it was targeted in: an illegal target from then on, even if the card comes back. */ gone?: true } | { seat: SeatId } | { stackId: string };
 
 export interface StackItem {
   id: string;
@@ -143,6 +143,8 @@ export type StackEvent =
   | { type: 'new_step'; activeSeat: SeatId; seats?: SeatId[] }
   /** A player lost or conceded (800.4a): their spells and abilities leave the stack, they stop getting priority. */
   | { type: 'player_left'; seat: SeatId }
+  /** These objects left the zone they were in (400.7): items that target them keep the target, marked as gone (608.2b). */
+  | { type: 'targets_left'; iids: string[] }
   /**
    * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
    * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
@@ -385,6 +387,13 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       s.passed = [];
       if (s.priority === event.seat) s.priority = s.seats.length ? after : null;
       flushTriggers(s);
+      break;
+    }
+    case 'targets_left': {
+      const mark = <T extends { targets: Record<string, Target[]> }>(it: T): T => (Object.values(it.targets).flat().some((t) => 'iid' in t && !t.gone && event.iids.includes(t.iid))
+        ? { ...it, targets: Object.fromEntries(Object.entries(it.targets).map(([k, ts]) => [k, ts.map((t) => ('iid' in t && event.iids.includes(t.iid) ? { ...t, gone: true as const } : t))])) } : it);
+      s.items = s.items.map(mark);
+      s.pendingTriggers = s.pendingTriggers.map(mark);
       break;
     }
     default: {

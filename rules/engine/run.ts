@@ -610,13 +610,14 @@ export function settle(
       : { table: first.table, happened: [] };
     isFirstBatch = false;
     const table = second.table;
-    // What entered is described as it is once it has entered (614.1c: tapped, with its counters).
+    // What entered is described as it is once it has entered (614.1c: tapped, with its counters). The counters it
+    // enters with were put on it (122.6): "whenever counters are put on" abilities see them.
     const asEntered = (e: GameEvent): GameEvent => {
       if (e.kind !== 'enters' || !e.obj.iid || !entry.length) return e;
       const c = table.cards[e.obj.iid];
       return c && table.players.some((p) => p.zones.battlefield.includes(e.obj.iid!)) ? { ...e, obj: { ...e.obj, tapped: c.tapped, counters: c.counters } } : e;
     };
-    const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || (e.kind === 'counter_placed' && e.counter === 'lore')), ...fishLife];
+    const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || e.kind === 'counter_placed'), ...fishLife];
     overlay = pruneOverlay(overlay, table);
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object. Forgotten
@@ -636,6 +637,16 @@ export function settle(
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
+    // 610.3: "exile … until this leaves the battlefield": the source left, so the cards it still holds return right
+    // away (no stack, nobody gets priority first), all of them together (610.3d), under their owners' control (610.3c).
+    const backNow: TableEvent[] = [];
+    for (const dl of overlay.delayed ?? []) {
+      if (!dl.atOnce || !happened.some((e) => e.kind === 'leaves' && e.obj.iid && e.obj.iid === dl.source)) continue;
+      overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
+      const back = dl.effects[0];
+      const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
+      for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
+    }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
     out.table = synced;
@@ -648,6 +659,7 @@ export function settle(
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
     out.happened.push(...extra, ...happened);
+    if (backNow.length) batch(backNow, []);
   };
 
   // 714.3b: as the active player's precombat main phase begins, a lore counter goes on each Saga they control.

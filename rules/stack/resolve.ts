@@ -655,6 +655,8 @@ export function targetLegal(
 ): boolean {
   // A player with hexproof or shroud, a permanent under a "can't be the target" rule (702.11c, 702.18a).
   if (extra.rules?.untargetable(t, item.controller)) return false;
+  // 400.7, 608.2b: it left the zone it was targeted in; the card that came back is another object.
+  if ('iid' in t && t.gone) return false;
   if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
   if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
   // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
@@ -1765,7 +1767,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // 610.3: it comes back to the zone it was in (a card exiled from a hand returns to its owner's hand).
           const fromZone = e.what.zone && e.what.zone !== 'battlefield' ? e.what.zone : 'battlefield';
           const back: Effect[] = [fromZone === 'battlefield' ? { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' } : { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: fromZone as Zone }];
-          if (e.until === 'source_leaves') registerDelayed({ on: 'leaves', what: { quantifier: 'this' } }, back, i);
+          if (e.until === 'source_leaves') {
+            registerDelayed({ on: 'leaves', what: { quantifier: 'this' } }, back, i);
+            // 610.3: the return is a second one-shot effect right after the event, not a triggered ability.
+            const made = out.overlayEvents[out.overlayEvents.length - 1];
+            if (made?.type === 'delayed_add') made.delayed.atOnce = true;
+          }
           else registerDelayed({ on: 'step', step: 'end', whose: 'next' }, back, i);
           return;
         }
@@ -2275,11 +2282,27 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const onceKey = e.oncePerTurn ? `may:${item.source.iid ?? item.source.name}:${item.ability ? `${item.ability.face}:${item.ability.index}` : 'x'}` : null;
         if (onceKey && ctx.memory?.turn === table.turn && (ctx.memory.seen[onceKey] ?? 0) > 0) { tally.did = false; return; }
         if (onceKey && !ctx.memory && !ctx.overlay) return manual('may (once each turn: check whether it was used)');
+        // 608.2d: an impossible option can't be chosen: nothing to discard, nothing to sacrifice. Not asked; "if you don't" applies.
+        const first = e.effects[0];
+        const doer = first && (first.kind === 'discard' || first.kind === 'sacrifice') ? players(first.who, i) : null;
+        if (first && doer?.length === 1) {
+          const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
+          const able = first.kind === 'discard'
+            ? zonesOf(doer[0]).hand.some((x) => zoneNow(x) === 'hand' && !onStackCards.has(x)) || Object.entries(moved).some(([x, z]) => z === 'hand' && table.cards[x]?.owner === doer[0])
+            : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
+          if (!able) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
+        }
         const a = ask({ kind: 'may', seat: who[0], text: `${seatName(who[0])}: ${item.source.name} — ${e.effects.map(effectWords).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
         if (a === undefined) return manual(`${seatName(who[0])} may: ${e.effects.map(effectWords).join(', then ')}`);
         tally.did = a === true;
         if (a && onceKey) out.overlayEvents.push({ type: 'seen', key: onceKey, turn: table.turn });
-        if (a) { run(e.effects, false); if (e.ifDo) run(e.ifDo, false); }
+        if (a) {
+          const discardedBefore = tally.cards_discarded_this_way;
+          run(e.effects, false);
+          // "If you do" is true only when the action was done (a search that finds nothing was still a search).
+          if (first?.kind === 'discard' && tally.cards_discarded_this_way === discardedBefore) tally.did = false;
+          if (tally.did !== false || first?.kind === 'search_library') { if (e.ifDo) run(e.ifDo, false); } else if (e.ifNot) run(e.ifNot, false);
+        }
         else if (e.ifNot) run(e.ifNot, false);
         return;
       }
@@ -2827,7 +2850,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const carried = e.amount !== undefined ? amount(e.amount) : undefined;
         if (carried === null) return manual('a "when you do" trigger whose number the engine can\'t work out');
         if (carried !== undefined && carried <= 0) return;
-        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(Array.isArray(lastAffected) && lastAffected.length && context.iid === undefined ? { iid: lastAffected[0], iids: lastAffected } : {}) } });
+        // "That creature" in it is what the action was done to (the creature sacrificed), as it last was (608.2h);
+        // on a trigger about its own source too, where the source would be "this".
+        const acted = Array.isArray(lastAffected) && lastAffected.length && (context.iid === undefined || (context.iid === item.source.iid && !lastAffected.includes(context.iid))) ? lastAffected : null;
+        const was = acted && moved[acted[0]] && moved[acted[0]] !== 'battlefield' ? ctx.charsOf?.(acted[0]) ?? objInfo(table, acted[0]) : null;
+        const lki = was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}) } } : {};
+        (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], ...(context.iid === undefined ? { iids: acted } : {}), ...lki } : {}) } });
         return;
       }
       case 'remove_counters': {
