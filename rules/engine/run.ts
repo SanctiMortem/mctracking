@@ -598,15 +598,7 @@ export function settle(
     const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library') ? [e.obj.iid] : []));
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast })] : [];
     // 714.3a: as a Saga enters, its controller puts a lore counter on it.
-    // (A permanent that enters as a copy of a Saga is a Saga as it enters, 707.2 / 614.1c: it gets the counter too;
-    // one that enters as a copy of something else isn't its printed Saga any more.)
-    const entersAs = (iid: string): boolean => {
-      const copy = entry.find((e) => e.type === 'become_copy' && e.iid === iid);
-      if (!copy || copy.type !== 'become_copy' || !copy.of) return isSaga(first.table, iid);
-      const d = first.table.defs[copy.of];
-      return !first.table.cards[iid]?.faceDown && hasType(d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '', 'saga');
-    };
-    for (const iid of entered) if (entersAs(iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
+    for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
     for (const iid of entered) {
       const c = first.table.cards[iid], d = c && first.table.defs[c.copyOf ?? c.defId];
