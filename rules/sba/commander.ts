@@ -72,6 +72,8 @@ export interface SbaOptions {
   toughnessOf?: (iid: string) => number | null;
   /** Type line now, after layers (a non-legendary token copy of a legend, 707.9b); printed when omitted. */
   typeLineOf?: (iid: string) => string | null;
+  /** Name now, after copy and renaming effects (201.2a: the legend rule compares current names); printed when omitted. */
+  nameOf?: (iid: string) => string | null | undefined;
   /** Check 704.5m (an Aura attached to nothing goes to the graveyard): the rules engine attaches Auras. */
   auras?: boolean;
   /**
@@ -323,7 +325,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         roles.set(k, [...(roles.get(k) ?? []), iid]);
       }
       if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Legendary') && !options.legendRuleOff?.(iid)) {
-        const k = `${card.controller}\u0000${face.name}`;
+        const k = `${card.controller}\u0000${(card.faceDown ? null : options.nameOf?.(iid)) ?? face.name}`;
         legends.set(k, [...(legends.get(k) ?? []), iid]);
       }
     }

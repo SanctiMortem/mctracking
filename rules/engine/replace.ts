@@ -783,14 +783,13 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     const onto = ctx.attachTo?.[iid];
     if (onto && table.players.some((p) => p.zones.battlefield.includes(onto))) out.push({ type: 'attach', seat: c.controller, iid, to: onto });
     else if (aura) {
-      const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
-        const o = x !== iid ? chars(x) : null;
-        return !!o && covers({ ...aura, quantifier: 'a', zone: undefined }, o, { controller: c.controller, sourceIid: iid }) === true;
-      });
+      // (A legal object, 702.16c: not one with protection from the Aura; "nothing" is no choice while one exists.
+      // With none at all the Aura never got here: aurasStayPut, 303.4g.)
+      const among = auraHosts(ctx.view, ctx.behaviourOf, iid, c.controller, aura, chars, entered);
       if (among.length) {
-        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: 0, max: 1, none: 'Attach it to nothing (it goes to the graveyard)', text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters; attach it to … (303.4f)` });
+        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: 1, max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters; attach it to … (303.4f)` });
         if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: attach it to what it enchants (303.4f)`);
-        const pick = ((a as string[] | undefined) ?? []).find((x) => among.includes(x));
+        const pick = ((a as string[] | undefined) ?? []).find((x) => among.includes(x)) ?? (a !== undefined ? among[0] : undefined);
         if (pick) out.push({ type: 'attach', seat: c.controller, iid, to: pick });
       }
     }
@@ -800,6 +799,58 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     else if (untappedBy && c.tapped) { out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: false }); ctx.notes.push(`${nameOf(table, iid)} enters untapped (${nameOf(table, untappedBy)})`); }
   }
   return out;
+}
+
+/**
+ * 303.4f, 702.16c: the permanents an Aura that enters without being cast may be attached to: what its "enchant …"
+ * describes, without those that have protection from one of the Aura's qualities (hexproof and shroud don't
+ * matter: nothing is targeted), and without the permanents entering together with it (`not`).
+ */
+export function auraHosts(view: EngineView, behaviourOf: BehaviourOf, iid: string, controller: SeatId, spec: ObjectSpec, chars: ReturnType<typeof charsFor>, not: string[] = [], /** Also those the engine can't tell about. */ unsure = false): string[] {
+  const info = chars(iid) ?? objInfo(view.table, iid);
+  const me = sourceOf({ colors: info?.colors, typeLine: info?.typeLine ?? '', controller });
+  return view.table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
+    const o = x !== iid && !not.includes(x) ? chars(x) : null;
+    const fits = o ? covers({ ...spec, quantifier: 'a', zone: undefined }, o, { controller, sourceIid: iid }) : false;
+    if (!o || !(fits === true || (unsure && fits === null))) return false;
+    return !qualityHit(permanentQualities(view, o.keywords ?? [], x, 'protection', { behaviourOf, chars }), me, o.controller);
+  });
+}
+
+/**
+ * 303.4g: an Aura that would enter the battlefield without being attached by its spell or by the effect that puts
+ * it there, while nothing exists that it can enchant, stays in the zone it is in (a spell leaving the stack is put
+ * into its owner's graveyard instead). It never enters, so nothing triggers.
+ */
+export function aurasStayPut(events: TableEvent[], view: EngineView, behaviourOf: BehaviourOf, notes: string[]): TableEvent[] {
+  if (!events.some((e) => e.type === 'move' && e.to === 'battlefield')) return events;
+  const { table } = view;
+  // Attached by the spell (303.4b) or the effect (303.4i), transformed as it enters, or on a player: not this rule's.
+  const told = new Set(events.flatMap((e) => ((e.type === 'attach' && e.to) || e.type === 'transform' || (e.type === 'choose' && e.key === 'player') ? [e.iid] : [])));
+  let chars: ReturnType<typeof charsFor> | null = null;
+  return events.flatMap((e): TableEvent[] => {
+    if (e.type !== 'move' || e.to !== 'battlefield' || e.faceDown || e.cast?.faceDown) return [e];
+    const stay = e.iids.filter((iid) => {
+      const c = table.cards[iid];
+      if (!c || c.faceDown || told.has(iid) || table.players.some((p) => p.zones.battlefield.includes(iid))) return false;
+      const d = table.defs[defIdOf(c)];
+      if (!/\bAura\b/.test((d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '').split(' — ')[1] ?? '')) return false;
+      const spec = enchantSpec(behaviourOf(defIdOf(c)), c.faceIndex);
+      if (!spec || (spec.zone && spec.zone !== 'battlefield') || spec.noun === 'card') return false;
+      return !auraHosts(view, behaviourOf, iid, e.seat, spec, (chars ??= charsFor(view, behaviourOf)), [], true).length;
+    });
+    if (!stay.length) return [e];
+    const out: TableEvent[] = [];
+    const rest = e.iids.filter((iid) => !stay.includes(iid));
+    if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: e.iids.flatMap((iid, i) => (stay.includes(iid) ? [] : [e.positions![i] ?? null])) } : {}) });
+    for (const iid of stay) {
+      // (A card in a hand or library isn't named: it stays hidden.)
+      const open = !!e.resolved || table.players.some((p) => p.zones.graveyard.includes(iid) || p.zones.exile.includes(iid) || p.zones.command.includes(iid));
+      notes.push(`${open ? nameOf(table, iid) : 'An Aura'}: there is nothing it can enchant, so it ${e.resolved ? "is put into its owner's graveyard" : 'stays where it is'} instead of entering the battlefield (303.4g)`);
+      if (e.resolved) out.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to: 'graveyard', resolved: true });
+    }
+    return out;
+  });
 }
 
 /** "Forest or Swamp card", "Elf card", "green card": what a "reveal a … card from your hand" asks for. */

@@ -25,7 +25,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const body = `${bits.join(' ')}`.trim();
   const q = many ? '' : s.quantifier === 'each' || s.quantifier === 'another_each' ? 'each ' : s.quantifier === 'another' ? 'another ' : /target/.test(s.quantifier) ? 'target ' : /^[aeiou]/i.test(body) ? 'an ' : 'a ';
   const where = s.zone === 'hand' && s.controller === 'you' ? ' card from your hand' : s.zone === 'graveyard' ? ' card from a graveyard' : '';
-  return `${q}${body}${where}${where ? '' : who}${stat}`.replace(/\s+/g, ' ').trim();
+  return `${q}${body}${where}${where ? '' : who}${stat}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').trim();
 }
 
 /** "3", "X", "the number of creatures you control", "its power", "that much". */
@@ -131,7 +131,7 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'damage': return `deal ${amountWords(n)} damage to ${typeof x.to === 'object' ? specWords(x.to as ObjectSpec) : String(x.to).replace(/_/g, ' ')}`;
     // (A card in a library has no controller, 108.4: "a basic land card", never "a basic land you control".)
     case 'search_library': return `${who}search your library for ${x.what && typeof x.what === 'object' && (x.what as ObjectSpec).quantifier !== 'that' ? specWords({ ...(x.what as ObjectSpec), controller: undefined, zone: undefined }).replace(/( card)?$/, ' card') : what}`;
-    case 'return_from_graveyard': return `return ${what} from a graveyard to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
+    case 'return_from_graveyard': return `return ${what}${/ from a graveyard\b/.test(what) ? '' : ' from a graveyard'} to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
     case 'add_mana': return `add ${((x.produces as string[]) ?? []).join(x.choice === 'one_of' ? ' or ' : '') || (x.choice ? `mana (${String(x.choice).replace(/_/g, ' ')})` : 'mana')}`;
     case 'keyword_action':
       // "Suspect one of them": the action with what it is done to.
