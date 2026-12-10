@@ -640,7 +640,15 @@ export function settle(
   const declined = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {
     tick('state-based actions');
-    const chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
+    let chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
+    // 506.4: an attacking or blocking creature that stops being a creature is removed from combat.
+    const fighting = out.overlay.combat ? [...out.overlay.combat.attackers.map((a) => a.iid), ...Object.keys(out.overlay.combat.blockers)] : [];
+    const noLonger = fighting.filter((iid) => { const c = chars(iid); return !!c && !/\bcreature\b/i.test(c.typeLine.split(' — ')[0]); });
+    if (noLonger.length) {
+      out.overlay = applyOverlay(out.overlay, { type: 'leave_combat', iids: noLonger });
+      for (const iid of noLonger) out.notes.push(`${publicName(out.table, iid)} is no longer a creature: removed from combat (506.4)`);
+      chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
+    }
     const proposals = checkCommanderStateBasedActions(out.table, {
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,

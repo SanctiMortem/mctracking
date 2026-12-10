@@ -21,11 +21,11 @@
 import { ownTypeLine } from './halves';
 import type { SeatId, TableState } from '@/game/types';
 import type { Amount, ObjectSpec, StaticEffect } from '../behaviour/types';
-import { turnMeta, type RulesOverlay } from '../state/overlay';
+import { stationCreatureAt, turnMeta, type RulesOverlay } from '../state/overlay';
 import { evalAmount } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo, rememberTable } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers, type ActiveStatic } from './statics';
+import { activeStatics, covers, timestampOf, type ActiveStatic } from './statics';
 import { tick } from './budget';
 
 export interface Chars extends ObjInfo {
@@ -210,6 +210,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const w0 = work.get(iid)!;
     // 702.103b: a bestowed Aura is an Aura enchantment with enchant creature, not a creature, while it stays attached.
     if (c.chosen?.bestowed && !c.faceDown && c.attachedTo) { w0.types = w0.types.filter((t) => t.toLowerCase() !== 'creature'); w0.subtypes = ['Aura']; w0.power = undefined; w0.toughness = undefined; }
+    // 722.2: a station card's power/toughness box belongs to its station symbol's ability (208.3: none until then).
+    if (!c.faceDown && c.faceIndex === 0 && stationCreatureAt(d) !== null) { w0.power = undefined; w0.toughness = undefined; }
     if (w0.power !== undefined && w0.toughness !== undefined) w0.pt.push({ kind: 'printed', power: w0.power, toughness: w0.toughness, ...(c.faceDown ? { source: 'face down' } : {}) });
   }
   // Layer 1: a copy's "except …" (707.9): part of what it copies.
@@ -282,6 +284,19 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     return evalAmount(a, { table, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory });
   };
 
+  // 722.2b: a station card with as many charge counters as the station symbol its box sits with is a creature
+  // with that base power and toughness, in addition to its other types (layers 4 and 7b, its own timestamp;
+  // 613.6: what began in layer 4 goes on in 7b even without its abilities).
+  const stationed = iids.flatMap((iid) => {
+    const c = table.cards[iid];
+    const d = table.defs[defIdOf(c)];
+    const at = c.faceDown || c.faceIndex !== 0 ? null : stationCreatureAt(d);
+    if (at === null) return [];
+    if (at === 'unknown') { warnings.push(`${d?.name}: which station symbol makes it a creature isn't in the card data — if it has that many charge counters, treat it as a creature by hand (722.2b)`); return []; }
+    const p = printed(d?.power), t = printed(d?.toughness);
+    return (c.counters.charge ?? 0) >= at ? [{ iid, ts: timestampOf(overlay, iid), power: p ?? 0, toughness: t ?? 0 }] : [];
+  });
+
   // Layer 2: control (the newest effect wins).
   inOrder([
     ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['control'], (w) => { if (s.effect.kind === 'control' && s.effect.who === 'you') w.controller = s.controller; }) })),
@@ -290,6 +305,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
 
   // Layer 4: types.
   inOrder([
+    ...stationed.map((x): Step => ({ ts: x.ts, run: () => { const w = work.get(x.iid)!; if (!w.types.some((t) => t.toLowerCase() === 'creature')) w.types.push('Creature'); w.power = x.power; w.toughness = x.toughness; } })),
     ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['add_types', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'add_types') {
@@ -429,6 +445,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // Layer 7b: setting base P/T, newest last ("base power and toughness 1/1", animate, "becomes a 3/3").
   // An animate effect that began in layer 4 goes on here even if its ability was lost in layer 6 (613.6).
   inOrder([
+    ...stationed.map((x): Step => ({ ts: x.ts, run: () => { const w = work.get(x.iid)!; w.power = x.power; w.toughness = x.toughness; w.pt.push({ kind: 'set', power: x.power, toughness: x.toughness, source: nameOf(x.iid) }); } })),
     ...statics.filter((s) => s.effect.kind === 'animate' || !lost(s)).map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['set_pt', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'set_pt' && e.layer === '7b') {
