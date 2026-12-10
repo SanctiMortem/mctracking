@@ -44,7 +44,34 @@ export function unparsedParts(b: CardBehaviour): string[] {
   return parts;
 }
 
-const withoutReminder = (text: string) => text.replace(/\([^)]*\)/g, '').trim();
+/**
+ * Keyword abilities the reader knows by name and the engine has no handling for (no deck card has
+ * them): the one place that says so, as the card is cast or enters, instead of a silent nothing.
+ * Take a name off this list when the keyword gets built.
+ */
+const NOT_RUN: Record<string, string> = {
+  rampage: '702.23', flanking: '702.25', buyback: '702.27', echo: '702.30', fading: '702.32', amplify: '702.38', provoke: '702.39',
+  entwine: '702.42', modular: '702.43', sunburst: '702.44', soulshift: '702.46', splice: '702.47', epic: '702.50',
+};
+/** "rampage 2 (702.23)", "trample over planeswalkers (702.19c)", "a second enchant ability (702.5c)": what the engine won't do for this card. */
+export function idleKeywords(b: CardBehaviour): string[] {
+  const out: string[] = [];
+  for (const f of b.faces) {
+    let enchants = 0;
+    for (const a of f.abilities) {
+      if (a.kind !== 'keyword') continue;
+      const n = a.name.toLowerCase();
+      if (NOT_RUN[n]) out.push(`${n}${a.param ? ` ${a.param.replace(/\.$/, '')}` : ''} (${NOT_RUN[n]})`);
+      // 702.19c: read as plain trample: the excess goes to the planeswalker's controller only by hand.
+      else if (n === 'trample' && /^over planeswalkers/i.test(a.param ?? '')) out.push('trample over planeswalkers (702.19c; the engine treats it as plain trample)');
+      // 702.5c: only the first "enchant" line is checked.
+      else if (n === 'enchant' && ++enchants === 2) out.push(`a second enchant ability, "enchant ${a.param ?? ''}" (702.5c; only the first is checked)`);
+    }
+  }
+  return [...new Set(out)];
+}
+
+const withoutReminder =(text: string) => text.replace(/\([^)]*\)/g, '').trim();
 const short = (s: string) => (s.length > 70 ? `${s.slice(0, 67)}…` : s);
 
 /** The note for a card the engine can't run as written, or null (an accepted council record is off the waiting list). */
@@ -57,6 +84,8 @@ export function unknownNote(def: CardDef | undefined, b: CardBehaviour | null): 
   // 502.2, 730: day and night aren't tracked: said, never silently ignored.
   if (b.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && /^(daybound|nightbound)$/i.test(a.name)))) return `${def.name}: the engine doesn't track day and night — keep track of it by hand and transform daybound and nightbound permanents yourself (502.2)`;
   const parts = unparsedParts(b);
-  if (parts.length) return `${def.name}: the engine doesn't know part of this card yet — do it by hand: "${short(parts[0])}"${parts.length > 1 ? ` (+${parts.length - 1} more)` : ''}`;
+  const idle = idleKeywords(b);
+  if (idle.length && !parts.length) return `${def.name} has ${idle.join(', ')}: the engine doesn't run ${idle.length > 1 ? 'these abilities' : 'this ability'} yet — do what ${idle.length > 1 ? 'they say' : 'it says'} by hand`;
+  if (parts.length) return`${def.name}: the engine doesn't know part of this card yet — do it by hand: "${short(parts[0])}"${parts.length > 1 ? ` (+${parts.length - 1} more)` : ''}`;
   return null;
 }

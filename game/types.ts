@@ -225,6 +225,8 @@ export interface CastInfo {
   ownPermission?: boolean;
   /** With `alt`, when the card has that way of casting at more than one cost (printed warp and a granted warp): the cost chosen (118.9a). */
   altCost?: string;
+  /** Rules engine: an effect gave it split second as it was cast (702.61a); the engine's word, never the phone's. */
+  splitSecond?: boolean;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
