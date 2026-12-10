@@ -1315,7 +1315,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (n === 0) return [];
       const min = optional || spec.quantifier === 'up_to' || spec.quantifier === 'any_number' ? 0 : Math.min(n, among.length);
       // Nothing to choose: everything (701.21a: sacrifice what you can). Hidden zones always ask.
-      if (among.length <= n && min === among.length && zone !== 'hand' && zone !== 'library') return among;
+      // (The top card of a library is no choice either, and asking would show it: 406.3, 401.2.)
+      if (among.length <= n && min === among.length && ((zone !== 'hand' && zone !== 'library') || (zone === 'library' && spec.position === 'top'))) return among;
       if (!among.length) return [];
       const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, text: `${seatName(chooser)}: ${item.source.name} — ${verb} ${min === 0 ? 'up to ' : ''}${n === 1 ? specWords({ ...spec, quantifier: 'a', controller: undefined }) : `${n} ${specWords({ ...spec, quantifier: 'a', controller: undefined }, true)}`}` });
       if (a === undefined) return null;
@@ -1327,7 +1328,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     for (const iid of iids) {
-      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags });
+      // 406.3: exiled face down straight from a library by an effect that lets nobody look: not even its owner sees it.
+      const unseen = to === 'exile' && !!flags.faceDown && zoneNow(iid) === 'library' && !item.effects.some((x) => /^(look|dig|scry|surveil|search|reveal)/.test(x.kind));
+      out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
       // 607.2a: "the exiled card" / "cards exiled with this" are the ones this very source exiled.

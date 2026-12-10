@@ -2,7 +2,10 @@
  * Rules council, block B04 (CR 400-408 zones, 500-514 turn structure outside combat, 703, 725): each
  * finding the review agreed with, pinned on the phone path with made-up cards.
  */
-import { cast, chars, type CardSpec, names, rec, spell, notes, picking, settle, table, toStep, type LiveTable, type Q } from './liveZonesKit';
+import { apply } from '@/game';
+import { describe as describeEvent } from '@/game/describe';
+import { viewFor } from '@/game/view';
+import { cast, chars, type CardSpec, names, rec, spell, notes, picking, settle, setup, table, toStep, type LiveTable, type Q } from './liveZonesKit';
 
 const CARDS: Record<string, CardSpec> = {
   Warp: ['Instant', 'Target player takes an extra turn after this one.', undefined, 0],
@@ -189,6 +192,48 @@ describe('B04: the cleanup discard (514.1)', () => {
     g.act({ kind: 'answer', seat: 0, answer: among.slice(0, 2) as never });
     expect(g.t.players[0].zones.hand.length).toBe(7);
     expect(names(g, 'graveyard')).toEqual(['Relic', 'Relic']);
+  });
+});
+
+describe('B04: a card exiled face down that nobody may look at (406.3)', () => {
+  it('B04-06: it is hidden from its owner too, nothing is asked or said that names it, and it is seen again once it leaves exile', () => {
+    // (Stash: {0}: exile the top card of your library face down.)
+    const stash = rec('Stash', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{0}' }], isManaAbility: false, effects: [{ kind: 'exile', what: { quantifier: 'a', noun: 'card', zone: 'library', controller: 'you', position: 'top' }, faceDown: true }] } as never]);
+    const g = table({ Stash: ['Enchantment', ''], Dragon: ['Creature — Dragon', '', ['4', '4'], 4] }, [['Stash', 'Dragon'], []], { Stash: stash });
+    g.put(0, 'Stash');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Dragon')], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    const before = g.log.length;
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Stash')[0], index: 0, pay: { self: true } } as never);
+    for (let i = 0; i < 10 && g.snap.stack.items.length; i++) {
+      expect(g.snap.pending).toBeFalsy();
+      g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    }
+    const iid = g.t.players[0].zones.exile[0];
+    expect(g.t.cards[iid]).toMatchObject({ faceDown: true, unseen: true });
+    for (const seat of [0, 1]) {
+      const v = viewFor(g.t, seat);
+      expect(v.defs[v.cards[iid].defId].name).not.toBe('Dragon');
+      expect(JSON.stringify(v.defs)).not.toMatch(/Dragon/);
+    }
+    expect(notes(g)).not.toMatch(/Dragon/);
+    let t = g.start;
+    const lines: string[] = [];
+    g.log.forEach((e, i) => { if (i >= before) lines.push(describeEvent(t, e)); t = apply(t, e); });
+    expect(lines.join('\n')).not.toMatch(/Dragon/);
+    setup(g, { type: 'move', seat: 0, iids: [iid], to: 'hand' });
+    expect(names(g, 'hand')).toContain('Dragon');
+    expect(Object.values(g.t.cards).some((c) => c.unseen)).toBe(false);
+  });
+
+  it('B04-06: a card its owner put into exile face down by hand stays visible to them', () => {
+    const g = table({}, [['Bear'], []]);
+    g.act({ kind: 'start' });
+    const iid = g.hand('Bear');
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [iid], to: 'exile', faceDown: true }] });
+    const mine = g.t.players[0].zones.exile[0];
+    expect(viewFor(g.t, 0).defs[viewFor(g.t, 0).cards[mine].defId].name).toBe('Bear');
+    expect(viewFor(g.t, 1).defs[viewFor(g.t, 1).cards[mine].defId].name).not.toBe('Bear');
   });
 });
 

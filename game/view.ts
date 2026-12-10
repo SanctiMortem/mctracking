@@ -65,6 +65,8 @@ function visibility(
       return viewer === holder.seat && peek?.has(card.iid) ? 'full' : 'none';
     default:
       if (!card.faceDown) return 'full';
+      // 406.3: exiled face down with nobody allowed to look: hidden from its owner too.
+      if (zone === 'exile' && card.unseen) return 'facedown';
       return viewer !== null && (viewer === card.owner || viewer === card.controller) ? 'full' : 'facedown';
   }
 }
