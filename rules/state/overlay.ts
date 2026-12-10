@@ -238,6 +238,8 @@ export interface MayPlay {
   lifeForCost?: boolean;
   /** A spell cast this way costs this much more ("{2}"). */
   extra?: string;
+  /** 702.185a: the card was exiled by its own warp ability on turn `turn`: its owner may cast it while it stays exiled, once that turn has ended. */
+  warped?: boolean;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
@@ -649,6 +651,21 @@ function printed(v: string | null | undefined): number | null {
 }
 
 /**
+ * 722.2b: the number of charge counters from which a station card is a creature with the power and toughness in
+ * its box. The card data keeps the box as the card's power and toughness; which station symbol it sits with is
+ * what the card's own reminder says ("creature at N+"), or its only symbol. Null: not such a card. 'unknown': a
+ * box, several symbols and nothing that says which.
+ */
+export function stationCreatureAt(def: Pick<CardDef, 'typeLine' | 'oracleText' | 'power' | 'toughness'> | null | undefined): number | 'unknown' | null {
+  if (!def || def.power == null || def.toughness == null || !def.oracleText || !/^station\b/im.test(def.oracleText)) return null;
+  if (/\bcreature\b/i.test((def.typeLine ?? '').split(/ — | - /)[0])) return null;
+  const symbols = [...def.oracleText.matchAll(/^(\d+)\+ \|/gm)].map((m) => Number(m[1]));
+  if (!symbols.length) return null;
+  const said = def.oracleText.match(/^station \([^)\n]*\bcreature at (\d+)\+/im);
+  return said ? Number(said[1]) : symbols.length === 1 ? symbols[0] : 'unknown';
+}
+
+/**
  * Power and toughness now: printed value, then counters (613.4c), then
  * pumps. Null when the printed value isn't a plain number ("*", back faces).
  */
@@ -656,6 +673,9 @@ export function currentPT(card: CardInstance, def: CardDef, o?: RulesOverlay): {
   // 712.8: the face that's up has its own power and toughness (a back face's, when the table's card data has them).
   const face = card.faceIndex !== 0 ? def.faces?.[card.faceIndex] : undefined;
   if (card.faceIndex !== 0 && !face) return null;
+  // 722.2: a station card's box is part of its station symbol's ability, not a power and toughness of the card
+  // (722.2c: none off the battlefield; on it, the layers give them from that many counters on).
+  if (!face && stationCreatureAt(def) !== null) return null;
   const p = printed(face ? face.power : def.power), t = printed(face ? face.toughness : def.toughness);
   if (p === null || t === null) return null;
   const c = (card.counters['+1/+1'] ?? 0) - (card.counters['-1/-1'] ?? 0);

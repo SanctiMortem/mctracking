@@ -106,9 +106,12 @@ function leaveGame(out: Settled, seats: SeatId[]): TableEvent[] {
   // Everything they own leaves the game, in every zone: their hand, graveyard, exile and command zone too, and a
   // phased-out permanent (it still exists, 702.26d). A line per permanent, one per other zone; the log never names
   // a card in a hand.
+  // 708.9: a face-down permanent is shown to everyone as its owner leaves the game.
+  for (const p of t.players) for (const iid of p.zones.battlefield) { const c = t.cards[iid]; if (c && gone.has(c.owner) && c.faceDown && !c.isToken && t.defs[c.defId]) out.notes.push(`${publicName(t, iid)} was ${t.defs[c.defId].name}: revealed as its owner left the game (708.9)`); }
   for (const p of t.players) {
-    for (const z of ['battlefield', 'phased', 'hand', 'graveyard', 'exile', 'command'] as ZoneId[]) {
-      const theirs = ((p.zones[z] as string[] | undefined) ?? []).filter((iid) => t.cards[iid] && gone.has(t.cards[iid].owner));
+    // (Graveyard, exile and command zone go in one line per owner.)
+    for (const z of ['battlefield', 'phased', 'hand', 'graveyard'] as ZoneId[]) {
+      const theirs = (z === 'graveyard' ? [...p.zones.graveyard, ...p.zones.exile, ...p.zones.command] : (p.zones[z] as string[] | undefined) ?? []).filter((iid) => t.cards[iid] && gone.has(t.cards[iid].owner));
       const groups = z === 'battlefield' || (z as string) === 'phased' ? theirs.map((iid) => [iid]) : [...new Set(theirs.map((iid) => t.cards[iid].owner))].map((owner) => theirs.filter((iid) => t.cards[iid].owner === owner));
       for (const iids of groups) t = applyRecorded(t, { type: 'move', seat: t.cards[iids[0]].owner, iids, to: 'library', where: 'bottom', leftGame: true });
     }
@@ -544,7 +547,7 @@ export function detectAndRemember(
 export function settle(
   view: EngineView, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], behaviourOf: BehaviourOf,
   options: {
-    eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer; copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
+    eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer; copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions; cast?: import('@/game/types').CastInfo; attachTo?: string }[];
     /** The permanent whose ability is resolving: tokens it makes and cards it exiles are noted as "created with" / "exiled with" it, when its text speaks of them. */
     by?: string | null;
   } = {},
@@ -617,9 +620,20 @@ export function settle(
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     const castOf = Object.fromEntries(replaced.flatMap((ev) => (ev.type === 'move' && ev.cast && ev.to === 'battlefield' ? ev.iids.map((iid) => [iid, ev.cast!]) : [])));
-    // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0.
-    const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library') ? [e.obj.iid] : []));
-    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast })] : [];
+    // 707.10, 707.10f: the token a copy of a permanent spell became has the copy's X, and a copied Aura spell's token
+    // enters attached to the copy's target (303.4a), not to a new choice.
+    const attachTo: Record<string, string> = {};
+    for (const m of options.copies ?? []) {
+      if (!m.cast && !m.attachTo) continue;
+      for (const e of first.happened) {
+        if (e.kind !== 'enters' || !e.obj.iid || !e.obj.isToken || first.table.cards[e.obj.iid]?.defId !== m.defId || first.table.cards[e.obj.iid]?.controller !== m.seat) continue;
+        if (m.cast) castOf[e.obj.iid] = m.cast;
+        if (m.attachTo) attachTo[e.obj.iid] = m.attachTo;
+      }
+    }
+    // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0. A token neither.
+    const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library' || (e.from === null && e.obj.isToken)) ? [e.obj.iid] : []));
+    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
     // 714.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
@@ -637,7 +651,7 @@ export function settle(
     // Token copies (707.2): the copy's "except …" values, for tokens of that card this batch made.
     for (const m of options.copies ?? []) {
       const made = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && e.obj.isToken && first.table.cards[e.obj.iid]?.defId === m.defId && first.table.cards[e.obj.iid]?.controller === m.seat ? [e.obj.iid] : []));
-      for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
+      if (Object.keys(m.exceptions).length) for (const iid of made) overlay = applyOverlay(overlay, { type: 'copy_exceptions', iid, exceptions: m.exceptions });
     }
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
@@ -735,7 +749,15 @@ export function settle(
   const declined = new Set<string>();
   for (let guard = 0; guard < 50; guard++) {
     tick('state-based actions');
-    const chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
+    let chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
+    // 506.4: an attacking or blocking creature that stops being a creature is removed from combat.
+    const fighting = out.overlay.combat ? [...out.overlay.combat.attackers.map((a) => a.iid), ...Object.keys(out.overlay.combat.blockers)] : [];
+    const noLonger = fighting.filter((iid) => { const c = chars(iid); return !!c && !/\bcreature\b/i.test(c.typeLine.split(' — ')[0]); });
+    if (noLonger.length) {
+      out.overlay = applyOverlay(out.overlay, { type: 'leave_combat', iids: noLonger });
+      for (const iid of noLonger) out.notes.push(`${publicName(out.table, iid)} is no longer a creature: removed from combat (506.4)`);
+      chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
+    }
     const proposals = checkCommanderStateBasedActions(out.table, {
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,

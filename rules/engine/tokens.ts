@@ -46,25 +46,30 @@ export function predefinedTokenDef(name: string): CardDef | null {
   };
 }
 
-const TOKEN_CARD_TYPES = new Set(['token', 'legendary', 'snow', 'basic', 'world', 'artifact', 'creature', 'enchantment', 'land', 'planeswalker', 'battle', 'kindred', 'tribal']);
-/**
- * The type line of a token an effect describes (111.4): its card types, then its subtypes. The name is
- * only the name: a token created with a name of its own keeps the subtypes the effect gives it; a
- * token with no subtype words among its types is named after its subtype, which is then the name.
- */
-export function tokenTypeLine(name: string, types: string[]): string {
-  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
-  const main = types.filter((t) => TOKEN_CARD_TYPES.has(t.toLowerCase()) && t.toLowerCase() !== 'token');
-  const subs = types.filter((t) => !TOKEN_CARD_TYPES.has(t.toLowerCase()));
-  return `Token ${main.map(cap).join(' ')} — ${subs.length ? subs.map(cap).join(' ') : name}`;
-}
-
 /** A 0/0 black <Type> Army creature token (amass, 701.47a). */
 export function armyTokenDef(type: string): CardDef {
   return {
     id: `token:army:${type.toLowerCase()}`, name: `${type} Army`, typeLine: `Token Creature — ${type} Army`, oracleText: null,
     imageNormal: null, imageSmall: null, faces: null, power: '0', toughness: '0', colors: ['B'], manaValue: 0,
   };
+}
+
+/** Card types and supertypes as records write them in a token's `types` (lower case); everything else there is a subtype. */
+const TOKEN_CARD_TYPES = new Set(['legendary', 'basic', 'snow', 'world', 'artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker', 'kindred', 'tribal', 'instant', 'sorcery']);
+
+/**
+ * The type line of a token a record describes (111.4, 205.1): "Token", its supertypes and card types,
+ * then its subtypes after the dash. A token's name is not a subtype ("a Wizard Soldier creature token
+ * named Cadet" is a Wizard and a Soldier, not a Cadet; "an artifact token named Meteorite" has no
+ * subtype). Only a creature token whose record lists no subtype at all takes its creature types from
+ * its name (111.4: with no name given, the name is the subtypes).
+ */
+export function tokenTypeLine(token: { name: string; types: string[] }): string {
+  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const front = token.types.filter((t) => TOKEN_CARD_TYPES.has(t.toLowerCase())).map((t) => cap(t.toLowerCase()));
+  let subs = token.types.filter((t) => t && !TOKEN_CARD_TYPES.has(t.toLowerCase())).map(cap);
+  if (!subs.length && front.includes('Creature') && token.name.trim()) subs = [token.name.trim()];
+  return `Token ${front.join(' ')}`.trim() + (subs.length ? ` — ${subs.join(' ')}` : '');
 }
 
 const cache = new Map<string, CardBehaviour>();
