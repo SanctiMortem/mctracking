@@ -2,8 +2,9 @@
  * Rules council, block B11a (707 copying, 708 face-down, 709 split cards and Rooms, 712 double-faced
  * cards): what the section check found, each pinned on the phone path with made-up cards.
  */
+import { describe as logLine } from '@/game/describe';
 import { behaviourFor } from '@/rules/engine/catalog';
-import { cast, chars, type CardSpec, life, names, notes, printed, rec, settle, setup, table, toTurn, type LiveTable, type Q } from './liveZonesKit';
+import { cast, chars, commander, type CardSpec, life, names, notes, printed, rec, settle, setup, spell, table, toTurn, type LiveTable, type Q } from './liveZonesKit';
 
 const first = (q: Q): unknown => (q.kind === 'choose_objects' ? q.among.slice(0, Math.max(1, q.min)) : q.kind === 'choose_modes' ? ['0'] : q.kind === 'order_items' ? q.items.map((i) => i.id) : q.kind === 'choose_option' ? 0 : true);
 const face = (name: string, typeLine: string, more: object = {}) => ({ name, typeLine, oracleText: '', imageNormal: null, imageSmall: null, ...more });
@@ -246,5 +247,226 @@ describe('707.9a / 707.5: what a copy gains, and what it may copy', () => {
     settle(g, (q) => { if (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '')) among = q.among.map((x) => g.t.defs[g.t.cards[x].defId].name); return copying(q); });
     expect(among.sort()).toEqual(['Bear', 'Ogre']);
     expect(notes(g)).toMatch(/Parrot: the engine doesn't know the number/);
+  });
+});
+
+describe('709.3a / 702.127a: an aftermath card in the graveyard', () => {
+  const CARDS: Record<string, CardSpec> = {
+    'Dim // Dayspring': ['Sorcery // Sorcery', 'You gain 1 life.\n//\nAftermath\nYou gain 5 life.', undefined, 5, '{1}{W} // {2}{W}'],
+  };
+  const game = () => {
+    const g = table(CARDS, [['Dim // Dayspring']], {});
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Dim // Dayspring')], to: 'graveyard' });
+    g.act({ kind: 'start' });
+    return g;
+  };
+
+  it('only the aftermath half is offered from the graveyard (no question), and it is exiled afterwards', () => {
+    const g = game();
+    g.act({ kind: 'cast', seat: 0, iid: g.find(0, 'Dim // Dayspring', 'graveyard'), pay: { self: true } });
+    expect(g.snap.pending).toBeFalsy();
+    settle(g, first);
+    expect(life(g)[0]).toBe(45);
+    expect(names(g, 'exile')).toEqual(['Dim // Dayspring']);
+  });
+
+  it('the other half named outright is the by-hand hatch: allowed, with the word that nothing the engine sees allows it', () => {
+    const g = game();
+    g.act({ kind: 'cast', seat: 0, iid: g.find(0, 'Dim // Dayspring', 'graveyard'), info: { half: 0 } as never, pay: { self: true } });
+    settle(g, first);
+    expect(life(g)[0]).toBe(41);
+    expect(notes(g)).toMatch(/from the graveyard: the engine doesn't see what allows it/);
+  });
+});
+
+describe('708: face-down permanents', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Lurker: ['Creature — Beast', 'Morph {1}{G}', ['3', '3'], 4, '{3}{G}'],
+    Recall: ['Instant', "Return target creature to its owner's hand."],
+    Bury: ['Instant', "Put target creature on the bottom of its owner's library."],
+    Shroud: ['Instant', ''],
+    Wolfman: ['Creature — Human', 'Daybound', ['2', '2'], 4, '{2}{R}{R}'],
+  };
+  const SHROUD = { Shroud: spell('Shroud', [{ kind: 'turn_face_down', what: { quantifier: 'target', types: ['creature'] } } as never]) };
+  const down = (g: LiveTable, seat = 0) => {
+    g.put(seat, 'Lurker');
+    const iid = g.field('Lurker', seat)[0];
+    setup(g, { type: 'flip', seat, iid, faceDown: true });
+    return iid;
+  };
+
+  it('708.9: bounced or put into the library, it is revealed: the note says what it was', () => {
+    for (const how of ['Recall', 'Bury']) {
+      const g = table(CARDS, [['Lurker', how], []], {});
+      const lurker = down(g);
+      g.act({ kind: 'start' });
+      expect(JSON.stringify(g.snap.notes)).not.toContain('Lurker');
+      cast(g, how, 0, [lurker]);
+      settle(g, first);
+      expect(notes(g)).toMatch(/Face-down creature 1 was Lurker: revealed as it left the battlefield \(708\.9\)/);
+    }
+  });
+
+  it('708.9: its owner leaving the game reveals it', () => {
+    const g = table(CARDS, [['Bear'], ['Lurker'], ['Bear']], {});
+    down(g, 1);
+    g.act({ kind: 'start' });
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'player_lost', seat: 1, reason: 'conceded' }] } as never);
+    settle(g, first);
+    expect(notes(g)).toMatch(/Face-down creature 1 was Lurker: revealed as its owner left the game \(708\.9\)/);
+  });
+
+  it('708.5: the commander-damage line does not name a face-down commander', () => {
+    const g = table(CARDS, [['Lurker'], []], {});
+    const cmd = commander(g, 'Lurker');
+    setup(g, { type: 'move', seat: 0, iids: [cmd], to: 'battlefield' });
+    const event = { type: 'commander_damage' as const, seat: 0, to: 1, commander: `0:${g.t.cards[cmd].defId}`, delta: 2 };
+    expect(logLine(g.t, event)).toMatch(/commander damage from Lurker \+2/);
+    setup(g, { type: 'flip', seat: 0, iid: cmd, faceDown: true });
+    expect(logLine(g.t, event)).toMatch(/commander damage from a face-down commander \+2/);
+    expect(logLine(g.t, event)).not.toContain('Lurker');
+  });
+
+  it('702.37c / 903.8: a morph commander is cast face down from the command zone, and it counts for the tax', () => {
+    const g = table(CARDS, [['Lurker']], {});
+    const cmd = commander(g, 'Lurker');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: cmd, info: { faceDown: 'morph' } as never, pay: { self: true } });
+    expect(g.stackNames()).toEqual(['Face-down creature 1']);
+    settle(g, first);
+    const on = g.t.players[0].zones.battlefield.find((x) => g.t.cards[x].commander)!;
+    expect(g.t.cards[on].faceDown).toBe(true);
+    expect(chars(g, on)).toMatchObject({ name: '', power: 2, toughness: 2 });
+    expect(Object.values(g.t.players[0].commanderCasts)).toEqual([1]);
+  });
+
+  it('712.13: an effect can\'t turn a double-faced permanent face down; another creature it can', () => {
+    const g = table(CARDS, [['Shroud', 'Shroud', 'Wolfman', 'Bear']], SHROUD);
+    printed(g, 'Wolfman', { faces: [face('Wolfman', 'Creature — Human', { power: '2', toughness: '2', oracleText: 'Daybound' }), face('Wolfbeast', 'Creature — Wolf', { power: '5', toughness: '5', oracleText: 'Nightbound' })] });
+    g.put(0, 'Wolfman', 'Bear');
+    const [wolf, bear] = [g.field('Wolfman')[0], g.field('Bear')[0]];
+    g.act({ kind: 'start' });
+    cast(g, 'Shroud', 0, [wolf]);
+    settle(g, first);
+    expect(g.t.cards[wolf].faceDown).toBe(false);
+    cast(g, 'Shroud', 0, [bear]);
+    settle(g, first);
+    expect(g.t.cards[bear].faceDown).toBe(true);
+  });
+});
+
+describe('707.10: copies of spells', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Wings: ['Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +2/+2 and has flying.', undefined, 2],
+    Fork: ['Instant', ''],
+    Sprout: ['Creature — Hydra', 'Sprout enters with X +1/+1 counters on it.', ['1', '1'], 2, '{X}{G}{G}'],
+    Shifter: ['Creature — Shapeshifter', 'You may have this creature enter as a copy of any creature on the battlefield.', ['0', '0'], 4, '{3}{U}'],
+    Herald: ['Creature — Wizard', '', ['3', '3'], 4],
+    Kite: ['Creature — Bird', "Flying\nKite's power and toughness are each equal to the number of lands you control.", ['*', '*'], 3],
+    Gaunt: ['Creature — Shapeshifter', '', ['0', '0'], 4],
+  };
+  const RECORDS = {
+    Fork: spell('Fork', [{ kind: 'copy_spell', what: { quantifier: 'target', noun: 'spell' }, newTargets: true } as never]),
+    Herald: rec('Herald', [{ kind: 'triggered', event: { on: 'cast', who: 'you', what: { quantifier: 'a', noun: 'spell', types: ['creature'], hasKeyword: 'flying' } }, effects: [{ kind: 'copy_spell', what: { quantifier: 'that' }, exceptions: { power: 1, toughness: 1, addSubtypes: ['Spirit'] } }] } as never]),
+    Gaunt: rec('Gaunt', [{ kind: 'replacement', effect: { kind: 'enters_as_copy', of: { quantifier: 'a', types: ['creature'], zone: 'battlefield' }, optional: true, exceptions: { power: 1, toughness: 1 } } } as never]),
+  };
+  const lands = (g: LiveTable, n: number) => setup(g, { type: 'move', seat: 0, iids: g.t.players[0].zones.library.slice(0, n), to: 'battlefield' });
+
+  it('707.10f / 303.4a: a copy of an Aura spell enters attached to the copy\'s target, with no new choice', () => {
+    const g = table(CARDS, [['Wings', 'Fork', 'Bear', 'Elf']], RECORDS);
+    g.put(0, 'Bear', 'Elf');
+    const [bear, elf] = [g.field('Bear')[0], g.field('Elf')[0]];
+    g.act({ kind: 'start' });
+    cast(g, 'Wings', 0, [bear]);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Fork'), pay: { self: true } });
+    const asked: string[] = [];
+    settle(g, (q) => { asked.push(q.text ?? ''); return q.kind === 'choose_objects' && /new target/.test(q.text ?? '') ? [elf] : first(q); });
+    expect(asked.some((t) => /303\.4f/.test(t))).toBe(false);
+    expect(chars(g, elf)).toMatchObject({ power: 3, toughness: 3 });
+    expect(chars(g, bear)).toMatchObject({ power: 4, toughness: 4 });
+  });
+
+  it('707.10: the token a copied X spell becomes enters with the same X; a clone of it on the battlefield has X = 0 (107.3m)', () => {
+    const g = table(CARDS, [['Sprout', 'Fork', 'Shifter']], RECORDS);
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Sprout'), info: { x: 3 } as never, pay: { self: true } });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Fork'), pay: { self: true } });
+    settle(g, (q) => (q.kind === 'number' ? 3 : first(q)));
+    const sprouts = g.field('Sprout');
+    expect(sprouts.map((x) => g.t.cards[x].counters['+1/+1'])).toEqual([3, 3]);
+    cast(g, 'Shifter');
+    settle(g, (q) => (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '') ? q.among.slice(0, 1) : first(q)));
+    // A 1/1 with the counters it does not get: nothing is left "by hand".
+    expect(notes(g)).not.toMatch(/Shifter: enters with/);
+    expect(g.field('Shifter').map((x) => g.t.cards[x].counters['+1/+1'] ?? 0)).toEqual([0]);
+  });
+
+  it('707.10 / 707.9b / 707.9d: "whenever you cast …, copy it, except it is 1/1": the token is a 1/1 with the added type, without the original\'s own size', () => {
+    const g = table(CARDS, [['Herald', 'Kite']], RECORDS);
+    g.put(0, 'Herald');
+    lands(g, 4);
+    g.act({ kind: 'start' });
+    cast(g, 'Kite');
+    settle(g, first);
+    const kites = g.field('Kite').map((x) => chars(g, x)!);
+    expect(kites.map((k) => `${k.power}/${k.toughness}`).sort()).toEqual(['1/1', '4/4']);
+    expect(kites.find((k) => k.power === 1)!.typeLine).toMatch(/Spirit/);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('707.9d: a clone "except it\'s 1/1" of a creature whose size its own ability defines is 1/1', () => {
+    const g = table(CARDS, [['Gaunt', 'Kite']], RECORDS);
+    g.put(0, 'Kite');
+    lands(g, 5);
+    g.act({ kind: 'start' });
+    cast(g, 'Gaunt');
+    settle(g, (q) => (q.kind === 'choose_objects' && /copy of/.test(q.text ?? '') ? q.among.slice(0, 1) : first(q)));
+    expect(chars(g, g.field('Kite')[0])).toMatchObject({ power: 5, toughness: 5 });
+    expect(chars(g, g.field('Gaunt')[0])).toMatchObject({ name: 'Kite', power: 1, toughness: 1 });
+  });
+});
+
+describe('709.3b / 115.1: a spell\'s colour and mana value as a target', () => {
+  const CARDS: Record<string, CardSpec> = {
+    'Rend // Mend': ['Instant // Instant', 'You gain 1 life.\n//\nYou gain 1 life.', undefined, 3, '{1}{R} // {W}'],
+    Douse: ['Instant', 'Counter target red spell.'],
+  };
+  it('"target red spell" takes the red half and not the white one', () => {
+    for (const [half, legal] of [[0, true], [1, false]] as const) {
+      const g = table(CARDS, [['Rend // Mend'], ['Douse']], {});
+      printed(g, 'Rend // Mend', { colors: ['R', 'W'] });
+      g.act({ kind: 'start' });
+      g.act({ kind: 'cast', seat: 0, iid: g.hand('Rend // Mend'), info: { half } as never, pay: { self: true } });
+      g.act({ kind: 'pass', seat: 0 });
+      const refusal = g.refusal({ kind: 'cast', seat: 1, iid: g.hand('Douse', 1), pay: { self: true } });
+      if (legal) expect(refusal).toBeNull(); else expect(refusal).toMatch(/no legal target/);
+    }
+  });
+});
+
+describe('709.5i / 711: eerie and levelers', () => {
+  const CARDS: Record<string, CardSpec> = {
+    'Attic // Cellar': ['Enchantment — Room // Enchantment — Room', '\n//\n', undefined, 6, '{1}{W} // {3}{U}'],
+    Tracker: ['Creature — Scout', 'Eerie — Whenever an enchantment you control enters and whenever you fully unlock a Room, you gain 2 life.', ['2', '3'], 3],
+    Climber: ['Creature — Soldier', 'Level up {1}\nLEVEL 2-3\n3/3\nFlying\nLEVEL 4+\n5/5\nFlying, lifelink', ['1', '1'], 2],
+  };
+  it('709.5i: eerie triggers when an enchantment enters, and again when the Room gets its second unlocked door', () => {
+    const g = table(CARDS, [['Attic // Cellar', 'Tracker']], {});
+    g.put(0, 'Tracker');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Attic // Cellar'), info: { half: 0 } as never, pay: { self: true } });
+    settle(g, first);
+    expect(life(g)[0]).toBe(42);
+    g.act({ kind: 'unlock', seat: 0, iid: g.field('Attic // Cellar')[0], door: 1, pay: { self: true } } as never);
+    settle(g, first);
+    expect(life(g)[0]).toBe(44);
+  });
+  it('711.2: a leveler\'s level-band keywords are not always on (they stay in the card\'s words, by hand)', () => {
+    const g = table(CARDS, [['Climber']], {});
+    g.put(0, 'Climber');
+    g.act({ kind: 'start' });
+    const k = chars(g, g.field('Climber')[0])!;
+    expect(k.keywords).not.toContain('flying');
+    expect(k.keywords).not.toContain('lifelink');
   });
 });

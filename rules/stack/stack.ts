@@ -70,6 +70,8 @@ export interface TriggerContext {
   player?: SeatId;
   /** A spell on the stack the trigger is about (storm: "copy it"). */
   stackId?: string;
+  /** For a "whenever … casts a spell" trigger: the card of that spell ("copy that spell" finds it on the stack by this). */
+  castIid?: string;
   /** Several objects ("sacrifice them"): a delayed trigger about the tokens it made. */
   iids?: string[];
   /** The object involved; for a death, the card now in the graveyard. */

@@ -27,6 +27,7 @@ import { defIdOf, fitsObject, objInfo, type ObjInfo, rememberTable } from './obj
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
 import { tick } from './budget';
+import { publicName } from '@/game/faceDown';
 
 export interface Chars extends ObjInfo {
   iid: string;
@@ -274,7 +275,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (now) began.set(s, now);
     for (const iid of set ?? (only === undefined ? iids : only && work.has(only) ? [only] : [])) {
       const m = set ? true : covers(what, info(iid), s);
-      if (m === null) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: check whether it affects ${table.defs[table.cards[iid].defId]?.name}`); continue; }
+      if (m === null) { warnings.push(`${table.defs[table.cards[s.sourceIid]?.defId]?.name}: check whether it affects ${publicName(table, iid)}`); continue; }
       if (m) { now?.add(iid); fn(work.get(iid)!, iid); }
     }
   };
@@ -482,9 +483,12 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   }
   // Layer 7a: characteristic-defining P/T.
   for (const s of late) {
-    apply(s, ['set_pt'], (w) => {
+    apply(s, ['set_pt'], (w, iid) => {
       const e = s.effect;
       if (e.kind !== 'set_pt' || e.layer !== '7a') return;
+      // 707.9d: a copy "except it's 1/1" doesn't copy the original's own ability that defines its power and toughness.
+      const ex = !s.fromEffect && s.sourceIid === iid ? overlay.copyExceptions?.[iid] : undefined;
+      if (ex && (typeof ex.power === 'number' || typeof ex.toughness === 'number')) return;
       if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
       if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
       if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });

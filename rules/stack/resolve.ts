@@ -20,7 +20,7 @@
  * plain-language instruction, never a guess.
  */
 import { CREATURE_TYPES } from '../data/creatureTypes';
-import { halvesOf } from '../engine/halves';
+import { costColors, halfManaValue, halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
@@ -411,7 +411,7 @@ export interface Resolution {
   /** Cards to put on the bottom of a library in a random order (cascade's rest, 702.85a): the engine has no randomness, the caller orders them. */
   bottomRandom?: { seat: SeatId; iids: string[] }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
-  copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
+  copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions; /** For the token a spell copy became: how the copy was cast (its X), and what a copied Aura spell targeted. */ cast?: CastInfo; attachTo?: string }[];
   /** Mana a resolving spell or ability adds (106.3: a ritual): the caller counts it and puts it in the player's pool. */
   mana?: { seat: SeatId; effect: Extract<Effect, { kind: 'add_mana' }> }[];
   /** "When you do, …" (603.12): reflexive triggers this resolution made; the caller puts them on the stack (targets are chosen then). */
@@ -632,6 +632,15 @@ export function stackItemFits(table: TableState, it: StackItem, spec: ObjectSpec
   if (spec.types && !spec.types.every(has)) return false;
   if (spec.anyTypes && !spec.anyTypes.some(has)) return false;
   if (spec.notTypes && spec.notTypes.some(has)) return false;
+  // Its colours and mana value are those of the half or face cast too (709.3b, 712.6e; a face-down spell has none, 708.2a).
+  if (def && (spec.colors?.length || spec.stat?.stat === 'mana_value')) {
+    const part = it.cast?.half === 0 || it.cast?.half === 1 ? halvesOf(def)?.[it.cast.half] : it.cast?.face === 1 ? def.faces?.[1] : undefined;
+    const own = part ? ('colors' in part && part.colors ? part.colors : costColors(part.manaCost)) : def.colors ?? [];
+    const value = part ? (part.manaCost != null ? halfManaValue(part.manaCost) : undefined) : def.manaValue ?? undefined;
+    const xs = (it.cast?.x ?? 0) * (((part ? part.manaCost : def.manaCost) ?? '').match(/\{X\}/g)?.length ?? 0);
+    const as: ObjInfo = it.cast?.faceDown ? { controller: it.controller, typeLine: 'Creature', colors: [], manaValue: 0 } : { controller: it.controller, typeLine: front, colors: own, ...(typeof value === 'number' ? { manaValue: value + xs } : {}) };
+    if (fitsObject({ quantifier: 'a', ...(spec.colors ? { colors: spec.colors } : {}), ...(spec.stat?.stat === 'mana_value' ? { stat: spec.stat } : {}) }, as, { controller, sourceIid: null }) === false) return false;
+  }
   // Where it was cast from, {X} in its cost (for a spell).
   const from = it.cast?.from ?? 'hand';
   if (spec.castFrom && !spec.castFrom.includes(from as never)) return false;
@@ -2664,6 +2673,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const ex = e.exceptions ? { exceptions: e.exceptions } : {};
         // The copies this effect makes are numbered after the ones this item already made.
         const copiesBefore = out.stackEvents.reduce((k, ev) => k + (ev.type === 'copy' ? ev.times : 0), 0);
+        // "Whenever you cast a … spell, copy it": the spell the trigger is about, while it is still on the stack.
+        const thatSpell = context.stackId ?? (q === 'that' && context.castIid ? (ctx.stackItems ?? []).find((x) => x.kind === 'spell' && !x.copy && x.source.iid === context.castIid)?.id : undefined);
         if (q === 'this' && item.kind !== 'spell') {
           // "When you cast this spell, copy it": the trigger copies the spell it came from (still on the stack
           // below it), not itself; gone from the stack, there is nothing to copy.
@@ -2671,7 +2682,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (spell) { out.stackEvents.push({ type: 'copy', id: spell.id, times, by: me, ...ex }); originals.push(spell); }
         }
         else if (q === 'this') { out.stackEvents.push({ type: 'copy', item, times, by: me, ...ex }); originals.push(item); }
-        else if (q === 'that' && context.stackId) { out.stackEvents.push({ type: 'copy', id: context.stackId, times, by: me, ...ex }); const o = ctx.stackItems?.find((x) => x.id === context.stackId); if (o) originals.push(o); }
+        else if (q === 'that' && thatSpell) { out.stackEvents.push({ type: 'copy', id: thatSpell, times, by: me, ...ex }); const o = ctx.stackItems?.find((x) => x.id === thatSpell); if (o) originals.push(o); }
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
           if (!ids.length) return manual(`copy ${describeSpec(e.what)}`);
@@ -3174,6 +3185,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const iid of iids) {
           const c = table.cards[iid];
           if (!c || c.faceDown || zoneNow(iid) !== 'battlefield') continue;
+          // 712.13: a double-faced permanent can't be turned face down: nothing happens.
+          if ((table.defs[c.defId]?.faces?.length ?? 0) > 1) continue;
           out.tableEvents.push({ type: 'flip', seat: c.controller, iid, faceDown: true });
         }
         return;

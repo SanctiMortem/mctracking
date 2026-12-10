@@ -388,8 +388,16 @@ class Live {
   };
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
+    const before = this.table;
     const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}) });
     this.table = s.table;
+    // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
+    // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
+    for (const e of s.happened) {
+      if (e.kind !== 'leaves' || !e.obj.faceDown || !e.obj.iid || e.obj.isToken || !(e.to === 'hand' || e.to === 'library' || e.to === null)) continue;
+      const was = before.cards[e.obj.iid]?.faceDown ? before.defs[before.cards[e.obj.iid].defId]?.name : undefined;
+      if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
+    }
     this.snap = { ...this.snap, overlay: s.overlay };
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
@@ -1285,7 +1293,11 @@ class Live {
       const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
       // 702.127b: a half with aftermath is cast only from the graveyard.
       const aftermath = (k: number) => isSplit && b!.faces[k].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
-      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && within(k)
+      // 702.127a, 709.3a: from the graveyard only the aftermath half has a permission of its own; the other half
+      // is offered there only when something lets its controller cast spells from the graveyard.
+      const yardOnlyAftermath = isSplit && zone === 'graveyard' && !duringResolution && !grant && (aftermath(0) || aftermath(1))
+        && !activeStatics(this.view, this.behaviourOf).some((s) => s.effect.kind === 'play_from' && s.controller === seat && s.effect.zone === 'graveyard');
+      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && !(yardOnlyAftermath && !aftermath(k) && cast.half === undefined) && within(k)
         && !(duringResolution && (isSplit || isAdventure) && this.uncastableNow(seat, iid, k)));
       if (cast.half === undefined) {
         const open = can.filter((k) => !problem(k));
@@ -1303,6 +1315,8 @@ class Live {
         }
       } else {
         if (cast.half !== 'fuse' && !can.includes(cast.half)) throw new Error(`${def.name}: it was exiled on an adventure, so only ${halves![0].name} can be cast from there`);
+        // (The half without aftermath, named outright from the graveyard: by hand, with the usual word.)
+        if (yardOnlyAftermath && cast.half !== 'fuse' && !aftermath(cast.half)) this.permissionFor(seat, iid, zone as ZoneId, 'cast');
         const p = cast.half === 'fuse' ? problem(0) ?? problem(1) : problem(cast.half);
         if (p) throw new Error(p);
       }
@@ -1611,12 +1625,13 @@ class Live {
    */
   private castFaceDown(seat: SeatId, iid: string, how: 'morph' | 'megamorph' | 'disguise', zone: ZoneId, pay?: Payment) {
     const card = this.table.cards[iid];
-    if (zone !== 'hand') throw new Error('Cast it face down from your hand (702.37c)');
+    // 702.37c, 702.168a: from any zone it could be cast from (the command zone, with the tax on top of {3}: 903.8).
+    if (zone === 'library') throw new Error('Cast it face down from your hand, command zone, graveyard or exile (702.37c); from the library, do it by hand');
     if (!faceUpCost(this.table, this.behaviourOf, iid)) throw new Error(`${this.table.defs[card.defId]?.name}: it has no morph or disguise`);
     this.checkTiming(seat, iid, { kind: 'cast' });
     this.settleWith([{ type: 'flip', seat, iid, faceDown: true }], []);
     const name = publicName(this.table, iid);
-    const cast: CastInfo = { from: 'hand', faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
+    const cast: CastInfo = { from: zone, faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
     this.tapSources(seat, pay);
     // {3}, less what an effect takes off ("the next face-down creature spell you cast this turn costs {3} less").
     const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, null, [], { faceDown: true });
@@ -1732,7 +1747,7 @@ class Live {
     this.tapSources(seat, pay);
     this.payMana(seat, cost, manaCostValue(cost), `Unlock ${halves[door].name}`, { self: pay?.self, short: pay?.short });
     const obj = charsFor(this.view, this.behaviourOf)(iid) ?? objInfo(this.table, iid)!;
-    this.settleWith([{ type: 'choose', seat, iid, key: `door${door}`, value: '1' }], [], [{ kind: 'unlocked', obj, door }]);
+    this.settleWith([{ type: 'choose', seat, iid, key: `door${door}`, value: '1' }], [], [{ kind: 'unlocked', obj, door, ...(card.chosen?.[`door${1 - door}`] === '1' ? { fully: true } : {}) }]);
     this.note(`${who} unlocked ${halves[door].name} (${cost})`);
   }
 
@@ -2300,7 +2315,9 @@ class Live {
       if (r.outcome === 'resolved' && srcDef && this.isPermanentCard(src, top.cast?.face) && !(layoutOf(srcDef) === 'adventure' && top.cast?.half === 1)) {
         tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1 }];
         // "Copy target creature spell, except it isn't legendary": the token has the copy's exceptions (707.9b).
-        if (top.copyExceptions) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions }];
+        // 707.10: the copy has the spell's X; a copied Aura spell's token enters attached to the copy's target (303.4a).
+        const auraOn = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t)?.iid : undefined;
+        if (top.copyExceptions || top.cast?.x !== undefined || auraOn) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions ?? {}, ...(top.cast?.x !== undefined ? { cast: top.cast } : {}), ...(auraOn ? { attachTo: auraOn } : {}) }];
         this.note(`${top.source.name}: the copy becomes a token (707.10f)`);
       }
     } else if (top.kind === 'spell' && src && where && where !== 'battlefield') {

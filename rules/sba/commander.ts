@@ -261,7 +261,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
           ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
           : null;
         if (hit) {
-          const hostName = state.defs[host.copyOf ?? host.defId]?.name ?? 'that permanent';
+          const hostName = faceDownName(state, card.attachedTo) ?? state.defs[host.copyOf ?? host.defId]?.name ?? 'that permanent';
           const reason = `${hostName} has protection from ${qualityWords(hit)}: ${face.name} can't be attached to it`;
           if (/\bAura\b/.test(face.typeLine.split(' — ')[1] ?? '')) {
             out.push({ kind: 'to_graveyard', iid, owner: card.owner, cause: 'unattached_aura', rule: '704.5m', reason, events: [{ type: 'move', seat: card.owner, iids: [iid], to: 'graveyard' }], optional: false });

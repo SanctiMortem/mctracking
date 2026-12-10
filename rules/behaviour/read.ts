@@ -1339,6 +1339,12 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   // Rooms (709.5h): the door this line is printed on gets unlocked (the catalog says which door).
   if (/^When you unlock this door$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'this' } };
+  // Eerie (709.5i): "Whenever an enchantment you control enters and whenever you fully unlock a Room": either event.
+  if ((m = h.match(/^(?:(Whenever .+? enters) and w|W)henever you fully unlock a Room$/i))) {
+    const fully: TriggerEvent = { on: 'unlocked', what: { quantifier: 'a', subtypes: ['Room'], controller: 'you' }, fully: true };
+    const a = m[1] ? readTrigger(m[1]) : null;
+    return m[1] ? (a ? { on: 'any_of', events: [a, fully] } : null) : fully;
+  }
   // 708.8: "When this is turned face up", "Whenever a permanent you control is turned face up".
   if ((m = h.match(/^When(?:ever)? (.+?) is turned face up$/))) {
     const o = readObject(m[1]);
@@ -2287,7 +2293,11 @@ export function readCard(card: ReaderCard, ctx: ReaderContext): CardBehaviour {
       const lines = groupModes(abilityLines(normaliseSelf(f.text ?? '', f.name, f.type ?? '')));
       // Classes (716): "{cost}: Level N" gains the level (a sorcery-speed activated ability); the lines after it work from that level on.
       let level = 0;
+      let leveler = false;
       const abilities = lines.flatMap((l): Ability[] => {
+        // Leveler cards (711.2): what is printed under a LEVEL line holds only at those levels: it stays in the card's words (by hand), never always-on.
+        if (/^LEVEL \d+(?:-\d+|\+)$/.test(l.trim())) leveler = true;
+        if (leveler) return [{ kind: 'unparsed', text: l }];
         const up = /\bClass\b/.test(f.type ?? '') ? l.match(/^((?:\{[^}]+\})+): Level (\d+)$/) : null;
         if (up) {
           level = Number(up[2]);

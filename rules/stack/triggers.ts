@@ -49,7 +49,7 @@ export type GameEvent =
   /** A face-down permanent was turned face up (708.8, 116.2b). */
   | { kind: 'turned_face_up'; obj: ObjInfo }
   /** 709.5h: a Room's door got its unlocked designation (as it entered, or by the special action). */
-  | { kind: 'unlocked'; obj: ObjInfo; door: number }
+  | { kind: 'unlocked'; obj: ObjInfo; door: number; /** Both doors are unlocked now (709.5i). */ fully?: boolean }
   /** Counters were put on a player (poison, 122.1f): "on a permanent or player" triggers see it. */
   | { kind: 'player_counter_placed'; seat: SeatId; counter: string; amount: number; by: SeatId }
   /** A card went from a hand to a graveyard (discarding). */
@@ -337,7 +337,7 @@ export function matches(
       if (ev.kind !== 'turned_face_up') return false;
       return fits(te.what, ev.obj);
     case 'unlocked':
-      if (ev.kind !== 'unlocked' || (te.door !== undefined && te.door !== ev.door)) return false;
+      if (ev.kind !== 'unlocked' || (te.door !== undefined && te.door !== ev.door) || (te.fully && !ev.fully)) return false;
       return fits(te.what, ev.obj);
     case 'land_played': {
       if (ev.kind !== 'land_played') return false;
@@ -525,7 +525,7 @@ export function matches(
 export function contextOf(ev: GameEvent): TriggerContext {
   switch (ev.kind) {
     // "That spell's mana value" (the spell as cast, its X included; 202.3).
-    case 'cast': return { player: ev.seat, ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}) };
+    case 'cast': return { player: ev.seat, ...(ev.iid ? { castIid: ev.iid } : {}), ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}) };
     case 'step': return { player: ev.activeSeat };
     case 'draws': return { player: ev.seat };
     case 'life': return { player: ev.seat, amount: Math.abs(ev.delta) };

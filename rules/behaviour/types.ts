@@ -517,7 +517,7 @@ export type TriggerEvent =
   | { on: 'chapter'; chapters: number[] }
   | { on: 'turned_face_up'; what: ObjectSpec }
   /** "When you unlock this door" (709.5h): the Room gets that door's unlocked designation, as it enters or later. `door`: which one (set by the catalog). */
-  | { on: 'unlocked'; what: ObjectSpec; door?: number }
+  | { on: 'unlocked'; what: ObjectSpec; door?: number; /** "Whenever you fully unlock a Room" (709.5i): only when it gets its second unlocked door. */ fully?: boolean }
   /** "When that mana is spent to cast …": mana from this card's own ability pays for `what`. */
   | { on: 'mana_spent'; what?: ObjectSpec }
   | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any'; /** The object that did it ("a creature you control explores"). */ what?: ObjectSpec }

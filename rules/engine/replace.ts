@@ -46,6 +46,8 @@ export interface ReplaceCtx {
   castOf?: Record<string, CastInfo>;
   /** Permanents entering now that weren't cast (returned from a graveyard, exile or a library): X is 0 for them (107.3m). */
   notCast?: string[];
+  /** Tokens entering now that are copies of Aura spells: what each enters attached to (the copy's target, 707.10f, 303.4a). */
+  attachTo?: Record<string, string>;
   /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
   shieldUsed?: Record<number, number>;
   /**
@@ -536,7 +538,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // own static abilities do to others (a lord raising that toughness) isn't counted yet.
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
           ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore() }
-          : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
+          : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: copied && ctx.castOf[iid].x === undefined ? { ...ctx.castOf[iid], x: 0 } : ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
@@ -622,7 +624,9 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     // unattached, and 704.5m puts it into the graveyard.
     // (707.5: a permanent that entered as a copy of an Aura is that Aura as it enters.)
     const aura = !c.attachedTo ? enchantSpec(ctx.behaviourOf(copied?.defId ?? defIdOf(c)), copied?.face ?? c.faceIndex) : null;
-    if (aura) {
+    const onto = ctx.attachTo?.[iid];
+    if (onto && table.players.some((p) => p.zones.battlefield.includes(onto))) out.push({ type: 'attach', seat: c.controller, iid, to: onto });
+    else if (aura) {
       const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
         const o = x !== iid ? chars(x) : null;
         return !!o && covers({ ...aura, quantifier: 'a', zone: undefined }, o, { controller: c.controller, sourceIid: iid }) === true;
