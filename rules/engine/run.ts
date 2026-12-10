@@ -20,7 +20,7 @@ import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
-import { entryEvents, replaceEvents } from './replace';
+import { aurasStayPut, entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
@@ -553,6 +553,8 @@ export function settle(
     eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer; copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions; cast?: import('@/game/types').CastInfo; attachTo?: string }[];
     /** The permanent whose ability is resolving: tokens it makes and cards it exiles are noted as "created with" / "exiled with" it, when its text speaks of them. */
     by?: string | null;
+    /** These events are a move the players made by hand (the engine doesn't hold it back). */
+    byHand?: boolean;
   } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
@@ -584,7 +586,7 @@ export function settle(
       const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
       return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
     };
-    const replaced = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
+    const replaced0 = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
       // "Your life total can't change", "players can't gain life" (119.7-8): the life event doesn't happen.
       if (e.type === 'life' && e.delta !== 0) {
         const rule = playerCant({ table: out.table, overlay }, behaviourOf, e.seat, ['life_change', e.delta > 0 ? 'gain_life' : 'lose_life']);
@@ -609,6 +611,8 @@ export function settle(
       if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
       return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
     });
+    // 303.4g: an Aura with nothing to enchant doesn't enter.
+    const replaced = options.byHand ? replaced0 : aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes);
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });
@@ -769,6 +773,7 @@ export function settle(
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,
       typeLineOf: (iid) => chars(iid)?.typeLine ?? null,
+      nameOf: (iid) => chars(iid)?.name,
       auras: true,
       // The table keeps commander damage (a 'commander_damage' event per hit; it also marks 21 → lost).
       commanderDamage: Object.fromEntries(out.table.players.map((p) => [p.seat, p.commanderDamage ?? {}])) as never,
@@ -781,7 +786,7 @@ export function settle(
         if (!c || !me || !on || c.faceDown) return null;
         const sub = me.typeLine.split(' — ')[1] ?? '';
         // 704.5p: a creature attached to something becomes unattached (a bestowed Aura isn't a creature while attached).
-        if (/\bcreature\b/i.test(me.typeLine.split(' — ')[0]) && !c.chosen?.bestowed && !/\bAura\b/.test(sub)) return "a creature can't be attached to anything (704.5p)";
+        if (/\bcreature\b/i.test(me.typeLine.split(' — ')[0]) && !c.chosen?.bestowed) return /\bAura\b/.test(sub) ? "an Aura that's also a creature can't enchant anything (303.4d)" : "a creature can't be attached to anything (704.5p)";
         // 301.6: a Fortification stays only on a land.
         if (/\bFortification\b/.test(sub)) return /\bland\b/i.test(on.typeLine.split(' — ')[0]) ? null : `${on.name ?? 'that permanent'} isn't a land`;
         // 301.5c: Equipment stays only on a creature.

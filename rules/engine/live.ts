@@ -427,7 +427,7 @@ class Live {
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
-    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}) });
+    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}) });
     this.table = s.table;
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
     // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
@@ -1396,6 +1396,11 @@ class Live {
     const backDef = info.face === 1 && !info.faceDown ? this.table.defs[card.defId]?.faces?.[1] : undefined;
     if (info.face === 1 && (!backDef || !isModalDfc(this.table.defs[card.defId]))) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'}: only its front face can be cast (712.8a)`);
     if (backDef && /\bLand\b/.test((backDef.typeLine ?? '').split(' — ')[0])) throw new Error(`${backDef.name} is a land: play it, don't cast it (305.9)`);
+    // 305.9, 300.2a: a land card is played, never cast, whatever its other types (a two-part card: its own rules).
+    const landFace = !backDef && !info.faceDown && !twoHalves ? this.table.defs[card.defId]?.faces?.[0]?.typeLine ?? (this.table.defs[card.defId]?.typeLine ?? '').split(' // ')[0] : '';
+    // (Only for a card this player sees: a refusal never names a card deeper in a library or in another hand.)
+    const landSeen = this.zoneOf(iid) === 'library' ? this.table.players[seat]?.zones.library[0] === iid : this.zoneOf(iid) !== 'hand' || !!this.table.players[seat]?.zones.hand.includes(iid);
+    if (landSeen && /\bLand\b/.test(landFace.split(' — ')[0])) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'} is a land: play it, don't cast it (305.9)`);
     // (601.3b: cast bestowed it is an Aura spell, not a creature spell: timing and flash permissions look at that, 702.103b.)
     if (!duringResolution && !twoHalves) this.checkTiming(seat, iid, { kind: 'cast', ...(backDef ? { typeLine: backDef.typeLine ?? '', half: 1 } : info.alt === 'bestow' ? { typeLine: `${(this.table.defs[card.defId]?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` } : info.alt === 'sneak' ? { typeLine: 'Instant' } /* 702.190a: any time you could cast an instant (the step is checked with the cost) */ : {}) });
     // "You may cast that card" (an impulse draw, a card exiled from someone's library): a grant covers it wherever it is.
@@ -3786,7 +3791,10 @@ function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction,
 // Manual moves: applied as they are, then the engine settles what follows.
 declare module './live' {}
 Live.prototype.settleManual = function settleManual(this: Live, events: TableEvent[]) {
-  (this as unknown as { settleWith: (e: TableEvent[], o: []) => void }).settleWith(events, []);
+  // (A move made by hand is the players' own: 303.4g doesn't hold an Aura back, 704.5m still looks at it.)
+  const me = this as unknown as { settleWith: (e: TableEvent[], o: []) => void; byHand?: boolean };
+  me.byHand = true;
+  try { me.settleWith(events, []); } finally { me.byHand = false; }
 };
 interface Live { settleManual(events: TableEvent[]): void }
 
