@@ -2,7 +2,7 @@
  * Rules council, block B04 (CR 400-408 zones, 500-514 turn structure outside combat, 703, 725): each
  * finding the review agreed with, pinned on the phone path with made-up cards.
  */
-import { cast, chars, type CardSpec, names, rec, notes, picking, settle, table, type LiveTable, type Q } from './liveZonesKit';
+import { cast, chars, type CardSpec, names, rec, spell, notes, picking, settle, table, toStep, type LiveTable, type Q } from './liveZonesKit';
 
 const CARDS: Record<string, CardSpec> = {
   Warp: ['Instant', 'Target player takes an extra turn after this one.', undefined, 0],
@@ -99,6 +99,29 @@ describe('B04: what an effect gave a permanent spell stays on the permanent (400
     // Until end of turn: gone on the next turn.
     turns(g, 2);
     expect(chars(g, runner)?.keywords ?? []).not.toContain('haste');
+  });
+});
+
+describe('B04: "your second main phase" (505.1b)', () => {
+  const MAINS: Record<string, CardSpec> = {
+    Bell: ['Artifact', 'At the beginning of your second main phase, you gain 1 life.'],
+    Drum: ['Artifact', 'At the beginning of your postcombat main phase, you gain 10 life.'],
+    Rally: ['Sorcery', '', undefined, 0],
+  };
+  it('B04-04: a main phase added after an extra combat is a postcombat main phase, but not the second one', () => {
+    // (After this main phase, an additional combat phase followed by an additional main phase.)
+    const g = table(MAINS, [['Bell', 'Drum', 'Rally'], []], { Rally: spell('Rally', [{ kind: 'extra_combat', thenMainPhase: true } as never]) });
+    g.put(0, 'Bell', 'Drum');
+    g.act({ kind: 'start' });
+    const before = g.t.players[0].life;
+    cast(g, 'Rally');
+    settle(g);
+    toStep(g, 'end');
+    // The second main phase: both; the third: only the "postcombat" one.
+    expect(g.t.players[0].life - before).toBe(21);
+    expect(g.snap.overlay.mainPhases).toBe(2);
+    turns(g, 2);
+    expect(g.snap.overlay.mainPhases ?? 0).toBe(0);
   });
 });
 

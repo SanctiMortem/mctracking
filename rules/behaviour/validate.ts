@@ -225,7 +225,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       deals_damage: { what: 'ObjectSpec', to: `'player'|'opponent'|'creature'|'any'?`, combat: 'boolean?', excess: 'boolean?' },
       dealt_damage: { what: 'ObjectSpec / Who', combat: 'boolean?', excess: 'boolean?' },
       cast: { what: 'ObjectSpec', who: PLAYER3, nth: 'number?', orCopy: 'boolean?' },
-      step: { step: `'upkeep'|'draw'|'end'|'combat'|'main1'|'main2'|'end_combat'|'untap'`, whose: `'your'|'each'|'opponent'|'enchanted_player'|'next'|'your_next'|'that_turn'` },
+      step: { step: `'upkeep'|'draw'|'end'|'combat'|'main1'|'main2'|'end_combat'|'untap'`, whose: `'your'|'each'|'opponent'|'enchanted_player'|'next'|'your_next'|'that_turn'`, second: 'boolean?' },
       draws: { who: PLAYER3, nth: 'number?', exceptFirstInDrawStep: 'boolean?' },
       gains_life: { who: PLAYER3 }, loses_life: { who: PLAYER3 },
       landfall: { who: PLAYER3 },

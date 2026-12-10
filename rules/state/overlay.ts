@@ -89,6 +89,8 @@ export interface RulesOverlay {
   extraCombats?: number;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
   extraCombatsAfterMain?: number;
+  /** Main phases after the first begun this turn (505.1b: "your second main phase" is the first of them only). */
+  mainPhases?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
   /** While extra turns are being taken: the player whose turn (not an extra one) came last; the turn order carries on after them (500.7). */
@@ -122,6 +124,8 @@ export type OverlayEvent =
   | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
   | { type: 'turn_started'; seat?: SeatId; turn?: number; /** 500.7: an extra turn begins: the seat the turn order carries on after (null: a turn in the normal order begins). */ orderFrom?: SeatId | null }
+  /** A main phase after the turn's first began (505.1b). */
+  | { type: 'main_phase' }
   /** `seat`'s end step began (513.1): their "until your next end step" effects end (611.2b). */
   | { type: 'end_step'; seat: SeatId }
   /** Replace the turn's memory. */
@@ -473,10 +477,12 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
           : { ...o, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
       }
       return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+    case 'main_phase':
+      return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1 };
     case 'city_blessing':
       return { ...o, seq, cityBlessing: { ...(o.cityBlessing ?? {}), [String(e.seat)]: true } };
     case 'turn_started':
-      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}) };
+      return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
     case 'effect':
       return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
     case 'control_changed': {

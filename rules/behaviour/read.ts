@@ -1488,7 +1488,7 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   if ((m = h.match(/^At the beginning of (each combat|each end step|the end step|each upkeep|each player's upkeep|your first main phase|your second main phase)$/))) {
     const step = /combat/.test(m[1]) ? 'combat' : /end step/.test(m[1]) ? 'end' : /upkeep/.test(m[1]) ? 'upkeep' : /first/.test(m[1]) ? 'main1' : 'main2';
-    return { on: 'step', step, whose: /^your/.test(m[1]) ? 'your' : 'each' };
+    return { on: 'step', step, whose: /^your/.test(m[1]) ? 'your' : 'each', ...(/second/.test(m[1]) ? { second: true } : {}) };
   }
   if ((m = h.match(/^(?:When|Whenever) (.+?) enters(?: the battlefield)?(?: under your control)?$/))) {
     if (/^a land you control$/i.test(m[1])) return { on: 'landfall', who: 'you' };
@@ -1535,7 +1535,7 @@ function readTrigger(head: string): TriggerEvent | null {
     return { on: 'step', step: 'combat', whose: m[1] === 'your' ? 'your' : m[1] === 'each player\'s' ? 'each' : 'opponent' };
   }
   if ((m = h.match(/^At the beginning of (your|each) (precombat|postcombat|first|second) main phase$/))) {
-    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each' };
+    return { on: 'step', step: /^(precombat|first)$/.test(m[2]) ? 'main1' : 'main2', whose: m[1] === 'your' ? 'your' : 'each', ...(m[2] === 'second' ? { second: true } : {}) };
   }
   if ((m = h.match(/^At the beginning of (your|each|each opponent's) (upkeep|end step|draw step|combat on your turn)$/))) {
     const step = m[2] === 'end step' ? 'end' : m[2] === 'draw step' ? 'draw' : m[2].startsWith('combat') ? 'combat' : 'upkeep';

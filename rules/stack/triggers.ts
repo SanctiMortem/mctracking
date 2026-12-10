@@ -32,7 +32,7 @@ export type GameEvent =
   | { kind: 'leaves'; obj: ObjInfo; to: ZoneId | null }
   | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId }
   /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 507.1, 513.1). */
-  | { kind: 'step'; step: Step; activeSeat: SeatId }
+  | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
   /** One card drawn (each card is its own event, 121.2). `index`: how many this seat drew this turn, this one included. */
   | { kind: 'draws'; seat: SeatId; index: number; firstInDrawStep: boolean }
@@ -275,6 +275,8 @@ export function matches(
     }
     case 'step': {
       if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
+      // 505.1b: "your second main phase" counts the turn's main phases: a third one (after an added combat phase) isn't it.
+      if (te.second && ev.mainNth !== undefined && ev.mainNth !== 2) return false;
       switch (te.whose) {
         case 'your': return ev.activeSeat === listener.controller;
         case 'each': return true;
