@@ -2459,7 +2459,13 @@ class Live {
     if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     const wereOnStack = new Set(this.stack.items.map((i) => i.id));
-    for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
+    /** 115.7: items whose targets this resolution changed, with the targets that are new to them. */
+    const retargeted: { id: string; fresh: Target[] }[] = [];
+    for (const e of r.stackEvents) {
+      const was = e.type === 'fix_targets' ? this.stack.items.find((i) => i.id === e.id)?.targets : undefined;
+      this.stack = applyStack(this.stack, e);
+      if (was && e.type === 'fix_targets') retargeted.push({ id: e.id, fresh: Object.entries(e.targets).flatMap(([k, v]) => v.filter((t) => !(was[k] ?? []).some((o) => JSON.stringify(o) === JSON.stringify(t)))) });
+    }
     // 707.10c: copies whose controller chose new targets as they were made.
     const freshCopies = this.stack.items.filter((i) => !wereOnStack.has(i.id));
     for (const ct of r.copyTargets ?? []) {
@@ -2613,6 +2619,12 @@ class Live {
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
       o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:dash`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'bounce', what: { quantifier: 'that' }, to: 'hand' }], objects: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
       this.snap = { ...this.snap, overlay: o };
+    }
+    // 115.7 with 603.2, 702.21a: an object a spell or ability was moved onto became its target: "becomes the target" and ward.
+    for (const rt of retargeted) {
+      if (!rt.fresh.length || !this.stack.items.some((i) => i.id === rt.id)) continue;
+      this.targeted(rt.id, rt.fresh);
+      this.ward(rt.id, rt.fresh.flatMap((t) => ('iid' in t ? [t.iid] : [])));
     }
     // Countered spells (by this resolution) go to the graveyard.
     for (const e of r.stackEvents) {
