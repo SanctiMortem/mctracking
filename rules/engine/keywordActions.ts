@@ -35,6 +35,25 @@ const hasSubtype = (h: KeywordHelpers, iid: string, sub: string) => {
 const nameOf = (h: KeywordHelpers, iid: string) => publicName(h.table, iid, 'that card');
 const seatName = (h: KeywordHelpers, seat: SeatId) => h.table.players[seat]?.name ?? 'A player';
 
+/** The Army tokens a resolution's amass made so far (they aren't on the table until it ends). */
+const armiesMade = new WeakMap<object, { seat: SeatId; iid: string; type: string }[]>();
+
+/**
+ * 701.44d, 701.50c: several permanents explore or connive "at the same time": players in APNAP order,
+ * each choosing which of theirs goes first (what each gets depends on it).
+ */
+function inChosenOrder(h: KeywordHelpers, iids: string[], verb: string): string[] {
+  const n = h.table.players.length;
+  const seats = [...new Set(iids.map((x) => h.table.cards[x]?.controller ?? h.me))].sort((a, b) => ((a - h.table.activeSeat + n) % n) - ((b - h.table.activeSeat + n) % n));
+  return seats.flatMap((seat) => {
+    const mine = iids.filter((x) => (h.table.cards[x]?.controller ?? h.me) === seat);
+    if (mine.length < 2) return mine;
+    const a = h.ask({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)` });
+    const order = Array.isArray(a) ? (a as string[]).filter((x) => mine.includes(x)) : [];
+    return [...order, ...mine.filter((x) => !order.includes(x))];
+  });
+}
+
 /** "Elves" → "Elf", "Zombies" → "Zombie" (the Army's creature type, 701.47a). */
 export function singularType(plural: string): string {
   const special: Record<string, string> = { Elves: 'Elf', Dwarves: 'Dwarf', Wolves: 'Wolf', Sphinxes: 'Sphinx', Foxes: 'Fox' };
@@ -212,8 +231,11 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       for (const seat of who) {
         const armies = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) =>
           h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].controller === seat && h.fits(iid, { quantifier: 'a', types: ['creature'] }, seat) && hasSubtype(h, iid, 'Army'));
+        // 701.47a: the Army an earlier amass of this same resolution made is there for the next one.
+        const made = armiesMade.get(h.out) ?? [];
+        armies.push(...made.filter((x) => x.seat === seat).map((x) => x.iid));
         let army: string;
-        if (!armies.length) army = h.mintTokens(seat, armyTokenDef(type), 1)[0];
+        if (!armies.length) { army = h.mintTokens(seat, armyTokenDef(type), 1)[0]; armiesMade.set(h.out, [...made, { seat, iid: army, type }]); }
         else if (armies.length === 1) army = armies[0];
         else {
           const a = h.ask({ kind: 'choose_objects', seat, among: armies, min: 1, max: 1, text: `${seatName(h, seat)}: amass — choose an Army` });
@@ -221,7 +243,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           army = (a as string[]).find((x) => armies.includes(x)) ?? armies[0];
         }
         h.out.tableEvents.push({ type: 'counter', seat, iid: army, kind: '+1/+1', delta: times });
-        if (armies.includes(army) && !hasSubtype(h, army, type)) {
+        if (armies.includes(army) && !made.some((x) => x.iid === army && x.type === type) && !hasSubtype(h, army, type)) {
           h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid: army, until: 'permanent', by: seat, turn: h.table.turn, source: h.item.source.iid, addSubtypes: [type] } });
         }
         h.keywordEvent(seat, 'amass', armies.includes(army) ? army : undefined);
@@ -235,7 +257,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       let iids = h.objects(e.what ?? self, i);
       if (iids === null) return h.manual('connive (choose which creature)');
       if (!iids.length && (e.what ?? self).quantifier === 'this' && h.item.source.iid) iids = [h.item.source.iid];
-      for (const iid of iids) connive(h, iid, times);
+      if (times <= 0) return; // 701.50e: conniving 0 is no event at all
+      for (const iid of inChosenOrder(h, iids, 'connive')) connive(h, iid, times);
       return;
     }
 
@@ -245,7 +268,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       let iids = h.objects(e.what ?? self, i);
       if (iids === null) return h.manual('explore (choose which creature)');
       if (!iids.length && (e.what ?? self).quantifier === 'this' && h.item.source.iid) iids = [h.item.source.iid];
-      for (const iid of iids) for (let k = 0; k < times; k++) explore(h, iid);
+      for (const iid of inChosenOrder(h, iids, 'explore')) for (let k = 0; k < times; k++) explore(h, iid);
       return;
     }
 
@@ -454,7 +477,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (iids === null) return h.manual('exert (choose which permanent)');
       for (const iid of iids) {
         if (h.zoneNow(iid) !== 'battlefield') continue;
-        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'exerted', value: String(h.table.turn) });
+        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'exerted', value: String(h.table.turn) }, { type: 'choose', seat: h.me, iid, key: 'exertedBy', value: String(h.me) });
         h.keywordEvent(h.me, 'exert', iid);
       }
       return;
@@ -484,9 +507,17 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
     case 'airbend': {
       const stackTargets = (h.legal[`t${i}`] ?? []).filter((t) => 'stackId' in t);
       const iids = (h.objects(e.what ?? self, i) ?? []).filter((x) => h.zoneNow(x) === 'battlefield');
-      if (stackTargets.length) h.manual('airbend a spell: exile it from the stack by hand; its owner may cast it for {2} while it stays exiled');
-      if (!iids.length) { if (!stackTargets.length && h.objects(e.what ?? self, i) === null) h.manual('airbend (choose what)'); return; }
-      const cards = iids.filter((x) => !h.table.cards[x].isToken);
+      // A spell: it leaves the stack for exile (not countered); its card gets the same permission. A copy just ceases to exist.
+      const spells: string[] = [];
+      for (const t of stackTargets) {
+        const it = 'stackId' in t ? h.ctx.stackItems?.find((x) => x.id === t.stackId) : undefined;
+        if (!it) continue;
+        h.out.stackEvents.push({ type: 'counter', id: it.id, by: h.me, exiled: true });
+        const card = it.kind === 'spell' && !it.copy ? it.source.iid : null;
+        if (card && h.table.cards[card] && h.zoneNow(card) !== 'battlefield') { h.out.tableEvents.push({ type: 'move', seat: h.table.cards[card].owner, iids: [card], to: 'exile', resolved: true }); h.moved[card] = 'exile'; spells.push(card); }
+      }
+      if (!iids.length && !spells.length) { if (!stackTargets.length && h.objects(e.what ?? self, i) === null) h.manual('airbend (choose what)'); return; }
+      const cards = [...iids.filter((x) => !h.table.cards[x].isToken), ...spells];
       h.moveEach(iids, 'exile');
       for (const x of cards) h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, cost: '{2}' } });
       h.keywordEvent(h.me, 'airbend');
@@ -539,7 +570,8 @@ function connive(h: KeywordHelpers, iid: string, n: number) {
   h.out.tableEvents.push({ type: 'draw', seat, count: n });
   for (const x of drawn) h.moved[x] = 'hand';
   h.library[seat] = h.library[seat].slice(n);
-  const hand = [...h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand'), ...drawn.filter((x) => !h.table.players[seat].zones.hand.includes(x))];
+  // (The resolving spell's own card waits in its owner's hand list: it is on the stack, not a card to discard.)
+  const hand = [...h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand' && x !== h.item.source.iid), ...drawn.filter((x) => !h.table.players[seat].zones.hand.includes(x))];
   let gone: string[];
   if (hand.length <= n) gone = hand;
   else {
@@ -612,7 +644,7 @@ function venture(h: KeywordHelpers, seat: SeatId, undercity: boolean) {
 
 function manifest(h: KeywordHelpers, seat: SeatId, dread: boolean, as: 'manifest' | 'cloak' = 'manifest') {
   const top = h.library[seat].slice(0, dread ? 2 : 1);
-  if (!top.length) return;
+  if (!top.length) { if (dread) h.keywordEvent(seat, 'manifest dread'); return; } // 701.62b: done, even with nothing to do
   let pick = top[0];
   if (dread && top.length > 1) {
     const a = h.ask({ kind: 'choose_objects', seat, among: top, min: 1, max: 1, text: `${seatName(h, seat)}: manifest dread — choose the card to manifest (the other goes to your graveyard)` });
