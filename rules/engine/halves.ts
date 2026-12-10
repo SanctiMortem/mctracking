@@ -64,10 +64,10 @@ export const ownManaCost = (def: Pick<CardDef, 'manaCost'> | undefined | null): 
   return c && c.includes(' // ') ? c.split(' // ')[0].trim() || null : c;
 };
 
-/** "{2}{W}{W}" → 4 (X as 0, hybrid as 1): a half's mana value. */
+/** "{2}{W}{W}" → 4 (X as 0; a hybrid symbol counts its largest part, 202.3f: {W/U} 1, {2/B} 2): a half's mana value. */
 export function halfManaValue(cost: string | null): number {
   let n = 0;
-  for (const m of (cost ?? '').matchAll(/\{([^}]+)\}/g)) n += /^\d+$/.test(m[1]) ? Number(m[1]) : m[1] === 'X' ? 0 : 1;
+  for (const m of (cost ?? '').matchAll(/\{([^}]+)\}/g)) n += m[1] === 'X' ? 0 : Math.max(...m[1].split('/').map((x) => (/^\d+$/.test(x) ? Number(x) : 1)));
   return n;
 }
 

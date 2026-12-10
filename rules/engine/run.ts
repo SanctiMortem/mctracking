@@ -20,7 +20,7 @@ import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
-import { entryEvents, replaceEvents } from './replace';
+import { aurasStayPut, entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
@@ -553,6 +553,8 @@ export function settle(
     eliminated?: SeatId[]; extraEvents?: GameEvent[]; keywordsOf?: (iid: string) => string[]; choose?: (q: Question) => Answer; copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions; cast?: import('@/game/types').CastInfo; attachTo?: string }[];
     /** The permanent whose ability is resolving: tokens it makes and cards it exiles are noted as "created with" / "exiled with" it, when its text speaks of them. */
     by?: string | null;
+    /** These events are a move the players made by hand (the engine doesn't hold it back). */
+    byHand?: boolean;
   } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
@@ -584,7 +586,7 @@ export function settle(
       const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
       return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
     };
-    const replaced = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
+    const replaced0 = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
       // "Your life total can't change", "players can't gain life" (119.7-8): the life event doesn't happen.
       if (e.type === 'life' && e.delta !== 0) {
         const rule = playerCant({ table: out.table, overlay }, behaviourOf, e.seat, ['life_change', e.delta > 0 ? 'gain_life' : 'lose_life']);
@@ -609,6 +611,8 @@ export function settle(
       if (e.type !== 'move' || e.to === 'hand' || e.to === 'library' || !e.iids.some(keeps)) return [e];
       return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
     });
+    // 303.4g: an Aura with nothing to enchant doesn't enter.
+    const replaced = options.byHand ? replaced0 : aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes);
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });
@@ -637,7 +641,7 @@ export function settle(
     // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0. A token neither.
     const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library' || (e.from === null && e.obj.isToken)) ? [e.obj.iid] : []));
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
-    // 714.3a: as a Saga enters, its controller puts a lore counter on it.
+    // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
     for (const iid of entered) {
@@ -728,13 +732,17 @@ export function settle(
     if (backNow.length) batch(backNow, []);
   };
 
-  // 714.3b: as the active player's precombat main phase begins, a lore counter goes on each Saga they control.
+  // 715.3c: as the active player's precombat main phase begins, a lore counter goes on each Saga they control
+  // that has a chapter ability (one that lost all its abilities stays at its count).
   const main1 = (options.extraEvents ?? []).find((e) => e.kind === 'step' && e.step === 'main1');
   const lore: TableEvent[] = main1 && main1.kind === 'step'
-    ? view.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => view.table.cards[iid]?.controller === main1.activeSeat && isSaga(view.table, iid))
+    ? view.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => view.table.cards[iid]?.controller === main1.activeSeat && isSaga(view.table, iid) && !charsFor(view, behaviourOf)(iid)?.noAbilities)
       .map((iid) => ({ type: 'counter' as const, seat: main1.activeSeat, iid, kind: 'lore', delta: 1 }))
     : [];
   batch([...tableEvents, ...lore], overlayEvents, options.extraEvents);
+  // 726.4 / 727.4: a monarch (or the player with the initiative) who left in these very events (a concession) hands it over at the same time.
+  const handedNow = handOverDesignations(view.table, out.table);
+  if (handedNow.length) batch(handedNow, [], handedNow.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
   // 800.4a: a player who left (conceded, or lost) takes their things along at once, before the next state-based
   // check (an Aura left on nothing goes in the same step). Not when that ends the game (104.2a: the board stays).
   const departed = new Set<SeatId>();
@@ -765,6 +773,7 @@ export function settle(
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,
       typeLineOf: (iid) => chars(iid)?.typeLine ?? null,
+      nameOf: (iid) => chars(iid)?.name,
       auras: true,
       // The table keeps commander damage (a 'commander_damage' event per hit; it also marks 21 → lost).
       commanderDamage: Object.fromEntries(out.table.players.map((p) => [p.seat, p.commanderDamage ?? {}])) as never,
@@ -777,7 +786,7 @@ export function settle(
         if (!c || !me || !on || c.faceDown) return null;
         const sub = me.typeLine.split(' — ')[1] ?? '';
         // 704.5p: a creature attached to something becomes unattached (a bestowed Aura isn't a creature while attached).
-        if (/\bcreature\b/i.test(me.typeLine.split(' — ')[0]) && !c.chosen?.bestowed && !/\bAura\b/.test(sub)) return "a creature can't be attached to anything (704.5p)";
+        if (/\bcreature\b/i.test(me.typeLine.split(' — ')[0]) && !c.chosen?.bestowed) return /\bAura\b/.test(sub) ? "an Aura that's also a creature can't enchant anything (303.4d)" : "a creature can't be attached to anything (704.5p)";
         // 301.6: a Fortification stays only on a land.
         if (/\bFortification\b/.test(sub)) return /\bland\b/i.test(on.typeLine.split(' — ')[0]) ? null : `${on.name ?? 'that permanent'} isn't a land`;
         // 301.5c: Equipment stays only on a creature.
@@ -823,7 +832,7 @@ export function settle(
     out.sba.push(...automatic);
     const beforeLoss = out.table;
     batch([...automatic.flatMap((p) => p.events!), ...decided], [], [], true);
-    // 724.4 / 725.4: a monarch who left hands it to the active player (or the next one).
+    // 726.4 / 727.4: a monarch who left hands it to the active player (or the next one).
     const handed = handOverDesignations(beforeLoss, out.table);
     if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
     depart();
