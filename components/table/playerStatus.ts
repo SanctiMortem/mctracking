@@ -124,7 +124,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exiledWith', 'createdWith', 'option', 'player', 'opponent']);
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent']);
 
 const CHOSEN_WORDS: Record<string, string> = { creature_type: 'chosen type', color: 'chosen colour', card_type: 'chosen card type', card_name: 'chosen name', name: 'chosen name', player: 'chosen player', number: 'chosen number', basic_land_type: 'chosen land type' };
 

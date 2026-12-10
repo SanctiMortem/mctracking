@@ -454,7 +454,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (iids === null) return h.manual('exert (choose which permanent)');
       for (const iid of iids) {
         if (h.zoneNow(iid) !== 'battlefield') continue;
-        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'exerted', value: String(h.table.turn) });
+        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'exerted', value: String(h.table.turn) }, { type: 'choose', seat: h.me, iid, key: 'exertedBy', value: String(h.me) });
         h.keywordEvent(h.me, 'exert', iid);
       }
       return;

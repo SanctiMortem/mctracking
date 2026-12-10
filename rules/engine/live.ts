@@ -2157,7 +2157,7 @@ class Live {
           // 701.43a: exert — it won't untap during its controller's next untap step (noted on the permanent).
           if (c.name.toLowerCase() === 'exert') {
             if (this.zoneOf(iid) !== 'battlefield') throw new Error(`${name}: only a permanent on the battlefield can be exerted (701.43a)`);
-            out.push({ type: 'choose', seat, iid, key: 'exerted', value: String(this.table.turn) });
+            out.push({ type: 'choose', seat, iid, key: 'exerted', value: String(this.table.turn) }, { type: 'choose', seat, iid, key: 'exertedBy', value: String(seat) });
             break;
           }
           // 701.67 waterbend {N}: pay {N}; while paying it, each untapped artifact or creature you control
