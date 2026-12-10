@@ -1389,7 +1389,7 @@ class Live {
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
     // 723.3c: a prepared permanent's controller may cast a copy of its prepare spell.
-    if (!duringResolution && this.zoneOf(iid) === 'battlefield' && card.controller === seat && isPrepared(card) && prepareSpellOf(this.table.defs[card.defId])) { this.castPrepared(seat, iid, targets, pay); return; }
+    if (!duringResolution && this.zoneOf(iid) === 'battlefield' && card.controller === seat && isPrepared(card) && prepareSpellOf(this.table.defs[card.copyOf ?? card.defId])) { this.castPrepared(seat, iid, targets, pay); return; }
     // A card with two halves (split, adventurer, Room): each half has its own timing, checked once the half is known.
     const twoHalves = !info.faceDown && !!layoutOf(this.table.defs[card.defId]);
     // 712.11b: a modal double-faced card cast as its back face is cast when that face's type allows.
@@ -1456,13 +1456,16 @@ class Live {
       const within = (k: number) => mvMax === undefined || (isAdventure && k === 0 ? def.manaValue ?? halfManaValue(halves![0].manaCost) : halfManaValue(halves![k].manaCost)) <= mvMax;
       // An adventurer card exiled "on an adventure" is cast from there as the permanent only.
       const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
+      // 305.9, 716.3: an adventurer card whose permanent part is a land is played as a land, never cast; only its Adventure is a spell.
+      const landPart = isAdventure && /\bLand\b/.test(halves![0].typeLine.split(' — ')[0]);
+      if (landPart && !duringResolution && (away || cast.half === 0)) throw new Error(`${halves![0].name} is a land: play it, don't cast it (305.9)`);
       // 702.127b: a half with aftermath is cast only from the graveyard.
       const aftermath = (k: number) => isSplit && b!.faces[k].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
       // 702.127a, 709.3a: from the graveyard only the aftermath half has a permission of its own; the other half
       // is offered there only when something lets its controller cast spells from the graveyard.
       const yardOnlyAftermath = isSplit && zone === 'graveyard' && !duringResolution && !grant && (aftermath(0) || aftermath(1))
         && !activeStatics(this.view, this.behaviourOf).some((s) => s.effect.kind === 'play_from' && s.controller === seat && s.effect.zone === 'graveyard');
-      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && !(yardOnlyAftermath && !aftermath(k) && cast.half === undefined) && within(k)
+      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(landPart && k === 0) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && !(yardOnlyAftermath && !aftermath(k) && cast.half === undefined) && within(k)
         && !(duringResolution && (isSplit || isAdventure) && this.uncastableNow(seat, iid, k)));
       if (cast.half === undefined) {
         const open = can.filter((k) => !problem(k));
@@ -1470,12 +1473,12 @@ class Live {
         if (!open.length) throw new Error(problem(can[0])!);
         const canFuse = isSplit && zone === 'hand' && open.length === 2 && b!.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'fuse'));
         const choices: { half: 0 | 1 | 'fuse'; label: string }[] = [
-          ...open.map((k) => ({ half: k, label: `${halves![k].name}${halves![k].manaCost ? ` ${halves![k].manaCost}` : ''}${isAdventure && k === 1 ? ' (adventure)' : ''}` })),
+          ...open.map((k) => ({ half: k, label: `${halves![k].name}${halves![k].manaCost ? ` ${halves![k].manaCost}` : ''}${isAdventure && k === 1 ? (isOmen(def) ? ' (omen)' : ' (adventure)') : ''}` })),
           ...(canFuse ? [{ half: 'fuse' as const, label: `Both (fused)${halves!.every((h) => h.manaCost) ? ` ${halves!.map((h) => h.manaCost).join('')}` : ''}` }] : []),
         ];
         if (choices.length === 1) cast.half = choices[0].half;
         else {
-          const a = Number(this.choose({ kind: 'choose_option', seat, options: choices.map((c) => c.label), text: `${who}: cast which ${isRoom ? 'door' : isAdventure ? 'part' : 'half'} of ${def.name}? (${isRoom ? '709.5' : '709.3'})` }));
+          const a = Number(this.choose({ kind: 'choose_option', seat, options: choices.map((c) => c.label), text: `${who}: cast which ${isRoom ? 'door' : isAdventure ? 'part' : 'half'} of ${def.name}? (${isRoom ? '709.5' : isAdventure ? (isOmen(def) ? '721.3' : '716.3') : '709.3'})` }));
           cast.half = (choices[Number.isInteger(a) && a >= 0 && a < choices.length ? a : 0]).half;
         }
       } else {
@@ -1899,7 +1902,7 @@ class Live {
    */
   private castPrepared(seat: SeatId, iid: string, targets: Record<string, Target[]>, pay?: Payment) {
     const card = this.table.cards[iid];
-    const def = this.table.defs[card.defId];
+    const def = this.table.defs[card.copyOf ?? card.defId]; // (723.2b: the prepare spell is copied with the rest)
     const prep = prepareSpellOf(def)!;
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const idx = b?.faces[1]?.abilities.findIndex((a) => a.kind === 'spell') ?? -1;
@@ -2268,12 +2271,12 @@ class Live {
     if (!b || !a || a.kind !== 'activated') throw new Error('That card has no such ability');
     // 602.2: only a permanent's controller can activate its abilities.
     if (!byHand && this.zoneOf(iid) === 'battlefield' && card.controller !== seat && !/any player may activate/i.test(this.table.defs[card.defId]?.oracleText ?? '')) throw new Error(`${b.name}: only its controller can activate its abilities (602.2)`);
-    // 716.2: a Class's abilities work from their level up; "Level N" can be activated only at level N−1.
+    // 717.2: a Class's abilities work from their level up; "Level N" can be activated only at level N−1.
     const levelUp = a.effects.find((e) => e.kind === 'level_up');
-    if (!byHand && a.level !== undefined && a.level > levelOf(card)) throw new Error(`${b.name}: that ability works from level ${a.level} (716.2a)`);
+    if (!byHand && a.level !== undefined && a.level > levelOf(card)) throw new Error(`${b.name}: that ability works from level ${a.level} (717.2a)`);
     if (!byHand && !choiceAllows(a, card)) throw new Error(`${b.name}: that ability belongs to ${a.chosen}, which wasn't chosen for it`);
     if (!byHand && doorLocked(card.chosen, a) && this.zoneOf(iid) === 'battlefield') throw new Error(`${b.name}: that door is locked (709.5)`);
-    if (!byHand && levelUp && levelUp.kind === 'level_up' && levelOf(card) !== levelUp.to - 1) throw new Error(`${b.name}: it is level ${levelOf(card)}; level ${levelUp.to} comes after level ${levelUp.to - 1} (716.2b)`);
+    if (!byHand && levelUp && levelUp.kind === 'level_up' && levelOf(card) !== levelUp.to - 1) throw new Error(`${b.name}: it is level ${levelOf(card)}; level ${levelUp.to} comes after level ${levelUp.to - 1} (717.2a)`);
     if (!byHand) this.checkTiming(seat, iid, { kind: 'activate', index, face });
     // 113.6: an ability that works from a hand or graveyard (cycling 702.29a, unearth) only works there, for its owner.
     if (a.zone && a.zone !== 'battlefield' && (this.zoneOf(iid) !== a.zone || card.owner !== seat)) throw new Error(`${b.name}: ${a.keyword ?? 'that ability'} works only from your ${a.zone}`);
@@ -2421,7 +2424,8 @@ class Live {
     const noLands = playerCant(this.view, this.behaviourOf, seat, ['play_lands']);
     if (noLands) throw new Error(`You can't play lands (${nameOfCard(this.table, noLands.sourceIid)})`);
     // 305.1: from somewhere other than the hand only when something lets you (a Crucible, "play lands from the top of your library").
-    if (zone !== 'hand') this.permissionFor(seat, iid, zone, 'play');
+    // (716.3d: a land exiled on an adventure may be played from there by the player who cast the Adventure.)
+    if (zone !== 'hand' && !(zone === 'exile' && (this.snap.adventures ?? []).includes(iid))) this.permissionFor(seat, iid, zone, 'play');
     if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
     const turn = want !== card.faceIndex ? [{ type: 'transform', seat, iid } as TableEvent] : [];
     this.settleWith([{ type: 'move', seat, iids: [iid], to: 'battlefield', played: true }, ...turn], []);
@@ -2674,8 +2678,9 @@ class Live {
       // Its controller may cast it later from exile, as the permanent only.
       const owner = this.table.cards[src].owner;
       this.snap = { ...this.snap, adventures: [...(this.snap.adventures ?? []).filter((x) => this.zoneOf(x) === 'exile'), src] };
-      if (owner !== top.controller) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [src], seat: top.controller, mode: 'cast', until: 'permanent', by: top.controller, turn: this.table.turn } }) };
-      this.note(`${top.source.name}: ${srcDef?.name.split(' // ')[0]} is exiled on an adventure — ${this.table.players[top.controller]?.name} may cast it from exile later`);
+      const asLand = /\bLand\b/.test((halvesOf(srcDef)?.[0].typeLine ?? '').split(' — ')[0]);
+      if (owner !== top.controller) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [src], seat: top.controller, mode: asLand ? 'play' : 'cast', until: 'permanent', by: top.controller, turn: this.table.turn } }) };
+      this.note(`${top.source.name}: ${srcDef?.name.split(' // ')[0]} is exiled on an adventure — ${this.table.players[top.controller]?.name} may ${asLand ? 'play it as a land' : 'cast it'} from exile later`);
     }
     // 508.4: tokens created attacking are put into combat (never declared: no attack triggers). Several
     // batches of the same token (one per opponent) take the new tokens in the order they were made.

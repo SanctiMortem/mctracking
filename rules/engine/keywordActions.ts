@@ -15,6 +15,7 @@ import { EARTHBEND_TARGET, type KeywordHelpers } from '../stack/resolve';
 import { defIdOf, objInfo } from './objects';
 import { armyTokenDef, predefinedTokenDef } from './tokens';
 import { dungeonNamed, dungeons, isLastRoom } from './designations';
+import { isPrepared, prepareSpellOf } from './prepared';
 import { keywordAbilityAction } from './keywordAbilities';
 
 type KeywordEffect = Extract<Effect, { kind: 'keyword_action' }>;
@@ -283,7 +284,16 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
-    // 724: the monarch draws at their end step; combat damage to them takes it (rules/engine/designations.ts).
+    // 723.3a: "this creature becomes prepared": the designation, only with a prepare spell and when it isn't prepared already.
+    case 'prepared': {
+      const src = h.item.source.iid;
+      const c = src ? h.table.cards[src] : undefined;
+      if (!src || !c || h.zoneNow(src) !== 'battlefield' || isPrepared(c) || !prepareSpellOf(h.table.defs[c.copyOf ?? c.defId])) return;
+      h.out.tableEvents.push({ type: 'choose', seat: c.controller, iid: src, key: 'prepared', value: '1' });
+      return;
+    }
+
+    // 726: the monarch draws at their end step; combat damage to them takes it (rules/engine/designations.ts).
     case 'monarch':
     case 'initiative': {
       if (!who || who.length !== 1) return h.manual(`${name === 'monarch' ? 'become the monarch' : 'take the initiative'} (who?)`);

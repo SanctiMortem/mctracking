@@ -1923,8 +1923,10 @@
        },
        "effects": [
         {
-         "kind": "unparsed",
-         "text": "prepared"
+         "kind": "keyword_action",
+         "name": "prepared",
+         "who": "you",
+         "rule": "723.3a"
         }
        ]
       }

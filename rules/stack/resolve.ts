@@ -2650,8 +2650,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const doer = first && (first.kind === 'discard' || first.kind === 'sacrifice') ? players(first.who, i) : null;
         if (first && doer?.length === 1) {
           const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
+          // (Discarding a whole hand can always be done, a hand of no cards included: only a counted discard needs a card.)
           const able = first.kind === 'discard'
-            ? zonesOf(doer[0]).hand.some((x) => zoneNow(x) === 'hand' && !onStackCards.has(x)) || Object.entries(moved).some(([x, z]) => z === 'hand' && table.cards[x]?.owner === doer[0])
+            ? first.amount === 'hand' || zonesOf(doer[0]).hand.some((x) => zoneNow(x) === 'hand' && !onStackCards.has(x)) || Object.entries(moved).some(([x, z]) => z === 'hand' && table.cards[x]?.owner === doer[0])
             : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
           if (!able) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         }
@@ -2672,7 +2673,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // "That player may … they may copy this spell": what they do under the "may", they do (707.10); what follows "if they do" is the controller's again.
           const mayBefore = mayBy; mayBy = who[0]; run(e.effects, false); mayBy = mayBefore;
           // "If you do" is true only when the action was done (a search that finds nothing was still a search).
-          if (first?.kind === 'discard' && tally.cards_discarded_this_way === discardedBefore) tally.did = false;
+          if (first?.kind === 'discard' && first.amount === 'hand') tally.did = true;
+          else if (first?.kind === 'discard' && tally.cards_discarded_this_way === discardedBefore) tally.did = false;
           if (tally.did !== false || first?.kind === 'search_library') { if (e.ifDo) run(e.ifDo, false); } else if (e.ifNot) run(e.ifNot, false);
         }
         else if (e.ifNot) run(e.ifNot, false);

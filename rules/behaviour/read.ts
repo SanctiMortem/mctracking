@@ -356,6 +356,7 @@ const KEYWORD_ACTION_READERS: Reader[] = [
     return a && b ? { kind: 'fight', a, b } : null;
   },
   (s) => (/^you become the monarch$/i.test(s) ? { kind: 'keyword_action', name: 'monarch', who: 'you', rule: '724' } : null),
+  (s) => (/^this(?: creature| permanent)? becomes prepared$/i.test(s) ? { kind: 'keyword_action', name: 'prepared', who: 'you', rule: '723.3a' } : null),
   (s) => (/^you take the initiative$/i.test(s) ? { kind: 'keyword_action', name: 'initiative', who: 'you', rule: '725' } : null),
   (s) => (/^venture into the dungeon$/i.test(s) ? { kind: 'keyword_action', name: 'venture', who: 'you', rule: '701.49' } : null),
   (s) => {

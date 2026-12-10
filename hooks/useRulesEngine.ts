@@ -646,7 +646,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (from && !isLand && zone === 'library') { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
     }
     if (zone && zone !== 'battlefield' && (zone !== 'library' || grant) && !onStack) {
-      if (isLand && (zone === 'hand' || grant?.mode === 'play')) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      // 716.3d: a land exiled on an adventure is played from there (a land drop), by the player who cast its Adventure.
+      const landAway = isLand && zone === 'exile' && !grant && (s.adventures ?? []).includes(iid) && card.owner === SEAT;
+      if (isLand && (zone === 'hand' || grant?.mode === 'play' || landAway)) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      // 305.9, 716.3: a land with an Adventure: the land is played, its Adventure is cast as a spell.
+      const landTrip = isLand && layoutOf(def) === 'adventure' && b?.faces.length === 2 && !landAway ? halvesOf(def)?.[1] : undefined;
+      if (landTrip && (zone === 'hand' || grant)) {
+        const d = why({ kind: 'cast', typeLine: landTrip.typeLine, half: 1 });
+        out.push({ label: `Cast ${landTrip.name}`, hint: d ?? `${landTrip.typeLine.split(' — ')[1] ?? 'Adventure'} ${landTrip.manaCost ?? ''} · then exiled, to play the land later`.trim(), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
+      }
       // 712.12: a modal double-faced card with a land back face can be played as that land.
       const back = def?.faces?.[1];
       // (From exile too when an effect says "you may play that card": either face, 712.12. Not from a graveyard: there it is only its front face, 712.8a.)
@@ -723,7 +731,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     }
     // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.
     // 723.3c: a prepared permanent: its controller may cast a copy of its prepare spell.
-    const prep = zone === 'battlefield' && !card.faceDown && isPrepared(card) ? prepareSpellOf(def) : null;
+    const prep = zone === 'battlefield' && !card.faceDown && isPrepared(card) ? prepareSpellOf(g.state.defs[card.copyOf ?? card.defId]) : null;
     if (prep && !onStack) {
       const d = why({ kind: 'cast', typeLine: prep.typeLine, half: 1 });
       out.push({ label: `Cast ${prep.name}`, hint: d ?? `${prep.manaCost} · its prepare spell (it stops being prepared)`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt: { alt: 'other', label: prep.name, mana: prep.manaCost || '{0}', costs: [] } }); } });
