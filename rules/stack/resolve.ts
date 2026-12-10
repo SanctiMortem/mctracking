@@ -32,7 +32,7 @@ import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, creatureTypes, defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
-import { predefinedTokenDef } from '../engine/tokens';
+import { predefinedTokenDef, tokenTypeLine } from '../engine/tokens';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, effectWords, optionWords, specWords } from './words';
@@ -2013,7 +2013,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           toughness: sized(e.token.toughness),
           ...(e.token.abilities?.length ? { abilities: e.token.abilities } : {}),
           colors: (e.token.colors ?? []).map((c) => ({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' })[c] ?? '').filter(Boolean),
-          typeLine: `Token ${types.map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${e.token.name}`,
+          typeLine: tokenTypeLine(e.token.name, types),
           ...(e.token.keywords?.length ? { keywords: e.token.keywords } : {}),
         });
         for (const seat of who) {

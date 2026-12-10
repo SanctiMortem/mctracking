@@ -46,6 +46,19 @@ export function predefinedTokenDef(name: string): CardDef | null {
   };
 }
 
+const TOKEN_CARD_TYPES = new Set(['token', 'legendary', 'snow', 'basic', 'world', 'artifact', 'creature', 'enchantment', 'land', 'planeswalker', 'battle', 'kindred', 'tribal']);
+/**
+ * The type line of a token an effect describes (111.4): its card types, then its subtypes. The name is
+ * only the name: a token created with a name of its own keeps the subtypes the effect gives it; a
+ * token with no subtype words among its types is named after its subtype, which is then the name.
+ */
+export function tokenTypeLine(name: string, types: string[]): string {
+  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const main = types.filter((t) => TOKEN_CARD_TYPES.has(t.toLowerCase()) && t.toLowerCase() !== 'token');
+  const subs = types.filter((t) => !TOKEN_CARD_TYPES.has(t.toLowerCase()));
+  return `Token ${main.map(cap).join(' ')} — ${subs.length ? subs.map(cap).join(' ') : name}`;
+}
+
 /** A 0/0 black <Type> Army creature token (amass, 701.47a). */
 export function armyTokenDef(type: string): CardDef {
   return {

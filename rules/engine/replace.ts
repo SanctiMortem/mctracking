@@ -31,7 +31,7 @@ import { activeReplacements, activeStatics, covers, type ActiveReplacement } fro
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
-import { predefinedTokenDef } from './tokens';
+import { predefinedTokenDef, tokenTypeLine } from './tokens';
 import { customTokenDef } from '@/game/actions';
 import { cantPayLife, countersBarred, drawCap, permanentCant, ruleSource, untapStep } from './restrictions';
 
@@ -203,7 +203,7 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
       name: t.name, power: t.power ?? null, toughness: t.toughness ?? null,
       ...(t.abilities?.length ? { abilities: t.abilities } : {}),
       colors: (t.colors ?? []).map((c) => COLOR[c] ?? '').filter(Boolean),
-      typeLine: `Token ${t.types.filter((x) => x !== t.name).map((x) => x[0].toUpperCase() + x.slice(1)).join(' ')} — ${t.name}`,
+      typeLine: tokenTypeLine(t.name, t.types.filter((x) => x !== t.name)),
       ...(t.keywords?.length ? { keywords: t.keywords } : {}),
     });
     const src = table.cards[r.sourceIid];
@@ -293,6 +293,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       }
       case 'token_create': {
         if (e.emblem) { out.push(e); break; } // 114.1: an emblem is not a token
+        if (e.notCreated) { out.push(e); break; } // 111.13: a spell copy becoming a token isn't "created": no doublers, no "instead"
         // "Instead" (Divine Visitation): tokens of one kind become another.
         let ev = e;
         let changedBy = '';
@@ -304,7 +305,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           const make = x.effects.length === 1 && x.effects[0].kind === 'create_token' ? x.effects[0] : null;
           if (!make || make.token.copyOf) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replace the tokens by hand`); continue; }
           changedBy = nameOf(table, r.sourceIid);
-          ev = { ...ev, def: { ...e.def, id: `token:${make.token.name}:${make.token.power ?? ''}/${make.token.toughness ?? ''}`, name: make.token.name, power: make.token.power ?? null, toughness: make.token.toughness ?? null, typeLine: `Token ${make.token.types.filter((t) => t !== make.token.name).map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')} — ${make.token.name}` } };
+          ev = { ...ev, def: { ...e.def, id: `token:${make.token.name}:${make.token.power ?? ''}/${make.token.toughness ?? ''}`, name: make.token.name, power: make.token.power ?? null, toughness: make.token.toughness ?? null, typeLine: tokenTypeLine(make.token.name, make.token.types.filter((t) => t !== make.token.name)) } };
         }
         // "Those tokens plus an additional [token]" (614.1a): worked out with the doublers, in the order the player picks.
         const changers = multiplies(reps, 'tokens').filter((r) => whoCovers(r.effect.who, ev.seat, r.controller));

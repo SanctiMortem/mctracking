@@ -2484,7 +2484,7 @@ class Live {
       // 707.10f / 608.3f: a copy of a permanent spell becomes a token as it resolves; a copy of an instant or
       // sorcery just stops existing. The card itself isn't the copy: it stays where it is.
       if (r.outcome === 'resolved' && srcDef && this.isPermanentCard(src, top.cast?.face) && !(layoutOf(srcDef) === 'adventure' && top.cast?.half === 1)) {
-        tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1 }];
+        tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1, notCreated: true }];
         // "Copy target creature spell, except it isn't legendary": the token has the copy's exceptions (707.9b).
         if (top.copyExceptions) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions }];
         this.note(`${top.source.name}: the copy becomes a token (707.10f)`);
