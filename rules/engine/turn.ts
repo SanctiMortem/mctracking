@@ -111,6 +111,9 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   const warnings: string[] = [];
   const view = combat?.view;
 
+  // 511.3, 500.5a: creatures are removed from combat, and "until end of combat" ends, as the end of combat step
+  // ENDS: during the step they are still attacking and blocking.
+  if (now === 'end_of_combat') overlayEvents.push({ type: 'end_combat' });
   if (now === undefined) step = 'untap'; // the engine takes over at the start of the current turn
   else if (now === 'cleanup' && again) step = 'cleanup';
   else if (now === 'cleanup') {
@@ -220,9 +223,6 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
       warnings.push(...r.warnings);
       break;
     }
-    case 'end_of_combat':
-      overlayEvents.push({ type: 'end_combat' });
-      break;
     case 'end':
       overlayEvents.push({ type: 'end_step', seat }); // 513.1: "until your next end step" is over (611.2b)
       break;

@@ -3375,6 +3375,14 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
               if (a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`} target${q.max === 1 ? '' : 's'} (601.2c)`);
             }
           }
+          // 514.1: the cleanup discard brings the hand down to the maximum: exactly that many different cards of the hand.
+          if (prior.pending?.kind === 'step' && prior.pending.seat === action.seat) {
+            const q = prior.private?.[String(action.seat)]?.question;
+            if (q?.kind === 'choose_objects') {
+              const a = Array.isArray(action.answer) ? (action.answer as unknown[]).map(String) : [];
+              if (new Set(a).size !== a.length || a.some((x) => !q.among.includes(x)) || a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Discard ${q.min} card${q.min === 1 ? '' : 's'} from your hand (514.1)`);
+            }
+          }
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
           live.skipIdle();

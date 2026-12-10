@@ -125,4 +125,71 @@ describe('B04: "your second main phase" (505.1b)', () => {
   });
 });
 
+describe('B04: the end of combat step (511.3, 500.5a)', () => {
+  const FIGHT: Record<string, CardSpec> = {
+    Scout: ['Enchantment', ''],
+    Cheer: ['Instant', '', undefined, 0],
+  };
+  it('B04-05: during the end of combat step the attacker is still attacking; it leaves combat, and "until end of combat" ends, as the step ends', () => {
+    // (Scout: {0}: remove target attacking creature you control from combat and untap it.)
+    const mine = { quantifier: 'target', types: ['creature'], is: ['attacking'], controller: 'you' };
+    const scout = rec('Scout', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{0}' }], isManaAbility: false, effects: [{ kind: 'remove_from_combat', what: mine }, { kind: 'untap', what: { quantifier: 'that' } }] } as never]);
+    // (Cheer: target creature gets +2/+2 until end of combat.)
+    const g = table(FIGHT, [['Scout', 'Bear', 'Cheer'], []], { Scout: scout, Cheer: spell('Cheer', [{ kind: 'pump', what: { quantifier: 'target', types: ['creature'] }, power: 2, toughness: 2, duration: 'this_combat' } as never]) });
+    g.put(0, 'Scout', 'Bear');
+    g.act({ kind: 'start' });
+    const bear = g.field('Bear')[0];
+    g.act({ kind: 'advance', seat: 0, until: 'beginning_of_combat' } as never);
+    g.act({ kind: 'hold', seat: 0, on: true } as never);
+    g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: bear, defender: 1 }] } as never);
+    cast(g, 'Cheer');
+    settle(g, picking(g, bear));
+    expect(chars(g, bear)?.power).toBe(4);
+    for (let i = 0; i < 20 && g.t.step !== 'end_of_combat'; i++) {
+      const s = g.snap;
+      if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: (/block/i.test(s.pending.text) ? [] : quiet(g)(g.question!)) as never }); continue; }
+      g.act({ kind: 'hold', seat: 0, on: true } as never);
+      g.act({ kind: 'pass', seat: s.stack.priority ?? 0 });
+    }
+    expect(g.t.step).toBe('end_of_combat');
+    expect(g.t.players[1].life).toBe(36);
+    // Still an attacking creature, still 4/4.
+    expect(g.snap.overlay.combat?.attackers.map((a) => a.iid)).toEqual([bear]);
+    expect(chars(g, bear)?.power).toBe(4);
+    expect(g.t.cards[bear].tapped).toBe(true);
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Scout')[0], index: 0, pay: { self: true } } as never);
+    settle(g, picking(g, bear));
+    expect(g.t.cards[bear].tapped).toBe(false);
+    toStep(g, 'main2');
+    expect(g.snap.overlay.combat ?? null).toBeNull();
+    expect(chars(g, bear)?.power).toBe(2);
+  });
+});
+
+describe('B04: the cleanup discard (514.1)', () => {
+  it('B04-07: an answer with fewer cards than needed, a card twice, or a card not in the hand is refused; the question stays', () => {
+    const g = table({}, [Array(9).fill('Relic'), ['Relic']]);
+    g.act({ kind: 'start' });
+    for (let i = 0; i < 40 && !(g.snap.pending && /discard/i.test(g.snap.pending.text)); i++) {
+      const s = g.snap;
+      if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: [] as never }); continue; }
+      if (s.stack.items.length || (s.stack.priority ?? 0) !== 0) { g.act({ kind: 'pass', seat: s.stack.priority ?? 0 }); continue; }
+      g.act({ kind: 'advance', seat: 0, until: 'cleanup' } as never);
+    }
+    const q = g.question!;
+    expect(q.kind === 'choose_objects' && [q.min, q.max]).toEqual([2, 2]);
+    const among = q.kind === 'choose_objects' ? q.among : [];
+    const other = g.t.players[1].zones.hand[0];
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [] as never })).toMatch(/514\.1/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: among.slice(0, 1) as never })).toMatch(/Discard 2 cards/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [among[0], among[0]] as never })).toMatch(/514\.1/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [among[0], other] as never })).toMatch(/514\.1/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: among.slice(0, 3) as never })).toMatch(/514\.1/);
+    expect(g.snap.pending?.text).toMatch(/discard 2/i);
+    g.act({ kind: 'answer', seat: 0, answer: among.slice(0, 2) as never });
+    expect(g.t.players[0].zones.hand.length).toBe(7);
+    expect(names(g, 'graveyard')).toEqual(['Relic', 'Relic']);
+  });
+});
+
 void names; void notes;
