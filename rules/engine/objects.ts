@@ -6,7 +6,7 @@
  * Returns null when the description uses something the engine can't check
  * yet; callers treat null as "ask the players", never as yes or no.
  */
-import { ownName, ownTypeLine } from './halves';
+import { costColors, halfManaValue, isModalDfc, ownName, ownTypeLine, roomNow } from './halves';
 import type { CardInstance, SeatId, TableState } from '@/game/types';
 
 /** The definition a card's characteristics come from: what it copies (layer 1, 707.2), else itself. */
@@ -433,16 +433,24 @@ export function objInfo(
   const d = c && table.defs[defIdOf(c)];
   if (!c || !d) return null;
   const face = d.faces?.[c.faceIndex];
+  // 712.6c-e: a back face that is up has its own colours (its mana cost or colour indicator; a land has none), and a
+  // modal one its own mana cost; a transforming one keeps the front's mana value, and a copy of it has 0 (712.6d).
+  const back = !c.faceDown && c.faceIndex > 0 && face ? face : null;
+  const backCost = back ? back.manaCost : undefined;
+  const backColors = back ? back.colors ?? (backCost ? costColors(backCost) : /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0]) ? [] : null) : null;
+  const backValue = !back ? null : isModalDfc(d) ? (backCost !== undefined || /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0]) ? halfManaValue(backCost ?? null) : null) : c.copyOf ? 0 : null;
+  // 709.5: a Room on the battlefield is only its unlocked doors.
+  const room = !c.faceDown && !face && d.name.includes(' // ') && table.players.some((p) => p.zones.battlefield.includes(iid)) ? roomNow(d, c.chosen) : null;
   return {
     // 708.2: face down it has no name, no colour, no mana cost (and the shared state must not carry them).
     // An adventurer card is only its permanent half off the stack; a Room's doors share one type line (rules/engine/halves.ts).
-    iid, name: c.faceDown ? '' : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
+    iid, name: c.faceDown ? '' : room ? room.name : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
     ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}),
-    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : d.colors ?? [],
+    isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],
     // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
-    ...(c.faceDown ? { manaValue: 0 } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : {}),
-    ...(c.faceDown ? {} : { hasXInCost: /\{X\}/.test(d.manaCost ?? ''), manaCost: d.manaCost ?? '' }),
+    ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : {}),
+    ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(d.manaCost ?? ''), manaCost: d.manaCost ?? '' }),
     ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.
     ...(c.chosen?.exiledWith ? { exiledWith: [c.chosen.exiledWith] } : {}),

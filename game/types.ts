@@ -34,6 +34,8 @@ export interface CardFace {
   loyalty?: string | null;
   /** This face's own mana cost ("{1}{R}"), when known: a modal double-faced card's back face is cast for it (712.11b). */
   manaCost?: string | null;
+  /** This face's own colours (from its mana cost or colour indicator), when known: a back face is not the front's colour (712.6). */
+  colors?: string[];
 }
 
 /** What a card is — shared by every copy of it in the game. */

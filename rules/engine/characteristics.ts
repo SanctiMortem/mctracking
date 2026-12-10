@@ -201,7 +201,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       toughness: c.faceDown ? 2 : c.faceIndex === 0 ? printed(d?.toughness) : printed(face?.toughness),
       // 702.168a / 701.58a: a face-down disguised or cloaked permanent has ward {2}.
       keywords: new Set(c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)),
-      colors: c.faceDown ? [] : [...(d?.colors ?? [])],
+      colors: c.faceDown ? [] : [...(objInfo(table, iid)?.colors ?? d?.colors ?? [])],
       controller: overlay.baseController?.[iid] ?? c.controller,
       noAbilities: false,
       pt: [],
