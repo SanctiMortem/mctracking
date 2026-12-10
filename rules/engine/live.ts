@@ -331,6 +331,17 @@ function fits(q: Question, a: Answer): boolean {
   }
 }
 
+/** 700.2: what is wrong with a list of modes given as an answer (the same mode twice, one that can't be chosen, too few or too many), or null. */
+function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]): string | null {
+  const picks = a.map(Number);
+  if (picks.some((n) => !Number.isInteger(n) || n < 0 || n >= q.options.length)) return 'There is no such mode (700.2a)';
+  if (new Set(picks).size !== picks.length) return "The same mode can't be chosen twice (700.2d)";
+  const un = picks.find((n) => q.unavailable?.[String(n)]);
+  if (un !== undefined) return `"${q.options[un]}" has ${q.unavailable![String(un)]}, choose another mode (700.2a, 601.2c)`;
+  if (picks.length < q.min || picks.length > q.max) return `Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`} mode${q.max === 1 ? '' : 's'} (700.2a)`;
+  return null;
+}
+
 class Live {
   table: TableState;
   snap: RulesSnapshot;
@@ -359,7 +370,10 @@ class Live {
   readonly choose = (q: Question): Answer => {
     if (this.replay.length) {
       const a = this.replay.shift()!;
-      if (fits(q, a)) return a;
+      // 700.2: a list of modes is checked wherever it is asked; the answer just given is refused with the reason.
+      const wrong = q.kind === 'choose_modes' && Array.isArray(a) ? badModes(q, a) : null;
+      if (wrong && !this.replay.length) throw new Error(wrong);
+      if (fits(q, a) && !wrong) return a;
       this.note(`${q.text}: the table changed since you were asked; the engine took the plain choice, fix it by hand if needed`);
       return defaultAnswer(q);
     }
@@ -1303,6 +1317,8 @@ class Live {
         if (free < modal.min) throw new Error(`${def.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 601.2c)`);
         // "If you control a commander as you cast this spell, you may choose both instead": judged as it's cast (601.2b).
         const most = modal.allIf && evalCondition(modal.allIf, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) }) === true ? modal.modes.length : modal.max;
+        // 700.2d: a list sent with the cast is held to the same rules as an answer: no mode twice, only modes the card has.
+        if (modes && (new Set(modes).size !== modes.length || modes.some((m) => !Number.isInteger(m) || m < 0 || m >= modal.modes.length))) throw new Error(`${def.name}: ${new Set(modes).size !== modes.length ? "the same mode can't be chosen twice (700.2d)" : 'there is no such mode (700.2a)'}`);
         if (modes && modes.length > most) throw new Error(`${def.name}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} mode${most === 1 ? '' : 's'} (700.2a)`);
         if (!modes) {
           const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
@@ -2944,7 +2960,8 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
   }
   if (action.kind === 'resume') return { events: [], error: 'The rules engine is running' };
   // Everyone is out (a solo game you lost): nothing for the engine to do; moves by hand still go.
-  if (current && table.players.length && table.players.every((p) => p.lost) && action.kind !== 'manual' && action.kind !== 'start') return { events: [], error: 'The game is over' };
+  // 104.1 / 104.2a: at a table of two or more the game is over at once when one player is left (a solo table: when its player lost).
+  if (current && table.players.length && (table.players.every((p) => p.lost) || (table.players.length > 1 && table.players.filter((p) => !p.lost).length <= 1)) && action.kind !== 'manual' && action.kind !== 'start') return { events: [], error: 'The game is over' };
   if (action.kind === 'cancel') {
     const p = current?.pending;
     // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
