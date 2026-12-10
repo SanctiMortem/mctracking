@@ -90,6 +90,8 @@ export interface TriggerContext {
   aboutPlayer?: SeatId;
   /** The X paid for the cycling ability that triggered this (107.3e, 702.29c): "when you cycle this card, create X …". */
   x?: number;
+  /** On a cast trigger: the spell as it was cast ("if that spell is a …", 608.2h: still known once the spell has left the stack). */
+  spell?: import('../engine/objects').ObjInfo;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

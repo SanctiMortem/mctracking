@@ -284,7 +284,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
         const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
         // A permanent that wasn't cast (put onto the battlefield) had no mana spent to cast it.
-        if (!ci) return of && of !== env.sourceIid && env.table.players.some((p) => p.zones.battlefield.includes(of)) ? 0 : null;
+        // (Its own ability too: one put onto the battlefield or returned from a graveyard wasn't cast at all, so 0, not unknown.)
+        if (!ci) return of && env.table.players.some((p) => p.zones.battlefield.includes(of)) ? 0 : null;
         return ci.manaSpent ?? (ci.free ? 0 : null);
       }
       case 'spells_cast_this_turn': return one === null || !env.memory ? null : castsThisTurn(env.memory, env.table.turn, one).length;
@@ -518,6 +519,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }
     case 'that_is': {
+      // "If that spell is a …" on a cast trigger (608.2h): the spell that caused it to trigger, as it was cast, wherever it is now.
+      if (c.what.quantifier === 'that' && c.what.noun === 'spell' && env.context?.spell) return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: undefined }, env.context.spell, { controller: env.controller, sourceIid: env.sourceIid, thatPlayer: env.context.player });
       const iid = c.what.quantifier === 'this' ? env.sourceIid : env.context?.iid;
       const card = iid ? env.table.cards[iid] : undefined;
       // "if it's a creature card" about a face-down card (708.2, 701.40b): what the hidden card really is.

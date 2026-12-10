@@ -871,6 +871,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   const amount_ = (a: Amount): number | null => amount(a);
   let xValue: number | null | undefined;
+  let manaSpentSaid: number | null | undefined;
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
     // "the number of oil counters on this", counting the ones this item already put there (608.2c).
@@ -999,6 +1000,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const what = a.thisTurn.what;
       const now = Object.keys(moved).filter((x) => moved[x] === 'battlefield' && zoneOf(table, x)?.zone !== 'battlefield' && fits(x, { ...what, quantifier: 'a', zone: undefined }, me));
       return before === null ? null : before + now.length;
+    }
+    // 601.2h: "the amount of mana spent to cast it" when its controller paid their own way: only they know, so they say (asked once, never guessed).
+    if ('ref' in a && a.ref === 'mana_spent_to_cast' && !(typeof a.of === 'object' && a.of.quantifier === 'that')) {
+      const onField = !!item.source.iid && zoneOf(table, item.source.iid)?.zone === 'battlefield';
+      const ci = item.cast ?? (onField ? ctx.overlay?.castOf?.[item.source.iid!] : undefined);
+      if (ci && ci.manaSpent === undefined && !ci.free) {
+        if (manaSpentSaid === undefined) {
+          const q = ask({ kind: 'number', seat: me, text: `${seatName(me)}: how much mana did you spend to cast ${item.source.name}?` });
+          manaSpentSaid = typeof q === 'number' ? Math.max(0, Math.floor(q)) : null;
+          // Remembered on the permanent, so its other abilities don't ask again.
+          if (manaSpentSaid !== null && onField && !item.cast) out.overlayEvents.push({ type: 'cast_info', iid: item.source.iid!, info: { ...ci, manaSpent: manaSpentSaid } });
+        }
+        return manaSpentSaid;
+      }
     }
     // Everything else the condition engine can count: "the number of …", "the greatest power among …", counters, distinct names.
     // "For each card you've discarded this turn" counts what this resolution did before this part too (608.2c, 608.2h).
@@ -1621,7 +1636,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // A spell's card waits in its owner's hand while it's on the stack (this one too): not in the hand (601.2a).
           const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
           const hand = [...zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand' && !onStackCards.has(x)), ...drawnNow];
-          const discardedNow = (ids: string[]) => { tally.discarded.push(...ids); tally.discardedBy[seat] = (tally.discardedBy[seat] ?? 0) + ids.length; didBy[seat] = ids.length > 0; };
+          const discardedNow = (ids: string[]) => { tally.discarded.push(...ids); tally.discardedBy[seat] = (tally.discardedBy[seat] ?? 0) + ids.length; didBy[seat] = ids.length > 0; if (who.length === 1) tally.did = ids.length > 0; /* 701.9a: nothing discarded = not done */ };
           if (e.amount === 'hand') { moveEach(hand, 'graveyard'); tally.cards_discarded_this_way += hand.length; discardedNow(hand); continue; }
           const n = amount(e.amount);
           if (n === null) { manual(`discard ${amountWords(e.amount)}`); continue; }
@@ -1831,6 +1846,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           else registerDelayed({ on: 'step', step: 'end', whose: 'next' }, back, i);
           return;
         }
+        tally.did = iids.length > 0;
         if (e.kind === 'exile') { tally.exiled_this_way = (tally.exiled_this_way ?? 0) + iids.length; return moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {}); }
         if (e.to === 'hand') return moveEach(iids, 'hand');
         return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
@@ -1851,6 +1867,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         if (iids === null) return manual(`${e.kind} (choose which)`);
         if (iids.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: e.kind === 'tap' });
+        tally.did = iids.some((x) => !!table.cards[x]?.tapped !== (e.kind === 'tap')); // 701.26a: only an untapped permanent can be tapped
         return;
       }
       case 'add_counters': {
@@ -2346,7 +2363,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (a === undefined) return manual(`${seatName(who[0])} may: ${e.effects.map(effectWords).join(', then ')}`);
         tally.did = a === true;
         if (a && onceKey) out.overlayEvents.push({ type: 'seen', key: onceKey, turn: table.turn });
-        if (a) { run(e.effects, false); if (e.ifDo) run(e.ifDo, false); }
+        // 608.2c: "if you do" is true only when the action really happened (a yes with nothing to discard / sacrifice / exile / tap isn't one).
+        if (a) { run(e.effects, false); if (tally.did === false) { if (e.ifNot) run(e.ifNot, false); } else if (e.ifDo) run(e.ifDo, false); }
         else if (e.ifNot) run(e.ifNot, false);
         return;
       }
