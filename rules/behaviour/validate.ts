@@ -274,7 +274,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       cant: {
         what: 'ObjectSpec?', who: 'Who?',
         action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'|'play_lands'`,
-        during: `'your_turn'|'opponents_turns'|'combat'?`, by: 'ObjectSpec?', whom: 'ObjectSpec?', unless: 'UnlessPay?', detail: 'string?', counter: 'string?', limit: 'number?',
+        during: `'your_turn'|'opponents_turns'|'combat'?`, by: 'ObjectSpec?', whom: 'ObjectSpec?', unless: 'UnlessPay?', detail: 'string?', counter: 'string?', limit: 'number?', planeswalkers: 'boolean?',
       },
       goaded: { what: 'ObjectSpec' },
       choose_combat: { who: 'Who', attackers: 'boolean?', blockers: 'boolean?' },
@@ -323,7 +323,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       multiply: {
         source: 'ObjectSpec?', noncombatOnly: 'boolean?', during: `'your_turn'|'opponents_turns'?`, to: 'ObjectSpec / Who?', cause: 'TriggerEvent?',
         what: `'tokens'|'counters'|'damage'|'life_gain'|'life_loss'|'triggers'|'mana'|'draws'`, factor: 'number?', round: `'down'|'up'?`, plus: 'number?', who: `${PLAYER3}?`,
-        filter: 'ObjectSpec / string?', counter: 'string?', atLeast: 'Amount?', effectOnly: 'boolean?',
+        filter: 'ObjectSpec / string?', counter: 'string?', atLeast: 'Amount?', effectOnly: 'boolean?', also: 'TokenSpec?',
       },
       instead: { event: 'TriggerEvent / Would', effects: 'Effect[]', optional: 'boolean?' },
       prevent: { damageTo: 'ObjectSpec / Who?', damageFrom: 'ObjectSpec?', combatOnly: 'boolean?', noncombatOnly: 'boolean?', then: 'Effect[]?', amount: 'number?', half: `'up'|'down'?` },

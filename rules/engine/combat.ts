@@ -25,6 +25,7 @@ import { memoryFor, type GameEvent } from '../stack/triggers';
 import { basicChars, summoningSick, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
+import { evalAmount } from './conditions';
 import { modifyDamage, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
 import { excessDamage } from './excess';
@@ -136,7 +137,12 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
   const tax = (s: ActiveStatic, whom: string) => {
     if (s.effect.kind !== 'cant' || !s.effect.unless) return;
     const costs = s.effect.unless.costs;
-    const mana = costs.length && costs.every((x) => x.kind === 'mana') ? costs.map((x) => (x.kind === 'mana' ? x.mana : '')).join('') : null;
+    // "pays {X} for each of those creatures, where X is the number of …": counted as the attack is declared, and that
+    // is the cost (508.1g: the total is locked in once determined). Nothing to pay when X is 0.
+    const only = costs.length === 1 ? costs[0] : null;
+    const x = only?.kind === 'mana_amount' ? evalAmount(only.amount, { table, overlay: view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: view.overlay.memory, infoOf: ctx.chars }) : undefined;
+    if (x === 0) return;
+    const mana = x != null ? `{${x}}` : costs.length && costs.every((x) => x.kind === 'mana') ? costs.map((x) => (x.kind === 'mana' ? x.mana : '')).join('') : null;
     taxes.push({ source: s.sourceIid, mana, words: `${ctx.name(s.sourceIid)}: ${n} can't attack${whom} unless its controller pays ${mana ?? 'a cost'}` });
   };
   for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'cant' && ['attack', 'attack_you', 'attack_owner', 'attack_same_player_again'].includes(s.effect.action), warn)) {
@@ -149,8 +155,11 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
       else problems.push(`${n} can't attack (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_you') {
       if (a.defender !== s.controller) continue;
-      if (e.unless) tax(s, ` ${seatName(view, s.controller)}`);
-      else problems.push(`${n} can't attack ${seatName(view, s.controller)} (${ctx.name(s.sourceIid)})`);
+      // 506.2, 508.1c: a planeswalker is attacked in its own right: "can't attack you" covers it only when the card adds "or planeswalkers you control".
+      if (a.planeswalker && !e.planeswalkers) continue;
+      const whom = `${seatName(view, s.controller)}${e.planeswalkers ? ' or their planeswalkers' : ''}`;
+      if (e.unless) tax(s, ` ${whom}`);
+      else problems.push(`${n} can't attack ${whom} (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_owner') {
       if (a.defender === table.cards[a.iid]?.owner) problems.push(`${n} can't attack its owner (${ctx.name(s.sourceIid)})`);
     } // ('attack_same_player_again' is judged with the turn's memory: attackProblems, rules/engine/restrictions.ts.)
