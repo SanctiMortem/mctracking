@@ -81,6 +81,8 @@ function objectOf(e: Effect): ObjectSpec | null {
   // "Double target creature's power" (Bulk Up): the doubled object.
   if (e.kind === 'double' && typeof e.of === 'object') return e.of;
   if (e.kind === 'fight') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : e.b;
+  // "Prevent the next 3 damage that would be dealt to target creature" / "… that target creature would deal": the target is chosen as it's cast (601.2c).
+  if (e.kind === 'prevent_damage') return e.to && typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier) ? e.to : e.from && TARGETED_OBJECT.has(e.from.quantifier) ? e.from : null;
   // "Exchange control of this and target creature": whichever of the two is the target (both: a second slot).
   if (e.kind === 'exchange_control') return TARGETED_OBJECT.has(e.a.quantifier) ? e.a : TARGETED_OBJECT.has(e.b.quantifier) ? e.b : null;
   // "Exchange your life total with target creature's toughness".
@@ -398,6 +400,8 @@ export interface ResolveContext {
   tableSoFar?: (tableEvents: TableEvent[]) => { table: TableState; charsOf: (iid: string) => ObjInfo | null };
   /** Characteristics after layers, for "its power" (rules/engine/characteristics.ts). */
   charsOf?: (iid: string) => ObjInfo | null;
+  /** Characteristics on the board as this resolution's own table and overlay events so far leave it (608.2c: counters put, pumps given by an earlier instruction). */
+  boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { charsOf: (iid: string) => ObjInfo | null };
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
   damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number) => number;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
@@ -1071,7 +1075,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;
-      const layered = iid && ctx.charsOf ? ctx.charsOf(iid) : null;
+      const layered = iid && ctx.charsOf ? charsNow(iid) : null;
       if (layered && layered[a.stat] !== undefined) return layered[a.stat]!;
       const pt = c ? currentPT(c, table.defs[c.defId], ctx.overlay) : null;
       return pt ? pt[a.stat] : null;
@@ -1108,7 +1112,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // ("Enters with X counters", X a count: the board before that object entered; it doesn't count itself.)
     const done = enteringAt !== undefined ? out.tableEvents.slice(0, enteringAt) : out.tableEvents;
     const now = ctx.tableSoFar && JSON.stringify(a).includes('"countOf"') && done.some((ev) => ev.type === 'token_create' || ev.type === 'copy' || ev.type === 'move') ? ctx.tableSoFar(done) : null;
-    const known = evalAmount(a, { table: now?.table ?? table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory, ...(now ? { infoOf: now.charsOf } : ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    const known = evalAmount(a, { table: now?.table ?? table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory, ...(now ? { infoOf: now.charsOf } : ctx.charsOf ? { infoOf: charsNow } : {}), ...(item.cast ? { cast: item.cast } : {}) });
     // (Without that later table: the tokens this very item made so far are added to the count.)
     if (!now && known !== null && 'countOf' in a && madeSoFar.length) return known + madeFitting(a.countOf, me).length;
     return known;
@@ -1137,7 +1141,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     const iid = chosenFor[key];
     if (!iid) return 0; // nothing to choose: the number is 0
-    const o = (zoneNow(iid) === 'battlefield' ? ctx.charsOf?.(iid) : null) ?? objInfo(table, iid);
+    const o = (zoneNow(iid) === 'battlefield' ? charsNow(iid) : null) ?? objInfo(table, iid);
     const v = a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat];
     return v ?? null;
   };
@@ -1261,6 +1265,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     } });
   };
   const zoneNow = (iid: string): string | undefined => moved[iid] ?? zoneOf(table, iid)?.zone;
+  // 608.2c, 608.2h: an instruction reads a permanent's size and types as this item's EARLIER instructions left them
+  // (counters put, a pump given): the board with the events made before this instruction began. An object that has
+  // left the battlefield, or wasn't there when the item began to resolve, is read as before.
+  let nowAt: [number, number] = [0, 0], nowKey = '', nowChars: ((iid: string) => ObjInfo | null) | undefined;
+  const charsNow = (iid: string): ObjInfo | null => {
+    const was = ctx.charsOf?.(iid) ?? null;
+    if (!ctx.boardSoFar || !ctx.charsOf || (!nowAt[0] && !nowAt[1]) || zoneOf(table, iid)?.zone !== 'battlefield' || zoneNow(iid) !== 'battlefield') return was;
+    if (nowKey !== nowAt.join('/') || !nowChars) { nowChars = ctx.boardSoFar(out.tableEvents.slice(0, nowAt[0]), out.overlayEvents.slice(0, nowAt[1])).charsOf; nowKey = nowAt.join('/'); }
+    return nowChars(iid) ?? was;
+  };
   /** While "for each opponent, … target … that player controls" runs: the player whose turn in the loop it is. */
   let eachPlayerNow: SeatId | undefined;
   const unsureSaid = new Set<string>();
@@ -1723,6 +1737,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     tick(`resolving ${item.text || 'an ability'}`);
     const saved = parent;
     if (top) parent = i;
+    nowAt = [out.tableEvents.length, out.overlayEvents.length];
     one(e, top ? i : parent);
     parent = saved;
   });
@@ -2402,6 +2417,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           ...(e.then?.length ? { then: e.then } : {}),
         };
         // The sources it stops: a target, "that creature" / this, or a description ("creatures you don't control").
+        // (One target per shield: with a target on both ends the engine can't tell them apart.)
+        if (e.from && TARGETED_OBJECT.has(e.from.quantifier) && e.to && typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier)) return manual('prevent that damage (from one target to another)');
         let from: ({ fromIid: string } | { fromSpec: ObjectSpec } | Record<string, never>)[] = [{}];
         if (e.from && TARGETED_OBJECT.has(e.from.quantifier)) from = (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [{ fromIid: t.iid }] : []));
         else if (e.from && (e.from.quantifier === 'that' || e.from.quantifier === 'this')) { const o = objects(e.from, i); if (o === null) return manual('prevent damage (from what?)'); from = o.map((x) => ({ fromIid: x })); }
@@ -3098,11 +3115,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const a = pick(e.a, `t${i}`);
         const b = pick(e.b, TARGETED_OBJECT.has(e.a.quantifier) ? `u${i}` : `t${i}`);
         if (a === undefined || b === undefined) return manual('fight (choose which creatures)');
-        const creature = (iid: string | null): iid is string => !!iid && zoneNow(iid) === 'battlefield' && /\bcreature\b/i.test(ctx.charsOf?.(iid)?.typeLine ?? typeLineOf(table, iid));
+        const creature = (iid: string | null): iid is string => !!iid && zoneNow(iid) === 'battlefield' && /\bcreature\b/i.test(charsNow(iid)?.typeLine ?? typeLineOf(table, iid));
         // 701.14b: if either isn't a creature on the battlefield any more, no damage is dealt to or by it.
         if (!creature(a) || !creature(b)) return;
         const power = (iid: string) => {
-          const c = ctx.charsOf?.(iid)?.power;
+          const c = charsNow(iid)?.power;
           if (c !== undefined) return c;
           const card = table.cards[iid];
           return currentPT(card, table.defs[defIdOf(card)], ctx.overlay)?.power ?? 0;
