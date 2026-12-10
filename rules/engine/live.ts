@@ -86,7 +86,15 @@ const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 export type Pending =
   | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string }
   | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
-  | { kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string }
+  | {
+      kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string;
+      /**
+       * Set while the spell or ability this very action put on the stack still has a target to choose (601.2c,
+       * 602.2b): cancelling takes the whole cast back (601.2, 730.1). `id`: that item; `state`: the engine as it
+       * was before the action; `undo`: the table events that put back what the action changed (lands untapped).
+       */
+      back?: { id: string; state: RulesSnapshot; undo: TableEvent[] };
+    }
   /**
    * A choice the rules give a player in the middle of an action (pay 2 life or it enters tapped,
    * order replacement effects, the commander's zone, modes, X): nothing of the action happened
@@ -577,7 +585,7 @@ class Live {
 
   /** The permission an earlier effect gave `seat` to play this card ("you may play that card this turn"), if any. A land needs one that says "play". */
   private grantFor(seat: SeatId, iid: string, mode: 'cast' | 'play' = 'cast') {
-    const given = (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && (mode === 'cast' || m.mode === 'play'));
+    const given = (this.snap.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid) && (mode === 'cast' || m.mode === 'play') && (!m.warped || this.zoneOf(iid) === 'exile'));
     if (given) return given;
     // "You may play cards exiled with this" (a permanent's standing permission): the same thing, while it lasts.
     const standing = exiledWithGrant(this.view, this.behaviourOf, seat, iid);
@@ -1200,10 +1208,12 @@ class Live {
     const after: TiedMana[] = [];
     let gives: Gives | undefined;
     let tiedTotal = 0;
+    /** The tied mana that may pay for this (said with the plain pool when the whole doesn't cover the cost). */
+    const tiedOk: string[] = [];
     for (const t of tied) {
       let ok = costTotal(rest) > 0 ? this.mayPay(t, seat, opts.for) : false;
       if (ok === null) ok = this.choose({ kind: 'may', seat, text: `${this.table.players[seat]?.name}: ${t.source} made ${poolText(t.mana)} that can be spent only ${t.spendOnly ? `to ${t.spendOnly}` : `on ${t.only ?? 'certain things'}`}. Does paying for ${what} count?` }) === true;
-      if (ok) tiedTotal += poolTotal(t.mana);
+      if (ok) { tiedTotal += poolTotal(t.mana); tiedOk.push(poolText(t.mana)); }
       const r = ok ? payPartly(t.mana, rest) : null;
       if (!r || !r.used) { after.push(t); continue; }
       rest = r.rest;
@@ -1223,7 +1233,7 @@ class Live {
       return gives;
     }
     // (601.2h: said even when nothing at all was offered: a cast is never taken as paid in silence.)
-    this.note(poolTotal(now) + tied.reduce((n, t) => n + poolTotal(t.mana), 0) === 0 ? `${what}: no mana was paid for ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand` : `${what}: the floating mana (${poolText(now) || 'none that may be spent on this'}) doesn't cover ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand`);
+    this.note(poolTotal(now) + tied.reduce((n, t) => n + poolTotal(t.mana), 0) === 0 ? `${what}: no mana was paid for ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand` : `${what}: the floating mana (${[poolText(now), ...tiedOk].filter(Boolean).join(' · ') || 'none that may be spent on this'}) doesn't cover ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand`);
     return undefined;
   }
 
@@ -1345,6 +1355,9 @@ class Live {
     if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');
     // 601.3: from the top of the library only when something lets you ("you may cast spells from the top of your library").
     if (zone === 'library' && !duringResolution) this.permissionFor(seat, iid, zone, 'cast');
+    // 702.185a: a card its own warp ability exiled is cast by its owner only once the turn it was exiled has ended.
+    if (zone === 'exile' && grant?.warped && !duringResolution && (grant.turn ?? 0) >= this.table.turn) throw new Error(`${nameOfCard(this.table, iid)}: it was exiled by warp this turn — its owner may cast it once this turn has ended (702.185a)`);
+    // (601.3: a card exiled some other way has no warp permission, 702.185b: the player is asked below, like any cast from exile.)
     const def = this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     // 101.2: "can't cast spells" also stops a spell an effect lets you cast as it resolves (cascade, "you may cast it").
@@ -1542,7 +1555,7 @@ class Live {
     const halfCost = twoWay && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
     // "… by paying {2} rather than its mana cost": the grant's own cost (118.9).
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
-    const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt)
+    const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt && (!cast.altCost || a.mana === cast.altCost))
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] }
       : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] }
       // "You may spend mana as though it were mana of any type to cast it": its cost, payable with any mana.
@@ -2539,6 +2552,14 @@ class Live {
       return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
     });
     this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, top.kind !== 'spell' || this.isPermanentCardSafe(src) ? src : null, reflexive);
+    // 702.185a–b: exiled by its own warp ability (the delayed trigger made as it resolved): its owner may cast it
+    // for as long as it stays exiled, once this turn has ended. (Exiled any other way, it has no such permission.)
+    const warpedNow = top.kind !== 'spell' && /^delayed:.*:warp$/.test(top.source.oracleId ?? '') ? top.context?.iid : undefined;
+    if (warpedNow && onFieldBefore.has(warpedNow) && this.zoneOf(warpedNow) === 'exile') {
+      const owner = this.table.cards[warpedNow].owner;
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [warpedNow], seat: owner, mode: 'cast', until: 'permanent', by: owner, turn: this.table.turn, warped: true } }) };
+      this.note(`${nameOfCard(this.table, warpedNow)}: exiled by warp — ${this.table.players[owner]?.name} may cast it from exile for its mana cost once this turn has ended (702.185a)`);
+    }
     if (onAdventure && src && this.zoneOf(src) === 'exile') {
       // Its controller may cast it later from exile, as the permanent only.
       const owner = this.table.cards[src].owner;
@@ -3239,6 +3260,13 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const p = current?.pending;
     // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
     // it pauses the engine, and the players carry on by hand.
+    // 601.2, 730.1: a spell (or ability) abandoned while its targets are being chosen is taken back: it leaves
+    // the stack, what was paid comes back, and the game is as it was before it was announced.
+    if (current && p?.kind === 'targets' && p.back && p.seat === action.seat) {
+      const words = `${current.stack.items.find((i) => i.id === p.back!.id)?.source.name ?? 'The spell'}: no target chosen, so it is taken back; what was paid for it is returned (601.2, 730.1)`;
+      const snap: RulesSnapshot = { ...p.back.state, private: {}, notes: [...(current.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
+      return { events: [...p.back.undo, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+    }
     if (current && p && p.kind !== 'replay') return stuckStep(table, current, action, `the question "${p.text}"`);
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
     const { pending: _p, ...rest } = current;
@@ -3384,6 +3412,22 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };
     else delete snap.revealed;
+    // 601.2c / 602.2b: while the spell or ability this action announced still has a target to choose, it can be
+    // taken back (cancel): the state before it and the way back are kept with the question. Only when everything
+    // the action did to the table can be put back (lands tapped, life paid); otherwise cancel stays a by-hand step.
+    if (snap.pending?.kind === 'targets') {
+      const was = prior.pending?.kind === 'targets' ? prior.pending.back : undefined;
+      const carried = action.kind === 'answer' && was && snap.stack.items.some((i) => i.id === was.id && targetSlots(i.effects).some((sl) => sl.kind !== 'player' && i.targets[sl.slot] === undefined)) ? was : undefined;
+      const made = (action.kind === 'cast' || action.kind === 'activate') && !prior.pending
+        ? snap.stack.items.find((i) => (i.kind === 'spell' || i.kind === 'activated') && i.controller === action.seat && i.source.iid === action.iid && !prior.stack.items.some((x) => x.id === i.id)) : undefined;
+      const undo = carried || made ? undoOf(events, table) : null;
+      if (undo && carried) snap.pending = { ...snap.pending, back: { ...carried, undo: [...undo, ...carried.undo] } };
+      else if (undo && made) {
+        const { pending: _p, private: _q, notes: _n, recent: _r, revealed: _v, ...before } = prior;
+        void _p; void _q; void _n; void _r; void _v;
+        snap.pending = { ...snap.pending, back: { id: made.id, state: { ...before, private: {} } as RulesSnapshot, undo } };
+      }
+    }
     // Keep the private question of a still-pending ask.
     if (!snap.pending) snap.private = {};
     return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' ? live.table.activeSeat : action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
@@ -3482,6 +3526,26 @@ export const stuckWords = (what: string) => `The rules engine got stuck on ${wha
  * happens, the question being asked is dropped, and the engine stops proposing until a player
  * taps "Try the engine again" (`resume`). Moves by hand still go through, as they are.
  */
+/**
+ * The table events that put back what these did (601.2 / 730.1: a cast taken back), newest first; null when
+ * one of them can't be put back by the engine (a card moved, a counter, a reveal).
+ */
+function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
+  const out: TableEvent[] = [];
+  const tapped = new Map<string, boolean>();
+  for (const e of events) {
+    if (e.type === 'rules') continue;
+    if (e.type === 'life') { out.unshift({ type: 'life', seat: e.seat, delta: -e.delta }); continue; }
+    if (e.type !== 'tap') return null;
+    for (const iid of e.iids) {
+      const was = tapped.get(iid) ?? before.cards[iid]?.tapped === true;
+      if (was !== e.tapped) out.unshift({ type: 'tap', seat: e.seat, iids: [iid], tapped: was });
+      tapped.set(iid, e.tapped);
+    }
+  }
+  return out;
+}
+
 function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string): RulesStepResult {
   const { pending: _p, revealed: _r, ...rest } = prior;
   void _p; void _r;
