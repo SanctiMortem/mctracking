@@ -990,7 +990,7 @@ export const SCENARIOS: Scenario[] = [
       const plan = damagePlan(g.view, g.behaviourOf);
       g.plan.assign = { [knight]: [{ to: { iid: r1 }, amount: 1 }, { to: { iid: r2 }, amount: 1 }] };
       g.goTo('end_of_combat', 1);
-      const dealt = (g.overlay.lastCombat?.dealt ?? []).map((d) => `${d.step}${d.firstStrike ? 'fs' : ''}:${d.sourceName}→${d.toName}:${d.amount}`);
+      const dealt = ((g.overlay.combat ?? g.overlay.lastCombat)?.dealt ?? []).map((d) => `${d.step}${d.firstStrike ? 'fs' : ''}:${d.sourceName}→${d.toName}:${d.amount}`);
       return { sandbox: g, checks: [
         c('the plan is the first-strike step, only the Knight deals damage', [true, ['Youthful Knight']], [plan.firstStrike, [...new Set(plan.lines.map((l) => g.table.defs[g.table.cards[l.source].defId].name))]]),
         c('two combat damage steps (510.4)', 2, g.stepLog.filter((x) => x === '1:combat_damage').length),
