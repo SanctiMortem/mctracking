@@ -284,6 +284,8 @@ export type Continuous = {
   source?: string | null;
   /** "For as long as it has a … counter on it": applies only while `iid` has a counter of this kind. */
   whileCounter?: string;
+  /** 400.7a: made for a permanent spell on the stack: it waits for the permanent that spell becomes (the mark comes off as it enters). */
+  spell?: true;
   seq: number;
 } & (
   | { kind: 'grant'; keywords: string[]; remove?: string[]; removeAll?: boolean; /** Quoted abilities it gains ("gains 'Whenever this attacks, …'"). */ abilities?: import('../behaviour/types').Ability[] }
@@ -641,7 +643,8 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // A card that left exile is no longer "the exiled card" (400.7).
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
-    ...(o.effects ? { effects: o.effects.filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid)) && !((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !here.has(x.source)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
+    // (400.7a: an effect on a permanent spell waits for the permanent it becomes, and is then an effect like any other.)
+    ...(o.effects ? { effects: o.effects.map((x) => (x.spell && here.has(x.iid) ? (({ spell: _s, ...rest }) => rest as Continuous)(x) : x)).filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid) || (!!x.spell && !!table.cards[x.iid])) &&!((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !here.has(x.source)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
   };
 }

@@ -2099,6 +2099,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           keywords.push(k.replace(CHOICE, value));
         }
         if (!keywords.length && e.keywords.length && !e.abilities?.length) return;
+        // 400.7a: "that spell gains haste": the trigger is about a spell still on the stack: the effect is kept for the permanent it becomes.
+        const onStack = !iids.length && e.what.quantifier === 'that' && context.iid ? ctx.stackItems?.find((x) => x.kind === 'spell' && x.source.iid === context.iid && (!context.stackId || x.id === context.stackId)) : undefined;
+        if (onStack && context.iid && zoneNow(context.iid) !== 'battlefield') { out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid: context.iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid, spell: true } }); return; }
         // Quoted abilities ("gains 'Whenever this attacks, …'") come with it for the same time (613.1f).
         for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'grant', iid, keywords, ...(e.abilities?.length ? { abilities: e.abilities } : {}), ...(e.remove ? { remove: e.remove } : {}), ...(e.removeAll ? { removeAll: true } : {}), ...(e.whileCounter ? { whileCounter: e.whileCounter } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
         return;
