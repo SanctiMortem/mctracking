@@ -1457,6 +1457,9 @@ class Live {
     // "You may cast this card from your graveyard …. If you do, …": cast through its own permission (the engine's word, never the phone's).
     delete cast.ownPermission;
     delete cast.splitSecond;
+    // 118.9a: only one alternative cost: "without paying its mana cost" can't be claimed together with another one
+    // (retrace and prototype are not alternative costs).
+    if (info.free && info.alt && !duringResolution && (ALT_KINDS as readonly string[]).includes(info.alt) && info.alt !== 'retrace' && info.alt !== 'prototype') throw new Error(`${def?.name ?? 'That spell'}: only one alternative cost can be applied to a spell (118.9a): cast it with ${info.alt === 'other' ? 'its other cost' : info.alt} or without paying its mana cost, not both`);
     if ((zone === 'graveyard' || zone === 'exile') && !cast.alt && !duringResolution && !grant) {
       const way = ownPlayFrom(this.view, this.behaviourOf, seat, iid);
       if (way.own) {
@@ -1879,7 +1882,8 @@ class Live {
       const miracle = b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'miracle');
       if (miracle && miracle.kind === 'keyword') this.note(`${def.name}: the engine doesn't run miracle${miracle.param ? ` ${miracle.param}` : ''} — it is charged its mana cost here. If it was the first card you drew this turn, you may reveal it as you draw it and, when that trigger resolves, cast it for its miracle cost: to do that, undo this, pay the miracle cost yourself and cast it as paid by hand (702.94a)`);
     }
-    if (additional.length || altExtra.length || helped.length || offered.length || bargain.length) this.settleWith([...altExtra, ...additional, ...offered, ...bargain, ...helped], []);
+    // 603.3b: what triggers as the costs are paid waits (held, like triggers of the mana payment) and goes on the stack together with the cast triggers below.
+    if (additional.length || altExtra.length || helped.length || offered.length || bargain.length) { this.paying++; try { this.settleWith([...altExtra, ...additional, ...offered, ...bargain, ...helped], []); } finally { this.paying--; } }
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
       if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
@@ -1910,7 +1914,8 @@ class Live {
     for (const t of d.triggered) if (t.sourceIid === iid && t.event.kind === 'cast') t.context = { ...t.context, cast };
     this.snap = { ...this.snap, overlay: d.overlay };
     this.sayUnsure(d.unsure);
-    this.pushTriggers(d.triggered);
+    // 603.3b: one batch with everything that triggered while the spell was being cast: APNAP order, each player ordering their own.
+    this.pushTriggers([...(this.paying ? [] : this.heldTriggers.splice(0)), ...d.triggered]);
     this.manaSpentTriggers(seat, iid, cast, castEvent(asCast.keywords));
     // A spell with a target slot left empty: ask now (601.2c).
     const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');

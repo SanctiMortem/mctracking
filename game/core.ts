@@ -507,7 +507,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
         if (event.out) {
           if (!owner.zones.phased) owner.zones.phased = [];
           d.zone(owner.seat, 'phased' as ZoneId).push(iid);
-        } else d.zone(owner.seat, 'battlefield').push(iid);
+        // (Back on its owner's battlefield list, where a permanent sits whoever controls it: a control effect may have ended meanwhile, 702.26f.)
+        } else d.zone(state.cards[iid].owner, 'battlefield').push(iid);
       }
       break;
     }
