@@ -280,6 +280,11 @@ function unmetAttackRequirements(ctx: Ctx, decl: AttackDecl[], warn: string[]): 
   return out;
 }
 
+/** How many attack requirements a declaration obeys (508.1d counts them over the whole declaration). */
+function attackRequirementsObeyed(ctx: Ctx, decl: { iid: string; defender: SeatId; planeswalker?: string }[]): number {
+  return decl.reduce((n, a) => n + attackRequirements(ctx, a.iid, []).filter((r) => r.ok(a)).length, 0);
+}
+
 /** "No more than N creatures can attack you each combat" (a restriction on the whole declaration, 508.1c). */
 function attackCaps(ctx: Ctx): { seat: SeatId; limit: number; source: string }[] {
   return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'attack_you' && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
@@ -321,7 +326,13 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
   }
   out.problems.push(...attackCapProblems(ctx, decl));
   // 508.1d: the declaration obeys as many requirements as it can without breaking a restriction.
-  if (!out.problems.length) for (const u of unmetAttackRequirements(ctx, decl, out.warnings)) if (!attackCapProblems(ctx, [...decl.filter((a) => a.iid !== u.iid), { iid: u.iid, ...u.option }]).length) out.problems.push(...u.words);
+  if (!out.problems.length) for (const u of unmetAttackRequirements(ctx, decl, out.warnings)) {
+    const withIt = [...decl.filter((a) => a.iid !== u.iid), { iid: u.iid, ...u.option }];
+    // A cap ("no more than one creature can attack you") stops it joining: it must still take the place of an
+    // attacker when that declaration obeys more requirements (508.1d's own example).
+    const fits = (d: typeof withIt) => !attackCapProblems(ctx, d).length;
+    if (fits(withIt) || decl.some((x) => x.iid !== u.iid && fits(withIt.filter((a) => a.iid !== x.iid)) && attackRequirementsObeyed(ctx, withIt.filter((a) => a.iid !== x.iid)) > attackRequirementsObeyed(ctx, decl))) out.problems.push(...u.words);
+  }
   if (out.problems.length) return out;
 
   // 508.1f: attacking creatures without vigilance become tapped.
@@ -353,8 +364,11 @@ export function legalAttack(view: EngineView, behaviourOf: BehaviourOf, decl: At
   for (const u of unmetAttackRequirements(ctx, out, warn)) {
     out = [...out.filter((a) => a.iid !== u.iid), { iid: u.iid, defender: u.option.defender, ...(u.option.planeswalker ? { planeswalker: u.option.planeswalker } : {}) }];
   }
-  // Over a cap ("no more than one creature can attack you"): the later ones don't attack that player.
-  for (const c of attackCaps(ctx)) {
+  // Over a cap ("no more than one creature can attack you"): the later ones don't attack that player;
+  // creatures that must attack come first (508.1d).
+  const caps = attackCaps(ctx);
+  if (caps.length) { const must = new Set(out.filter((a) => attackRequirements(ctx, a.iid, warn).length).map((a) => a.iid)); out = [...out.filter((a) => must.has(a.iid)), ...out.filter((a) => !must.has(a.iid))]; }
+  for (const c of caps) {
     let n = 0;
     out = out.filter((a) => a.defender !== c.seat || !!a.planeswalker || ++n <= c.limit);
   }
@@ -560,12 +574,27 @@ const SEARCH_LIMIT = 4000;
 
 /**
  * The blocks that obey the most requirements without breaking a restriction (509.1c), searched
- * over one attacker per blocker. Null when there is too much to search (said as a warning).
+ * over the attackers each blocker could take (several for "can block an additional creature").
+ * Null when there is too much to search (said as a warning).
  */
 function bestBlocks(ctx: Ctx, rules: WholeRules, reqs: BlockRequirement[], able: Map<string, string[]>): { score: number; blocks: Map<string, string[]> } | null {
   const blockers = [...able.keys()];
+  // What each blocker could block at once: one attacker, or any group up to its capacity (509.1b).
+  const sets = new Map<string, string[][]>();
   let combos = 1;
-  for (const b of blockers) { combos *= able.get(b)!.length + 1; if (combos > SEARCH_LIMIT) return null; }
+  for (const b of blockers) {
+    const ats = able.get(b)!;
+    const cap = Math.min(ats.length, blockCapacity(ctx, b, []));
+    if (cap > 1 && ats.length > 10) return null;
+    let groups: string[][] = ats.map((at) => [at]);
+    if (cap > 1) {
+      groups = [];
+      for (let mask = 1; mask < 1 << ats.length; mask++) { const g = ats.filter((_, k) => mask & (1 << k)); if (g.length <= cap) groups.push(g); }
+    }
+    sets.set(b, groups);
+    combos *= groups.length + 1;
+    if (combos > SEARCH_LIMIT) return null;
+  }
   let best = { score: -1, blocks: new Map<string, string[]>() };
   const cur = new Map<string, string[]>();
   const go = (k: number) => {
@@ -577,7 +606,7 @@ function bestBlocks(ctx: Ctx, rules: WholeRules, reqs: BlockRequirement[], able:
       return;
     }
     const b = blockers[k];
-    for (const at of able.get(b)!) { cur.set(b, [at]); go(k + 1); }
+    for (const g of sets.get(b)!) { cur.set(b, g); go(k + 1); }
     cur.delete(b);
     go(k + 1);
   };

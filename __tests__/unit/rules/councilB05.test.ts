@@ -22,6 +22,11 @@ const CARDS: Record<string, CardSpec> = {
   Ambush: ['Instant', ''],
   Herald: ['Creature — Knight', '', ['3', '3']],
   Boar: ['Creature — Boar', '', ['3', '3']],
+  Cap: ['Enchantment', ''],
+  Berserk: ['Creature — Berserker', '', ['3', '3']],
+  'Bait A': ['Creature — Boar', '', ['2', '2']],
+  'Bait B': ['Creature — Boar', '', ['2', '2']],
+  Giant: ['Creature — Giant', '', ['1', '7']],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   Petrify: spell('Petrify', [{ kind: 'becomes', what: { quantifier: 'target', types: ['creature'] }, setTypes: ['artifact'], duration: 'end_of_turn' }]),
@@ -39,6 +44,13 @@ const RECORDS: Record<string, CardBehaviour> = {
   Herald: rec('Herald', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: 2, token: { name: 'Soldier', power: '1', toughness: '1', types: ['creature', 'Soldier'], tapped: true, attacking: true, attackTarget: 'chosen' } }] }]),
   // "Whenever this attacks, you may put a creature card from your hand onto the battlefield tapped and attacking."
   Boar: rec('Boar', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'move', what: { quantifier: 'a', noun: 'card', types: ['creature'], zone: 'hand', controller: 'you' }, from: 'hand', to: 'battlefield', tapped: true, attacking: 'chosen', optional: true }] }]),
+  // "No more than one creature can attack you each combat."
+  Cap: rec('Cap', [{ kind: 'static', effect: { kind: 'cant', action: 'attack_you', limit: 1 } }]),
+  Berserk: rec('Berserk', [{ kind: 'static', effect: { kind: 'must', what: { quantifier: 'this' }, action: 'attack' } }]),
+  'Bait A': rec('Bait A', [{ kind: 'static', effect: { kind: 'must', what: { quantifier: 'this' }, action: 'be_blocked' } }]),
+  'Bait B': rec('Bait B', [{ kind: 'static', effect: { kind: 'must', what: { quantifier: 'this' }, action: 'be_blocked' } }]),
+  // "This creature can block an additional creature each combat."
+  Giant: rec('Giant', [{ kind: 'static', effect: { kind: 'extra_block', what: { quantifier: 'this' }, amount: 1 } }]),
 };
 
 type Answer = (q: Q, g: LiveTable) => unknown;
@@ -287,5 +299,51 @@ describe('506.3b, 508.4: put onto the battlefield attacking', () => {
     }, at('main2'));
     expect(life(g)).toEqual([40, 40, 37]);
     expect(loyalty(g)).toBe(2);
+  });
+});
+
+describe('508.1d, 509.1c: as many requirements as the restrictions allow', () => {
+  it('508.1d: under "no more than one creature can attack you", the creature that must attack is the one that attacks', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Berserk', 'Bear'], ['Cap']]);
+    let tries = 0;
+    run(g, (q, t) => {
+      // The Bear alone first (not allowed: the Berserk could attack in its place), then the Berserk alone.
+      if (/attack.* with which/.test(q.text)) return named(t, q, tries++ ? 'Berserk' : 'Bear');
+      return undefined;
+    }, at('main2'), asked);
+    expect(asked.filter((x) => /attack.* with which/.test(x)).length).toBe(2);
+    expect(asked[1]).toMatch(/Not allowed: Berserk attacks each combat if able/);
+    expect(g.snap.overlay.lastCombat?.attackers.map((a) => nameOf(g, a.iid))).toEqual(['Berserk']);
+    expect(life(g)).toEqual([40, 37]);
+  });
+
+  it('508.1d: insisting on the other creature three times, the engine sets the attack right: the one that must attack', () => {
+    const g = begin([[], []], [['Bear', 'Berserk'], ['Cap']]);
+    run(g, (q, t) => (/attack.* with which/.test(q.text) ? named(t, q, 'Bear') : undefined), at('main2'));
+    expect(g.snap.overlay.lastCombat?.attackers.map((a) => nameOf(g, a.iid))).toEqual(['Berserk']);
+    expect(life(g)).toEqual([40, 37]);
+  });
+
+  it('508.1d: without the cap both may attack, and with no requirement the cap alone decides', () => {
+    const g = begin([[], []], [['Bear', 'Ogre'], ['Cap']]);
+    run(g, (q, t) => (/attack.* with which/.test(q.text) ? named(t, q, 'Ogre') : undefined), at('main2'));
+    expect(life(g)).toEqual([40, 36]);
+  });
+
+  it('509.1c: a creature that can block two attackers that must each be blocked has to block both', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Bait A', 'Bait B'], ['Giant']]);
+    let tries = 0;
+    run(g, (q, t) => {
+      if (/attack.* with which/.test(q.text)) return named(t, q, 'Bait A', 'Bait B');
+      if (/block with which/.test(q.text)) return named(t, q, 'Giant');
+      // One of the two first (not allowed), then both.
+      if (q.kind === 'choose_objects' && /blocks which attackers/.test(q.text)) return tries++ ? q.among : q.among.slice(0, 1);
+      return undefined;
+    }, at('main2'), asked);
+    expect(asked.filter((x) => /Not allowed: Bait [AB] must be blocked if able/.test(x)).length).toBe(1);
+    expect(g.snap.overlay.lastCombat?.attackers.map((a) => a.blocked)).toEqual([true, true]);
+    expect(life(g)).toEqual([40, 40]);
   });
 });
