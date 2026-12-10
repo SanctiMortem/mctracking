@@ -143,6 +143,39 @@ export function activationCost(view: EngineView, behaviourOf: BehaviourOf, seat:
 }
 
 /**
+ * 601.2f, 602.2b: what other permanents make this ability cost ("activated abilities of artifact tokens you
+ * control cost {1} less to activate": a `cost_change` whose `what` is an ability, judged by the ability's
+ * source). Applied to its mana cost (`mana` when its own text already changed it): generic mana only,
+ * never below zero. A change the engine can't apply is said, to be paid by hand. Null when nothing changes.
+ */
+export function activationCostFromOthers(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>, mana?: string, x = 0): { mana: string; why: string } | null {
+  const src = charsFor(view, behaviourOf)(iid) ?? objInfo(view.table, iid);
+  if (!src) return null;
+  const onBattlefield = view.table.players.some((p) => p.zones.battlefield.includes(iid));
+  const parts = parseCost(mana ?? (ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}'), x);
+  const why: string[] = [];
+  for (const s of activeStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'cost_change' || e.what.noun !== 'ability' || (e.what.abilityKind && e.what.abilityKind !== 'activated')) continue;
+    if (e.who === 'opponent' ? s.controller === seat : e.who !== 'any' && s.controller !== seat) continue;
+    if ((e.what.zone ?? 'battlefield') === 'battlefield' && !onBattlefield) continue;
+    const env = { table: view.table, overlay: view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) };
+    if (fitsObject({ ...e.what, quantifier: e.what.quantifier === 'this' ? 'this' : 'a', noun: undefined, abilityKind: undefined, zone: undefined }, src, { controller: s.controller, sourceIid: s.sourceIid }) !== true) continue;
+    if (e.condition !== undefined && evalCondition(e.condition, env) !== true) continue;
+    const from = s.sourceName ?? view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+    const m = e.delta.match(/^([+-])\{(\d+)\}$/);
+    const per = e.per === undefined ? 1 : evalAmount(e.per, { ...env, context: { iid, player: seat } });
+    if (!m || per === null || e.extraCosts?.length || e.minimum) { why.push(`${from} changes what it costs to activate — work that part out by hand`); continue; }
+    const n = Number(m[2]) * per;
+    if (n <= 0) continue;
+    if (m[1] === '+') { parts.generic += n; why.push(`+ ${n} (${from})`); continue; }
+    const off = Math.min(parts.generic, n);
+    if (off) { parts.generic -= off; why.push(`− ${off} (${from})`); }
+  }
+  return why.length ? { mana: partsText(parts), why: why.join(', ') } : null;
+}
+
+/**
  * Why this ability can't be activated now whatever the timing (602.5b): its "Activate only if …"
  * doesn't hold, or it's "activate only once each turn" and was used. Null when it can (or the engine
  * can't tell: then the player is asked as they activate it).

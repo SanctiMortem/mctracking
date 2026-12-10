@@ -638,7 +638,9 @@ export function settle(
       const c = table.cards[e.obj.iid];
       return c && table.players.some((p) => p.zones.battlefield.includes(e.obj.iid!)) ? { ...e, obj: { ...e.obj, tapped: c.tapped, counters: c.counters } } : e;
     };
-    const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || (e.kind === 'counter_placed' && e.counter === 'lore')), ...fishLife];
+    const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || (e.kind === 'counter_placed' && e.counter === 'lore')
+      // 702.82a: what a permanent devoured as it entered was sacrificed (it left the battlefield, a creature died).
+      || ((e.kind === 'leaves' || e.kind === 'sacrificed' || e.kind === 'dies' || e.kind === 'to_graveyard') && entry.some((x) => x.type === 'move' && !!x.sacrifice))), ...fishLife];
     overlay = pruneOverlay(overlay, table);
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object. Forgotten

@@ -25,8 +25,10 @@ import { memoryFor, type GameEvent } from '../stack/triggers';
 import { basicChars, summoningSick, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
+import { evalAmount } from './conditions';
 import { modifyDamage, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
+import { excessDamage } from './excess';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
 export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean }
@@ -135,7 +137,12 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
   const tax = (s: ActiveStatic, whom: string) => {
     if (s.effect.kind !== 'cant' || !s.effect.unless) return;
     const costs = s.effect.unless.costs;
-    const mana = costs.length && costs.every((x) => x.kind === 'mana') ? costs.map((x) => (x.kind === 'mana' ? x.mana : '')).join('') : null;
+    // "pays {X} for each of those creatures, where X is the number of …": counted as the attack is declared, and that
+    // is the cost (508.1g: the total is locked in once determined). Nothing to pay when X is 0.
+    const only = costs.length === 1 ? costs[0] : null;
+    const x = only?.kind === 'mana_amount' ? evalAmount(only.amount, { table, overlay: view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: view.overlay.memory, infoOf: ctx.chars }) : undefined;
+    if (x === 0) return;
+    const mana = x != null ? `{${x}}` : costs.length && costs.every((x) => x.kind === 'mana') ? costs.map((x) => (x.kind === 'mana' ? x.mana : '')).join('') : null;
     taxes.push({ source: s.sourceIid, mana, words: `${ctx.name(s.sourceIid)}: ${n} can't attack${whom} unless its controller pays ${mana ?? 'a cost'}` });
   };
   for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'cant' && ['attack', 'attack_you', 'attack_owner', 'attack_same_player_again'].includes(s.effect.action), warn)) {
@@ -148,8 +155,13 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
       else problems.push(`${n} can't attack (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_you') {
       if (a.defender !== s.controller) continue;
-      if (e.unless) tax(s, ` ${seatName(view, s.controller)}`);
-      else problems.push(`${n} can't attack ${seatName(view, s.controller)} (${ctx.name(s.sourceIid)})`);
+      // 506.2, 508.1c: a planeswalker is attacked in its own right: "can't attack you" covers it only when the card adds "or planeswalkers you control".
+      if (a.planeswalker && !e.planeswalkers) continue;
+      // (A battle is attacked through the same field; "planeswalkers you control" doesn't name it, 506.2.)
+      if (a.planeswalker && /\bBattle\b/.test((table.defs[table.cards[a.planeswalker]?.defId ?? '']?.typeLine ?? '').split(' — ')[0])) continue;
+      const whom = `${seatName(view, s.controller)}${e.planeswalkers ? ' or their planeswalkers' : ''}`;
+      if (e.unless) tax(s, ` ${whom}`);
+      else problems.push(`${n} can't attack ${whom} (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_owner') {
       if (a.defender === table.cards[a.iid]?.owner) problems.push(`${n} can't attack its owner (${ctx.name(s.sourceIid)})`);
     } // ('attack_same_player_again' is judged with the turn's memory: attackProblems, rules/engine/restrictions.ts.)
@@ -929,13 +941,17 @@ export function dealDamage(
   } else {
     const target = ctx?.chars(to.iid) ?? null;
     const tl = (target?.typeLine ?? table.defs[table.cards[to.iid]?.defId]?.typeLine ?? '').toLowerCase();
+    // 120.10: how much of it is excess, from the state as it is dealt (damage dealt just before it in this same step counted, 120.4a).
+    const earlier = out.overlayEvents.filter((x) => x.type === 'damage' && x.iid === to.iid) as { amount: number; deathtouch?: boolean }[];
+    const countersNow = (kind: string) => (table.cards[to.iid]?.counters?.[kind] ?? 0) + out.tableEvents.reduce((sum, x) => sum + (x.type === 'counter' && x.iid === to.iid && x.kind === kind ? x.delta : 0), 0);
+    const excess = excessDamage(amount, { typeLine: tl, toughness: target?.toughness, marked: (view.overlay.damage[to.iid] ?? 0) + earlier.reduce((sum, x) => sum + x.amount, 0), deathtouched: earlier.some((x) => x.deathtouch), loyalty: countersNow('loyalty'), defense: countersNow('defense') }, has(source, 'deathtouch'));
     if (/\bplaneswalker\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: source.controller, iid: to.iid, kind: 'loyalty', delta: -amount }); // 120.3c
     if (/\b(creature|battle)\b/.test(tl)) {
       if (infect || wither) out.tableEvents.push({ type: 'counter', seat: source.controller, iid: to.iid, kind: '-1/-1', delta: amount }); // 120.3d
       else out.overlayEvents.push({ type: 'damage', iid: to.iid, amount, ...(has(source, 'deathtouch') ? { deathtouch: true } : {}) });
       if ((infect || wither) && has(source, 'deathtouch')) out.overlayEvents.push({ type: 'damage', iid: to.iid, amount: 0, deathtouch: true });
     }
-    out.gameEvents.push({ kind: 'damage', source, combat, amount, ...(target ? { toObj: target } : {}) });
+    out.gameEvents.push({ kind: 'damage', source, combat, amount, ...(target ? { toObj: target } : {}), ...(excess > 0 ? { excess } : {}) });
   }
   if (has(source, 'lifelink')) out.tableEvents.push({ type: 'life', seat: source.controller, delta: amount }); // 702.15b
 }

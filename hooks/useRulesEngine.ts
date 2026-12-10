@@ -15,7 +15,7 @@ import { commanderTax } from '@/game/core';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
-import { activationCost, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { activationCost, activationCostFromOthers, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
@@ -25,7 +25,7 @@ import { keywordLabel } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf } from '@/rules/engine/halves';
 import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
-import { spellCost } from '@/rules/engine/costs';
+import { spellCost, unlockCost } from '@/rules/engine/costs';
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { activateVerdict, activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
@@ -552,6 +552,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       // 702.193, 602.2b: power-up the turn its permanent entered, "costs {1} less to activate for each …": the sheet shows what the engine will charge.
       const powered = ab?.kind === 'activated' ? activationCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab) : null;
       if (powered) { cost = powered.mana; lines = [powered.why]; }
+      // 601.2f, 602.2b: and what other permanents change ("activated abilities of … cost {1} less to activate"). (With {X}, the engine works it out as it's paid.)
+      const others = ab?.kind === 'activated' && !/\{X\}/.test(cost ?? '') ? activationCostFromOthers({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab, powered?.mana) : null;
+      if (others) { cost = others.mana; lines = [...lines, others.why]; }
     }
     if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
     // Floating mana that may only pay for this kind of thing pays first (106.6): the sheet shows what is left.
@@ -604,7 +607,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const card = g.state.cards[iid];
     const halves = card ? halvesOf(g.state.defs[card.copyOf ?? card.defId]) : null;
     if (!catalog || !s || !halves) return;
-    const cost = halves[door]?.manaCost ?? '{0}';
+    // The unlock cost after "unlock costs you pay cost {1} less" (709.5e), as the engine will charge it.
+    const cost = unlockCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, halves[door]?.manaCost ?? '{0}').cost;
     const left = afterTied(parseCost(cost));
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }

@@ -26,6 +26,8 @@ export interface SpellCost {
   printed: string;
   /** One-shot effects that changed it ("the next creature spell you cast this turn costs {3} less"): used up when the spell is cast. */
   usedEffects?: number[];
+  /** Changes of the card's own the engine couldn't judge ("costs {7} less if it targets …"), in words for the players. */
+  unsure?: string[];
 }
 
 /** "-{1}", "+{2}", "-{W}{U}{B}{R}{G}": the sign and the mana, as written. */
@@ -105,6 +107,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const real = objInfo(table, iid);
   const me = real && as.spell ? { ...real, name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
   const changes: { sign: 1 | -1; mana: string; times: number; from: string; coloredOnly?: boolean }[] = [];
+  const unsure: string[] = [];
   let minimum = 0;
   let minimumFrom = '';
   const consider = (e: { what: unknown; delta: string; per?: unknown; condition?: unknown; who?: string; coloredOnly?: boolean; minimum?: number }, sourceIid: string, controller: SeatId, self: boolean) => {
@@ -112,7 +115,11 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     const d = deltaOf(e.delta);
     if ((d === null && !e.minimum) || !me) return;
     if (!self && fitsObject({ ...(e.what as object), quantifier: 'a', zone: undefined, noun: undefined } as never, me, { controller, sourceIid }) !== true) return;
-    if (e.condition !== undefined && evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory }) !== true) return;
+    const holds = e.condition === undefined ? true : evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory });
+    // 601.2f: the card's own "costs less if …" the engine can't judge (it looks at this spell's targets, chosen
+    // after the cost at this table): not applied, and said so — the player pays less by hand when it holds.
+    if (holds === null && self && d) unsure.push(`${def.name}: it costs ${d.mana} ${d.sign < 0 ? 'less' : 'more'} if its own condition holds — the engine can't check that here${JSON.stringify(e.condition).includes('"targets"') ? ' (it depends on what the spell targets)' : ''}: if it does, pay ${d.mana} ${d.sign < 0 ? 'less' : 'more'} by hand (601.2f)`);
+    if (holds !== true) return;
     const from = table.defs[table.cards[sourceIid]?.defId]?.name ?? 'an effect';
     if (e.minimum && e.minimum > minimum) { minimum = e.minimum; minimumFrom = from; }
     if (d === null) return;
@@ -120,7 +127,9 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (per === null || per <= 0) return;
     changes.push({ ...d, times: per, from, ...(e.coloredOnly ? { coloredOnly: true } : {}) });
   };
-  for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid) consider(s.effect, s.sourceIid, s.controller, false);
+  // (A change to what abilities cost to activate isn't about spells: rules/engine/timing.ts applies it, 602.2b.)
+  // (A cost change on a player from a resolved effect is counted once, just below, not here as a static too.)
+  for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid && s.effect.what.noun !== 'ability' && !(s.fromEffect && !s.sourceIid)) consider(s.effect, s.sourceIid, s.controller, false);
   // "The next face-down creature spell you cast this turn costs {3} less": an effect on the player, used up by this spell.
   const usedEffects: number[] = [];
   for (const pe of overlay.playerEffects ?? []) {
@@ -168,7 +177,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   if (minimum && costTotal(parts) < minimum) { const add = minimum - costTotal(parts); parts.generic += add; lines.push(`+ ${add} (${minimumFrom}: at least ${minimum})`); }
   const total = costTotal(parts);
   if (lines.length > 1) lines.push(`= ${total}`);
-  return { parts, total, lines, printed, ...(usedEffects.length ? { usedEffects } : {}) };
+  return { parts, total, lines, printed, ...(usedEffects.length ? { usedEffects } : {}), ...(unsure.length ? { unsure } : {}) };
 }
 
 // ─── Paying part of a cost another way (702.51 convoke, 702.126 improvise, 702.66 delve) ──────────
@@ -253,4 +262,26 @@ export function offeringChoices(view: EngineView, behaviourOf: BehaviourOf, seat
     const c = chars(x);
     return !!c && c.controller === seat && (hasType(c.typeLine, quality) || (!!c.allCreatureTypes && /\bcreature\b/i.test(c.typeLine)));
   });
+}
+
+/**
+ * A Room's unlock cost (709.5e: the locked door's mana cost, paid as a special action) after "unlock
+ * costs you pay cost {1} less": increases first, then reductions (118.7), generic mana only, never
+ * below zero. `from`: the permanents that changed it; `unknown`: the ones whose change isn't generic mana.
+ */
+export function unlockCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, printed: string): { cost: string; from: string[]; unknown: string[] } {
+  let more = 0, less = 0;
+  const from: string[] = [], unknown: string[] = [];
+  for (const s of activeStatics(view, behaviourOf)) {
+    if (s.effect.kind !== 'unlock_cost_change' || (s.effect.who === 'opponent' ? s.controller === seat : s.effect.who !== 'any' && s.controller !== seat)) continue;
+    const d = s.effect.delta.match(/^([+-])\{(\d+)\}$/);
+    if (!d) { unknown.push(s.sourceIid); continue; }
+    if (d[1] === '-') less += Number(d[2]); else more += Number(d[2]);
+    from.push(s.sourceIid);
+  }
+  if (!more && !less) return { cost: printed, from, unknown };
+  const symbols = [...printed.matchAll(/\{([^}]+)\}/g)].map((x) => x[1]);
+  const rest = symbols.filter((x) => !/^\d+$/.test(x)).map((x) => `{${x}}`).join('');
+  const generic = Math.max(0, symbols.reduce((n, x) => n + (/^\d+$/.test(x) ? Number(x) : 0), 0) + more - less);
+  return { cost: `${generic || !rest ? `{${generic}}` : ''}${rest}`, from, unknown };
 }

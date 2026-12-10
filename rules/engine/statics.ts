@@ -9,7 +9,7 @@ import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffec
 import { charsFor } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
-import { defIdOf, fitsObject, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 
 export interface ActiveStatic {
@@ -36,7 +36,8 @@ export interface ActiveReplacement {
 }
 
 export function timestampOf(overlay: RulesOverlay, iid: string): number {
-  return overlay.entered?.[iid]?.seq ?? 0;
+  // 613.7e–g: the newer of when it entered and when it last became attached / changed face.
+  return Math.max(overlay.entered?.[iid]?.seq ?? 0, overlay.stamps?.[iid]?.seq ?? 0);
 }
 
 /**
@@ -79,9 +80,22 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
       }
     }
   }
+  // 613.1f, 613.7a: a static ability another permanent gives ("enchanted creature has '…'") works as the
+  // receiver's own, with the later of the two timestamps. (Who receives it is judged on printed values.)
+  for (const g of [...out]) {
+    if (g.effect.kind !== 'grant_all' || !g.certain || !g.effect.abilities?.some((a) => a.kind === 'static')) continue;
+    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
+      const c = table.cards[iid];
+      const o = c && objInfo(table, iid);
+      if (!o || covers(g.effect.what, o, g) !== true) continue;
+      for (const a of g.effect.abilities) if (a.kind === 'static' && a.condition === undefined && (a.zone ?? 'battlefield') === 'battlefield') out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true });
+    }
+  }
   // One-shot rules on a permanent ("can't block this turn"): as a static of that permanent, about itself.
   for (const e of overlay.effects ?? []) {
     if (e.kind !== 'rule' || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
+    // 611.2b: "for as long as you control [its source]": over once that player doesn't.
+    if (e.until === 'while_you_control_source' && e.source && e.by !== undefined && table.cards[e.source] && table.cards[e.source].controller !== e.by) continue;
     const made = e.source ? table.cards[e.source] : undefined;
     out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: table.defs[made.defId]?.name } : {}) });
   }
@@ -126,6 +140,8 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
       if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c)) && choiceAllows(a, c) && !(a.door !== undefined && c.chosen?.[`door${a.door}`] !== '1')) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
     }
   }
+  // 614.1c: "lands you control enter tapped this turn": a replacement effect a resolved spell or ability made, with no source permanent.
+  for (const e of overlay.playerEffects ?? []) if (e.entersTapped) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'enters_tapped', what: e.entersTapped }, timestamp: effectTimestamp(e.seq) });
   return out;
 }
 
@@ -159,6 +175,9 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }
+  // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); statics are left to the players.
+  const copied = view.overlay.copyExceptions?.[iid]?.abilities;
+  if (copied?.length && !chars.noAbilities) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
   // … and the ones a resolved spell or ability gave it for a while.
   for (const e of view.overlay.effects ?? []) {
     if (e.iid !== iid || !kept(effectTimestamp(e.seq)) || (e.whileCounter && !((c.counters[e.whileCounter] ?? 0) > 0))) continue;

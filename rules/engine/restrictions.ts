@@ -76,6 +76,18 @@ export function playerCant(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   return null;
 }
 
+/**
+ * Why `seat` can't pay `n` life, or null: a life total that can't change or go down (119.8), or less life
+ * than the payment (119.4). A cost that can't be paid isn't offered or taken (118.3, 614.17b).
+ */
+export function cantPayLife(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, n: number): string | null {
+  if (n <= 0) return null;
+  const rule = playerCant(view, behaviourOf, seat, ['life_change', 'lose_life']);
+  if (rule) return `${ruleSource(view, rule)}: that life total can't go down, so life can't be paid (119.8)`;
+  const has = view.table.players[seat]?.life ?? 0;
+  return has < n ? `only ${has} life (119.4)` : null;
+}
+
 /** What made the rule, in words, for a note. */
 export function ruleSource(view: EngineView, s: ActiveStatic): string {
   if (s.sourceName) return s.sourceName;
@@ -447,6 +459,27 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
 }
 
 /**
+ * Casting this card from a graveyard or exile: does its own "you may cast this card from …" cover it now,
+ * and which other cards' permissions do too (the counter of "if you do" belongs to its own only).
+ */
+export function ownPlayFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { own: boolean; others: string[] } {
+  const p = view.table.players[seat];
+  const zone = p?.zones.graveyard.includes(iid) ? 'graveyard' : p?.zones.exile.includes(iid) ? 'exile' : null;
+  const o = zone ? objInfo(view.table, iid) : null;
+  const out = { own: false, others: [] as string[] };
+  if (!zone || !o) return out;
+  for (const s of liveStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'play_from' || !s.certain || e.zone !== zone || e.using || !whoCoversSeat(e.who, seat, s.controller)) continue;
+    if (e.ownTurnOnly && view.table.activeSeat !== seat) continue;
+    if (!playFromFits(e.what, o, s)) continue;
+    if (s.sourceIid === iid && e.what.quantifier === 'this') out.own = true;
+    else out.others.push(ruleSource(view, s));
+  }
+  return out;
+}
+
+/**
  * "You may play cards exiled with this" (a permanent's static ability, 607.2a): the permission it gives
  * `seat` for this card now, in the shape of an effect's "you may play that card" (the card may sit in
  * another player's exile). null when no such ability covers it.
@@ -492,6 +525,16 @@ export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   return null;
 }
 
+/**
+ * 118.9: "The next creature spell you cast this turn can be cast without paying its mana cost": the
+ * one-shot permissions (by `seq`) this spell is "the next" one for. Casting it uses them up, free or paid.
+ */
+export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string): number[] {
+  const zone = zoneOfCard(view, iid);
+  return (view.overlay.playerEffects ?? []).filter((pe) => !!pe.next && pe.seat === seat && pe.rule?.kind === 'free_cast'
+    && spellFits(view, pe.rule.what, iid, seat, { sourceIid: '', controller: seat } as ActiveStatic, zone, true) === true).map((pe) => pe.seq);
+}
+
 /** "You may look at the top card of your library any time": the card that lets `seat` do so, or null. */
 export function looksAtTop(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): string | null {
   const s = liveStatics(view, behaviourOf).find((x) => x.effect.kind === 'look_at_top' && x.certain && whoCoversSeat(x.effect.who, seat, x.controller));
@@ -513,10 +556,14 @@ export interface TableRules {
   search(seat: SeatId): { top: number; source: string } | null;
   /** Why this seat can't win the game, or null. */
   cantWin(seat: SeatId): string | null;
+  /** Why this player can't pay that much life (119.4, 119.8), or null. */
+  cantPayLife?(seat: SeatId, n: number): string | null;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
   cascadePuts?(seat: SeatId): { put: ObjectSpec; tapped: boolean; source: string }[];
+  /** Why this seat can't play a land now (305.2b no land play left, 305.3 not their turn, "you can't play lands"), or null. */
+  cantPlayLand?(seat: SeatId): string | null;
 }
 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
@@ -525,6 +572,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     cantSacrifice: (iid) => { const s = permanentCant(view, behaviourOf, iid, ['be_sacrificed']); return s ? ruleSource(view, s) : null; },
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
+    cantPayLife: (seat, n) => cantPayLife(view, behaviourOf, seat, n),
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
     cascadePuts: (seat) => liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'as_you_cascade' && s.certain && s.controller === seat ? [{ put: s.effect.put, tapped: !!s.effect.tapped, source: ruleSource(view, s) }] : [])),
   };
