@@ -1,0 +1,184 @@
+{
+ "batch": "council-B08",
+ "createdAt": "2026-12-10T12:00:00.000Z",
+ "by": "rules council, block B08 (613): reviewer-and-fixer",
+ "records": {
+  "de4e5120-b958-4dcb-ad78-d0f726b7a881": {
+   "name": "There and Back Again",
+   "typeLine": "Enchantment — Saga",
+   "faces": [
+    {
+     "name": "There and Back Again",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "up_to_target",
+           "count": 1,
+           "types": [
+            "creature"
+           ]
+          },
+          "action": "block"
+         },
+         "duration": "while_you_control_source"
+        },
+        {
+         "kind": "keyword_action",
+         "name": "the ring tempts you",
+         "who": "you",
+         "rule": "701.54"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Mountain"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Smaug",
+          "power": "6",
+          "toughness": "6",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "legendary",
+           "creature",
+           "Dragon"
+          ],
+          "keywords": [
+           "flying",
+           "haste"
+          ],
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "dies",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "create_token",
+              "who": "you",
+              "amount": 14,
+              "token": {
+               "name": "Treasure",
+               "types": [
+                "artifact",
+                "Treasure"
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Chapter I lasts while you control the Saga (611.2b): it ends when the Saga leaves or changes controller. The Mountain need not be basic and enters untapped."
+  },
+  "a5f5e71e-83a7-468d-829a-6392b764c76e": {
+   "name": "Witness Protection",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Witness Protection",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "creature"
+         ]
+        },
+        "setTypes": [
+         "creature"
+        ],
+        "setSubtypes": [
+         "Citizen"
+        ],
+        "colors": [
+         "green",
+         "white"
+        ],
+        "power": 1,
+        "toughness": 1,
+        "loseAbilities": true,
+        "name": "Legitimate Businessperson",
+        "layer": "4"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Layers 4-7b from one static (613.6). Supertypes stay (only colours, card types, creature types and names go)."
+  }
+ }
+}

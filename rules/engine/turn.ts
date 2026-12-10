@@ -41,9 +41,12 @@ export function maxHandSize(view: EngineView | undefined, behaviourOf: Behaviour
   let max: number | null = MAX_HAND_SIZE;
   const why: string[] = [];
   const statics = activeStatics(view, behaviourOf);
-  for (const s of statics) if (s.effect.kind === 'hand_size' && s.effect.set !== undefined && covers(s.effect.who, s.controller)) { max = s.effect.set; why.push(`${name(s.sourceIid)}: ${s.effect.set}`); }
-  for (const s of statics) if (s.effect.kind === 'hand_size' && s.effect.delta && covers(s.effect.who, s.controller)) { max = (max ?? 0) + s.effect.delta; why.push(`${name(s.sourceIid)}: ${s.effect.delta > 0 ? '+' : '−'}${Math.abs(s.effect.delta)}`); }
-  for (const s of statics) if (s.effect.kind === 'no_max_hand_size' && covers(s.effect.who, s.controller)) { max = null; why.push(`${name(s.sourceIid)}: no maximum`); }
+  // 613.11: in timestamp order (the list is sorted by it): a later "is N" overrides an earlier "no maximum", and the other way round.
+  for (const s of statics) {
+    if (s.effect.kind === 'hand_size' && s.effect.set !== undefined && covers(s.effect.who, s.controller)) { max = s.effect.set; why.push(`${name(s.sourceIid)}: ${s.effect.set}`); }
+    if (s.effect.kind === 'hand_size' && s.effect.delta && max !== null && covers(s.effect.who, s.controller)) { max += s.effect.delta; why.push(`${name(s.sourceIid)}: ${s.effect.delta > 0 ? '+' : '−'}${Math.abs(s.effect.delta)}`); }
+    if (s.effect.kind === 'no_max_hand_size' && covers(s.effect.who, s.controller)) { max = null; why.push(`${name(s.sourceIid)}: no maximum`); }
+  }
   return { max: max === null ? null : Math.max(0, max), why };
 }
 

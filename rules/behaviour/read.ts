@@ -736,7 +736,7 @@ const EFFECT_READERS: Reader[] = [
     const m = s.match(/^gain control of (.+?)(?: (until end of turn|for as long as you control this))?$/i);
     if (!m) return null;
     const o = /^(it|that creature)$/i.test(m[1]) ? { quantifier: 'that' as const } : readObject(m[1]);
-    const duration = !m[2] ? 'permanent' : /end of turn/i.test(m[2]) ? 'end_of_turn' : 'while_source_on_battlefield';
+    const duration = !m[2] ? 'permanent' : /end of turn/i.test(m[2]) ? 'end_of_turn' : 'while_you_control_source';
     return o ? { kind: 'gain_control', what: o, duration } : null;
   },
   // "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."
