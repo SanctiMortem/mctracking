@@ -611,6 +611,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     /** What is entering, as it will be on the battlefield (614.12): the copied object once it enters as a copy. */
     let me = printedMe;
     let tapped = false;
+    /** The permanent whose "… enter untapped" covers this one (614.1d), when there is one. */
+    let untappedBy: string | null = null;
     let copied: { defId: string; face: number } | null = null;
     // 306.5b / 122.6: a planeswalker enters with loyalty counters equal to its printed loyalty
     // (the starting loyalty of the face that's up; a copy's own, 707.2).
@@ -668,7 +670,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       // 723.3a: "enters prepared": the designation (its controller may cast a copy of its prepare spell, 723.3c).
       if (e.kind === 'enters_prepared' && r.sourceIid === iid) out.push({ type: 'choose', seat: c.controller, iid, key: 'prepared', value: '1' });
-      if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; break; }
+      if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; untappedBy = r.sourceIid; break; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
         // 614.12: "… if you cast it from your hand", "if you do": judged as it enters, from the spell it was
         // (a permanent that wasn't cast — put onto the battlefield, a token — gets nothing).
@@ -786,6 +788,9 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
     }
     if (tapped && !c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });
+    // 614.1d, 614.12: "[objects] enter untapped" changes how it enters whatever would have it enter tapped: its own
+    // text (above), or the spell or ability that put it there ("onto the battlefield tapped", 110.5b).
+    else if (untappedBy && c.tapped) { out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: false }); ctx.notes.push(`${nameOf(table, iid)} enters untapped (${nameOf(table, untappedBy)})`); }
   }
   return out;
 }

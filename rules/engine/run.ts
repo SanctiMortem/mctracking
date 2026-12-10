@@ -16,6 +16,7 @@ import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
 import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
+import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
@@ -496,6 +497,8 @@ export function detectAndRemember(
     spell,
     condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf }),
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
+    // As it last was on the battlefield when the event is its own leaving (603.10a); else as it is now.
+    doubles: (f, l, by, ev) => { const o = 'obj' in ev && ev.obj?.iid === l.iid && ev.obj.typeLine ? ev.obj : infoOf?.(l.iid); return o ? covers(f, o, { sourceIid: by.iid, controller: by.controller, attachedTo: by.attachedTo }) : null; },
   });
   let next = applyOverlay(overlay, { type: 'memory', memory: remember(memory, events, d, table.turn) });
   // 607.2a: a permanent that exiled cards with its own ability left the battlefield: its triggers from that

@@ -153,7 +153,8 @@ export class Referee {
     if (e.type === 'draw' && after.step === 'draw' && e.seat === after.activeSeat) this.drewThisTurn.add(e.seat);
     if (e.type === 'step' && e.step === 'main1' && after.turn > 0) {
       // 504.1: the active player draws in their draw step (no first-turn skip in multiplayer, 103.8c).
-      if (!this.drewThisTurn.has(after.activeSeat)) this.flag(after, 'turn-draw', `${after.players[after.activeSeat].name} reached main 1 of turn ${after.turn} without a draw-step draw (504.1, 103.8)`);
+      // 103.8a: in a two-player game the player who goes first skips the draw of their first turn.
+      if (!this.drewThisTurn.has(after.activeSeat) && !(after.players.length === 2 && after.turn === 1)) this.flag(after, 'turn-draw', `${after.players[after.activeSeat].name} reached main 1 of turn ${after.turn} without a draw-step draw (504.1, 103.8)`);
     }
     // 701.43a, 122.1d: an exerted permanent, or one with a stun counter, rightly stays tapped through this untap step
     // (the engine takes the exert note or the stun counter off as the step happens).

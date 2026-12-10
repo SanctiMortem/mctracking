@@ -28,13 +28,13 @@ describe('the floating mana pool', () => {
     expect(g.snap.pool?.['0'] ?? {}).toEqual({});
   });
 
-  it("a spell the pool can't cover still goes on the stack (the player's word), and the pool stays", () => {
+  it("a spell the pool can't cover still goes on the stack (the player's word), and the mana that was there is spent on it (601.2h, PC-63)", () => {
     const g = new LiveTable(CARDS, [['Huge Thing', 'Forest']]).put(0, 'Forest').act({ kind: 'start' });
     g.act({ kind: 'activate', seat: 0, iid: g.field('Forest')[0], index: 0 });
     expect(g.snap.pool?.['0']).toEqual({ G: 1 });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Huge Thing') });
     expect(g.stackNames()).toEqual(['Huge Thing']);
-    expect(g.snap.pool?.['0']).toEqual({ G: 1 });
+    expect(g.snap.pool?.['0'] ?? {}).toEqual({});
   });
 
   it('helpers', () => {

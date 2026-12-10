@@ -90,7 +90,7 @@ describe('601.2f / 118.9d: "without paying its mana cost" waives the mana cost o
     settle(g, picking(g, 'Legacy'));
     expect(names(g, 'hand')).toContain('Legacy');
     expect(names(g, 'graveyard')).toEqual(['Largesse']);
-    expect(notes(g)).toMatch(/Legacy isn't cast: its additional cost can't be paid/);
+    expect(notes(g)).toMatch(/Gabo's card isn't cast: its additional cost can't be paid/) /* still in the hand: not named to the table (400.2) */;
   });
 
   it('life as an additional cost is paid by the free spell', () => {

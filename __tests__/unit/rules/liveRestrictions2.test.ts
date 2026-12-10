@@ -337,7 +337,7 @@ describe('"can\'t be regenerated" as a standing rule; "can\'t cast" during a res
     cast(g, 'Bear');
     settle(g, (q) => (q.kind === 'choose_objects' ? [q.among.find((x) => x === g.hand('Shock', 1)) ?? q.among[0]] : true));
     expect(names(g, 'hand', 1)).toEqual(['Shock']);
-    expect(notes(g)).toMatch(/Shock isn't cast: You can't cast spells \(Hush\)/);
+    expect(notes(g)).toMatch(/Ana's card isn't cast: You can't cast spells \(Hush\)/) /* still in the hand: not named to the table (400.2) */;
   });
 
   it('a regeneration shield saves the creature; under "creatures can\'t be regenerated" it dies', () => {

@@ -1243,6 +1243,8 @@ class Live {
       this.note(`${what}: cast for ${opts.short.paid} (engine expected ${opts.short.expected})`);
       return gives;
     }
+    // 601.2h, 106.4: left short, the mana that is there for it is still spent on it (it can't also pay for something else).
+    { const part = payPartly(now ?? {}, rest); if (part.used || after.length !== tied.length || after.some((t, k) => t !== tied[k])) commit(part.left); }
     // (601.2h: said even when nothing at all was offered: a cast is never taken as paid in silence.)
     this.note(poolTotal(now) + tied.reduce((n, t) => n + poolTotal(t.mana), 0) === 0 ? `${what}: no mana was paid for ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand` : `${what}: the floating mana (${[poolText(now), ...tiedOk].filter(Boolean).join(' · ') || 'none that may be spent on this'}) doesn't cover ${partsText(parts)}${opts.x !== undefined && /\{X\}/.test(cost ?? '') ? ` (X=${opts.x})` : ''}; pay it by hand`);
     return undefined;
@@ -2685,7 +2687,8 @@ class Live {
       if (!this.table.cards[c.iid]) return false;
       const why = this.uncastableNow(c.seat, c.iid);
       if (!why) return true;
-      this.note(`${nameOfCard(this.table, c.iid)} isn't cast: ${why}`);
+      // (A card still in the hand stays hidden: it isn't named to the table.)
+      this.note(`${this.zoneOf(c.iid) === 'hand' ? `${this.table.players[c.seat]?.name}'s card` : nameOfCard(this.table, c.iid)} isn't cast: ${why}`);
       if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
       if (c.otherwise === 'bottom_random') { const b = bottoms.find((x) => x.seat === c.seat); if (b) b.iids.push(c.iid); else bottoms.push({ seat: c.seat, iids: [c.iid] }); }
       return false;
@@ -2713,7 +2716,11 @@ class Live {
           else this.settleWith([{ type: 'move', seat: c.seat, iids: [c.iid], to: 'battlefield', played: true }], []);
           continue;
         }
-        if (this.cast(c.seat, c.iid, {}, c.info, undefined, true, undefined, c.mvMax) !== false) continue;
+        // A card from the hand that isn't cast after all stays hidden: the notes about it don't name it to the table.
+        const notesBefore = this.snap.notes.length, fromHand = this.zoneOf(c.iid) === 'hand' ? def?.name : undefined;
+        const wasCast = this.cast(c.seat, c.iid, {}, c.info, undefined, true, undefined, c.mvMax) !== false;
+        if (!wasCast && fromHand && this.zoneOf(c.iid) === 'hand') for (let i = notesBefore; i < this.snap.notes.length; i++) this.snap.notes[i] = this.snap.notes[i].split(fromHand).join(`${this.table.players[c.seat]?.name}'s card`);
+        if (wasCast) continue;
         // Not cast after all (an additional cost it couldn't pay, 601.2h): discover puts it into the hand, cascade on the bottom with the rest, in a random order.
         if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
         if (c.otherwise === 'bottom_random') {

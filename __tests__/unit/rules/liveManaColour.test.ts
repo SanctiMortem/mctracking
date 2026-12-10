@@ -32,10 +32,10 @@ describe('a dual land paid as a chosen colour', () => {
     expect(g.snap.pool?.['0'] ?? {}).toEqual({});
   });
 
-  it("as black: it doesn't cover {G}{G}, and the black floats", () => {
+  it("as black: it doesn't cover {G}{G}: the green is spent on it (PC-63), and the black floats", () => {
     const g = setup();
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Beast'), pay: { sources: [{ iid: g.field('Forest')[0], index: 0 }, { iid: g.field('Grove')[0], index: 0, color: 'B' }] } });
     expect(g.snap.notes.join(' ')).toMatch(/doesn't cover/);
-    expect(g.snap.pool?.['0']).toMatchObject({ B: 1, G: 1 });
+    expect(g.snap.pool?.['0']).toEqual({ B: 1 });
   });
 });
