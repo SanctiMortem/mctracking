@@ -86,7 +86,15 @@ const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 export type Pending =
   | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string }
   | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
-  | { kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string }
+  | {
+      kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string;
+      /**
+       * Set while the spell or ability this very action put on the stack still has a target to choose (601.2c,
+       * 602.2b): cancelling takes the whole cast back (601.2, 730.1). `id`: that item; `state`: the engine as it
+       * was before the action; `undo`: the table events that put back what the action changed (lands untapped).
+       */
+      back?: { id: string; state: RulesSnapshot; undo: TableEvent[] };
+    }
   /**
    * A choice the rules give a player in the middle of an action (pay 2 life or it enters tapped,
    * order replacement effects, the commander's zone, modes, X): nothing of the action happened
@@ -3079,6 +3087,13 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const p = current?.pending;
     // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
     // it pauses the engine, and the players carry on by hand.
+    // 601.2, 730.1: a spell (or ability) abandoned while its targets are being chosen is taken back: it leaves
+    // the stack, what was paid comes back, and the game is as it was before it was announced.
+    if (current && p?.kind === 'targets' && p.back && p.seat === action.seat) {
+      const words = `${current.stack.items.find((i) => i.id === p.back!.id)?.source.name ?? 'The spell'}: no target chosen, so it is taken back; what was paid for it is returned (601.2, 730.1)`;
+      const snap: RulesSnapshot = { ...p.back.state, private: {}, notes: [...(current.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
+      return { events: [...p.back.undo, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+    }
     if (current && p && p.kind !== 'replay') return stuckStep(table, current, action, `the question "${p.text}"`);
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
     const { pending: _p, ...rest } = current;
@@ -3215,6 +3230,22 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };
     else delete snap.revealed;
+    // 601.2c / 602.2b: while the spell or ability this action announced still has a target to choose, it can be
+    // taken back (cancel): the state before it and the way back are kept with the question. Only when everything
+    // the action did to the table can be put back (lands tapped, life paid); otherwise cancel stays a by-hand step.
+    if (snap.pending?.kind === 'targets') {
+      const was = prior.pending?.kind === 'targets' ? prior.pending.back : undefined;
+      const carried = action.kind === 'answer' && was && snap.stack.items.some((i) => i.id === was.id && targetSlots(i.effects).some((sl) => sl.kind !== 'player' && i.targets[sl.slot] === undefined)) ? was : undefined;
+      const made = (action.kind === 'cast' || action.kind === 'activate') && !prior.pending
+        ? snap.stack.items.find((i) => (i.kind === 'spell' || i.kind === 'activated') && i.controller === action.seat && i.source.iid === action.iid && !prior.stack.items.some((x) => x.id === i.id)) : undefined;
+      const undo = carried || made ? undoOf(events, table) : null;
+      if (undo && carried) snap.pending = { ...snap.pending, back: { ...carried, undo: [...undo, ...carried.undo] } };
+      else if (undo && made) {
+        const { pending: _p, private: _q, notes: _n, recent: _r, revealed: _v, ...before } = prior;
+        void _p; void _q; void _n; void _r; void _v;
+        snap.pending = { ...snap.pending, back: { id: made.id, state: { ...before, private: {} } as RulesSnapshot, undo } };
+      }
+    }
     // Keep the private question of a still-pending ask.
     if (!snap.pending) snap.private = {};
     return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' ? live.table.activeSeat : action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
@@ -3313,6 +3344,26 @@ export const stuckWords = (what: string) => `The rules engine got stuck on ${wha
  * happens, the question being asked is dropped, and the engine stops proposing until a player
  * taps "Try the engine again" (`resume`). Moves by hand still go through, as they are.
  */
+/**
+ * The table events that put back what these did (601.2 / 730.1: a cast taken back), newest first; null when
+ * one of them can't be put back by the engine (a card moved, a counter, a reveal).
+ */
+function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
+  const out: TableEvent[] = [];
+  const tapped = new Map<string, boolean>();
+  for (const e of events) {
+    if (e.type === 'rules') continue;
+    if (e.type === 'life') { out.unshift({ type: 'life', seat: e.seat, delta: -e.delta }); continue; }
+    if (e.type !== 'tap') return null;
+    for (const iid of e.iids) {
+      const was = tapped.get(iid) ?? before.cards[iid]?.tapped === true;
+      if (was !== e.tapped) out.unshift({ type: 'tap', seat: e.seat, iids: [iid], tapped: was });
+      tapped.set(iid, e.tapped);
+    }
+  }
+  return out;
+}
+
 function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string): RulesStepResult {
   const { pending: _p, revealed: _r, ...rest } = prior;
   void _p; void _r;
