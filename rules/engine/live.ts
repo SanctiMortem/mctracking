@@ -375,6 +375,9 @@ class Live {
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
     this.sayUnsure(activeStatics(this.view, this.behaviourOf, true).filter((x) => !x.certain).map((x) => `${nameOfCard(this.table, x.sourceIid)}: the engine can't tell whether the condition of its static ability holds, so it isn't applied`), 'if it does hold, apply it by hand');
     for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
+    const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
+    if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved });
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers(s.triggered);

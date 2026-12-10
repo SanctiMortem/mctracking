@@ -645,6 +645,8 @@ export function targetLegal(
 ): boolean {
   // A player with hexproof or shroud, a permanent under a "can't be the target" rule (702.11c, 702.18a).
   if (extra.rules?.untargetable(t, item.controller)) return false;
+  // 400.7, 608.2b: it left the zone it was targeted in; the card that came back is another object.
+  if ('iid' in t && t.gone) return false;
   if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
   if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
   // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
