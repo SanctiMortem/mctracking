@@ -814,12 +814,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // 608.2h: it left the battlefield (its own "when this dies" trigger): the counters it had as it last existed there.
       // (Also an ability whose cost sacrificed its own source — "Sacrifice this: draw a card for each charge counter on it":
       // the cost's last-known information rides on the item with no other object named.)
-      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return item.context.lki.counters?.[a.counters] ?? 0;
+      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
       return countersNow(item.source.iid, a.counters);
     }
     if (a === 'X') {
       // Recorded when it was cast; otherwise ask.
       if (xValue === undefined && item.cast?.x !== undefined) xValue = item.cast.x;
+      // 107.3m: an enters ability of a permanent whose spell had X: the X chosen as it was cast (0 if it wasn't cast).
+      if (xValue === undefined && item.kind === 'triggered' && item.source.iid && item.context?.iid === item.source.iid && !item.context.lki
+        && ctx.overlay?.entered?.[item.source.iid]?.turn === table.turn && zoneOf(table, item.source.iid)?.zone === 'battlefield') {
+        const x = ctx.overlay.castOf?.[item.source.iid]?.x;
+        if (x !== undefined) xValue = x;
+      }
       if (xValue === undefined) {
         const q = ask({ kind: 'number', seat: me, text: `${seatName(me)}: what was X for ${item.source.name}?` });
         xValue = typeof q === 'number' ? q : null;
@@ -1343,8 +1349,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return createdNow;
   };
   /** Counters on an object, counting the ones this item already put there. */
-  const countersNow = (iid: string, kind: string) => (table.cards[iid]?.counters[kind] ?? 0)
-    + out.tableEvents.reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && ev.kind === kind ? ev.delta : 0), 0);
+  const countersNow = (iid: string, kind: string) => (kind === 'any' ? Object.values(table.cards[iid]?.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : table.cards[iid]?.counters[kind] ?? 0)
+    + out.tableEvents.reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && (kind === 'any' || ev.kind === kind) ? ev.delta : 0), 0);
   const keywordEvent = (seat: SeatId, name: string, iid?: string) => {
     const info = iid && table.cards[iid] ? objInfo(table, iid) : null;
     // Manifested or cloaked (701.40, 701.58): what it is stays hidden (708.2), in the shared turn memory too.

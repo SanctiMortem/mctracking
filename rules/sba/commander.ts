@@ -281,7 +281,9 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         }
       }
 
-      if (isType(face.typeLine, 'Creature')) {
+      // 704.5f-h look at what it is NOW: a land or artifact that became a creature (a crewed Vehicle, an
+      // animated Treasure) dies of lethal damage; a creature card that isn't a creature at the moment doesn't.
+      if (isType(options.typeLineOf?.(iid) ?? face.typeLine, 'Creature')) {
         const t = options.toughnessOf ? options.toughnessOf(iid) : options.overlay && !card.faceDown ? (currentPT(card, def, options.overlay)?.toughness ?? null) : knownToughness(card, def);
         const dmg = options.overlay?.damage[iid] ?? 0;
         const indestructible = (options.keywordsOf?.(iid) ?? []).includes('indestructible');
