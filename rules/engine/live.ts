@@ -1416,6 +1416,7 @@ class Live {
     const cast: CastInfo = { ...info, from: zone, ...(zone === 'command' ? { commanderTax: commanderTax(this.table, seat, card.defId) } : {}) };
     // "You may cast this card from your graveyard …. If you do, …": cast through its own permission (the engine's word, never the phone's).
     delete cast.ownPermission;
+    delete cast.splitSecond;
     if ((zone === 'graveyard' || zone === 'exile') && !cast.alt && !duringResolution && !grant) {
       const way = ownPlayFrom(this.view, this.behaviourOf, seat, iid);
       if (way.own) {
@@ -1580,6 +1581,7 @@ class Live {
     // 601.2b/f: additional mana chosen as it's cast: kicker (702.33), escalate (702.120: each mode beyond the
     // first), spree (702.172: each chosen mode's own cost); offering (702.48) takes a sacrificed permanent's cost off.
     const extras: ExtraCost[] = [];
+    let replicated = 0;
     const offered: TableEvent[] = [];
     // (118.9d, 601.2f: "without paying its mana cost" waives the mana cost only: a chosen kicker, escalate or spree cost is still paid.)
     {
@@ -1589,6 +1591,16 @@ class Live {
         const m = mana(kicker.param);
         if (m) extras.push({ mana: m.repeat(cast.kicked), label: cast.kicked > 1 ? `kicked ${cast.kicked} times` : 'kicker' });
         else this.note(`${def.name}: pay the kicker cost by hand (${kicker.param ?? 'see the card'})`);
+      }
+      // 702.56a: replicate: its cost may be paid any number of times as it is cast; a cast trigger copies it once for each.
+      const rep = kw('replicate');
+      if (rep) {
+        const m = mana(rep.param);
+        if (!m) this.note(`${def.name}: the engine can't charge its replicate cost (${rep.param ?? 'see the card'}) — pay it and copy the spell by hand, once for each time you paid it (702.56a)`);
+        else {
+          replicated = Math.max(0, Math.min(99, Math.floor(Number(this.choose({ kind: 'number', seat, text: `${who}: ${def.name} — replicate ${m}: pay it how many times? (One copy for each; 0 for none) (702.56a)` })) || 0)));
+          if (replicated) extras.push({ mana: m.repeat(replicated), label: replicated > 1 ? `replicate ${replicated} times` : 'replicate' });
+        }
       }
       const esc = mana(kw('escalate')?.param);
       if (esc && modes && modes.length > 1) extras.push({ mana: esc.repeat(modes.length - 1), label: `escalate, ${modes.length} modes` });
@@ -1797,11 +1809,19 @@ class Live {
       const suspend = !duringResolution && !cast.free && (cast.from ?? 'hand') === 'hand' ? b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'suspend') : undefined;
       if (suspend && suspend.kind === 'keyword') this.note(`${def.name}: the engine doesn't run suspend${suspend.param ? ` ${suspend.param}` : ''} — to suspend it instead of casting it, undo this, pay its suspend cost and exile it from your hand with its time counters by hand; at each of your upkeeps remove one, and when the last is removed you may cast it without paying its mana cost (702.62a)`);
     }
+    // 702.94a: miracle isn't run by the engine (which card was drawn is hidden from the table): said as the card is cast
+    // from the hand for its mana cost, the public moment the cheaper cast was passed over.
+    if (!duringResolution && !cast.free && !cast.alt && (cast.from ?? 'hand') === 'hand') {
+      const miracle = b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'miracle');
+      if (miracle && miracle.kind === 'keyword') this.note(`${def.name}: the engine doesn't run miracle${miracle.param ? ` ${miracle.param}` : ''} — it is charged its mana cost here. If it was the first card you drew this turn, you may reveal it as you draw it and, when that trigger resolves, cast it for its miracle cost: to do that, undo this, pay the miracle cost yourself and cast it as paid by hand (702.94a)`);
+    }
     if (additional.length || altExtra.length || helped.length || offered.length || bargain.length) this.settleWith([...altExtra, ...additional, ...offered, ...bargain, ...helped], []);
     if (b?.faces[0].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'storm')) {
       const before = castsThisTurn(this.snap.overlay.memory, this.table.turn).length;
       if (before > 0) this.stack = applyStack(this.stack, { type: 'trigger', items: [stormTrigger(topItem(this.stack)!, before)] });
     }
+    // 702.56a: "When you cast this spell, if a replicate cost was paid for it, copy it for each time … was paid."
+    if (replicated > 0) { const t = stormTrigger(topItem(this.stack)!, replicated); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — replicate ×${replicated}` }] }); }
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
@@ -1811,6 +1831,8 @@ class Live {
     const earlier = (memoryNow?.events ?? []).flatMap((e) => (e.kind === 'cast' && e.seat === seat ? [spellInfo(e)] : []));
     const asSpell = spellInfo(castEvent([]));
     const asCast = grantedSpellKeywords(this.view, this.behaviourOf, seat, iid, b, cast.x ?? 0, { info: { ...(asSpell.castFrom ? { castFrom: asSpell.castFrom } : {}), ...(asSpell.manaFrom ? { manaFrom: asSpell.manaFrom } : {}), ...(asSpell.manaFromUnsure ? { manaFromUnsure: true } : {}) }, earlier });
+    // 702.61a: split second given by an effect as it was cast counts like the printed one for as long as it is on the stack.
+    if (asCast.keywords.includes('split second')) this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.kind === 'spell' && i.source.iid === iid ? { ...i, cast: { ...(i.cast ?? {}), splitSecond: true } } : i)) };
     // "The next spell they cast this turn has cascade": this is that spell; the effect is used up.
     for (const pe of this.snap.overlay.playerEffects ?? []) {
       if (pe.seat !== seat || !pe.nextSpell) continue;
@@ -2699,15 +2721,20 @@ class Live {
       const effects = this.giftEffects(src);
       if (effects) this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `gift:${src}`, name: top.source.name, source: 'reader', version: 1, schema: 1, faces: [{ name: top.source.name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'gift' }, copy: 0, context: { player: top.cast.gift }, caveats: [] }]);
     }
+    // 702.74a: "When this permanent enters, if its evoke cost was paid, its controller sacrifices it."
+    if (top.kind === 'spell' && top.cast?.alt === 'evoke' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
+      const name = `${top.source.name} (evoke)`;
+      this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `evoke:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'evoke' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] }]);
+    }
     // 702.185a: warped, the permanent is exiled at the beginning of the next end step (its owner may cast it on a later turn).
     if (top.kind === 'spell' && top.cast?.alt === 'warp' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
-      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
       this.note(`${top.source.name} was warped: it is exiled at the next end step, and its owner may cast it from exile on a later turn (702.185a)`);
     }
     // 702.109a: dashed, it has haste and returns to its owner's hand at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'dash' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
-      o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:dash`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'bounce', what: { quantifier: 'that' }, to: 'hand' }], objects: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
+      o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:dash`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'bounce', what: { quantifier: 'that' }, to: 'hand' }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
       this.snap = { ...this.snap, overlay: o };
     }
     // 115.7 with 603.2, 702.21a: an object a spell or ability was moved onto became its target: "becomes the target" and ward.

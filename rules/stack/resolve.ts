@@ -177,6 +177,11 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
     if (e.kind === 'move_counters' && TARGETED_OBJECT.has(e.from.quantifier) && TARGETED_OBJECT.has(e.to.quantifier)) {
       out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.to, min: e.to.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
     }
+    // "Target creature you control deals damage equal to its power to target creature you don't control": the
+    // creature dealing it is a second target (601.2c), chosen first as the words have it.
+    if (e.kind === 'damage' && e.source && TARGETED_OBJECT.has(e.source.quantifier) && typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier) && o === e.to) {
+      out.splice(out.length - 1, 0, { slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.source, min: e.source.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
+    }
     // ("Return it unless target opponent pays 3 life": the player the whole effect names, when its branch names none.)
     const w = TARGET_WHO.has(whoOf(e) ?? '') ? whoOf(e) : whoOf(top) ?? whoOf(e);
     if (w === 'target_player' || w === 'target_opponent') out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : { min: 1, max: 1 }) });
@@ -226,6 +231,10 @@ export function stackItemFrom(input: {
   effects = effects.flatMap((e) =>
     e.kind === 'choose_modes' ? (input.modes ?? []).flatMap((m) => e.modes[m] ?? []) : [e],
   );
+  // An ability that works from another zone ("remove a time counter from this" on a suspended card): "this" in its
+  // counter effects is the card where the ability works, for as long as it stays there (400.7).
+  const fromZone = ability.kind === 'activated' && ability.zone && ability.zone !== 'battlefield' ? ability.zone : undefined;
+  if (fromZone) effects = effects.map((e) => ((e.kind === 'remove_counters' || e.kind === 'add_counters') && typeof e.what === 'object' && e.what?.quantifier === 'this' && !e.what.zone ? ({ ...e, what: { ...e.what, zone: fromZone } } as Effect) : e));
   const targets = input.targets ?? {};
   const name = input.behaviour.faces[face]?.name ?? input.behaviour.name;
   const desc = input.describeTargets;
@@ -1852,8 +1861,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 120.1: the source is this card, or the objects the card names ("each creature you control deals damage
         // equal to its power to …"): each deals its own amount ("its power" is that source's).
         if (e.source && e.source.quantifier !== 'this') {
-          const sources = TARGETED_OBJECT.has(e.source.quantifier) && !(typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier))
-            ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []))
+          // (Both the source and what it damages targeted: the source is the second slot, `u`.)
+          const sources = TARGETED_OBJECT.has(e.source.quantifier)
+            ? (legal[typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier) ? `u${i}` : `t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []))
             : objects(e.source, i);
           if (sources === null) return manual(`${describeSpec(e.source)} deals ${amountWords(e.amount)} damage — do it by hand`);
           // 608.2h, 113.7a: "that creature deals damage" after it left the battlefield: the damage is still dealt,

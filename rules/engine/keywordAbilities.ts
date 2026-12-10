@@ -382,9 +382,10 @@ export function hexproofFrom(table: TableState, iid: string, keywords: string[],
  * players can't cast spells or activate abilities that aren't mana abilities (special actions and
  * triggers go on as usual, 702.61b).
  */
-export function splitSecondOnStack(table: TableState, stack: { items: { kind: string; source: { iid: string | null; name: string }; ability: { face: number; index: number } | null }[] }, behaviourOf: BehaviourOf): string | null {
+export function splitSecondOnStack(table: TableState, stack: { items: { kind: string; source: { iid: string | null; name: string }; ability: { face: number; index: number } | null; cast?: { splitSecond?: boolean }; copy?: boolean }[] }, behaviourOf: BehaviourOf): string | null {
   for (const it of stack.items) {
     if (it.kind !== 'spell' || !it.source.iid) continue;
+    if (it.cast?.splitSecond && !it.copy) return it.source.name; // given as it was cast
     const c = table.cards[it.source.iid];
     if (!c || c.faceDown) continue;
     const b = behaviourOf(defIdOf(c));
@@ -676,7 +677,8 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     h.out.overlayEvents.push({ type: 'delayed_add', delayed: {
       id: `${h.item.id}:unearth`, controller: h.me, source: src, sourceName: h.item.source.name,
       event: { on: 'step', step: 'end', whose: 'next' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }],
-      objects: [src], turn: h.table.turn, ...(h.table.step ? { step: h.table.step } : {}),
+      // 400.7, 603.7c: about this permanent only: forgotten once it leaves the battlefield, even if the card comes back.
+      objects: [src], tracked: [src], turn: h.table.turn, ...(h.table.step ? { step: h.table.step } : {}),
     } });
     // "If it would leave the battlefield, exile it instead of putting it anywhere else" (rules/engine/replace.ts).
     h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'exile_if_leaves', iid: src, until: 'permanent', by: h.me, turn: h.table.turn, source: src } });

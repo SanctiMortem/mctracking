@@ -33,6 +33,7 @@ const describeCost = (c: Cost): string => {
   if (c.kind === 'discard') return 'discard a card';
   // 701.59a: collect evidence N.
   if (c.kind === 'exile' && c.what.quantifier === 'any_number' && c.what.totalManaValue && typeof c.what.totalManaValue.value === 'number') return `exile cards from your ${c.what.zone ?? 'graveyard'} with total mana value ${c.what.totalManaValue.value} or greater`;
+  if (c.kind === 'exile' && c.what.zone === 'hand') return `exile ${typeof c.what.count === 'number' && c.what.count > 1 ? c.what.count : 'a'} ${[...(c.what.colors ?? []), ...(c.what.types ?? [])].join(' ')} card${typeof c.what.count === 'number' && c.what.count > 1 ? 's' : ''} from your hand`.replace(/ {2,}/g, ' ');
   if (c.kind === 'exile') return `exile ${typeof c.what.count === 'number' ? c.what.count : 'a'} other card${c.what.count === 1 ? '' : 's'} from your ${c.what.zone ?? 'graveyard'}`;
   return c.kind.replace(/_/g, ' ');
 };
@@ -40,7 +41,7 @@ const describeCost = (c: Cost): string => {
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle'] as const;
 
 /** 702.103b: what a spell cast bestowed targets: it is an Aura with enchant creature. */
 export const BESTOW_TARGET: ObjectSpec = { quantifier: 'target', types: ['creature'] };
@@ -107,6 +108,15 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
           const rest = costs.filter((c) => c.kind !== 'mana');
           const m = costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
           out.push({ alt: 'bestow', label: `Bestow ${m}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''} (an Aura on target creature)`, mana: m, costs: rest });
+        }
+      }
+      // 702.74a: evoke: cast for this cost (mana, or the record's worded cost); it is sacrificed when it enters.
+      if (k === 'evoke' && !inYard) {
+        const costs = mana ? [{ kind: 'mana' as const, mana }] : keywordCost(a);
+        if (costs) {
+          const rest = costs.filter((c) => c.kind !== 'mana');
+          const m = costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
+          out.push({ alt: 'evoke', label: `Evoke ${rest.length ? `(${[...(m === '{0}' ? [] : [m]), ...rest.map(describeCost)].join(', ')})` : m} (sacrificed when it enters)`, mana: m, costs: rest });
         }
       }
       // 702.146a: disturb: cast transformed from the graveyard for this cost.
