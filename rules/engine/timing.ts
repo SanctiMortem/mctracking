@@ -89,6 +89,8 @@ export function restrictionHolds(view: EngineView, behaviourOf: BehaviourOf, sea
 
 /** Where a permanent remembers that one of its power-up abilities was activated (702.193a). */
 export const powerUpKey = (face: number, index: number) => `powerup:${face}:${index}`;
+/** Where a permanent remembers that one of its exhaust abilities was activated (702.177a). */
+export const exhaustKey = (face: number, index: number) => `exhaust:${face}:${index}`;
 
 /**
  * 702.193a-b: a power-up ability's mana cost during the turn its permanent entered: reduced by that
@@ -148,6 +150,8 @@ export function activationCost(view: EngineView, behaviourOf: BehaviourOf, seat:
 export function activationProblem(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number, ability: Extract<Ability, { kind: 'activated' }>, name = 'This ability', x?: number): string | null {
   if (ability.oncePerTurn && view.overlay.memory?.turn === view.table.turn && view.overlay.memory.fired[activationKey(view, iid, face, index)]) return `${name}: activate only once each turn (602.5b)`;
   if (ability.restriction !== undefined && restrictionHolds(view, behaviourOf, seat, iid, ability, x) === false) return `${name}: activate only if ${conditionWords(ability.restriction)} (602.5b)`;
+  // 702.177a: an exhaust ability is activated only once (for as long as the permanent stays the same object).
+  if (ability.keyword === 'exhaust' && view.table.cards[iid]?.chosen?.[exhaustKey(face, index)]) return `${name}: an exhaust ability can be activated only once (702.177a)`;
   // 702.193a: a power-up ability is activated only once (for as long as the permanent stays the same object).
   if (ability.keyword === 'power-up') {
     if (view.table.cards[iid]?.chosen?.[powerUpKey(face, index)]) return `${name}: a power-up ability can be activated only once (702.193a)`;

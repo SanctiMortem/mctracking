@@ -340,7 +340,26 @@ export interface PayFor { kind: 'spell' | 'ability' | /** Turning a face-down pe
  * "… of the chosen type", "… or activate abilities of Dragons"). null when only the card's words
  * say (the player is asked).
  */
-export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<TiedMana, 'spendOn' | 'spendOnly' | 'sourceIid' | 'chosen' | 'faceUp'>, seat: SeatId, what: PayFor | undefined): boolean | null {
+export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<TiedMana, 'spendOn' | 'spendOnly' | 'sourceIid' | 'chosen' | 'faceUp' | 'notSpendOn'>, seat: SeatId, what: PayFor | undefined): boolean | null {
+  // "Can't be spent to cast a nonartifact spell" (Powerstone, 111.10h): it pays for everything except a spell that fits.
+  if (t.notSpendOn && !t.spendOn && !t.spendOnly && !t.faceUp) {
+    if (!what || what.kind !== 'spell') return true;
+    const o = objInfo(view.table, what.iid);
+    if (!o) return null;
+    const seen = what.typeLine ? { ...o, typeLine: what.typeLine } : o;
+    const zone = view.table.players.flatMap((p) => (['hand', 'graveyard', 'exile', 'library', 'command'] as const).filter((z) => p.zones[z].includes(what.iid)))[0];
+    let unsure = false;
+    for (const spec of t.notSpendOn as ObjectSpec[]) {
+      const { noun: _n, zone: _z, castFrom, ...rest } = spec;
+      void _n; void _z;
+      // "… to cast spells from your hand": the zone the card is cast from (still there, or noted on the spell).
+      if (castFrom) { if (!zone) { unsure = true; continue; } if (!castFrom.includes(zone)) continue; }
+      const fit = fitsObject({ ...rest, quantifier: 'a', controller: undefined }, seen, { controller: seat, sourceIid: t.sourceIid ?? null, ...(t.chosen ? { chosen: t.chosen } : {}) });
+      if (fit === true) return false;
+      if (fit === null) unsure = true;
+    }
+    return unsure ? null : true;
+  }
   if (!t.spendOn && !t.spendOnly && !t.faceUp) return true;
   if (!what) return false;
   // "Spend this mana only to turn permanents face up": that special action, and nothing else it doesn't also name.
@@ -367,8 +386,8 @@ export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<T
 
 /** Could the mana this ability makes pay for that? False only when every "add" in it is tied to something else. */
 export function manaUsableFor(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, effects: Effect[], what: PayFor | undefined): boolean {
-  const adds = JSON.stringify(effects).includes('"spendOn') ? effects.flatMap((e) => (e.kind === 'add_mana' ? [e] : e.kind === 'if' ? [...e.then, ...(e.else ?? [])].filter((x): x is AddMana => x.kind === 'add_mana') : [])) : [];
+  const adds = /"(notS|s)pendOn/.test(JSON.stringify(effects)) ? effects.flatMap((e) => (e.kind === 'add_mana' ? [e] : e.kind === 'if' ? [...e.then, ...(e.else ?? [])].filter((x): x is AddMana => x.kind === 'add_mana') : [])) : [];
   if (!adds.length) return true;
   const chosen = view.table.cards[iid]?.chosen;
-  return adds.some((e) => tiedMayPay(view, behaviourOf, { spendOn: e.spendOn, spendOnly: e.spendOnly, ...(e.spendOnFaceUp ? { faceUp: true } : {}), sourceIid: iid, ...(chosen ? { chosen } : {}) }, seat, what) !== false);
+  return adds.some((e) => tiedMayPay(view, behaviourOf, { spendOn: e.spendOn, spendOnly: e.spendOnly, ...(e.spendOnFaceUp ? { faceUp: true } : {}), ...(e.notSpendOn ? { notSpendOn: e.notSpendOn } : {}), sourceIid: iid, ...(chosen ? { chosen } : {}) }, seat, what) !== false);
 }

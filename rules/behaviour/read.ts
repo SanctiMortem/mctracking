@@ -1235,6 +1235,11 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
         add({ kind: 'grant', what: { quantifier: 'that' }, keywords: gains[1].toLowerCase().split(/, and |, | and /), duration: 'permanent' }, rawClause);
         continue;
       }
+      // "If it would leave the battlefield, exile it instead of putting it anywhere else" (614.1a).
+      if (/^if (?:it|that creature|that permanent) would leave the battlefield, exile it instead of putting it anywhere else$/i.test(clause) && effects.length) {
+        add({ kind: 'exile_if_dies', what: { quantifier: 'that' }, duration: 'permanent', leaves: true }, rawClause);
+        continue;
+      }
       // "If it / a permanent dealt damage this way would die this turn, exile it instead" (614.1a).
       if (/^if (?:it|that creature|that permanent|a (?:creature|permanent) dealt damage this way|a creature dealt damage this way) would die this turn, exile it instead$/i.test(clause) && effects.length) {
         add({ kind: 'exile_if_dies', what: { quantifier: 'that' }, duration: 'end_of_turn' }, rawClause);
@@ -1264,6 +1269,13 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
         const then = readEffects(cond[2]).effects;
         if (typeof c !== 'string' && then.length && !JSON.stringify(then).includes('"unparsed"')) add({ kind: 'if', condition: c, then }, rawClause);
         else addWords(rawClause, ci === 0);
+        continue;
+      }
+      // "This mana can't be spent to cast a nonartifact spell" (Powerstone, 111.10h) / "… spells from your hand".
+      const noSpend = clause.match(/^This mana can't be spent to cast (?:an? non(artifact|creature|land) spells?|non(artifact|creature|land) spells|spells from your (hand))$/i);
+      if (noSpend && last?.kind === 'add_mana') {
+        const t = (noSpend[1] ?? noSpend[2])?.toLowerCase();
+        last.notSpendOn = [{ quantifier: 'a', noun: 'spell', ...(t ? { notTypes: [t] } : { castFrom: ['hand'] }) }];
         continue;
       }
       const spend = clause.match(/^Spend this mana only to (.+?)(?:, and (that spell can't be countered))?$/i);
@@ -1557,6 +1569,9 @@ export function readCondition(text: string): Condition {
     const o = readObject(`each ${m[1]}`);
     if (o) return { kind: 'compare', left: { countOf: { ...o, quantifier: 'each', controller: 'any_opponent' } }, op: '>', right: { countOf: { ...o, quantifier: 'each', controller: 'you' } } };
   }
+  // "you have six or more unspent mana".
+  m = text.match(/^you have (\w+) or more unspent mana$/i);
+  if (m && NUMBER_WORDS[m[1].toLowerCase()] !== undefined) return { kind: 'compare', left: { ref: 'unspent_mana', of: 'you' }, op: '>=', right: NUMBER_WORDS[m[1].toLowerCase()] };
   // "this is the fourth time this ability has resolved this turn".
   m = text.match(/^this is the (first|second|third|fourth|fifth|sixth|seventh) time this ability has resolved this turn$/i);
   if (m) return { kind: 'compare', left: { ref: 'times_resolved_this_turn' }, op: '==', right: ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'].indexOf(m[1].toLowerCase()) + 1 };
@@ -1626,6 +1641,8 @@ function stepCondition(words: string, yours = false): Condition {
 }
 
 /** Statics and replacements written as whole sentences. Tried before triggers and costs. */
+const MANA_OF_COLOUR: Record<string, string> = { white: '{W}', blue: '{U}', black: '{B}', red: '{R}', green: '{G}', colorless: '{C}' };
+
 function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const l = line.replace(/\.$/, '');
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
@@ -1633,6 +1650,12 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if (/^As you cascade, you may put a land card from among the exiled cards onto the battlefield( tapped)?$/i.test(l)) return st({ kind: 'as_you_cascade', put: { quantifier: 'a', noun: 'card', types: ['land'] }, ...(/ tapped$/i.test(l) ? { tapped: true } : {}) });
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
+  // 500.5 replaced: "If you would lose unspent mana, that mana becomes red instead." / "You don't lose unspent red mana as steps and phases end."
+  m = l.match(/^If you would lose unspent mana, that mana becomes (white|blue|black|red|green|colorless) instead$/i);
+  if (m) return st({ kind: 'keep_mana', who: 'you', becomes: MANA_OF_COLOUR[m[1].toLowerCase()] });
+  m = l.match(/^You don't lose unspent (white|blue|black|red|green|colorless) mana as steps and phases end$/i);
+  if (m) return st({ kind: 'keep_mana', who: 'you', only: [MANA_OF_COLOUR[m[1].toLowerCase()]] });
+  if (/^You don't lose unspent mana as steps and phases end$/i.test(l)) return st({ kind: 'keep_mana', who: 'you' });
   // The Aura that brings a creature card back ("enchant creature card in a graveyard"): this line is what
   // the engine does as that Aura enters (return the card under your control, attach, sacrifice it when the
   // Aura leaves), so it adds no ability of its own.
@@ -1724,6 +1747,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if (/^If you control a commander, you may cast this without paying its mana cost$/.test(l)) {
     return st({ kind: 'alt_cost', costs: 'free', condition: { kind: 'controls', who: 'you', what: { quantifier: 'a', noun: 'permanent', is: ['commander'] }, atLeast: 1 } });
   }
+  if (/^You can't play lands$/.test(l)) return st({ kind: 'cant', who: 'you', action: 'play_lands' });
   if (/^Your opponents can't cast spells during your turn$/.test(l)) {
     return st({ kind: 'cant', who: 'each_opponent', action: 'cast_spells', during: 'your_turn' });
   }
@@ -1871,6 +1895,14 @@ function readStatic(line: string): StaticEffect | null {
     const o = readObject(m[1]);
     if (o) return { kind: 'attack_despite_defender', what: o, ...(m[2] ? { whom: 'attacked_you_last_turn' as const } : {}) };
   }
+  // 702.122 / 702.171: "This creature (saddles Mounts and) crews Vehicles as though its power were 2 greater" /
+  // "… using its toughness rather than its power".
+  m = line.match(/^(.+?) (saddles Mounts and crews Vehicles|crews Vehicles|saddles Mounts) (?:as though its power were (\d+) greater|(using its toughness rather than its power))$/);
+  if (m) {
+    const o = readObject(m[1]);
+    const only = m[2] === 'crews Vehicles' ? { only: 'crew' as const } : m[2] === 'saddles Mounts' ? { only: 'saddle' as const } : {};
+    if (o) return { kind: 'crew_power', what: o, ...(m[3] ? { plus: Number(m[3]) } : { useToughness: true }), ...only };
+  }
   // "This creature can block any number of creatures."
   m = line.match(/^(.+?) can block any number of creatures$/);
   if (m) {
@@ -2003,6 +2035,12 @@ function groupModes(lines: string[]): string[] {
 }
 
 export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext): Ability[] {
+  // 702.177a: "Exhaust — [cost]: [effect]" is that activated ability, activated only once.
+  const exhaust = rawLine.match(/^Exhaust — ([\s\S]+)$/);
+  if (exhaust) {
+    const read = readLine(exhaust[1], false, ctx);
+    return read.length === 1 && read[0].kind === 'activated' ? [{ ...read[0], keyword: 'exhaust' }] : [{ kind: 'unparsed', text: rawLine }];
+  }
   activeCtx = ctx;
   const line = dropAbilityWord(rawLine);
   // Strive (207.2c): "this spell costs {1}{G} more to cast for each target beyond the first".

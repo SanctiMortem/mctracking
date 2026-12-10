@@ -1,0 +1,1137 @@
+{
+ "batch": "night2-005",
+ "createdAt": "2026-12-10T05:32:45.896Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "12c98c1e-7e02-473d-b494-ad8a0731fe82": {
+   "name": "Lagomos, Hand of Hatred",
+   "typeLine": "Legendary Creature — Human Shaman",
+   "faces": [
+    {
+     "name": "Lagomos, Hand of Hatred",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Elemental",
+          "power": "2",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Elemental"
+          ],
+          "keywords": [
+           "trample",
+           "haste"
+          ]
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you"
+         },
+         "shuffle": true,
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "thisTurn": {
+          "on": "dies",
+          "what": {
+           "quantifier": "a",
+           "types": [
+            "creature"
+           ]
+          }
+         }
+        },
+        "op": ">=",
+        "right": 5
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Restriction counts every creature that died this turn, any controller."
+  },
+  "bd7c5a8b-cf62-41e1-a664-b16e3e5d142b": {
+   "name": "Laughing Jasper Flint",
+   "typeLine": "Legendary Creature — Lizard Rogue",
+   "faces": [
+    {
+     "name": "Laughing Jasper Flint",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "owner": "opponent"
+        },
+        "subtypes": [
+         "Mercenary"
+        ],
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "target_opponent",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "permanent",
+           "controller": "you",
+           "subtypes": [
+            "Assassin",
+            "Mercenary",
+            "Pirate",
+            "Rogue",
+            "Warlock"
+           ]
+          }
+         },
+         "mode": "cast",
+         "until": "end_of_turn",
+         "anyManaType": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "\"Don't own\" written as owner opponent (same thing without teammates). Outlaw = Assassin, Mercenary, Pirate, Rogue or Warlock (700.12); any permanent, not only creatures. Cast only, no lands."
+  },
+  "340de307-982a-4b26-9dc0-99113dc766cd": {
+   "name": "Lavaclaw Reaches",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Lavaclaw Reaches",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{B}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 2,
+         "toughness": 2,
+         "addTypes": [
+          "creature",
+          "Elemental"
+         ],
+         "colors": [
+          "black",
+          "red"
+         ],
+         "duration": "end_of_turn",
+         "abilities": [
+          {
+           "kind": "activated",
+           "costs": [
+            {
+             "kind": "mana",
+             "mana": "{X}"
+            }
+           ],
+           "effects": [
+            {
+             "kind": "pump",
+             "what": {
+              "quantifier": "this"
+             },
+             "power": "X",
+             "toughness": 0,
+             "duration": "end_of_turn"
+            }
+           ],
+           "isManaAbility": false
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Still a land: types are added."
+  },
+  "f4bdc551-c2eb-4a34-a3e3-b4a017c925af": {
+   "name": "Liquimetal Coating",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Liquimetal Coating",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent"
+         },
+         "addTypes": [
+          "artifact"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "715cb547-726f-4bc8-ad46-297d4dccb881": {
+   "name": "Lita, Mechanical Engineer",
+   "typeLine": "Legendary Artifact Creature — Artificer",
+   "faces": [
+    {
+     "name": "Lita, Mechanical Engineer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "another_each",
+          "controller": "you",
+          "types": [
+           "artifact",
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{W}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Zeppelin",
+          "power": "5",
+          "toughness": "5",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "Vehicle"
+          ],
+          "keywords": [
+           "flying",
+           "crew 3"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ]
+  },
+  "08377424-619e-48ae-bc3c-fb199cd77cf9": {
+   "name": "Llanowar Loamspeaker",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Llanowar Loamspeaker",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "power": 3,
+         "toughness": 3,
+         "addTypes": [
+          "creature",
+          "Elemental"
+         ],
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
+  },
+  "f5bed085-bb7a-4250-9599-b2a8a95e6b6f": {
+   "name": "Lord Skitter, Sewer King",
+   "typeLine": "Legendary Creature — Rat Noble",
+   "faces": [
+    {
+     "name": "Lord Skitter, Sewer King",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "subtypes": [
+          "Rat"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "opponent"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "combat",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Rat",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Rat"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "this"
+             },
+             "action": "block"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "5f1fdc23-9af0-41a1-aeba-7288f9642734": {
+   "name": "Mari, the Killing Quill",
+   "typeLine": "Legendary Creature — Vampire Assassin",
+   "faces": [
+    {
+     "name": "Mari, the Killing Quill",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "controller": "opponent",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "hit",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "subtypes": [
+          "Assassin",
+          "Mercenary",
+          "Rogue"
+         ]
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6",
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "deals_combat_damage_to_player",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "effects": [
+           {
+            "kind": "may",
+            "who": "you",
+            "effects": [
+             {
+              "kind": "remove_counters",
+              "what": {
+               "quantifier": "chosen",
+               "noun": "card",
+               "zone": "exile",
+               "owner": "that_player",
+               "hasCounter": "hit"
+              },
+              "counter": "hit",
+              "amount": 1
+             }
+            ],
+            "ifDo": [
+             {
+              "kind": "draw",
+              "who": "you",
+              "amount": 1
+             },
+             {
+              "kind": "create_token",
+              "who": "you",
+              "amount": 2,
+              "token": {
+               "name": "Treasure",
+               "types": [
+                "artifact",
+                "Treasure"
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Exile with a counter written as exile then counter, as the accepted void-counter record does. The granted trigger's \"you\" is the creature's controller."
+  },
+  "abc04775-171d-41f3-83ea-4b4eb72723d5": {
+   "name": "Mech Hangar",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Mech Hangar",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "spendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "subtypes": [
+            "Pilot",
+            "Vehicle"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "subtypes": [
+           "Vehicle"
+          ]
+         },
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Becomes an artifact creature as crewing does (types added)."
+  },
+  "c912a43b-8994-434e-84c0-f4cf58abbd42": {
+   "name": "Mechanized Warfare",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Mechanized Warfare",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "plus": 1,
+        "source": {
+         "quantifier": "a",
+         "controller": "you",
+         "anyOf": [
+          {
+           "quantifier": "a",
+           "colors": [
+            "red"
+           ]
+          },
+          {
+           "quantifier": "a",
+           "types": [
+            "artifact"
+           ]
+          }
+         ]
+        },
+        "to": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "opponent",
+         "orPlayer": "opponent"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "3a310554-3f69-4158-bb94-9d6965c7125a": {
+   "name": "Minsc & Boo, Timeless Heroes",
+   "typeLine": "Legendary Planeswalker — Minsc",
+   "faces": [
+    {
+     "name": "Minsc & Boo, Timeless Heroes",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "step",
+          "step": "upkeep",
+          "whose": "your"
+         }
+        ]
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Boo",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "legendary",
+           "creature",
+           "Hamster"
+          ],
+          "keywords": [
+           "trample",
+           "haste"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "hasKeywordAny": [
+           "trample",
+           "haste"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 3
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "reflexive",
+         "effects": [
+          {
+           "kind": "damage",
+           "to": "any_target",
+           "amount": {
+            "stat": "power",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          },
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "that_is",
+            "what": {
+             "quantifier": "that",
+             "subtypes": [
+              "Hamster"
+             ]
+            }
+           },
+           "then": [
+            {
+             "kind": "draw",
+             "who": "you",
+             "amount": {
+              "stat": "power",
+              "of": {
+               "quantifier": "that"
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "can_be_commander"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "In the reflexive trigger \"that\" is the sacrificed creature (its last known power and types)."
+  },
+  "7f9a8845-d760-44a7-a4c9-8a20dba4e14a": {
+   "name": "Mjölnir, Hammer of Thor",
+   "typeLine": "Legendary Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Mjölnir, Hammer of Thor",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": 4
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "factor": 2,
+        "who": "any",
+        "source": {
+         "quantifier": "equipped"
+        }
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "worthy {1}",
+       "rule": "702.6"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand"
+      }
+     ]
+    }
+   ],
+   "notes": "Equip worthy kept as the keyword with its printed quality (legendary non-Villain that is red and/or white). Doubling applies whoever controls the equipped creature (who: any)."
+  },
+  "d940611f-f84d-43fa-82d6-eecb4fb54164": {
+   "name": "Multiply by Zero",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Multiply by Zero",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 0,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Base power and toughness set (layer 7b); counters and pumps still apply on top."
+  },
+  "472d9a18-19a0-46c0-a4bf-328ebec7ce41": {
+   "name": "Mutagen Man, Living Ooze",
+   "typeLine": "Legendary Creature — Ooze Mutant",
+   "faces": [
+    {
+     "name": "Mutagen Man, Living Ooze",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "ability",
+         "abilityKind": "activated",
+         "types": [
+          "artifact"
+         ],
+         "is": [
+          "token"
+         ],
+         "controller": "you"
+        },
+        "delta": "-{1}"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": "X",
+         "token": {
+          "name": "Mutagen",
+          "types": [
+           "artifact",
+           "Mutagen"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Cost reduction on activated abilities whose source is an artifact token you control (anyone activating them)."
+  },
+  "2e728381-6db0-4c66-883d-82d718fef833": {
+   "name": "My Precious // Allure of Power",
+   "typeLine": "Legendary Artifact — Equipment // Instant — Adventure",
+   "faces": [
+    {
+     "name": "My Precious",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped"
+        },
+        "keywords": [
+         "hexproof"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "equipped"
+        },
+        "action": "be_blocked"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "rule": "702.6",
+       "cost": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Allure of Power",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The first printed line is two statics (keyword grant and a can't-be-blocked). Equip cost is mana plus life, so it sits in the keyword's cost."
+  }
+ }
+}

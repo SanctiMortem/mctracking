@@ -77,6 +77,8 @@ export interface RulesOverlay {
    * lifelink and commander damage have somewhere to go. Not a player of the table.
    */
   goldfish?: { life: number; poison: number };
+  /** Unspent mana each seat has floating now (pool and tied mana together), for "as long as you have six or more unspent mana". Kept by the live engine. */
+  unspent?: Record<string, number>;
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
@@ -271,6 +273,8 @@ export type Continuous = {
   | { kind: 'regen' }
   /** "If it would die this turn, exile it instead" (614.1a). */
   | { kind: 'exile_instead' }
+  /** "If it would leave the battlefield, exile it instead of putting it anywhere else" (unearth, 702.84a). */
+  | { kind: 'exile_if_leaves' }
   | { kind: 'control'; controller: SeatId }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }

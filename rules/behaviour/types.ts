@@ -216,7 +216,9 @@ export type Amount =
       /** How many different permanents this resolution put counters on ("if you put +1/+1 counters on five Dragons this way"). */
       | 'permanents_countered_this_way'
       /** The number of colours in your commanders' colour identity (903.4). */
-      | 'commander_identity_colors'; of?: ObjectSpec | Who }
+      | 'commander_identity_colors'
+      /** How much unspent mana that player has now ("as long as you have six or more unspent mana"). */
+      | 'unspent_mana'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
   | { sum: Amount[] }
   | { text: string };
@@ -354,6 +356,8 @@ export type Effect =
       rider?: string;
       /** "Spend this mana only to turn permanents face up" (with `spendOn`: that as well). */
       spendOnFaceUp?: boolean;
+      /** "This mana can't be spent to cast a nonartifact spell": spells it may NOT pay for; anything else is fine (106.6). */
+      notSpendOn?: ObjectSpec[];
     }
   | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec; /** Whole zones shuffled in ("hand and graveyard"). */ zones?: Zone[] }
@@ -362,7 +366,7 @@ export type Effect =
   /** Any other zone change: "put a land card from your hand onto the battlefield", "exile target player's graveyard" uses `exile`. */
   | { kind: 'move'; what: ObjectSpec; from?: Zone; to: Zone | 'library_top' | 'library_bottom'; tapped?: boolean; underControlOf?: Who; optional?: boolean; faceDown?: boolean; transformed?: boolean; /** Enters attacking this player. */ attacking?: 'that_player' | 'defending_player' | 'chosen'; /** With `to: 'library_top'`: that many cards down from the top ("third from the top": 3). */ nthFromTop?: number; /** Enters with these counters (only when it matches `if`). */ withCounters?: { counter: string; amount: Amount; if?: ObjectSpec } | { counter: string; amount: Amount; if?: ObjectSpec }[] }
   /** Reveal cards from the top of a library until one matches; it goes `to`, the others go to `rest`. */
-  | { kind: 'reveal_until'; /** Stop after this many matches (default 1). */ count?: Amount; tapped?: boolean; who: Who; until: ObjectSpec; to: Zone | 'library_top'; optional?: boolean; rest: 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle' }
+  | { kind: 'reveal_until'; /** Stop after this many matches (default 1). */ count?: Amount; tapped?: boolean; who: Who; until: ObjectSpec; to: Zone | 'library_top'; optional?: boolean; rest: 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle'; /** "… onto the battlefield tapped and attacking" (508.4): whom it attacks, as on `move`. */ attacking?: 'that_player' | 'defending_player' | 'chosen' }
   /**
    * Look at / reveal the top N cards, take some, put the rest somewhere.
    * Ponder: amount 3, rest 'top_any_order'. Impulse-style: take { upTo: 1, to: 'hand' }, rest 'bottom_any_order'.
@@ -406,7 +410,7 @@ export type Effect =
   | { kind: 'phase_out'; what: ObjectSpec }
   | { kind: 'regenerate'; what: ObjectSpec }
   /** "If it would die this turn, exile it instead" (a replacement effect on those objects for a while, 614.1a). */
-  | { kind: 'exile_if_dies'; what: ObjectSpec; duration: Duration }
+  | { kind: 'exile_if_dies'; what: ObjectSpec; duration: Duration; /** "If it would LEAVE THE BATTLEFIELD, exile it instead of putting it anywhere else": any way of leaving, not only dying. */ leaves?: boolean }
   | { kind: 'transform'; what: ObjectSpec }
   /** Give a player a keyword ("you gain protection from everything", "you gain hexproof"). */
   | { kind: 'grant_player'; who: Who; keywords: string[]; duration: Duration }
@@ -559,7 +563,9 @@ export type StaticEffect =
         | 'block' | 'attack' | 'be_blocked' | 'be_countered' | 'untap' | 'attack_you' | 'cast_spells' | 'activate_abilities'
         | 'gain_life' | 'lose_life' | 'life_change' | 'have_combat_damage_prevented' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword'
         /** "Assigns no combat damage" (510.1: it's in combat but deals none). */
-        | 'assign_combat_damage';
+        | 'assign_combat_damage'
+        /** "You can't play lands" (with `who`): 305.2's land plays are barred, whatever would allow one. */
+        | 'play_lands';
       during?: 'your_turn' | 'opponents_turns' | 'combat';
       /** "can't be blocked by …": the creatures that can't do the blocking. */
       by?: ObjectSpec;
@@ -637,6 +643,18 @@ export type StaticEffect =
   | { kind: 'untap_during'; what: ObjectSpec; when: 'each_other_untap_step' }
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped" (after the last card is exiled, before deciding whether to cast). */
   | { kind: 'as_you_cascade'; put: ObjectSpec; tapped?: boolean }
+  /**
+   * "Crews Vehicles (and saddles Mounts) as though its power were N greater" (`plus`), or "… using its
+   * toughness rather than its power" (`useToughness`): what `what` counts for when tapped for a crew or
+   * saddle cost (702.122a, 702.171a). `only`: just one of the two.
+   */
+  | { kind: 'crew_power'; what: ObjectSpec; plus?: number; useToughness?: boolean; only?: 'crew' | 'saddle' }
+  /**
+   * `who` doesn't lose unspent mana as steps and phases end (a replacement of 500.5's emptying). `becomes`:
+   * "that mana becomes red instead" (a mana symbol: "{R}", "{C}"); `only`: just mana of these symbols
+   * ("you don't lose unspent red mana": ["{R}"]).
+   */
+  | { kind: 'keep_mana'; who: Who; becomes?: string; only?: string[] }
   | { kind: 'unparsed'; text: string };
 
 export type ReplacementEffect =
@@ -670,7 +688,7 @@ export type ReplacementEffect =
   | { kind: 'unparsed'; text: string };
 
 export type Ability =
-  | { kind: 'keyword'; name: string; /** "{2}" for Ward {2}, "red" for Protection from red. */ param?: string; rule?: string; /** The keyword's cost when it is not plain mana ("Ward—Pay 2 life", "Flashback—Sacrifice three creatures"). */ cost?: Cost[] }
+  | { kind: 'keyword'; name: string; /** "{2}" for Ward {2}, "red" for Protection from red. */ param?: string; rule?: string; /** The keyword's cost when it is not plain mana ("Ward—Pay 2 life", "Flashback—Sacrifice three creatures"). */ cost?: Cost[]; /** The keyword's number when it is worked out ("Firebending X, where X is this creature's power"): `param` is then "X". */ amount?: Amount }
   | {
       kind: 'triggered';
       event: TriggerEvent;
@@ -698,7 +716,7 @@ export type Ability =
       effects: Effect[];
       isManaAbility: boolean;
       timing?: 'sorcery' | 'instant';
-      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one. */
+      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one; 'exhaust' on an "Exhaust — cost: effect" ability (702.177a: activate only once). */
       keyword?: string;
       /** "Activate only if you control five or more lands." */
       restriction?: Condition;
