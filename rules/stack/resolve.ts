@@ -890,6 +890,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // 608.2h: it left the battlefield (its own "when this dies" trigger): the counters it had as it last existed there.
       // (Also an ability whose cost sacrificed its own source — "Sacrifice this: draw a card for each charge counter on it":
       // the cost's last-known information rides on the item with no other object named.)
+      // 113.7a: the source left while this ability was on the stack: the counters it last had.
+      if (item.context?.srcLki && !item.context.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.srcLki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.srcLki.counters?.[a.counters] ?? 0;
       if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
       // "The number of counters on it", of any kind: every kind it has, with the ones this item already put there.
       if (a.counters === 'any') return [...new Set([...Object.keys(table.cards[item.source.iid].counters), ...out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.iid === item.source.iid ? [ev.kind] : []))])].reduce((n, k) => n + Math.max(0, countersNow(item.source.iid!, k)), 0);
@@ -997,6 +999,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const mv = iid ? objInfo(table, iid)?.manaValue : undefined;
       return mv ?? null;
     }
+    // 113.7a: an ability whose source left the battlefield while it was on the stack reads the source as it last was.
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'this' && context.srcLki?.[a.stat] !== undefined && item.source.iid && zoneNow(item.source.iid) !== 'battlefield') return context.srcLki[a.stat]!;
     if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;

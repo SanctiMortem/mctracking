@@ -80,6 +80,8 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean };
+  /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
+  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number> };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */

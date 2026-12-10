@@ -94,6 +94,68 @@ describe('111.4: the name of a token and its subtypes are separate', () => {
   });
 });
 
+describe('111.6, 113.6k, 113.7a: tokens are not cards; abilities and their sources', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Mourner: ['Enchantment', '', undefined, 2],
+    Sprout: ['Sorcery', '', undefined, 1, '{G}'],
+    Lancer: ['Creature — Archer', '{T}: This creature deals damage equal to its power to any target.', ['3', '3'], 3],
+    Ember: ['Creature — Spirit', '', ['1', '1'], 1],
+    Grind: ['Sorcery', '', undefined, 1, '{U}'],
+  };
+  const records: Record<string, CardBehaviour> = {
+    // "Whenever a creature card is put into a graveyard from anywhere, you lose 1 life."
+    Mourner: rec('Mourner', [{ kind: 'triggered', event: { on: 'put_into_graveyard', what: { quantifier: 'a', types: ['creature'], noun: 'card' }, from: 'anywhere' }, effects: [{ kind: 'lose_life', who: 'you', amount: 1 }] } as Ability]),
+    Sprout: spell('Sprout', [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Seedling', power: '1', toughness: '1', colors: ['green'], types: ['creature', 'Seedling'] } } as Effect]),
+    // "When this card is put into a graveyard from anywhere, you gain 2 life."
+    Ember: rec('Ember', [{ kind: 'triggered', event: { on: 'put_into_graveyard', what: { quantifier: 'this' }, from: 'anywhere' }, effects: [{ kind: 'gain_life', who: 'you', amount: 2 }] } as Ability]),
+    Grind: spell('Grind', [{ kind: 'mill', who: 'you', amount: 1 } as Effect]),
+  };
+
+  it('a token dying is not a creature card put into a graveyard; a card dying is (111.6)', () => {
+    const g = table(CARDS, [['Mourner', 'Sprout', 'Shock', 'Shock', 'Bear'], []], records);
+    g.put(0, 'Mourner', 'Bear');
+    g.act({ kind: 'start' });
+    cast(g, 'Sprout');
+    settle(g, first);
+    cast(g, 'Shock', 0, [g.field('Seedling')[0]]);
+    settle(g, first);
+    expect(g.field('Seedling').length).toBe(0);
+    expect(life(g)).toEqual([40, 40]);
+    cast(g, 'Shock', 0, [g.field('Bear')[0]]);
+    settle(g, first);
+    expect(life(g)).toEqual([39, 40]);
+  });
+
+  it('"when this card is put into a graveyard from anywhere" triggers from the library and from the battlefield (113.6k)', () => {
+    const g = table(CARDS, [['Ember', 'Ember', 'Grind', 'Shock'], []], records);
+    g.put(0, 'Ember');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Ember')], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    cast(g, 'Grind');
+    settle(g, first);
+    expect(names(g, 'graveyard', 0).sort()).toEqual(['Ember', 'Grind']);
+    expect(life(g)).toEqual([42, 40]);
+    cast(g, 'Shock', 0, [g.field('Ember')[0]]);
+    settle(g, first);
+    expect(life(g)).toEqual([44, 40]);
+  });
+
+  it('an ability on the stack whose source was destroyed uses the power the source last had (113.7a)', () => {
+    const g = table(CARDS, [['Lancer'], ['Murder']], {});
+    g.put(0, 'Lancer');
+    const lancer = g.field('Lancer')[0];
+    setup(g, { type: 'counter', seat: 0, iid: lancer, kind: '+1/+1', delta: 3 });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: lancer, index: 0 });
+    answer(g, ['p1']);
+    g.act({ kind: 'pass', seat: 0 });
+    cast(g, 'Murder', 1, [lancer]);
+    settle(g, first);
+    expect(names(g, 'graveyard', 0)).toEqual(['Lancer']);
+    expect(life(g)).toEqual([40, 34]);
+  });
+});
+
 describe('115.7: changing targets and choosing new targets', () => {
   const CARDS: Record<string, CardSpec> = {
     Slay: ['Instant', 'Destroy target creature.', undefined, 2, '{1}{B}'],
