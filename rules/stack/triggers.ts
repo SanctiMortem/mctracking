@@ -153,6 +153,8 @@ export interface Listener {
   face?: number;
   /** The players chosen as it entered ("choose two players"). */
   chosenPlayers?: SeatId[];
+  /** A permanent that is a copy of another (707.2): the kinds of choice it made itself as it entered. A linked ability about a choice it never made does nothing (607.2d). */
+  copyChose?: string[];
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -179,7 +181,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
         const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
         if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && (a.zone === zone || (zone === 'graveyard' && arrivesInYard(a))))) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}) });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}), ...(zone === 'battlefield' && c.copyOf ? { copyChose: Object.keys(c.chosen ?? {}) } : {}) });
       }
     }
   }
@@ -639,6 +641,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
         if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
+        // 607.2d, 707.2: a permanent that became a copy of a "choose as it enters" card made no choice: "of the chosen type" is nothing.
+        const ofChosen = m === null && l.copyChose ? (a.event as { what?: ObjectSpec }).what?.ofChosen : undefined;
+        if (ofChosen && !l.copyChose!.includes(ofChosen)) return;
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;
         const key = `${l.iid}:${face}:${index}`;

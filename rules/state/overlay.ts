@@ -655,8 +655,10 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // A card that left exile is no longer "the exiled card" (400.7).
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
+    // 702.26f: it also ends, for good, when the permanent it tracks phases out (its source; for "as long as it has a
+    // counter", the permanent itself): a phased-out permanent is treated as though it does not exist.
     // (400.7a: an effect on a permanent spell waits for the permanent it becomes, and is then an effect like any other.)
-    ...(o.effects ? { effects: o.effects.map((x) => (x.spell && here.has(x.iid) ? (({ spell: _s, ...rest }) => rest as Continuous)(x) : x)).filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid) || (!!x.spell && !!table.cards[x.iid])) &&!((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !here.has(x.source)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
+    ...(o.effects ? { effects: o.effects.map((x) => (x.spell && here.has(x.iid) ? (({ spell: _s, ...rest }) => rest as Continuous)(x) : x)).filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid) || (!!x.spell && !!table.cards[x.iid])) &&!((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !inPlay.has(x.source)) && !(x.whileCounter && !inPlay.has(x.iid) && here.has(x.iid)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
   };
 }

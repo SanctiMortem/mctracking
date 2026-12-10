@@ -206,8 +206,10 @@ function attackRequirements(ctx: Ctx, iid: string, warn: string[]): AttackRequir
   // 701.15: goaded by an effect (the table remembers by whom) or for as long as a static ability says so
   // ("enchanted creature is goaded": by that Aura's controller).
   const goaders = [...new Set([...(table.cards[iid]?.goadedBy ?? []), ...staticsOn(ctx, iid, (s) => s.effect.kind === 'goaded', warn).map((s) => s.controller)])].filter((g) => table.players[g] && !table.players[g].lost);
+  // 800.4m: goaded by a player who has left: the goad lasts until their next turn would have begun, so it still must
+  // attack; only "a player other than the goader" has nobody left to exclude.
+  if (goaders.length || table.cards[iid]?.goadedBy?.length) out.push({ words: `${n} is goaded: it must attack if able (701.15b)`, ok: () => true });
   if (goaders.length) {
-    out.push({ words: `${n} is goaded: it must attack if able (701.15b)`, ok: () => true });
     out.push({
       words: `${n} is goaded: it must attack a player other than ${goaders.map((g) => table.players[g].name).join(' or ')} if able (701.15b)`,
       ok: (o) => !o.planeswalker && !goaders.includes(o.defender),
