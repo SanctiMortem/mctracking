@@ -114,6 +114,13 @@ function leaveGame(out: Settled, seats: SeatId[]) {
       }
     }
   }
+  // 800.4a: every object they own leaves, not only their permanents: the cards in their graveyard, exile and
+  // command zone are no longer there to be targeted, counted or brought back.
+  for (const seat of seats) {
+    const z = t.players[seat]?.zones;
+    const rest = z ? [...z.graveyard, ...z.exile, ...z.command].filter((iid) => t.cards[iid]?.owner === seat) : [];
+    if (rest.length) t = applyRecorded(t, { type: 'move', seat, iids: rest, to: 'library', where: 'bottom', leftGame: true });
+  }
   for (const seat of seats) out.notes.push(`${t.players[seat]?.name} left the game: everything they own left with them (800.4a)`);
   out.table = t;
   out.overlay = pruneOverlay(overlay, t);
@@ -383,6 +390,13 @@ export function happenedIf(table: TableState, events: TableEvent[], overlay?: Ru
   const outer = recorder;
   recorder = null;
   try { return applyTableEvents(table, events, overlay, memory, behaviourOf).happened; } finally { recorder = outer; rememberTable(table); }
+}
+
+/** The table a list of table events would leave, without applying or recording anything: for "the number of … you control" read in the middle of a resolution (608.2h). */
+export function tableIf(table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf): TableState {
+  const outer = recorder;
+  recorder = null;
+  try { return applyTableEvents(table, events, overlay, memory, behaviourOf).table; } finally { recorder = outer; rememberTable(table); }
 }
 
 export interface Detected {

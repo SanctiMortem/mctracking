@@ -154,7 +154,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       may_play: { who: 'Who', what: 'ObjectSpec', mode: `'play'|'cast'`, until: 'Duration', free: 'boolean?', anyManaType: 'boolean?', costChange: 'string?', costChangeFor: `'opponent'?` },
       cast_free: { who: 'Who', what: 'ObjectSpec', mode: `'play'|'cast'?`, optional: 'boolean?' },
       roll_die: { who: 'Who', sides: 'number', results: 'DieResult[]?' },
-      copy_spell: { what: 'ObjectSpec', newTargets: 'boolean?', times: 'Amount?', exceptions: 'CopyExceptions?' },
+      copy_spell: { who: 'Who?', what: 'ObjectSpec', newTargets: 'boolean?', times: 'Amount?', exceptions: 'CopyExceptions?' },
       change_targets: { what: 'ObjectSpec', to: 'ObjectSpec?' },
       turn_face_up: { what: 'ObjectSpec' },
       turn_face_down: { what: 'ObjectSpec' },

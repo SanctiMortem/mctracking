@@ -95,6 +95,18 @@ describe('PC-12: a player who loses: their cards leave the game, nothing is put 
     expect(g.replayed().players[1].zones.battlefield).toEqual([]);
   });
 
+  it('PC-39: the cards in their graveyard and exile leave too: nothing of theirs is left to target (800.4a)', () => {
+    const g = new LiveTable(CARDS, [['Ogre'], ['Wolf', 'Tin Idol', 'Ogre'], ['Ogre']]).put(0, 'Ogre').put(1, 'Wolf').put(2, 'Ogre').act({ kind: 'start' });
+    byHand(g, { type: 'move', seat: 1, iids: [g.hand('Tin Idol', 1)], to: 'graveyard' });
+    byHand(g, { type: 'move', seat: 1, iids: [g.hand('Ogre', 1)], to: 'exile' });
+    byHand(g, { type: 'life', seat: 1, delta: -40 });
+    expect(g.t.players[1].lost).toBeTruthy();
+    expect(g.t.players[1].zones.graveyard).toEqual([]);
+    expect(g.t.players[1].zones.exile).toEqual([]);
+    expect(seen(g, 0).join('\n')).toMatch(/Tin Idol, Ogre left the game/);
+    expect(seen(g, 0).join('\n')).not.toMatch(/bottom of the library/);
+  });
+
   it('a card really put on the bottom of a library still says so', () => {
     const g = new LiveTable(CARDS, [['Ogre'], ['Wolf']]).put(0, 'Ogre').act({ kind: 'start' });
     byHand(g, { type: 'move', seat: 0, iids: g.field('Ogre'), to: 'library', where: 'bottom' });
