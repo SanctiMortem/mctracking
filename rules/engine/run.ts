@@ -92,8 +92,7 @@ let recorder: TableEvent[] | null = null;
  * again), effects giving them control of something end (it goes back to its owner), and anything
  * else they still control is exiled. Done as one step, with no triggers: they left the game.
  */
-function leaveGame(out: Settled, seats: SeatId[]): TableEvent[] {
-  const gone = new Set(seats);
+function leaveGame(out: Settled, seats: SeatId[]): TableEvent[] {  const gone = new Set(seats);
   let t = out.table;
   let overlay = out.overlay;
   const inPlay = (x: TableState) => new Set(x.players.flatMap((p) => [...p.zones.battlefield, ...(p.zones.phased ?? [])]));
@@ -145,12 +144,19 @@ function leaveGame(out: Settled, seats: SeatId[]): TableEvent[] {
     if (dl.event.on !== 'leaves' || !dl.source || !wasInPlay.has(dl.source) || stillInPlay.has(dl.source) || back?.kind !== 'move' || back.from !== 'exile') continue;
     overlay = { ...overlay, delayed: (overlay.delayed ?? []).filter((x) => x.id !== dl.id) };
     const to = typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
-    for (const iid of dl.objects) if (t.cards[iid] && inExile.has(iid)) returns.push({ type: 'move', seat: t.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
+    for (const iid of dl.objects) if (t.cards[iid] && inExile.has(iid)) if (to === 'battlefield' && cantEnter(t, iid)) out.notes.push(cantEnter(t, iid)!); else returns.push({ type: 'move', seat: t.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
   }
   for (const seat of seats) out.notes.push(`${t.players[seat]?.name} left the game: everything they own left with them (800.4a)`);
   out.table = t;
   out.overlay = pruneOverlay(overlay, t);
   return returns;
+}
+
+/** 304.4, 307.4: an instant or sorcery card (one that was face down on the battlefield, say) can't come back onto the battlefield: the note saying it stays in exile, or null. */
+function cantEnter(t: TableState, iid: string): string | null {
+  const c = t.cards[iid];
+  const front = c.isToken || c.copyOf ? '' : (t.defs[c.defId]?.faces?.[0]?.typeLine ?? t.defs[c.defId]?.typeLine ?? '').split(' — ')[0];
+  return /\b(Instant|Sorcery)\b/.test(front) ? `${t.defs[c.defId]?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays in exile (400.4a)` : null;
 }
 
 function applyRecorded(t: TableState, e: TableEvent): TableState {
@@ -715,7 +721,7 @@ export function settle(
       overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
       const back = dl.effects[0];
       const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
-      for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
+      for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) if (to === 'battlefield' && cantEnter(synced, iid)) out.notes.push(cantEnter(synced, iid)!); else backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
     }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
