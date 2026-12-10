@@ -692,7 +692,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
           // (601.3b: bestowed, it is an Aura spell: its timing is judged as one.)
-          const d = alt.alt === 'bestow' ? why({ kind: 'cast', typeLine: `${(def?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }) : dPlain;
+          const d = alt.alt === 'bestow' ? why({ kind: 'cast', typeLine: `${(def?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }) : alt.alt === 'sneak' ? why({ kind: 'cast', typeLine: 'Instant' }) /* 702.190a: whenever an instant could be cast (offered only in your declare blockers step) */ : dPlain;
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : alt.alt === 'warp' ? 'exiled at the next end step; cast it from exile on a later turn' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
         }
       }

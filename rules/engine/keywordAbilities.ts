@@ -299,9 +299,13 @@ export function grantedKeywordAbilities(has: string[], printed: string[], face: 
     if (own.has(full)) continue;
     // "annihilator 2", "afterlife 1", "toxic 1": the name, then its number or cost.
     const name = Object.keys(KEYWORD_ABILITIES).filter((n) => full === n || full.startsWith(`${n} `)).sort((a, b) => b.length - a.length)[0];
-    if (!name || own.has(name)) continue;
+    if (!name) continue;
     const param = full.slice(name.length).trim();
-    out.push(...keywordAbilities({ kind: 'keyword', name, ...(param ? { param } : {}) }, face));
+    const made = keywordAbilities({ kind: 'keyword', name, ...(param ? { param } : {}) }, face);
+    // 603.2c (702.189a, 702.86b, 702.135b…): a given instance of a triggered keyword it also has in print is a
+    // second ability and triggers on its own (given ones carry their number; a printed one is listed bare).
+    if (own.has(name) && !(param && made.some((a) => a.kind === 'triggered'))) continue;
+    out.push(...made);
   }
   return out;
 }

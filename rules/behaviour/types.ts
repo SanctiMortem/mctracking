@@ -310,6 +310,8 @@ export interface CopyExceptions {
   colors?: string[];
   /** "… with no mana cost" (embalm, eternalize): its mana value is 0. */
   noManaCost?: boolean;
+  /** A prototyped permanent (702.160a): this mana cost instead of the printed one. */
+  manaCost?: string;
 }
 
 export type Effect =
