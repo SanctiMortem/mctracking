@@ -174,7 +174,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           if (a === undefined) return h.manual('populate: choose a creature token you control and copy it');
           pick = (a as string[]).find((x) => tokens.includes(x)) ?? tokens[0];
         }
-        h.out.tableEvents.push({ type: 'copy', seat: h.me, iid: pick });
+        h.copyToken(h.me, pick);
         h.keywordEvent(h.me, 'populate');
       }
       return;

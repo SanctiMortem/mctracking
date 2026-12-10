@@ -45,7 +45,8 @@ export function normaliseSelf(text: string, cardName: string, typeLine = ''): st
   // A legendary card is also called by the first part of its name: "Kang" for "Kang the Conqueror" (201.5c).
   const short = /\bLegendary\b/.test(typeLine) ? cardName.match(/^([A-Z][\w'-]+) the /) : null;
   if (short && short[1].length > 2 && short[1] !== 'The') names.push(short[1]);
-  for (const n of [...new Set(names)].sort((a, b) => b.length - a.length)) t = t.split(n).join('this');
+  // (Whole words only: a card called "Prolif" doesn't lose the start of "Proliferate".)
+  for (const n of [...new Set(names)].sort((a, b) => b.length - a.length)) t = t.replace(new RegExp(`(^|[^A-Za-z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`, 'g'), '$1this');
   // Legendary characters are "he"/"she": "put a counter on him", "return her to the battlefield".
   return t.replace(SELF, 'this').replace(/’/g, "'").replace(/\b(on|return|exile|sacrifice|untap|tap|transform) (?:him|her)\b/g, '$1 this');
 }
@@ -906,6 +907,15 @@ const EFFECT_READERS: Reader[] = [
     const m = s.match(/^(target player|target opponent|each player|each opponent) mills (\w+) cards?$/i);
     const n = m && readNumber(m[2]);
     return m && n !== null ? { kind: 'mill', who: who(m[1])!, amount: n } : null;
+  },
+  // "Target player scries 2"; "each player scries 1" (701.22c: one player after another, in turn order).
+  (s): Effect | null => {
+    const m = s.match(/^(target player|target opponent|that player|each player|each opponent) (scries|surveils) (\w+)$/i);
+    const n = m && readNumber(m[3]);
+    if (!m || n === null) return null;
+    const kind = /^scr/i.test(m[2]) ? 'scry' : 'surveil';
+    if (/^each/i.test(m[1])) return { kind: 'for_each', of: /player/i.test(m[1]) ? 'each_player' : 'each_opponent', effects: [{ kind, who: 'that_player', amount: n }] };
+    return { kind, who: who(m[1])!, amount: n };
   },
   (s): Effect | null => {
     const m = s.match(/^(?:(target player|target opponent|each player|each opponent|that player|you) )?(discards?) (?:your|their|his or her) hand$/i);
