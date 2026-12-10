@@ -231,6 +231,7 @@ function assertSameCards(current: string[], order: string[], what: string) {
 function resetForZoneChange(card: CardInstance) {
   // 400.7: a new object; a copy effect doesn't follow it (707.2).
   delete card.copyOf;
+  delete card.ownFace;
   delete card.monstrous;
   delete card.goadedBy;
   delete card.chosen;
@@ -616,8 +617,16 @@ export function apply(state: TableState, event: TableEvent): TableState {
       if (event.of === FACE_DOWN_COPY_DEF.id) d.addDef(FACE_DOWN_COPY_DEF);
       else if (event.of !== null && !state.defs[event.of]) throw new TableError('Copy: unknown card');
       const card = d.card(event.iid);
-      if (event.of === null || event.of === card.defId) delete card.copyOf;
-      else card.copyOf = event.of;
+      // 707.8: a copy of a double-faced permanent has the face that is up there; its own face comes back with the copy's end.
+      const ownFace = card.ownFace;
+      if (event.of === null || event.of === card.defId) {
+        delete card.copyOf;
+        if (ownFace !== undefined) { card.faceIndex = ownFace; delete card.ownFace; }
+      } else {
+        card.copyOf = event.of;
+        const face = event.face === 1 && (state.defs[event.of]?.faces?.length ?? 0) > 1 ? 1 : event.face === 0 || ownFace !== undefined ? 0 : undefined;
+        if (face !== undefined && face !== card.faceIndex) { card.ownFace = ownFace ?? card.faceIndex; card.faceIndex = face; }
+      }
       break;
     }
 

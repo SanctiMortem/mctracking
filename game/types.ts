@@ -34,6 +34,8 @@ export interface CardFace {
   loyalty?: string | null;
   /** This face's own mana cost ("{1}{R}"), when known: a modal double-faced card's back face is cast for it (712.11b). */
   manaCost?: string | null;
+  /** This face's own colours (from its mana cost or colour indicator), when known: a back face is not the front's colour (712.6). */
+  colors?: string[];
 }
 
 /** What a card is — shared by every copy of it in the game. */
@@ -98,6 +100,8 @@ export interface CardInstance {
    * `become_copy` (Clone) or when a token copies a copy; cleared when it changes zones.
    */
   copyOf?: string;
+  /** Rules engine: the face this card itself had up before it took the face of the double-faced permanent it copies (707.8); it comes back when the copy ends. */
+  ownFace?: number;
   /** Rules engine: it became monstrous (701.37b); stays until it leaves the battlefield. */
   monstrous?: true;
   /** Goaded by these seats (701.15): until each one's next turn, it attacks each combat if able, and not them if able. */
@@ -219,6 +223,8 @@ export interface CastInfo {
   ownAlt?: boolean;
   /** Rules engine: cast from a graveyard or exile through the card's own "you may cast this card from …" (601.3). */
   ownPermission?: boolean;
+  /** With `alt`, when the card has that way of casting at more than one cost (printed warp and a granted warp): the cost chosen (118.9a). */
+  altCost?: string;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
@@ -354,7 +360,7 @@ export type TableEvent =
    */
   | { type: 'reveal'; seat: SeatId; iids: string[] }
   /** A permanent becomes a copy of a card definition (Clone, 707.2); `of: null` stops it being one. */
-  | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null }
+  | { type: 'become_copy'; seat: SeatId; iid: string; of: string | null; /** The face that is up on the double-faced permanent it copies (707.8). */ face?: number }
   /** Rules engine: a continuous effect changed who controls a permanent (layer 2). */
   | { type: 'control'; seat: SeatId; iid: string; controller: SeatId }
   /**

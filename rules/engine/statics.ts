@@ -177,7 +177,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   }
   // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); statics are left to the players.
   const copied = view.overlay.copyExceptions?.[iid]?.abilities;
-  if (copied?.length && !chars.noAbilities) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
+  if (copied?.length && !chars.noAbilities && !c.faceDown) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
   // … and the ones a resolved spell or ability gave it for a while.
   for (const e of view.overlay.effects ?? []) {
     if (e.iid !== iid || !kept(effectTimestamp(e.seq)) || (e.whileCounter && !((c.counters[e.whileCounter] ?? 0) > 0))) continue;
