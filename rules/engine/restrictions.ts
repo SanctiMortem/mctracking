@@ -12,7 +12,7 @@ import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent, ZoneId } from '@/game/types';
 import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types';
 import type { StackItem } from '../stack/stack';
-import { charsFor } from './characteristics';
+import { charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, activeStatics, covers, type ActiveStatic } from './statics';
@@ -441,7 +441,7 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   if (!p || !card) return null;
   const zone: PlayFrom['zone'] | null = p.zones.graveyard.includes(iid) ? 'graveyard' : p.zones.exile.includes(iid) ? 'exile' : p.zones.library[0] === iid ? 'library' : null;
   if (!zone) return null;
-  const o = objInfo(table, iid);
+  const o = castInfo(view, behaviourOf, iid);
   if (!o) return null;
   const isLand = /\bland\b/i.test(o.typeLine.split(' — ')[0]);
   if (as === 'land' ? !isLand : isLand) return null;
@@ -465,7 +465,7 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
 export function ownPlayFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { own: boolean; others: string[] } {
   const p = view.table.players[seat];
   const zone = p?.zones.graveyard.includes(iid) ? 'graveyard' : p?.zones.exile.includes(iid) ? 'exile' : null;
-  const o = zone ? objInfo(view.table, iid) : null;
+  const o = zone ? castInfo(view, behaviourOf, iid) : null;
   const out = { own: false, others: [] as string[] };
   if (!zone || !o) return out;
   for (const s of liveStatics(view, behaviourOf)) {
@@ -489,7 +489,7 @@ export function exiledWithGrant(view: EngineView, behaviourOf: BehaviourOf, seat
   const card = table.cards[iid];
   const link = card?.chosen?.exiledWith ?? overlay.exiledWith?.[iid];
   if (!card || !link || !table.players.some((p) => p.zones.exile.includes(iid))) return null;
-  const o = objInfo(table, iid);
+  const o = castInfo(view, behaviourOf, iid);
   if (!o) return null;
   for (const s of liveStatics(view, behaviourOf)) {
     const e = s.effect;
@@ -499,6 +499,12 @@ export function exiledWithGrant(view: EngineView, behaviourOf: BehaviourOf, seat
     return { iids: [iid], seat, mode: e.mode, until: 'permanent', ...(e.lifeForCost ? { lifeForCost: true } : {}) };
   }
   return null;
+}
+
+/** A card to be cast from somewhere, with the keyword abilities printed on it ("spells with flying", 113.6); unknown with no record of it. */
+export function castInfo(view: EngineView, behaviourOf: BehaviourOf, iid: string): ObjInfo | null {
+  const c = view.table.cards[iid];
+  return objInfo(view.table, iid, c && !c.faceDown && behaviourOf(defIdOf(c)) ? { keywords: printedKeywords(view.table, behaviourOf, iid) } : {});
 }
 
 function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {

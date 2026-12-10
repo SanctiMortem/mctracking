@@ -45,7 +45,11 @@ The record (`rules/scripts/judge-sim.ts`): two to four seats; the whole table (e
 | 1011 | Raph & Mikey · Goldwaker · Kolodin · Wolves and Elves | 4 | 30 | Dani (Wolves and Elves) | A + B |
 | 1012 | Toph, Greatest Earthbender · Aerid Konstrari | 2 | 14 | Ana (Aerid) | A + B |
 | 1013 | Ingris Stingerquill · Tannuk · Toph, the First Metalbender | 3 | 25 | Cara (Toph) | A + B |
-| 1014 | Hearthhull · Gods · Angels, Demons and Dragons · Cascade and lands | 4 | 36 | Cara (Angels) | A + B (see below) |
+| 1014 | Hearthhull · Gods · Angels, Demons and Dragons · Cascade and lands | 4 | 36 | Cara (Angels) | A + B (no cascade spell was cast) |
+| 1015 | Defenders · Goro Goro · Elves · Forest, all forests | 4 | 34 | Gabo (Defenders) | A + B: no wrong game state from either judge |
+| 1016 | Facedown · Tokens · Captain Howler · Skullbriar | 4 | 32 | Cara (Captain Howler) | A + B (no card was ever played face down) |
+| 1017 | Landing Party · Dragons · Beorn · Errant and Giada | 4 | 37 | Dani (Errant and Giada) | A + B |
+| 1018 | Kitt · Deck1 | 2 | 17 | Gabo (Kitt) | A + B (asked for 40 rounds; it ended on turn 17) |
 
 Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (local, git-ignored, like the records).
 
@@ -125,6 +129,26 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 | PC-68 | question | The order of several replacement effects was asked once and "remembered for the rest of the game" | 616.1 | 1013 B | open: not reproduced; the remembering was a deliberate choice of the rules council (fewer questions), Gabo's call |
 | PC-69 | wording | Identical triggers in "order your triggers" don't say which creature each is about; "Chose yes for <card>" / "Chose 1 for <Room>"; "a Insect token"; a copy and its original share a name in lists | n/a | 1010, 1011, 1012 A+B | open: not started |
 | PC-70 | hand | A trigger "whenever a permanent you control is destroyed by an opponent's spell" said nothing when it should have triggered | 603.2 | 1010 A | open: the card is marked not understood; a reminder at that moment is not built |
+| PC-71 | option | "Draw cards, then you may cast a spell from your hand": the cards just drawn were not offered | 608.2c | 1014 A+B | fixed: "PC-71 …" (`livePlayCouncilI`) |
+| PC-72 | option | "4 damage to any target and 3 to each of up to two other targets": the source itself was left out of the other targets | 115.1 | 1014 A+B | open: the record's "another target" means "not this permanent" on other cards and "not the first target" here; the records need a way to say which, not a small change |
+| PC-73 | wording | The Saga sacrifice note cited 714.4; the rule is 715.4 | 715.4 | 1014 A+B | fixed (note text) |
+| PC-74 | question | Two different delayed triggers of one spell went on the stack with no order question, both named "<card> (delayed)"; one was asked as "choose one?" | 603.3b | 1014 A (B: wording only) | open: not reproduced |
+| PC-75 | option | A creature that can only attack alone: after three refused declarations the engine sets the attack itself and does not say which creature it left out | 508.1 | 1014 B; referee `offered-then-refused` | open: the fallback is deliberate (the simulated player kept naming an illegal attack); the note should say what was changed |
+| PC-76 | wording | A countered spell's log line doesn't say it was countered; lands and enchantments whose condition is false resolve to nothing without a note | n/a | 1014 A | open: not started |
+| PC-77 | wording | A face-down land is called "Face-down creature N"; its tap refusal says "turn it face up first"; the question that returns it reads "then becomes?"; a bounced token's line doesn't say it ceased to exist | 708.2, 111.7 | 1015 A+B | open: the table's public name doesn't know what a face-down permanent is; renaming touches every face-down line. The simulated player no longer tries to tap a face-down permanent's printed ability |
+| PC-78 | state | "Whenever you discard one or more cards for the first time each turn, draw that many": drew one after four were discarded | 603.2c, 608.2h | 1016 A+B | fixed: "PC-78 …" (3 tests, `livePlayCouncilK`): the "first time each turn" check ran before the cards of one discard were counted together |
+| PC-79 | state | "Create a token. Then, with the city's blessing, for each token you control that entered this turn, create a copy": the token was made, no copies | 608.2c | 1016 A+B | fixed: "PC-79 …" (3 tests, `livePlayCouncilK`). Open: a copy that must enter attacking is still by hand; whether a "tokens enter" trigger then fires once or twice was not checked |
+| PC-80 | option | "Each player may …" asked in seat order, not active player first | 101.4, 608.2e | 1016 A+B | fixed: "PC-80 …" (2 tests, `livePlayCouncilK`): every "each player / each opponent" walk starts from the active player |
+| PC-81 | wording | "that player: discard your hand, then that player: draw 5 cards?"; two target questions of two modes with the same words; "<card> — tap it?" | n/a | 1016 A+B (first), A (others) | fixed in part: "PC-81 …" (3 tests, `livePlayCouncilK`): the asked player is addressed plainly; two modes' target questions say what each is for. Open: "<card> — tap it?" |
+| PC-82 | state | "Creature spells with flying you cast cost {1} less": never applied (three spells paid in full) | 601.2f | 1017 A+B | fixed: "PC-82 …" (10 tests, `livePlayCouncilL`): a spell has the keywords printed on its card, for cost changes and for "cast spells with flying from the top of your library"; a cost change the engine can't judge now leaves a note. Open: can't-cast rules about spells with a keyword; keywords a static gives to spells |
+| PC-83 | question | A trigger that adds a counter and then asks "if there are four or more": the fourth counter did not count; no free cast was offered and no note | 608.2c | 1017 A+B | fixed: "PC-83 …" (`livePlayCouncilI`) |
+| PC-84 | option | Lands that make coloured mana only for some spells (Dragon spells, a chosen creature type) are offered as colourless sources only | 106.6 | 1017 A | open: not reproduced; the simulated player and the phone's pay sheet share the rule |
+| PC-85 | wording | A land's paid ability whose condition is false resolves with no word on any phone; a hideaway card is "Face-down creature N"; a Saga chapter with nothing exiled still makes an empty delayed trigger | n/a | 1017 A+B | open: not started |
+| PC-86 | option | Ward {2} "paid by hand" by a player with one mana: the spell should have been countered | 702.21a | 1016 B | open: same design question as PC-52 (the pool is a helper, not a gate) |
+| PC-87 | wording | A question that asks for two creatures says "tap an untapped creature you control?"; "X — becomes?"; "that player: create X …" with X not filled in; a 0-99 target question that doesn't say why | n/a | 1018 A+B | open: not started |
+| PC-88 | option | The non-active player gets no priority on an empty stack in the main phases; nobody gets it in upkeep, draw or end of combat when nothing triggered | 117.3, 500.2 | 1018 A | open, by design: the table skips empty windows so a phone game moves; a player who wants to act there has no button for it. Gabo's call |
+| PC-89 | note | The Kitt deck in the app has 101 cards beside its commander | 903.5a | 1018 A+B | not the engine: the deck list itself (`app-decks.json`) has 101 cards; the engine doesn't check deck size |
+| PC-90 | option | A convoke question came after the mana sources named already covered the whole cost; all were tapped | 702.51 | 1018 B | open: not reproduced |
 
 ## Rulings (where the judges disagreed, or one judge was overruled)
 
@@ -142,6 +166,7 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 - New checks, one per class of mistake the judges found that a machine can see: `offered-then-refused` (a question that starts "Not allowed:", or the note that the engine set the attack itself: PC-06); `land-on-stack` (PC-18); `departed-player` (life, poison or commander damage of a player who left still changing: PC-20); `game-over` (a step taken with one player left: PC-16); `stale-permission` ("until end of turn" / "until your next end step" permissions older than a full round: PC-07); `raw-id` and `garbled-words` (ids like c395, "(players are p0", "one a", "a a", "is it true that": PC-13, PC-14, PC-25); `left-game-words` (a loss and "on the bottom of the library" in the same step: PC-12).
 - Two-player games: the first player's skipped draw (103.8a) is no longer flagged (a false alarm in game 1012).
 - The `hidden-info` check caught PC-67 by itself in game 1014 (a hand card named in a public note).
+- A face-down card named by the engine's own 708.9 line (revealed as it leaves or its owner leaves) is no longer flagged as a leak; tapped permanents at upkeep while a "doesn't untap" card is out are flagged `untap-check` (for a judge) instead of `untap-step` (both false alarms in game 1015).
 - Not caught by a machine yet: a static ability that is simply not applied (PC-03), a wrong count (PC-05, PC-09), a missing trigger order question (PC-10), stack order (PC-19). Those need a judge.
 
 ## Left by hand (cards the engine says to do by hand, seen in these games)
@@ -156,7 +181,7 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 |---|---|---|---|---|
 | 1 | `a51d5ee` | `77e0f958-8a30-4a97-8939-b10e241b9003` | `4140d409-0085-476a-9a56-98cc8bb11756` | PC-01..PC-24 (21 fixed) |
 | 2 | `aeb01c7` | `556d6157-1270-41f7-a853-e27cb99d3ea1` | `6c89dee9-2e60-4902-a4d0-cc05e4a07855` | PC-39..PC-51 |
-@@B3@@
+| 3 | `700211f` | `f5313f04-4f88-4426-8ba8-d5b0d2f9e852` | `b8b18553-8dc1-4909-b423-9e0f4aa2dd4b` | PC-59..PC-67 |
 
 ## Not done
 

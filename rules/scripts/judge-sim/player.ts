@@ -112,6 +112,8 @@ export class SeatPlayer {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || c.tapped || iid === exclude) continue;
       if (summoningSick(ev, chars, iid)) continue;
+      // 708.2: a face-down permanent has none of its card's abilities (the simulated player doesn't tap it for mana).
+      if (c.faceDown) continue;
       const b = this.behaviourOf(c.copyOf ?? c.defId);
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
