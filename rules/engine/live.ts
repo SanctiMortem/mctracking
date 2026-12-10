@@ -21,7 +21,7 @@ import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
-  orPlayerCovers, resolveItem, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
+  orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
@@ -831,6 +831,9 @@ class Live {
     // 702.16b, 702.11b, 702.18a: a player with protection, hexproof or shroud can't be the target.
     const playerShield = (seat: SeatId, by: SeatId, src: Parameters<typeof playerUntargetable>[4]) => (seat === GOLDFISH ? null : playerUntargetable(this.view, this.behaviourOf, seat, by, src));
     const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules, unsure }));
+    // "Target creature or spell" (115.1): the spells on the stack that fit the "spell" alternative, with the permanents.
+    const alts = slot.kind === 'object' ? stackAlts(slot.spec) : [];
+    if (alts.length) objects.push(...this.stack.items.filter((it) => it.id !== item.id && alts.some((a) => stackItemFits(this.table, it, a, item.controller)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id));
     if (slot.kind === 'object' && slot.spec?.orPlayer) {
       const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller) && (s === GOLDFISH || targetLegal(this.table, item, slot, { seat: s }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules })));
       return [...seats.map((s) => `p${s}`), ...objects];
@@ -1919,9 +1922,11 @@ class Live {
     if (card.controller !== seat) throw new Error('Only its controller can turn it face up');
     if (this.snap.pending) throw new Error('Answer the question first');
     if (this.stack.priority !== seat) throw new Error('Wait until you have priority (116.2b)');
-    const up = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
-    if (!up) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
+    const ways = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
+    if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
     const was = publicName(this.table, iid);
+    // 701.40c-d, 701.58c-d: a manifested or cloaked card with morph or disguise: either way, its controller's choice.
+    const up = ways.other && ways.other.cost !== ways.cost && Number(this.choose({ kind: 'choose_option', seat, options: [`Its ${ways.how} cost ${ways.cost}`, `Its mana cost ${ways.other.cost}`], text: `${this.table.players[seat]?.name}: turn ${was} face up — pay which cost?` })) === 1 ? ways.other : ways;
     this.tapSources(seat, pay);
     this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short, for: { kind: 'face_up', iid } });
     // 116.3: the player who took the special action gets priority afterwards, once its triggers are on the stack.
@@ -2058,7 +2063,8 @@ class Live {
         }
         case 'exile': {
           if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'exile' }); break; }
-          const zone = (c.what.zone ?? 'graveyard') as ZoneId;
+          // 118.3: "exile a creature you control" names a permanent (109.2: no "card", no zone): the battlefield, never a graveyard.
+          const zone = (c.what.zone ?? (c.what.controller === 'you' && c.what.noun !== 'card' ? 'battlefield' : 'graveyard')) as ZoneId;
           if (c.what.quantifier === 'any_number') {
             // "Exile any number of … cards with total mana value N or greater": the player picks; the total is checked.
             const among = fitting(c.what, zone).filter((y) => y !== iid); // (the spell being cast is on the stack, not there)
@@ -2075,7 +2081,7 @@ class Live {
           }
           const n = c.amount !== undefined ? num(c.amount, 'cards to exile') : typeof c.what.count === 'number' ? c.what.count : 1;
           const ids = pick(c.what, zone, n, `exile ${n}`);
-          if (ids.length < n) throw new Error(`${name}: not enough cards to exile`);
+          if (ids.length < n) throw new Error(`${name}: ${zone === 'battlefield' ? 'nothing to exile for it' : 'not enough cards to exile'}`);
           if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
           break;
         }

@@ -573,6 +573,8 @@ const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', '
  */
 /** Target nouns that name something on the stack ("counter target spell", "… activated ability"). */
 const STACK_NOUNS = new Set(['spell', 'spell_or_ability', 'ability']);
+/** "Target creature or spell" (115.1): the alternatives of a description that name something on the stack; the others are permanents. */
+export const stackAlts = (spec?: ObjectSpec): ObjectSpec[] => (spec?.anyOf ?? []).filter((a) => STACK_NOUNS.has(a.noun ?? '')).map((a) => ({ ...a, quantifier: spec!.quantifier }));
 
 /**
  * Whether a permanent can't be targeted by `by`'s spells and abilities: shroud (702.18a), hexproof
@@ -677,7 +679,7 @@ export function targetLegal(
   if (extra.rules?.untargetable(t, item.controller)) return false;
   // 400.7, 608.2b: it left the zone it was targeted in; the card that came back is another object.
   if ('iid' in t && t.gone) return false;
-  if ('stackId' in t) return slot.kind === 'object' && STACK_NOUNS.has(slot.spec?.noun ?? '') && onStack.includes(t.stackId) && t.stackId !== item.id;
+  if ('stackId' in t) return slot.kind === 'object' && (STACK_NOUNS.has(slot.spec?.noun ?? '') || stackAlts(slot.spec).length > 0) && onStack.includes(t.stackId) && t.stackId !== item.id;
   if (STACK_NOUNS.has(slot.spec?.noun ?? '')) return false;
   // 702.11b, 702.18a: hexproof (an opponent's spells and abilities) and shroud (anyone's).
   if ('iid' in t && shielded(table, t.iid, item.controller, extra.charsOf, item)) return false;
@@ -699,7 +701,10 @@ export function targetLegal(
     const kinds = whoOf(e) === 'target_player_or_planeswalker' ? /\bplaneswalker\b/ : /\b(creature|planeswalker|battle)\b/;
     return zoneOf(table, t.iid)?.zone === 'battlefield' && kinds.test(tl);
   }
-  return 'iid' in t && fitsSpec(table, t.iid, slot.spec!, item.controller, undefined, { ...extra, sourceIid: item.source.iid, ...(item.cast ? { cast: item.cast } : {}), ...(item.context ? { context: item.context } : {}) });
+  // A permanent is judged by the alternatives that name permanents ("creature or spell": never by "spell").
+  const spec = stackAlts(slot.spec).length ? { ...slot.spec!, anyOf: slot.spec!.anyOf!.filter((a) => !STACK_NOUNS.has(a.noun ?? '')) } : slot.spec!;
+  if (slot.spec?.anyOf?.length && !spec.anyOf!.length) return false;
+  return 'iid' in t && fitsSpec(table, t.iid, spec, item.controller, undefined, { ...extra, sourceIid: item.source.iid, ...(item.cast ? { cast: item.cast } : {}), ...(item.context ? { context: item.context } : {}) });
 }
 
 function costText(costs: Cost[], amount: (a: Amount) => number | null): string {
@@ -1128,7 +1133,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iid = context.iid ?? context.iids?.[0] ?? firstTargetIid();
         const c = iid ? table.cards[iid] : null;
         // "Counter target spell. Its controller draws a card": the spell or ability this item targeted.
-        const sp = c ? undefined : targetedOnStack() ?? targetedStackItems()[0];
+        // (On an enters trigger the object "this is about" is the source itself: "its" is still the spell it targeted, 608.2c.)
+        const sp = c && iid !== item.source.iid ? undefined : targetedOnStack() ?? targetedStackItems()[0];
         if (sp) return [sp.controller];
         // On a delayed trigger with no object left to name: the player the effect that made it was about.
         if (!c && context.aboutPlayer !== undefined && live.includes(context.aboutPlayer)) return [context.aboutPlayer];
@@ -1185,6 +1191,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const chosenNow: Record<string, string> = { ...(item.source.iid ? table.cards[item.source.iid]?.chosen ?? {} : {}) };
   /** What the last effect acted on: "it" for a delayed trigger made after it. '@created': tokens it made. */
   let lastAffected: string[] | '@created' = [];
+  /** The cards this item manifested or cloaked so far (701.40e: one at a time; "the creatures manifested this way"). */
+  let manifestedHere: string[] = [];
   /** Set by "one of those": the set stays the same for the effects after it. */
   let keepAffected: string[] | null = null;
   /** The card "reveal the top card of your library" showed: "that card" for the cast, the move and the "still on top" check after it. */
@@ -2024,6 +2032,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (iids === null) return manual('turn it face up');
         for (const iid of iids) {
           if (!table.cards[iid]?.faceDown && moved[iid] !== 'battlefield') continue;
+          // 701.40g, 701.58g: an instant or sorcery card that would turn face up is revealed and stays face down (nothing "turned face up").
+          const real = table.defs[table.cards[iid].defId];
+          if (table.cards[iid].faceDown && /\b(Instant|Sorcery)\b/.test((real?.typeLine ?? '').split(' — ')[0])) { manual(`the face-down card is revealed: ${real.name}. An instant or sorcery card stays face down (701.40g): the engine left it so`); continue; }
           out.tableEvents.push({ type: 'flip', seat: table.cards[iid].controller, iid, faceDown: false });
           (out.gameEvents ??= []).push({ kind: 'turned_face_up', obj: { ...objInfo(table, iid)!, faceDown: false } });
         }
@@ -2294,6 +2305,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         if (iids === null) return manual(`gain control ${e.duration.replace(/_/g, ' ')}`);
         for (const iid of iids) { out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller: me, until: e.duration, by: me, turn: table.turn, source: item.source.iid } }); controlNow[iid] = me; }
+        // "Gain control of a creature of your choice. Tap it": "it" is the one just chosen (608.2c).
+        if (iids.length && !TARGETED_OBJECT.has(e.what.quantifier) && e.what.quantifier !== 'this' && e.what.quantifier !== 'that') { lastAffected = iids; if (iids.length === 1) { context.iid = iids[0]; delete context.iids; } }
         return;
       }
       case 'prevent_damage': {
@@ -3019,7 +3032,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'keyword_action': {
+        // 701.40, 701.58, 701.62: "… the creatures manifested this way": what this item put face down so far is its "those" (a repeat adds up).
+        const faceDownMade = /^(manifest|manifest dread|cloak)$/.test(e.name);
+        const onField = faceDownMade ? new Set(Object.keys(moved).filter((x) => moved[x] === 'battlefield')) : null;
         const done = keywordAction(e, i, kh);
+        if (onField) { manifestedHere = [...manifestedHere, ...Object.keys(moved).filter((x) => moved[x] === 'battlefield' && !onField.has(x))]; if (manifestedHere.length) lastAffected = manifestedHere; }
         // "Goad all creatures your opponents control. Until your next turn, those creatures can't block": "those" are the ones just goaded.
         if (e.name === 'goad' && e.what && typeof e.what === 'object' && e.what.quantifier === 'each') { const got = objects(e.what, i); if (got?.length) lastAffected = got; }
         return done;
@@ -3369,6 +3386,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (e.what === 'hand') { const hand = zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand'); if (hand.length) out.tableEvents.push({ type: 'reveal', seat, iids: hand }); continue; }
           if (e.what === 'top_of_library') { const top = library[seat][0]; if (top) { out.tableEvents.push({ type: 'reveal', seat, iids: [top] }); lastAffected = [top]; /* "that card" from here on is the card just revealed, not the permanent the trigger was about */ context.iid = top; revealedTop = top; } continue; }
           const spec = e.what;
+          // 701.20a: "reveal target face-down permanent": everyone is told what it is; it stays as it is.
+          if (TARGETED_OBJECT.has(spec.quantifier) && (spec.zone === undefined || spec.zone === 'battlefield')) {
+            for (const x of objects(spec, i) ?? []) if (zoneNow(x) === 'battlefield' && table.cards[x]?.faceDown) manual(`the engine shows everyone the face-down permanent: it is ${table.defs[table.cards[x].defId]?.name ?? 'a card'} (revealed, 701.20a)`);
+            continue;
+          }
           // "Reveal it" (608.2c, 701.20a): the one card an earlier step looked at or acted on, from where it is; never
           // a choice among the cards in hand (402.3). Unknown: left by hand.
           if (spec.quantifier === 'that') {
