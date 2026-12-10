@@ -1731,8 +1731,17 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     if (o) return st({ kind: 'cant', what: o, action: 'activate_abilities' });
   }
   // Propaganda, Ghostly Prison (508.1d: a cost to attack, per attacking creature).
-  if ((m = l.match(/^Creatures can't attack you(?: or planeswalkers you control)? unless their controller pays ((?:\{[^}]+\})+) for each (?:creature they control that's attacking you|of those creatures)$/))) {
-    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: m[1] }], per: { quantifier: 'each', types: ['creature'], controller: 'that_player', is: ['attacking'], attackingWhom: 'you' } } });
+  if ((m = l.match(/^Creatures can't attack you( or planeswalkers you control)? unless their controller pays ((?:\{[^}]+\})+) for each (?:creature they control that's attacking you|of those creatures)$/))) {
+    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: m[2] }], per: { quantifier: 'each', types: ['creature'], controller: 'that_player', is: ['attacking'], attackingWhom: 'you' } }, ...(m[1] ? { planeswalkers: true } : {}) });
+  }
+  // The same with a counted cost: "pays {X} for each of those creatures, where X is the number of enchantments you control".
+  if ((m = l.match(/^Creatures can't attack you( or planeswalkers you control)? unless their controller pays \{X\} for each of those creatures, where X is the number of (.+)$/))) {
+    const o = readObject(m[2]);
+    if (o) return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana_amount', amount: { countOf: o } }] }, ...(m[1] ? { planeswalkers: true } : {}) });
+  }
+  // 508.1c: "Creatures with flying can't attack you or planeswalkers you control."
+  if ((m = l.match(/^Creatures(?: with (flying|reach|trample|haste|menace|deathtouch|first strike|double strike))? can't attack you( or planeswalkers you control)?$/))) {
+    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'], ...(m[1] ? { hasKeyword: m[1] } : {}) }, action: 'attack_you', ...(m[2] ? { planeswalkers: true } : {}) });
   }
   if ((m = l.match(/^(Players|Your opponents) can't gain life$/))) return st({ kind: 'cant', who: m[1] === 'Players' ? 'each_player' : 'each_opponent', action: 'gain_life' });
   // Crucible of Worlds, Courser of Kruphix; "You may look at the top card of your library any time."
@@ -1833,6 +1842,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     /^If one or more tokens would be created under your control, twice that many of those tokens are created instead$/.test(l)
   ) {
     return rp({ kind: 'multiply', what: 'tokens', factor: 2, who: 'you' });
+  }
+  // 614.1a: "those tokens plus an additional [token] are created instead": one more token of another kind for each creation.
+  if ((m = l.match(/^If one or more (artifact |creature |enchantment |land )?tokens would be created under your control, those tokens plus an additional (.+? tokens?(?: with .+?)?) are created instead$/))) {
+    const made = readEffect(`create a ${m[2]}`);
+    if (made?.kind === 'create_token' && !made.token.copyOf) return rp({ kind: 'multiply', what: 'tokens', who: 'you', ...(m[1] ? { filter: { quantifier: 'a', types: [m[1].trim()] } } : {}), also: made.token });
   }
   // Mana Reflection, Nyxbloom Ancient (106.12b): "If you tap a permanent for mana, it produces twice / three times as much of that mana instead".
   if ((m = l.match(/^If you tap (a permanent|a land) for mana, it produces (twice|three times) as much of (?:that|the) mana instead$/))) {
