@@ -331,6 +331,8 @@ export type TableEvent =
       tapped?: boolean;
       /** Rules engine: an emblem (114): made in the command zone, where it stays for the rest of the game. */
       emblem?: boolean;
+      /** Rules engine: a copy of a permanent spell becoming a token as it resolves: it isn't "created" (111.13, 608.3f). */
+      notCreated?: boolean;
     }
   | { type: 'copy'; seat: SeatId; iid: string; pos?: { x: number; y: number } | null }
   /**

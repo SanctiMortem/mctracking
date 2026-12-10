@@ -433,6 +433,12 @@ class Live {
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
     if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved });
+    // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
+    for (const e of s.happened) {
+      if (e.kind !== 'leaves' || !e.obj.iid || !this.stack.items.some((i) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki)) continue;
+      const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}) };
+      this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki ? { ...i, context: { ...(i.context ?? {}), srcLki: was } } : i)) };
+    }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
@@ -1918,6 +1924,8 @@ class Live {
     const was = publicName(this.table, iid);
     this.tapSources(seat, pay);
     this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short, for: { kind: 'face_up', iid } });
+    // 116.3: the player who took the special action gets priority afterwards, once its triggers are on the stack.
+    this.stack = { ...this.stack, actor: seat };
     const events: TableEvent[] = [{ type: 'flip', seat, iid, faceDown: false }];
     if (up.how === 'megamorph') events.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
     this.settleWith(events, [], [{ kind: 'turned_face_up', obj: objInfo(this.table, iid)! }]);
@@ -2513,7 +2521,13 @@ class Live {
     if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     const wereOnStack = new Set(this.stack.items.map((i) => i.id));
-    for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
+    /** 115.7: items whose targets this resolution changed, with the targets that are new to them. */
+    const retargeted: { id: string; fresh: Target[] }[] = [];
+    for (const e of r.stackEvents) {
+      const was = e.type === 'fix_targets' ? this.stack.items.find((i) => i.id === e.id)?.targets : undefined;
+      this.stack = applyStack(this.stack, e);
+      if (was && e.type === 'fix_targets') retargeted.push({ id: e.id, fresh: Object.entries(e.targets).flatMap(([k, v]) => v.filter((t) => !(was[k] ?? []).some((o) => JSON.stringify(o) === JSON.stringify(t)))) });
+    }
     // 707.10c: copies whose controller chose new targets as they were made.
     const freshCopies = this.stack.items.filter((i) => !wereOnStack.has(i.id));
     for (const ct of r.copyTargets ?? []) {
@@ -2538,7 +2552,7 @@ class Live {
       // 707.10f / 608.3f: a copy of a permanent spell becomes a token as it resolves; a copy of an instant or
       // sorcery just stops existing. The card itself isn't the copy: it stays where it is.
       if (r.outcome === 'resolved' && srcDef && this.isPermanentCard(src, top.cast?.face) && !(layoutOf(srcDef) === 'adventure' && top.cast?.half === 1)) {
-        tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1 }];
+        tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1, notCreated: true }];
         // "Copy target creature spell, except it isn't legendary": the token has the copy's exceptions (707.9b).
         // 707.10: the copy has the spell's X; a copied Aura spell's token enters attached to the copy's target (303.4a).
         const auraOn = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t)?.iid : undefined;
@@ -2677,6 +2691,12 @@ class Live {
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
       o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:dash`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'bounce', what: { quantifier: 'that' }, to: 'hand' }], objects: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
       this.snap = { ...this.snap, overlay: o };
+    }
+    // 115.7 with 603.2, 702.21a: an object a spell or ability was moved onto became its target: "becomes the target" and ward.
+    for (const rt of retargeted) {
+      if (!rt.fresh.length || !this.stack.items.some((i) => i.id === rt.id)) continue;
+      this.targeted(rt.id, rt.fresh);
+      this.ward(rt.id, rt.fresh.flatMap((t) => ('iid' in t ? [t.iid] : [])));
     }
     // Countered spells (by this resolution) go to the graveyard.
     for (const e of r.stackEvents) {
@@ -3685,7 +3705,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
       ...stack,
       items: stack.items.map(item), pendingTriggers: stack.pendingTriggers.map(item),
       history: stack.history.map((h) => ({ ...h, item: item(h.item), by: h.by === 'engine' ? h.by : sw(h.by) })),
-      mustOrder: stack.mustOrder.map(sw), priority: stack.priority === null ? null : sw(stack.priority),
+      mustOrder: stack.mustOrder.map(sw), priority: stack.priority === null ? null : sw(stack.priority), ...(stack.actor !== undefined ? { actor: sw(stack.actor) } : {}),
       passed: stack.passed.map(sw), activeSeat: sw(stack.activeSeat), seats: stack.seats.map(sw),
     },
     ...(snap.pending ? { pending: { ...snap.pending, seat: sw(snap.pending.seat) } } : {}),
