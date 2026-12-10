@@ -147,7 +147,8 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
       if (e.unless) tax(s, '');
       else problems.push(`${n} can't attack (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_you') {
-      if (a.defender !== s.controller) continue;
+      // 506.2: a creature attacking a planeswalker isn't attacking that player (unless the card names planeswalkers too).
+      if (a.defender !== s.controller || (a.planeswalker && e.detail !== 'or_planeswalkers')) continue;
       if (e.unless) tax(s, ` ${seatName(view, s.controller)}`);
       else problems.push(`${n} can't attack ${seatName(view, s.controller)} (${ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_owner') {
@@ -636,7 +637,8 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
     blockers: Object.fromEntries(perBlocker),
   };
   out.overlayEvents.push({ type: 'combat', combat: next });
-  for (const [blocker, attackers] of perBlocker) for (const at of attackers) out.gameEvents.push({ kind: 'blocks', obj: ctx.chars(blocker)!, attacker: ctx.chars(at)! });
+  // 509.3a-b: one event per attacker blocked; the ones after a blocker's first are marked, for "whenever this blocks" (once).
+  for (const [blocker, attackers] of perBlocker) attackers.forEach((at, k) => out.gameEvents.push({ kind: 'blocks', obj: ctx.chars(blocker)!, attacker: ctx.chars(at)!, ...(k ? { first: false } : {}) }));
   for (const [at, bs] of by) out.gameEvents.push({ kind: 'becomes_blocked', obj: ctx.chars(at)!, by: bs.map((b) => ctx.chars(b)!) });
   // 509.1h: an attacker with no blockers is an unblocked creature ("attacks and isn't blocked" triggers now).
   for (const a of next.attackers) { const o = a.blocked ? null : ctx.chars(a.iid); if (o) out.gameEvents.push({ kind: 'unblocked', obj: o, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}) }); }

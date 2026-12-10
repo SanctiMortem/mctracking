@@ -1198,16 +1198,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let combatNow: NonNullable<RulesOverlay['combat']> | undefined;
   /**
    * 508.4: whom a permanent put onto the battlefield attacking attacks: the player the ability is about, or
-   * (508.4a) a player of its controller's choice. (A planeswalker can be picked by hand: move it in the combat panel.)
+   * (508.4) a player, or a planeswalker of theirs, of its controller's choice.
    */
-  const attackWhom = (how: string | undefined): SeatId | undefined => {
-    if (how === 'that_player' || how === 'defending_player') return context.player;
+  const walkersOf = (s: SeatId) => (table.players[s]?.zones.battlefield ?? []).filter((x) => zoneNow(x) === 'battlefield' && /\bplaneswalker\b/i.test(ctx.charsOf?.(x)?.typeLine ?? typeLineOf(table, x)) && (ctx.charsOf?.(x)?.controller ?? table.cards[x].controller) === s);
+  const attackWhom = (how: string | undefined): { defender: SeatId; planeswalker?: string } | undefined => {
+    if (how === 'that_player' || how === 'defending_player') return context.player === undefined ? undefined : { defender: context.player };
     const among = opponents.filter((x) => x !== GOLDFISH || table.players.length === 1);
-    if (among.length <= 1) return among[0];
-    const a = ask({ kind: 'choose_objects', seat: me, among: among.map((x) => `p${x}`), min: 1, max: 1, text: `${seatName(me)}: ${item.source.name} — it enters attacking: which player? (508.4)` });
+    const options = among.flatMap((x) => [`p${x}`, ...walkersOf(x)]);
+    if (options.length <= 1) return among.length ? { defender: among[0] } : undefined;
+    const a = ask({ kind: 'choose_objects', seat: me, among: options, min: 1, max: 1, text: `${seatName(me)}: ${item.source.name} — it enters attacking: which player${options.length > among.length ? ' or planeswalker' : ''}? (508.4)` });
     if (a === undefined) return undefined;
-    const n = Number(((a as string[])[0] ?? '').slice(1));
-    return among.includes(n) ? n : among[0];
+    const pick = (a as string[]).find((x) => options.includes(x)) ?? options[0];
+    return /^p-?\d+$/.test(pick) ? { defender: Number(pick.slice(1)) } : { defender: ctx.charsOf?.(pick)?.controller ?? table.cards[pick].controller, planeswalker: pick };
   };
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
@@ -1219,9 +1221,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (e.transformed) for (const iid of iids) if ((table.defs[table.cards[iid].defId]?.faces?.length ?? 0) > 1) out.tableEvents.push({ type: 'transform', seat: table.cards[iid].owner, iid });
     if (e.tapped) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
     // Each card is moved by its owner, so it enters under its owner's control already ("under their owners' control").
+    let under: SeatId | null = null;
     if (e.underControlOf && e.underControlOf !== 'its_owner') {
       const who = players(e.underControlOf, i);
       const seat = who?.length === 1 ? who[0] : null;
+      under = seat;
       if (seat === null) manual(`it enters under ${e.underControlOf.replace(/_/g, ' ')}'s control`);
       else for (const iid of iids) if (table.cards[iid].owner !== seat) out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller: seat, until: 'permanent', by: me, turn: table.turn, source: null } });
     }
@@ -1237,10 +1241,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (e.attacking) {
       // 508.4: put onto the battlefield attacking: in combat, attacking that player, but it never "attacked" (no attack triggers).
       const combat = combatNow ?? ctx.overlay?.combat;
-      const defender = combat ? attackWhom(e.attacking) : undefined;
-      if (!combat || defender === undefined) manual('it enters attacking: add it to combat by hand');
+      // 506.3b: under the control of a player who isn't the attacking player, it enters but is never an attacking creature.
+      const mine = combat ? iids.filter((iid) => (under ?? table.cards[iid].owner) === combat.attackingSeat) : iids;
+      const whom = combat && mine.length ? attackWhom(e.attacking) : undefined;
+      if (combat && !mine.length) { /* it simply enters */ }
+      else if (!combat || whom === undefined) manual('it enters attacking: add it to combat by hand');
       else {
-        combatNow = { ...combat, attackers: [...combat.attackers, ...iids.map((iid) => ({ iid, defender, blockedBy: [], blocked: false }))] };
+        combatNow = { ...combat, attackers: [...combat.attackers, ...mine.map((iid) => ({ iid, ...whom, blockedBy: [], blocked: false }))] };
         out.overlayEvents.push({ type: 'combat', combat: combatNow });
       }
     }
@@ -1250,10 +1257,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * player or planeswalker their controller chooses; they were never declared (no "attacks" triggers).
    * Outside combat they are simply created.
    */
-  const tokensEnterAttacking = (defId: string, seat: SeatId, target: 'that_player' | 'chosen' | 'that_player_or_planeswalker' | undefined, name: string) => {
+  const tokensEnterAttacking = (defId: string, seat: SeatId, target: 'that_player' | 'chosen' | 'that_player_or_planeswalker' | undefined, name: string, count = 1) => {
     const combat = combatNow ?? ctx.overlay?.combat;
-    if (!combat) return;
-    const walkersOf = (s: SeatId) => (table.players[s]?.zones.battlefield ?? []).filter((x) => zoneNow(x) === 'battlefield' && /\bplaneswalker\b/i.test(ctx.charsOf?.(x)?.typeLine ?? typeLineOf(table, x)) && (ctx.charsOf?.(x)?.controller ?? table.cards[x].controller) === s);
+    // 506.3b: created by a player who isn't the attacking player, they are simply created.
+    if (!combat || seat !== combat.attackingSeat) return;
     const foes = live.filter((s) => s !== seat);
     let options: string[];
     if (target === 'that_player' || target === 'that_player_or_planeswalker') {
@@ -1261,15 +1268,23 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       options = [`p${context.player}`, ...(target === 'that_player_or_planeswalker' ? walkersOf(context.player) : [])];
     } else options = foes.flatMap((s) => [`p${s}`, ...walkersOf(s)]);
     if (!options.length) return;
-    let pick = options[0];
-    if (options.length > 1) {
-      const a = ask({ kind: 'choose_objects', seat, among: options, min: 1, max: 1, text: `${seatName(seat)}: ${item.source.name} — the ${name} token enters attacking: which player or planeswalker? (508.4)` });
-      if (a === undefined) return manual(`the ${name} token enters attacking: add it to combat by hand`);
-      pick = (a as string[]).find((x) => options.includes(x)) ?? options[0];
+    // 508.4: chosen for each creature: one question when they all go the same way, else one per token.
+    const choose = (nth: string): string | undefined => {
+      const a = ask({ kind: 'choose_objects', seat, among: options, min: 1, max: 1, text: `${seatName(seat)}: ${item.source.name} — the ${name} token${count > 1 && !nth ? 's enter' : ' enters'} attacking: which player or planeswalker?${nth} (508.4)` });
+      return a === undefined ? undefined : (a as string[]).find((x) => options.includes(x)) ?? options[0];
+    };
+    const picks: (string | undefined)[] = [options.length > 1 ? choose('') : options[0]];
+    if (options.length > 1 && count > 1 && picks[0] !== undefined) {
+      const same = ask({ kind: 'choose_option', seat, options: [`All ${count} attack there`, 'Choose for each token'], text: `${seatName(seat)}: ${item.source.name} — the ${count} ${name} tokens: do they all attack the same player or planeswalker? (508.4)` });
+      if (same === undefined) picks.push(undefined);
+      else if (Number(same) === 1) for (let k = 1; k < count; k++) picks.push(choose(` (token ${k + 1} of ${count})`));
     }
-    const walker = /^p-?\d+$/.test(pick) ? undefined : pick;
-    const defender = walker ? (ctx.charsOf?.(walker)?.controller ?? table.cards[walker].controller) : Number(pick.slice(1));
-    (out.tokensAttack ??= []).push({ defId, seat, defender, ...(walker ? { planeswalker: walker } : {}) });
+    if (picks.includes(undefined)) return manual(`the ${name} token${count > 1 ? 's enter' : ' enters'} attacking: add ${count > 1 ? 'them' : 'it'} to combat by hand`);
+    for (const pick of picks as string[]) {
+      const walker = /^p-?\d+$/.test(pick) ? undefined : pick;
+      const defender = walker ? (ctx.charsOf?.(walker)?.controller ?? table.cards[walker].controller) : Number(pick.slice(1));
+      (out.tokensAttack ??= []).push({ defId, seat, defender, ...(walker ? { planeswalker: walker } : {}) });
+    }
   };
   const life = (seat: SeatId, delta: number) => {
     out.tableEvents.push({ type: 'life', seat, delta });
@@ -1804,7 +1819,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             }
           }
           if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
-          if (e.token.attacking) for (const iid of src) for (const seat of who) tokensEnterAttacking(defIdOf(table.cards[iid]), seat, e.token.attackTarget, 'copy');
+          if (e.token.attacking) for (const iid of src) for (const seat of who) tokensEnterAttacking(defIdOf(table.cards[iid]), seat, e.token.attackTarget, 'copy', n ?? 1);
           return;
         }
         // "an X/1 … where X is the number of oil counters on this" (Urabrask's Forge): the size counted now.
@@ -1813,7 +1828,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // Treasure, Food, Clue… (111.10): the engine knows their abilities.
         const pre = !e.token.power && predefinedTokenDef(e.token.name);
         if (pre) {
-          for (const seat of who) { mintTokens(seat, pre, n, !!e.token.tapped); if (e.token.attacking) tokensEnterAttacking(pre.id, seat, e.token.attackTarget, e.token.name); }
+          for (const seat of who) { mintTokens(seat, pre, n, !!e.token.tapped); if (e.token.attacking) tokensEnterAttacking(pre.id, seat, e.token.attackTarget, e.token.name, n); }
           return;
         }
         const types = e.token.types.filter((t) => t !== e.token.name);
@@ -1835,7 +1850,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (k === null) manual(`the ${e.token.name} token${n > 1 ? 's' : ''} get${n > 1 ? '' : 's'} ${amountWords(c.amount)} ${c.counter} counters`);
             else if (k > 0) for (const iid of made) out.tableEvents.push({ type: 'counter', seat, iid, kind: c.counter, delta: k });
           }
-          if (e.token.attacking) tokensEnterAttacking(def.id, seat, e.token.attackTarget, e.token.name);
+          if (e.token.attacking) tokensEnterAttacking(def.id, seat, e.token.attackTarget, e.token.name, n);
         }
         return;
       }

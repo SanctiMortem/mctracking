@@ -485,7 +485,7 @@ export type TriggerEvent =
   | { on: 'searches_library'; who: 'you' | 'opponent' | 'any' }
   /** "Whenever a mana ability of … resolves" (605): `{ ref: 'mana_produced' }` is the mana it made. */
   | { on: 'mana_ability_resolves'; what: ObjectSpec }
-  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec }
+  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec; /** "blocks a creature": once for each attacker it blocks (509.3b), not once for the block (509.3a). */ perAttacker?: boolean }
   /** "Whenever you attack" (with at least `min` creatures). */
   | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
   /** "When this Class becomes level N." */

@@ -12,10 +12,33 @@ const CARDS: Record<string, CardSpec> = {
   Usurp: ['Instant', 'Gain control of target planeswalker.'],
   Petrify: ['Instant', ''],
   Recall: ['Instant', ''],
+  Scout: ['Creature — Scout', '', ['1', '1']],
+  Sentry: ['Creature — Wall', '', ['0', '3']],
+  Toll: ['Enchantment', "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."],
+  'Wide Toll': ['Enchantment', "Creatures can't attack you or planeswalkers you control unless their controller pays {2} for each of those creatures."],
+  Rampart: ['Creature — Wall', '', ['0', '9']],
+  Thorns: ['Creature — Wall', 'Whenever this creature blocks a creature, you gain 1 life.', ['0', '9']],
+  Banner: ['Enchantment', ''],
+  Ambush: ['Instant', ''],
+  Herald: ['Creature — Knight', '', ['3', '3']],
+  Boar: ['Creature — Boar', '', ['3', '3']],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   Petrify: spell('Petrify', [{ kind: 'becomes', what: { quantifier: 'target', types: ['creature'] }, setTypes: ['artifact'], duration: 'end_of_turn' }]),
   Recall: spell('Recall', [{ kind: 'remove_from_combat', what: { quantifier: 'target', types: ['creature'] } }]),
+  // "Whenever you attack a player, you gain 1 life" (once for each player attacked).
+  Scout: rec('Scout', [{ kind: 'triggered', event: { on: 'attack_declared', who: 'you', perPlayerAttacked: true }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
+  // "Whenever a creature attacks you, you gain 1 life."
+  Sentry: rec('Sentry', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'a', types: ['creature'], attackingWhom: 'you' } as never }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
+  // "Whenever this creature blocks, you gain 1 life."
+  Rampart: rec('Rampart', [{ kind: 'triggered', event: { on: 'blocks', what: { quantifier: 'this' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
+  // "Creatures you control can block any number of creatures."
+  Banner: rec('Banner', [{ kind: 'static', effect: { kind: 'extra_block', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, amount: 'any' } }]),
+  Ambush: spell('Ambush', [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Wolf', power: '2', toughness: '2', types: ['creature', 'Wolf'], tapped: true, attacking: true, attackTarget: 'chosen' } }]),
+  // "Whenever this attacks, create two 1/1 Soldier tokens that are tapped and attacking."
+  Herald: rec('Herald', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: 2, token: { name: 'Soldier', power: '1', toughness: '1', types: ['creature', 'Soldier'], tapped: true, attacking: true, attackTarget: 'chosen' } }] }]),
+  // "Whenever this attacks, you may put a creature card from your hand onto the battlefield tapped and attacking."
+  Boar: rec('Boar', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'move', what: { quantifier: 'a', noun: 'card', types: ['creature'], zone: 'hand', controller: 'you' }, from: 'hand', to: 'battlefield', tapped: true, attacking: 'chosen', optional: true }] }]),
 };
 
 type Answer = (q: Q, g: LiveTable) => unknown;
@@ -150,5 +173,119 @@ describe('802.4: defending players declare blockers in turn order', () => {
     expect(g.snap.overlay.lastCombat?.attackers.map((a) => a.defender)).toEqual([2, 1]);
     expect(asked.filter((t) => /block with which/.test(t)).map((t) => t[0])).toEqual(['1', '2']);
     expect(life(g)).toEqual([40, 36, 38]);
+  });
+});
+
+/** A table with these hands and battlefields, started, the Walker (if any) at loyalty 4. */
+function begin(hands: string[][], fields: string[][]) {
+  const g = table(CARDS, hands.map((h, i) => [...h, ...fields[i]]), RECORDS);
+  fields.forEach((f, seat) => g.put(seat, ...f));
+  g.act({ kind: 'start' });
+  for (const p of g.t.players) for (const w of g.field('Walker', p.seat)) setup(g, { type: 'counter', seat: p.seat, iid: w, kind: 'loyalty', delta: 4 });
+  return g;
+}
+
+describe('508.3: attacking a player is not attacking that player\'s planeswalker', () => {
+  it('"whenever you attack a player" and "whenever a creature attacks you" stay silent when only the planeswalker is attacked', () => {
+    const g = begin([[], []], [['Scout', 'Bear'], ['Walker', 'Sentry']]);
+    run(g, fight(['Bear'], [], /Walker/), at('main2'));
+    expect(life(g)).toEqual([40, 40]);
+    expect(loyalty(g)).toBe(2);
+  });
+
+  it('they trigger when the player is attacked', () => {
+    const g = begin([[], []], [['Scout', 'Bear'], ['Walker', 'Sentry']]);
+    run(g, fight(['Bear'], [], /^Ana/), at('main2'));
+    expect(life(g)).toEqual([41, 39]);
+  });
+
+  it('"creatures can\'t attack you unless …" charges nothing for an attack on the planeswalker (506.2)', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Bear'], ['Walker', 'Toll']]);
+    run(g, fight(['Bear'], [], /Walker/), at('main2'), asked);
+    expect(asked.filter((t) => /pay/i.test(t))).toEqual([]);
+    expect(loyalty(g)).toBe(2);
+  });
+
+  it('… and still charges for an attack on the player', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Bear'], ['Walker', 'Toll']]);
+    run(g, fight(['Bear'], [], /^Ana/), at('main2'), asked);
+    expect(asked.filter((t) => /pay \{2\} for Bear to attack Ana/.test(t)).length).toBe(1);
+  });
+
+  it('"… you or planeswalkers you control unless …" charges for the planeswalker too', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Bear'], ['Walker', 'Wide Toll']]);
+    run(g, fight(['Bear'], [], /Walker/), at('main2'), asked);
+    expect(asked.filter((t) => /pay \{2\} for Bear to attack Walker/.test(t)).length).toBe(1);
+  });
+});
+
+describe('509.3a-b: "blocks" once for the creature, "blocks a creature" once for each attacker', () => {
+  it('a creature blocking three attackers triggers "whenever this blocks" once', () => {
+    const g = begin([[], []], [['Bear', 'Elf', 'Ogre'], ['Rampart', 'Banner']]);
+    run(g, fight(['Bear', 'Elf', 'Ogre'], ['Rampart']), at('main2'));
+    expect(g.snap.overlay.lastCombat?.attackers.every((a) => a.blocked)).toBe(true);
+    expect(life(g)).toEqual([40, 41]);
+  });
+
+  it('"whenever this blocks a creature" (read from its text) triggers for each of the three', () => {
+    const g = begin([[], []], [['Bear', 'Elf', 'Ogre'], ['Thorns', 'Banner']]);
+    run(g, fight(['Bear', 'Elf', 'Ogre'], ['Thorns']), at('main2'));
+    expect(life(g)).toEqual([40, 43]);
+  });
+});
+
+describe('506.3b, 508.4: put onto the battlefield attacking', () => {
+  it('506.3b: a token made "attacking" by a player who is not the attacking player just enters: it attacks nobody', () => {
+    const asked: string[] = [];
+    const g = begin([[], ['Ambush'], []], [['Bear'], ['Forest'], []]);
+    run(g, fight(['Bear'], [], /^Ana/), at('declare_attackers'));
+    fire(g, 1, 'Ambush', '');
+    run(g, fight([]), at('main2'), asked);
+    expect(g.field('Wolf', 1).length).toBe(1);
+    expect(asked.filter((t) => /enters attacking/.test(t))).toEqual([]);
+    expect(life(g)).toEqual([40, 38, 40]);
+  });
+
+  it('508.4: each token is sent where its controller chooses, a planeswalker included', () => {
+    const asked: string[] = [];
+    const g = begin([[], [], []], [['Herald'], ['Walker'], []]);
+    run(g, (q, t) => {
+      if (/attack.* with which/.test(q.text)) return named(t, q, 'Herald');
+      if (q.kind === 'choose_option' && /attacks whom/.test(q.text)) return q.options.findIndex((o) => /^Ana/.test(o));
+      // The first token at the planeswalker, then "choose for each", the second at Cara.
+      if (q.kind === 'choose_objects' && /tokens? enters? attacking/.test(q.text)) return /token 2 of 2/.test(q.text) ? ['p2'] : t.field('Walker', 1);
+      if (q.kind === 'choose_option' && /all attack the same/.test(q.text)) return 1;
+      return undefined;
+    }, at('main2'), asked);
+    expect(asked.filter((x) => /enters? attacking/.test(x)).length).toBe(2);
+    expect(life(g)).toEqual([40, 37, 39]);
+    expect(loyalty(g)).toBe(3);
+  });
+
+  it('508.4: one answer still sends all the tokens the same way', () => {
+    const g = begin([[], [], []], [['Herald'], ['Walker'], []]);
+    run(g, (q, t) => {
+      if (/attack.* with which/.test(q.text)) return named(t, q, 'Herald');
+      if (q.kind === 'choose_option' && /attacks whom/.test(q.text)) return q.options.findIndex((o) => /^Ana/.test(o));
+      if (q.kind === 'choose_objects' && /tokens? enters? attacking/.test(q.text)) return ['p2'];
+      return undefined;
+    }, at('main2'));
+    expect(life(g)).toEqual([40, 37, 38]);
+  });
+
+  it('508.4: a creature card put onto the battlefield attacking may be sent at a planeswalker', () => {
+    const g = begin([['Bear'], [], []], [['Boar'], ['Walker'], []]);
+    run(g, (q, t) => {
+      if (/attack.* with which/.test(q.text)) return named(t, q, 'Boar');
+      if (q.kind === 'choose_option' && /attacks whom/.test(q.text)) return q.options.findIndex((o) => /^Cara/.test(o));
+      if (q.kind === 'choose_objects' && /it enters attacking/.test(q.text)) { expect(q.among).toContain(t.field('Walker', 1)[0]); return t.field('Walker', 1); }
+      if (q.kind === 'choose_objects') return q.among.slice(0, 1);
+      return undefined;
+    }, at('main2'));
+    expect(life(g)).toEqual([40, 40, 37]);
+    expect(loyalty(g)).toBe(2);
   });
 });
