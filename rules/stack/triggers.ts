@@ -59,7 +59,7 @@ export type GameEvent =
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
   | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
-  | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo }
+  | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo; /** false: not the first attacker this creature blocks in this declaration (509.3a). */ first?: boolean }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo; /** How much of it was excess damage to that permanent (120.10), when any. */ excess?: number }
   /** A keyword action was done (701: investigate, proliferate, connive, explore, …; also 'monarch', 'initiative'). */
@@ -213,7 +213,7 @@ export function chaptersReached(before: number, after: number, chapters: number[
  */
 export function withDerived(events: GameEvent[]): GameEvent[] {
   if (!events.some((e) => e.kind === 'attack_declared')) return events;
-  return events.flatMap((e): GameEvent[] => (e.kind === 'attack_declared' ? [e, ...[...new Set(e.defenders)].map((d) => ({ kind: 'player_attacked' as const, seat: d, by: e.seat }))] : [e]));
+  return events.flatMap((e): GameEvent[] => (e.kind === 'attack_declared' ? [e, ...[...new Set(e.players ?? e.defenders)].map((d) => ({ kind: 'player_attacked' as const, seat: d, by: e.seat }))] : [e]));
 }
 
 /** A cast spell as an object for filters: where it was cast from and which permanents' mana paid for it, when the table recorded that. */
@@ -383,7 +383,8 @@ export function matches(
       const { attackingWhom, ...what } = te.what as ObjectSpec & { attackingWhom?: string };
       if (attackingWhom === 'opponent' && ev.defender === listener.controller) return false;
       if (attackingWhom === 'you' && ev.defender !== listener.controller) return false;
-      if (attackingWhom === 'opponent' && ev.planeswalker && !te.orPlaneswalker) return false;
+      // 508.3a: a creature attacking a planeswalker isn't attacking that player.
+      if ((attackingWhom === 'opponent' || attackingWhom === 'you') && ev.planeswalker && !te.orPlaneswalker) return false;
       if (te.how === 'alone') return ev.alone ? fits(what as ObjectSpec, ev.obj) : false;
       // "attacks a player" (not a planeswalker or battle).
       if (te.how && /^(a )?player$/i.test(te.how)) return ev.planeswalker ? false : fits(what as ObjectSpec, ev.obj);
@@ -411,7 +412,8 @@ export function matches(
       // "enchanted player is attacked": the player this Aura is attached to.
       { const p = enchantedPlayerOf(listener.iid); return p === null ? null : ev.seat === p; }
     case 'blocks':
-      return ev.kind === 'blocks' ? fits(te.what, ev.obj) : false;
+      // 509.3a: "blocks" triggers once for that creature however many it blocks; 509.3b: "blocks a creature" once for each.
+      return ev.kind === 'blocks' && (te.perAttacker || ev.first !== false) ? fits(te.what, ev.obj) : false;
     case 'becomes_blocked':
       return ev.kind === 'becomes_blocked' ? fits(te.what, ev.obj) : false;
     case 'deals_combat_damage_to_player': {

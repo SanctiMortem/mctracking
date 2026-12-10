@@ -101,6 +101,8 @@ export interface RulesOverlay {
   skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn' }[];
   /** Effects of a prevention or replacement that are done right after it applied (615.5), in order. */
   pendingThen?: PendingThen[];
+  /** 616.1: the order a player chose for a set of replacement effects (their source permanents) on a kind of event, reused while the set is the same. By `kind|seat`. */
+  orderChoice?: Record<string, { set: string; order: string[] }>;
   /** Players who have the city's blessing (ascend, 702.131c), for the rest of the game. */
   cityBlessing?: Record<string, true>;
   seq: number;
@@ -122,6 +124,8 @@ export type OverlayEvent =
   | { type: 'end_step'; seat: SeatId }
   /** Replace the turn's memory. */
   | { type: 'memory'; memory: TurnMemory }
+  /** 616.1: remember the order chosen for a set of replacement effects on a kind of event. */
+  | { type: 'order_choice'; key: string; set: string; order: string[] }
   | { type: 'entered'; iids: string[]; turn: number }
   | { type: 'combat'; combat: CombatState | null }
   | { type: 'commander_damage'; to: SeatId; commander: string; amount: number }
@@ -264,6 +268,8 @@ export interface Delayed {
   until?: Duration;
   /** The player the creating effect was about ("whenever a creature deals combat damage to that player this turn"). */
   player?: SeatId;
+  /** "Exile … until this leaves the battlefield" (610.3): not a trigger; the cards return right after the source leaves, without the stack. */
+  atOnce?: true;
 }
 
 /** A one-shot effect that lasts (611.2): what it changes on one permanent. */
@@ -426,6 +432,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, pendingThen: [...(o.pendingThen ?? []), e.then] };
     case 'then_done':
       return { ...o, seq, pendingThen: (o.pendingThen ?? []).slice(1) };
+    case 'order_choice':
+      return { ...o, seq, orderChoice: { ...(o.orderChoice ?? {}), [e.key]: { set: e.set, order: e.order } } };
     case 'effect_remove':
       return { ...o, seq, effects: (o.effects ?? []).filter((x) => x.seq !== e.seq) };
     case 'prevent_used':
@@ -446,7 +454,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, combat: {
         ...o.combat,
         attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
-        blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b))),
+        blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b)).map(([b, at]) => [b, at.filter((x) => !gone.has(x))])),
       } };
     }
     case 'extra_combat':

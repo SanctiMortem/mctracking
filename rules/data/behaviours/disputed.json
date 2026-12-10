@@ -1394,12 +1394,6 @@
    "missing": "target other than the enchanted creature"
   },
   {
-   "oracleId": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
-   "name": "Silent Arbiter",
-   "batch": "night2-007",
-   "missing": "limit on number of attackers or blockers"
-  },
-  {
    "oracleId": "605f719d-01f8-406c-9d4c-3f4992c6a69f",
    "name": "Smuggler's Surprise",
    "batch": "night2-007",

@@ -216,7 +216,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       put_into_command_zone: { what: 'ObjectSpec', from: `Zone / 'anywhere'?` },
       searches_library: { who: PLAYER3 },
       mana_ability_resolves: { what: 'ObjectSpec' },
-      blocks: { what: 'ObjectSpec' }, becomes_blocked: { what: 'ObjectSpec' },
+      blocks: { what: 'ObjectSpec', perAttacker: 'boolean?' }, becomes_blocked: { what: 'ObjectSpec' },
       attack_declared: { who: PLAYER3, min: 'number?', perPlayerAttacked: 'boolean?', withThis: 'boolean?' },
       level_reached: { level: 'number' },
       cycles: { who: PLAYER3, what: 'ObjectSpec', orDiscard: 'boolean?' },
