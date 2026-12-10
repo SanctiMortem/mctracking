@@ -9,6 +9,7 @@
  *    or more unspent mana".
  *  - 702.84a: an unearthed creature that would leave the battlefield is exiled instead; "you can't play lands";
  *    counters moved "this way" are "that much"; "that player or that permanent's controller" when the target is a player.
+ *  - 702.177a: an exhaust ability is activated only once.
  *  - 702.189: firebending N adds N {R} as the creature attacks; the mana stays until end of combat.
  */
 import type { CardDef } from '@/game';
@@ -318,5 +319,30 @@ describe('small rules the new decks needed', () => {
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Zap'), targets: { t0: [{ seat: 1 }] }, pay: { self: true } });
     settle(g);
     expect(g.t.players[1].life).toBe(life - 4);
+  });
+});
+
+describe('exhaust (702.177a)', () => {
+  const CARDS = {
+    ...BASE,
+    Racer: ['Creature — Goblin Pilot', 'Exhaust — {1}: Put a +1/+1 counter on this creature.', ['1', '1'], 1, '{R}'] as CardSpec,
+    Gust: ['Instant', "Return target creature to its owner's hand.", undefined, 1, '{U}'] as CardSpec,
+  };
+  it('the reader marks the ability', () => {
+    const a = new LiveTable(CARDS, [['Racer'], ['Bear']]).behaviourOf('Racer')!.faces[0].abilities[0];
+    expect(a).toMatchObject({ kind: 'activated', keyword: 'exhaust', costs: [{ kind: 'mana', mana: '{1}' }], effects: [{ kind: 'add_counters', counter: '+1/+1' }] });
+  });
+  it('it works once, is refused the second time, and works again on a new object', () => {
+    const g = new LiveTable(CARDS, [['Racer'], ['Gust']]).put(0, 'Racer').act({ kind: 'start' });
+    const racer = g.field('Racer')[0];
+    g.act({ kind: 'activate', seat: 0, iid: racer, index: 0, pay: { self: true } });
+    settle(g);
+    expect(g.t.cards[racer].counters?.['+1/+1']).toBe(1);
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: racer, index: 0, pay: { self: true } })).toMatch(/only once \(702\.177a\)/);
+    // Back to hand and out again: a new object (400.7), so its exhaust ability is fresh.
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [racer], to: 'hand' }] } as never);
+    expect(g.field('Racer')).toHaveLength(0);
+    g.put(0, 'Racer');
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: g.field('Racer')[0], index: 0, pay: { self: true } })).toBeNull();
   });
 });

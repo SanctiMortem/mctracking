@@ -62,7 +62,7 @@ import { EngineStuck, tick, withBudget } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { loyaltyUsedThisTurn } from './timing';
-import { activationCost, powerUpKey } from './timing';
+import { activationCost, exhaustKey, powerUpKey } from './timing';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -1986,6 +1986,7 @@ class Live {
     if (power) this.note(`${b.name}: ${power.why}: pay ${power.mana}`);
     const costs = this.payCosts(seat, iid, power ? [{ kind: 'mana', mana: power.mana }, ...a.costs.filter((c) => c.kind !== 'mana')] : a.costs, b.name, pay, x, { kind: 'ability', iid });
     if (a.keyword === 'power-up' && !byHand) costs.push({ type: 'choose', seat, iid, key: powerUpKey(face, index), value: '1' });
+    if (a.keyword === 'exhaust' && !byHand) costs.push({ type: 'choose', seat, iid, key: exhaustKey(face, index), value: '1' });
     // A source tapped to pay a cost (no colour named) leaves the earlier sources' choices open too:
     // they are all settled together by what that cost needs, not here.
     if (!(auto && a.isManaAbility)) this.flushFlex(seat);

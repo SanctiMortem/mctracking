@@ -2035,6 +2035,12 @@ function groupModes(lines: string[]): string[] {
 }
 
 export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext): Ability[] {
+  // 702.177a: "Exhaust — [cost]: [effect]" is that activated ability, activated only once.
+  const exhaust = rawLine.match(/^Exhaust — ([\s\S]+)$/);
+  if (exhaust) {
+    const read = readLine(exhaust[1], false, ctx);
+    return read.length === 1 && read[0].kind === 'activated' ? [{ ...read[0], keyword: 'exhaust' }] : [{ kind: 'unparsed', text: rawLine }];
+  }
   activeCtx = ctx;
   const line = dropAbilityWord(rawLine);
   // Strive (207.2c): "this spell costs {1}{G} more to cast for each target beyond the first".

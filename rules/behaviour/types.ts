@@ -716,7 +716,7 @@ export type Ability =
       effects: Effect[];
       isManaAbility: boolean;
       timing?: 'sorcery' | 'instant';
-      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one. */
+      /** The keyword this ability spells out (Equip {2}: 'equip'), when the engine expanded one; 'exhaust' on an "Exhaust — cost: effect" ability (702.177a: activate only once). */
       keyword?: string;
       /** "Activate only if you control five or more lands." */
       restriction?: Condition;
