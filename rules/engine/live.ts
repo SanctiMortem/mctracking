@@ -21,7 +21,7 @@ import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
 import { applyOverlay, emptyOverlay, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
-  orPlayerCovers, resolveItem, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
+  orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
@@ -832,6 +832,9 @@ class Live {
     // 702.16b, 702.11b, 702.18a: a player with protection, hexproof or shroud can't be the target.
     const playerShield = (seat: SeatId, by: SeatId, src: Parameters<typeof playerUntargetable>[4]) => (seat === GOLDFISH ? null : playerUntargetable(this.view, this.behaviourOf, seat, by, src));
     const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules, unsure }));
+    // "Target creature or spell" (115.1): the spells on the stack that fit the "spell" alternative, with the permanents.
+    const alts = slot.kind === 'object' ? stackAlts(slot.spec) : [];
+    if (alts.length) objects.push(...this.stack.items.filter((it) => it.id !== item.id && alts.some((a) => stackItemFits(this.table, it, a, item.controller)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id));
     if (slot.kind === 'object' && slot.spec?.orPlayer) {
       const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller) && (s === GOLDFISH || targetLegal(this.table, item, slot, { seat: s }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules })));
       return [...seats.map((s) => `p${s}`), ...objects];
@@ -1923,9 +1926,11 @@ class Live {
     if (card.controller !== seat) throw new Error('Only its controller can turn it face up');
     if (this.snap.pending) throw new Error('Answer the question first');
     if (this.stack.priority !== seat) throw new Error('Wait until you have priority (116.2b)');
-    const up = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
-    if (!up) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
+    const ways = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
+    if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
     const was = publicName(this.table, iid);
+    // 701.40c-d, 701.58c-d: a manifested or cloaked card with morph or disguise: either way, its controller's choice.
+    const up = ways.other && ways.other.cost !== ways.cost && Number(this.choose({ kind: 'choose_option', seat, options: [`Its ${ways.how} cost ${ways.cost}`, `Its mana cost ${ways.other.cost}`], text: `${this.table.players[seat]?.name}: turn ${was} face up — pay which cost?` })) === 1 ? ways.other : ways;
     this.tapSources(seat, pay);
     this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short, for: { kind: 'face_up', iid } });
     // 116.3: the player who took the special action gets priority afterwards, once its triggers are on the stack.
@@ -2062,7 +2067,8 @@ class Live {
         }
         case 'exile': {
           if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'exile' }); break; }
-          const zone = (c.what.zone ?? 'graveyard') as ZoneId;
+          // 118.3: "exile a creature you control" names a permanent (109.2: no "card", no zone): the battlefield, never a graveyard.
+          const zone = (c.what.zone ?? (c.what.controller === 'you' && c.what.noun !== 'card' ? 'battlefield' : 'graveyard')) as ZoneId;
           if (c.what.quantifier === 'any_number') {
             // "Exile any number of … cards with total mana value N or greater": the player picks; the total is checked.
             const among = fitting(c.what, zone).filter((y) => y !== iid); // (the spell being cast is on the stack, not there)
@@ -2079,7 +2085,7 @@ class Live {
           }
           const n = c.amount !== undefined ? num(c.amount, 'cards to exile') : typeof c.what.count === 'number' ? c.what.count : 1;
           const ids = pick(c.what, zone, n, `exile ${n}`);
-          if (ids.length < n) throw new Error(`${name}: not enough cards to exile`);
+          if (ids.length < n) throw new Error(`${name}: ${zone === 'battlefield' ? 'nothing to exile for it' : 'not enough cards to exile'}`);
           if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
           break;
         }
@@ -2119,7 +2125,13 @@ class Live {
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
           break;
         }
-        case 'mill': out.push({ type: 'mill', seat, count: num(c.amount, 'cards to mill') }); break;
+        case 'mill': {
+          // 701.17b: a cost to mill more cards than the library holds can't be paid.
+          const n = num(c.amount, 'cards to mill'), has = this.table.players[seat]?.zones.library.length ?? 0;
+          if (n > has) throw new Error(`${name}: only ${has} card${has === 1 ? '' : 's'} in the library, ${n} can't be milled to pay for it (701.17b)`);
+          out.push({ type: 'mill', seat, count: n });
+          break;
+        }
         case 'reveal': {
           // "Reveal a … card from your hand" as a cost (701.20): only fitting cards; it stays in hand.
           if (c.what.zone && c.what.zone !== 'hand') { manual.push('reveal the card'); break; }
@@ -2161,7 +2173,7 @@ class Live {
           // 701.43a: exert — it won't untap during its controller's next untap step (noted on the permanent).
           if (c.name.toLowerCase() === 'exert') {
             if (this.zoneOf(iid) !== 'battlefield') throw new Error(`${name}: only a permanent on the battlefield can be exerted (701.43a)`);
-            out.push({ type: 'choose', seat, iid, key: 'exerted', value: String(this.table.turn) });
+            out.push({ type: 'choose', seat, iid, key: 'exerted', value: String(this.table.turn) }, { type: 'choose', seat, iid, key: 'exertedBy', value: String(seat) });
             break;
           }
           // 701.67 waterbend {N}: pay {N}; while paying it, each untapped artifact or creature you control
@@ -2532,6 +2544,8 @@ class Live {
       this.stack = applyStack(this.stack, e);
       if (was && e.type === 'fix_targets') retargeted.push({ id: e.id, fresh: Object.entries(e.targets).flatMap(([k, v]) => v.filter((t) => !(was[k] ?? []).some((o) => JSON.stringify(o) === JSON.stringify(t)))) });
     }
+    // 701.27g: a permanent that transformed isn't transformed again by its own abilities that were already on the stack.
+    for (const e of r.tableEvents) if (e.type === 'transform' && this.stack.items.some((x) => x.kind !== 'spell' && x.source.iid === e.iid)) this.stack = applyStack(this.stack, { type: 'transformed', iid: e.iid });
     // 707.10c: copies whose controller chose new targets as they were made.
     const freshCopies = this.stack.items.filter((i) => !wereOnStack.has(i.id));
     for (const ct of r.copyTargets ?? []) {
@@ -3483,6 +3497,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
               if (new Set(a).size !== a.length || a.some((x) => !q.among.includes(x)) || a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Discard ${q.min} card${q.min === 1 ? '' : 's'} from your hand (514.1)`);
             }
           }
+          // 701.23d: a search for simply "a card" finds one when there is one (only a stated quality may fail to find, 701.23b).
+          if (prior.pending?.seat === action.seat) {
+            const q = prior.private?.[String(action.seat)]?.question;
+            if (q?.kind === 'search' && q.min && Array.isArray(action.answer) && new Set((action.answer as unknown[]).map(String).filter((x) => q.among.includes(x))).size < q.min) throw new Error(`Find ${q.min === 1 ? 'a card' : `${q.min} cards`}: a search for any card can't find nothing (701.23d)`);
+          }
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
           live.skipIdle();
@@ -3626,7 +3645,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|stays where it is \(400\.4a\)$/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries/i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

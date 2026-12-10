@@ -439,8 +439,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
 
     case 'untap_all':
-      for (const iid of state.players[event.seat]?.zones.battlefield ?? []) {
-        if (state.cards[iid].tapped) d.card(iid).tapped = false;
+      // 502.3: the permanents the seat CONTROLS (a card someone else took stays in its owner's list).
+      for (const iid of state.players.flatMap((p) => p.zones.battlefield)) {
+        if (state.cards[iid].controller === event.seat && state.cards[iid].tapped) d.card(iid).tapped = false;
       }
       break;
 
@@ -794,8 +795,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
       s.activeSeat = event.seat;
       // Untapped and drew: with the engine on, that lands in the first main phase.
       if (s.step !== undefined) s.step = 'main1';
-      for (const iid of state.players[event.seat]?.zones.battlefield ?? []) {
-        if (state.cards[iid].tapped) d.card(iid).tapped = false;
+      // 502.3: the permanents the seat CONTROLS (a card someone else took stays in its owner's list).
+      for (const iid of state.players.flatMap((p) => p.zones.battlefield)) {
+        if (state.cards[iid].controller === event.seat && state.cards[iid].tapped) d.card(iid).tapped = false;
       }
       drawCards(d, event.seat, 1);
       break;
