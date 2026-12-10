@@ -31,16 +31,82 @@ The record (`rules/scripts/judge-sim.ts`): two to four seats; the whole table (e
 
 | Seed | Decks (seat order) | Seats | Turns | Winner | Judged |
 |---|---|---|---|---|---|
+| 1001 | Toph, Hardheaded Teacher · Raph & Mikey · Aerid · Goldwaker | 4 | n/a | n/a | no: calibration of the simulated players only (new-card decks, many "by hand" notes) |
+| 1002 | Goad them (Marisi) · Wolves and Elves (Voja) · Gods (Esika) · Angels (Kaalia) | 4 | 39 | Dani (Angels) | A + B |
+| 1003 | Cascade and lands (Averna) · Defenders (Arcades) · Goro Goro · Elves (Tyvar) | 4 | 38 | Cara (Goro Goro) | A + B |
+| 1004 | Forest all forests (Yedora) · Facedown (Yarus) · Tokens (Kambal) · Captain Howler | 4 | 36 | Cara (Tokens) | A + B |
+| 1005 | Skullbriar · Landing Party (Kirk) · Dragons (Scion) · Beorn | 4 | 44 | Ana (Landing Party) | A + B |
+| 1006 | Errant and Giada · Kitt · Deck1 | 3 | 25 | Gabo (Errant and Giada) | A + B |
+
+Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (local, git-ignored, like the records).
 
 ## Findings
 
+"A+B" = both judges made it independently (accepted). "A" or "B" = one judge; the last column says how it was reproduced. Tests are in `__tests__/unit/rules/livePlayCouncil*.test.ts` unless another file is named.
+
 | ID | Sev. | Finding | Rule | Found by | Status |
 |---|---|---|---|---|---|
+| PC-01 | option | A mana source sacrificed for its mana was also offered (and then refused) as the sacrifice of the spell's additional cost | 601.2g-h | simulated player's refusal, 1001 | fixed: "PC-01 …" (3 tests) |
+| PC-02 | option | The pay sheet proposed a mana source whose ability can't be activated now ("only if you control five or more lands") | 602.5b | 1003 A | fixed: `__tests__/unit/hooks/playCouncilPhone.test.tsx` |
+| PC-03 | state | "Creatures attacking your opponents have double strike" was applied to nobody | 613.1f, 702.4 | 1002 A+B | fixed: "PC-03 …" (3 tests) |
+| PC-04 | option | "Choose a creature type" offered card types and other non-creature types and lacked most real ones | 205.3m | 1002 A+B, 1003 A | fixed: "PC-04 …" (3 tests) |
+| PC-05 | state | "Enters with counters equal to this creature's toughness" counted the entering lord's own bonus | 614.12 | 1002 A+B | fixed: "PC-05 …" |
+| PC-06 | option | A goaded creature was offered its goader as a defender, refused three times, then the engine set the attack itself | 701.15b, 508.1d | 1002 A+B | fixed: "PC-06 …" (3 tests); the first question now says "other than <goader>" |
+| PC-07 | state | "You may play that card until your next end step" never ended: seven cards played turns late | 611.2b, 513.1 | 1004 A+B | fixed: "PC-07 …" (2 tests); new overlay event `end_step` |
+| PC-08 | state | A reflexive "when you do" trigger put its counter but dropped "it gains trample until end of turn" | 603.12, 608.2c | 1004 A+B | fixed: "PC-08 …" (`livePlayCouncilB`); "it" in a reflexive trigger is that trigger's own target; a grant that finds nothing now leaves a by-hand note, never silence |
+| PC-09 | state | "Draw a card for each card you've discarded this turn" missed the cards discarded earlier in the same resolution | 608.2c, 608.2h | 1004 A+B | fixed: "PC-09 …" (3 tests, `livePlayCouncilB`). Open: "if you've discarded a card this turn" as a condition still reads the turn as it was before the resolution; the sandbox driver (`rules/engine/sandbox.ts`) does not have this fix |
+| PC-10 | question | The reflexive trigger was left out of "order your triggers" and always put on top | 603.3b | 1004 A+B | fixed: "PC-10 …" (4 tests, `livePlayCouncilB`); not in the sandbox driver |
+| PC-11 | option | A transforming double-faced card with a land on the back passed the "is a land" test for a land play | 712.8a, 305.1 | 1004 B; reproduced by the test (the play went through before the fix) | fixed: "PC-11 …" |
+| PC-12 | wording | A player who loses: each of their permanents logged as "Put … on the bottom of the library" | 800.4a | 1002 A+B, 1003 A+B, 1004 A+B, 1006 A+B | fixed: "PC-12 …" (2 tests, `livePlayCouncilC`): "<card> left the game" |
+| PC-13 | wording | Search question reads "search for one a land / a card" | n/a | every game, A+B | fixed: "PC-13 …" (2 tests, `livePlayCouncilC`): "search for a land card", "up to two basic land cards" |
+| PC-14 | wording | Raw internal id on the phones ("Chose c395 for …") | n/a | 1002 A+B, 1004 B | fixed: "PC-14 …" (2 tests, `livePlayCouncilC`): "X is exiled with Y". Open: a chosen player still reads "Chose 1 for X" (1004 B); the proliferate question still says "(players are p0, p1, …)" (1006 A+B) |
+| PC-15 | wording | A search that reveals what it found shows "a card" to the other phones | 701.23 (reveal), 400.2 | 1005 A+B, 1006 A+B | fixed: "PC-15 …" (2 tests, `livePlayCouncilC`); a search that doesn't reveal stays unnamed for the other seats and the spectator |
+| PC-16 | wording / state | The game does not say who won, and steps go on after the last opponent has lost (a second damage step, end of combat, main 2) | 104.2a, 104.1 | 1002 B, 1003 B, 1004 B, 1006 A+B | fixed: "PC-16 …" (3 tests, `livePlayCouncilC`): "<Name> wins the game (104.2a)" or a draw (104.4a); the turn stops and actions are refused with "The game is over". Open: "Lost the game (…)" names nobody in the line itself, and a loss to 21 commander damage has no loss line (1006 B) |
+| PC-17 | option | Two commanders die at once: the command-zone question went to the non-active player first | 101.4, 903.9a | 1003 B; reproduced by the test (fails without the fix) | fixed: "PC-17 …" |
+| PC-18 | state | A land "played without paying its mana cost" (hideaway) went on the stack as a spell, and as a second land that turn | 305.1, 305.2b | 1005 A+B | fixed: "PC-18 …" (2 tests, `livePlayCouncilD`) |
+| PC-19 | state | Triggers made during a resolution were put on the stack under a spell cast during the same resolution | 603.3b, 608.2g | 1005 A+B | fixed: "PC-19 …" (`livePlayCouncilD`). Not asked: the order between those triggers and the cast's own "when you cast" triggers (the resolution's triggers go on top) |
+| PC-20 | state | The second combat damage step still dealt damage to a player who lost in the first-strike step | 800.4e | 1006 A+B | fixed: "PC-20 …" |
+| PC-21 | state | "Reveal the top card of your library. You may cast that card without paying" offered the nonland cards in the player's hand (four free spells, decided game 1005) | 608.2c, 608.2g | 1005 A+B | fixed: "PC-21 …" (3 tests, `livePlayCouncilE`) |
+| PC-22 | state / question | Same trigger: "you may put it onto the battlefield" happened unasked; "if that card is still on top" was asked of the player as "is it true that it is a permanent you control?" and a card was drawn although the revealed card had left | 608.2c, 608.2d | 1005 A+B | fixed: "PC-22 …" (2 tests, `livePlayCouncilE`). Open: if the card cast from the library turns out not castable afterwards, the draw has already been skipped |
+| PC-23 | state / question | "Look at the top three, put them back in any order. You may shuffle. Draw a card": the draw came before the shuffle, and the order was never asked | 608.2c, 701.24a | 1005 A+B | fixed: "PC-23 …" (4 tests, `livePlayCouncilE`): the shuffle happens where the text puts it; the order is asked. Open: when the same resolution put cards from another zone into that library first ("shuffle your graveyard into your library, then draw") the shuffle stays last and a by-hand note says so; putting cards on the bottom "in any order" and scry's top order still can't be ordered on the phone; the sandbox driver keeps the old order |
+| PC-24 | hidden | Cascade's rest: the log line named the first three cards in the order they went under the library | 702.85a, 401.4 | 1003 A; confirmed in the code (the shuffled list was the list logged) | fixed: "PC-24 …" (`livePlayCouncilD`): alphabetical, "in a random order" |
+| PC-25 | wording | Questions "is it true that it is a card / a permanent you control?" when the engine can't judge a condition (kinship: four questions) | n/a | 1002 A+B, 1005 A+B | open: by design the engine asks instead of guessing; the two conditions seen in 1005 are now judged by the engine (PC-22); kinship's wording is not fixed |
+| PC-26 | wording | A player who "can't lose" plays on at −50 life with no note why; "Drew N cards" logged from an empty library | 104.3b, 121.4 | 1002 A+B | open: not started |
+| PC-27 | wording | A resolved instant or sorcery is logged "hand → graveyard" on the caster's phone | 608.2n | 1003 A+B, 1006 A+B | open: not started (the state is right) |
+| PC-28 | wording | An extra-turn spell with "at the beginning of that turn's end step, you lose the game" resolves without a word | n/a | 1003 A+B | open: not started; whether the loss itself is tracked was not checked |
+| PC-29 | wording | A hideaway land's ability resolves doing nothing (condition not met) and says nothing | n/a | 1003 A+B | open: not started |
+| PC-30 | wording | The combat damage confirmation shows damage before doubling or prevention (the result is right) | 510.1, 614 | 1002 B, 1005 A+B | open: not started |
+| PC-31 | question | A "begin the game with this on the battlefield" card in the opening hand is never asked about | 103.6a | 1003 B; confirmed in the code: the record's `opening_hand` ability is read by nothing | open: not built |
+| PC-32 | hidden | A question on Gabo's phone, as scrubbed for the others ("reveal a a card or Forest card"), tells them a card type he holds | 400.2 | 1005 B | open: not reproduced, not fixed |
+| PC-33 | wording | Engine-made log lines carry the name of the player who pressed the button, not the player they are about ("Lost the game" names nobody) | n/a | 1002 A+B, 1003 B, 1006 B | open: cause known (`game/engine.ts` uses the sender as the line's actor); not fixed |
+| PC-34 | wording | "Shuffle it into the library, then reveal the top card" is told as "put on top … revealed … shuffled" | 701.24a | 1004 A+B | open: the order of the events themselves should be right after PC-23; the wording was not rechecked |
+| PC-35 | question | "Search your library and/or graveyard": one unlabelled list, the library always searched and shuffled | 701.23 | 1005 A | open: not reproduced |
+| PC-36 | option | A land with "activate only if you control five or more lands" stays refused while another permanent gives it a second mana ability | 602.5b | 1003 A | open: the pay sheet now skips the restricted ability (PC-02); whether the granted one is then offered was not checked |
+| PC-37 | option | A spell's "sacrifice a creature" cost was asked before its target | 601.2c, 601.2h | 1006 A | open: not reproduced (no wrong state) |
+| PC-38 | wording | A Saga's sacrifice note cites 714.4 | 715.4 | 1006 A | open: not checked |
 
 ## Rulings (where the judges disagreed, or one judge was overruled)
 
+- **"The other phones are never told about casts, targets, attacks and blocks"** (1002 A-11/B-05, 1003 A-08/B-04/B-05, 1004 B-08, 1005 A-10/B-09). Dismissed as stated: the judges read `seat-K.md`, which holds the log lines only. On the phone the stack card, the play feed ("Ana cast X", activations, triggers) and the attack marks on the table show these. What stays true is PC-33 (who a log line is about).
+- **Two triggers of the same ability, no order question** (1002 A-05, 603.3b). Dismissed: the two triggers were two instances of one ability of one source; the engine asks each one's target as it goes on the stack, so the player decides which target resolves first; an order question between identical triggers would add nothing.
+- **Hidden-information flags in game 1003** (six, automatic referee). Dismissed: cascade's exiled cards are public (702.85a); the engine asks its question before it moves them, and the name matched another player's hidden copy. The referee now knows (below).
+- **Goad** (PC-06): 701.15b with 508.1d: a goaded creature attacks a player other than the goader "if able"; a cost to attack that player (508.1d: nobody must pay) makes it not able, so the goader stays a legal defender only then or when it is the only one. The engine offers exactly those.
+- **A land "played" by an effect** (PC-18): 305.2b: an effect that lets a player play a land does not let them exceed their land plays, and 305.3: not on another player's turn. The engine asked "play it?" and the player said yes; it now keeps the card where it is and says why. (Better: not to offer it at all; not done.)
+- **Triggers and a spell cast in the same resolution** (PC-19): 603.3b: triggers wait until a player would receive priority; the spell was cast during the resolution (608.2g), so it is under them.
+
 ## Referee improvements
+
+`rules/scripts/judge-sim/referee.ts`:
+- Hidden information: names the engine speaks in a cascade, discover or explore question are public for the rest of the turn (no more false alarms from game 1003).
+- New checks, one per class of mistake the judges found that a machine can see: `offered-then-refused` (a question that starts "Not allowed:", or the note that the engine set the attack itself: PC-06); `land-on-stack` (PC-18); `departed-player` (life, poison or commander damage of a player who left still changing: PC-20); `game-over` (a step taken with one player left: PC-16); `stale-permission` ("until end of turn" / "until your next end step" permissions older than a full round: PC-07); `raw-id` and `garbled-words` (ids like c395, "(players are p0", "one a", "a a", "is it true that": PC-13, PC-14, PC-25); `left-game-words` (a loss and "on the bottom of the library" in the same step: PC-12).
+- Not caught by a machine yet: a static ability that is simply not applied (PC-03), a wrong count (PC-05, PC-09), a missing trigger order question (PC-10), stack order (PC-19). Those need a judge.
 
 ## Left by hand (cards the engine says to do by hand, seen in these games)
 
+- Games 1002 to 1006 (first play): no "by hand" note in any record.
+- Game 1001 (three of the newest decks, before the "new cards" session shipped them): many unknown-card notes; not judged.
+- Game 1005 replayed after the fixes: "replace the draw by hand" for a "the first time you would draw each turn" replacement (two notes).
+
 ## Not done
+
+(see the final section of this file once the night is over)

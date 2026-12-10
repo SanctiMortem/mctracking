@@ -103,7 +103,7 @@ function leaveGame(out: Settled, seats: SeatId[]) {
     for (const iid of [...p.zones.battlefield]) {
       const c = t.cards[iid];
       if (!c) continue;
-      if (gone.has(c.owner)) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'library', where: 'bottom' });
+      if (gone.has(c.owner)) t = applyRecorded(t, { type: 'move', seat: c.owner, iids: [iid], to: 'library', where: 'bottom', leftGame: true });
       else if (gone.has(c.controller)) {
         // A control effect gave it to them: the effect ends and it goes back. It entered under their control
         // (a creature of yours they cast or put onto the battlefield): nothing to end, it is exiled (800.4a).
@@ -120,6 +120,14 @@ function leaveGame(out: Settled, seats: SeatId[]) {
 }
 
 function applyRecorded(t: TableState, e: TableEvent): TableState {
+  // A shuffle ordered in the middle of a resolution (608.2c) names the library as the resolver expected it; if an
+  // earlier event was replaced meanwhile (a draw that didn't happen), the cards it didn't name go underneath
+  // rather than the event being refused.
+  if (e.type === 'shuffle') {
+    const lib = t.players[e.seat]?.zones.library ?? [];
+    const order = e.order;
+    if (lib.length !== order.length || order.some((x) => !lib.includes(x))) e = { ...e, order: [...order.filter((x) => lib.includes(x)), ...lib.filter((x) => !order.includes(x))] };
+  }
   const next = apply(t, e);
   recorder?.push(e);
   rememberTable(next);
@@ -363,6 +371,16 @@ export function applyTableEvents(
     }
   }
   return { table: t, happened };
+}
+
+/**
+ * What a list of table events would amount to (discards, draws, deaths…) without applying or recording
+ * anything: for "this turn" counts read in the middle of a resolution (608.2h).
+ */
+export function happenedIf(table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf): GameEvent[] {
+  const outer = recorder;
+  recorder = null;
+  try { return applyTableEvents(table, events, overlay, memory, behaviourOf).happened; } finally { recorder = outer; rememberTable(table); }
 }
 
 export interface Detected {
@@ -667,7 +685,9 @@ export function settle(
     // The ones a player decides: which legend to keep (704.5j), the commander's zone (903.9a).
     const decided: TableEvent[] = [];
     const rest: SbaProposal[] = [];
-    for (const p of proposals) {
+    // 101.4: when several players choose at once, the active player chooses first, then the others in turn order.
+    const turnOrder = (p: SbaProposal) => { const s = p.kind === 'legend_rule' ? p.controller : p.kind === 'commander_to_command_zone' ? p.owner : null; const n = out.table.players.length; return s === null ? -1 : (s - out.table.activeSeat + n) % n; };
+    for (const p of [...proposals].sort((a, b) => turnOrder(a) - turnOrder(b))) {
       // "You can't lose the game": the state-based action doesn't apply to them.
       if (p.kind === 'player_loses' && playerCant({ table: out.table, overlay: out.overlay }, behaviourOf, p.seat, ['lose'])) continue;
       if (p.kind === 'legend_rule' && options.choose) {
@@ -706,5 +726,11 @@ export function settle(
   // 104.2a: one player left means the game is over; nothing more goes on the stack.
   // (A solo goldfish table has one player from the start and goes on.)
   if (out.table.players.length > 1 && out.table.players.filter((p) => !p.lost).length <= 1) out.triggered = [];
+  // … and the table is told who won (104.2a), or that nobody did (104.4a: everyone lost at once).
+  if (out.lost.length && out.table.players.length > 1) {
+    const left = out.table.players.filter((p) => !p.lost);
+    if (left.length === 1) out.notes.push(`${left[0].name} wins the game (104.2a)`);
+    else if (!left.length) out.notes.push('The game is a draw: everyone lost at once (104.4a)');
+  }
   return out;
 }

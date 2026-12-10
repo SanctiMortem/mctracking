@@ -466,7 +466,9 @@ describe('"draw a card, then discard a card; when you discard a card this way, t
     settle(g, (q) => (q.kind === 'choose_objects' ? ((q.among as string[]).includes(titan) ? [titan] : ['p1']) : true));
     expect(names(g, 'graveyard')).toEqual(['Titan']);
     expect(g.t.players[1].zones.library.length).toBe(before - 7);
-    toQuestion(g);
+    // (A few passes only: the turn is walked through its combat; passing on and on would deck the milled player, and the game ends there.)
+    toQuestion(g, 4);
+    expect(g.t.turn).toBeGreaterThan(1);
     expect(among(g)).not.toContain(ancient);
   });
 });

@@ -118,7 +118,7 @@ export interface StackState {
 
 export type StackEvent =
   /** A player casts a spell or activates an ability (or adds something by hand). */
-  | { type: 'push'; seat: SeatId; item: NewItem; /** Cast while a spell or ability resolves (608.2g): no priority is needed, and the active player has it afterwards (117.3b). */ during?: boolean }
+  | { type: 'push'; seat: SeatId; item: NewItem; /** Cast while a spell or ability resolves (608.2g): no priority is needed, and the active player has it afterwards (117.3b). */ during?: boolean; /** With `during`: where in the stack it goes (below the triggers this resolution already put there, 603.3b). */ at?: number }
   /** Abilities triggered at the same time (from the engine or added by hand). */
   | { type: 'trigger'; items: NewItem[] }
   /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
@@ -245,7 +245,8 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
   switch (event.type) {
     case 'push': {
       if (!event.during && s.priority !== event.seat) throw new StackError('Only the player with priority can cast or activate');
-      s.items.push(mint(s, event.item));
+      if (event.during && event.at !== undefined && event.at >= 0 && event.at < s.items.length) s.items.splice(event.at, 0, mint(s, event.item));
+      else s.items.push(mint(s, event.item));
       s.priority = event.during ? s.activeSeat : event.seat; // 117.3c; 117.3b after a resolution
       s.passed = [];
       break;

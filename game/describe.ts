@@ -71,8 +71,11 @@ export function describe(before: TableState, event: TableEvent): string {
       if (event.to === 'battlefield' && event.put) return `Put ${what} onto the battlefield${from && from !== 'hand' ? ` from the ${ZONE_NAMES[from]}` : ''}`;
       if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
       if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;
+      // 800.4a: a player left the game and their cards with them (nothing is put into a library).
+      if (event.leftGame) return `${what} left the game`;
       if (event.to === 'library') {
         const where = event.where === 'bottom' ? 'bottom' : 'top';
+        if (event.random) return `Put ${names(before, [...event.iids].sort((a, b) => cardName(before, a).localeCompare(cardName(before, b))))} on the ${where} of the library in a random order`;
         return `Put ${what} on the ${where} of the library`;
       }
       if (from) return `${what}: ${ZONE_NAMES[from]} → ${ZONE_NAMES[event.to]}`;
@@ -133,7 +136,8 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'choose':
       return event.key === 'level'
         ? `${cardName(before, event.iid)} is now level ${event.value}`
-        : event.value === null ? '' : `Chose ${event.value} for ${cardName(before, event.iid)}`;
+        // A card chosen or remembered (a source, the card it was exiled with) is said by name, never by its id.
+        : event.value === null ? '' : chosenWords(before, event.key, event.iid, before.cards[event.value] ? cardName(before, event.value) : /^c\d+$/.test(event.value) ? 'a card' : event.value);
     case 'phase':
       return `${names(before, event.iids)} phased ${event.out ? 'out' : 'in'}`;
     case 'goad':
@@ -178,6 +182,13 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'search':
       return 'Searched the library';
   }
+}
+
+/** What the engine noted on a card: a choice made for it, or the card it was exiled with / made by (never an id). */
+function chosenWords(state: TableState, key: string, iid: string, value: string): string {
+  if (key === 'exiledWith') return `${cardName(state, iid)} is exiled with ${value}`;
+  if (key === 'createdWith') return `${cardName(state, iid)} was made by ${value}`;
+  return `Chose ${value} for ${cardName(state, iid)}`;
 }
 
 /**

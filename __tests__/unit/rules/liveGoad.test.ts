@@ -40,8 +40,9 @@ describe('goad (701.15b) and attack requirements (508.1d)', () => {
     expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 0, among: [ogre, wolf] });
     expect(g.question!.text).toMatch(/goaded/);
     g.act({ kind: 'answer', seat: 0, answer: [ogre, wolf] });
-    expect(g.question).toMatchObject({ kind: 'choose_option', options: ['All attack Ana', 'All attack Cara', 'Split them up'] });
-    g.act({ kind: 'answer', seat: 0, answer: 1 });
+    // Ana, the goader, is not offered while Cara can be attacked (play council PC-06).
+    expect(g.question).toMatchObject({ kind: 'choose_option', options: ['All attack Cara', 'Split them up'] });
+    g.act({ kind: 'answer', seat: 0, answer: 0 });
     // Nobody can respond: combat runs through. Both hit Cara (3 + 2); Ana, the goader, wasn't attacked.
     expect(g.t.players[2].life).toBe(35);
     expect(g.t.players[1].life).toBe(40);
@@ -64,9 +65,9 @@ describe('goad (701.15b) and attack requirements (508.1d)', () => {
     goad(g, 1, ogre).act({ kind: 'start' });
     toQuestion(g);
     g.act({ kind: 'answer', seat: 0, answer: [ogre] });
-    expect(g.question).toMatchObject({ kind: 'choose_option', options: ['Ana', 'Cara'] });
-    g.act({ kind: 'answer', seat: 0, answer: 0 });
-    expect(g.question!.text).toMatch(/Not allowed: Ogre is goaded: it must attack a player other than Ana if able/);
+    // Ana, the goader, is never offered while Cara is open (play council PC-06): the Ogre goes at Cara, unasked.
+    expect(g.question?.kind === 'choose_option').toBe(false);
+    expect(g.t.players[2].life).toBe(37);
 
     // Two players: the goader is the only opponent, so the creature must attack them.
     const h = new LiveTable(CARDS, [['Ogre'], ['Bear']]).put(0, 'Ogre');

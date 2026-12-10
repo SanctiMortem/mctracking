@@ -202,6 +202,9 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     case 'end_of_combat':
       overlayEvents.push({ type: 'end_combat' });
       break;
+    case 'end':
+      overlayEvents.push({ type: 'end_step', seat }); // 513.1: "until your next end step" is over (611.2b)
+      break;
     case 'cleanup': {
       // 514.1: discard down to the maximum hand size (402.2), when there is one.
       const hand = table.players[seat].zones.hand;
