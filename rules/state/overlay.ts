@@ -273,6 +273,8 @@ export type Continuous = {
   | { kind: 'regen' }
   /** "If it would die this turn, exile it instead" (614.1a). */
   | { kind: 'exile_instead' }
+  /** "If it would leave the battlefield, exile it instead of putting it anywhere else" (unearth, 702.84a). */
+  | { kind: 'exile_if_leaves' }
   | { kind: 'control'; controller: SeatId }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }

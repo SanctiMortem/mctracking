@@ -7,6 +7,8 @@
  *  - 702.122a / 702.171a: "crews Vehicles as though its power were N greater", "… using its toughness".
  *  - 500.5 replaced: "if you would lose unspent mana, that mana becomes red instead"; "as long as you have six
  *    or more unspent mana".
+ *  - 702.84a: an unearthed creature that would leave the battlefield is exiled instead; "you can't play lands";
+ *    counters moved "this way" are "that much"; "that player or that permanent's controller" when the target is a player.
  *  - 702.189: firebending N adds N {R} as the creature attacks; the mana stays until end of combat.
  */
 import type { CardDef } from '@/game';
@@ -251,5 +253,70 @@ describe('unspent mana that is not lost (500.5 replaced)', () => {
     nextStep(g);
     expect(pool(g)).toEqual({ R: 6 });
     expect(g.snap.overlay.unspent).toEqual({ 0: 6 });
+  });
+});
+
+describe('small rules the new decks needed', () => {
+  const CARDS = {
+    ...BASE,
+    Ghoul: ['Creature — Zombie', 'Unearth {B}', ['2', '2'], 2, '{1}{B}'] as CardSpec,
+    Gust: ['Instant', "Return target creature to its owner's hand.", undefined, 1, '{U}'] as CardSpec,
+    Miner: ['Enchantment', "You can't play lands."] as CardSpec,
+    Mover: ['Sorcery', '', undefined, 1, '{G}'] as CardSpec,
+    Counted: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'] as CardSpec,
+    Zap: ['Sorcery', '', undefined, 1, '{R}'] as CardSpec,
+  };
+  const records = {
+    Mover: rec('Mover', 'Sorcery', [{ kind: 'spell', effects: [
+      { kind: 'move_counters', from: { quantifier: 'target', types: ['land'], controller: 'you' }, to: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: 'all' },
+      { kind: 'if', condition: { kind: 'compare', left: { ref: 'that_much' }, op: '>=', right: 1 }, then: [{ kind: 'gain_life', who: 'you', amount: { ref: 'that_much' } }] },
+    ] }]),
+    Zap: rec('Zap', 'Sorcery', [{ kind: 'spell', effects: [{ kind: 'damage', to: 'any_target', amount: 3 }, { kind: 'lose_life', who: 'controller_of_target', amount: 1 }] }]),
+  };
+
+  it('an unearthed creature bounced to hand is exiled instead (702.84a)', () => {
+    const g = new LiveTable(CARDS, [['Ghoul'], ['Gust']], records).act({ kind: 'start' });
+    g.t = { ...g.t }; // (setup below goes through the table, not the engine)
+    const ghoul = g.hand('Ghoul');
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [ghoul], to: 'graveyard' }] } as never);
+    const inYard = g.find(0, 'Ghoul', 'graveyard');
+    const index = g.behaviourOf('Ghoul')!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'unearth');
+    g.act({ kind: 'activate', seat: 0, iid: inYard, index, pay: { self: true } });
+    settle(g);
+    expect(g.field('Ghoul')).toHaveLength(1);
+    expect(notes(g)).not.toMatch(/by hand/);
+    g.act({ kind: 'pass', seat: 0 });
+    g.act({ kind: 'cast', seat: 1, iid: g.hand('Gust', 1), targets: { t0: [{ iid: g.field('Ghoul')[0] }] }, pay: { self: true } });
+    settle(g);
+    expect(g.field('Ghoul')).toHaveLength(0);
+    expect(g.t.players[0].zones.hand.map((i) => g.t.defs[g.t.cards[i].defId].name)).not.toContain('Ghoul');
+    expect(g.t.players[0].zones.exile.map((i) => g.t.defs[g.t.cards[i].defId].name)).toContain('Ghoul');
+    expect(notes(g)).toMatch(/would leave the battlefield: it's exiled instead/);
+  });
+
+  it('"you can\'t play lands" refuses a land play', () => {
+    const g = new LiveTable(CARDS, [['Miner', 'Forest'], ['Bear']], records).put(0, 'Miner').act({ kind: 'start' });
+    expect(g.refusal({ kind: 'play_land', seat: 0, iid: g.hand('Forest') })).toMatch(/can't play lands \(Miner\)/);
+    const free = new LiveTable(CARDS, [['Forest'], ['Bear']], records).act({ kind: 'start' });
+    expect(free.refusal({ kind: 'play_land', seat: 0, iid: free.hand('Forest') })).toBeNull();
+  });
+
+  it('counters moved "this way" are counted: you gain that much life', () => {
+    const g = new LiveTable(CARDS, [['Mover', 'Counted', 'Forest'], ['Bear']], records).put(0, 'Counted', 'Forest').act({ kind: 'start' });
+    const forest = g.field('Forest')[0];
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'counter', seat: 0, iid: forest, kind: '+1/+1', delta: 3 }] } as never);
+    const life = g.t.players[0].life;
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Mover'), targets: { t0: [{ iid: forest }], u0: [{ iid: g.field('Counted')[0] }] }, pay: { self: true } });
+    settle(g);
+    expect(g.t.cards[g.field('Counted')[0]].counters?.['+1/+1']).toBe(3);
+    expect(g.t.players[0].life).toBe(life + 3);
+  });
+
+  it('"that permanent\'s controller" is the player when the target was a player', () => {
+    const g = new LiveTable(CARDS, [['Zap'], ['Bear']], records).act({ kind: 'start' });
+    const life = g.t.players[1].life;
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Zap'), targets: { t0: [{ seat: 1 }] }, pay: { self: true } });
+    settle(g);
+    expect(g.t.players[1].life).toBe(life - 4);
   });
 });

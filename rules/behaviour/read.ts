@@ -1235,6 +1235,11 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
         add({ kind: 'grant', what: { quantifier: 'that' }, keywords: gains[1].toLowerCase().split(/, and |, | and /), duration: 'permanent' }, rawClause);
         continue;
       }
+      // "If it would leave the battlefield, exile it instead of putting it anywhere else" (614.1a).
+      if (/^if (?:it|that creature|that permanent) would leave the battlefield, exile it instead of putting it anywhere else$/i.test(clause) && effects.length) {
+        add({ kind: 'exile_if_dies', what: { quantifier: 'that' }, duration: 'permanent', leaves: true }, rawClause);
+        continue;
+      }
       // "If it / a permanent dealt damage this way would die this turn, exile it instead" (614.1a).
       if (/^if (?:it|that creature|that permanent|a (?:creature|permanent) dealt damage this way|a creature dealt damage this way) would die this turn, exile it instead$/i.test(clause) && effects.length) {
         add({ kind: 'exile_if_dies', what: { quantifier: 'that' }, duration: 'end_of_turn' }, rawClause);
@@ -1742,6 +1747,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if (/^If you control a commander, you may cast this without paying its mana cost$/.test(l)) {
     return st({ kind: 'alt_cost', costs: 'free', condition: { kind: 'controls', who: 'you', what: { quantifier: 'a', noun: 'permanent', is: ['commander'] }, atLeast: 1 } });
   }
+  if (/^You can't play lands$/.test(l)) return st({ kind: 'cant', who: 'you', action: 'play_lands' });
   if (/^Your opponents can't cast spells during your turn$/.test(l)) {
     return st({ kind: 'cant', who: 'each_opponent', action: 'cast_spells', during: 'your_turn' });
   }

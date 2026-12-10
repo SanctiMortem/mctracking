@@ -410,7 +410,7 @@ export type Effect =
   | { kind: 'phase_out'; what: ObjectSpec }
   | { kind: 'regenerate'; what: ObjectSpec }
   /** "If it would die this turn, exile it instead" (a replacement effect on those objects for a while, 614.1a). */
-  | { kind: 'exile_if_dies'; what: ObjectSpec; duration: Duration }
+  | { kind: 'exile_if_dies'; what: ObjectSpec; duration: Duration; /** "If it would LEAVE THE BATTLEFIELD, exile it instead of putting it anywhere else": any way of leaving, not only dying. */ leaves?: boolean }
   | { kind: 'transform'; what: ObjectSpec }
   /** Give a player a keyword ("you gain protection from everything", "you gain hexproof"). */
   | { kind: 'grant_player'; who: Who; keywords: string[]; duration: Duration }
@@ -563,7 +563,9 @@ export type StaticEffect =
         | 'block' | 'attack' | 'be_blocked' | 'be_countered' | 'untap' | 'attack_you' | 'cast_spells' | 'activate_abilities'
         | 'gain_life' | 'lose_life' | 'life_change' | 'have_combat_damage_prevented' | 'search_libraries' | 'be_targeted' | 'be_sacrificed' | 'be_regenerated' | 'draw_extra' | 'win' | 'lose' | 'have_counters_put' | 'attack_same_player_again' | 'attack_owner' | 'have_keyword'
         /** "Assigns no combat damage" (510.1: it's in combat but deals none). */
-        | 'assign_combat_damage';
+        | 'assign_combat_damage'
+        /** "You can't play lands" (with `who`): 305.2's land plays are barred, whatever would allow one. */
+        | 'play_lands';
       during?: 'your_turn' | 'opponents_turns' | 'combat';
       /** "can't be blocked by …": the creatures that can't do the blocking. */
       by?: ObjectSpec;

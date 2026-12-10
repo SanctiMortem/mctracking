@@ -633,7 +633,8 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
       event: { on: 'step', step: 'end', whose: 'next' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }],
       objects: [src], turn: h.table.turn, ...(h.table.step ? { step: h.table.step } : {}),
     } });
-    h.manual(`${cardName(h, src)} was unearthed: if it would leave the battlefield, exile it instead (702.84a)`);
+    // "If it would leave the battlefield, exile it instead of putting it anywhere else" (rules/engine/replace.ts).
+    h.out.overlayEvents.push({ type: 'effect', effect: { kind: 'exile_if_leaves', iid: src, until: 'permanent', by: h.me, turn: h.table.turn, source: src } });
   },
   // 702.123a: "you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature tokens."
   fabricate(e, _i, h) {

@@ -34,7 +34,7 @@ import { conditionWords } from '../stack/words';
 import { unknownNote } from './unknown';
 import { evalAmount } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
-import { activateVerdict, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable } from './restrictions';
+import { activateVerdict, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
 import { doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
@@ -2074,6 +2074,9 @@ class Live {
     const want = face ?? (!land(0) && faces && faces.length > 1 && land(1) ? 1 : 0);
     if (!land(want)) throw new Error("That face isn't a land");
     this.checkTiming(seat, iid, { kind: 'land' });
+    // "You can't play lands" (101.2: a "can't" beats every permission).
+    const noLands = playerCant(this.view, this.behaviourOf, seat, ['play_lands']);
+    if (noLands) throw new Error(`You can't play lands (${nameOfCard(this.table, noLands.sourceIid)})`);
     // 305.1: from somewhere other than the hand only when something lets you (a Crucible, "play lands from the top of your library").
     if (zone !== 'hand') this.permissionFor(seat, iid, zone, 'play');
     if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
