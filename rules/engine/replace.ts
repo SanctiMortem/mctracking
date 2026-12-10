@@ -317,8 +317,13 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: its owner may put it in the command zone instead (903.9b); assumed yes`);
     if (a !== false) return 'command';
   }
-  if (to !== 'graveyard') return to;
   const fromBattlefield = table.players.some((p) => p.zones.battlefield.includes(iid));
+  // "If it would leave the battlefield, exile it instead of putting it anywhere else" (unearth, 702.84a; 614.1a).
+  if (fromBattlefield && to !== 'exile' && to !== 'battlefield' && ctx.view.overlay.effects?.some((x) => x.kind === 'exile_if_leaves' && x.iid === iid)) {
+    ctx.notes.push(`${nameOf(table, iid)} would leave the battlefield: it's exiled instead`);
+    return 'exile';
+  }
+  if (to !== 'graveyard') return to;
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
   // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)

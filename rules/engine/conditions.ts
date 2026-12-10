@@ -246,6 +246,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'commander_identity_colors': return one === null ? null : commanderColours(env.table, one).length;
       // 103.4 / 903.7: the life total players start with (this table plays Commander).
       case 'starting_life_total': return STARTING_LIFE;
+      // 106.4: mana in that player's pool now (the live engine keeps the count beside the table).
+      case 'unspent_mana': return one === null ? null : env.overlay?.unspent?.[String(one)] ?? 0;
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
       case 'that_much': case 'mana_produced': return env.context?.amount ?? null;

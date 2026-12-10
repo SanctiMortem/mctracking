@@ -88,7 +88,7 @@ const AMOUNT_BY_KEY: Record<string, Fields> = {
   thisTurn: { thisTurn: 'TriggerEvent', total: `'mana_value'|'power'|'damage'?` },
   countPlayers: { countPlayers: `'opponents'|'players'`, where: 'Condition?' },
   ref: {
-    ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'`,
+    ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'unspent_mana'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'`,
     of: 'ObjectSpec / Who?',
   },
   multiply: { multiply: 'Amount', by: 'number', round: `'down'|'up'?` },
@@ -139,13 +139,13 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       add_mana: {
         produces: 'string[]', amount: 'Amount?', who: 'Who?',
         choice: `'one_of'|'any_color'|'any_one_color'|'commander_identity'|'any_combination'|'chosen_color'|'any_type'|'opponent_lands_could_produce'|'your_lands_could_produce'|'colors_among'|'each_color_among'?`,
-        among: 'ObjectSpec?', persists: 'Duration?', spendOn: 'ObjectSpec[]?', grantsSpell: 'GrantsSpell?', spendOnly: 'string?', rider: 'string?', spendOnFaceUp: 'boolean?',
+        among: 'ObjectSpec?', persists: 'Duration?', spendOn: 'ObjectSpec[]?', grantsSpell: 'GrantsSpell?', spendOnly: 'string?', rider: 'string?', spendOnFaceUp: 'boolean?', notSpendOn: 'ObjectSpec[]?',
       },
       search_library: { countAmount: 'Amount?', who: 'Who', what: 'ObjectSpec', to: `Zone / 'library_top'`, tapped: 'boolean?', reveal: 'boolean?', optional: 'boolean?', upTo: 'boolean?', shuffle: 'boolean?', alsoFrom: 'Zone[]?', restTo: 'Zone?' },
       shuffle: { who: 'Who', what: 'ObjectSpec?', zones: 'Zone[]?' },
       scry: { who: 'Who', amount: 'Amount' }, surveil: { who: 'Who', amount: 'Amount' },
       return_from_graveyard: { what: 'ObjectSpec', to: 'Zone', tapped: 'boolean?', underControlOf: 'Who?', faceDown: 'boolean?', transformed: 'boolean?' },
-      reveal_until: { count: 'Amount?', tapped: 'boolean?', who: 'Who', until: 'ObjectSpec', to: `Zone / 'library_top'`, optional: 'boolean?', rest: `'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'` },
+      reveal_until: { count: 'Amount?', tapped: 'boolean?', who: 'Who', until: 'ObjectSpec', to: `Zone / 'library_top'`, optional: 'boolean?', rest: `'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'`, attacking: `'that_player'|'defending_player'|'chosen'?` },
       move: { what: 'ObjectSpec', from: 'Zone?', to: `Zone / 'library_top'|'library_bottom'`, tapped: 'boolean?', underControlOf: 'Who?', optional: 'boolean?', faceDown: 'boolean?', transformed: 'boolean?', attacking: `'that_player'|'defending_player'|'chosen'?`, nthFromTop: 'number?', withCounters: 'WithCounters / WithCounters[]?' },
       dig: { who: 'Who', amount: 'Amount', reveal: 'boolean?', take: 'Take?', rest: `'top_any_order'|'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'|'stay'|'hand'` },
       impulse: { who: 'Who', from: 'Who', amount: 'Amount', mode: `'play'|'cast'`, until: `Duration / 'end_of_next_turn'|'resolution'`, free: 'boolean?', what: 'ObjectSpec?', faceDown: 'boolean?', anyManaType: 'boolean?', rest: `'bottom_random'|'bottom_any_order'|'graveyard'?`, limit: 'number?', altCosts: 'Cost[]?' },
@@ -166,7 +166,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       attach: { what: 'ObjectSpec', to: 'ObjectSpec', player: 'Who?' },
       fight: { a: 'ObjectSpec', b: 'ObjectSpec' },
       prevent_damage: { to: 'ObjectSpec / Who?', from: 'ObjectSpec?', amount: `Amount / 'all'`, combatOnly: 'boolean?', noncombatOnly: 'boolean?', duration: 'Duration', then: 'Effect[]?', next: 'boolean?' },
-      phase_out: { what: 'ObjectSpec' }, regenerate: { what: 'ObjectSpec' }, exile_if_dies: { what: 'ObjectSpec', duration: 'Duration' }, transform: { what: 'ObjectSpec' },
+      phase_out: { what: 'ObjectSpec' }, regenerate: { what: 'ObjectSpec' }, exile_if_dies: { what: 'ObjectSpec', duration: 'Duration', leaves: 'boolean?' }, transform: { what: 'ObjectSpec' },
       grant_player: { who: 'Who', keywords: 'string[]', duration: 'Duration' },
       multiply_damage: { who: 'Who', factor: 'number', permanentsToo: 'boolean?', duration: 'Duration' },
       extra_land: { who: 'Who', amount: 'number', duration: 'Duration' },
@@ -273,7 +273,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       cost_change: { what: 'ObjectSpec', delta: 'string', extraCosts: 'Cost[]?', who: `${PLAYER3}?`, per: 'Amount?', condition: 'Condition?', coloredOnly: 'boolean?', minimum: 'number?' },
       cant: {
         what: 'ObjectSpec?', who: 'Who?',
-        action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'`,
+        action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'|'play_lands'`,
         during: `'your_turn'|'opponents_turns'|'combat'?`, by: 'ObjectSpec?', whom: 'ObjectSpec?', unless: 'UnlessPay?', detail: 'string?', counter: 'string?', limit: 'number?',
       },
       goaded: { what: 'ObjectSpec' },
@@ -283,9 +283,11 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       free_cast: { who: 'Who', what: 'ObjectSpec', oncePerTurn: 'boolean?' },
       skip: { who: 'Who', step: `'untap'|'upkeep'|'draw'|'combat'|'main'` },
       damage_by_toughness: { what: 'ObjectSpec' },
+      crew_power: { what: 'ObjectSpec', plus: 'number?', useToughness: 'boolean?', only: 'string?' },
       attack_despite_defender: { what: 'ObjectSpec', whom: `'attacked_you_last_turn'?` },
       assign_as_unblocked: { what: 'ObjectSpec' },
       no_max_hand_size: { who: 'Who' },
+      keep_mana: { who: 'Who', becomes: 'string?', only: 'string[]?' },
       counters_remain: {},
       hand_size: { who: 'Who', delta: 'number?', set: 'number?' },
       extra_land: { who: 'Who', amount: 'number' },
@@ -330,7 +332,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
   Ability: {
     tag: 'kind',
     kinds: {
-      keyword: { name: 'string', param: 'string?', rule: 'string?', cost: 'Cost[]?' },
+      keyword: { name: 'string', param: 'string?', rule: 'string?', cost: 'Cost[]?', amount: 'Amount?' },
       triggered: { event: 'TriggerEvent', condition: 'Condition?', optional: 'boolean?', oncePerTurn: 'boolean?', firstTimeEachTurn: 'boolean?', conditionOnTrigger: 'boolean?', zone: 'Zone?', level: 'number?', chosen: 'string?', door: 'number?', effects: 'Effect[]' },
       activated: {
         costs: 'Cost[]', effects: 'Effect[]', isManaAbility: 'boolean', timing: `'sorcery'|'instant'?`, restriction: 'Condition?',

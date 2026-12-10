@@ -270,6 +270,8 @@ export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
 
 export function applyTableEvents(
   table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf,
+  /** 704.8: the events are one check's state-based actions: what leaves is described as it was before any of them. */
+  oneEvent = false,
 ): { table: TableState; happened: GameEvent[] } {
   const happened: GameEvent[] = [];
   const info = (t: TableState, iid: string): ObjInfo | null => {
@@ -334,7 +336,7 @@ export function applyTableEvents(
         if (from === null && e.type === 'token_create') happened.push({ kind: 'token_created', seat: e.seat, obj: o });
       }
       if (from === 'battlefield') {
-        const o = info(before, iid)!;
+        const o = (oneEvent && table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(table, iid) : null) ?? info(before, iid)!;
         happened.push({ kind: 'leaves', obj: o, to: toZone });
         if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
@@ -512,7 +514,7 @@ export function settle(
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
   let isFirstBatch = true;
-  const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = []) => {
+  const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = [], oneEvent = false) => {
     const before = out.table;
     let overlay = out.overlay;
     const seqBefore = overlay.seq;
@@ -574,7 +576,7 @@ export function settle(
         if (e.delta > 0) fishLife.push({ kind: 'player_counter_placed', seat: GOLDFISH, counter: 'poison', amount: e.delta, by: out.table.activeSeat });
       }
     }
-    const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf);
+    const first = applyTableEvents(out.table, replaced, overlay, overlay.memory, behaviourOf, oneEvent);
     // How things entered (tapped, with counters): part of the same event (614.1c).
     const entered = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     const castOf = Object.fromEntries(replaced.flatMap((ev) => (ev.type === 'move' && ev.cast && ev.to === 'battlefield' ? ev.iids.map((iid) => [iid, ev.cast!]) : [])));
@@ -583,6 +585,11 @@ export function settle(
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast })] : [];
     // 714.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
+    // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
+    for (const iid of entered) {
+      const c = first.table.cards[iid], d = c && first.table.defs[c.copyOf ?? c.defId];
+      if (c && !c.faceDown && /\bBattle\b/i.test((d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0])) out.notes.push(`${publicName(first.table, iid)} is a battle, and the engine doesn't run battles yet (310) — by hand: put its defense counters on it, choose the opponent who protects it, move its counters when it is dealt damage, and when the last one is gone do what its text says (a Siege: exile it, then cast its other face)`);
+    }
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
     for (const dl of overlay.delayed ?? []) {
@@ -672,6 +679,10 @@ export function settle(
         const me = chars(iid), on = chars(host);
         if (!c || !me || !on || c.faceDown) return null;
         const sub = me.typeLine.split(' — ')[1] ?? '';
+        // 704.5p: a creature attached to something becomes unattached (a bestowed Aura isn't a creature while attached).
+        if (/\bcreature\b/i.test(me.typeLine.split(' — ')[0]) && !c.chosen?.bestowed && !/\bAura\b/.test(sub)) return "a creature can't be attached to anything (704.5p)";
+        // 301.6: a Fortification stays only on a land.
+        if (/\bFortification\b/.test(sub)) return /\bland\b/i.test(on.typeLine.split(' — ')[0]) ? null : `${on.name ?? 'that permanent'} isn't a land`;
         // 301.5c: Equipment stays only on a creature.
         if (/\bEquipment\b/.test(sub)) return /\bcreature\b/i.test(on.typeLine.split(' — ')[0]) ? null : `${on.name ?? 'that permanent'} isn't a creature`;
         if (!/\bAura\b/.test(sub)) return null;
@@ -682,6 +693,8 @@ export function settle(
         return fitsObject({ ...spec, quantifier: 'a', zone: undefined }, on, { controller: c.controller, sourceIid: iid }) === false ? `it enchants only ${describeEnchant(spec)}` : null;
       },
     });
+    // 704.5h: deathtouch damage counts for this check only; a creature that stayed keeps the damage, not the mark.
+    if (Object.keys(out.overlay.deathtouch).length) out.overlay = { ...out.overlay, deathtouch: {} };
     // The ones a player decides: which legend to keep (704.5j), the commander's zone (903.9a).
     const decided: TableEvent[] = [];
     const rest: SbaProposal[] = [];
@@ -712,7 +725,7 @@ export function settle(
     if (!automatic.length && !decided.length) break;
     out.sba.push(...automatic);
     const beforeLoss = out.table;
-    batch([...automatic.flatMap((p) => p.events!), ...decided], []);
+    batch([...automatic.flatMap((p) => p.events!), ...decided], [], [], true);
     // 724.4 / 725.4: a monarch who left hands it to the active player (or the next one).
     const handed = handOverDesignations(beforeLoss, out.table);
     if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));

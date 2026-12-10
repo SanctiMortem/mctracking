@@ -1,5 +1,6 @@
 /**
- * Predefined tokens (111.10): Treasure, Food, Clue, Blood, Map, Gold, Powerstone, Junk, Shard.
+ * Predefined tokens (111.10): Treasure, Food, Clue, Blood, Map, Gold, Powerstone, Junk, Shard,
+ * Lander, Mutagen, Vibranium, Heartwood.
  * Records name them only ("create a Treasure token"); their abilities come from here, read
  * by the same reader as any card, so a Clue's "{2}, Sacrifice this artifact: Draw a card."
  * works like any activated ability.
@@ -8,10 +9,12 @@
  */
 import type { CardDef } from '../../game/types';
 import { readCard } from '../behaviour/read';
+import { keywordMatcher } from '../oracle/analyze';
 import type { CardBehaviour } from '../behaviour/types';
 import type { BehaviourOf } from './run';
+import { keywordAbilities } from './keywordAbilities';
 
-const PREDEFINED: Record<string, { type: string; text: string }> = {
+const PREDEFINED: Record<string, { type: string; text: string; colors?: string[]; keywords?: string[] }> = {
   Treasure: { type: 'Artifact', text: '{T}, Sacrifice this artifact: Add one mana of any color.' },
   Food: { type: 'Artifact', text: '{2}, {T}, Sacrifice this artifact: You gain 3 life.' },
   Clue: { type: 'Artifact', text: '{2}, Sacrifice this artifact: Draw a card.' },
@@ -21,6 +24,11 @@ const PREDEFINED: Record<string, { type: string; text: string }> = {
   Powerstone: { type: 'Artifact', text: "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell." },
   Junk: { type: 'Artifact', text: '{T}, Sacrifice this artifact: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.' },
   Shard: { type: 'Enchantment', text: '{2}, Sacrifice this enchantment: Scry 1, then draw a card.' },
+  // 111.10u–x.
+  Lander: { type: 'Artifact', text: '{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.' },
+  Mutagen: { type: 'Artifact', text: '{1}, {T}, Sacrifice this artifact: Put a +1/+1 counter on target creature. Activate only as a sorcery.' },
+  Vibranium: { type: 'Artifact', text: "Indestructible\n{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.", keywords: ['Indestructible'] },
+  Heartwood: { type: 'Artifact', text: '{T}: Add {R} or {G}.', colors: ['R', 'G'] },
 };
 
 export const PREDEFINED_TOKENS = Object.keys(PREDEFINED);
@@ -34,7 +42,7 @@ export function predefinedTokenDef(name: string): CardDef | null {
   const p = PREDEFINED[key];
   return {
     id: defId(key), name: key, typeLine: `Token ${p.type} — ${key}`, oracleText: p.text,
-    imageNormal: null, imageSmall: null, faces: null, power: null, toughness: null, colors: [], manaValue: 0,
+    imageNormal: null, imageSmall: null, faces: null, power: null, toughness: null, colors: p.colors ?? [], manaValue: 0,
   };
 }
 
@@ -60,7 +68,13 @@ export function tokenBehaviour(id: string): CardBehaviour | null {
     const name = id.split(':')[2] ?? 'token';
     let extra: unknown[] = [];
     try { extra = ab ? (JSON.parse(decodeURIComponent(ab[1])) as unknown[]) : []; } catch { extra = []; }
-    const abilities = [...(kw ? kw[1].split('|').map((k) => ({ kind: 'keyword' as const, name: k })) : []), ...extra];
+    const kws = kw ? kw[1].split('|').map((k) => ({ kind: 'keyword' as const, name: k })) : [];
+    // A keyword that stands for an ability ("crew 1" on a Vehicle token, 702.122a): spelled out, as on a card.
+    const spelled = kws.flatMap((k) => {
+      const m = k.name.match(/^([a-z]+) (\d+)$/i);
+      return m ? keywordAbilities({ kind: 'keyword', name: m[1], param: m[2] }, { name, typeLine: '', manaCost: null, manaValue: null }) : [];
+    });
+    const abilities = [...kws, ...extra, ...spelled];
     const b = { oracleId: id, name, faces: [{ name, abilities }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour;
     cache.set(id, b);
     return b;
@@ -68,7 +82,7 @@ export function tokenBehaviour(id: string): CardBehaviour | null {
   const key = PREDEFINED_TOKENS.find((n) => defId(n) === id);
   if (!key) return null;
   const def = predefinedTokenDef(key)!;
-  const b = readCard({ oracle_id: id, name: key, oracle_text: def.oracleText ?? '', type_line: def.typeLine ?? '' }, { keywords: [] });
+  const b = readCard({ oracle_id: id, name: key, oracle_text: def.oracleText ?? '', type_line: def.typeLine ?? '' }, { keywords: keywordMatcher(PREDEFINED[key].keywords ?? []) });
   cache.set(id, b);
   return b;
 }

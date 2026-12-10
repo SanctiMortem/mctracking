@@ -457,7 +457,8 @@ describe('a land that loses its land types and abilities and taps for {C} while 
 });
 describe('"draw a card, then discard a card; when you discard a card this way, target player mills cards equal to its mana value"', () => {
   it('the reflexive trigger targets a player and mills the discarded card\'s mana value; with few permanent cards in the graveyard it can\'t attack', () => {
-    const g = table([['Ancient', 'Titan'], ['Forest']]).put(0, 'Ancient');
+    // (A Bear beside it, so the attack is asked this turn: without one the passes ran on until the other seat was decked.)
+    const g = table([['Ancient', 'Titan', 'Bear'], ['Forest']]).put(0, 'Ancient', 'Bear');
     const [ancient] = g.field('Ancient');
     main1(g);
     const before = g.t.players[1].zones.library.length;
@@ -466,10 +467,9 @@ describe('"draw a card, then discard a card; when you discard a card this way, t
     settle(g, (q) => (q.kind === 'choose_objects' ? ((q.among as string[]).includes(titan) ? [titan] : ['p1']) : true));
     expect(names(g, 'graveyard')).toEqual(['Titan']);
     expect(g.t.players[1].zones.library.length).toBe(before - 7);
-    // (A few passes only: the turn is walked through its combat; passing on and on would deck the milled player, and the game ends there.)
-    toQuestion(g, 4);
-    expect(g.t.turn).toBeGreaterThan(1);
-    expect(among(g)).not.toContain(ancient);
+    toQuestion(g);
+    expect(g.t.turn).toBe(1);
+    expect(among(g)).toEqual(g.field('Bear'));
   });
 });
 

@@ -9,6 +9,8 @@
  *   npx tsx rules/scripts/card-lab.ts                 # every app-deck card
  *   npx tsx rules/scripts/card-lab.ts --only "Teferi's Protection,Rancor"
  *   npx tsx rules/scripts/card-lab.ts --json out.json
+ *   npx tsx rules/scripts/card-lab.ts --names list.txt            # exact names, one per line (names with commas)
+ *   npx tsx rules/scripts/card-lab.ts --records draft.json        # try draft records ({ oracleId: { faces } }) over records.json
  *
  * Needs the same local, gitignored files as judge-sim (app-decks.json, the Scryfall oracle bulk).
  * It is a gap finder, not a judge: a clean run means the engine did something for every part of
@@ -30,6 +32,13 @@ const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
 const ONLY = opt('only')?.split(',').map((s) => s.trim().toLowerCase());
 const JSON_OUT = opt('json');
+const NAMES = opt('names') ? new Set(fs.readFileSync(opt('names')!, 'utf8').split('\n').map((s) => s.trim()).filter(Boolean)) : null;
+/** Draft records tried over the committed ones (a writer's file, or a checker's `agreed`). */
+const DRAFT: CouncilRecords = (() => {
+  if (!opt('records')) return {};
+  const j = JSON.parse(fs.readFileSync(opt('records')!, 'utf8')) as Record<string, unknown>;
+  return ((j.agreed ?? j.records ?? j) as CouncilRecords);
+})();
 const VERBOSE = args.includes('--verbose');
 
 const filler = (id: string, typeLine: string, extra: Partial<CardDef> = {}): CardDef => ({ id, name: id, typeLine, oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [], ...extra });
@@ -110,6 +119,11 @@ function runCard(def: CardDef, behaviour: CardBehaviour | null, source: Report['
         const q = s.private[String(s.pending.seat)]?.question;
         if (!q) { rep.errors.push(`${label}: asked "${s.pending.text}" with no question`); return; }
         if (!act({ kind: 'answer', seat: s.pending.seat, answer: answerFor(q) }, `${label} answer(${q.kind})`)) {
+          // Crew / saddle: one creature wasn't enough power; tap everything offered instead (not a gap).
+          if (q.kind === 'choose_objects' && /total power \d+, (crew|saddle) needs/.test(rep.errors[rep.errors.length - 1] ?? '')) {
+            rep.errors.pop();
+            if (act({ kind: 'answer', seat: s.pending.seat, answer: q.among.slice(0, q.max) }, `${label} answer(all)`)) continue;
+          }
           if (!act({ kind: 'cancel', seat: s.pending.seat }, `${label} cancel`)) return;
         }
         continue;
@@ -221,14 +235,16 @@ function main() {
   for (const name of [...names.keys()].sort()) {
     if (basics.has(name)) continue;
     if (ONLY && !ONLY.some((o) => name.toLowerCase().includes(o))) continue;
+    if (NAMES && !NAMES.has(name)) continue;
     const c = by.get(name);
     if (!c) { missing.push(name); continue; }
     const def = defOf(c);
-    const b = behaviourFor(def, RECORDS as unknown as CouncilRecords);
+    const draft = DRAFT[def.id] as { name?: string; faces: unknown } | undefined;
+    const b = behaviourFor(def, draft ? ({ ...(RECORDS as unknown as CouncilRecords), [def.id]: { name: def.name, ...draft } } as CouncilRecords) : (RECORDS as unknown as CouncilRecords));
     const source = !b ? 'none' : b.source === 'council' ? 'council' : 'reader';
     const rep = runCard(def, b, source);
     reports.push(rep);
-    if (VERBOSE || ONLY) console.log(`\n${rep.name} [${rep.source}]${rep.crashed ? `\n  CRASH ${rep.crashed}` : ''}${rep.errors.map((e) => `\n  ERR ${e}`).join('')}${rep.notes.map((n) => `\n  note ${n}`).join('')}${rep.loose.map((l) => `\n  loose ${l}`).join('')}`);
+    if (VERBOSE || ONLY || NAMES) console.log(`\n${rep.name} [${rep.source}]${rep.crashed ? `\n  CRASH ${rep.crashed}` : ''}${rep.errors.map((e) => `\n  ERR ${e}`).join('')}${rep.notes.map((n) => `\n  note ${n}`).join('')}${rep.loose.map((l) => `\n  loose ${l}`).join('')}`);
   }
   const tally = (pick: (r: Report) => string[]) => {
     const m = new Map<string, Set<string>>();

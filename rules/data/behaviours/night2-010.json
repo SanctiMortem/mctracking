@@ -1,0 +1,38 @@
+{
+ "batch": "night2-010",
+ "createdAt": "2026-12-10T05:38:25.974Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "9584a8ae-2aba-42b8-8983-0467d6bd5698": {
+   "name": "Brilliant Restoration",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Brilliant Restoration",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Artifact cards and enchantment cards both return (either type is enough): anyTypes. The reader draft used types, which needs both."
+  }
+ }
+}

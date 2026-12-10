@@ -172,6 +172,10 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
     if ((e.kind === 'fight' || e.kind === 'exchange_control') && TARGETED_OBJECT.has(e.a.quantifier) && TARGETED_OBJECT.has(e.b.quantifier)) {
       out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.b, min: e.b.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
     }
+    // "Move all +1/+1 counters from target land you control onto target creature": the second target.
+    if (e.kind === 'move_counters' && TARGETED_OBJECT.has(e.from.quantifier) && TARGETED_OBJECT.has(e.to.quantifier)) {
+      out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.to, min: e.to.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
+    }
     // ("Return it unless target opponent pays 3 life": the player the whole effect names, when its branch names none.)
     const w = TARGET_WHO.has(whoOf(e) ?? '') ? whoOf(e) : whoOf(top) ?? whoOf(e);
     if (w === 'target_player' || w === 'target_opponent') out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : { min: 1, max: 1 }) });
@@ -1048,7 +1052,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "Counter target spell unless its controller pays {3}": the target is on the stack.
         const sp = c ? undefined : targetedOnStack() ?? targetedStackItems()[0];
         if (sp) return [w === 'owner_of_target' ? table.cards[sp.source.iid ?? '']?.owner ?? sp.controller : sp.controller];
-        return c ? [w === 'owner_of_target' ? c.owner : c.controller] : null;
+        if (c) return [w === 'owner_of_target' ? c.owner : c.controller];
+        // "Any target" was a player ("that player or that permanent's controller may …"): that player.
+        const seats = Object.values(legal).flat().flatMap((t) => ('seat' in t ? [t.seat] : []));
+        return seats.length ? [seats[0]] : null;
       }
       // "Each opponent attacking that player": your opponents who control a creature attacking the player this is about.
       case 'each_opponent_attacking_that_player': {
@@ -2443,7 +2450,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!a) put = [];
         }
         const to = e.to === 'library_top' ? 'library' : e.to;
-        if (to === 'battlefield') toBattlefield(put, { tapped: e.tapped }, i);
+        if (to === 'battlefield') toBattlefield(put, { tapped: e.tapped, attacking: e.attacking }, i);
         else moveEach(put, to as ZoneId);
         const rest = revealed.filter((x) => !put.includes(x));
         library[seat] = lib.slice(k);
@@ -2781,7 +2788,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // for a while (rules/engine/replace.ts sends them to exile instead of the graveyard).
         const iids = objects(e.what, i);
         if (iids === null) return manual('if it would die this turn, exile it instead');
-        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'exile_instead', iid, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: e.leaves ? 'exile_if_leaves' : 'exile_instead', iid, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
         return;
       }
       case 'regenerate': {
@@ -2866,10 +2873,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         // 122.5: remove from one, put the same number on the other (it's putting counters: doublers apply).
         const fromIds = objects(e.from, i);
-        const toIds = objects(e.to, i, me, 'move the counters onto');
+        // (Two targets: the second is its own slot, still legal or nothing moves, 608.2b.)
+        const twoTargets = TARGETED_OBJECT.has(e.from.quantifier) && TARGETED_OBJECT.has(e.to.quantifier);
+        const toIds = twoTargets ? (legal[`u${i}`] ?? []).flatMap((x) => ('iid' in x ? [x.iid] : [])) : objects(e.to, i, me, 'move the counters onto');
         if (fromIds === null || toIds === null) return manual(`move ${e.counter} counters`);
         const to = toIds[0];
         if (!to) return;
+        // "If one or more counters are moved this way, … that much": the number moved is this ability's "that much".
+        context.amount = 0;
         for (const from of fromIds) {
           if (from === to) continue;
           const kinds = e.counter === 'any' ? Object.keys(table.cards[from]?.counters ?? {}).filter((k) => countersNow(from, k) > 0) : [e.counter];
@@ -2885,6 +2896,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (n === null) { manual(`move ${k} counters`); continue; }
             const take = Math.max(0, Math.min(have, n));
             if (!take) continue;
+            context.amount += take;
             out.tableEvents.push({ type: 'counter', seat: me, iid: from, kind: k, delta: -take }, { type: 'counter', seat: me, iid: to, kind: k, delta: take });
           }
         }
