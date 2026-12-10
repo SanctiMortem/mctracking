@@ -41,6 +41,11 @@ The record (`rules/scripts/judge-sim.ts`): two to four seats; the whole table (e
 | 1007 | Toph, Hardheaded Teacher · Raph & Mikey · Toph, Greatest Earthbender · Aerid Konstrari | 4 | 32 | Dani (Aerid) | A + B |
 | 1008 | Goldwaker · Tuvasa · Ingris Stingerquill · Tannuk | 4 | 34 | Ana (Tuvasa) | A + B |
 | 1009 | Ozai · Kolodin · Toph, the First Metalbender · Hearthhull | 4 | 39 | Ana (Kolodin) | A + B |
+| 1010 | Goad them · Toph, Hardheaded Teacher · Tuvasa · Ozai | 4 | 41 | Cara (Tuvasa) | A + B |
+| 1011 | Raph & Mikey · Goldwaker · Kolodin · Wolves and Elves | 4 | 30 | Dani (Wolves and Elves) | A + B |
+| 1012 | Toph, Greatest Earthbender · Aerid Konstrari | 2 | 14 | Ana (Aerid) | A + B |
+| 1013 | Ingris Stingerquill · Tannuk · Toph, the First Metalbender | 3 | 25 | Cara (Toph) | A + B |
+| 1014 | Hearthhull · Gods · Angels, Demons and Dragons · Cascade and lands | 4 | 36 | Cara (Angels) | A + B (see below) |
 
 Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (local, git-ignored, like the records).
 
@@ -108,6 +113,18 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 | PC-56 | wording | Refusals "nothing to sacrifice for it" (with three of the five needed) and "it hasn't 1 charge counters" | n/a | 1009 A+B | open: not started |
 | PC-57 | option | The non-active player got priority first after choosing targets for triggers in the damage step | 117.3b | 1007 A | open: not reproduced |
 | PC-58 | wording | "Turned Face-down creature 2 face up" for a hideaway card being played; "Created a Elemental token"; "X — becomes?" | n/a | 1007 A+B, 1008 A+B | open: not started |
+| PC-59 | state | Modes "it gains indestructible" then "destroy all creatures": the creature just protected was destroyed | 608.2c, 702.12b | 1010 A+B | fixed: "PC-59 …" (`livePlayCouncilH`): a keyword granted earlier in the same resolution is seen by the steps after it |
+| PC-60 | state | "Discard two cards unless you discard an artifact card": yes discarded nothing | 608.2c, 118.3 | 1010 A+B | fixed: "PC-60 …" (4 tests, `livePlayCouncilH`): offered only when payable, the player picks the card. The question still reads "pay discard?" |
+| PC-61 | state | With "lands you control enter untapped", a land put onto the battlefield "tapped" by an effect entered tapped | 614.1d, 614.12, 110.5b | 1010 A+B (both "likely") | fixed on the rules text: "PC-61 …" (4 tests, `livePlayCouncilH`). The card's published ruling could not be checked offline. The log can still show "Tapped X" before the untap |
+| PC-62 | state | A permanent cast with X=4: its enters trigger asked "what was X?" and took 1 | 107.3m | 1011 A+B | no longer happens after tonight's merges (the same seed replayed asks nothing and deals 4); "PC-62 …" (2 tests) holds it; a permanent that was not cast now has X=0 without a question |
+| PC-63 | option | A payment left short "by hand": the mana that was tapped stayed floating and paid for a second spell | 601.2h, 106.4 | 1010 A+B | fixed: "PC-63 …" (`livePlayCouncilH`): what is there is spent on it; still not refused (see PC-52) |
+| PC-64 | state | "A triggered ability of a legendary creature you control triggers an additional time" doubled every trigger of that player's permanents (a player was recorded as lost to commander damage instead of life) | 603.2d | 1013 A+B | fixed: "PC-64 …" (2 tests, `livePlayCouncilI`): the effect's filter is checked against the permanent whose ability triggers |
+| PC-65 | hidden | "Look at the top card. If it's a land, you may reveal it and put it into your hand; otherwise you may put it into your graveyard": "it" was the artifact that entered; nothing moved, and once a card from the hand was revealed to the opponent | 608.2c, 701.20a, 402.3 | 1012 A+B | fixed: "PC-65 …" (8 tests, `livePlayCouncilJ`): the card looked at is "it"; "reveal it" never becomes a pick from the hand |
+| PC-66 | wording | "search your library for a basic land you control?" | 108.4 | 1013 A+B | fixed: "PC-66 …" (`livePlayCouncilJ`) |
+| PC-67 | hidden | A card chosen from the hand for a free cast that could not be cast (no legal target) was named in a note on every phone, and stayed in the hand | 400.2, 601.2c | 1014 referee (`hidden-info`) | fixed: "PC-67 …" (`livePlayCouncilI`): the note says "<player>'s card". Open: a card with no legal target is still offered in the list |
+| PC-68 | question | The order of several replacement effects was asked once and "remembered for the rest of the game" | 616.1 | 1013 B | open: not reproduced; the remembering was a deliberate choice of the rules council (fewer questions), Gabo's call |
+| PC-69 | wording | Identical triggers in "order your triggers" don't say which creature each is about; "Chose yes for <card>" / "Chose 1 for <Room>"; "a Insect token"; a copy and its original share a name in lists | n/a | 1010, 1011, 1012 A+B | open: not started |
+| PC-70 | hand | A trigger "whenever a permanent you control is destroyed by an opponent's spell" said nothing when it should have triggered | 603.2 | 1010 A | open: the card is marked not understood; a reminder at that moment is not built |
 
 ## Rulings (where the judges disagreed, or one judge was overruled)
 
@@ -123,6 +140,8 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 `rules/scripts/judge-sim/referee.ts`:
 - Hidden information: names the engine speaks in a cascade, discover or explore question are public for the rest of the turn (no more false alarms from game 1003).
 - New checks, one per class of mistake the judges found that a machine can see: `offered-then-refused` (a question that starts "Not allowed:", or the note that the engine set the attack itself: PC-06); `land-on-stack` (PC-18); `departed-player` (life, poison or commander damage of a player who left still changing: PC-20); `game-over` (a step taken with one player left: PC-16); `stale-permission` ("until end of turn" / "until your next end step" permissions older than a full round: PC-07); `raw-id` and `garbled-words` (ids like c395, "(players are p0", "one a", "a a", "is it true that": PC-13, PC-14, PC-25); `left-game-words` (a loss and "on the bottom of the library" in the same step: PC-12).
+- Two-player games: the first player's skipped draw (103.8a) is no longer flagged (a false alarm in game 1012).
+- The `hidden-info` check caught PC-67 by itself in game 1014 (a hand card named in a public note).
 - Not caught by a machine yet: a static ability that is simply not applied (PC-03), a wrong count (PC-05, PC-09), a missing trigger order question (PC-10), stack order (PC-19). Those need a judge.
 
 ## Left by hand (cards the engine says to do by hand, seen in these games)
@@ -130,6 +149,14 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 - Games 1002 to 1006 (first play): no "by hand" note in any record.
 - Game 1001 (three of the newest decks, before the "new cards" session shipped them): many unknown-card notes; not judged.
 - Game 1005 replayed after the fixes: "replace the draw by hand" for a "the first time you would draw each turn" replacement (two notes).
+
+## Shipped
+
+| Batch | develop | Table server version | OTA update group | What |
+|---|---|---|---|---|
+| 1 | `a51d5ee` | `77e0f958-8a30-4a97-8939-b10e241b9003` | `4140d409-0085-476a-9a56-98cc8bb11756` | PC-01..PC-24 (21 fixed) |
+| 2 | `aeb01c7` | `556d6157-1270-41f7-a853-e27cb99d3ea1` | `6c89dee9-2e60-4902-a4d0-cc05e4a07855` | PC-39..PC-51 |
+@@B3@@
 
 ## Not done
 

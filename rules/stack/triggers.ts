@@ -568,7 +568,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
 const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || ((ev.kind === 'to_graveyard' || ev.kind === 'to_command') && ev.from === 'battlefield');
 
 /** Extra copies from "triggers an additional time" effects the listener's controller has. */
-function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[]): number {
+function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles']): number {
   let extra = 0;
   for (const p of all) {
     if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
@@ -576,6 +576,8 @@ function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[]): nu
       if (a.kind !== 'replacement' || a.effect.kind !== 'multiply' || a.effect.what !== 'triggers') continue;
       const e = a.effect;
       if (e.cause && !matches(e.cause, ev, { iid: p.iid, controller: p.controller })) continue;
+      // 603.2d: only abilities of the permanents the effect names ("a legendary creature you control") trigger again.
+      if (e.filter && typeof e.filter === 'object' && doubles && doubles(e.filter, listener, p, ev) === false) continue;
       extra += e.plus ?? ((e.factor ?? 2) - 1);
     }
   }
@@ -590,6 +592,8 @@ export interface DetectOptions {
   spell?: Listener;
   /** Works out a number a listener's filter compares with (603.2: "a creature with power greater than this one's"). */
   amount?: (a: Amount, listener: Listener) => number | null;
+  /** Is the listener one of the permanents a "triggers an additional time" effect of `by` names? null = can't tell. */
+  doubles?: (filter: ObjectSpec, listener: Listener, by: Listener, ev: GameEvent) => boolean | null;
 }
 
 /**
@@ -658,7 +662,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
           // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
           if (prev) { prev.context.amount = (prev.context.amount ?? 1) + 1; if (context.iid) prev.context.iids = [...(prev.context.iids ?? []), context.iid]; delete prev.context.iid; return; }
         }
-        const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward);
+        const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward, opts.doubles);
         firedNow.add(key);
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {

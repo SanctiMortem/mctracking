@@ -803,7 +803,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** 120.4a / 120.10: the excess damage this resolution dealt, per permanent. */
   const excessBy: Record<string, number> = {};
   const manual = (why: string) => { out.manual.push(`${item.source.name}: ${why}`); };
-  const kw = (iid: string | null | undefined) => (iid ? ctx.keywordsOf?.(iid) ?? [] : []);
+  const kw = (iid: string | null | undefined): string[] => {
+    if (!iid) return [];
+    let now = ctx.keywordsOf?.(iid) ?? [];
+    // 608.2c: with what this item's own earlier instructions already gave or took away ("it gains indestructible …
+    // destroy all creatures": the grant is an overlay event applied only after the whole resolution).
+    for (const ev of out.overlayEvents) {
+      if (ev.type !== 'effect' || !('iid' in ev.effect) || ev.effect.iid !== iid || ('whileCounter' in ev.effect && ev.effect.whileCounter)) continue;
+      const f = ev.effect;
+      if (f.kind === 'grant') { const gone = f.remove; now = [...(f.removeAll ? [] : gone ? now.filter((k) => !gone.includes(k)) : now), ...f.keywords]; }
+      else if (f.kind === 'becomes' && f.loseAbilities) now = [...(f.keywords ?? [])];
+    }
+    return now;
+  };
   // Libraries change as this item resolves (draws, scry); track them so later effects see the new top.
   const library: Record<number, string[]> = { [GOLDFISH]: [], ...Object.fromEntries(table.players.map((p) => [p.seat, [...p.zones.library]])) };
   // A seat with no player entry (the goldfish at a solo table, GOLDFISH = -1) has no cards anywhere:
@@ -903,6 +915,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         && ctx.overlay?.entered?.[item.source.iid]?.turn === table.turn && zoneOf(table, item.source.iid)?.zone === 'battlefield') {
         const x = ctx.overlay.castOf?.[item.source.iid]?.x;
         if (x !== undefined) xValue = x;
+        // It wasn't cast (no cast is on record) and came from a graveyard, exile or a library, or is a token: X is 0.
+        else if (!ctx.overlay.castOf?.[item.source.iid]) {
+          const sourceIid = item.source.iid;
+          const mem = ctx.memory ?? ctx.overlay.memory;
+          const came = mem && mem.turn === table.turn ? mem.events.filter((ev) => ev.kind === 'enters' && ev.obj.iid === sourceIid).pop() : undefined;
+          if (table.cards[sourceIid]?.isToken || (came?.kind === 'enters' && (came.from === 'graveyard' || came.from === 'exile' || came.from === 'library'))) xValue = 0;
+        }
       }
       // 107.3e: "when you cycle this card, … X …": the X paid for the cycling ability that triggered it.
       if (xValue === undefined && item.context?.x !== undefined) xValue = item.context.x;
@@ -2365,8 +2384,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // each one who doesn't ("that player" inside it is that one).
         const savedPlayer = context.player;
         for (const seat of who) {
+          // "Unless you discard an artifact card": the cards in hand that may pay it, with the ones this item just drew
+          // (608.2c; still on top of the library until its events are applied), without a spell's own card (601.2a).
+          const discardable = (c: Cost): string[] | null => {
+            if (c.kind !== 'discard' || c.what?.quantifier === 'this' || c.what?.quantifier === 'that') return null;
+            const drawnNow = Object.entries(moved).filter(([iid, z]) => z === 'hand' && table.cards[iid]?.owner === seat && !zonesOf(seat).hand.includes(iid)).map(([iid]) => iid);
+            const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
+            const what = c.what;
+            return [...zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand' && !onStackCards.has(x)), ...drawnNow].filter((x) => !what || fits(x, { ...what, quantifier: 'a', controller: undefined, zone: 'hand' }, seat));
+          };
           // 118.3 / 119.4: a cost that can't be paid isn't offered (no creature to sacrifice, less life than the payment).
           const payable = e.costs.every((c) => {
+            if (c.kind === 'discard') { const n = amount(c.amount), among = discardable(c); return n === null || among === null || among.length >= n; }
             if (c.kind === 'pay_life') { const n = amount(c.amount); return n === null || ((table.players[seat]?.life ?? 0) >= n && !ctx.rules?.cantPayLife?.(seat, n)); }
             if (c.kind === 'sacrifice' && c.what.quantifier !== 'this' && c.what.quantifier !== 'that') return table.players.flatMap((p) => p.zones.battlefield).some((x) => table.cards[x].controller === seat && zoneNow(x) === 'battlefield' && fits(x, { ...c.what, quantifier: 'a', controller: 'you' }, seat) && !ctx.rules?.cantSacrifice(x));
             return true;
@@ -2391,6 +2420,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               const iids = objects({ ...c.what, controller: 'you', quantifier: c.what.quantifier === 'this' || c.what.quantifier === 'that' ? c.what.quantifier : 'a' }, i, seat, 'sacrifice');
               if (iids === null) manual(`${seatName(seat)} sacrifices ${describeSpec(c.what)}`);
               else moveEach(iids.filter((x) => table.cards[x].controller === seat), 'graveyard', undefined, { sacrifice: true });
+            }
+            else if (c.kind === 'discard') {
+              // The card discarded is the player's choice among the ones that fit (asked only when there is one to make).
+              const n = amount(c.amount), among = discardable(c);
+              if (n === null || among === null) { manual(`${seatName(seat)} pays ${costText([c], amount)}`); continue; }
+              const kind = c.what ? describeSpec({ ...c.what, quantifier: 'a' }) : 'a card';
+              const a = among.length <= n ? among : ask({ kind: 'choose_objects', seat, among, min: n, max: n, text: `${seatName(seat)}: ${item.source.name} — discard ${n === 1 ? kind : `${n}: ${kind}`}` });
+              if (a === undefined) { manual(`${seatName(seat)} discards ${n === 1 ? kind : `${n}: ${kind}`}`); continue; }
+              const picked = [...new Set((a as string[]).filter((x) => among.includes(x)))].slice(0, n);
+              moveEach(picked, 'graveyard');
+              tally.cards_discarded_this_way += picked.length;
+              tally.discarded.push(...picked);
             }
           }
         }
@@ -3204,6 +3245,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (e.what === 'hand') { const hand = zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand'); if (hand.length) out.tableEvents.push({ type: 'reveal', seat, iids: hand }); continue; }
           if (e.what === 'top_of_library') { const top = library[seat][0]; if (top) { out.tableEvents.push({ type: 'reveal', seat, iids: [top] }); lastAffected = [top]; /* "that card" from here on is the card just revealed, not the permanent the trigger was about */ context.iid = top; revealedTop = top; } continue; }
           const spec = e.what;
+          // "Reveal it" (608.2c, 701.20a): the one card an earlier step looked at or acted on, from where it is; never
+          // a choice among the cards in hand (402.3). Unknown: left by hand.
+          if (spec.quantifier === 'that') {
+            const card = context.iid ?? (Array.isArray(lastAffected) && lastAffected.length === 1 ? lastAffected[0] : undefined);
+            const at = card && table.cards[card] ? zoneNow(card) : undefined;
+            if (!card || !at) { manual('reveal that card (which card?)'); continue; }
+            if (at === 'library' || at === 'hand') { out.tableEvents.push({ type: 'reveal', seat, iids: [card] }); lastAffected = [card]; if (at === 'library') revealedTop = card; }
+            continue;
+          }
           // "Reveal a card from your hand": the player's choice among the cards that fit.
           const zone = spec.zone ?? 'hand';
           if (zone !== 'hand' && zone !== 'library') { manual('reveal it'); continue; }
@@ -3229,7 +3279,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!cards.length) return;
         const a = ask({ kind: 'dig', seat: who[0], cards, fit: [], min: 0, max: 0, to: 'none', rest: 'stay', reveal: false, text: `${seatName(who[0])}: ${item.source.name} — look at ${e.what === 'hand' ? `${seatName(of[0])}'s hand` : `the top card of ${of[0] === who[0] ? 'your' : `${seatName(of[0])}'s`} library`}` });
         if (a === undefined) return manual(`look at ${e.what === 'hand' ? 'that hand' : 'the top card'}`);
-        if (e.what === 'top_of_library') { lastAffected = cards; context.iid = context.iid ?? cards[0]; }
+        // 608.2c: "it" / "that card" in the steps after this is the card just looked at, ahead of the object the
+        // trigger was about (as for a reveal of the top card).
+        if (e.what === 'top_of_library') { lastAffected = cards; context.iid = cards[0]; delete context.iids; }
         return;
       }
       case 'choose': {

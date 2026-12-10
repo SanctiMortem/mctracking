@@ -128,7 +128,8 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'add_counters': return `put ${n === 1 ? an(String(x.counter)) : `${amountWords(n)} ${x.counter}`} counter${s} on ${what || String(x.what ?? 'it').replace(/_/g, ' ')}`;
     case 'remove_counters': return `remove ${n === ('all' as unknown) ? 'all' : n === ('any_number' as unknown) ? 'any number of' : amountWords(n)} ${x.counter === 'any' ? '' : `${x.counter} `}counter${s} from ${what}`;
     case 'damage': return `deal ${amountWords(n)} damage to ${typeof x.to === 'object' ? specWords(x.to as ObjectSpec) : String(x.to).replace(/_/g, ' ')}`;
-    case 'search_library': return `${who}search your library for ${what}`;
+    // (A card in a library has no controller, 108.4: "a basic land card", never "a basic land you control".)
+    case 'search_library': return `${who}search your library for ${x.what && typeof x.what === 'object' && (x.what as ObjectSpec).quantifier !== 'that' ? specWords({ ...(x.what as ObjectSpec), controller: undefined, zone: undefined }).replace(/( card)?$/, ' card') : what}`;
     case 'return_from_graveyard': return `return ${what} from a graveyard to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
     case 'add_mana': return `add ${((x.produces as string[]) ?? []).join(x.choice === 'one_of' ? ' or ' : '') || (x.choice ? `mana (${String(x.choice).replace(/_/g, ' ')})` : 'mana')}`;
     case 'keyword_action':
