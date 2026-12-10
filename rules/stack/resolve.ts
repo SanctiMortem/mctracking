@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { CREATURE_TYPES } from '../data/creatureTypes';
 import { halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
@@ -304,7 +305,7 @@ export type Question =
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
    */
-  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string }
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean }
   /**
    * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
    * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
@@ -363,8 +364,17 @@ export interface ResolveContext {
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
   answers?: Answer[];
+  /**
+   * A random order for these library cards (701.24a), for a shuffle that a later instruction of the same
+   * resolution must see ("you may shuffle. Draw a card", 608.2c). The engine has no randomness: the caller
+   * orders them. The order is kept in `answers` (pushed where it was needed), so resolving again with one
+   * more answer sees the same shuffle. Without it such a shuffle waits until after the resolution (`shuffles`).
+   */
+  shuffle?: (cards: string[]) => string[];
   /** What happened this turn, for conditions like "if you gained life this turn". */
   memory?: TurnMemory;
+  /** What the table events this resolution made so far amount to (discards, draws, deaths…), for "this turn" counts read mid-resolution (608.2h). */
+  happenedSoFar?: (tableEvents: TableEvent[]) => GameEvent[];
   /** Characteristics after layers, for "its power" (rules/engine/characteristics.ts). */
   charsOf?: (iid: string) => ObjInfo | null;
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
@@ -683,14 +693,22 @@ function describeSpec(s: ObjectSpec): string {
   return `${s.quantifier === 'a' || s.quantifier === 'chosen' ? 'a' : s.quantifier} ${what}`;
 }
 
+/** What a search asks for, in plain words: "a land card", "up to one creature card", "up to two land cards". */
+function searchWords(n: number, upTo: boolean, spec: string): string {
+  const what = spec.replace(/^\S+ /, '');
+  const noun = /\bcards?$/.test(what) ? what.replace(/s$/, '') : `${what} card`;
+  if (n > 1) return `up to ${['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} ${noun}s`;
+  return upTo ? `up to one ${noun}` : `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
+}
+
 const COLOURS = ['white', 'blue', 'black', 'red', 'green'];
 const CARD_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'instant', 'kindred', 'land', 'planeswalker', 'sorcery'];
 const BASIC_LAND_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 
 /**
  * What can be chosen for "choose a colour / creature type / card type / card name / basic land
- * type". Creature types and names: the ones on cards at this table (every type that could matter
- * here), in alphabetical order.
+ * type". Creature types: every one there is, those on this table's cards first. Names: the ones on
+ * cards at this table, in alphabetical order.
  */
 export function choiceOptions(table: TableState, choice: string): string[] {
   switch (choice) {
@@ -698,14 +716,20 @@ export function choiceOptions(table: TableState, choice: string): string[] {
     case 'card_type': return CARD_TYPES;
     case 'basic_land_type': return BASIC_LAND_TYPES;
     case 'creature_type': {
-      const out = new Set<string>();
+      // 205.3m: any creature type may be named. The ones on this table's cards come first (they are
+      // the ones that matter here), then every other type, each list in alphabetical order.
+      const real = new Set(CREATURE_TYPES);
+      const here = new Set<string>();
       for (const d of Object.values(table.defs)) {
-        for (const tl of [d.typeLine, ...(d.faces ?? []).map((f) => f.typeLine)]) {
-          const [front, back = ''] = (tl ?? '').split(' — ');
-          if (/\b(Creature|Kindred|Tribal)\b/.test(front)) for (const t of back.split(/\s+/).filter(Boolean)) out.add(t);
+        // Each face on its own ("Creature — Elf Druid // Land"): only a creature's or a kindred card's subtypes.
+        for (const tl of [d.typeLine, ...(d.faces ?? []).map((f) => f.typeLine)].flatMap((x) => (x ?? '').split(' // '))) {
+          const [front, back = ''] = tl.split(' — ');
+          if (!/\b(Creature|Kindred|Tribal)\b/.test(front)) continue;
+          if (/\bTime Lord\b/.test(back)) here.add('Time Lord');
+          for (const t of back.replace(/\bTime Lord\b/, '').split(/\s+/).filter(Boolean)) if (real.has(t.replace(/’/g, "'"))) here.add(t.replace(/’/g, "'"));
         }
       }
-      return [...out].sort();
+      return [...[...here].sort(), ...CREATURE_TYPES.filter((t) => !here.has(t))];
     }
     case 'card_name':
     case 'name':
@@ -774,6 +798,34 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (!ctx.answers) return undefined;
     if (asked < ctx.answers.length) return ctx.answers[asked++];
     throw new NeedsAnswer(q);
+  };
+
+  /**
+   * 608.2c: a shuffle this resolution asked for happens before its next instruction that draws from or looks at
+   * that library. The order comes from the caller (`ctx.shuffle`) and is recorded among the answers.
+   */
+  const READS_LIBRARY = new Set<string>(['draw', 'mill', 'dig', 'scry', 'surveil', 'reveal_until', 'impulse', 'keyword_action']);
+  const readsLibrary = (e: Effect): boolean => READS_LIBRARY.has(e.kind)
+    || ((e.kind === 'reveal' || e.kind === 'look_at') && (e.what === 'top_of_library' || (typeof e.what === 'object' && e.what.zone === 'library')))
+    || ((e.kind === 'move' || e.kind === 'exile' || e.kind === 'cast_free') && ((e as { from?: string }).from === 'library' || (e as { what?: ObjectSpec }).what?.zone === 'library'));
+  const shuffleNow = () => {
+    if (!ctx.shuffle || !ctx.answers) return;
+    for (const seat of new Set((out.shuffles ?? []).filter((x) => !x.thenTop?.length).map((x) => x.seat))) {
+      // Cards this resolution put into the library from elsewhere get new ids at a table with hidden hands:
+      // the engine can't order what it can't name. The shuffle then comes after, and it says so.
+      if (Object.entries(moved).some(([x, z]) => z === 'library' && table.cards[x]?.owner === seat && !library[seat].includes(x))) {
+        manual(`${seatName(seat)}'s library is shuffled only after this has resolved — if what came after the shuffle drew or looked at cards from it, redo that by hand`);
+        continue;
+      }
+      if (library[seat].length < 2) continue;
+      let order: string[];
+      if (asked < ctx.answers.length) order = ctx.answers[asked++] as string[];
+      else { order = ctx.shuffle([...library[seat]]); ctx.answers.push(order); asked++; }
+      if (!Array.isArray(order) || order.length !== library[seat].length || order.some((x) => !library[seat].includes(x))) continue;
+      out.tableEvents.push({ type: 'shuffle', seat, order: [...order] });
+      library[seat] = [...order];
+      out.shuffles = (out.shuffles ?? []).filter((x) => x.seat !== seat || !!x.thenTop?.length);
+    }
   };
 
   // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing. When the
@@ -916,7 +968,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     if ('countPlayers' in a) return a.countPlayers === 'opponents' ? opponents.length : live.length;
     // Everything else the condition engine can count: "the number of …", "the greatest power among …", counters, distinct names.
-    return evalAmount(a, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
+    // "For each card you've discarded this turn" counts what this resolution did before this part too (608.2c, 608.2h).
+    const soFar = ctx.memory && ctx.happenedSoFar && out.tableEvents.length && JSON.stringify(a).includes('"thisTurn"') ? ctx.happenedSoFar(out.tableEvents) : [];
+    const memory = soFar.length && ctx.memory ? { ...ctx.memory, events: [...ctx.memory.events, ...soFar] } : ctx.memory;
+    return evalAmount(a, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   };
 
   /**
@@ -1023,6 +1078,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let lastAffected: string[] | '@created' = [];
   /** Set by "one of those": the set stays the same for the effects after it. */
   let keepAffected: string[] | null = null;
+  /** The card "reveal the top card of your library" showed: "that card" for the cast, the move and the "still on top" check after it. */
+  let revealedTop: string | undefined;
+  /** Cards this resolution lets a player cast straight from a library: they are no longer in it for the effects after. */
+  const castFromLibrary: string[] = [];
   const thatPlayerNow = (): SeatId | undefined => context.player ?? Object.values(legal).flat().flatMap((t) => ('seat' in t ? [t.seat] : []))[0] ?? targetedOnStack()?.controller;
   /** Inside a "for each player" loop whose targets were chosen for the whole loop: the slot, and whose turn of the loop it is. */
   let loopTargets: { slot: string; seat: SeatId } | null = null;
@@ -1098,6 +1157,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && !firstTargetIid()) return [...createdNow];
     // (A trigger about several objects — "one or more Cats die" — whose effect then speaks of the card it just
     // exiled, "exile this, then return it": none of the trigger's objects is there, so the words below decide.)
+    // In a "when you do" trigger (603.12), "it" after one of its own targeted effects is that target, before
+    // anything the first ability was about (the card discarded to get here is not "it").
+    if (spec.quantifier === 'that' && context.reflexive && i > 0 && zone === 'battlefield' && !spec.types && !spec.anyTypes) for (let j = i - 1; j >= 0; j--) {
+      const own = (legal[`t${j}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
+      if (own.length) return own.filter((x) => inZone(x));
+    }
     if (spec.quantifier === 'that' && context.iids?.length && (zone === 'battlefield' || context.iids.some((x) => inZone(x)))) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
@@ -1379,6 +1444,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return l === null || r === null ? null : compareNums(l, c.op, r);
     }
     if (c.kind === 'did' || c.kind === 'did_not') return tally.did === undefined ? null : c.kind === 'did' ? tally.did : !tally.did;
+    // "If that card is still on top of your library": a fact the engine knows (608.2c) — a card this resolution
+    // cast, put onto the battlefield or drew is not.
+    if (c.kind === 'that_is' && c.what.quantifier === 'that' && c.what.zone === 'library' && c.what.position === 'top') {
+      const card = revealedTop ?? context.iid;
+      if (!card || !table.cards[card]) return false;
+      return zoneNow(card) === 'library' && !castFromLibrary.includes(card) && library[table.cards[card].owner]?.[0] === card;
+    }
     // "If it's a combat phase" (506.1: beginning of combat through end of combat), whoever's turn it is.
     if (c.kind === 'any_combat') return table.step === undefined ? null : ['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat'].includes(table.step);
     if (c.kind === 'controls') {
@@ -1456,6 +1528,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const outerKind = effectKind;
     effectKind = e.kind;
     createdOk = e.kind === 'grant' || e.kind === 'pump' || e.kind === 'add_counters';
+    if (out.shuffles?.length && readsLibrary(e)) shuffleNow();
     try { oneEffect(e, i); } finally { effectKind = outerKind; if (keepAffected) { lastAffected = keepAffected; keepAffected = null; } }
   }
 
@@ -1888,6 +1961,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'grant': {
         const iids = objects(e.what, i);
         if (iids === null || e.keywordCost) return manual(`gains ${e.keywords.join(', ') || 'an ability'} ${e.duration.replace(/_/g, ' ')}`);
+        // "It gains …" that found nothing while this item's own target is still there: said, never dropped silently.
+        if (!iids.length && e.what.quantifier === 'that' && legalTargets().some((x) => zoneNow(x) === 'battlefield')) return manual(`gains ${e.keywords.join(', ') || 'an ability'} ${e.duration.replace(/_/g, ' ')} (the engine can't tell which permanent "it" is)`);
         // "Protection from the color of your choice" / "from the chosen color": the colour chosen as this resolves.
         const CHOICE = /the (?:chosen )?(color|colour|creature type|card type)(?: of your choice)?$/i;
         const keywords: string[] = [];
@@ -2042,7 +2117,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const still = (x: string) => zonesToSearch.includes(zoneNow(x) as ZoneId) && (zoneNow(x) !== 'library' || !topCards || topCards.has(x));
         const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };
         const to = e.to === 'library_top' ? 'library' : e.to;
-        const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${seatName(seat)}: search for ${n > 1 ? `up to ${n}` : e.upTo ? 'up to one' : 'one'} ${describeSpec(e.what)}` });
+        const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${seatName(seat)}: search for ${searchWords(n, !!e.upTo, `${describeSpec(e.what).split(' ')[0]} ${[...(e.what.supertypes ?? []), describeSpec(e.what).replace(/^\S+ /, '')].join(' ')}`)}` });
         if (a === undefined) return manual(`search your library for ${describeSpec(e.what)} → ${e.to.replace('_', ' ')}${e.tapped ? ' tapped' : ''}${e.shuffle ? ', then shuffle' : ''}`);
         let picked = (a as string[]).filter((iid) => c.fit.includes(iid) || c.unsure.includes(iid)).slice(0, n);
         // "that each have different names": a second card with a name already picked isn't taken.
@@ -2093,6 +2168,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const to = e.to === 'library_top' || e.to === 'library_bottom' ? 'library' : e.to;
         const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, `put onto ${String(to)}`, !!e.optional);
         if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);
+        // "You may put it onto the battlefield": "it" is no choice among cards, so the "may" itself is asked (608.2d).
+        if (e.optional && e.what.quantifier === 'that' && iids.length) {
+          const what = iids.map((x) => (zoneNow(x) === 'library' && x !== revealedTop ? 'that card' : objInfo(table, x)?.name || 'that card')).join(', ');
+          const where = to === 'battlefield' ? `onto the battlefield${e.tapped ? ' tapped' : ''}` : e.to === 'library_bottom' ? 'on the bottom of the library' : e.to === 'library_top' ? 'on top of the library' : `into ${to === 'hand' ? 'the hand' : to === 'graveyard' ? 'the graveyard' : String(to)}`;
+          const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name} — put ${what} ${where}?` });
+          if (a === undefined) return manual(`${seatName(me)} may put ${what} ${where}`);
+          if (!a) { tally.did = false; return; }
+        }
         // "You may put …. If you do, …": whether a card was actually moved.
         if (e.optional) tally.did = iids.length > 0;
         if (to === 'battlefield') toBattlefield(iids, e, i);
@@ -2300,7 +2383,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           });
         }
         const others = cards.filter((x) => !taken.includes(x));
-        const restOrder = [...ans.away.filter((x) => others.includes(x)), ...others.filter((x) => !ans.away.includes(x))];
+        let restOrder = [...ans.away.filter((x) => others.includes(x)), ...others.filter((x) => !ans.away.includes(x))];
+        // "Put them back in any order" (608.2d): with more than one card going back on top, the player says the order.
+        if (e.rest === 'top_any_order' && restOrder.length > 1) {
+          const o = ask({ kind: 'order_items', seat, items: restOrder.map((x) => ({ id: x, label: objInfo(table, x)?.name || 'a card' })), top: true, text: `${seatName(seat)}: ${item.source.name} — put them back on top in which order? (the first ends on top)` });
+          if (Array.isArray(o)) restOrder = [...(o as string[]).filter((x) => restOrder.includes(x)), ...restOrder.filter((x) => !(o as string[]).includes(x))];
+        }
         const shown = e.reveal ? cards : e.take?.reveal ? taken : [];
         if (shown.length) out.tableEvents.push({ type: 'reveal', seat, iids: shown });
         if (taken.length && e.take) {
@@ -2433,6 +2521,28 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const st = e.what.stat;
         const limit = st?.stat === 'mana_value' ? amount(st.value) : null;
         if (st && st.stat === 'mana_value' && limit === null) return manual(`cast ${describeSpec(e.what)} without paying its mana cost (mana value limit unknown)`);
+        // "Reveal the top card of your library. You may cast that card without paying its mana cost": that one
+        // card, from where it is (608.2g) — never a card from the hand.
+        if (e.what.quantifier === 'that' && !e.what.exiledWith && (!e.what.zone || e.what.zone === 'library')) {
+          const card = revealedTop ?? context.iid;
+          const at = card && table.cards[card] ? zoneNow(card) : undefined;
+          if (!card || !at || at === 'battlefield' || at === 'gone') {
+            // (A reveal that found no card — an empty library — leaves nothing to cast.)
+            if (!item.effects.some((x) => x.kind === 'reveal')) manual('you may cast that card without paying its mana cost (which card?)');
+            return;
+          }
+          const o = objInfo(table, card);
+          // A land can't be cast (305.1); "play" lets it be played as the land for the turn (the caller checks 305.2b).
+          if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0]) && e.mode !== 'play') return;
+          if (st && limit !== null && o?.manaValue !== undefined && !compareNums(o.manaValue, st.op, limit)) return;
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${item.source.name} — ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost?` });
+          if (a === undefined) return manual(`${seatName(seat)} may ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost`);
+          if (!a) return;
+          (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: at as ZoneId } });
+          // It leaves the library as it is cast: no longer "on top" for what follows (608.2c).
+          if (at === 'library') { const own = table.cards[card].owner; library[own] = library[own].filter((x) => x !== card); castFromLibrary.push(card); }
+          return;
+        }
         const pool = (table.players[seat]?.zones[zone] ?? []).filter((iid) => zoneNow(iid) === zone).filter((iid) => {
           const o = objInfo(table, iid);
           if (!o || /\bland\b/i.test(o.typeLine.split(' — ')[0])) return false;
@@ -2893,7 +3003,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) {
           if (!hasCards(seat)) continue;
           if (e.what === 'hand') { const hand = zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand'); if (hand.length) out.tableEvents.push({ type: 'reveal', seat, iids: hand }); continue; }
-          if (e.what === 'top_of_library') { const top = library[seat][0]; if (top) { out.tableEvents.push({ type: 'reveal', seat, iids: [top] }); lastAffected = [top]; /* "that card" from here on is the card just revealed, not the permanent the trigger was about */ context.iid = top; } continue; }
+          if (e.what === 'top_of_library') { const top = library[seat][0]; if (top) { out.tableEvents.push({ type: 'reveal', seat, iids: [top] }); lastAffected = [top]; /* "that card" from here on is the card just revealed, not the permanent the trigger was about */ context.iid = top; revealedTop = top; } continue; }
           const spec = e.what;
           // "Reveal a card from your hand": the player's choice among the cards that fit.
           const zone = spec.zone ?? 'hand';

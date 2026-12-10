@@ -266,6 +266,10 @@ export type TableEvent =
       to: ZoneId;
       /** Library only: where the cards go. The first id ends up highest. */
       where?: 'top' | 'bottom';
+      /** Rules engine: the cards of a player who left the game leave with them (800.4a); the log says so, not where the table keeps them. */
+      leftGame?: boolean;
+      /** Rules engine: put there in a random order (cascade's rest, 702.85a): the log names them in alphabetical order, never in the order they lie. */
+      random?: boolean;
       /** Battlefield only, one per card. */
       positions?: ({ x: number; y: number } | null)[];
       /** Rules engine: these permanents were sacrificed (701.21), not just put there. */

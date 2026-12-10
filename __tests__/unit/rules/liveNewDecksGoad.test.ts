@@ -131,12 +131,10 @@ describe('"enchanted creature is goaded" (a static ability, 701.15)', () => {
     expect(g.question!.text).toMatch(/Ogre is goaded/);
     g.act({ kind: 'answer', seat: 1, answer: [] });
     expect(g.question!.text).toMatch(/Not allowed: .*Ogre is goaded: it must attack if able/);
-    // Attacking the Aura's controller while Cara is open isn't allowed either.
+    // Attacking the Aura's controller while Cara is open isn't allowed either: that attack is never offered
+    // (play council PC-06), so the Ogre goes at Cara without a "whom" question.
     g.act({ kind: 'answer', seat: 1, answer: [ogre] });
-    g.act({ kind: 'answer', seat: 1, answer: 0 });
-    expect(g.question!.text).toMatch(/must attack a player other than Gabo/);
-    g.act({ kind: 'answer', seat: 1, answer: [ogre] });
-    g.act({ kind: 'answer', seat: 1, answer: 1 });
+    expect(g.question?.kind === 'choose_option' && /attacks whom/.test(g.question.text)).toBe(false);
     // "Goaded creatures your opponents control can't block" doesn't matter here; Cara may block with her Wolf or not.
     until(g, (x) => x.t.players[2].life < 40 || x.t.step === 'main2', () => []);
     expect(g.t.players[2].life).toBe(36);
@@ -165,7 +163,6 @@ describe('"whenever a goaded creature attacks, it deals 1 damage to its controll
     g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
     until(g, (x) => x.t.activeSeat === 1 && !!x.snap.pending, () => []);
     g.act({ kind: 'answer', seat: 1, answer: [ogre] });
-    g.act({ kind: 'answer', seat: 1, answer: 1 });
     until(g, (x) => x.t.players[1].life < 40, () => []);
     // The Ogre dealt 1 to Ana, its controller.
     expect(g.t.players[1].life).toBe(39);

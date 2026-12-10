@@ -300,6 +300,13 @@ export class TableEngine {
             if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
           }
         }
+        // A search that says to reveal what it found (701.20): everyone reads the name, though it goes to a hand.
+        if (event.type === 'search_library' && event.reveal) {
+          for (const { iid } of event.found) {
+            const c = state.cards[iid];
+            if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (state.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: state.defs[c.defId] }; }
+          }
+        }
         // A card that moved from a hidden zone into a public one (a land played, a spell cast) is named:
         // everyone sees it now. Its id is hidden only while it's in the hand or library.
         let seen = redact(event, v, state, this.peekFor(v));

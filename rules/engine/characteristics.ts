@@ -230,6 +230,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // Combat and "modified" (700.9: counters, or equipped / enchanted by its controller's permanent), for filters.
   const attacking = new Set((overlay.combat?.attackers ?? []).map((a) => a.iid));
   const blocking = new Set(Object.keys(overlay.combat?.blockers ?? {}));
+  // Whom each attacker attacks ("creatures attacking your opponents have …").
+  const attackingWhom = new Map((overlay.combat?.attackers ?? []).map((a) => [a.iid, a.defender] as const));
   // Worked out once per computation, not once per static per permanent (a board of 100 tokens and a
   // few anthems made this quadratic on every table change: whole seconds on a phone).
   const equippedByOwn = new Set<string>();
@@ -242,7 +244,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const baseOf = (iid: string) => { let b = bases.get(iid); if (!b) { b = objInfo(table, iid)!; bases.set(iid, b); } return b; };
   const info = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
-    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}), ...(overlay.copyExceptions?.[iid]?.noManaCost ? { manaValue: 0, manaCost: '' } : {}) };
+    return { ...baseOf(iid), ...(w.name ? { name: w.name } : {}), controller: w.controller, typeLine: typeLineOf(w), power: w.power, toughness: w.toughness, keywords: [...w.keywords], attacking: attacking.has(iid), ...(attackingWhom.has(iid) ? { attackingSeat: attackingWhom.get(iid)! } : {}), blocking: blocking.has(iid), modified: modifiedSet.has(iid), ...(w.allCreatureTypes ? { allCreatureTypes: true } : {}), ...(overlay.copyExceptions?.[iid]?.noManaCost ? { manaValue: 0, manaCost: '' } : {}) };
   };
   // ("For as long as it has a blight counter on it": such an effect waits while the counter is gone.)
   const effects = (overlay.effects ?? []).filter((e) => work.has(e.iid) && !(e.whileCounter && !((table.cards[e.iid]?.counters[e.whileCounter] ?? 0) > 0))).sort((a, b) => a.seq - b.seq);

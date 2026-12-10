@@ -83,7 +83,7 @@ export interface AttackTax { source: string; mana: string | null; words: string 
 /** Whom or what a creature could attack: a player, or a planeswalker that player controls. */
 export interface AttackOption { defender: SeatId; planeswalker?: string; taxes: AttackTax[] }
 /** A creature that could attack now, where, and the requirements on it ("goaded", "attacks each combat if able"). */
-export interface AttackChoice { iid: string; options: AttackOption[]; must: string[] }
+export interface AttackChoice { iid: string; options: AttackOption[]; must: string[]; /** Options that obey fewer requirements than a free one does (508.1d): not to be offered. */ worse?: AttackOption[] }
 
 /** The players the active player could attack (the goldfish at a solo table). */
 function defendersOf(view: EngineView): SeatId[] {
@@ -247,8 +247,14 @@ export function attackChoices(view: EngineView, behaviourOf: BehaviourOf, chars?
     if (!options.length) continue;
     const reqs = attackRequirements(ctx, iid, warn);
     const rule = aloneRule(ctx, iid, 'attack', warn);
-    const must = reqs.length && !rule.alone && !rule.unlessAlone && bestAttack(reqs, options).score > 0 ? [reqs[0].words] : [];
-    out.push({ iid, options, must });
+    const best = reqs.length && !rule.alone && !rule.unlessAlone ? bestAttack(reqs, options) : { score: 0, option: null };
+    const obeys = (o: AttackOption) => reqs.filter((r) => r.ok(o)).length;
+    // 508.1d: where a free attack obeys more requirements than another (a goaded creature and its goader), the
+    // lesser one is never legal for this creature: the question leaves it out and says why.
+    const worse = best.option ? options.filter((o) => obeys(o) < best.score) : [];
+    const narrow = best.option ? reqs.filter((r) => r.ok(best.option!) && worse.some((o) => !r.ok(o))) : [];
+    const must = best.score > 0 ? [(narrow[narrow.length - 1] ?? reqs[0]).words] : [];
+    out.push({ iid, options, must, ...(worse.length ? { worse } : {}) });
   }
   return out;
 }
@@ -790,7 +796,8 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const power = amountOf(src);
     if (power <= 0) continue; // 510.1a
     // 506.4c: the planeswalker it attacked is gone: it is still attacking, but nothing; unblocked, it deals no damage.
-    const defenderTarget: DamageTo | null = a.planeswalker ? (ctx.chars(a.planeswalker) ? { iid: a.planeswalker } : null) : { seat: a.defender };
+    // 800.4e: combat damage isn't assigned to a player who has left the game (they lost in the first-strike step).
+    const defenderTarget: DamageTo | null = a.planeswalker ? (ctx.chars(a.planeswalker) ? { iid: a.planeswalker } : null) : view.table.players[a.defender]?.lost ? null : { seat: a.defender };
     const blockers = a.blockedBy.filter((b) => ctx.chars(b));
     const trample = has(src, 'trample');
     if (!a.blocked) { if (defenderTarget) push({ source: a.iid, to: defenderTarget, amount: power, kind: 'unblocked' }); continue; }

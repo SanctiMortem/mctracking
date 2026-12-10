@@ -377,6 +377,9 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
   const { table, overlay } = ctx.view;
   const reps = activeReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
+  // The table as it was just before these permanents entered (worked out only when a rule needs it).
+  let before: ReturnType<typeof charsFor> | null = null;
+  const charsBefore = () => (before ??= charsFor({ ...ctx.view, table: { ...table, players: table.players.map((p) => ({ ...p, zones: { ...p.zones, battlefield: p.zones.battlefield.filter((x) => !entered.includes(x)) } })) } }, ctx.behaviourOf));
   const out: TableEvent[] = [];
   for (const iid of entered) {
     const c = table.cards[iid];
@@ -437,8 +440,10 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
         // Another permanent's rule ("each other creature you control enters with counters equal to THIS creature's
         // toughness"): "this" is the permanent that says so, "that" the one entering.
+        // 614.12: the number is fixed before the permanent is on the battlefield, so what the entering permanents'
+        // own static abilities do to others (a lord raising that toughness) isn't counted yet.
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
-          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: chars }
+          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore() }
           : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
