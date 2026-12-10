@@ -1340,7 +1340,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const pick = (a as string[])[0] ?? '';
     if (walkers.includes(pick)) return { defender: ctx.charsOf?.(pick)?.controller ?? table.cards[pick].controller, planeswalker: pick };
     const n = Number(pick.slice(1));
-    return { defender: among.includes(n) ? n : among[0] };
+    // 508.4: its controller chooses: an answer that names none of them is refused (the question stays), never guessed.
+    if (!/^p-?\d+$/.test(pick) || !among.includes(n)) throw new Error(`${item.source.name}: choose which player${walkers.length ? ' or planeswalker' : ''} it attacks (508.4)`);
+    return { defender: n };
   };
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
