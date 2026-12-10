@@ -527,7 +527,7 @@ export function matches(
 export function contextOf(ev: GameEvent): TriggerContext {
   switch (ev.kind) {
     // "That spell's mana value" (the spell as cast, its X included; 202.3).
-    case 'cast': return { player: ev.seat, ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}), spell: spellInfo(ev) };
+    case 'cast': return { player: ev.seat, ...(ev.iid ? { castIid: ev.iid } : {}), ...(ev.obj.manaValue !== undefined ? { lki: { manaValue: ev.obj.manaValue + (ev.obj.hasXInCost ? ev.info?.x ?? 0 : 0) } } : {}), spell: spellInfo(ev) };
     case 'step': return { player: ev.activeSeat };
     case 'draws': return { player: ev.seat };
     case 'life': return { player: ev.seat, amount: Math.abs(ev.delta) };

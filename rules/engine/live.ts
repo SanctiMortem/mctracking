@@ -37,7 +37,7 @@ import { charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
-import { doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
+import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
@@ -335,6 +335,9 @@ class AskNeeded extends Error {
   constructor(readonly question: Question) { super(question.text); }
 }
 
+/** In place of an answer: the player asked has left the game (800.4f–h); what was being done goes on with the answers so far. Never sent by a phone. */
+const WITHDRAWN = { withdrawn: true } as unknown as Answer;
+
 /** Does this answer fit that question? (A replay after the table changed could misalign them.) */
 function fits(q: Question, a: Answer): boolean {
   switch (q.kind) {
@@ -409,14 +412,22 @@ class Live {
   };
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
+    const before = this.table;
     const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}) });
     this.table = s.table;
+    // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
+    // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
+    for (const e of s.happened) {
+      if (e.kind !== 'leaves' || !e.obj.faceDown || !e.obj.iid || e.obj.isToken || !(e.to === 'hand' || e.to === 'library' || e.to === null)) continue;
+      const was = before.cards[e.obj.iid]?.faceDown ? before.defs[before.cards[e.obj.iid].defId]?.name : undefined;
+      if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
+    }
     this.snap = { ...this.snap, overlay: s.overlay };
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
     this.sayUnsure(activeStatics(this.view, this.behaviourOf, true).filter((x) => !x.certain).map((x) => `${nameOfCard(this.table, x.sourceIid)}: the engine can't tell whether the condition of its static ability holds, so it isn't applied`), 'if it does hold, apply it by hand');
-    for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
     if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved });
@@ -1408,7 +1419,11 @@ class Live {
       const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
       // 702.127b: a half with aftermath is cast only from the graveyard.
       const aftermath = (k: number) => isSplit && b!.faces[k].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
-      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && within(k)
+      // 702.127a, 709.3a: from the graveyard only the aftermath half has a permission of its own; the other half
+      // is offered there only when something lets its controller cast spells from the graveyard.
+      const yardOnlyAftermath = isSplit && zone === 'graveyard' && !duringResolution && !grant && (aftermath(0) || aftermath(1))
+        && !activeStatics(this.view, this.behaviourOf).some((s) => s.effect.kind === 'play_from' && s.controller === seat && s.effect.zone === 'graveyard');
+      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && !(yardOnlyAftermath && !aftermath(k) && cast.half === undefined) && within(k)
         && !(duringResolution && (isSplit || isAdventure) && this.uncastableNow(seat, iid, k)));
       if (cast.half === undefined) {
         const open = can.filter((k) => !problem(k));
@@ -1426,6 +1441,8 @@ class Live {
         }
       } else {
         if (cast.half !== 'fuse' && !can.includes(cast.half)) throw new Error(`${def.name}: it was exiled on an adventure, so only ${halves![0].name} can be cast from there`);
+        // (The half without aftermath, named outright from the graveyard: by hand, with the usual word.)
+        if (yardOnlyAftermath && cast.half !== 'fuse' && !aftermath(cast.half)) this.permissionFor(seat, iid, zone as ZoneId, 'cast');
         const p = cast.half === 'fuse' ? problem(0) ?? problem(1) : problem(cast.half);
         if (p) throw new Error(p);
       }
@@ -1437,7 +1454,9 @@ class Live {
     // 702.103b: cast bestowed, it is an Aura enchantment spell (not a creature spell).
     const castType = cast.alt === 'bestow' ? `${(def.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` : backDef?.typeLine ?? half?.typeLine ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
     const castCost = backDef ? null : half ? half.manaCost : ownManaCost(def);
-    const castValue = backDef ? undefined : half ? halfManaValue(half.manaCost) : def.manaValue;
+    const castValue = backDef ? (backDef.manaCost ? halfManaValue(backDef.manaCost) : undefined) : half ? halfManaValue(half.manaCost) : def.manaValue;
+    // 709.3b, 712.6e: the colours of the half or face being cast (a fused spell has both halves', 709.4d).
+    const castColors = backDef ? backDef.colors ?? (backDef.manaCost ? costColors(backDef.manaCost) : def.colors ?? []) : half ? costColors(half.manaCost) : def.colors ?? [];
     const asAdventure = isAdventure && cast.half === 1;
     // 702.127: a half with aftermath is cast from the graveyard (and only from there), and exiled afterwards.
     if (isSplit && b!.faces[face].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath')) {
@@ -1613,7 +1632,7 @@ class Live {
     // 702.102c: fused, both halves' instructions, the left one first (each with its own targets).
     if (built && isSplit && cast.half === 'fuse') {
       const other = b!.faces[1].abilities.find((a) => a.kind === 'spell');
-      if (other?.kind === 'spell') { built.effects = [...built.effects, ...other.effects]; built.source = { ...built.source, name: def.name }; }
+      if (other?.kind === 'spell') { built.effects = [...built.effects, ...other.effects]; built.source = { ...built.source, name: def.name }; built.text = def.name; }
     }
     // 702.96b: overloaded, "target" becomes "each" (no targets).
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
@@ -1752,7 +1771,7 @@ class Live {
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
     // Keywords the spell has, printed or given while it's cast ("spells you cast with mana value 6 or greater have cascade").
-    const castEvent = (keywords: string[]): Extract<GameEvent, { kind: 'cast' }> => ({ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords, colors: def.colors ?? [], ...(typeof def.manaValue === 'number' ? { manaValue: def.manaValue + (cast.x ?? 0) * ((def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}) }, priorCasts: prior, info: cast });
+    const castEvent = (keywords: string[]): Extract<GameEvent, { kind: 'cast' }> => ({ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords, colors: castColors, ...(typeof def.manaValue === 'number' ? { manaValue: def.manaValue + (cast.x ?? 0) * ((def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}) }, priorCasts: prior, info: cast });
     const memoryNow = this.snap.overlay.memory?.turn === this.table.turn ? this.snap.overlay.memory : undefined;
     const earlier = (memoryNow?.events ?? []).flatMap((e) => (e.kind === 'cast' && e.seat === seat ? [spellInfo(e)] : []));
     const asSpell = spellInfo(castEvent([]));
@@ -1764,7 +1783,7 @@ class Live {
       this.note(`${castName} has ${pe.nextSpell.join(', ')}${pe.source ? ` (${pe.source})` : ''}`);
     }
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: def.colors ?? [], ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
+      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
       ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour, face } : undefined);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.sayUnsure(d.unsure);
@@ -1785,12 +1804,13 @@ class Live {
    */
   private castFaceDown(seat: SeatId, iid: string, how: 'morph' | 'megamorph' | 'disguise', zone: ZoneId, pay?: Payment) {
     const card = this.table.cards[iid];
-    if (zone !== 'hand') throw new Error('Cast it face down from your hand (702.37c)');
+    // 702.37c, 702.168a: from any zone it could be cast from (the command zone, with the tax on top of {3}: 903.8).
+    if (zone === 'library') throw new Error('Cast it face down from your hand, command zone, graveyard or exile (702.37c); from the library, do it by hand');
     if (!faceUpCost(this.table, this.behaviourOf, iid)) throw new Error(`${this.table.defs[card.defId]?.name}: it has no morph or disguise`);
     this.checkTiming(seat, iid, { kind: 'cast' });
     this.settleWith([{ type: 'flip', seat, iid, faceDown: true }], []);
     const name = publicName(this.table, iid);
-    const cast: CastInfo = { from: 'hand', faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
+    const cast: CastInfo = { from: zone, faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
     this.tapSources(seat, pay);
     // {3}, less what an effect takes off ("the next face-down creature spell you cast this turn costs {3} less").
     const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, null, [], { faceDown: true });
@@ -2366,7 +2386,7 @@ class Live {
     delete this.snap.pending;
     if (p.kind === 'targets') {
       const item = this.stack.items.find((i) => i.id === p.itemId);
-      if (!item) return;
+      if (!item || answer === WITHDRAWN) return;
       const ids = (answer as string[]) ?? [];
       // Limits on the whole choice ("that share a creature type", "with total mana value X or less").
       const spec = targetSlots(item.effects).find((s) => s.slot === p.slot)?.spec;
@@ -2387,9 +2407,11 @@ class Live {
       this.askNextTargets();
       return;
     }
-    if (p.kind === 'combat') { this.nextStep([], {}, [...p.answers, answer]); return; }
-    if (p.kind === 'resolve') this.resolveTop([...p.answers, answer]);
-    else this.nextStep([...p.answers, answer]);
+    // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
+    const given = answer === WITHDRAWN ? p.answers : [...p.answers, answer];
+    if (p.kind === 'combat') { this.nextStep([], {}, given); return; }
+    if (p.kind === 'resolve') this.resolveTop(given);
+    else this.nextStep(given);
   }
 
   /** "As this transforms into [the other face], …": that face's own instructions for the moment it turns (not a trigger). */
@@ -2496,7 +2518,9 @@ class Live {
       if (r.outcome === 'resolved' && srcDef && this.isPermanentCard(src, top.cast?.face) && !(layoutOf(srcDef) === 'adventure' && top.cast?.half === 1)) {
         tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1 }];
         // "Copy target creature spell, except it isn't legendary": the token has the copy's exceptions (707.9b).
-        if (top.copyExceptions) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions }];
+        // 707.10: the copy has the spell's X; a copied Aura spell's token enters attached to the copy's target (303.4a).
+        const auraOn = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t)?.iid : undefined;
+        if (top.copyExceptions || top.cast?.x !== undefined || auraOn) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions ?? {}, ...(top.cast?.x !== undefined ? { cast: top.cast } : {}), ...(auraOn ? { attachTo: auraOn } : {}) }];
         this.note(`${top.source.name}: the copy becomes a token (707.10f)`);
       }
     } else if (top.kind === 'spell' && src && where && where !== 'battlefield') {
@@ -2791,7 +2815,7 @@ class Live {
     }
     this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
     this.stack = r.stack;
-    for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat });
+    for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // 502.4: nobody gets priority in the untap step; the turn goes straight on to upkeep.
     if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
     const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
@@ -3247,6 +3271,32 @@ function untouched(table: TableState): boolean {
 
 /** `rng`: the dice for who goes first (tests and scripts give their own). */
 export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
+  let r = rulesStepOnce(table, action, behaviourOf, rng);
+  // 800.4f–h: the player being asked has left the game (they conceded with the question open): the question is
+  // withdrawn and what was being done goes on without them (a cost is not paid; what they would have chosen among
+  // left with them). Only if the same thing still asks them is the plain answer taken in their place, and said.
+  for (let guard = 0; guard < 5 && !r.error; guard++) {
+    const last = r.events[r.events.length - 1];
+    const snap = last?.type === 'rules' ? (last.state as unknown as RulesSnapshot | null) : null;
+    const p = snap?.pending;
+    if (!snap || !p || snap.stuck || !(table.players[p.seat]?.lost || r.events.some((e) => e.type === 'player_lost' && e.seat === p.seat))) break;
+    let after: TableState;
+    try { after = r.events.reduce(apply, table); } catch { break; }
+    if (gameEnded(after)) break;
+    const q = snap.private?.[String(p.seat)]?.question;
+    // Their own action was waiting for the answer (a spell they were casting): it is dropped.
+    const own = p.kind === 'replay' && p.action.kind !== 'manual' && 'seat' in p.action && p.action.seat === p.seat;
+    const next = rulesStepOnce(after, own ? { kind: 'cancel', seat: p.seat } : { kind: 'answer', seat: p.seat, answer: guard === 0 || !q ? WITHDRAWN : defaultAnswer(q) }, behaviourOf, rng);
+    if (next.error || !next.events.length) { if (guard === 0 && !own && q) continue; break; }
+    const end = next.events[next.events.length - 1];
+    const note = guard === 0 || own ? '' : `${after.players[p.seat]?.name} left the game while being asked "${p.text}": the engine took the plain choice in their place (800.4g: the controller of that effect picks another player to choose; fix it by hand if it matters)`;
+    const told = note && end.type === 'rules' && end.state ? { ...end, state: { ...end.state, notes: [...((end.state as unknown as RulesSnapshot).notes ?? []), note], recent: [...((end.state as unknown as RulesSnapshot).recent ?? []), note] } as typeof end.state } : end;
+    r = { events: [...r.events, ...next.events.slice(0, -1), told] };
+  }
+  return r;
+}
+
+function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const current = snapshotOf(table);
   if (current?.stuck) {
@@ -3289,7 +3339,7 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     const { pending: _asked, ...rest } = current;
     void _asked;
     const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
-    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current, rng);
+    return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng);
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)

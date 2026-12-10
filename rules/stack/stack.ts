@@ -70,6 +70,8 @@ export interface TriggerContext {
   player?: SeatId;
   /** A spell on the stack the trigger is about (storm: "copy it"). */
   stackId?: string;
+  /** For a "whenever … casts a spell" trigger: the card of that spell ("copy that spell" finds it on the stack by this). */
+  castIid?: string;
   /** Several objects ("sacrifice them"): a delayed trigger about the tokens it made. */
   iids?: string[];
   /** The object involved; for a death, the card now in the graveyard. */
@@ -146,7 +148,7 @@ export type StackEvent =
   /** The step changed: clear passes, active player gets priority (117.3a). */
   | { type: 'new_step'; activeSeat: SeatId; seats?: SeatId[] }
   /** A player lost or conceded (800.4a): their spells and abilities leave the stack, they stop getting priority. */
-  | { type: 'player_left'; seat: SeatId }
+  | { type: 'player_left'; seat: SeatId; /** The cards that player owns: a spell that is one of them leaves the stack too, whoever cast it. */ owned?: string[] }
   /** These objects left the zone they were in (400.7): items that target them keep the target, marked as gone (608.2b). */
   | { type: 'targets_left'; iids: string[] }
   /**
@@ -384,13 +386,16 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       if (!s.seats.includes(event.seat)) break;
       const after = nextSeat(s, event.seat);
       s.seats = s.seats.filter((x) => x !== event.seat);
-      for (const it of s.items.filter((x) => x.controller === event.seat)) s.history.push({ item: it, outcome: 'removed', by: 'engine', reason: 'its controller left the game (800.4a)' });
-      s.items = s.items.filter((x) => x.controller !== event.seat);
+      const theirs = (x: StackItem) => x.controller === event.seat || (x.kind === 'spell' && !x.copy && !!x.source.iid && !!event.owned?.includes(x.source.iid));
+      for (const it of s.items.filter(theirs)) s.history.push({ item: it, outcome: 'removed', by: 'engine', reason: it.controller === event.seat ? 'its controller left the game (800.4a)' : 'its owner left the game (800.4a)' });
+      s.items = s.items.filter((x) => !theirs(x));
       s.pendingTriggers = s.pendingTriggers.filter((x) => x.controller !== event.seat);
       s.mustOrder = s.mustOrder.filter((x) => x !== event.seat);
       s.passed = [];
       if (s.priority === event.seat) s.priority = s.seats.length ? after : null;
       flushTriggers(s);
+      // Everyone had passed with an empty stack (the next step was being set up, e.g. blockers asked): still so.
+      if (state.stepEnded && !s.items.length && !s.pendingTriggers.length) s.stepEnded = true;
       break;
     }
     case 'targets_left': {

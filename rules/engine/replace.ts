@@ -48,6 +48,8 @@ export interface ReplaceCtx {
   castOf?: Record<string, CastInfo>;
   /** Permanents entering now that weren't cast (returned from a graveyard, exile or a library): X is 0 for them (107.3m). */
   notCast?: string[];
+  /** Tokens entering now that are copies of Aura spells: what each enters attached to (the copy's target, 707.10f, 303.4a). */
+  attachTo?: Record<string, string>;
   /** Damage each numbered prevention shield has prevented so far in this batch of damage (615.7), by the shield's `seq`. */
   shieldUsed?: Record<number, number>;
   /**
@@ -427,6 +429,21 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         break;
       }
       case 'draw': {
+        // 903.9b: a draw puts the top card of the library into the hand (121.1), so a commander lying there may go to the
+        // command zone instead; that draw is replaced (no other card is drawn for it). Only its owner is asked.
+        const pushDraw = (d: Extract<TableEvent, { type: 'draw' }>) => {
+          const top = (table.players[d.seat]?.zones.library ?? []).slice(0, Math.max(0, d.count));
+          if (!top.some((iid) => table.cards[iid]?.commander && table.cards[iid].owner === d.seat)) { out.push(d); return; }
+          let run = 0;
+          const parts: TableEvent[] = [];
+          for (const iid of top) {
+            if (table.cards[iid]?.commander && table.cards[iid].owner === d.seat && destination(iid, 'hand', ctx, reps) === 'command') { if (run) parts.push({ ...d, count: run }); run = 0; parts.push({ type: 'move', seat: d.seat, iids: [iid], to: 'command' }); }
+            else run++;
+          }
+          run += d.count - top.length;
+          if (run) parts.push({ ...d, count: run });
+          out.push(...parts);
+        };
         // "Can't draw more than one card each turn" (101.2: the rest of the draw doesn't happen).
         const cap = e.count > 0 ? drawCap(ctx.view, ctx.behaviourOf, e.seat) : null;
         if (cap) {
@@ -435,14 +452,14 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           const allowed = Math.max(0, Math.min(e.count, 1 - before));
           drawnHere.set(e.seat, (drawnHere.get(e.seat) ?? 0) + allowed);
           if (allowed < e.count) ctx.notes.push(`${table.players[e.seat]?.name} can't draw more than one card this turn (${ruleSource(ctx.view, cap)})`);
-          if (allowed > 0) out.push({ ...e, count: allowed });
+          if (allowed > 0) pushDraw({ ...e, count: allowed });
           break;
         }
         // "If you would draw a card (except the first one in your draw step), draw two instead."; "if an opponent
         // would draw a card, instead you draw a card"; ones the engine leaves by hand. Each applies once (614.5).
         type DrawRep = ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'instead' }> };
         let rest = reps.filter((x): x is DrawRep => x.effect.kind === 'instead' && 'on' in x.effect.event && x.effect.event.on === 'draws' && whoCovers(x.effect.event.who, e.seat, x.controller));
-        if (!rest.length) { out.push(e); break; }
+        if (!rest.length) { pushDraw(e); break; }
         const drewInDrawStep = (ctx.view.overlay.memory?.events ?? []).some((m) => m.kind === 'draws' && m.seat === e.seat && m.firstInDrawStep);
         const firstHere = table.step === 'draw' && e.seat === table.activeSeat && !drewInDrawStep;
         /** "Draw N instead": how many, and who draws them (the effect's "you" is its controller). */
@@ -476,7 +493,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
             else if (a === true) { ctx.notes.push(`${src}: ${many} draw${many === 1 ? ' was' : 's were'} replaced, no card drawn — do what it says instead by hand${many === 1 ? '' : ', once for each'}`); count = exempt; }
           }
         }
-        if (count > 0) out.push({ ...e, count });
+        if (count > 0) pushDraw({ ...e, count });
         break;
       }
       default:
@@ -596,6 +613,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     let tapped = false;
     /** The permanent whose "… enter untapped" covers this one (614.1d), when there is one. */
     let untappedBy: string | null = null;
+    let copied: { defId: string; face: number } | null = null;
     // 306.5b / 122.6: a planeswalker enters with loyalty counters equal to its printed loyalty
     // (the starting loyalty of the face that's up; a copy's own, 707.2).
     if (/\bplaneswalker\b/i.test(me.typeLine) && c.counters.loyalty === undefined) {
@@ -669,7 +687,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // own static abilities do to others (a lord raising that toughness) isn't counted yet.
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
           ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore() }
-          : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
+          : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: copied && ctx.castOf[iid].x === undefined ? { ...ctx.castOf[iid], x: 0 } : ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
         if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
@@ -706,24 +724,33 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       if (e.kind === 'enters_as_copy' && r.sourceIid === iid) {
         // Clone (707.2, 614.1c): as it enters, its controller chooses what it copies; it enters as that.
+        // A number the description compares with ("mana value up to the mana spent to cast this") is worked out for
+        // the entering card; when the engine can't know it (paid by hand), everything else that fits is offered, with a word.
+        const seen = { controller: r.controller, sourceIid: r.sourceIid, amount: (a: Amount) => evalAmount(a, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0, manaSpent: 0 } } : {}) }) };
+        let unsureCopy = false;
         const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !entered.includes(x)).filter((x) => {
           const o = chars(x);
-          return o && covers({ ...e.of, zone: undefined }, o, r) === true;
+          if (!o) return false;
+          const m = covers({ ...e.of, zone: undefined }, o, r) ?? fitsObject({ ...e.of, zone: undefined, quantifier: 'a' }, o, seen);
+          if (m !== null || !e.of.stat) return m === true;
+          if (fitsObject({ ...e.of, zone: undefined, quantifier: 'a', stat: undefined }, o, seen) !== true) return false;
+          unsureCopy = true;
+          return true;
         });
+        if (unsureCopy) ctx.notes.push(`${nameOf(table, iid)}: the engine doesn't know the number its text limits the copy by — choose only what it may copy`);
         const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of …` });
         if (a === undefined) { ctx.notes.push(`${nameOf(table, iid)}: choose what it enters as a copy of`); continue; }
         const pick = (a as string[]).find((x) => among.includes(x));
         if (!pick) continue;
         const target = table.cards[pick];
-        if (target.faceDown) {
-          // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
-          // no name, types or abilities. The hidden card is never copied (nobody learns what it is).
-          ctx.overlayOut?.push({ type: 'effect', effect: { kind: 'becomes', iid, power: 2, toughness: 2, setTypes: ['creature'], colors: [], loseAbilities: true, until: 'permanent', by: c.controller, turn: table.turn, source: null } });
-          ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
-          continue;
-        }
-        const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: defIdOf(target) };
+        // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
+        // no name, subtypes, abilities or mana cost. The hidden card is never copied (nobody learns what it is).
+        if (target.faceDown) ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
+        // 707.8: of a double-faced permanent, the face that is up.
+        const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), ...(!target.faceDown && table.defs[defIdOf(target)]?.faces?.length ? { face: target.faceIndex } : {}) };
         out.push(becomes);
+        copied = { defId: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), face: target.faceDown ? 0 : target.faceIndex };
+        if (target.faceDown) continue;
         // 614.12, 707.5 (the copy effect first, 616.1c): it enters as that object, so the copied card's own "enters tapped",
         // "enters with counters" and "as this enters, choose" apply to it, and a Saga's or planeswalker's first counters.
         me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
@@ -744,8 +771,11 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     // 303.4f: an Aura put onto the battlefield without being cast: its controller chooses what it
     // enchants as it enters (not a target: hexproof doesn't stop it). With nothing legal it stays
     // unattached, and 704.5m puts it into the graveyard.
-    const aura = !c.attachedTo ? enchantSpec(ctx.behaviourOf(defIdOf(c)), c.faceIndex) : null;
-    if (aura) {
+    // (707.5: a permanent that entered as a copy of an Aura is that Aura as it enters.)
+    const aura = !c.attachedTo ? enchantSpec(ctx.behaviourOf(copied?.defId ?? defIdOf(c)), copied?.face ?? c.faceIndex) : null;
+    const onto = ctx.attachTo?.[iid];
+    if (onto && table.players.some((p) => p.zones.battlefield.includes(onto))) out.push({ type: 'attach', seat: c.controller, iid, to: onto });
+    else if (aura) {
       const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
         const o = x !== iid ? chars(x) : null;
         return !!o && covers({ ...aura, quantifier: 'a', zone: undefined }, o, { controller: c.controller, sourceIid: iid }) === true;

@@ -71,6 +71,24 @@ export function halfManaValue(cost: string | null): number {
   return n;
 }
 
+/** The colours of a mana cost (202.2): "{1}{R}{W/U}" → W, U, R (in WUBRG order). */
+export function costColors(cost: string | null | undefined): string[] {
+  const seen = new Set<string>();
+  for (const m of (cost ?? '').matchAll(/\{([^}]+)\}/g)) for (const ch of m[1].split('/')) if ('WUBRG'.includes(ch) && ch.length === 1) seen.add(ch);
+  return [...'WUBRG'].filter((ch) => seen.has(ch));
+}
+
+/**
+ * A Room on the battlefield has the name and mana cost of its unlocked doors only (709.5): with one
+ * door unlocked it is that half, with none it has no name, no mana cost and no colour.
+ */
+export function roomNow(def: Def | undefined | null, chosen: Record<string, string> | undefined): { name: string; manaCost: string; manaValue: number; colors: string[] } | null {
+  if (layoutOf(def) !== 'room') return null;
+  const open = halvesOf(def)!.filter((_, i) => chosen?.[`door${i}`] === '1');
+  const manaCost = open.map((h) => h.manaCost ?? '').join('');
+  return { name: open.map((h) => h.name).join(' // '), manaCost, manaValue: open.reduce((t, h) => t + halfManaValue(h.manaCost), 0), colors: costColors(manaCost) };
+}
+
 /** Is this door of a Room locked (709.5c)? An ability tagged with a door works only while that door is unlocked. */
 export const doorLocked = (chosen: Record<string, string> | undefined, a: { door?: number }): boolean => a.door !== undefined && chosen?.[`door${a.door}`] !== '1';
 

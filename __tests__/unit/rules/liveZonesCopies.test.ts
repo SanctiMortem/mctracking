@@ -108,8 +108,9 @@ describe('a copy of a face-down creature (707.2, 708.2)', () => {
     settle(g, (q) => (q.kind === 'choose_objects' ? [hidden] : true));
     const mirror = g.field('Mirror', 1)[0];
     expect(mirror).toBeDefined();
-    expect(g.t.cards[mirror].copyOf).toBeUndefined();
-    expect(chars(g, mirror)).toMatchObject({ power: 2, toughness: 2 });
+    // (Council B11a-15: it copies the nameless face-down 2/2 itself, never the hidden card.)
+    expect(g.t.cards[mirror].copyOf).toBe('token:face-down-copy');
+    expect(chars(g, mirror)).toMatchObject({ name: '', power: 2, toughness: 2 });
     expect(life(g)).toEqual([40, 40]);
     expect(notes(g)).not.toMatch(/Greeter/);
     expectReplays(g);
