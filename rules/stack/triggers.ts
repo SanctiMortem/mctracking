@@ -138,6 +138,8 @@ export interface Listener {
   controller: SeatId;
   zone: ZoneId | 'stack';
   behaviour: CardBehaviour | null;
+  /** For a spell being cast: how (kicked, X, from where), for "when you cast this spell, if it was kicked" (702.33d). */
+  cast?: CastInfo;
   /** What it is attached to (Auras, Equipment), for "equipped / enchanted creature" triggers. */
   attachedTo?: string | null;
   /** A Class's level (716): abilities of a higher level don't work yet. */

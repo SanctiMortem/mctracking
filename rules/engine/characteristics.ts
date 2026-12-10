@@ -67,6 +67,12 @@ function keywordWithQuality(name: string, param?: string): string {
   return `${n} from ${param.trim().toLowerCase().replace(/^from\s+/, '')}`;
 }
 
+/** A keyword an effect gives as an ability: with its cost when it has one ("ward {1}"), like the string form. */
+function keywordWithCost(name: string, param?: string): string {
+  const k = keywordWithQuality(name, param);
+  return k === name.toLowerCase() && param && /^(\{[^}]+\})+$/.test(param.trim()) ? `${k} ${param.trim().toLowerCase()}` : k;
+}
+
 function printed(v: string | null | undefined): number | undefined {
   return v != null && /^-?\d+$/.test(v.trim()) ? Number(v) : undefined;
 }
@@ -459,6 +465,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (s.effect.removeAll) w.keywords.clear();
       for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
       for (const raw of s.effect.keywords) { const k = withChoice(raw.toLowerCase(), s.sourceIid).toLowerCase(); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
+      // A keyword given as an ability with its cost ("have ward {1}"): the same keyword, cost kept (702.21a).
+      for (const a of s.effect.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithCost(a.name, a.param); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     }) })),
     // "… with flying" / the keyword abilities an animate static gives along with the new shape.
     ...late.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['animate'], (w) => {
@@ -473,6 +481,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
         for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
         const from: KeywordSource = { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) };
         for (const raw of e.keywords) { const k = withChoice(raw.toLowerCase(), e.source).toLowerCase(); w.keywords.add(k); w.kw.set(k, from); }
+        for (const a of e.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithCost(a.name, a.param); w.keywords.add(k); w.kw.set(k, from); }
       }
       if (e.kind === 'becomes') for (const k of e.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) }); }
     } }])),

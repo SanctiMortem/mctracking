@@ -1143,7 +1143,15 @@ function mayIfDo(a: string, b: string, c?: string): Effect | null {
 
 /** "Target creature gets +2/+2 and gains trample until end of turn": a pump, then the same object gains. */
 function readPumpAndGrant(clause: string): Effect[] | null {
-  const pg = clause.match(new RegExp(`^(.+?) gets? ([+-]\\w+)/([+-]\\w+) and gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
+  // "Target creature gains protection from [colorless or from] the color of your choice until end of turn" (702.16):
+  // the target as it goes on the stack, the colour as it resolves.
+  const pr = clause.match(/^(.+?) gains? protection from (colorless or from )?the color of your choice until end of turn$/i);
+  const prWhat = pr ? readObject(pr[1]) : null;
+  if (pr && prWhat) {
+    const chosen: Effect[] = [{ kind: 'choose', who: 'you', choice: 'color' }, { kind: 'grant', what: prWhat, keywords: ['protection from the chosen color'], duration: 'end_of_turn' }];
+    return pr[2] ? [{ kind: 'choose_one', who: 'you', options: [[{ kind: 'grant', what: prWhat, keywords: ['protection from colorless'], duration: 'end_of_turn' }], chosen] }] : chosen;
+  }
+  const pg =clause.match(new RegExp(`^(.+?) gets? ([+-]\\w+)/([+-]\\w+) and gains? ((?:${KEYWORDS_GRANTABLE})(?:(?:, and |, | and )(?:${KEYWORDS_GRANTABLE}))*) until end of turn$`, 'i'));
   if (!pg) return null;
   const o = readObject(pg[1]);
   const pw = signed(pg[2]), tg = signed(pg[3]);

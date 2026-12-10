@@ -342,6 +342,8 @@ describe('115.7: changing targets and choosing new targets', () => {
     g.act({ kind: 'start' });
     duel(g, 'Slay', [g.field('Elf', 1)[0]], 'Bend');
     pick(g, 'Sentry');
+    // (702.21a: the ward trigger goes on the stack and asks as it resolves.)
+    for (let k = 0; k < 4 && !g.snap.pending; k++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
     expect(g.question?.kind).toBe('pay');
     expect(g.snap.pending?.seat).toBe(0);
     answer(g, false);

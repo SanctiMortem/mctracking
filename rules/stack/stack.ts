@@ -96,6 +96,8 @@ export interface TriggerContext {
   aboutPlayer?: SeatId;
   /** The X paid for the cycling ability that triggered this (107.3e, 702.29c): "when you cycle this card, create X …". */
   x?: number;
+  /** On a spell's own cast trigger: how the spell was cast ("if it was kicked", 702.33d: known, never asked). */
+  cast?: CastInfo;
   /** On a cast trigger: the spell as it was cast ("if that spell is a …", 608.2h: still known once the spell has left the stack). */
   spell?: import('../engine/objects').ObjInfo;
 }
