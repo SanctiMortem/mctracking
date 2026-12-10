@@ -3,7 +3,7 @@
  * author's scenes got wrong, each pinned here on the phone path with made-up cards.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { type CardSpec, type LiveTable, type Q, life, nameOf, rec, setup, spell, table } from './liveZonesKit';
+import { type CardSpec, type LiveTable, type Q, kw, life, nameOf, rec, setup, spell, table } from './liveZonesKit';
 
 const CARDS: Record<string, CardSpec> = {
   Drake: ['Creature — Drake', '', ['5', '5'], 6],
@@ -27,6 +27,8 @@ const CARDS: Record<string, CardSpec> = {
   'Bait A': ['Creature — Boar', '', ['2', '2']],
   'Bait B': ['Creature — Boar', '', ['2', '2']],
   Giant: ['Creature — Giant', '', ['1', '7']],
+  Fencer: ['Creature — Knight', '', ['2', '2']],
+  Growth: ['Instant', 'Target creature gets +3/+3 until end of turn.'],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   Petrify: spell('Petrify', [{ kind: 'becomes', what: { quantifier: 'target', types: ['creature'] }, setTypes: ['artifact'], duration: 'end_of_turn' }]),
@@ -51,6 +53,7 @@ const RECORDS: Record<string, CardBehaviour> = {
   'Bait B': rec('Bait B', [{ kind: 'static', effect: { kind: 'must', what: { quantifier: 'this' }, action: 'be_blocked' } }]),
   // "This creature can block an additional creature each combat."
   Giant: rec('Giant', [{ kind: 'static', effect: { kind: 'extra_block', what: { quantifier: 'this' }, amount: 1 } }]),
+  Fencer: rec('Fencer', [kw('first strike')]),
 };
 
 type Answer = (q: Q, g: LiveTable) => unknown;
@@ -345,5 +348,52 @@ describe('508.1d, 509.1c: as many requirements as the restrictions allow', () =>
     expect(asked.filter((x) => /Not allowed: Bait [AB] must be blocked if able/.test(x)).length).toBe(1);
     expect(g.snap.overlay.lastCombat?.attackers.map((a) => a.blocked)).toEqual([true, true]);
     expect(life(g)).toEqual([40, 40]);
+  });
+});
+
+describe('510.3, 510.4, 511.2: priority after combat damage and at end of combat', () => {
+  /** Answer the combat questions only; stop at the first priority somebody really holds. */
+  const toStop = (g: LiveTable, answer: Answer) => { for (let i = 0; i < 20 && g.snap.pending; i++) { const q = g.question!; let a = answer(q, g); if (a === undefined) a = q.kind === 'choose_objects' ? [] : 0; g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: a as never }); } return g; };
+
+  it('510.4: between first-strike and regular damage the attacking player, holding a trick, gets priority and can use it', () => {
+    const g = begin([['Growth'], []], [['Fencer', 'Forest'], ['Ogre']]);
+    run(g, fight(['Fencer'], ['Ogre']), (t) => t.t.step === 'combat_damage' && !t.snap.pending);
+    expect(g.snap.overlay.combat?.damageSteps).toBe(1);
+    expect(g.snap.stack.priority).toBe(0);
+    fire(g, 0, 'Growth', 'Fencer');
+    run(g, fight([]), at('main2'));
+    // The Fencer, 5/5 by then, survives the Ogre's 4.
+    expect(g.field('Fencer').length).toBe(1);
+  });
+
+  it('with nothing anybody could do, combat still runs from blocks to the second main phase without a stop', () => {
+    const g = begin([[], []], [['Fencer'], ['Ogre']]);
+    run(g, fight(['Fencer']), (t) => !!t.snap.pending && /block with which/.test(t.snap.pending.text));
+    toStop(g, fight([], ['Ogre']));
+    expect(g.t.step).toBe('main2');
+    expect(g.field('Fencer')).toEqual([]);
+  });
+
+  it('510.3: a raised hand gets its priority in the combat damage step, after the damage', () => {
+    const g = begin([[], []], [['Bear'], ['Ogre']]);
+    run(g, fight(['Bear']), (t) => !!t.snap.pending && /block with which/.test(t.snap.pending.text));
+    // Raised while the blocks are being asked: her next priority is after blocks (509.2); raised again there, after damage.
+    g.act({ kind: 'hold', seat: 1, on: true });
+    toStop(g, fight([]));
+    expect(g.t.step).toBe('declare_blockers');
+    expect(g.snap.stack.priority).toBe(1);
+    g.act({ kind: 'hold', seat: 1, on: true });
+    g.act({ kind: 'pass', seat: 1 });
+    expect(g.t.step).toBe('combat_damage');
+    expect(g.snap.stack.priority).toBe(1);
+    expect(life(g)).toEqual([40, 38]);
+    // 511.2: raised again, it stops at end of combat too; then the turn goes on.
+    g.act({ kind: 'hold', seat: 1, on: true });
+    g.act({ kind: 'pass', seat: 1 });
+    expect(g.t.step).toBe('end_of_combat');
+    expect(g.snap.stack.priority).toBe(1);
+    g.act({ kind: 'pass', seat: 1 });
+    expect(g.t.step).toBe('main2');
+    expect(g.snap.holds ?? []).toEqual([]);
   });
 });
