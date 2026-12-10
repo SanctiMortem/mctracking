@@ -456,6 +456,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       }
       return;
     }
+    // 702.189b: a firebending ability resolved: its controller firebended (the mana was added just before).
+    case 'firebend': h.keywordEvent(h.me, 'firebend'); return;
     // 702.171a: saddle — the Mount becomes saddled until end of turn (noted with the turn it holds for).
     case 'saddle': {
       const iids = h.objects(e.what ?? self, i);

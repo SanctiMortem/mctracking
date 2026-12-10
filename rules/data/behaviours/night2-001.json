@@ -1,0 +1,1509 @@
+{
+ "batch": "night2-001",
+ "createdAt": "2026-12-10T05:33:18.427Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "a1afb796-1b0b-4f41-9c8f-5320c9af5989": {
+   "name": "Absorbing Man and Titania",
+   "typeLine": "Legendary Creature — Human Villain",
+   "faces": [
+    {
+     "name": "Absorbing Man and Titania",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "factor": 2,
+        "source": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Damage from any creature source you control (permanent or card), to anything, combat or not: doubled (CR 614.1a, 616)."
+  },
+  "ff321c13-03ae-4cb9-b371-1242290f8433": {
+   "name": "Aggressive Mining",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Aggressive Mining",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "you",
+        "action": "play_lands"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false,
+       "oncePerTurn": true
+      }
+     ]
+    }
+   ],
+   "notes": "305.1-305.2: its controller can't play lands; the sacrifice ability is once each turn."
+  },
+  "8df42f4a-022c-4fcb-a953-fb165fdbfc13": {
+   "name": "Akki Ember-Keeper",
+   "typeLine": "Enchantment Creature — Goblin Warrior",
+   "faces": [
+    {
+     "name": "Akki Ember-Keeper",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "nontoken",
+          "modified"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spirit",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Modified per CR 700.9; looks back at the creature as it last existed (603.10a). Counts itself if it is modified."
+  },
+  "5a2dfff5-9dba-42f5-bcca-918c16f23807": {
+   "name": "Alchemist's Talent",
+   "typeLine": "Enchantment — Class",
+   "faces": [
+    {
+     "name": "Alchemist's Talent",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 2
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "subtypes": [
+          "Treasure"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "activated",
+          "costs": [
+           {
+            "kind": "tap"
+           },
+           {
+            "kind": "sacrifice",
+            "what": {
+             "quantifier": "this"
+            }
+           }
+          ],
+          "effects": [
+           {
+            "kind": "add_mana",
+            "produces": [],
+            "amount": 2,
+            "choice": "any_one_color"
+           }
+          ],
+          "isManaAbility": true
+         }
+        ],
+        "layer": "6"
+       },
+       "level": 2
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 3
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "condition": {
+        "kind": "mana_spent_from",
+        "what": {
+         "quantifier": "a",
+         "subtypes": [
+          "Treasure"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that",
+           "noun": "spell"
+          }
+         }
+        }
+       ],
+       "level": 3
+      }
+     ]
+    }
+   ],
+   "notes": "Class levels per CR 716. The Treasure-mana test is an intervening if (603.4), so it sits in `condition`."
+  },
+  "e5e8e116-10fe-48b0-b3d8-6edb39bd5f90": {
+   "name": "Alibou, Ancient Witness",
+   "typeLine": "Legendary Artifact Creature — Golem",
+   "faces": [
+    {
+     "name": "Alibou, Ancient Witness",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "artifact",
+          "creature"
+         ]
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "controller": "you",
+         "types": [
+          "artifact",
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "you",
+           "is": [
+            "tapped"
+           ]
+          }
+         }
+        },
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "you",
+           "is": [
+            "tapped"
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "X is counted once, as the ability resolves (CR 608.2h)."
+  },
+  "e0828e8d-f01f-4088-9123-6d923ddb3242": {
+   "name": "Ancestral Anger",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Ancestral Anger",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "that"
+         },
+         "power": {
+          "sum": [
+           1,
+           {
+            "countOf": {
+             "quantifier": "each",
+             "noun": "card",
+             "named": [
+              "Ancestral Anger"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            }
+           }
+          ]
+         },
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "X is locked in on resolution (CR 611.2c); the spell itself is still on the stack then, so it is not counted."
+  },
+  "3d5b6151-d985-423b-8ade-f00958bbd3f6": {
+   "name": "Armed and Armored",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Armed and Armored",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "each",
+          "subtypes": [
+           "Vehicle"
+          ],
+          "controller": "you"
+         },
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "chosen",
+          "subtypes": [
+           "Dwarf"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "any_number",
+          "subtypes": [
+           "Equipment"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Nothing is targeted. Only Vehicles you control as it resolves are affected (CR 611.2c)."
+  },
+  "196962f0-6aff-4198-9e0c-eaf42aeaf147": {
+   "name": "Astor, Bearer of Blades",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Astor, Bearer of Blades",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 7,
+         "take": {
+          "upTo": 1,
+          "to": "hand",
+          "reveal": true,
+          "what": {
+           "quantifier": "a",
+           "subtypes": [
+            "Equipment",
+            "Vehicle"
+           ],
+           "noun": "card"
+          },
+          "optional": true
+         },
+         "rest": "bottom_random"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Equipment"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "equip {1}"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "subtypes": [
+          "Vehicle"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "crew 1"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "The granted equip and crew are extra abilities beside any printed ones."
+  },
+  "9eb9e4c1-fabf-45ff-a584-fbe4b94fb41c": {
+   "name": "Avatar Roku, Firebender",
+   "typeLine": "Legendary Creature — Human Avatar",
+   "faces": [
+    {
+     "name": "Avatar Roku, Firebender",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "any"
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{R}",
+          "{R}",
+          "{R}",
+          "{R}",
+          "{R}"
+         ],
+         "persists": "this_combat"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}{R}{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 3,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Triggers once per declaration with at least one attacker, for any player (CR 508.1, 603.2). Not a mana ability (605.1b: not triggered by a mana ability), so it uses the stack. The mana stays through the steps of this combat."
+  },
+  "7e8f5b34-fd16-4307-9104-17b584b25b14": {
+   "name": "Awakener Druid",
+   "typeLine": "Creature — Human Druid",
+   "faces": [
+    {
+     "name": "Awakener Druid",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "Forest"
+          ]
+         },
+         "power": 4,
+         "toughness": 5,
+         "colors": [
+          "green"
+         ],
+         "addTypes": [
+          "creature"
+         ],
+         "addSubtypes": [
+          "Treefolk"
+         ],
+         "duration": "while_source_on_battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Types are added, not replaced (still a land). If the Druid is gone before the trigger resolves, nothing happens (CR 611.2b)."
+  },
+  "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16": {
+   "name": "Baloth Prime",
+   "typeLine": "Creature — Beast",
+   "faces": [
+    {
+     "name": "Baloth Prime",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "stun",
+        "amount": 6
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Beast",
+          "power": "4",
+          "toughness": "4",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Beast"
+          ],
+          "tapped": true
+         }
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "The one printed entering ability is written as two replacements (tapped; six stun counters) because no single piece holds both. The untap is subject to stun (CR 122.1d): a counter comes off instead."
+  },
+  "b0322e2e-e9f9-4fe2-a7a5-3e49665ad177": {
+   "name": "Bayek of Siwa",
+   "typeLine": "Legendary Creature — Human Assassin",
+   "faces": [
+    {
+     "name": "Bayek of Siwa",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "double strike",
+       "rule": "702.4"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "historic"
+         ]
+        },
+        "keywords": [
+         "double strike"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "disguise",
+       "param": "{1}{R}{W}",
+       "rule": "702.168"
+      }
+     ]
+    }
+   ],
+   "notes": "Historic per CR 700.6."
+  },
+  "78de77ef-c325-4342-869f-042921229577": {
+   "name": "Biotech Specialist",
+   "typeLine": "Creature — Insect Scientist",
+   "faces": [
+    {
+     "name": "Biotech Specialist",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Lander",
+          "types": [
+           "artifact",
+           "Lander"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "artifact"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_opponent",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text: as the author wrote it."
+  },
+  "e9a24ed8-e844-4c50-b386-bc28da9989b1": {
+   "name": "Bitter Work",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Bitter Work",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "target": "player",
+        "perPlayerAttacked": true
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "4",
+         "rule": "701.66"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "turn",
+        "whose": "your"
+       },
+       "keyword": "exhaust"
+      }
+     ]
+    }
+   ],
+   "notes": "First ability: once for each player attacked by at least one creature of yours with power 4 or more as attackers are declared; planeswalkers and battles do not count. Exhaust (CR 702.177a): the ability can be activated once for as long as the permanent stays."
+  },
+  "48deff27-b421-430b-a484-55b4a593010a": {
+   "name": "Black Panther, Wakandan King",
+   "typeLine": "Legendary Creature — Human Noble Hero",
+   "faces": [
+    {
+     "name": "Black Panther, Wakandan King",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this_or_another",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "land"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "move_counters",
+         "from": {
+          "quantifier": "target",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": "all"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "ref": "that_much"
+          },
+          "op": ">=",
+          "right": 1
+         },
+         "then": [
+          {
+           "kind": "gain_life",
+           "who": "you",
+           "amount": {
+            "ref": "that_much"
+           }
+          },
+          {
+           "kind": "draw",
+           "who": "you",
+           "amount": 1
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "\"That much\" is the number of counters actually moved. Both targets are needed to activate; a land creature may be both (two different \"target\" phrases, CR 115.3)."
+  },
+  "579f9a86-a1af-4c2a-a7e5-8fea0bd0eb61": {
+   "name": "Black Widow, Super Spy",
+   "typeLine": "Legendary Creature — Human Spy Hero",
+   "faces": [
+    {
+     "name": "Black Widow, Super Spy",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "reveal_until",
+         "who": "that_player",
+         "until": {
+          "quantifier": "a",
+          "noun": "card",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "to": "exile",
+         "rest": "exile"
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "add_counters",
+           "what": {
+            "quantifier": "this"
+           },
+           "counter": "+1/+1",
+           "amount": 1
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "may_play",
+           "who": "you",
+           "what": {
+            "quantifier": "that",
+            "noun": "card",
+            "notTypes": [
+             "land"
+            ],
+            "zone": "exile"
+           },
+           "mode": "cast",
+           "until": "end_of_turn",
+           "anyManaType": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The damaged player exiles from the top until a nonland card; everything stays exiled. Counter, or else permission to cast that one card this turn with any mana type (still paying its cost)."
+  },
+  "40d45c02-6416-4e19-8fe3-0ddadf5ba627": {
+   "name": "Blinkmoth Nexus",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Blinkmoth Nexus",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 1,
+         "toughness": 1,
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "addSubtypes": [
+          "Blinkmoth"
+         ],
+         "keywords": [
+          "flying"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "Blinkmoth"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 1,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Still a land: types are added."
+  },
+  "0c7019a7-3cca-481a-9af0-abedb89c15ad": {
+   "name": "Brightglass Gearhulk",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Brightglass Gearhulk",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "first strike",
+       "rule": "702.7"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "creature",
+           "enchantment"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 1
+          }
+         },
+         "to": "hand",
+         "upTo": true,
+         "reveal": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text: as the author wrote it."
+  },
+  "9cbc9f83-8979-42a5-a466-a8d89c8e6de8": {
+   "name": "Bristling Backwoods",
+   "typeLine": "Land — Desert",
+   "faces": [
+    {
+     "name": "Bristling Backwoods",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_opponent",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text: as the author wrote it."
+  },
+  "3b000071-3768-44cf-8957-180d0e94c988": {
+   "name": "Brotherhood Vertibird",
+   "typeLine": "Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Brotherhood Vertibird",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "set_pt",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "artifact"
+          ],
+          "controller": "you"
+         }
+        },
+        "layer": "7a"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "2",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "Characteristic-defining (CR 604.3, layer 7a): works in every zone. Crew stays a keyword; the reader's extra spelled-out crew ability is dropped."
+  },
+  "fe7bf8ca-88ae-4c6d-8d71-ef170a87c0d0": {
+   "name": "Brotherhood's End",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Brotherhood's End",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "damage",
+            "to": {
+             "quantifier": "each",
+             "anyTypes": [
+              "creature",
+              "planeswalker"
+             ]
+            },
+            "amount": 3
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "artifact"
+             ],
+             "stat": {
+              "stat": "mana_value",
+              "op": "<=",
+              "value": 3
+             }
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text: as the author wrote it."
+  },
+  "f1f0eab3-681b-4c2d-b590-555951920880": {
+   "name": "Buried in the Garden",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Buried in the Garden",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "land",
+       "rule": "702.5"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "controller": "opponent",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "until": "source_leaves"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "enchanted",
+         "types": [
+          "land"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color",
+         "who": "its_controller"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The mana trigger is a triggered mana ability (CR 605.1b); the land's controller gets the mana and picks the colour."
+  },
+  "0ec54683-a65c-461d-862e-585b6499d6a5": {
+   "name": "Burn Down the House",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Burn Down the House",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "damage",
+            "to": {
+             "quantifier": "each",
+             "anyTypes": [
+              "creature",
+              "planeswalker"
+             ]
+            },
+            "amount": 5
+           }
+          ],
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 3,
+            "token": {
+             "name": "Devil",
+             "power": "1",
+             "toughness": "1",
+             "colors": [
+              "red"
+             ],
+             "types": [
+              "creature",
+              "Devil"
+             ],
+             "abilities": [
+              {
+               "kind": "triggered",
+               "event": {
+                "on": "dies",
+                "what": {
+                 "quantifier": "this"
+                }
+               },
+               "effects": [
+                {
+                 "kind": "damage",
+                 "to": "any_target",
+                 "amount": 1
+                }
+               ]
+              }
+             ]
+            }
+           },
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "that"
+            },
+            "keywords": [
+             "haste"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text: as the author wrote it."
+  }
+ }
+}

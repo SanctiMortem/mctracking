@@ -422,6 +422,8 @@ export interface TiedMana {
   /** The source's choices as the mana was made ("of the chosen type"), should it leave before the mana is spent. */
   chosen?: Record<string, string>;
   spendOn?: unknown[];
+  /** Spells it may not pay for ("can't be spent to cast a nonartifact spell"); it pays for anything else. */
+  notSpendOn?: unknown[];
   spendOnly?: string;
   /** It may pay for turning a permanent face up (702.37e), whatever else it may pay for. */
   faceUp?: boolean;

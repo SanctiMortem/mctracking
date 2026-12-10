@@ -1,0 +1,1209 @@
+{
+ "batch": "night2-004",
+ "createdAt": "2026-12-10T05:32:45.891Z",
+ "by": "council: author + independent reviewer",
+ "records": {
+  "fa44fa48-d270-4f0f-b672-d63e1c1942ce": {
+   "name": "Glimpse the Core",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Glimpse the Core",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "search_library",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "count": 1,
+             "noun": "card",
+             "zone": "library",
+             "controller": "you",
+             "supertypes": [
+              "basic"
+             ],
+             "subtypes": [
+              "Forest"
+             ],
+             "types": [
+              "land"
+             ]
+            },
+            "shuffle": true,
+            "to": "battlefield",
+            "tapped": true
+           }
+          ],
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "target",
+             "noun": "card",
+             "subtypes": [
+              "Cave"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "to": "battlefield",
+            "tapped": true
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text."
+  },
+  "28673657-f05f-4b0a-b80c-939773abdefb": {
+   "name": "Gloryheath Lynx",
+   "typeLine": "Creature — Cat Mount",
+   "faces": [
+    {
+     "name": "Gloryheath Lynx",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "saddled"
+       },
+       "conditionOnTrigger": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "subtypes": [
+           "Plains"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "hand",
+         "reveal": true
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "saddle",
+       "param": "2",
+       "rule": "702.171"
+      }
+     ]
+    }
+   ],
+   "notes": "Attacks while saddled: checked as it triggers only (not an intervening if, 603.4). Saddle stays a keyword (702.171)."
+  },
+  "d1255776-b88b-4f05-9b71-ff89a2eba453": {
+   "name": "Goblin Assault",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Goblin Assault",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Goblin",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Goblin"
+          ],
+          "keywords": [
+           "haste"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "must",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "subtypes": [
+          "Goblin"
+         ]
+        },
+        "action": "attack"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "The attack requirement covers every player's Goblins (no controller given), 508.1d."
+  },
+  "406b4b1d-756b-4062-897d-3693832086a0": {
+   "name": "Greater Gargadon",
+   "typeLine": "Creature — Beast",
+   "faces": [
+    {
+     "name": "Greater Gargadon",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "suspend",
+       "param": "10—{R}",
+       "rule": "702.62"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "anyTypes": [
+           "artifact",
+           "creature",
+           "land"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "remove_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "time",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "exile",
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "counters": "time",
+         "on": {
+          "quantifier": "this"
+         }
+        },
+        "op": ">=",
+        "right": 1
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Suspended = in exile, has suspend, has a time counter (702.62b): written as zone exile plus at least one time counter; the card always has suspend while this ability exists."
+  },
+  "3b319540-4db1-43d3-8f4d-f5a276ad78e4": {
+   "name": "Guardian Sunmare",
+   "typeLine": "Creature — Horse Mount",
+   "faces": [
+    {
+     "name": "Guardian Sunmare",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{2}",
+       "rule": "702.21"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "saddled"
+       },
+       "conditionOnTrigger": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "notTypes": [
+           "land",
+           "instant",
+           "sorcery"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 3
+          }
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "saddle",
+       "param": "4",
+       "rule": "702.171"
+      }
+     ]
+    }
+   ],
+   "notes": "Nonland permanent card = not land, instant or sorcery (110.4a)."
+  },
+  "98005890-d566-4a27-906f-625513171e85": {
+   "name": "Guidelight Matrix",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Guidelight Matrix",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "saddle",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "Mount"
+          ],
+          "controller": "you"
+         },
+         "rule": "702.171"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "target",
+          "subtypes": [
+           "Vehicle"
+          ],
+          "controller": "you"
+         },
+         "addTypes": [
+          "artifact",
+          "creature"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Becoming saddled uses the saddle action on the target Mount (same result as its own saddle ability resolving, 702.171b); no creature saddled it."
+  },
+  "60e7130a-d321-4e50-93a4-999013c76054": {
+   "name": "Gut, True Soul Zealot",
+   "typeLine": "Legendary Creature — Goblin Shaman",
+   "faces": [
+    {
+     "name": "Gut, True Soul Zealot",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "anyOf": [
+             {
+              "quantifier": "a",
+              "types": [
+               "creature"
+              ],
+              "notThis": true
+             },
+             {
+              "quantifier": "a",
+              "types": [
+               "artifact"
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "create_token",
+           "who": "you",
+           "amount": 1,
+           "token": {
+            "name": "Skeleton",
+            "power": "4",
+            "toughness": "1",
+            "colors": [
+             "black"
+            ],
+            "types": [
+             "creature",
+             "Skeleton"
+            ],
+            "keywords": [
+             "menace"
+            ],
+            "tapped": true,
+            "attacking": true
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "choose a background",
+       "rule": "702.124"
+      }
+     ]
+    }
+   ],
+   "notes": "'Another' limits only the creature alternative: an artifact may be this permanent if it ever is one. The sacrifice happens on resolution (may / if you do), not as a cost."
+  },
+  "087c8c0e-a91c-4e3c-8387-9312db01f343": {
+   "name": "Hall of Storm Giants",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Hall of Storm Giants",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ],
+          "controller": "you"
+         },
+         "fewerThan": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{5}{U}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "becomes",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 7,
+         "toughness": 7,
+         "addTypes": [
+          "creature",
+          "Giant"
+         ],
+         "colors": [
+          "blue"
+         ],
+         "keywords": [
+          "ward {3}"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Same wording as the accepted Hive of the Eye Tyrant / Lair of the Hydra records; types are added, so it stays a land."
+  },
+  "e310ab58-180e-4840-bc8d-9f9b06f1b478": {
+   "name": "Hallowed Haunting",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Hallowed Haunting",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "flying",
+         "vigilance"
+        ],
+        "layer": "6"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "enchantment"
+         ]
+        },
+        "atLeast": 7
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "types": [
+          "enchantment"
+         ]
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spirit Cleric",
+          "colors": [
+           "white"
+          ],
+          "types": [
+           "creature",
+           "Spirit",
+           "Cleric"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "set_pt",
+             "what": {
+              "quantifier": "this"
+             },
+             "power": {
+              "countOf": {
+               "quantifier": "each",
+               "subtypes": [
+                "Spirit"
+               ],
+               "controller": "you"
+              }
+             },
+             "toughness": {
+              "countOf": {
+               "quantifier": "each",
+               "subtypes": [
+                "Spirit"
+               ],
+               "controller": "you"
+              }
+             },
+             "layer": "7a"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The token has no printed size: a characteristic-defining ability (layer 7a) counting Spirits its controller controls, itself included."
+  },
+  "c8b3a070-408e-4a8f-8597-6476eeec0a5f": {
+   "name": "Heartwood Crafter // Soul Tether",
+   "typeLine": "Creature — Elf Artificer // Sorcery",
+   "faces": [
+    {
+     "name": "Heartwood Crafter",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_prepared"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ],
+         "notSpendOn": [
+          {
+           "quantifier": "a",
+           "noun": "spell",
+           "castFrom": [
+            "hand"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    },
+    {
+     "name": "Soul Tether",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Heartwood",
+          "types": [
+           "artifact",
+           "Heartwood"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Heartwood is a predefined token (111.10): name and types only. The mana may pay for anything except a spell cast from hand (106.6)."
+  },
+  "7c4fc524-4734-4fb8-a5ca-ac2617242c3f": {
+   "name": "Hissing Iguanar",
+   "typeLine": "Creature — Lizard",
+   "faces": [
+    {
+     "name": "Hissing Iguanar",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "target_player_or_planeswalker",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text."
+  },
+  "8576201b-186d-4e28-97d4-deb344f14436": {
+   "name": "Hotshot Mechanic",
+   "typeLine": "Artifact Creature — Fox Pilot",
+   "faces": [
+    {
+     "name": "Hotshot Mechanic",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "crew_power",
+        "what": {
+         "quantifier": "this"
+        },
+        "plus": 2,
+        "only": "crew"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Crew only (702.122a); saddling is not mentioned."
+  },
+  "2da232d8-580f-4116-b977-2c59cd21b5a4": {
+   "name": "Hull Breach",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Hull Breach",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "artifact"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "enchantment"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "artifact"
+             ]
+            }
+           },
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "enchantment"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Third mode: two targets; one artifact enchantment may be both (115.3 allows it: different instances of 'target')."
+  },
+  "72adf091-4491-4afe-b893-b8d20ad38a86": {
+   "name": "Illustrious Wanderglyph",
+   "typeLine": "Artifact Creature — Golem",
+   "faces": [
+    {
+     "name": "Illustrious Wanderglyph",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "ascend",
+       "rule": "702.131"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "artifact",
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "city_blessing"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "each"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Gnome",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Gnome"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text."
+  },
+  "0ce47c8b-1e1f-463f-94f0-35ca00be89e6": {
+   "name": "Inferno Titan",
+   "typeLine": "Creature — Giant",
+   "faces": [
+    {
+     "name": "Inferno Titan",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{R}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "this"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "targets": 3,
+         "divided": true,
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "One to three targets, each dealt at least 1 (601.2d)."
+  },
+  "c4272676-a38a-4b23-988e-9cdb2feb46c1": {
+   "name": "Interface Ace",
+   "typeLine": "Artifact Creature — Robot Pilot",
+   "faces": [
+    {
+     "name": "Interface Ace",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "crew_power",
+        "what": {
+         "quantifier": "this"
+        },
+        "useToughness": true
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_tapped",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "turn",
+        "whose": "your"
+       },
+       "conditionOnTrigger": true,
+       "oncePerTurn": true,
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "'During your turn' is part of the trigger event, not an intervening if. Triggers only once each turn: oncePerTurn."
+  },
+  "e2ab0f84-8402-472d-be66-9661b85e08fc": {
+   "name": "Knight Paladin",
+   "typeLine": "Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Knight Paladin",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 4
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "1",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text."
+  },
+  "fe8c2b7e-f80d-4acb-a976-edcf436a78a9": {
+   "name": "Kogla and Yidaro",
+   "typeLine": "Legendary Creature — Ape Dinosaur Turtle",
+   "faces": [
+    {
+     "name": "Kogla and Yidaro",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "this"
+            },
+            "keywords": [
+             "trample",
+             "haste"
+            ],
+            "duration": "end_of_turn"
+           }
+          ],
+          [
+           {
+            "kind": "fight",
+            "a": {
+             "quantifier": "this"
+            },
+            "b": {
+             "quantifier": "target",
+             "controller": "opponent",
+             "types": [
+              "creature"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{2}{R}{G}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "shuffle",
+         "who": "you",
+         "what": {
+          "quantifier": "this",
+          "zone": "graveyard"
+         }
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand"
+      }
+     ]
+    }
+   ],
+   "notes": "The shuffle moves this card only if it is still in the graveyard (400.7); the library is shuffled and a card drawn either way."
+  },
+  "3b17da84-ae4d-4fc1-a327-85e54e6156c6": {
+   "name": "Koth, the Geomancer",
+   "typeLine": "Legendary Creature — Human Warrior",
+   "faces": [
+    {
+     "name": "Koth, the Geomancer",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "types": [
+            "land"
+           ],
+           "subtypes": [
+            "Mountain"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{R}"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Not a mana ability (605.1b: it does not trigger from a mana ability); the mana is added on resolution."
+  }
+ }
+}
