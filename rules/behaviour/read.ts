@@ -1385,6 +1385,11 @@ function readTrigger(head: string): TriggerEvent | null {
     const o = readObject(m[1]);
     return o ? { on: 'dealt_damage', what: o, ...(m[2] ? { combat: m[2].trim() === 'combat' } : {}) } : null;
   }
+  // 120.10: "Whenever one or more … are dealt excess (combat / noncombat) damage": one trigger for the batch.
+  if ((m = h.match(/^Whenever (one or more )?(.+?) (?:is|are) dealt excess (combat |noncombat )?damage$/))) {
+    const o = readObject(m[1] ? `each ${m[2]}` : m[2]);
+    return o ? { on: 'dealt_damage', what: m[1] ? { ...o, quantifier: 'one_or_more' } : o, ...(m[3] ? { combat: m[3].trim() === 'combat' } : {}), excess: true } : null;
+  }
   // 701.19: "Whenever an opponent searches their library".
   if ((m = h.match(/^Whenever (you|an opponent|a player) search(?:es)? (?:your|their) library$/))) {
     return { on: 'searches_library', who: m[1] === 'you' ? 'you' : m[1] === 'an opponent' ? 'opponent' : 'any' };

@@ -36,6 +36,7 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
+import { excessDamage } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
@@ -757,6 +758,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const tally: Tally = { life_lost_this_way: 0, life_gained_this_way: 0, damage_dealt_this_way: 0, cards_drawn_this_way: 0, cards_discarded_this_way: 0, sacrificed_this_way: 0, destroyed_this_way: 0, discarded: [], discardedBy: {}, drawnBy: {}, exiled_this_way: 0 };
   // A "when you do" ability after a roll: "where X is the result" is the roll that made it trigger.
   if (context.die !== undefined) tally.die_result = context.die;
+  /** 120.4a / 120.10: the excess damage this resolution dealt, per permanent. */
+  const excessBy: Record<string, number> = {};
   const manual = (why: string) => { out.manual.push(`${item.source.name}: ${why}`); };
   const kw = (iid: string | null | undefined) => (iid ? ctx.keywordsOf?.(iid) ?? [] : []);
   // Libraries change as this item resolves (draws, scry); track them so later effects see the new top.
@@ -872,6 +875,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (a.ref === 'permanents_countered_this_way') return new Set(out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.delta > 0 ? [ev.iid] : []))).size;
       // Windfall: the most cards any one player discarded as this resolved.
       if (a.ref === 'greatest_discarded_this_way') return Math.max(0, ...Object.values(tally.discardedBy));
+      // "The excess damage dealt (to that creature) this way" (120.4a): what this resolution dealt beyond lethal, to the permanents that fit.
+      if (a.ref === 'excess_damage_dealt_this_way') {
+        const spec = typeof a.of === 'object' ? a.of : null;
+        return Object.entries(excessBy).filter(([x]) => !spec || fits(x, { ...spec, quantifier: 'a' }, me)).reduce((sum, [, n]) => sum + n, 0);
+      }
       // "the nonland cards discarded this way": the discarded cards that fit.
       if (a.ref === 'cards_discarded_this_way' && typeof a.of === 'object' && tally.discarded.length) {
         const spec = a.of;
@@ -1300,7 +1308,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const srcInfo = (src && objInfo(table, src, { keywords: kw(src) })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
     if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n);
     if (n <= 0) return;
-    const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }) };
+    // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
+    let excess = 0;
+    if ('iid' in t) {
+      const card = table.cards[t.iid];
+      const earlier = out.overlayEvents.filter((x) => x.type === 'damage' && x.iid === t.iid) as { amount: number; deathtouch?: boolean }[];
+      const counters = (kind: string) => (card?.counters?.[kind] ?? 0) + out.tableEvents.reduce((sum, x) => sum + (x.type === 'counter' && x.iid === t.iid && x.kind === kind ? x.delta : 0), 0);
+      excess = excessDamage(n, {
+        typeLine: ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid),
+        toughness: ctx.charsOf?.(t.iid)?.toughness ?? (card ? currentPT(card, table.defs[defIdOf(card)], ctx.overlay)?.toughness : undefined),
+        marked: (ctx.overlay?.damage[t.iid] ?? 0) + earlier.reduce((sum, x) => sum + x.amount, 0),
+        deathtouched: earlier.some((x) => x.deathtouch),
+        loyalty: counters('loyalty'), defense: counters('defense'),
+      }, kw(src).includes('deathtouch'));
+      if (excess > 0) excessBy[t.iid] = (excessBy[t.iid] ?? 0) + excess;
+    }
+    const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }), ...(excess > 0 ? { excess } : {}) };
     (out.gameEvents ??= []).push(ev);
     if ('seat' in t && t.seat !== me) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: me });
     // 702.90b / 702.80a: damage from a source with infect gives a player poison counters, and from infect
@@ -2635,6 +2658,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who) return manual('add mana (who?)');
         // "That much mana", "an amount equal to that spell's mana value": numbers only this resolution knows.
         const n = e.amount !== undefined && typeof e.amount !== 'number' ? amount(e.amount) : undefined;
+        if (n === 0) return; // "add that much": none when the number is 0
         // The player is settled here ("target player adds …"), so the mana itself is plain.
         const plain = { ...e, ...(n !== undefined && n !== null ? { amount: n } : {}) };
         delete (plain as { who?: Who }).who;

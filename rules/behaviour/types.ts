@@ -218,7 +218,9 @@ export type Amount =
       /** The number of colours in your commanders' colour identity (903.4). */
       | 'commander_identity_colors'
       /** How much unspent mana that player has now ("as long as you have six or more unspent mana"). */
-      | 'unspent_mana'; of?: ObjectSpec | Who }
+      | 'unspent_mana'
+      /** The excess damage (120.4a, 120.10) this resolution dealt to permanents so far; with `of`, only to the permanents fitting it ("the excess damage dealt to that creature this way"). */
+      | 'excess_damage_dealt_this_way'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
   | { sum: Amount[] }
   | { text: string };
@@ -493,8 +495,8 @@ export type TriggerEvent =
   | { on: 'cycles'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec; /** "cycle or discard" (702.29d): a plain discard counts too. */ orDiscard?: boolean }
   | { on: 'land_played'; who: 'you' | 'opponent' | 'any'; from?: Zone }
   | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
-  | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean }
-  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean }
+  | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean; /** "deals excess damage": only damage beyond what the permanent could take (120.10). */ excess?: boolean }
+  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean }
   | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean }
   | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat' | 'main1' | 'main2' | 'end_combat' | 'untap'; whose: 'your' | 'each' | 'opponent' | 'enchanted_player' | 'next' | 'your_next' | /** The extra turn this ability just granted. */ 'that_turn' }
   | { on: 'draws'; who: 'you' | 'opponent' | 'any'; nth?: number; /** "except the first one they draw in each of their draw steps". */ exceptFirstInDrawStep?: boolean }

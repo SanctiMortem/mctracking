@@ -27,6 +27,7 @@ import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, type ActiveStatic } from './statics';
 import { modifyDamage, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
+import { excessDamage } from './excess';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
 export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean }
@@ -922,13 +923,17 @@ export function dealDamage(
   } else {
     const target = ctx?.chars(to.iid) ?? null;
     const tl = (target?.typeLine ?? table.defs[table.cards[to.iid]?.defId]?.typeLine ?? '').toLowerCase();
+    // 120.10: how much of it is excess, from the state as it is dealt (damage dealt just before it in this same step counted, 120.4a).
+    const earlier = out.overlayEvents.filter((x) => x.type === 'damage' && x.iid === to.iid) as { amount: number; deathtouch?: boolean }[];
+    const countersNow = (kind: string) => (table.cards[to.iid]?.counters?.[kind] ?? 0) + out.tableEvents.reduce((sum, x) => sum + (x.type === 'counter' && x.iid === to.iid && x.kind === kind ? x.delta : 0), 0);
+    const excess = excessDamage(amount, { typeLine: tl, toughness: target?.toughness, marked: (view.overlay.damage[to.iid] ?? 0) + earlier.reduce((sum, x) => sum + x.amount, 0), deathtouched: earlier.some((x) => x.deathtouch), loyalty: countersNow('loyalty'), defense: countersNow('defense') }, has(source, 'deathtouch'));
     if (/\bplaneswalker\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: source.controller, iid: to.iid, kind: 'loyalty', delta: -amount }); // 120.3c
     if (/\b(creature|battle)\b/.test(tl)) {
       if (infect || wither) out.tableEvents.push({ type: 'counter', seat: source.controller, iid: to.iid, kind: '-1/-1', delta: amount }); // 120.3d
       else out.overlayEvents.push({ type: 'damage', iid: to.iid, amount, ...(has(source, 'deathtouch') ? { deathtouch: true } : {}) });
       if ((infect || wither) && has(source, 'deathtouch')) out.overlayEvents.push({ type: 'damage', iid: to.iid, amount: 0, deathtouch: true });
     }
-    out.gameEvents.push({ kind: 'damage', source, combat, amount, ...(target ? { toObj: target } : {}) });
+    out.gameEvents.push({ kind: 'damage', source, combat, amount, ...(target ? { toObj: target } : {}), ...(excess > 0 ? { excess } : {}) });
   }
   if (has(source, 'lifelink')) out.tableEvents.push({ type: 'life', seat: source.controller, delta: amount }); // 702.15b
 }

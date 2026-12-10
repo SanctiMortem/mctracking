@@ -61,7 +61,7 @@ export type GameEvent =
   | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
-  | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo }
+  | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo; /** How much of it was excess damage to that permanent (120.10), when any. */ excess?: number }
   /** A keyword action was done (701: investigate, proliferate, connive, explore, …; also 'monarch', 'initiative'). */
   | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo }
   /** A Class became this level (716.2c: "When this Class becomes level N"). */
@@ -430,6 +430,7 @@ export function matches(
       if (ev.kind !== 'damage' || ev.amount <= 0) return false;
       if (te.combat === true && !ev.combat) return false;
       if (te.combat === false && ev.combat) return false; // "noncombat damage" (Niv-Mizzet, Visionary)
+      if (te.excess && !((ev.excess ?? 0) > 0)) return false; // 120.10: "deals excess damage"
       const to = te.to ?? 'any';
       if (to === 'player' && ev.toSeat === undefined) return false;
       if (to === 'opponent' && (ev.toSeat === undefined || ev.toSeat === listener.controller)) return false;
@@ -440,6 +441,7 @@ export function matches(
       if (ev.kind !== 'damage' || ev.amount <= 0) return false;
       // "is dealt combat damage" / "is dealt noncombat damage".
       if (te.combat !== undefined && te.combat !== ev.combat) return false;
+      if (te.excess && !((ev.excess ?? 0) > 0)) return false; // 120.10: "is dealt excess damage"
       if (typeof te.what === 'string') return whoIs(te.what, ev.toSeat, listener);
       return ev.toObj ? fits(te.what, ev.toObj) : false;
     }
