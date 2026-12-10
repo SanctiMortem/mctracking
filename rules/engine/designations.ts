@@ -59,20 +59,20 @@ export function inherentTriggers(table: TableState, events: GameEvent[]): Trigge
   const venture: Effect[] = [{ kind: 'keyword_action', name: 'venture', param: 'Undercity', who: 'you' }];
   const initiativeHitBy = new Set<SeatId>();
   for (const ev of events) {
-    // 724.2: "At the beginning of the monarch's end step, that player draws a card."
+    // 726.2: "At the beginning of the monarch's end step, that player draws a card."
     if (ev.kind === 'step' && ev.step === 'end' && table.monarch === ev.activeSeat) {
       out.push(trigger('The Monarch', ev.activeSeat, [{ kind: 'draw', who: 'you', amount: 1 }], ev));
     }
-    // 725.2: "At the beginning of your upkeep, venture into Undercity."
+    // 727.2: "At the beginning of your upkeep, venture into Undercity."
     if (ev.kind === 'step' && ev.step === 'upkeep' && table.initiative === ev.activeSeat) out.push(trigger('The Initiative', ev.activeSeat, venture, ev));
-    // 725.2: "Whenever you take the initiative, venture into Undercity."
+    // 727.2: "Whenever you take the initiative, venture into Undercity."
     if (ev.kind === 'keyword_action' && ev.name === 'initiative') out.push(trigger('The Initiative', ev.seat, venture, ev));
     if (ev.kind === 'damage' && ev.combat && ev.amount > 0 && ev.toSeat !== undefined) {
-      // 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes the monarch."
+      // 726.2: "Whenever a creature deals combat damage to the monarch, its controller becomes the monarch."
       if (table.monarch === ev.toSeat && ev.source.controller !== ev.toSeat) {
         out.push(trigger('The Monarch', ev.source.controller, [{ kind: 'keyword_action', name: 'monarch', who: 'you' }], ev));
       }
-      // 725.2: "Whenever one or more creatures a player controls deal combat damage to you, that player takes the initiative."
+      // 727.2: "Whenever one or more creatures a player controls deal combat damage to you, that player takes the initiative."
       if (table.initiative === ev.toSeat && ev.source.controller !== ev.toSeat && !initiativeHitBy.has(ev.source.controller)) {
         initiativeHitBy.add(ev.source.controller);
         out.push(trigger('The Initiative', ev.source.controller, [{ kind: 'keyword_action', name: 'initiative', who: 'you' }], ev));
@@ -85,7 +85,7 @@ export function inherentTriggers(table: TableState, events: GameEvent[]): Trigge
 }
 
 /**
- * 724.4 / 725.4: if the monarch (or the player with the initiative) leaves the game, the
+ * 726.4 / 727.4: if the monarch (or the player with the initiative) leaves the game, the
  * active player gets it, or the next player in turn order when the active player left too.
  */
 export function handOverDesignations(before: TableState, after: TableState): TableEvent[] {

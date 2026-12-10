@@ -637,7 +637,7 @@ export function settle(
     // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0. A token neither.
     const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library' || (e.from === null && e.obj.isToken)) ? [e.obj.iid] : []));
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
-    // 714.3a: as a Saga enters, its controller puts a lore counter on it.
+    // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
     for (const iid of entered) {
@@ -728,13 +728,17 @@ export function settle(
     if (backNow.length) batch(backNow, []);
   };
 
-  // 714.3b: as the active player's precombat main phase begins, a lore counter goes on each Saga they control.
+  // 715.3c: as the active player's precombat main phase begins, a lore counter goes on each Saga they control
+  // that has a chapter ability (one that lost all its abilities stays at its count).
   const main1 = (options.extraEvents ?? []).find((e) => e.kind === 'step' && e.step === 'main1');
   const lore: TableEvent[] = main1 && main1.kind === 'step'
-    ? view.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => view.table.cards[iid]?.controller === main1.activeSeat && isSaga(view.table, iid))
+    ? view.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => view.table.cards[iid]?.controller === main1.activeSeat && isSaga(view.table, iid) && !charsFor(view, behaviourOf)(iid)?.noAbilities)
       .map((iid) => ({ type: 'counter' as const, seat: main1.activeSeat, iid, kind: 'lore', delta: 1 }))
     : [];
   batch([...tableEvents, ...lore], overlayEvents, options.extraEvents);
+  // 726.4 / 727.4: a monarch (or the player with the initiative) who left in these very events (a concession) hands it over at the same time.
+  const handedNow = handOverDesignations(view.table, out.table);
+  if (handedNow.length) batch(handedNow, [], handedNow.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
   // 800.4a: a player who left (conceded, or lost) takes their things along at once, before the next state-based
   // check (an Aura left on nothing goes in the same step). Not when that ends the game (104.2a: the board stays).
   const departed = new Set<SeatId>();
@@ -823,7 +827,7 @@ export function settle(
     out.sba.push(...automatic);
     const beforeLoss = out.table;
     batch([...automatic.flatMap((p) => p.events!), ...decided], [], [], true);
-    // 724.4 / 725.4: a monarch who left hands it to the active player (or the next one).
+    // 726.4 / 727.4: a monarch who left hands it to the active player (or the next one).
     const handed = handOverDesignations(beforeLoss, out.table);
     if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
     depart();
