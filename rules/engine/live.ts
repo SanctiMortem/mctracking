@@ -2556,7 +2556,7 @@ class Live {
    * and in the declare attackers / blockers steps when they are in that combat (attacked, or a
    * planeswalker or battle of theirs is) — each time only if they could act. Anything put on the stack
    * still gives everyone their priority, and a raised hand always stops.
-   * Combat damage and end of combat (510.3, 511.2) carry on by themselves unless a hand is raised, except
+   * Combat damage and end of combat (510.3, 511.1) carry on by themselves unless a hand is raised, except
    * between the first-strike and the regular damage (510.4): there the players in the combat stop as after blocks.
    */
   stopsHere(seat: SeatId, step: Step): boolean {
@@ -2632,7 +2632,7 @@ class Live {
 
   /**
    * Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. These steps
-   * give priority all the same (508.2, 510.3, 511.2): a raised hand is that player's next priority, and
+   * give priority all the same (508.2, 510.3, 511.1): a raised hand is that player's next priority, and
    * between first-strike and regular combat damage (510.4) whoever could act gets a real stop.
    */
   private autoPass() {

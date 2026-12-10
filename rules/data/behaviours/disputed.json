@@ -1454,12 +1454,6 @@
    "missing": "mana of a type the tapped permanent produced"
   },
   {
-   "oracleId": "429eff2b-635b-43f6-b20f-82e25992c0b9",
-   "name": "Sandwurm Convergence",
-   "batch": "night2-007",
-   "missing": "attack restriction covering your planeswalkers"
-  },
-  {
    "oracleId": "44443716-8356-40cd-a879-35264b29108c",
    "name": "Scheming Silvertongue // Sign in Blood",
    "batch": "night2-007",
@@ -1470,12 +1464,6 @@
    "name": "Secret Invasion",
    "batch": "night2-007",
    "missing": "target other than the enchanted creature"
-  },
-  {
-   "oracleId": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
-   "name": "Silent Arbiter",
-   "batch": "night2-007",
-   "missing": "limit on number of attackers or blockers"
   },
   {
    "oracleId": "605f719d-01f8-406c-9d4c-3f4992c6a69f",

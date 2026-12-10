@@ -29,6 +29,13 @@ const CARDS: Record<string, CardSpec> = {
   Giant: ['Creature — Giant', '', ['1', '7']],
   Fencer: ['Creature — Knight', '', ['2', '2']],
   Growth: ['Instant', 'Target creature gets +3/+3 until end of turn.'],
+  Arbiter: ['Artifact Creature — Sphinx', 'No more than one creature can attack each combat.\nNo more than one creature can block each combat.', ['1', '5']],
+  Canopy: ['Enchantment', "Creatures with flying can't attack you or planeswalkers you control."],
+  Hawk: ['Creature — Bird', 'Flying', ['1', '1']],
+  Zealot: ['Creature — Berserker', 'Zealot attacks each combat if able.', ['3', '3']],
+  Lure: ['Creature — Beast', 'Lure must be blocked if able.', ['1', '1']],
+  Veteran: ['Creature — Soldier', '', ['2', '2']],
+  Tithe: ['Enchantment', ''],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   Petrify: spell('Petrify', [{ kind: 'becomes', what: { quantifier: 'target', types: ['creature'] }, setTypes: ['artifact'], duration: 'end_of_turn' }]),
@@ -54,6 +61,9 @@ const RECORDS: Record<string, CardBehaviour> = {
   // "This creature can block an additional creature each combat."
   Giant: rec('Giant', [{ kind: 'static', effect: { kind: 'extra_block', what: { quantifier: 'this' }, amount: 1 } }]),
   Fencer: rec('Fencer', [kw('first strike')]),
+  Veteran: rec('Veteran', [kw('banding')]),
+  // "Creatures can't block unless their controller pays {1} for each."
+  Tithe: rec('Tithe', [{ kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'block', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: '{1}' }] } } }]),
 };
 
 type Answer = (q: Q, g: LiveTable) => unknown;
@@ -351,7 +361,7 @@ describe('508.1d, 509.1c: as many requirements as the restrictions allow', () =>
   });
 });
 
-describe('510.3, 510.4, 511.2: priority after combat damage and at end of combat', () => {
+describe('510.3, 510.4, 511.1: priority after combat damage and at end of combat', () => {
   /** Answer the combat questions only; stop at the first priority somebody really holds. */
   const toStop = (g: LiveTable, answer: Answer) => { for (let i = 0; i < 20 && g.snap.pending; i++) { const q = g.question!; let a = answer(q, g); if (a === undefined) a = q.kind === 'choose_objects' ? [] : 0; g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: a as never }); } return g; };
 
@@ -387,7 +397,7 @@ describe('510.3, 510.4, 511.2: priority after combat damage and at end of combat
     expect(g.t.step).toBe('combat_damage');
     expect(g.snap.stack.priority).toBe(1);
     expect(life(g)).toEqual([40, 38]);
-    // 511.2: raised again, it stops at end of combat too; then the turn goes on.
+    // 511.1: raised again, it stops at end of combat too; then the turn goes on.
     g.act({ kind: 'hold', seat: 1, on: true });
     g.act({ kind: 'pass', seat: 1 });
     expect(g.t.step).toBe('end_of_combat');
@@ -395,5 +405,78 @@ describe('510.3, 510.4, 511.2: priority after combat damage and at end of combat
     g.act({ kind: 'pass', seat: 1 });
     expect(g.t.step).toBe('main2');
     expect(g.snap.holds ?? []).toEqual([]);
+  });
+});
+
+describe('508.1c-d, 509.1b-c: restrictions and requirements read from a card\'s text', () => {
+  it('"no more than one creature can attack each combat": two attackers are refused, one is fine', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Bear', 'Ogre'], ['Arbiter']]);
+    let tries = 0;
+    run(g, (q, t) => (/attack.* with which/.test(q.text) ? (tries++ ? named(t, q, 'Ogre') : named(t, q, 'Bear', 'Ogre')) : undefined), at('main2'), asked);
+    expect(asked[1]).toMatch(/Not allowed: No more than 1 creature can attack this combat \(Arbiter\)/);
+    expect(life(g)).toEqual([40, 36]);
+  });
+
+  it('"no more than one creature can block each combat": a second blocker is refused', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Ogre', 'Arbiter'], ['Bear', 'Elf']]);
+    let tries = 0;
+    run(g, (q, t) => {
+      if (/attack.* with which/.test(q.text)) return named(t, q, 'Ogre');
+      if (/block with which/.test(q.text)) return tries++ ? named(t, q, 'Elf') : named(t, q, 'Bear', 'Elf');
+      return undefined;
+    }, at('main2'), asked);
+    expect(asked.some((x) => /Not allowed: Ana can't block with more than 1 creature this combat \(Arbiter\)/.test(x))).toBe(true);
+    expect(g.field('Bear', 1).length).toBe(1);
+    expect(g.field('Elf', 1)).toEqual([]);
+  });
+
+  it('"creatures with flying can\'t attack you or planeswalkers you control": the flier is offered neither, the others both', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Hawk', 'Bear'], ['Canopy', 'Walker']]);
+    run(g, (q, t) => {
+      if (/attack.* with which/.test(q.text)) { expect(q.kind === 'choose_objects' && q.among.map((i) => nameOf(t, i))).toEqual(['Bear']); return named(t, q, 'Bear'); }
+      if (q.kind === 'choose_option' && /attacks whom/.test(q.text)) { expect(q.options.length).toBe(2); return 1; }
+      return undefined;
+    }, at('main2'), asked);
+    expect(loyalty(g)).toBe(2);
+  });
+
+  it('"attacks each combat if able": declaring nobody is refused', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Zealot'], []]);
+    let tries = 0;
+    run(g, (q, t) => (/attack.* with which/.test(q.text) ? (tries++ ? named(t, q, 'Zealot') : []) : undefined), at('main2'), asked);
+    expect(asked[1]).toMatch(/Not allowed: Zealot attacks each combat if able/);
+    expect(life(g)).toEqual([40, 37]);
+  });
+
+  it('"must be blocked if able": declaring no blocks is refused', () => {
+    const asked: string[] = [];
+    const g = begin([[], []], [['Lure'], ['Ogre']]);
+    let tries = 0;
+    run(g, (q, t) => {
+      if (/attack.* with which/.test(q.text)) return named(t, q, 'Lure');
+      if (/block with which/.test(q.text)) return tries++ ? named(t, q, 'Ogre') : [];
+      return undefined;
+    }, at('main2'), asked);
+    expect(asked.some((x) => /Not allowed: Lure must be blocked if able/.test(x))).toBe(true);
+    expect(g.field('Lure')).toEqual([]);
+  });
+});
+
+describe('what the engine leaves to the players in combat, said in words', () => {
+  it('702.22: a creature with banding attacks like any other, with a note that the band is handled by hand', () => {
+    const g = begin([[], []], [['Veteran'], []]);
+    run(g, fight(['Veteran']), at('main2'));
+    expect(g.snap.notes.join('\n')).toMatch(/Veteran has banding, which the engine doesn't run \(702\.22\) — handle the band by hand/);
+    expect(life(g)).toEqual([40, 38]);
+  });
+
+  it('509.1d: a cost to block is not asked: the note names the cost and says to pay it by hand', () => {
+    const g = begin([[], []], [['Bear'], ['Elf', 'Tithe']]);
+    run(g, fight(['Bear'], ['Elf']), at('main2'));
+    expect(g.snap.notes.join('\n')).toMatch(/Tithe: Elf can't block unless \{1\} is paid — the engine doesn't ask for it \(509\.1d\): pay it by hand as it blocks, or don't block/);
   });
 });

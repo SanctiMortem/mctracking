@@ -76,6 +76,11 @@ function staticsOn(ctx: Ctx, iid: string, test: (s: ActiveStatic) => boolean, wa
   });
 }
 
+/** Banding isn't modelled (702.22): said when a creature with it attacks or blocks. */
+const BANDING = (n: string) => `${n} has banding, which the engine doesn't run (702.22) — handle the band by hand: which creatures attack as a band with it, that a band is blocked as one, and that its controller chooses how the creatures fighting it deal their combat damage`;
+/** "… unless its controller pays {1}": the cost in words. */
+const costWords = (u: { costs: { kind: string; mana?: string }[] }) => (u.costs.length && u.costs.every((x) => x.kind === 'mana') ? u.costs.map((x) => x.mana ?? '').join('') : 'a cost');
+
 // ─── Attackers (508) ──────────────────────────────────────────────────────────
 
 /** A cost to attack (508.1h): "creatures can't attack you unless their controller pays {2} for each". */
@@ -285,14 +290,18 @@ function attackRequirementsObeyed(ctx: Ctx, decl: { iid: string; defender: SeatI
   return decl.reduce((n, a) => n + attackRequirements(ctx, a.iid, []).filter((r) => r.ok(a)).length, 0);
 }
 
-/** "No more than N creatures can attack you each combat" (a restriction on the whole declaration, 508.1c). */
-function attackCaps(ctx: Ctx): { seat: SeatId; limit: number; source: string }[] {
-  return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'attack_you' && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
-    ? [{ seat: s.controller, limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
+/**
+ * "No more than N creatures can attack you each combat", or (seat null) "… can attack each combat"
+ * (a restriction on the whole declaration, 508.1c).
+ */
+function attackCaps(ctx: Ctx): { seat: SeatId | null; limit: number; source: string }[] {
+  return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && (s.effect.action === 'attack_you' || s.effect.action === 'attack') && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
+    ? [{ seat: s.effect.action === 'attack' ? null : s.controller, limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
 }
+const underCap = (c: { seat: SeatId | null }, a: { defender: SeatId; planeswalker?: string }) => c.seat === null || (a.defender === c.seat && !a.planeswalker);
 function attackCapProblems(ctx: Ctx, decl: { iid: string; defender: SeatId; planeswalker?: string }[]): string[] {
-  return attackCaps(ctx).flatMap((c) => (decl.filter((a) => a.defender === c.seat && !a.planeswalker).length > c.limit
-    ? [`No more than ${c.limit} creature${c.limit === 1 ? '' : 's'} can attack ${seatName(ctx.view, c.seat)} this combat (${c.source})`] : []));
+  return attackCaps(ctx).flatMap((c) => (decl.filter((a) => underCap(c, a)).length > c.limit
+    ? [`No more than ${c.limit} creature${c.limit === 1 ? '' : 's'} can attack${c.seat === null ? '' : ` ${seatName(ctx.view, c.seat)}`} this combat (${c.source})`] : []));
 }
 /** "Can't block with more than N creatures" for the players it names. */
 function blockCaps(ctx: Ctx, defender: SeatId): { limit: number; source: string }[] {
@@ -321,6 +330,7 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     // 508.1h-i: a cost to attack is paid as attackers are declared; the table driver asks for it.
     if (!a.paid) for (const t of r.taxes) out.warnings.push(`${t.words}: pay it by hand`);
     const rule = aloneRule(ctx, a.iid, 'attack', out.warnings);
+    if (has(ctx.chars(a.iid), 'banding')) out.warnings.push(BANDING(n));
     if (rule.alone && decl.length === 1) out.problems.push(`${n} can't attack alone (${ctx.name(rule.alone.sourceIid)})`);
     if (rule.unlessAlone && decl.length > 1) out.problems.push(`${n} can only attack alone (${ctx.name(rule.unlessAlone.sourceIid)})`);
   }
@@ -370,7 +380,7 @@ export function legalAttack(view: EngineView, behaviourOf: BehaviourOf, decl: At
   if (caps.length) { const must = new Set(out.filter((a) => attackRequirements(ctx, a.iid, warn).length).map((a) => a.iid)); out = [...out.filter((a) => must.has(a.iid)), ...out.filter((a) => !must.has(a.iid))]; }
   for (const c of caps) {
     let n = 0;
-    out = out.filter((a) => a.defender !== c.seat || !!a.planeswalker || ++n <= c.limit);
+    out = out.filter((a) => !underCap(c, a) || ++n <= c.limit);
   }
   for (let guard = 0; guard < 4; guard++) {
     const n = out.length;
@@ -415,7 +425,7 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   for (const s of staticsOn(ctx, attacker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'be_blocked', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;
     if (s.effect.detail === 'more_than_one') continue; // judged over the whole declaration
-    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: blocking ${a} has a condition`); continue; }
+    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: ${a} can't be blocked unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as ${b} blocks, or don't block`); continue; }
     if (!s.effect.by) return `${a} can't be blocked (${ctx.name(s.sourceIid)})`;
     const m = covers(s.effect.by, blocker, s);
     if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
@@ -424,7 +434,7 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   for (const s of staticsOn(ctx, blocker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'block', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;
     if (s.effect.detail === 'alone' || s.effect.detail === 'unless_alone' || s.effect.limit !== undefined) continue; // judged over the whole declaration
-    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: blocking with ${b} has a condition`); continue; }
+    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: ${b} can't block unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as it blocks, or don't block`); continue; }
     if (!s.effect.whom) return `${b} can't block (${ctx.name(s.sourceIid)})`;
     const m = covers(s.effect.whom, attacker, s);
     if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
@@ -640,6 +650,7 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
   if (!combat) { out.problems.push('Nobody is attacking'); return out; }
   const perBlocker = new Map<string, string[]>();
   for (const d of decl) if (!perBlocker.get(d.blocker)?.includes(d.attacker)) perBlocker.set(d.blocker, [...(perBlocker.get(d.blocker) ?? []), d.attacker]);
+  for (const b of perBlocker.keys()) if (has(ctx.chars(b), 'banding')) out.warnings.push(BANDING(ctx.name(b)));
   for (const b of perBlocker.keys()) { const c = ctx.chars(b); if (c && isCreature(c) && c.power === undefined) out.warnings.push(`${ctx.name(b)}: the engine doesn't know its power and toughness — set them by hand (the card's menu) or it deals no combat damage`); }
 
   for (const [blocker, attackers] of perBlocker) {

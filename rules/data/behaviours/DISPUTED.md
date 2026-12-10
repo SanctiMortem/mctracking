@@ -117,7 +117,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Ulamog, the Defiler** — keyword with a computed number; exile half of a library
 - **Extraplanar Lens** — land sharing a name with the exiled card tapped for mana
 - **The Eternal Wanderer** — limit on creatures attacking this permanent; delayed trigger at a specific player's next end step
-- **Silent Arbiter** — limit on number of attackers or blockers
 - **Crawlspace** — limit on number of creatures attacking a player
 - **Deafening Silence** — limit on spells cast per turn
 - **Open the Way** — limit on the value of X
