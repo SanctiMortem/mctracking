@@ -280,7 +280,8 @@ export function expandFace(abilities: Ability[], face: KeywordFace): Ability[] {
   let changed = false;
   const fixed = abilities.map((a) => {
     // 702.29c: "When you cycle this card" triggers from wherever the card went (the graveyard).
-    if (a.kind === 'triggered' && a.event.on === 'cycles' && a.event.what?.quantifier === 'this' && a.zone === undefined) { changed = true; return { ...a, zone: 'graveyard' as const }; }
+    // (A record that marks it "from hand", where the card was cycled from, means the same: left as 'hand' it never triggered.)
+    if (a.kind === 'triggered' && a.event.on === 'cycles' && a.event.what?.quantifier === 'this' && (a.zone === undefined || a.zone === 'hand')) { changed = true; return { ...a, zone: 'graveyard' as const }; }
     return a;
   });
   const extra = abilities.flatMap((a) => (a.kind === 'keyword' ? keywordAbilities(a, face) : []));
@@ -310,7 +311,8 @@ export function grantedKeywordAbilities(has: string[], printed: string[], face: 
 /** What the card menu calls an expanded keyword ability: "Cycling {2}", "Crew 3". */
 export function keywordLabel(a: Ability, abilities: Ability[]): string | null {
   if (a.kind !== 'activated' || !a.keyword) return null;
-  if (a.keyword === 'equip') return `Equip ${a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('')}`.trim();
+  // (702.6a: an equip cost that isn't only mana is named too: "Equip {2}, pay 2 life".)
+  if (a.keyword === 'equip') return `Equip ${a.costs.map((c) => (c.kind === 'mana' ? c.mana : c.kind === 'pay_life' && typeof c.amount === 'number' ? `pay ${c.amount} life` : 'and another cost')).join(', ')}`.trim();
   const k = abilities.find((x): x is KeywordAbility => x.kind === 'keyword' && (x.name.toLowerCase() === a.keyword || x.name.toLowerCase() === `commander ${a.keyword}`));
   const what = a.keyword === 'crew' || a.keyword === 'saddle' ? `: tap creatures with total power ${k?.param ?? 'N'} or more`
     : a.keyword === 'station' ? ': tap another creature, charge counters equal to its power'
@@ -411,22 +413,63 @@ export function ascended(view: EngineView, behaviourOf: BehaviourOf): SeatId[] {
 }
 
 /**
+ * 702.82a devour N, 702.82c devour [quality] N: as it enters, its controller may sacrifice any number of
+ * creatures (of permanents of that quality); it enters with N +1/+1 counters for each one sacrificed this
+ * way. A replacement as it enters: the sacrifices and the counters are part of entering, nothing uses the stack.
+ */
+function devourEvents(
+  iid: string, me: { keywords?: string[]; controller: SeatId },
+  ctx: { view: EngineView; choose?: (q: Question) => Answer; notes: string[]; behaviourOf?: BehaviourOf; entering?: string[] },
+): TableEvent[] {
+  if (!(me.keywords ?? []).includes('devour')) return [];
+  const { table } = ctx.view;
+  const card = table.cards[iid];
+  const name = publicName(table, iid, 'It');
+  const printed = (card && ctx.behaviourOf?.(card.copyOf ?? card.defId)?.faces[card.faceIndex]?.abilities) || [];
+  const instances = printed.flatMap((a) => (a.kind === 'keyword' && a.name.toLowerCase() === 'devour' ? [(a.param ?? '').trim()] : []));
+  const byHand = (param: string) => { ctx.notes.push(`${name}: devour${param ? ` ${param}` : ''} — as it enters you may sacrifice permanents for +1/+1 counters: do it by hand (702.82a)`); };
+  if (!instances.length || !ctx.behaviourOf) { byHand(''); return []; }
+  const chars = charsFor(ctx.view, ctx.behaviourOf);
+  const out: TableEvent[] = [];
+  const gone = new Set<string>();
+  for (const param of instances) {
+    const m = param.match(/^(?:([A-Za-z]+) )?(\d+)$/);
+    if (!m || !ctx.choose) { byHand(param); continue; }
+    const quality = (m[1] ?? 'creature').toLowerCase();
+    const n = Number(m[2]);
+    const among = table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
+      if (x === iid || gone.has(x) || ctx.entering?.includes(x)) return false;
+      const o = chars(x);
+      return !!o && o.controller === me.controller && new RegExp(`\\b${quality}\\b`, 'i').test(o.typeLine);
+    });
+    if (!among.length) continue;
+    const a = ctx.choose({ kind: 'choose_objects', seat: me.controller, among, min: 0, max: among.length, none: 'Sacrifice nothing', text: `${table.players[me.controller]?.name}: devour ${param} — as ${name} enters, sacrifice which ${quality}s? It enters with ${n} +1/+1 counter${n === 1 ? '' : 's'} for each (702.82a)` });
+    const picks = [...new Set((Array.isArray(a) ? (a as string[]) : []).filter((x) => among.includes(x)))];
+    if (!picks.length) continue;
+    for (const x of picks) { gone.add(x); out.push({ type: 'move', seat: table.cards[x].owner, iids: [x], to: 'graveyard', sacrifice: true }); }
+    out.push({ type: 'counter', seat: me.controller, iid, kind: '+1/+1', delta: n * picks.length });
+  }
+  return out;
+}
+
+/**
  * 702.136a riot: "This permanent enters with your choice of a +1/+1 counter or haste." Printed, or
  * given by a static ability that applies as it enters ("nontoken creatures you control have riot").
  * The choice is asked as it enters; the counter is part of entering, haste lasts while it stays.
  */
 export function keywordEntryEvents(
   iid: string, me: { keywords?: string[]; controller: SeatId; typeLine: string },
-  ctx: { view: EngineView; choose?: (q: Question) => Answer; notes: string[]; overlayOut?: OverlayEvent[] },
+  ctx: { view: EngineView; choose?: (q: Question) => Answer; notes: string[]; overlayOut?: OverlayEvent[]; behaviourOf?: BehaviourOf; /** Everything entering at the same time (none of it is on the battlefield yet). */ entering?: string[] },
 ): TableEvent[] {
-  if (!(me.keywords ?? []).includes('riot')) return [];
+  const devoured = devourEvents(iid, me, ctx);
+  if (!(me.keywords ?? []).includes('riot')) return devoured;
   const { table } = ctx.view;
   // (A face-down creature — manifested, cloaked, cast for its morph — is named only as that: 708.2, no hidden card is told.)
   const name = publicName(table, iid, 'It');
-  if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot — it enters with your choice of a +1/+1 counter or haste: do it by hand (702.136a)`); return []; }
+  if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot — it enters with your choice of a +1/+1 counter or haste: do it by hand (702.136a)`); return devoured; }
   const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot — ${name} enters with a +1/+1 counter or with haste? (702.136a)` });
-  if (Number(a) === 1) { ctx.overlayOut.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: ['haste'], until: 'permanent', by: me.controller, turn: table.turn, source: iid } }); return []; }
-  return [{ type: 'counter', seat: me.controller, iid, kind: '+1/+1', delta: 1 }];
+  if (Number(a) === 1) { ctx.overlayOut.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: ['haste'], until: 'permanent', by: me.controller, turn: table.turn, source: iid } }); return devoured; }
+  return [...devoured, { type: 'counter', seat: me.controller, iid, kind: '+1/+1', delta: 1 }];
 }
 
 /**
@@ -508,6 +551,8 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
   // Quoted abilities other cards give it (613.1f): "creatures you control have 'Whenever this attacks, …'".
   const quoted = new Set<string>();
   for (const e of view.overlay.effects ?? []) if ((e.kind === 'grant' || e.kind === 'becomes') && e.abilities?.length) quoted.add(e.iid);
+  // 707.9a: … and the ones a copy effect gave it ("except it has 'At the beginning of your upkeep, …'").
+  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
   const granting = activeStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
   if (granting.length) {
     for (const p of view.table.players) for (const iid of p.zones.battlefield) {

@@ -423,3 +423,132 @@ describe('a Mount that becomes saddled and a Vehicle that becomes a creature as 
     expect(c.keywords.map((k) => k.toLowerCase())).toContain('haste');
   });
 });
+
+describe('lethal damage on a permanent that is a creature only for now (704.5g)', () => {
+  const CARDS = {
+    ...BASE,
+    Coin: ['Artifact — Treasure', ''] as CardSpec,
+    Waker: ['Creature — Dwarf', '', ['3', '3'], 3, '{2}{R}'] as CardSpec,
+    Giant: ['Creature — Giant', '', ['7', '7'], 7, '{5}{R}{R}'] as CardSpec,
+  };
+  const waker = rec('Waker', 'Creature — Dwarf', [
+    { kind: 'triggered', event: { on: 'step', step: 'combat', whose: 'your' }, optional: true, effects: [{ kind: 'becomes', what: { quantifier: 'each', subtypes: ['Treasure'], controller: 'you' }, power: 3, toughness: 3, addTypes: ['artifact', 'creature', 'Construct'], duration: 'end_of_turn' }] },
+  ], ['3', '3']);
+
+  it('an artifact turned into a 3/3 until end of turn dies when a 7/7 blocks it', () => {
+    const g = new LiveTable(CARDS, [['Coin', 'Coin', 'Waker'], ['Giant']], { Waker: waker }).put(0, 'Coin', 'Coin', 'Waker').put(1, 'Giant').act({ kind: 'start' });
+    for (let i = 0; i < 40 && g.t.step !== 'main2'; i++) {
+      const p = g.snap.pending; const q = g.question;
+      if (!p || !q) { g.act({ kind: 'pass', seat: g.snap.stack.priority! }); continue; }
+      if (q.kind === 'may') g.act({ kind: 'answer', seat: p.seat, answer: true });
+      else if (q.kind === 'choose_objects') g.act({ kind: 'answer', seat: p.seat, answer: p.seat === 1 ? g.field('Giant', 1) : g.field('Coin') });
+      else g.act({ kind: 'answer', seat: p.seat, answer: 0 });
+    }
+    expect(g.t.step).toBe('main2');
+    expect(g.field('Coin')).toHaveLength(1);
+    expect(g.t.players[0].zones.graveyard.map((i) => g.t.defs[g.t.cards[i].defId].name)).toEqual(['Coin']);
+    expect(g.t.players[1].life).toBe(37);
+  });
+});
+
+describe('numbers read later (107.3m, 608.2h)', () => {
+  const CARDS = {
+    ...BASE,
+    Hydra: ['Creature — Hydra', '', ['1', '1'], 2, '{X}{G}{G}'] as CardSpec,
+    Nest: ['Creature — Insect', '', ['1', '1'], 1, '{G}'] as CardSpec,
+  };
+  const life = (g: LiveTable) => g.t.players[0].life;
+
+  it('an enters trigger that says X uses the X the spell was cast with, without asking', () => {
+    const hydra = rec('Hydra', 'Creature — Hydra', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 'X' }] }], ['1', '1']);
+    const g = new LiveTable(CARDS, [['Hydra', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest'], ['Bear']], { Hydra: hydra }).put(0, 'Forest', 'Forest', 'Forest', 'Forest', 'Forest').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Hydra'), info: { x: 3 } });
+    settle(g); settle(g);
+    expect(g.field('Hydra')).toHaveLength(1);
+    expect(g.snap.pending).toBeFalsy();
+    expect(life(g)).toBe(43);
+  });
+
+  it('"for each counter on it", whatever the kind, reads the counters a creature sacrificed as the cost had', () => {
+    const nest = rec('Nest', 'Creature — Insect', [{ kind: 'activated', isManaAbility: false, costs: [{ kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'gain_life', who: 'you', amount: { counters: 'any', on: { quantifier: 'this' } } }] }], ['1', '1']);
+    const g = new LiveTable(CARDS, [['Nest'], ['Bear']], { Nest: nest }).put(0, 'Nest').act({ kind: 'start' });
+    const iid = g.field('Nest')[0];
+    for (const e of [{ type: 'counter' as const, seat: 0, iid, kind: 'egg', delta: 2 }, { type: 'counter' as const, seat: 0, iid, kind: '+1/+1', delta: 1 }]) { g.t = apply(g.t, e); g.log.push(e); }
+    g.act({ kind: 'activate', seat: 0, iid, index: 0 });
+    settle(g);
+    expect(g.field('Nest')).toHaveLength(0);
+    expect(life(g)).toBe(43);
+  });
+});
+
+describe('"each other opponent" (the opponents other than the one the trigger is about)', () => {
+  const CARDS = { ...BASE, Lizard: ['Creature — Lizard', '', ['3', '3'], 2, '{1}{R}'] as CardSpec };
+  const lizard = rec('Lizard', 'Creature — Lizard', [{ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'this' }, player: 'opponent' }, effects: [{ kind: 'damage', to: 'each_other_opponent', amount: { ref: 'that_much' }, source: { quantifier: 'this' } }] }], ['3', '3']);
+  const play = (g: LiveTable) => {
+    for (let i = 0; i < 40 && g.t.step !== 'main2'; i++) {
+      const p = g.snap.pending; const q = g.question;
+      if (!p || !q) { g.act({ kind: 'pass', seat: g.snap.stack.priority! }); continue; }
+      if (q.kind === 'choose_objects') g.act({ kind: 'answer', seat: p.seat, answer: p.seat === 0 ? g.field('Lizard') : [] });
+      else g.act({ kind: 'answer', seat: p.seat, answer: 0 });
+    }
+  };
+
+  it('3 combat damage to one opponent: 3 to each of the other two, none more to the first, no by-hand note', () => {
+    const g = new LiveTable(CARDS, [['Lizard'], ['Bear'], ['Bear'], ['Bear']], { Lizard: lizard }).put(0, 'Lizard').act({ kind: 'start' });
+    play(g);
+    expect(g.t.players.map((p) => p.life)).toEqual([40, 37, 37, 37]);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('still hits the others when the damaged opponent lost to that combat damage (800.4a)', () => {
+    const g = new LiveTable(CARDS, [['Lizard'], ['Bear'], ['Bear'], ['Bear']], { Lizard: lizard }).put(0, 'Lizard').act({ kind: 'start' });
+    const e = { type: 'life' as const, seat: 1, delta: -38 };
+    g.t = apply(g.t, e); g.log.push(e);
+    play(g);
+    expect(g.t.players[1].lost).toBeTruthy();
+    expect([g.t.players[2].life, g.t.players[3].life]).toEqual([37, 37]);
+  });
+});
+
+describe('"that much" after cards were moved (608.2c)', () => {
+  const CARDS = { ...BASE, Vent: ['Enchantment', ''] as CardSpec, Ogre: ['Creature — Ogre', '', ['3', '3'], 3, '{2}{R}'] as CardSpec };
+  const vent = rec('Vent', 'Enchantment', [{ kind: 'activated', isManaAbility: false, costs: [], effects: [
+    { kind: 'move', what: { quantifier: 'each', noun: 'card', zone: 'hand', controller: 'you' }, from: 'hand', to: 'graveyard' },
+    { kind: 'damage', to: 'each_opponent', amount: { ref: 'that_much' } },
+  ] }]);
+
+  it('two cards moved: 2 damage to each opponent, no by-hand note', () => {
+    const g = new LiveTable(CARDS, [['Vent', 'Ogre', 'Bear'], ['Bear']], { Vent: vent }).put(0, 'Vent').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Vent')[0], index: 0 });
+    settle(g);
+    expect(g.t.players[0].zones.graveyard).toHaveLength(2);
+    expect(g.t.players[1].life).toBe(38);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+});
+
+describe('"any target" looks at what a permanent is now (115.4)', () => {
+  const CARDS = { ...BASE, Shaper: ['Artifact', ''] as CardSpec, Zap: ['Instant', '', undefined, 1, '{R}'] as CardSpec };
+  const shaper = rec('Shaper', 'Artifact', [{ kind: 'activated', isManaAbility: false, costs: [], effects: [{ kind: 'becomes', what: { quantifier: 'each', types: ['land'], controller: 'you' }, power: 2, toughness: 2, addTypes: ['creature'], duration: 'end_of_turn' }] }]);
+  const zap = rec('Zap', 'Instant', [{ kind: 'spell', effects: [{ kind: 'damage', to: 'any_target', amount: 2 }] }]);
+
+  it('a land that became a creature is offered as a target and takes the damage; a plain land is not offered', () => {
+    const g = new LiveTable(CARDS, [['Shaper', 'Forest', 'Zap', 'Zap'], ['Bear']], { Shaper: shaper, Zap: zap }).put(0, 'Shaper').put(0, 'Forest').act({ kind: 'start' });
+    const land = g.field('Forest')[0];
+    const zaps = () => g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Zap');
+    const offered = (): string[] => { const q = g.question; return q?.kind === 'choose_objects' ? q.among : []; };
+    g.act({ kind: 'cast', seat: 0, iid: zaps()[0], pay: { self: true } });
+    expect(offered()).not.toContain(land);
+
+    const h = new LiveTable(CARDS, [['Shaper', 'Forest', 'Zap'], ['Bear']], { Shaper: shaper, Zap: zap }).put(0, 'Shaper').put(0, 'Forest').act({ kind: 'start' });
+    const land2 = h.field('Forest')[0];
+    h.act({ kind: 'activate', seat: 0, iid: h.field('Shaper')[0], index: 0 });
+    settle(h);
+    h.act({ kind: 'cast', seat: 0, iid: h.hand('Zap'), pay: { self: true } });
+    const q = h.question;
+    expect(q?.kind === 'choose_objects' ? q.among : []).toContain(land2);
+    h.act({ kind: 'answer', seat: 0, answer: [land2] });
+    settle(h);
+    expect(h.t.players[0].zones.graveyard).toContain(land2);
+  });
+});

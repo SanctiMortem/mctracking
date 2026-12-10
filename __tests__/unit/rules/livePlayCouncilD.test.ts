@@ -54,7 +54,9 @@ describe('PC-18: a land "played without paying" is a land play, never a spell (3
     const g = start(true);
     expect(g.stackNames()).toEqual([]);
     expect(board(g)[0].battlefield.filter((x) => /^Forest/.test(x))).toHaveLength(1);
-    expect(notes(g)).toMatch(/Forest is a land: .* no land play left this turn \(305\.2b\)/);
+    // The hidden card is face down: the reason goes to its player alone (in the question they answer), and the
+    // table is not told what the card is (night-2 engine work; the public note this used to expect named it).
+    expect(notes(g)).not.toMatch(/Forest is a land/);
   });
 });
 

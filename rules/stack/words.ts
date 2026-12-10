@@ -21,7 +21,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   if (s.subtypes?.length) bits.push(noun || !many ? s.subtypes.join(' or ') : s.subtypes.map(plural).join(' or '));
   if (noun) bits.push(many ? plural(noun) : noun);
   const who = s.controller === 'you' ? ' you control' : s.controller === 'opponent' ? ' an opponent controls' : '';
-  const stat = s.stat ? ` with ${s.stat.stat.replace('_', ' ')} ${s.stat.op} ${amountWords(s.stat.value)}` : '';
+  const stat = s.stat ? ` with ${s.stat.stat === 'power_and_toughness' ? 'total power and toughness' : s.stat.stat.replace('_', ' ')} ${s.stat.op} ${amountWords(s.stat.value)}` : '';
   const body = `${bits.join(' ')}`.trim();
   const q = many ? '' : s.quantifier === 'each' || s.quantifier === 'another_each' ? 'each ' : s.quantifier === 'another' ? 'another ' : /target/.test(s.quantifier) ? 'target ' : /^[aeiou]/i.test(body) ? 'an ' : 'a ';
   const where = s.zone === 'hand' && s.controller === 'you' ? ' card from your hand' : s.zone === 'graveyard' ? ' card from a graveyard' : '';

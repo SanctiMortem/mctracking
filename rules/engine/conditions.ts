@@ -142,8 +142,11 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
     for (const iid of p.zones[zone] ?? []) {
       const seen = objInfo(env.table, iid);
       if (!seen) continue; // a card this phone can't see
+      // 603.7c, 607.2a: "those cards still exiled" in a delayed trigger: only the cards its effect was about.
+      if (spec.quantifier === 'that' && env.context?.iids && !env.context.iids.includes(iid)) continue;
       // "cards exiled with this" (607.2a): the links the engine keeps.
-      const o = zone === 'exile' && spec.exiledWith && env.overlay ? { ...seen, exiledWith: env.overlay.exiledWith?.[iid] ? [env.overlay.exiledWith[iid]] : [] } : seen;
+      // (702.75a: the card a permanent's hideaway hid is exiled with it too.)
+      const o = zone === 'exile' && spec.exiledWith && env.overlay ? { ...seen, exiledWith: [...(env.overlay.exiledWith?.[iid] ? [env.overlay.exiledWith[iid]] : []), ...Object.entries(env.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([src]) => src)] } : seen;
       const m = fitsObject({ ...spec, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: spec.noun === 'card' ? undefined : spec.noun, count: undefined }, o, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
       if (m === true) out.push(o); else if (m === null) out.push(null);
     }
@@ -281,7 +284,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
         const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
         // A permanent that wasn't cast (put onto the battlefield) had no mana spent to cast it.
-        if (!ci) return of && of !== env.sourceIid && env.table.players.some((p) => p.zones.battlefield.includes(of)) ? 0 : null;
+        // (Its own ability too: one put onto the battlefield or returned from a graveyard wasn't cast at all, so 0, not unknown.)
+        if (!ci) return of && env.table.players.some((p) => p.zones.battlefield.includes(of)) ? 0 : null;
         return ci.manaSpent ?? (ci.free ? 0 : null);
       }
       case 'spells_cast_this_turn': return one === null || !env.memory ? null : castsThisTurn(env.memory, env.table.turn, one).length;
@@ -515,6 +519,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }
     case 'that_is': {
+      // "If that spell is a …" on a cast trigger (608.2h): the spell that caused it to trigger, as it was cast, wherever it is now.
+      if (c.what.quantifier === 'that' && c.what.noun === 'spell' && env.context?.spell) return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: undefined }, env.context.spell, { controller: env.controller, sourceIid: env.sourceIid, thatPlayer: env.context.player });
       const iid = c.what.quantifier === 'this' ? env.sourceIid : env.context?.iid;
       const card = iid ? env.table.cards[iid] : undefined;
       // "if it's a creature card" about a face-down card (708.2, 701.40b): what the hidden card really is.
@@ -527,7 +533,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       // (Back in a hand or library the card has a new id: only what it was is known.)
       const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
       if (!seen) return null;
-      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}) } : seen;
+      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}) } : seen;
       return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {
@@ -548,6 +554,10 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'was_cast': return castInfo(env) ? true : notCast(env);
     // 702.148a: cast for its cleave cost.
     case 'cleave_paid': { const ci = castInfo(env); return ci ? ci.alt === 'cleave' : notCast(env); }
+    // 118.9: cast for the card's own printed alternative cost (noted as it was cast).
+    case 'alt_cost_paid': { const ci = castInfo(env); return ci ? !!ci.ownAlt : notCast(env); }
+    // Cast through the card's own permission to be cast from where it was (noted as it was cast).
+    case 'cast_this_way': { const ci = castInfo(env); return ci ? !!ci.ownPermission : notCast(env); }
     case 'text': return evalWords(c.text, env);
     default:
       // Facts the table doesn't record (exerted, suspected, saddled, a gift promised, bargained, cleave paid,

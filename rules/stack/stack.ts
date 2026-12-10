@@ -79,7 +79,7 @@ export interface TriggerContext {
    * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
-  lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number> };
+  lki?: { power?: number; toughness?: number; manaValue?: number; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
@@ -88,6 +88,10 @@ export interface TriggerContext {
   reflexive?: boolean;
   /** On a delayed trigger: the player the effect that made it was about ("its controller may draw … at the beginning of the next turn's upkeep"). */
   aboutPlayer?: SeatId;
+  /** The X paid for the cycling ability that triggered this (107.3e, 702.29c): "when you cycle this card, create X …". */
+  x?: number;
+  /** On a cast trigger: the spell as it was cast ("if that spell is a …", 608.2h: still known once the spell has left the stack). */
+  spell?: import('../engine/objects').ObjInfo;
 }
 
 export type Outcome = 'resolved' | 'fizzled' | 'countered' | 'removed';

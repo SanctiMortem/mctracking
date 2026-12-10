@@ -69,7 +69,20 @@ export function withKeywordAbilities(b: CardBehaviour, def?: CardDef): CardBehav
           ...(w === 'worthy' ? { supertypes: ['legendary' as const], notSubtypes: ['Villain'], colors: ['red', 'white'] } : w === 'legendary' ? { supertypes: ['legendary' as const] } : { subtypes: [q[1]] }) };
         return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: q[2] }], effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };
       }
-      if (!m) return a;
+      if (!m) {
+        // 702.6a: "Equip—{2}, Pay 2 life": the cost is whatever the keyword's `cost` lists. 702.6c: "Equip [quality] {1}":
+        // only a creature you control with that quality; a quality the engine can't judge stays in words (`other`),
+        // so the players are told to check the creature.
+        const q2 = (a.param ?? '').match(/^(?:([A-Za-z][A-Za-z' -]*?) )?((?:\{[^}]+\})+)?$/);
+        const costs = a.cost?.length ? a.cost : q2?.[2] ? [{ kind: 'mana' as const, mana: q2[2] }] : null;
+        if (!q2 || !costs) return a;
+        const quality = (q2[1] ?? '').replace(/ ?creature$/i, '').trim();
+        // "Worthy": a legendary creature that is red and/or white and isn't a Villain (the card's own definition).
+        const read = !quality ? null : quality.toLowerCase() === 'worthy' ? { supertypes: ['legendary'], colors: ['red', 'white'], notSubtypes: ['Villain'] } : readObject(`target ${quality} creature you control`);
+        const known = read && !('other' in read && read.other) ? { ...read, quantifier: undefined, zone: undefined, controller: undefined, types: undefined } : quality ? { other: quality } : {};
+        changed = true;
+        return { kind: 'activated' as const, costs, effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to: { ...known, quantifier: 'target' as const, types: ['creature'], controller: 'you' as const } as ObjectSpec }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };
+      }
       changed = true;
       const to = { quantifier: 'target' as const, types: [m[2]?.toLowerCase() ?? 'creature'], controller: 'you' as const, ...(m[1] ? { supertypes: ['legendary' as const] } : {}) };
       return { kind: 'activated' as const, costs: [{ kind: 'mana' as const, mana: m[3] }], effects: [{ kind: 'attach' as const, what: { quantifier: 'this' as const }, to }], isManaAbility: false, timing: 'sorcery' as const, keyword: 'equip' };
@@ -85,9 +98,10 @@ export function withKeywordAbilities(b: CardBehaviour, def?: CardDef): CardBehav
     if (!n && !hide) return f;
     changed = true;
     const trigger = { kind: 'triggered' as const, event: { on: 'cast' as const, what: { quantifier: 'this' as const }, who: 'you' as const }, zone: 'stack' as const, effects: [{ kind: 'keyword_action' as const, name: 'cascade', rule: '702.85' }] };
-    const hideaway = hide && hide.kind === 'keyword'
-      ? [{ kind: 'triggered' as const, event: { on: 'enters' as const, what: { quantifier: 'this' as const } }, effects: [{ kind: 'keyword_action' as const, name: 'hideaway', param: hide.param && /^\d+$/.test(hide.param) ? hide.param : '4', rule: '702.75' }] }]
-      : [];
+    // (Each instance triggers by itself: a permanent with two hides two cards.)
+    const hideaway = f.abilities.flatMap((h) => (h.kind === 'keyword' && h.name.toLowerCase() === 'hideaway'
+      ? [{ kind: 'triggered' as const, event: { on: 'enters' as const, what: { quantifier: 'this' as const } }, effects: [{ kind: 'keyword_action' as const, name: 'hideaway', param: h.param && /^\d+$/.test(h.param) ? h.param : '4', rule: '702.75' }] }]
+      : []));
     return { ...f, abilities: [...f.abilities, ...Array.from({ length: n }, () => trigger), ...hideaway] };
   });
   // Every other keyword that stands for abilities (cycling, exalted, undying, crew…): appended after the rest.
@@ -126,7 +140,7 @@ export function asRoom(b: CardBehaviour, def: CardDef): CardBehaviour {
   if (layoutOf(def) !== 'room' || b.faces.length !== 2) return b;
   const abilities = b.faces.flatMap((f, door) => f.abilities.map((a) => {
     if (a.kind !== 'triggered' && a.kind !== 'activated' && a.kind !== 'static' && a.kind !== 'replacement') return a;
-    return a.kind === 'triggered' && a.event.on === 'unlocked' ? { ...a, door, event: { ...a.event, door } } : { ...a, door };
+    return a.kind === 'triggered' && a.event.on === 'unlocked' && !a.event.fully ? { ...a, door, event: { ...a.event, door } } : { ...a, door };
   }));
   return { ...b, faces: [{ ...b.faces[0], name: def.name, abilities }] } as CardBehaviour;
 }

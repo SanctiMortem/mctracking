@@ -282,8 +282,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   if (spec.stat) {
     // A number, or one worked out from the table ("power less than this creature's power", "mana value X or less").
     const v = typeof spec.stat.value === 'number' ? spec.stat.value : p.amount ? p.amount(spec.stat.value) : null;
-    const got = spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : obj.manaValue;
-    if (v === null || got === undefined) return dunno(v === null ? `the number its ${spec.stat.stat.replace('_', ' ')} is compared with` : `its ${spec.stat.stat.replace('_', ' ')}`);
+    // (208.1, 613.4: "total power and toughness": the two current values of that one creature, added.)
+    const got = spec.stat.stat === 'power_and_toughness' ? (obj.power === undefined || obj.toughness === undefined ? undefined : obj.power + obj.toughness) : spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : obj.manaValue;
+    if (v === null || got === undefined) return dunno(v === null ? `the number its ${spec.stat.stat.replace(/_/g, ' ')} is compared with` : `its ${spec.stat.stat.replace(/_/g, ' ')}`);
     if (!compare(got, spec.stat.op, v)) return false;
   }
   if (spec.hasKeywordAny) {

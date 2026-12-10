@@ -169,6 +169,13 @@ export function readObject(phrase: string): ObjectSpec | null {
       p = p.slice(0, st.index);
       again = true;
     }
+    // "… with total power and toughness 5 or less": the two added together.
+    const tot = p.match(/ with total power and toughness (\d+) or (greater|less)$/);
+    if (tot) {
+      spec.stat = { stat: 'power_and_toughness', op: tot[2] === 'greater' ? '>=' : '<=', value: Number(tot[1]) };
+      p = p.slice(0, tot.index);
+      again = true;
+    }
     for (const [re, set] of suffixes) {
       if (re.test(p)) {
         set(spec);
@@ -184,6 +191,9 @@ export function readObject(phrase: string): ObjectSpec | null {
   const all: string[] = [];
   const any: string[] = [];
   let sawOr = false;
+  // "artifacts and enchantments", "artifacts, creatures, and enchantments": a list of card types means any of them
+  // (an "artifact creature" is both: two type words side by side).
+  let sawAnd = false, lastWasType = false, sepSince = false, sideBySide = false;
   // "a creature or Spacecraft card" (a card type or a subtype) is not one flat filter: such a phrase is not read.
   let before: 'type' | 'sub' | null = null;
   let orAfter: 'type' | 'sub' | null = null;
@@ -207,7 +217,7 @@ export function readObject(phrase: string): ObjectSpec | null {
       orAfter = before;
       continue;
     }
-    if (w === 'and') continue;
+    if (w === 'and') { sawAnd = true; sepSince = true; continue; }
     const non = w.match(/^non-?(\w+)$/);
     if (non && non[1] === 'token') {
       (spec.is ??= []).push('nontoken');
@@ -221,6 +231,8 @@ export function readObject(phrase: string): ObjectSpec | null {
     } else if (CARD_TYPES.includes(w)) {
       if (seen('type')) return null;
       (sawOr ? any : all).push(w);
+      if (lastWasType && !sepSince) sideBySide = true;
+      lastWasType = true; sepSince = raw.endsWith(',');
     } else if (w === 'card' && spec.noun === 'permanent') {
       // "permanent card" (110.4b): a card that isn't an instant or sorcery.
       spec.noun = 'card';
@@ -253,6 +265,10 @@ export function readObject(phrase: string): ObjectSpec | null {
   if (sawOr && all.length + any.length > 0) {
     // "artifact or enchantment": the first word went to `all` before we saw "or".
     spec.anyTypes = [...all, ...any];
+  } else if (sawAnd && all.length > 1) {
+    // "artifact creatures and lands" mixes both meanings: not one flat filter, so it is not read.
+    if (sideBySide) return null;
+    spec.anyTypes = all;
   } else if (all.length) {
     spec.types = all;
   }
@@ -613,6 +629,14 @@ const EFFECT_READERS: Reader[] = [
   (s): Effect | null => {
     const m = s.match(/^(?:you may )?play (an|two|three) additional lands? this turn$/i);
     return m ? { kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number, duration: 'end_of_turn' } : null;
+  },
+  // "Damage can't be prevented this turn" (615.12).
+  (s): Effect | null => (/^damage can't be prevented this turn$/i.test(s) ? { kind: 'rule', rule: { kind: 'cant', action: 'have_damage_prevented' }, duration: 'end_of_turn' } : null),
+  // "Lands you control enter tapped this turn" (614.1c).
+  (s): Effect | null => {
+    const m = s.match(/^(.+?) enter tapped this turn$/i);
+    const o = m && readObject(m[1]);
+    return o ? { kind: 'enter_tapped', what: { ...o, quantifier: 'each' }, duration: 'end_of_turn' } : null;
   },
   (s): Effect | null => {
     const m = s.match(/^(.+?) can't (block|be blocked) this turn$/i);
@@ -1331,6 +1355,14 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   // Rooms (709.5h): the door this line is printed on gets unlocked (the catalog says which door).
   if (/^When you unlock this door$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'this' } };
+  // 709.5i: "whenever you fully unlock a Room": a Room you control gets its second unlocked designation.
+  if (/^When(?:ever)? you fully unlock a Room$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'a', subtypes: ['Room'], controller: 'you' }, fully: true };
+  // "Whenever A and whenever B": one ability, either event (603.2).
+  if ((m = h.match(/^(When(?:ever)? .+?) and (when(?:ever)? .+)$/))) {
+    const a = readTrigger(m[1]);
+    const b = readTrigger(m[2][0].toUpperCase() + m[2].slice(1));
+    return a && b ? { on: 'any_of', events: [a, b] } : null;
+  }
   // 708.8: "When this is turned face up", "Whenever a permanent you control is turned face up".
   if ((m = h.match(/^When(?:ever)? (.+?) is turned face up$/))) {
     const o = readObject(m[1]);
@@ -1384,6 +1416,11 @@ function readTrigger(head: string): TriggerEvent | null {
   if ((m = h.match(/^Whenever (.+?) is dealt (combat |noncombat )?damage$/))) {
     const o = readObject(m[1]);
     return o ? { on: 'dealt_damage', what: o, ...(m[2] ? { combat: m[2].trim() === 'combat' } : {}) } : null;
+  }
+  // 120.10: "Whenever one or more … are dealt excess (combat / noncombat) damage": one trigger for the batch.
+  if ((m = h.match(/^Whenever (one or more )?(.+?) (?:is|are) dealt excess (combat |noncombat )?damage$/))) {
+    const o = readObject(m[1] ? `each ${m[2]}` : m[2]);
+    return o ? { on: 'dealt_damage', what: m[1] ? { ...o, quantifier: 'one_or_more' } : o, ...(m[3] ? { combat: m[3].trim() === 'combat' } : {}), excess: true } : null;
   }
   // 701.19: "Whenever an opponent searches their library".
   if ((m = h.match(/^Whenever (you|an opponent|a player) search(?:es)? (?:your|their) library$/))) {
@@ -1705,6 +1742,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }
+  // 709.5e: the cost of the special action that unlocks a Room's door.
+  if ((m = l.match(/^Unlock costs (you|your opponents) pay cost \{(\d+)\} (less|more)$/))) {
+    return st({ kind: 'unlock_cost_change', delta: `${m[3] === 'less' ? '-' : '+'}{${m[2]}}`, who: m[1] === 'you' ? 'you' : 'opponent' });
+  }
   if ((m = l.match(/^(?:(.+?) s|S)pells (you|your opponents) cast( with mana value (\d+) or (greater|less))? cost \{(\d+)\} (less|more) to cast$/))) {
     const r = m[1] ? readObject(`each ${m[1]} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };
     // "Instant and sorcery spells": each spell that's either (a card can't be both).
@@ -1731,8 +1772,17 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     if (o) return st({ kind: 'cant', what: o, action: 'activate_abilities' });
   }
   // Propaganda, Ghostly Prison (508.1d: a cost to attack, per attacking creature).
-  if ((m = l.match(/^Creatures can't attack you(?: or planeswalkers you control)? unless their controller pays ((?:\{[^}]+\})+) for each (?:creature they control that's attacking you|of those creatures)$/))) {
-    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: m[1] }], per: { quantifier: 'each', types: ['creature'], controller: 'that_player', is: ['attacking'], attackingWhom: 'you' } } });
+  if ((m = l.match(/^Creatures can't attack you( or planeswalkers you control)? unless their controller pays ((?:\{[^}]+\})+) for each (?:creature they control that's attacking you|of those creatures)$/))) {
+    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: m[2] }], per: { quantifier: 'each', types: ['creature'], controller: 'that_player', is: ['attacking'], attackingWhom: 'you' } }, ...(m[1] ? { planeswalkers: true } : {}) });
+  }
+  // The same with a counted cost: "pays {X} for each of those creatures, where X is the number of enchantments you control".
+  if ((m = l.match(/^Creatures can't attack you( or planeswalkers you control)? unless their controller pays \{X\} for each of those creatures, where X is the number of (.+)$/))) {
+    const o = readObject(m[2]);
+    if (o) return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana_amount', amount: { countOf: o } }] }, ...(m[1] ? { planeswalkers: true } : {}) });
+  }
+  // 508.1c: "Creatures with flying can't attack you or planeswalkers you control."
+  if ((m = l.match(/^Creatures(?: with (flying|reach|trample|haste|menace|deathtouch|first strike|double strike))? can't attack you( or planeswalkers you control)?$/))) {
+    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'], ...(m[1] ? { hasKeyword: m[1] } : {}) }, action: 'attack_you', ...(m[2] ? { planeswalkers: true } : {}) });
   }
   if ((m = l.match(/^(Players|Your opponents) can't gain life$/))) return st({ kind: 'cant', who: m[1] === 'Players' ? 'each_player' : 'each_opponent', action: 'gain_life' });
   // Crucible of Worlds, Courser of Kruphix; "You may look at the top card of your library any time."
@@ -1792,6 +1842,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^this enters with (\w+) ([+-]1\/[+-]1|\w+) counters? on it$/)) && readNumber(m[1]) !== null) {
     return rp({ kind: 'enters_with_counters', counter: m[2].toLowerCase(), amount: readNumber(m[1])! });
   }
+  // "This enters with an indestructible counter on it if you cast it from your hand" (614.12).
+  if ((m = l.match(/^this enters with (an?|\w+) ([+-]1\/[+-]1|\w+) counters? on it if you cast it from your hand$/)) && (/^an?$/.test(m[1]) || readNumber(m[1]) !== null)) {
+    return rp({ kind: 'enters_with_counters', counter: m[2].toLowerCase(), amount: /^an?$/.test(m[1]) ? 1 : readNumber(m[1])!, condition: { kind: 'cast_from_hand' } });
+  }
   // Clone: "You may have this enter as a copy of any creature on the battlefield[, except it's an artifact in addition to its other types]."
   if ((m = l.match(/^(You may have )?this (?:enter|enters) as a copy of (?:any|an?) (.+?) on the battlefield(?:, except (?:it's|it is) an? (\w+) in addition to its other types)?$/))) {
     const o = readObject(`a ${m[2]}`);
@@ -1842,6 +1896,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     /^If one or more tokens would be created under your control, twice that many of those tokens are created instead$/.test(l)
   ) {
     return rp({ kind: 'multiply', what: 'tokens', factor: 2, who: 'you' });
+  }
+  // 614.1a: "those tokens plus an additional [token] are created instead": one more token of another kind for each creation.
+  if ((m = l.match(/^If one or more (artifact |creature |enchantment |land )?tokens would be created under your control, those tokens plus an additional (.+? tokens?(?: with .+?)?) are created instead$/))) {
+    const made = readEffect(`create a ${m[2]}`);
+    if (made?.kind === 'create_token' && !made.token.copyOf) return rp({ kind: 'multiply', what: 'tokens', who: 'you', ...(m[1] ? { filter: { quantifier: 'a', types: [m[1].trim()] } } : {}), also: made.token });
   }
   // Mana Reflection, Nyxbloom Ancient (106.12b): "If you tap a permanent for mana, it produces twice / three times as much of that mana instead".
   if ((m = l.match(/^If you tap (a permanent|a land) for mana, it produces (twice|three times) as much of (?:that|the) mana instead$/))) {

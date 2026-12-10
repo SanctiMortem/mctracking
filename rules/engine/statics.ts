@@ -140,6 +140,8 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
       if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c)) && choiceAllows(a, c) && !(a.door !== undefined && c.chosen?.[`door${a.door}`] !== '1')) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
     }
   }
+  // 614.1c: "lands you control enter tapped this turn": a replacement effect a resolved spell or ability made, with no source permanent.
+  for (const e of overlay.playerEffects ?? []) if (e.entersTapped) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'enters_tapped', what: e.entersTapped }, timestamp: effectTimestamp(e.seq) });
   return out;
 }
 
@@ -173,6 +175,9 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }
+  // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); statics are left to the players.
+  const copied = view.overlay.copyExceptions?.[iid]?.abilities;
+  if (copied?.length && !chars.noAbilities) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
   // … and the ones a resolved spell or ability gave it for a while.
   for (const e of view.overlay.effects ?? []) {
     if (e.iid !== iid || !kept(effectTimestamp(e.seq)) || (e.whileCounter && !((c.counters[e.whileCounter] ?? 0) > 0))) continue;

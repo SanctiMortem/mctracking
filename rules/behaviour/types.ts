@@ -50,7 +50,9 @@ export type Who =
   | 'other_chosen_player'
   /** "Each opponent attacking that player": your opponents with a creature attacking the player the ability is about. */
   | 'each_opponent_attacking_that_player'
-  | 'it'; // the card itself ("this creature")
+  | 'it' // the card itself ("this creature")
+  /** "The exiled card's owner": the owner of the card this permanent's other ability exiled (607.2a); nobody when it exiled nothing. */
+  | 'owner_of_exiled';
 
 export type Comparison = '<' | '<=' | '==' | '>=' | '>' | '!=';
 
@@ -102,7 +104,7 @@ export interface ObjectSpec {
   owner?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player';
   zone?: Zone;
   /** "with power 4 or greater", "with mana value 3 or less". */
-  stat?: { stat: 'power' | 'toughness' | 'mana_value'; op: Comparison; value: Amount };
+  stat?: { stat: 'power' | 'toughness' | 'mana_value' | /** Its power and toughness added together ("with total power and toughness 5 or less"). */ 'power_and_toughness'; op: Comparison; value: Amount };
   /** States that must hold. */
   is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected')[];
   /** "with a +1/+1 counter on it". */
@@ -218,7 +220,9 @@ export type Amount =
       /** The number of colours in your commanders' colour identity (903.4). */
       | 'commander_identity_colors'
       /** How much unspent mana that player has now ("as long as you have six or more unspent mana"). */
-      | 'unspent_mana'; of?: ObjectSpec | Who }
+      | 'unspent_mana'
+      /** The excess damage (120.4a, 120.10) this resolution dealt to permanents so far; with `of`, only to the permanents fitting it ("the excess damage dealt to that creature this way"). */
+      | 'excess_damage_dealt_this_way'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
   | { sum: Amount[] }
   | { text: string };
@@ -257,7 +261,11 @@ export type Condition =
   | { kind: 'last_turn'; event: TriggerEvent }
   | { kind: 'and' | 'or'; of: Condition[] }
   | { kind: 'not'; of: Condition }
-  | { kind: 'text'; text: string };
+  | { kind: 'text'; text: string }
+  /** "If the {cost} cost was paid": the spell was cast for the card's own printed alternative cost (118.9), not for its mana cost or another permission's. */
+  | { kind: 'alt_cost_paid' }
+  /** "If you do" after "you may cast this card from your graveyard …": it was cast through this card's own permission to be cast from there, not another card's. */
+  | { kind: 'cast_this_way' };
 
 /**
  * Predefined tokens (Treasure, Food, Clue, Blood, Map, …: rule 111.10) are given by name and types only;
@@ -471,7 +479,9 @@ export type Effect =
   | { kind: 'random_counter'; what: ObjectSpec; among: string[] }
   /** "The next spell `who` casts this turn has cascade": keywords for that one spell, as it is cast. */
   | { kind: 'next_spell'; who: Who; keywords: string[] }
-  | { kind: 'unparsed'; text: string };
+  | { kind: 'unparsed'; text: string }
+  /** "Lands you control enter tapped this turn": for a while, permanents fitting `what` (seen from this effect's controller) enter tapped (a replacement effect a resolving spell or ability makes, 614.1c). */
+  | { kind: 'enter_tapped'; what: ObjectSpec; duration: Duration };
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */
 export type TriggerEvent =
@@ -495,8 +505,8 @@ export type TriggerEvent =
   | { on: 'cycles'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec; /** "cycle or discard" (702.29d): a plain discard counts too. */ orDiscard?: boolean }
   | { on: 'land_played'; who: 'you' | 'opponent' | 'any'; from?: Zone }
   | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
-  | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean }
-  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean }
+  | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean; /** "deals excess damage": only damage beyond what the permanent could take (120.10). */ excess?: boolean }
+  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean }
   | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean }
   | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat' | 'main1' | 'main2' | 'end_combat' | 'untap'; whose: 'your' | 'each' | 'opponent' | 'enchanted_player' | 'next' | 'your_next' | /** The extra turn this ability just granted. */ 'that_turn' }
   | { on: 'draws'; who: 'you' | 'opponent' | 'any'; nth?: number; /** "except the first one they draw in each of their draw steps". */ exceptFirstInDrawStep?: boolean }
@@ -517,7 +527,7 @@ export type TriggerEvent =
   | { on: 'chapter'; chapters: number[] }
   | { on: 'turned_face_up'; what: ObjectSpec }
   /** "When you unlock this door" (709.5h): the Room gets that door's unlocked designation, as it enters or later. `door`: which one (set by the catalog). */
-  | { on: 'unlocked'; what: ObjectSpec; door?: number }
+  | { on: 'unlocked'; what: ObjectSpec; door?: number; /** "Whenever you fully unlock a Room" (709.5i): only when the Room gets its second unlocked designation (or both at once). */ fully?: boolean }
   /** "When that mana is spent to cast …": mana from this card's own ability pays for `what`. */
   | { on: 'mana_spent'; what?: ObjectSpec }
   | { on: 'keyword_action'; name: string; who: 'you' | 'opponent' | 'any'; /** The object that did it ("a creature you control explores"). */ what?: ObjectSpec }
@@ -567,7 +577,9 @@ export type StaticEffect =
         /** "Assigns no combat damage" (510.1: it's in combat but deals none). */
         | 'assign_combat_damage'
         /** "You can't play lands" (with `who`): 305.2's land plays are barred, whatever would allow one. */
-        | 'play_lands';
+        | 'play_lands'
+        /** "Damage can't be prevented" (615.12): all damage, or with `what` the damage those sources would deal; prevention effects and protection don't reduce it. */
+        | 'have_damage_prevented';
       during?: 'your_turn' | 'opponents_turns' | 'combat';
       /** "can't be blocked by …": the creatures that can't do the blocking. */
       by?: ObjectSpec;
@@ -588,6 +600,8 @@ export type StaticEffect =
        * `limit` creatures"; with 'attack_you', "no more than `limit` creatures can attack you each combat".
        */
       limit?: number;
+      /** With 'attack_you': "… or planeswalkers you control": attacking a planeswalker of that player is covered too (506.2, 508.1c). Without it only the player is. */
+      planeswalkers?: boolean;
     }
   /** "Enchanted creature is goaded" (701.15): goaded by this permanent's controller for as long as this applies. */
   | { kind: 'goaded'; what: ObjectSpec }
@@ -659,7 +673,9 @@ export type StaticEffect =
    * ("you don't lose unspent red mana": ["{R}"]).
    */
   | { kind: 'keep_mana'; who: Who; becomes?: string; only?: string[] }
-  | { kind: 'unparsed'; text: string };
+  | { kind: 'unparsed'; text: string }
+  /** "Unlock costs you pay cost {1} less" (709.5e: the cost of the special action that unlocks a door). `delta`: "-{1}", "+{1}" (generic mana); `who`: whose unlock costs, seen from this permanent's controller (default 'you'). */
+  | { kind: 'unlock_cost_change'; delta: string; who?: 'you' | 'opponent' | 'any' };
 
 export type ReplacementEffect =
   | {
@@ -670,7 +686,7 @@ export type ReplacementEffect =
       /** "you may pay 2 life / reveal a Plains card; if you don't, it enters tapped". */
       unlessPays?: Cost[];
     }
-  | { kind: 'enters_with_counters'; what?: ObjectSpec; counter: string; amount: Amount }
+  | { kind: 'enters_with_counters'; what?: ObjectSpec; counter: string; amount: Amount; /** "… if you cast it from your hand", "if you do [cast it this way]": only when this holds as it enters (614.12); how it was cast is the spell it was. */ condition?: Condition }
   /** "Lands you control enter untapped." */
   | { kind: 'enters_untapped'; what: ObjectSpec }
   /** "If this is in your opening hand, you may begin the game with it on the battlefield." */
@@ -681,7 +697,7 @@ export type ReplacementEffect =
   | { kind: 'as_enters_choose'; /** Options that may not be chosen ("a colour other than green"). */ exclude?: string[]; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'basic_land_type' | 'number' | /** One of the card's own named options ("choose Khans or Dragons"): abilities with `chosen` work only for theirs. */ 'option'; /** The names to choose from, for 'option'. */ options?: string[]; /** "Choose two players": how many (with 'player' / 'opponent'); they are `chosen_players`. */ count?: number }
   | { kind: 'enters_as_copy'; of: ObjectSpec; optional?: boolean; except?: string; exceptions?: CopyExceptions; duration?: Duration }
   /** Doubling Season, Hardened Scales (plus 1), Panharmonicon (triggers, plus 1). */
-  | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string; /** "If an EFFECT would put counters": counters put as a cost (a loyalty ability) aren't changed. */ effectOnly?: boolean }
+  | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string; /** "If an EFFECT would put counters": counters put as a cost (a loyalty ability) aren't changed. */ effectOnly?: boolean; /** Tokens only: "those tokens plus an additional [token] are created instead" (614.1a): one more token of this kind for each creation, made with them; nothing is multiplied (`factor` and `plus` are unused). `filter`: which tokens being created make it apply. */ also?: TokenSpec }
   /** "If X would happen, Y instead." `event` says what is replaced. */
   | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
   /** "This creature enters prepared" (723.3a): a preparation card's permanent enters with the prepared designation. */
