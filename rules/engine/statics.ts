@@ -170,8 +170,6 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   // It lost all abilities (layer 6): what it was given before that is gone with its own; later gifts stay (613.7).
   const kept = (ts: number) => !chars.noAbilities || (chars.lostAbilitiesAt !== undefined && ts >= chars.lostAbilitiesAt);
   const extra: Ability[] = [];
-  // 707.9a: what a copy gained as part of copying ("except it has …"): its own abilities, lost with them.
-  if (!chars.noAbilities && !c.faceDown) extra.push(...(view.overlay.copyExceptions?.[iid]?.abilities ?? []).filter((a) => a.kind !== 'keyword'));
   for (const s of activeStatics(view, behaviourOf)) {
     if (s.effect.kind === 'grant_all' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
@@ -179,7 +177,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   }
   // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); statics are left to the players.
   const copied = view.overlay.copyExceptions?.[iid]?.abilities;
-  if (copied?.length && !chars.noAbilities) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
+  if (copied?.length && !chars.noAbilities && !c.faceDown) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
   // … and the ones a resolved spell or ability gave it for a while.
   for (const e of view.overlay.effects ?? []) {
     if (e.iid !== iid || !kept(effectTimestamp(e.seq)) || (e.whileCounter && !((c.counters[e.whileCounter] ?? 0) > 0))) continue;

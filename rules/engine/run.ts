@@ -109,8 +109,9 @@ function leaveGame(out: Settled, seats: SeatId[]): TableEvent[] {
   // 708.9: a face-down permanent is shown to everyone as its owner leaves the game.
   for (const p of t.players) for (const iid of p.zones.battlefield) { const c = t.cards[iid]; if (c && gone.has(c.owner) && c.faceDown && !c.isToken && t.defs[c.defId]) out.notes.push(`${publicName(t, iid)} was ${t.defs[c.defId].name}: revealed as its owner left the game (708.9)`); }
   for (const p of t.players) {
-    for (const z of ['battlefield', 'phased', 'hand', 'graveyard', 'exile', 'command'] as ZoneId[]) {
-      const theirs = ((p.zones[z] as string[] | undefined) ?? []).filter((iid) => t.cards[iid] && gone.has(t.cards[iid].owner));
+    // (Graveyard, exile and command zone go in one line per owner.)
+    for (const z of ['battlefield', 'phased', 'hand', 'graveyard'] as ZoneId[]) {
+      const theirs = (z === 'graveyard' ? [...p.zones.graveyard, ...p.zones.exile, ...p.zones.command] : (p.zones[z] as string[] | undefined) ?? []).filter((iid) => t.cards[iid] && gone.has(t.cards[iid].owner));
       const groups = z === 'battlefield' || (z as string) === 'phased' ? theirs.map((iid) => [iid]) : [...new Set(theirs.map((iid) => t.cards[iid].owner))].map((owner) => theirs.filter((iid) => t.cards[iid].owner === owner));
       for (const iids of groups) t = applyRecorded(t, { type: 'move', seat: t.cards[iids[0]].owner, iids, to: 'library', where: 'bottom', leftGame: true });
     }
