@@ -75,6 +75,7 @@ export function conditionWords(c: Condition): string {
     case 'and': return (k.of as Condition[]).map(conditionWords).join(' and ');
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');
     case 'that_is': return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
+    case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
     case 'this_turn': return `${String((k.event as { on?: string })?.on ?? 'it').replace(/_/g, ' ')} happened this turn`;
     default: return k.kind.replace(/_/g, ' ');
   }
@@ -138,6 +139,7 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'attach': return `attach ${what} to ${specWords(x.to as ObjectSpec)}`;
     case 'fight': return `${specWords(x.a as ObjectSpec)} fights ${specWords(x.b as ObjectSpec)}`;
     case 'extra_turn': return `${who}take an extra turn`;
+    case 'end_turn': return 'end the turn';
     case 'may': return `${who}may ${all(x.effects)}`;
     case 'if': return all(x.then);
     case 'for_each': return `for each ${typeof x.of === 'object' ? specWords({ ...(x.of as ObjectSpec), quantifier: 'a' }).replace(/^an? /, '') : String(x.of).replace(/^each_/, '').replace(/_/g, ' ')}: ${all(x.effects)}`;

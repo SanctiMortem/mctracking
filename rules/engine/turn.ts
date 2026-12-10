@@ -115,6 +115,9 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   // ENDS: during the step they are still attacking and blocking.
   if (now === 'end_of_combat') overlayEvents.push({ type: 'end_combat' });
   if (now === undefined) step = 'untap'; // the engine takes over at the start of the current turn
+  // 725.1d-e: an effect ended the turn: straight to the cleanup step (a new one, when it was ended during cleanup);
+  // the steps between are skipped, so nothing triggers "at the beginning of the end step".
+  else if (view?.overlay.turnEnded) { step = 'cleanup'; overlayEvents.push({ type: 'end_combat', skip: 'done' }); }
   else if (now === 'cleanup' && again) step = 'cleanup';
   else if (now === 'cleanup') {
     // 500.7: an extra turn comes before the next player's (the most recently created first); a turn of a player
@@ -191,12 +194,16 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   switch (step) {
     case 'untap':
       // 502.1: the active player's phased-out permanents phase in first (those phased out on their own:
-      // what's attached to them comes along, 702.26h), then 502.3 everything untaps. (Day/night, 502.2, isn't modelled.)
+      // what's attached to them comes along, 702.26h), then 502.3 everything untaps. (Day/night, 502.2, isn't modelled: said when a daybound card is first seen.)
       {
         const phased = table.players[seat]?.zones.phased ?? [];
         const all = new Set(table.players.flatMap((p) => p.zones.phased ?? []));
         const direct = phased.filter((iid) => { const host = table.cards[iid]?.attachedTo; return !host || !all.has(host); });
         if (direct.length) tableEvents.push({ type: 'phase', seat, iids: direct, out: false });
+        // 502.1, 702.26a: at the same time, the phased-in permanents with phasing the active player controls phase out.
+        const has = (iid: string) => { const c = table.cards[iid]; const kw = combat?.chars?.(iid)?.keywords ?? (c && !c.faceDown ? (combat?.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name] : [])) : []); return kw.some((k) => k.toLowerCase() === 'phasing'); };
+        const out = combat ? table.players.flatMap((p) => p.zones.battlefield).filter((iid) => table.cards[iid]?.controller === seat && has(iid)) : [];
+        if (out.length) { tableEvents.push({ type: 'phase', seat, iids: out, out: true }); manual.push(`${out.map((iid) => publicName(table, iid, 'a permanent')).join(', ')}: phased out (phasing, 502.1)`); }
       }
       if (skips('untap')) { manual.push(`${table.players[seat]?.name} skips this untap step`); break; }
       // (What "doesn't untap" and stun counters, 122.1d, are sorted out as the event is replaced: rules/engine/replace.ts.)

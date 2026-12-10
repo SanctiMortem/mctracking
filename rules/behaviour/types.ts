@@ -410,6 +410,8 @@ export type Effect =
   | { kind: 'exchange_control'; a: ObjectSpec; b: ObjectSpec }
   /** "End the combat phase": every creature leaves combat and the turn goes on after combat (as 511: "this combat" effects end). */
   | { kind: 'end_combat' }
+  /** "End the turn" (725.1): the stack is exiled, combat is over, the game goes straight to the cleanup step. */
+  | { kind: 'end_turn' }
   /** 508.7-style: "reselect which player or permanent target attacking creature is attacking". */
   | { kind: 'reselect_attack_target'; what: ObjectSpec; optional?: boolean }
   | { kind: 'look_at'; who: Who; what: 'hand' | 'top_of_library' | ObjectSpec; of?: Who }
@@ -629,6 +631,8 @@ export type StaticEffect =
   | { kind: 'counters_remain' }
   | { kind: 'hand_size'; who: Who; delta?: number; set?: number }
   | { kind: 'extra_land'; who: Who; amount: number }
+  /** "Play with the top card of your library revealed" (401.5): `who`: 'you' or 'each_player'. */
+  | { kind: 'top_revealed'; who: Who }
   /** "You may play lands / cast spells from the top of your library / your graveyard." */
   | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean; /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost" (118.9). */ lifeForCost?: boolean; /** "… using its bestow ability": only cast that way from there. */ using?: 'bestow' }
   | { kind: 'look_at_top'; who: Who }

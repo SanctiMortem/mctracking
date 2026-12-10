@@ -1370,12 +1370,6 @@
    "missing": "play permission open only in turns you attacked with a token"
   },
   {
-   "oracleId": "6c5b02eb-7829-436a-8555-fea200e4b67f",
-   "name": "Oracle of Mul Daya",
-   "batch": "night2-006",
-   "missing": "play with top card of library revealed"
-  },
-  {
    "oracleId": "11765eaf-87a1-48bd-90c1-7a5f21be5918",
    "name": "Roxanne, Starfall Savant",
    "batch": "night2-007",
@@ -1398,12 +1392,6 @@
    "name": "Smuggler's Surprise",
    "batch": "night2-007",
    "missing": "take cards from among the milled cards"
-  },
-  {
-   "oracleId": "79d46e09-2548-440f-9c02-3c3dc39a0cd1",
-   "name": "Sundial of the Infinite",
-   "batch": "night2-008",
-   "missing": "end the turn"
   },
   {
    "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",

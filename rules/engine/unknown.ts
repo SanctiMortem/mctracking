@@ -54,6 +54,8 @@ export function unknownNote(def: CardDef | undefined, b: CardBehaviour | null): 
   if (!b) return text ? `${def.name}: the engine doesn't know this card yet — do what it says by hand` : null;
   const w = b.source === 'reader' ? waitingOn(def) : null;
   if (w) return `${def.name}: the engine doesn't know this card fully yet${w.missing ? ` (${short(w.missing)})` : ''} — do what it says by hand where the engine doesn't`;
+  // 502.2, 730: day and night aren't tracked: said, never silently ignored.
+  if (b.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && /^(daybound|nightbound)$/i.test(a.name)))) return `${def.name}: the engine doesn't track day and night — keep track of it by hand and transform daybound and nightbound permanents yourself (502.2)`;
   const parts = unparsedParts(b);
   if (parts.length) return `${def.name}: the engine doesn't know part of this card yet — do it by hand: "${short(parts[0])}"${parts.length > 1 ? ` (+${parts.length - 1} more)` : ''}`;
   return null;

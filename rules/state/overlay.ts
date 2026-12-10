@@ -52,6 +52,8 @@ export interface RulesOverlay {
   lastCombat?: CombatState | null;
   /** 725.2d: an effect ended this combat phase: the game goes straight to the next phase (no end of combat step). */
   combatEnded?: boolean;
+  /** An effect ended the turn (725.1): the game goes straight to the cleanup step. */
+  turnEnded?: boolean;
   /** Combat damage the goldfish took from each commander (seat -1). Real players keep theirs on the table (PlayerState.commanderDamage). */
   commanderDamage?: Record<SeatId, Record<string, number>>;
   /** The player who last dealt damage to or took life from each player ("Killed by"). */
@@ -121,7 +123,7 @@ export type OverlayEvent =
   /** Cleanup step (514.2) of `seat`'s turn `turn`: damage is removed and "until end of turn" effects end. */
   | { type: 'cleanup'; seat?: SeatId; turn?: number }
   /** End of combat step (511.3): "this combat" effects end. */
-  | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' }
+  | { type: 'end_combat'; /** 725.2: an effect ended the combat phase ('set'): the rest of its steps are skipped; 'done' once the turn has moved on. */ skip?: 'set' | 'done' | /** 725.1: an effect ended the turn: straight to cleanup. */ 'turn' }
   /** `seat`'s turn began: their "until your next turn" effects end (611.2b). */
   | { type: 'turn_started'; seat?: SeatId; turn?: number; /** 500.7: an extra turn begins: the seat the turn order carries on after (null: a turn in the normal order begins). */ orderFrom?: SeatId | null }
   /** A main phase after the turn's first began (505.1b). */
@@ -550,8 +552,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'hurt':
       return { ...o, seq, hurtBy: { ...(o.hurtBy ?? {}), [e.seat]: e.by } };
     case 'end_combat': {
-      if (e.skip === 'done') { const { combatEnded: _c, ...rest } = o; void _c; return { ...rest, seq }; }
-      return { ...o, seq, ...(e.skip === 'set' ? { combatEnded: true } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
+      if (e.skip === 'done') { const { combatEnded: _c, turnEnded: _t, ...rest } = o; void _c; void _t; return { ...rest, seq }; }
+      return { ...o, seq, ...(e.skip === 'set' ? { combatEnded: true } : {}), ...(e.skip === 'turn' ? { turnEnded: true } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), combat: null, lastCombat: o.combat && (o.combat.attackers.length || o.combat.dealt?.length) ? o.combat : null, pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}) };
     }
   }
 }

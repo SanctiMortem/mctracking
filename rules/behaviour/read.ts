@@ -416,6 +416,7 @@ const PASS2_EFFECT_READERS: Reader[] = [
     return a && b ? { kind: 'exchange_control', a, b } : null;
   },
   (s) => (/^end the combat phase$/i.test(s) ? { kind: 'end_combat' } : null),
+  (s) => (/^end the turn$/i.test(s) ? { kind: 'end_turn' } : null),
   (s) => {
     // 119.5: "That player's life total becomes 1", "your life total becomes 10".
     const m = s.match(/^(your|that player's|target player's|target opponent's|each opponent's|each player's) life total becomes (\w+)$/i);
@@ -1752,6 +1753,9 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     const o = m[1].trim() ? readObject(`each ${m[1].trim()} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };
     if (o) return st({ kind: 'cast_as_though_flash', who: 'you', what: o });
   }
+  // 401.5: the top card of a library kept revealed.
+  if (/^Play with the top card of your library revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'you' });
+  if (/^Players play with the top card of their libraries revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'each_player' });
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }
