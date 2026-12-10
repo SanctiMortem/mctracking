@@ -23,7 +23,7 @@ const CMP = `'<'|'<='|'=='|'>='|'>'|'!='`;
 const ENUMS: Record<string, string> = {
   Zone: ZONE,
   Who: `'you'|'each_opponent'|'each_player'|'each_other_player'|'each_other_opponent'|'any_opponent'|'target_player'|'target_opponent'|'controller_of_target'|'owner_of_target'|'that_player'|'its_controller'|'its_owner'|'defending_player'|'attacking_player'|'chosen_player'|'enchanted_player'|'chosen_players'|'other_chosen_player'|'it'|'each_opponent_attacking_that_player'`,
-  Duration: `'end_of_turn'|'permanent'|'until_your_next_turn'|'until_end_of_your_next_turn'|'this_combat'|'while_source_on_battlefield'|'until_your_next_end_step'|'rest_of_game'|'until_controllers_next_untap'`,
+  Duration: `'end_of_turn'|'permanent'|'until_your_next_turn'|'until_end_of_your_next_turn'|'this_combat'|'while_source_on_battlefield'|'while_you_control_source'|'until_your_next_end_step'|'rest_of_game'|'until_controllers_next_untap'`,
   Choice: `'color'|'creature_type'|'card_type'|'card_name'|'player'|'opponent'|'number'|'basic_land_type'|'object'`,
 };
 
@@ -296,7 +296,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       cast_as_though_flash: { who: 'Who', what: 'ObjectSpec' },
       alt_cost: { costs: `Cost[] / 'free'`, condition: 'Condition?', what: 'ObjectSpec?' },
       activate_loyalty_as_though_flash: { what: 'ObjectSpec' },
-      animate: { what: 'ObjectSpec', addTypes: 'string[]?', addSubtypes: 'string[]?', removeTypes: 'string[]?', colors: 'string[]?', power: 'Amount?', toughness: 'Amount?', layer: `'4'`, setTypes: 'string[]?', setSubtypes: 'string[]?', loseAbilities: 'boolean?', abilities: 'Ability[]?' },
+      animate: { what: 'ObjectSpec', addTypes: 'string[]?', addSubtypes: 'string[]?', removeTypes: 'string[]?', colors: 'string[]?', power: 'Amount?', toughness: 'Amount?', layer: `'4'`, setTypes: 'string[]?', setSubtypes: 'string[]?', loseAbilities: 'boolean?', abilities: 'Ability[]?', name: 'string?' },
       can_be_commander: {},
       activate_as_though_haste: { what: 'ObjectSpec' },
       legend_rule_off: { what: 'ObjectSpec' },

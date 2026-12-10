@@ -2609,6 +2609,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         if (!what || typeof what !== 'object') return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
+        // 611.2c: an untargeted "creatures can't block this turn" changes no characteristic and no controller: a rule
+        // of the game for its duration, so it also binds the ones that arrive later. Kept like a rule about a player.
+        if (e.rule.kind === 'cant' && (e.rule.action === 'block' || e.rule.action === 'attack') && what.quantifier === 'each' && e.duration !== 'until_controllers_next_untap' && !/"(target|that|chosen)/.test(JSON.stringify(what))) {
+          out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+          return;
+        }
         const iids = objects(what, i);
         if (iids === null) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
         // "During its controller's next untap step": timed by that permanent's controller, not this effect's.
