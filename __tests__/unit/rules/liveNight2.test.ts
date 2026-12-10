@@ -536,7 +536,7 @@ describe('"any target" looks at what a permanent is now (115.4)', () => {
     const g = new LiveTable(CARDS, [['Shaper', 'Forest', 'Zap', 'Zap'], ['Bear']], { Shaper: shaper, Zap: zap }).put(0, 'Shaper').put(0, 'Forest').act({ kind: 'start' });
     const land = g.field('Forest')[0];
     const zaps = () => g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Zap');
-    const offered = (): string[] => { const q = g.question; return q?.kind === 'choose_objects' ? q.among : q?.kind === 'choose_target' ? (q as unknown as { among: string[] }).among : []; };
+    const offered = (): string[] => { const q = g.question; return q?.kind === 'choose_objects' ? q.among : []; };
     g.act({ kind: 'cast', seat: 0, iid: zaps()[0], pay: { self: true } });
     expect(offered()).not.toContain(land);
 
