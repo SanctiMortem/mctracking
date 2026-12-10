@@ -354,6 +354,8 @@ export type Effect =
       rider?: string;
       /** "Spend this mana only to turn permanents face up" (with `spendOn`: that as well). */
       spendOnFaceUp?: boolean;
+      /** "This mana can't be spent to cast a nonartifact spell": spells it may NOT pay for; anything else is fine (106.6). */
+      notSpendOn?: ObjectSpec[];
     }
   | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec; /** Whole zones shuffled in ("hand and graveyard"). */ zones?: Zone[] }

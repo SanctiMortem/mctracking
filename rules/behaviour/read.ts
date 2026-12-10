@@ -1266,6 +1266,13 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
         else addWords(rawClause, ci === 0);
         continue;
       }
+      // "This mana can't be spent to cast a nonartifact spell" (Powerstone, 111.10h) / "… spells from your hand".
+      const noSpend = clause.match(/^This mana can't be spent to cast (?:an? non(artifact|creature|land) spells?|non(artifact|creature|land) spells|spells from your (hand))$/i);
+      if (noSpend && last?.kind === 'add_mana') {
+        const t = (noSpend[1] ?? noSpend[2])?.toLowerCase();
+        last.notSpendOn = [{ quantifier: 'a', noun: 'spell', ...(t ? { notTypes: [t] } : { castFrom: ['hand'] }) }];
+        continue;
+      }
       const spend = clause.match(/^Spend this mana only to (.+?)(?:, and (that spell can't be countered))?$/i);
       if (spend && last?.kind === 'add_mana') {
         // "… only to cast creature spells / Dragon spells / legendary spells": a filter the engine can check;
