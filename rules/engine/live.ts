@@ -66,6 +66,8 @@ import { activationCost, powerUpKey } from './timing';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
+/** The steps of the combat phase (506.1): mana kept "until end of combat" stays through these. */
+const COMBAT_STEPS = new Set<string>(['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
 const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s, i])) as Record<Step, number>;
 const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 
@@ -933,7 +935,7 @@ class Live {
     this.snap = { ...this.snap, tied: { ...(this.snap.tied ?? {}), [String(seat)]: [...(this.snap.tied?.[String(seat)] ?? []), entry] } };
     // Tapped to pay a cost right now: the player knows what it is; said only when it's left floating.
     if (quiet) return;
-    const strings = [only ? `only for ${only}` : entry.only ? `for ${entry.only}` : '', onSpent ? 'its ability triggers when it pays for the spell the card names' : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : String(e.persists).replace(/_/g, ' ')}` : '', e.grantsSpell?.entersWith ? `a spell it pays for${e.grantsSpell.entersWith.ifSpell?.is?.includes('commander') ? ', if it is your commander,' : ''} enters with extra ${e.grantsSpell.entersWith.counter} counters` : ''].filter(Boolean);
+    const strings = [only ? `only for ${only}` : entry.only ? `for ${entry.only}` : '', onSpent ? 'its ability triggers when it pays for the spell the card names' : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : e.persists === 'this_combat' ? 'until end of combat' : String(e.persists).replace(/_/g, ' ')}` : '', e.grantsSpell?.entersWith ? `a spell it pays for${e.grantsSpell.entersWith.ifSpell?.is?.includes('commander') ? ', if it is your commander,' : ''} enters with extra ${e.grantsSpell.entersWith.counter} counters` : ''].filter(Boolean);
     this.note(`${source}: ${this.table.players[seat]?.name} adds ${poolText(mana)} (${strings.join('; ')})`);
   }
 
@@ -2446,7 +2448,9 @@ class Live {
     // … except mana that says it stays ("until end of turn, you don't lose this mana as steps and phases end").
     if (this.snap.tied) {
       const turnOver = r.advance.newTurn || this.table.turn !== turnBefore;
-      const kept = Object.fromEntries(Object.entries(this.snap.tied).map(([k, list]) => [k, list.filter((t) => t.persists && !(turnOver && t.persists === 'end_of_turn') && !(t.persists === 'end_of_turn' && t.turn !== this.table.turn))]).filter(([, list]) => (list as TiedMana[]).length));
+      const kept = Object.fromEntries(Object.entries(this.snap.tied).map(([k, list]) => [k, list.filter((t) => t.persists && !(turnOver && t.persists === 'end_of_turn') && !(t.persists === 'end_of_turn' && t.turn !== this.table.turn)
+        // "Until end of combat" (firebending, 702.189a): gone once the combat phase is over.
+        && !(t.persists === 'this_combat' && (turnOver || !COMBAT_STEPS.has(this.table.step))))]).filter(([, list]) => (list as TiedMana[]).length));
       const { tied: _t, ...restSnap } = this.snap;
       void _t;
       this.snap = Object.keys(kept).length ? { ...restSnap, tied: kept } : restSnap;

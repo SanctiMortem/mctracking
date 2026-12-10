@@ -672,7 +672,7 @@ export type ReplacementEffect =
   | { kind: 'unparsed'; text: string };
 
 export type Ability =
-  | { kind: 'keyword'; name: string; /** "{2}" for Ward {2}, "red" for Protection from red. */ param?: string; rule?: string; /** The keyword's cost when it is not plain mana ("Ward—Pay 2 life", "Flashback—Sacrifice three creatures"). */ cost?: Cost[] }
+  | { kind: 'keyword'; name: string; /** "{2}" for Ward {2}, "red" for Protection from red. */ param?: string; rule?: string; /** The keyword's cost when it is not plain mana ("Ward—Pay 2 life", "Flashback—Sacrifice three creatures"). */ cost?: Cost[]; /** The keyword's number when it is worked out ("Firebending X, where X is this creature's power"): `param` is then "X". */ amount?: Amount }
   | {
       kind: 'triggered';
       event: TriggerEvent;

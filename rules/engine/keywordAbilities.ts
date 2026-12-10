@@ -120,6 +120,13 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // +1/+1 counter on this creature." (An intervening "if": checked again as it resolves, 603.4.)
   evolve: () => [triggered({ on: 'enters', what: { quantifier: 'another', types: ['creature'], controller: 'you' } },
     [{ kind: 'add_counters', what: THIS, counter: '+1/+1', amount: 1 }], { condition: { kind: 'or', of: [greater('power'), greater('toughness')] } })],
+  // 702.189a: "Whenever this creature attacks, add N {R}. Until end of combat, you don't lose this mana as
+  // steps and phases end." (702.189b: the player has then firebended.) N may be worked out ("firebending X,
+  // where X is its power"): the record gives it as the keyword's `amount`.
+  firebending: (k) => {
+    const n = k.amount ?? numberOf(k);
+    return n === null ? [] : [triggered({ on: 'attacks', what: THIS }, [{ kind: 'add_mana', produces: ['{R}'], amount: n, persists: 'this_combat' }, action('firebend', '702.189')])];
+  },
   undying: comesBack('+1/+1'),
   persist: comesBack('-1/-1'),
   // 702.135a: "When this permanent is put into a graveyard from the battlefield, create N 1/1 white and

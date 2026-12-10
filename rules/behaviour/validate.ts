@@ -330,7 +330,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
   Ability: {
     tag: 'kind',
     kinds: {
-      keyword: { name: 'string', param: 'string?', rule: 'string?', cost: 'Cost[]?' },
+      keyword: { name: 'string', param: 'string?', rule: 'string?', cost: 'Cost[]?', amount: 'Amount?' },
       triggered: { event: 'TriggerEvent', condition: 'Condition?', optional: 'boolean?', oncePerTurn: 'boolean?', firstTimeEachTurn: 'boolean?', conditionOnTrigger: 'boolean?', zone: 'Zone?', level: 'number?', chosen: 'string?', door: 'number?', effects: 'Effect[]' },
       activated: {
         costs: 'Cost[]', effects: 'Effect[]', isManaAbility: 'boolean', timing: `'sorcery'|'instant'?`, restriction: 'Condition?',
