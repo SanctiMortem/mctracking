@@ -91,6 +91,7 @@ type SheetState =
   | { kind: 'dice' }
   | { kind: 'log' }
   | { kind: 'shuffle-prompt' }
+  | { kind: 'concede' }
   | { kind: 'stack' }
   | { kind: 'menu' }
   | { kind: 'modify' }
@@ -653,8 +654,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {game.restart ? (
           <SheetAction label="New game" hint="reshuffle, new hand" danger onPress={() => { game.restart?.(); setBottomPicks([]); close(); }} />
         ) : null}
+        {rules && state.players.length > 1 && !mulligan && !me.lost ? <SheetAction label={tw('concede.menu')} hint={tw('concede.menuHint')} danger onPress={() => setSheet({ kind: 'concede' })} /> : null}
         {onEnd ? <SheetAction label="End the game…" hint="pick the winner, for everyone" onPress={() => { close(); onEnd(); }} /> : null}
         <SheetAction label="Leave the table" hint={onEnd ? 'come back later' : undefined} onPress={() => { close(); onExit(); }} />
+      </Sheet>
+
+      {/* 104.3a: a player may concede at any time; the engine then follows 800.4 (everything they own leaves with them). */}
+      <Sheet visible={sheet.kind === 'concede'} title={tw('concede.title')} subtitle={tw('concede.subtitle')} onClose={close}>
+        <SheetAction danger label={tw('concede.confirm')} onPress={() => { dispatch({ type: 'player_lost', seat: SEAT, reason: 'conceded' }); close(); }} />
+        <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
     </DragProvider>
   );

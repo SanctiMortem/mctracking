@@ -59,6 +59,8 @@ export interface CardDef {
   /** Scryfall oracle id: the key of the card's rules record (rules engine). */
   oracleId?: string | null;
   colors: string[];
+  /** The card's colour identity as the card data gives it (903.4: both faces, colour indicators included), when known. */
+  colorIdentity?: string[];
   /**
    * Tokens the rules engine made: the name of the card whose spell or ability made them (public: it
    * resolved on the stack). The phone uses it to find the token printing that card links to.

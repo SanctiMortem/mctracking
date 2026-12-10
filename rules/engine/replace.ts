@@ -427,6 +427,21 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         break;
       }
       case 'draw': {
+        // 903.9b: a draw puts the top card of the library into the hand (121.1), so a commander lying there may go to the
+        // command zone instead; that draw is replaced (no other card is drawn for it). Only its owner is asked.
+        const pushDraw = (d: Extract<TableEvent, { type: 'draw' }>) => {
+          const top = (table.players[d.seat]?.zones.library ?? []).slice(0, Math.max(0, d.count));
+          if (!top.some((iid) => table.cards[iid]?.commander && table.cards[iid].owner === d.seat)) { out.push(d); return; }
+          let run = 0;
+          const parts: TableEvent[] = [];
+          for (const iid of top) {
+            if (table.cards[iid]?.commander && table.cards[iid].owner === d.seat && destination(iid, 'hand', ctx, reps) === 'command') { if (run) parts.push({ ...d, count: run }); run = 0; parts.push({ type: 'move', seat: d.seat, iids: [iid], to: 'command' }); }
+            else run++;
+          }
+          run += d.count - top.length;
+          if (run) parts.push({ ...d, count: run });
+          out.push(...parts);
+        };
         // "Can't draw more than one card each turn" (101.2: the rest of the draw doesn't happen).
         const cap = e.count > 0 ? drawCap(ctx.view, ctx.behaviourOf, e.seat) : null;
         if (cap) {
@@ -435,14 +450,14 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
           const allowed = Math.max(0, Math.min(e.count, 1 - before));
           drawnHere.set(e.seat, (drawnHere.get(e.seat) ?? 0) + allowed);
           if (allowed < e.count) ctx.notes.push(`${table.players[e.seat]?.name} can't draw more than one card this turn (${ruleSource(ctx.view, cap)})`);
-          if (allowed > 0) out.push({ ...e, count: allowed });
+          if (allowed > 0) pushDraw({ ...e, count: allowed });
           break;
         }
         // "If you would draw a card (except the first one in your draw step), draw two instead."; "if an opponent
         // would draw a card, instead you draw a card"; ones the engine leaves by hand. Each applies once (614.5).
         type DrawRep = ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'instead' }> };
         let rest = reps.filter((x): x is DrawRep => x.effect.kind === 'instead' && 'on' in x.effect.event && x.effect.event.on === 'draws' && whoCovers(x.effect.event.who, e.seat, x.controller));
-        if (!rest.length) { out.push(e); break; }
+        if (!rest.length) { pushDraw(e); break; }
         const drewInDrawStep = (ctx.view.overlay.memory?.events ?? []).some((m) => m.kind === 'draws' && m.seat === e.seat && m.firstInDrawStep);
         const firstHere = table.step === 'draw' && e.seat === table.activeSeat && !drewInDrawStep;
         /** "Draw N instead": how many, and who draws them (the effect's "you" is its controller). */
@@ -476,7 +491,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
             else if (a === true) { ctx.notes.push(`${src}: ${many} draw${many === 1 ? ' was' : 's were'} replaced, no card drawn — do what it says instead by hand${many === 1 ? '' : ', once for each'}`); count = exempt; }
           }
         }
-        if (count > 0) out.push({ ...e, count });
+        if (count > 0) pushDraw({ ...e, count });
         break;
       }
       default:

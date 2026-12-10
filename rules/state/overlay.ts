@@ -291,7 +291,7 @@ export type Continuous = {
   | { kind: 'exile_instead' }
   /** "If it would leave the battlefield, exile it instead of putting it anywhere else" (unearth, 702.84a). */
   | { kind: 'exile_if_leaves' }
-  | { kind: 'control'; controller: SeatId }
+  | { kind: 'control'; controller: SeatId; /** It entered the battlefield under that player's control: no effect ends when they leave the game, it is exiled (800.4a). */ entered?: true }
   /** A one-shot rule on this permanent for a while ("target creature can't block this turn"): a static on it. */
   | { kind: 'rule'; rule: import('../behaviour/types').StaticEffect }
   | {

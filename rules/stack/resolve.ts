@@ -1369,7 +1369,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const seat = who?.length === 1 ? who[0] : null;
       under = seat;
       if (seat === null) manual(`it enters under ${e.underControlOf.replace(/_/g, ' ')}'s control`);
-      else for (const iid of iids) if (table.cards[iid].owner !== seat) out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller: seat, until: 'permanent', by: me, turn: table.turn, source: null } });
+      else for (const iid of iids) if (table.cards[iid].owner !== seat) out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller: seat, entered: true, until: 'permanent', by: me, turn: table.turn, source: null } });
     }
     // "… with a +1/+1 counter and a flying counter on it": each kind, each with its own "if".
     for (const wc of e.withCounters ? (Array.isArray(e.withCounters) ? e.withCounters : [e.withCounters]) : []) {
@@ -2361,6 +2361,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         const costs = costText(e.costs, amount);
         if (!who) return manual(`unless ${e.who.replace(/_/g, ' ')} pays ${costs}`);
+        // 800.4f: the one player who would pay has left the game: the cost is not paid, so the effect happens.
+        if (!who.length && (e.who === 'that_player' || e.who === 'defending_player') && context.player !== undefined && table.players[context.player]?.lost) { tally.did = false; run(e.effects, false); return; }
         // "Each opponent … unless they pay": each decides in turn order (101.4); the effect happens for
         // each one who doesn't ("that player" inside it is that one).
         const savedPlayer = context.player;
