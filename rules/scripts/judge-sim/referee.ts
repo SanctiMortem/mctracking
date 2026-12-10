@@ -163,7 +163,11 @@ export class Referee {
       // 502.3: every permanent of the active player untapped (save "doesn't untap" cards).
       const tapped = after.players.flatMap((p) => p.zones.battlefield).filter((i) => after.cards[i].controller === after.activeSeat && after.cards[i].tapped && !this.keptTapped.has(i));
       this.keptTapped.clear();
-      if (tapped.length) this.flag(after, 'untap-step', `${after.players[after.activeSeat].name}'s upkeep with tapped permanents: ${tapped.map((i) => this.nameOf(after, i)).join(', ')} (502.3)`);
+      // A permanent on the battlefield that says some permanents don't untap ("creatures with power 3 or greater don't untap
+      // during their controllers' untap steps"): which ones is a judge's call, so the flag says so instead of crying wrong.
+      const stops = after.players.flatMap((p) => p.zones.battlefield).filter((i) => /\b(doesn't|don't) untap during\b/i.test(after.defs[after.cards[i].defId]?.oracleText ?? '')).map((i) => this.nameOf(after, i));
+      if (tapped.length && stops.length) this.flag(after, 'untap-check', `${after.players[after.activeSeat].name}'s upkeep with tapped permanents: ${tapped.map((i) => this.nameOf(after, i)).join(', ')}; a card that stops untapping is out (${[...new Set(stops)].join(', ')}): for a judge to check (502.3)`);
+      else if (tapped.length) this.flag(after, 'untap-step', `${after.players[after.activeSeat].name}'s upkeep with tapped permanents: ${tapped.map((i) => this.nameOf(after, i)).join(', ')} (502.3)`);
     }
     if (e.type === 'rules') {
       const s = e.state as unknown as RulesSnapshot | null;
@@ -243,6 +247,8 @@ export class Referee {
       const visible = [...new Set([before, after].flatMap((t) => t.players.flatMap((p) => [...PUBLIC.flatMap((z) => p.zones[z]), ...(p.seat === viewer ? [...p.zones.hand, ...p.zones.library] : [])]).map((iid) => this.nameOf(t, iid))))];
       const leaked = new Set(leakedNames(shown, secret, visible));
       for (const name of secret) {
+        // 708.9: a face-down permanent is revealed as it leaves the battlefield or its owner leaves the game: the engine's own line for that names it rightly.
+        if (shown.filter((l) => l.includes(name)).every((l) => /\(708\.9\)/.test(l))) continue;
         if (leaked.has(name)) this.flag(after, 'hidden-info', `${after.players[viewer].name}'s phone names "${name}", which is in a hidden zone it can't see: ${shown.find((l) => l.includes(name))?.slice(0, 160)}`);
       }
     }

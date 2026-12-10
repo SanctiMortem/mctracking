@@ -632,17 +632,25 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         const context = contextOf(ev);
         const caveats: string[] = [];
 
+        const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
+        // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).
+        // "One or more … attack a player" (once for each player attacked): one batch per defending player.
+        const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`)
+          : a.event.on === 'attacks' && a.event.perPlayerAttacked && ev.kind === 'attacks' ? `${key}:${ev.defender}` : key;
+        // A later event of a "one or more" batch that already triggered is part of that same trigger (603.2c):
+        // it is counted below, not a second "time" this turn.
+        const joins = what?.quantifier === 'one_or_more' && batchFired.has(batchKey);
         // "for the first time each turn": only the first matching event this turn counts.
         const seenBefore = (memory?.seen[key] ?? 0) + (out.seen[key] ?? 0);
         out.seen[key] = (out.seen[key] ?? 0) + 1;
         if (a.firstTimeEachTurn) {
           if (!memory) caveats.push('only the first time each turn');
-          else if (seenBefore > 0) return;
+          else if (seenBefore > 0 && !joins) return;
         }
         // "This ability triggers only once each turn."
         if (a.oncePerTurn) {
           if (!memory) caveats.push('only once each turn');
-          else if (memory.fired[key] || firedNow.has(key)) return;
+          else if (memory.fired[key] || (firedNow.has(key) && !joins)) return;
         }
         // Intervening "if" (603.4): checked when it would trigger.
         if (a.condition !== undefined) {
@@ -652,11 +660,6 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         }
         // (An optional "you may" is asked as the ability resolves, 603.5: not a caveat.)
 
-        const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
-        // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).
-        // "One or more … attack a player" (once for each player attacked): one batch per defending player.
-        const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`)
-          : a.event.on === 'attacks' && a.event.perPlayerAttacked && ev.kind === 'attacks' ? `${key}:${ev.defender}` : key;
         if (what?.quantifier === 'one_or_more') {
           const prev = batchFired.get(batchKey);
           // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
