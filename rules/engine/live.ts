@@ -37,7 +37,7 @@ import { charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
-import { doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
+import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
@@ -412,8 +412,16 @@ class Live {
   };
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
+    const before = this.table;
     const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}) });
     this.table = s.table;
+    // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
+    // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
+    for (const e of s.happened) {
+      if (e.kind !== 'leaves' || !e.obj.faceDown || !e.obj.iid || e.obj.isToken || !(e.to === 'hand' || e.to === 'library' || e.to === null)) continue;
+      const was = before.cards[e.obj.iid]?.faceDown ? before.defs[before.cards[e.obj.iid].defId]?.name : undefined;
+      if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
+    }
     this.snap = { ...this.snap, overlay: s.overlay };
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
@@ -1409,7 +1417,11 @@ class Live {
       const away = isAdventure && zone === 'exile' && (this.snap.adventures ?? []).includes(iid);
       // 702.127b: a half with aftermath is cast only from the graveyard.
       const aftermath = (k: number) => isSplit && b!.faces[k].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath');
-      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && within(k)
+      // 702.127a, 709.3a: from the graveyard only the aftermath half has a permission of its own; the other half
+      // is offered there only when something lets its controller cast spells from the graveyard.
+      const yardOnlyAftermath = isSplit && zone === 'graveyard' && !duringResolution && !grant && (aftermath(0) || aftermath(1))
+        && !activeStatics(this.view, this.behaviourOf).some((s) => s.effect.kind === 'play_from' && s.controller === seat && s.effect.zone === 'graveyard');
+      const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && !(yardOnlyAftermath && !aftermath(k) && cast.half === undefined) && within(k)
         && !(duringResolution && (isSplit || isAdventure) && this.uncastableNow(seat, iid, k)));
       if (cast.half === undefined) {
         const open = can.filter((k) => !problem(k));
@@ -1427,6 +1439,8 @@ class Live {
         }
       } else {
         if (cast.half !== 'fuse' && !can.includes(cast.half)) throw new Error(`${def.name}: it was exiled on an adventure, so only ${halves![0].name} can be cast from there`);
+        // (The half without aftermath, named outright from the graveyard: by hand, with the usual word.)
+        if (yardOnlyAftermath && cast.half !== 'fuse' && !aftermath(cast.half)) this.permissionFor(seat, iid, zone as ZoneId, 'cast');
         const p = cast.half === 'fuse' ? problem(0) ?? problem(1) : problem(cast.half);
         if (p) throw new Error(p);
       }
@@ -1438,7 +1452,9 @@ class Live {
     // 702.103b: cast bestowed, it is an Aura enchantment spell (not a creature spell).
     const castType = cast.alt === 'bestow' ? `${(def.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` : backDef?.typeLine ?? half?.typeLine ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
     const castCost = backDef ? null : half ? half.manaCost : ownManaCost(def);
-    const castValue = backDef ? undefined : half ? halfManaValue(half.manaCost) : def.manaValue;
+    const castValue = backDef ? (backDef.manaCost ? halfManaValue(backDef.manaCost) : undefined) : half ? halfManaValue(half.manaCost) : def.manaValue;
+    // 709.3b, 712.6e: the colours of the half or face being cast (a fused spell has both halves', 709.4d).
+    const castColors = backDef ? backDef.colors ?? (backDef.manaCost ? costColors(backDef.manaCost) : def.colors ?? []) : half ? costColors(half.manaCost) : def.colors ?? [];
     const asAdventure = isAdventure && cast.half === 1;
     // 702.127: a half with aftermath is cast from the graveyard (and only from there), and exiled afterwards.
     if (isSplit && b!.faces[face].abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'aftermath')) {
@@ -1614,7 +1630,7 @@ class Live {
     // 702.102c: fused, both halves' instructions, the left one first (each with its own targets).
     if (built && isSplit && cast.half === 'fuse') {
       const other = b!.faces[1].abilities.find((a) => a.kind === 'spell');
-      if (other?.kind === 'spell') { built.effects = [...built.effects, ...other.effects]; built.source = { ...built.source, name: def.name }; }
+      if (other?.kind === 'spell') { built.effects = [...built.effects, ...other.effects]; built.source = { ...built.source, name: def.name }; built.text = def.name; }
     }
     // 702.96b: overloaded, "target" becomes "each" (no targets).
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
@@ -1753,7 +1769,7 @@ class Live {
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
     // Keywords the spell has, printed or given while it's cast ("spells you cast with mana value 6 or greater have cascade").
-    const castEvent = (keywords: string[]): Extract<GameEvent, { kind: 'cast' }> => ({ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords, colors: def.colors ?? [], ...(typeof def.manaValue === 'number' ? { manaValue: def.manaValue + (cast.x ?? 0) * ((def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}) }, priorCasts: prior, info: cast });
+    const castEvent = (keywords: string[]): Extract<GameEvent, { kind: 'cast' }> => ({ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords, colors: castColors, ...(typeof def.manaValue === 'number' ? { manaValue: def.manaValue + (cast.x ?? 0) * ((def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}) }, priorCasts: prior, info: cast });
     const memoryNow = this.snap.overlay.memory?.turn === this.table.turn ? this.snap.overlay.memory : undefined;
     const earlier = (memoryNow?.events ?? []).flatMap((e) => (e.kind === 'cast' && e.seat === seat ? [spellInfo(e)] : []));
     const asSpell = spellInfo(castEvent([]));
@@ -1765,7 +1781,7 @@ class Live {
       this.note(`${castName} has ${pe.nextSpell.join(', ')}${pe.source ? ` (${pe.source})` : ''}`);
     }
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: def.colors ?? [], ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
+      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}) }, priorCasts: prior, info: cast }],
       ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour, face } : undefined);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.sayUnsure(d.unsure);
@@ -1786,12 +1802,13 @@ class Live {
    */
   private castFaceDown(seat: SeatId, iid: string, how: 'morph' | 'megamorph' | 'disguise', zone: ZoneId, pay?: Payment) {
     const card = this.table.cards[iid];
-    if (zone !== 'hand') throw new Error('Cast it face down from your hand (702.37c)');
+    // 702.37c, 702.168a: from any zone it could be cast from (the command zone, with the tax on top of {3}: 903.8).
+    if (zone === 'library') throw new Error('Cast it face down from your hand, command zone, graveyard or exile (702.37c); from the library, do it by hand');
     if (!faceUpCost(this.table, this.behaviourOf, iid)) throw new Error(`${this.table.defs[card.defId]?.name}: it has no morph or disguise`);
     this.checkTiming(seat, iid, { kind: 'cast' });
     this.settleWith([{ type: 'flip', seat, iid, faceDown: true }], []);
     const name = publicName(this.table, iid);
-    const cast: CastInfo = { from: 'hand', faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
+    const cast: CastInfo = { from: zone, faceDown: how, ...(pay?.self ? {} : { manaSpent: 3 }) };
     this.tapSources(seat, pay);
     // {3}, less what an effect takes off ("the next face-down creature spell you cast this turn costs {3} less").
     const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, null, [], { faceDown: true });
@@ -2499,7 +2516,9 @@ class Live {
       if (r.outcome === 'resolved' && srcDef && this.isPermanentCard(src, top.cast?.face) && !(layoutOf(srcDef) === 'adventure' && top.cast?.half === 1)) {
         tableEvents = [...tableEvents, { type: 'token_create', seat: top.controller, def: srcDef, count: 1 }];
         // "Copy target creature spell, except it isn't legendary": the token has the copy's exceptions (707.9b).
-        if (top.copyExceptions) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions }];
+        // 707.10: the copy has the spell's X; a copied Aura spell's token enters attached to the copy's target (303.4a).
+        const auraOn = top.effects[0]?.kind === 'attach' ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t)?.iid : undefined;
+        if (top.copyExceptions || top.cast?.x !== undefined || auraOn) r.copies = [...(r.copies ?? []), { defId: srcDef.id, seat: top.controller, exceptions: top.copyExceptions ?? {}, ...(top.cast?.x !== undefined ? { cast: top.cast } : {}), ...(auraOn ? { attachTo: auraOn } : {}) }];
         this.note(`${top.source.name}: the copy becomes a token (707.10f)`);
       }
     } else if (top.kind === 'spell' && src && where && where !== 'battlefield') {

@@ -2347,7 +2347,11 @@ export function readCard(card: ReaderCard, ctx: ReaderContext): CardBehaviour {
       // are abilities the permanent has only with N or more charge counters on it.
       let station: number | null = null;
       const isStation = /^station\b/im.test(f.text ?? '');
+      let leveler = false;
       const abilities = lines.flatMap((l): Ability[] => {
+        // Leveler cards (711.2): what is printed under a LEVEL line holds only at those levels: it stays in the card's words (by hand), never always-on.
+        if (/^LEVEL \d+(?:-\d+|\+)$/.test(l.trim())) leveler = true;
+        if (leveler) return [{ kind: 'unparsed', text: l }];
         const sym = isStation ? l.match(/^(\d+)\+ \| ([\s\S]+)$/) : null;
         if (sym) station = Number(sym[1]);
         if (isStation && station !== null) {

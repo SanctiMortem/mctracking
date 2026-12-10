@@ -316,6 +316,8 @@ export interface ScryfallFaceData {
   loyalty?: string | null;
   /** The face's own mana cost, when it has one (the rules engine's pay sheet for a back face). */
   manaCost?: string | null;
+  /** The face's own colours (its mana cost or colour indicator): a back face is not the front's colour (712.6). */
+  colors?: string[];
 }
 
 /**
@@ -352,6 +354,7 @@ export async function fetchCardFacesByIds(
           toughness: f.toughness ?? null,
           loyalty: f.loyalty ?? null,
           ...(f.mana_cost ? { manaCost: f.mana_cost } : {}),
+          ...(f.colors ? { colors: f.colors } : {}),
         })),
       );
     }
