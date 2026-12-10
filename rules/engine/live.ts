@@ -2733,8 +2733,11 @@ class Live {
     if (!combat?.attackers.length) return [];
     const chars = charsFor(this.view, this.behaviourOf);
     const out: BlockDecl[] = [];
-    const seatOf = (a: { defender: SeatId; planeswalker?: string }) => (a.planeswalker ? chars(a.planeswalker)?.controller ?? a.defender : a.defender);
-    const defenders = [...new Set(combat.attackers.map(seatOf))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost);
+    // 508.5: the defending player is whoever was attacked, or controlled the attacked planeswalker when it was declared (506.4c).
+    const seatOf = (a: { defender: SeatId; planeswalker?: string }) => a.defender;
+    // 802.4: defending players declare in turn order, starting after the active player (101.4).
+    const after = (d: SeatId) => (d - this.table.activeSeat + this.table.players.length) % this.table.players.length;
+    const defenders = [...new Set(combat.attackers.map(seatOf))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost).sort((x, y) => after(x) - after(y));
     for (const d of defenders) {
       const at = combat.attackers.filter((a) => seatOf(a) === d).map((a) => a.iid);
       // 509.1a: only untapped creatures that could block at least one attacker on their own are offered; none → no question.

@@ -616,6 +616,14 @@ export function settle(
       if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
     }
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
+    // 506.4: an attacker or blocker whose controller changed, or that stopped being a creature (or became a battle), is removed from combat.
+    if (overlay.combat) {
+      const leavers = [...overlay.combat.attackers.map((a) => a.iid), ...Object.keys(overlay.combat.blockers)].filter((iid) => {
+        const front = chars(iid)?.typeLine.split(' — ')[0];
+        return moved.includes(iid) || (front !== undefined && (!/\bcreature\b/i.test(front) || /\bbattle\b/i.test(front)));
+      });
+      if (leavers.length) overlay = applyOverlay(overlay, { type: 'leave_combat', iids: leavers });
+    }
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 

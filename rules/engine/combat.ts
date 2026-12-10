@@ -418,8 +418,16 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   return null;
 }
 
-/** The player defending against an attacker: whom it attacks, or the controller of the planeswalker it attacks. */
-const defendingSeat = (ctx: Ctx, a: CombatState['attackers'][number]) => (a.planeswalker ? ctx.chars(a.planeswalker)?.controller ?? a.defender : a.defender);
+/**
+ * The player defending against an attacker: whom it attacks, or who controlled the planeswalker it
+ * attacks when it was declared (508.5: still that player once the planeswalker is removed from combat).
+ */
+const defendingSeat = (_ctx: Ctx, a: CombatState['attackers'][number]) => a.defender;
+/** 506.4, 506.4c: the planeswalker an attacker was sent at is still being attacked: on the battlefield, still a planeswalker, still that player's. */
+function attackedPlaneswalker(ctx: Ctx, a: CombatState['attackers'][number]): string | null {
+  const pw = a.planeswalker ? ctx.chars(a.planeswalker) : null;
+  return pw && /\b(planeswalker|battle)\b/i.test(pw.typeLine.split(' — ')[0]) && pw.controller === a.defender ? pw.iid : null;
+}
 
 /** Why this creature can't block that attacker, the two of them alone (509.1a-b), or null when it can. */
 function pairProblem(ctx: Ctx, combat: CombatState, blocker: string, attacker: string, warn: string[]): string | null {
@@ -790,8 +798,9 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const power = amountOf(src);
     if (power <= 0) continue; // 510.1a
     // 506.4c: the planeswalker it attacked is gone: it is still attacking, but nothing; unblocked, it deals no damage.
-    const defenderTarget: DamageTo | null = a.planeswalker ? (ctx.chars(a.planeswalker) ? { iid: a.planeswalker } : null) : { seat: a.defender };
-    const blockers = a.blockedBy.filter((b) => ctx.chars(b));
+    const pw = attackedPlaneswalker(ctx, a);
+    const defenderTarget: DamageTo | null = a.planeswalker ? (pw ? { iid: pw } : null) : { seat: a.defender };
+    const blockers = a.blockedBy.filter((b) => ctx.chars(b) && b in combat.blockers);
     const trample = has(src, 'trample');
     if (!a.blocked) { if (defenderTarget) push({ source: a.iid, to: defenderTarget, amount: power, kind: 'unblocked' }); continue; }
     // "You may have it assign its combat damage as though it weren't blocked" (510.1c).
@@ -828,7 +837,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const src = ctx.chars(b);
     if (!src || !dealsNow(b)) continue;
     const power = amountOf(src);
-    const live = attackers.filter((x) => ctx.chars(x));
+    const live = attackers.filter((x) => ctx.chars(x) && combat.attackers.some((at) => at.iid === x)); // 510.1d: removed from combat, it isn't blocked any more
     if (power <= 0 || !live.length) continue; // 510.1d
     const options: DamageTo[] = live.map((iid) => ({ iid }));
     const preset = live.map((_, i) => (i === 0 ? power : 0));
