@@ -169,7 +169,7 @@ export interface ManaSource { iid: string; typeLine: string; face: number; index
 
 export type RulesAction =
   /** Switch the engine on at this table (from the current turn). */
-  | { kind: 'start' }
+  | { kind: 'start'; /** Kept by the engine while a start-of-game question is asked: the roll already made (103.1). */ roll?: Extract<TableEvent, { type: 'starting_player' }> }
   | { kind: 'stop' }
   /** Moves made by hand on the board: always applied; the engine settles what follows. */
   | { kind: 'manual'; seat: SeatId; events: TableEvent[] }
@@ -241,6 +241,8 @@ export interface RulesStepResult {
 
 const MAX_NOTES = 40;
 const MAX_HISTORY = 40;
+/** 104.4b: how many times running the same one or two triggers resolve before the table is told it may be a loop. */
+const LOOP_SEEN = 30;
 
 /** "Spend mana as though it were mana of any type": a mana cost with every coloured symbol turned generic ({1}{U}{U} → {3}; {X} stays). */
 export const anyTypeCost = (cost: string): string => {
@@ -404,6 +406,27 @@ class Live {
   set stack(s: StackState) { this.snap = { ...this.snap, stack: s }; }
 
   note(...lines: string[]) { this.snap.notes.push(...lines.filter(Boolean)); }
+  /**
+   * 103.6a: after the mulligans, from the starting player round in turn order, each player may begin the game
+   * with a card of their opening hand that says so on the battlefield. Only the owner is asked (the others read
+   * "a card"), and a card that wasn't chosen is never said.
+   */
+  openingHands() {
+    const n = this.table.players.length;
+    for (let k = 0; k < n; k++) {
+      const p = this.table.players[(this.table.activeSeat + k) % n];
+      if (!p || p.lost) continue;
+      for (const iid of [...p.zones.hand]) {
+        const c = this.table.cards[iid];
+        const b = c ? this.behaviourOf(c.copyOf ?? c.defId) : null;
+        const opening = b?.faces.flatMap((f) => f.abilities).find((x) => x.kind === 'replacement' && x.effect.kind === 'opening_hand');
+        if (!b || !opening || opening.kind !== 'replacement' || opening.effect.kind !== 'opening_hand') continue;
+        if (opening.effect.optional && this.choose({ kind: 'may', seat: p.seat, text: `${p.name}: begin the game with ${b.name} on the battlefield? (103.6a)` }) !== true) continue;
+        this.settleWith([{ type: 'move', seat: p.seat, iids: [iid], to: 'battlefield' }], []);
+        this.note(`${p.name} begins the game with ${b.name} on the battlefield (103.6a)`);
+      }
+    }
+  }
   /** 104.2a: at a table of two or more, one player (or none) is left: the game is over, no step follows. */
   get over(): boolean { return gameEnded(this.table); }
 
@@ -686,6 +709,13 @@ class Live {
     });
     if (!triggered.length) return;
     if (this.paying) { this.heldTriggers.push(...triggered); return; }
+    // 104.4b: the engine doesn't judge loops; when the same one or two triggers have resolved LOOP_SEEN times running with
+    // no spell or other ability between and trigger again, the table is told what the rule says (a note, never a result).
+    const past = this.stack.history.slice(-LOOP_SEEN);
+    if (past.length === LOOP_SEEN && past.every((h) => h.item.kind === 'triggered' && h.item.source.iid && h.item.ability)) {
+      const keys = new Set(past.map((h) => `${h.item.source.iid}|${h.item.ability!.face}|${h.item.ability!.index}`));
+      if (keys.size <= 2 && triggered.some((t) => keys.has(`${t.sourceIid}|${t.face}|${t.index}`))) this.note(`This may be a loop: the same ${keys.size === 1 ? 'trigger has' : 'two triggers have'} resolved ${LOOP_SEEN} times in a row with nothing else between. If nobody can stop it, the game is a draw (104.4b): agree on it and end the game by hand; if a player can stop it, they say after how many times`);
+    }
     // (An "if" the engine couldn't judge is asked of the controller as the trigger resolves, 603.4: no note for it here.)
     this.note(...triggered.flatMap((t) => t.caveats.filter((c) => !c.startsWith('only if:')).map((c) => `${t.behaviour.name}: ${c}`)));
     const before = new Set(this.stack.items.map((i) => i.id));
@@ -3515,6 +3545,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
   const live = new Live(table, prior, behaviourOf, [...answers]);
   const lead: TableEvent[] = [];
+  let rolled: Extract<TableEvent, { type: 'starting_player' }> | undefined;
   try {
     const { events } = withBudget(() => recording(() => {
       switch (action.kind) {
@@ -3528,7 +3559,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             // (the engine came on a moment late), the turn stays with whoever began it.
             const seats = liveSeats(live.table);
             if (seats.length > 1 && untouched(live.table)) {
-              const e = rollForFirst(seats, rng);
+              const e = action.roll ?? rollForFirst(seats, rng);
+              rolled = e;
               live.table = apply(live.table, e);
               lead.push(e);
               live.snap = { ...live.snap, stack: emptyStack(e.seat, seats), firstRoll: { seat: e.seat, rounds: e.rounds } };
@@ -3537,6 +3569,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
             // step, with its triggers and replacement effects. 103.8a: at a two-player table the starting
             // player skips that draw; 103.8c: with more players nobody does, and a solo table (one player
             // goldfishing a Commander deck) draws too. (rules/engine/turn.ts decides.)
+            // 103.6: opening-hand actions come after the mulligans and before the first turn.
+            live.openingHands();
             live.advance(live.table.activeSeat, 'main1');
             live.skipIdle();
           } else {
@@ -3632,7 +3666,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     }));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
-    const warning = (n: string) => /check whether|— check it|can't tell whether|the order best for|the engine doesn't know (this card|part of this card)|when that mana is spent/.test(n);
+    const warning = (n: string) => /check whether|^This may be a loop: |— check it|can't tell whether|the order best for|the engine doesn't know (this card|part of this card)|when that mana is spent/.test(n);
     const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
     // The stack's history and fixes keep the recent ones only (the board shows the last few): a long
     // turn of triggers otherwise grows the snapshot by hundreds of KB, copied on every step.
@@ -3671,7 +3705,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const q = err.question;
       const base = asked ?? prior;
       // What everyone reads ("waiting: …") never names a card still in a hand or library (the asked seat's own question does).
-      const pending: Pending = { kind: 'replay', seat: q.seat, text: publicWords(table, base, q.text, action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined), action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
+      const pending: Pending = { kind: 'replay', seat: q.seat, text: publicWords(table, base, q.text, action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
       const { revealed: _shown, ...kept } = base;
       void _shown;
       const snap: RulesSnapshot = { ...kept, pending, private: { [String(q.seat)]: { question: q } } };
@@ -3748,7 +3782,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries/i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 
