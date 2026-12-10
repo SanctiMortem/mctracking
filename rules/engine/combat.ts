@@ -78,6 +78,11 @@ function staticsOn(ctx: Ctx, iid: string, test: (s: ActiveStatic) => boolean, wa
   });
 }
 
+/** Banding isn't modelled (702.22): said when a creature with it attacks or blocks. */
+const BANDING = (n: string) => `${n} has banding, which the engine doesn't run (702.22) — handle the band by hand: which creatures attack as a band with it, that a band is blocked as one, and that its controller chooses how the creatures fighting it deal their combat damage`;
+/** "… unless its controller pays {1}": the cost in words. */
+const costWords = (u: { costs: { kind: string; mana?: string }[] }) => (u.costs.length && u.costs.every((x) => x.kind === 'mana') ? u.costs.map((x) => x.mana ?? '').join('') : 'a cost');
+
 // ─── Attackers (508) ──────────────────────────────────────────────────────────
 
 /** A cost to attack (508.1h): "creatures can't attack you unless their controller pays {2} for each". */
@@ -297,14 +302,23 @@ function unmetAttackRequirements(ctx: Ctx, decl: AttackDecl[], warn: string[]): 
   return out;
 }
 
-/** "No more than N creatures can attack you each combat" (a restriction on the whole declaration, 508.1c). */
-function attackCaps(ctx: Ctx): { seat: SeatId; limit: number; source: string }[] {
-  return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'attack_you' && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
-    ? [{ seat: s.controller, limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
+/** How many attack requirements a declaration obeys (508.1d counts them over the whole declaration). */
+function attackRequirementsObeyed(ctx: Ctx, decl: { iid: string; defender: SeatId; planeswalker?: string }[]): number {
+  return decl.reduce((n, a) => n + attackRequirements(ctx, a.iid, []).filter((r) => r.ok(a)).length, 0);
 }
+
+/**
+ * "No more than N creatures can attack you each combat", or (seat null) "… can attack each combat"
+ * (a restriction on the whole declaration, 508.1c).
+ */
+function attackCaps(ctx: Ctx): { seat: SeatId | null; limit: number; source: string }[] {
+  return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && (s.effect.action === 'attack_you' || s.effect.action === 'attack') && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
+    ? [{ seat: s.effect.action === 'attack' ? null : s.controller, limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
+}
+const underCap = (c: { seat: SeatId | null }, a: { defender: SeatId; planeswalker?: string }) => c.seat === null || (a.defender === c.seat && !a.planeswalker);
 function attackCapProblems(ctx: Ctx, decl: { iid: string; defender: SeatId; planeswalker?: string }[]): string[] {
-  return attackCaps(ctx).flatMap((c) => (decl.filter((a) => a.defender === c.seat && !a.planeswalker).length > c.limit
-    ? [`No more than ${c.limit} creature${c.limit === 1 ? '' : 's'} can attack ${seatName(ctx.view, c.seat)} this combat (${c.source})`] : []));
+  return attackCaps(ctx).flatMap((c) => (decl.filter((a) => underCap(c, a)).length > c.limit
+    ? [`No more than ${c.limit} creature${c.limit === 1 ? '' : 's'} can attack${c.seat === null ? '' : ` ${seatName(ctx.view, c.seat)}`} this combat (${c.source})`] : []));
 }
 /** "Can't block with more than N creatures" for the players it names. */
 function blockCaps(ctx: Ctx, defender: SeatId): { limit: number; source: string }[] {
@@ -333,12 +347,19 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     // 508.1h-i: a cost to attack is paid as attackers are declared; the table driver asks for it.
     if (!a.paid) for (const t of r.taxes) out.warnings.push(`${t.words}: pay it by hand`);
     const rule = aloneRule(ctx, a.iid, 'attack', out.warnings);
+    if (has(ctx.chars(a.iid), 'banding')) out.warnings.push(BANDING(n));
     if (rule.alone && decl.length === 1) out.problems.push(`${n} can't attack alone (${ctx.name(rule.alone.sourceIid)})`);
     if (rule.unlessAlone && decl.length > 1) out.problems.push(`${n} can only attack alone (${ctx.name(rule.unlessAlone.sourceIid)})`);
   }
   out.problems.push(...attackCapProblems(ctx, decl));
   // 508.1d: the declaration obeys as many requirements as it can without breaking a restriction.
-  if (!out.problems.length) for (const u of unmetAttackRequirements(ctx, decl, out.warnings)) if (!attackCapProblems(ctx, [...decl.filter((a) => a.iid !== u.iid), { iid: u.iid, ...u.option }]).length) out.problems.push(...u.words);
+  if (!out.problems.length) for (const u of unmetAttackRequirements(ctx, decl, out.warnings)) {
+    const withIt = [...decl.filter((a) => a.iid !== u.iid), { iid: u.iid, ...u.option }];
+    // A cap ("no more than one creature can attack you") stops it joining: it must still take the place of an
+    // attacker when that declaration obeys more requirements (508.1d's own example).
+    const fits = (d: typeof withIt) => !attackCapProblems(ctx, d).length;
+    if (fits(withIt) || decl.some((x) => x.iid !== u.iid && fits(withIt.filter((a) => a.iid !== x.iid)) && attackRequirementsObeyed(ctx, withIt.filter((a) => a.iid !== x.iid)) > attackRequirementsObeyed(ctx, decl))) out.problems.push(...u.words);
+  }
   if (out.problems.length) return out;
 
   // 508.1f: attacking creatures without vigilance become tapped.
@@ -370,10 +391,13 @@ export function legalAttack(view: EngineView, behaviourOf: BehaviourOf, decl: At
   for (const u of unmetAttackRequirements(ctx, out, warn)) {
     out = [...out.filter((a) => a.iid !== u.iid), { iid: u.iid, defender: u.option.defender, ...(u.option.planeswalker ? { planeswalker: u.option.planeswalker } : {}) }];
   }
-  // Over a cap ("no more than one creature can attack you"): the later ones don't attack that player.
-  for (const c of attackCaps(ctx)) {
+  // Over a cap ("no more than one creature can attack you"): the later ones don't attack that player;
+  // creatures that must attack come first (508.1d).
+  const caps = attackCaps(ctx);
+  if (caps.length) { const must = new Set(out.filter((a) => attackRequirements(ctx, a.iid, warn).length).map((a) => a.iid)); out = [...out.filter((a) => must.has(a.iid)), ...out.filter((a) => !must.has(a.iid))]; }
+  for (const c of caps) {
     let n = 0;
-    out = out.filter((a) => a.defender !== c.seat || !!a.planeswalker || ++n <= c.limit);
+    out = out.filter((a) => !underCap(c, a) || ++n <= c.limit);
   }
   for (let guard = 0; guard < 4; guard++) {
     const n = out.length;
@@ -418,7 +442,7 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   for (const s of staticsOn(ctx, attacker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'be_blocked', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;
     if (s.effect.detail === 'more_than_one') continue; // judged over the whole declaration
-    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: blocking ${a} has a condition`); continue; }
+    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: ${a} can't be blocked unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as ${b} blocks, or don't block`); continue; }
     if (!s.effect.by) return `${a} can't be blocked (${ctx.name(s.sourceIid)})`;
     const m = covers(s.effect.by, blocker, s);
     if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
@@ -427,7 +451,7 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   for (const s of staticsOn(ctx, blocker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'block', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;
     if (s.effect.detail === 'alone' || s.effect.detail === 'unless_alone' || s.effect.limit !== undefined) continue; // judged over the whole declaration
-    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: blocking with ${b} has a condition`); continue; }
+    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: ${b} can't block unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as it blocks, or don't block`); continue; }
     if (!s.effect.whom) return `${b} can't block (${ctx.name(s.sourceIid)})`;
     const m = covers(s.effect.whom, attacker, s);
     if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
@@ -436,8 +460,16 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   return null;
 }
 
-/** The player defending against an attacker: whom it attacks, or the controller of the planeswalker it attacks. */
-const defendingSeat = (ctx: Ctx, a: CombatState['attackers'][number]) => (a.planeswalker ? ctx.chars(a.planeswalker)?.controller ?? a.defender : a.defender);
+/**
+ * The player defending against an attacker: whom it attacks, or who controlled the planeswalker it
+ * attacks when it was declared (508.5: still that player once the planeswalker is removed from combat).
+ */
+const defendingSeat = (_ctx: Ctx, a: CombatState['attackers'][number]) => a.defender;
+/** 506.4, 506.4c: the planeswalker an attacker was sent at is still being attacked: on the battlefield, still a planeswalker, still that player's. */
+function attackedPlaneswalker(ctx: Ctx, a: CombatState['attackers'][number]): string | null {
+  const pw = a.planeswalker ? ctx.chars(a.planeswalker) : null;
+  return pw && /\b(planeswalker|battle)\b/i.test(pw.typeLine.split(' — ')[0]) && pw.controller === a.defender ? pw.iid : null;
+}
 
 /** Why this creature can't block that attacker, the two of them alone (509.1a-b), or null when it can. */
 function pairProblem(ctx: Ctx, combat: CombatState, blocker: string, attacker: string, warn: string[]): string | null {
@@ -569,12 +601,27 @@ const SEARCH_LIMIT = 4000;
 
 /**
  * The blocks that obey the most requirements without breaking a restriction (509.1c), searched
- * over one attacker per blocker. Null when there is too much to search (said as a warning).
+ * over the attackers each blocker could take (several for "can block an additional creature").
+ * Null when there is too much to search (said as a warning).
  */
 function bestBlocks(ctx: Ctx, rules: WholeRules, reqs: BlockRequirement[], able: Map<string, string[]>): { score: number; blocks: Map<string, string[]> } | null {
   const blockers = [...able.keys()];
+  // What each blocker could block at once: one attacker, or any group up to its capacity (509.1b).
+  const sets = new Map<string, string[][]>();
   let combos = 1;
-  for (const b of blockers) { combos *= able.get(b)!.length + 1; if (combos > SEARCH_LIMIT) return null; }
+  for (const b of blockers) {
+    const ats = able.get(b)!;
+    const cap = Math.min(ats.length, blockCapacity(ctx, b, []));
+    if (cap > 1 && ats.length > 10) return null;
+    let groups: string[][] = ats.map((at) => [at]);
+    if (cap > 1) {
+      groups = [];
+      for (let mask = 1; mask < 1 << ats.length; mask++) { const g = ats.filter((_, k) => mask & (1 << k)); if (g.length <= cap) groups.push(g); }
+    }
+    sets.set(b, groups);
+    combos *= groups.length + 1;
+    if (combos > SEARCH_LIMIT) return null;
+  }
   let best = { score: -1, blocks: new Map<string, string[]>() };
   const cur = new Map<string, string[]>();
   const go = (k: number) => {
@@ -586,7 +633,7 @@ function bestBlocks(ctx: Ctx, rules: WholeRules, reqs: BlockRequirement[], able:
       return;
     }
     const b = blockers[k];
-    for (const at of able.get(b)!) { cur.set(b, [at]); go(k + 1); }
+    for (const g of sets.get(b)!) { cur.set(b, g); go(k + 1); }
     cur.delete(b);
     go(k + 1);
   };
@@ -620,6 +667,7 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
   if (!combat) { out.problems.push('Nobody is attacking'); return out; }
   const perBlocker = new Map<string, string[]>();
   for (const d of decl) if (!perBlocker.get(d.blocker)?.includes(d.attacker)) perBlocker.set(d.blocker, [...(perBlocker.get(d.blocker) ?? []), d.attacker]);
+  for (const b of perBlocker.keys()) if (has(ctx.chars(b), 'banding')) out.warnings.push(BANDING(ctx.name(b)));
   for (const b of perBlocker.keys()) { const c = ctx.chars(b); if (c && isCreature(c) && c.power === undefined) out.warnings.push(`${ctx.name(b)}: the engine doesn't know its power and toughness — set them by hand (the card's menu) or it deals no combat damage`); }
 
   for (const [blocker, attackers] of perBlocker) {
@@ -646,7 +694,8 @@ export function declareBlockers(view: EngineView, behaviourOf: BehaviourOf, decl
     blockers: Object.fromEntries(perBlocker),
   };
   out.overlayEvents.push({ type: 'combat', combat: next });
-  for (const [blocker, attackers] of perBlocker) for (const at of attackers) out.gameEvents.push({ kind: 'blocks', obj: ctx.chars(blocker)!, attacker: ctx.chars(at)! });
+  // 509.3a-b: one event per attacker blocked; the ones after a blocker's first are marked, for "whenever this blocks" (once).
+  for (const [blocker, attackers] of perBlocker) attackers.forEach((at, k) => out.gameEvents.push({ kind: 'blocks', obj: ctx.chars(blocker)!, attacker: ctx.chars(at)!, ...(k ? { first: false } : {}) }));
   for (const [at, bs] of by) out.gameEvents.push({ kind: 'becomes_blocked', obj: ctx.chars(at)!, by: bs.map((b) => ctx.chars(b)!) });
   // 509.1h: an attacker with no blockers is an unblocked creature ("attacks and isn't blocked" triggers now).
   for (const a of next.attackers) { const o = a.blocked ? null : ctx.chars(a.iid); if (o) out.gameEvents.push({ kind: 'unblocked', obj: o, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}) }); }
@@ -809,8 +858,9 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     if (power <= 0) continue; // 510.1a
     // 506.4c: the planeswalker it attacked is gone: it is still attacking, but nothing; unblocked, it deals no damage.
     // 800.4e: combat damage isn't assigned to a player who has left the game (they lost in the first-strike step).
-    const defenderTarget: DamageTo | null = a.planeswalker ? (ctx.chars(a.planeswalker) ? { iid: a.planeswalker } : null) : view.table.players[a.defender]?.lost ? null : { seat: a.defender };
-    const blockers = a.blockedBy.filter((b) => ctx.chars(b));
+    const pw = attackedPlaneswalker(ctx, a);
+    const defenderTarget: DamageTo | null = a.planeswalker ? (pw ? { iid: pw } : null) : view.table.players[a.defender]?.lost ? null : { seat: a.defender };
+    const blockers = a.blockedBy.filter((b) => ctx.chars(b) && b in combat.blockers);
     const trample = has(src, 'trample');
     if (!a.blocked) { if (defenderTarget) push({ source: a.iid, to: defenderTarget, amount: power, kind: 'unblocked' }); continue; }
     // "You may have it assign its combat damage as though it weren't blocked" (510.1c).
@@ -847,7 +897,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     const src = ctx.chars(b);
     if (!src || !dealsNow(b)) continue;
     const power = amountOf(src);
-    const live = attackers.filter((x) => ctx.chars(x));
+    const live = attackers.filter((x) => ctx.chars(x) && combat.attackers.some((at) => at.iid === x)); // 510.1d: removed from combat, it isn't blocked any more
     if (power <= 0 || !live.length) continue; // 510.1d
     const options: DamageTo[] = live.map((iid) => ({ iid }));
     const preset = live.map((_, i) => (i === 0 ? power : 0));

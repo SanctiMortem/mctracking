@@ -114,6 +114,13 @@ function leaveGame(out: Settled, seats: SeatId[]) {
       }
     }
   }
+  // 800.4a: every object they own leaves, not only their permanents: the cards in their graveyard, exile and
+  // command zone are no longer there to be targeted, counted or brought back.
+  for (const seat of seats) {
+    const z = t.players[seat]?.zones;
+    const rest = z ? [...z.graveyard, ...z.exile, ...z.command].filter((iid) => t.cards[iid]?.owner === seat) : [];
+    if (rest.length) t = applyRecorded(t, { type: 'move', seat, iids: rest, to: 'library', where: 'bottom', leftGame: true });
+  }
   for (const seat of seats) out.notes.push(`${t.players[seat]?.name} left the game: everything they own left with them (800.4a)`);
   out.table = t;
   out.overlay = pruneOverlay(overlay, t);
@@ -385,6 +392,13 @@ export function happenedIf(table: TableState, events: TableEvent[], overlay?: Ru
   try { return applyTableEvents(table, events, overlay, memory, behaviourOf).happened; } finally { recorder = outer; rememberTable(table); }
 }
 
+/** The table a list of table events would leave, without applying or recording anything: for "the number of … you control" read in the middle of a resolution (608.2h). */
+export function tableIf(table: TableState, events: TableEvent[], overlay?: RulesOverlay, memory?: TurnMemory, behaviourOf?: BehaviourOf): TableState {
+  const outer = recorder;
+  recorder = null;
+  try { return applyTableEvents(table, events, overlay, memory, behaviourOf).table; } finally { recorder = outer; rememberTable(table); }
+}
+
 export interface Detected {
   overlay: RulesOverlay;
   triggered: Triggered[];
@@ -610,13 +624,14 @@ export function settle(
       : { table: first.table, happened: [] };
     isFirstBatch = false;
     const table = second.table;
-    // What entered is described as it is once it has entered (614.1c: tapped, with its counters).
+    // What entered is described as it is once it has entered (614.1c: tapped, with its counters). The counters it
+    // enters with were put on it (122.6): "whenever counters are put on" abilities see them.
     const asEntered = (e: GameEvent): GameEvent => {
       if (e.kind !== 'enters' || !e.obj.iid || !entry.length) return e;
       const c = table.cards[e.obj.iid];
       return c && table.players.some((p) => p.zones.battlefield.includes(e.obj.iid!)) ? { ...e, obj: { ...e.obj, tapped: c.tapped, counters: c.counters } } : e;
     };
-    const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || (e.kind === 'counter_placed' && e.counter === 'lore')
+    const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || e.kind === 'counter_placed'
       // 702.82a: what a permanent devoured as it entered was sacrificed (it left the battlefield, a creature died).
       || ((e.kind === 'leaves' || e.kind === 'sacrificed' || e.kind === 'dies' || e.kind === 'to_graveyard') && entry.some((x) => x.type === 'move' && !!x.sacrifice))), ...fishLife];
     overlay = pruneOverlay(overlay, table);
@@ -636,8 +651,26 @@ export function settle(
       if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
     }
     if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
+    // 506.4: an attacker or blocker whose controller changed, or that stopped being a creature (or became a battle), is removed from combat.
+    if (overlay.combat) {
+      const leavers = [...overlay.combat.attackers.map((a) => a.iid), ...Object.keys(overlay.combat.blockers)].filter((iid) => {
+        const front = chars(iid)?.typeLine.split(' — ')[0];
+        return moved.includes(iid) || (front !== undefined && (!/\bcreature\b/i.test(front) || /\bbattle\b/i.test(front)));
+      });
+      if (leavers.length) overlay = applyOverlay(overlay, { type: 'leave_combat', iids: leavers });
+    }
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
+    // 610.3: "exile … until this leaves the battlefield": the source left, so the cards it still holds return right
+    // away (no stack, nobody gets priority first), all of them together (610.3d), under their owners' control (610.3c).
+    const backNow: TableEvent[] = [];
+    for (const dl of overlay.delayed ?? []) {
+      if (!dl.atOnce || !happened.some((e) => e.kind === 'leaves' && e.obj.iid && e.obj.iid === dl.source)) continue;
+      overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
+      const back = dl.effects[0];
+      const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
+      for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
+    }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
     out.table = synced;
@@ -650,6 +683,7 @@ export function settle(
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
     out.happened.push(...extra, ...happened);
+    if (backNow.length) batch(backNow, []);
   };
 
   // 714.3b: as the active player's precombat main phase begins, a lore counter goes on each Saga they control.

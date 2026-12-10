@@ -763,6 +763,14 @@ const EFFECT_READERS: Reader[] = [
     const duration = !m[2] ? 'permanent' : /end of turn/i.test(m[2]) ? 'end_of_turn' : 'while_you_control_source';
     return o ? { kind: 'gain_control', what: o, duration } : null;
   },
+  // "All creatures lose all abilities until end of turn", "it loses all abilities for as long as this remains on the
+  // battlefield" (613.1f; the ones affected are fixed as it resolves, 611.2c).
+  (s): Effect | null => {
+    const m = s.match(/^(.+?) loses? all abilities(?: and (?:has|have) base power and toughness (\d+)\/(\d+))? (until end of turn|for as long as this remains on the battlefield)$/i);
+    if (!m) return null;
+    const o = /^(it|that creature|that permanent)$/i.test(m[1]) ? { quantifier: 'that' as const } : readObject(m[1]);
+    return o ? { kind: 'becomes', what: o, loseAbilities: true, ...(m[2] ? { power: Number(m[2]), toughness: Number(m[3]) } : {}), duration: /end of turn/i.test(m[4]) ? 'end_of_turn' : 'while_source_on_battlefield' } : null;
+  },
   // "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."
   (s): Effect | null => {
     const m = s.match(/^until end of turn, (.+?) loses all abilities and becomes an? (white|blue|black|red|green|colorless)? ?(\w+) with base power and toughness (\d+)\/(\d+)$/i);
@@ -1504,6 +1512,11 @@ function readTrigger(head: string): TriggerEvent | null {
     const o = readObject(m[1]);
     return o ? { on: m[2] === 'blocks' ? 'blocks' : 'becomes_blocked', what: o } : null;
   }
+  // 509.3b: "blocks a creature" triggers once for each attacker it blocks.
+  if ((m = h.match(/^Whenever (.+?) blocks a creature$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'blocks', what: o, perAttacker: true } : null;
+  }
   if ((m = h.match(/^Whenever (.+?) deals (combat )?damage to (an opponent|a player|a creature)$/)) && !(m[2] && m[3] === 'a player')) {
     const o = readObject(m[1]);
     return o ? { on: 'deals_damage', what: o, to: m[3] === 'an opponent' ? 'opponent' : m[3] === 'a player' ? 'player' : 'creature', ...(m[2] ? { combat: true } : {}) } : null;
@@ -1755,6 +1768,29 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
       return st({ kind: 'cost_change', what: o, delta: `${m[7] === 'less' ? '-' : '+'}{${m[6]}}`, who: m[2] === 'you' ? 'you' : 'opponent' });
     }
   }
+  // 613.1f: "Enchanted creature loses all abilities [and has base power and toughness 1/1]", "Creatures your opponents control lose all abilities".
+  if ((m = l.match(/^(.+?) loses? all abilities(?: and (?:have|has) base power and toughness (\d+)\/(\d+))?$/))) {
+    const o = readObject(m[1]);
+    if (o && !/target/.test(o.quantifier)) return [...st({ kind: 'grant_all', what: o, keywords: [], removeAll: true, layer: '6' }), ...(m[2] ? st({ kind: 'set_pt', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7b' }) : [])];
+  }
+  // "Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1
+  // [named …] [in addition to its other types]", and "… is an Insect artifact creature with base power and toughness 0/1
+  // and has indestructible, and it loses all other abilities, card types, and creature types": types (layer 4), colours (5),
+  // no abilities (6), base power and toughness (7b). Without "in addition", the types named replace the ones it had.
+  if ((m = l.match(/^(.+?) loses all abilities and is an? (.+?) with base power and toughness (\d+)\/(\d+)( named .+?)?( in addition to its other types)?$/))
+    ?? (m = l.match(/^(.+?) is an? (.+?) with base power and toughness (\d+)\/(\d+)()() and has ([a-z ]+?), and it loses all other abilities, card types, and creature types$/))) {
+    const o = readObject(m[1]);
+    const words = m[2].split(/\s+/).filter((w) => w !== 'and');
+    const colors = words.filter((w) => COLORS.includes(w));
+    const types = words.filter((w) => CARD_TYPES.includes(w));
+    const subtypes = words.filter((w) => !COLORS.includes(w) && !CARD_TYPES.includes(w));
+    if (o && !/target/.test(o.quantifier) && types.length && subtypes.every((w) => /^[A-Z]/.test(w))) return [
+      ...st({ kind: 'animate', what: o, ...(m[6] ? { addTypes: types, addSubtypes: subtypes } : { setTypes: types, setSubtypes: subtypes }), ...(colors.length ? { colors } : {}), power: Number(m[3]), toughness: Number(m[4]), loseAbilities: true, layer: '4' }),
+      ...(m[7] ? st({ kind: 'grant_all', what: o, keywords: m[7].split(/, and |, | and /), layer: '6' }) : []),
+      // A new name has no place in the record yet: said, so the players know.
+      ...(m[5] ? [{ kind: 'unparsed' as const, text: `${m[1]} is${m[5]}.` }] : []),
+    ];
+  }
   // 613.4b: "Creatures you control have base power and toughness 4/4" / "… each equal to the number of creatures you control".
   if ((m = l.match(/^(.+?) (?:have|has) base power and toughness (?:(\d+)\/(\d+)|each equal to (.+))$/))) {
     const o = readObject(m[1]);
@@ -1784,6 +1820,14 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if ((m = l.match(/^Creatures(?: with (flying|reach|trample|haste|menace|deathtouch|first strike|double strike))? can't attack you( or planeswalkers you control)?$/))) {
     return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'], ...(m[1] ? { hasKeyword: m[1] } : {}) }, action: 'attack_you', ...(m[2] ? { planeswalkers: true } : {}) });
   }
+  // 508.1c, 509.1b: a cap on the whole declaration ("No more than one creature can attack each combat").
+  if ((m = l.match(/^No more than (one|two|three) creatures? can (attack|block) each combat$/))) {
+    const limit = readNumber(m[1]) as number;
+    return st(m[2] === 'attack' ? { kind: 'cant', action: 'attack', limit } : { kind: 'cant', who: 'each_player', action: 'block', limit });
+  }
+  // 508.1d, 509.1c: requirements on the creature itself.
+  if ((m = l.match(/^this(?: creature)? (attacks|blocks) each combat if able$/i))) return st({ kind: 'must', what: { quantifier: 'this' }, action: m[1] === 'attacks' ? 'attack' : 'block' });
+  if (/^this(?: creature)? must be blocked if able$/i.test(l)) return st({ kind: 'must', what: { quantifier: 'this' }, action: 'be_blocked' });
   if ((m = l.match(/^(Players|Your opponents) can't gain life$/))) return st({ kind: 'cant', who: m[1] === 'Players' ? 'each_player' : 'each_opponent', action: 'gain_life' });
   // Crucible of Worlds, Courser of Kruphix; "You may look at the top card of your library any time."
   if ((m = l.match(/^You may play lands from (your graveyard|the top of your library)$/))) {
@@ -2172,10 +2216,14 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     readingDiesSelf = selfIs('dies');
     readingDiesOther = event.on === 'dies' && !readingDiesSelf;
     readingSelfToGraveyard = selfIs('put_into_graveyard');
-    const { effects: read, optional } = readEffects(trig[3]);
+    const { effects: readAs, optional } = readEffects(trig[3]);
     readingDiesSelf = false;
     readingDiesOther = false;
     readingSelfToGraveyard = false;
+    // An Aura's "when enchanted creature dies, return this card to its owner's hand" (603.6e): by the time it
+    // resolves the Aura card is in its owner's graveyard, and it is found there.
+    const auraGone = (event.on === 'dies' || event.on === 'leaves') && (event as { what?: ObjectSpec }).what?.quantifier === 'enchanted';
+    const read = auraGone ? readAs.map((e): Effect => (e.kind === 'bounce' && e.to === 'hand' && e.what.quantifier === 'this' ? { kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'hand' } : e)) : readAs;
     // "That many": the damage dealt, the life gained or lost, or how many of "one or more" it was.
     const counted = ['deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'gains_life', 'loses_life'].includes(event.on) || (event as { what?: ObjectSpec }).what?.quantifier === 'one_or_more';
     let effects = guardThatMuch(resolveIt(read, aboutOtherObject(event)), counted);
@@ -2235,6 +2283,8 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     const isManaAbility =
       effects.some(addsMana) &&
       !costs.some((c) => c.kind === 'loyalty') &&
+      // (605.1a: neither its cost nor its effect moves a card to or from a library.)
+      !costs.some((c) => c.kind === 'mill') && !/"kind":"(?:mill|draw|search_library|dig|impulse|surveil)"/.test(JSON.stringify(effects)) &&
       !/"(?:target|up_to_target|another_target|any_target|target_player|target_opponent)"/.test(JSON.stringify(effects));
     return [{ kind: 'activated', costs, effects, isManaAbility, ...(timing ? { timing } : {}), ...extra }];
   }

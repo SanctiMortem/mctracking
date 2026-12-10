@@ -656,6 +656,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       }
       if (!isLand) {
         const d = why({ kind: 'cast' });
+        const dPlain = d;
+        // 601.3: from a graveyard or exile a card is cast only when something lets you; with nothing the engine sees, the button says so (the engine then asks).
+        const unseen = (zone === 'graveyard' || zone === 'exile') && !grant && !playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, 'cast')
+          && !(zone === 'exile' && (s.adventures ?? []).includes(iid)) && !b?.faces[0].abilities.some((x) => x.kind === 'static' && x.effect.kind === 'play_from' && x.effect.zone === zone);
         // 709.3: a split card offers each half, and both when it has fuse and is in your hand. An adventurer
         // card offers the permanent and its Adventure (only the permanent once it's exiled on an adventure);
         // a Room (709.5) offers each door. Each half is greyed out by its own timing.
@@ -679,7 +683,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
           if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · ${isOmen(def) ? tw('cast.omenThen') : `then exiled, to cast ${halves[0].name} later`}`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
         } else if (halves && layout === 'room') {
           halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
-        } else out.push({ label: 'Cast', hint: d ?? 'onto the stack', disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        } else out.push({ label: 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
         // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
         if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
           const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });
@@ -687,6 +691,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         }
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
+          // (601.3b: bestowed, it is an Aura spell: its timing is judged as one.)
+          const d = alt.alt === 'bestow' ? why({ kind: 'cast', typeLine: `${(def?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }) : dPlain;
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : alt.alt === 'warp' ? 'exiled at the next end step; cast it from exile on a later turn' : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
         }
       }

@@ -183,12 +183,13 @@ describe('"cards in your hand have warp" (702.185a, 113.6)', () => {
 });
 
 describe('casting from exile because it was warped is a permission (702.185a–b, 601.3)', () => {
-  it('a card that is simply in exile has none: it goes through by hand, with a note', () => {
+  it('a card that is simply in exile has none: its player is asked whether something allows it (601.3)', () => {
     const g = table(['Bear', 'Forest']);
     const bear = g.hand('Bear');
     setup(g, 0, [bear], 'exile');
     g.act({ kind: 'cast', seat: 0, iid: bear });
-    expect(notes(g)).toMatch(/Gabo cast Bear from exile: the engine doesn't see what allows it/);
+    expect(g.question?.kind).toBe('may');
+    expect(g.question?.text).toMatch(/Bear from exile \(601\.3\)/);
   });
 
   it('a warped permanent exiled some other way before the end step has none either', () => {
@@ -199,7 +200,8 @@ describe('casting from exile because it was warped is a permission (702.185a–b
     expect(warped(g)).toEqual([]);
     myNextTurn(g);
     g.act({ kind: 'cast', seat: 0, iid: cog });
-    expect(notes(g)).toMatch(/cast Cog from exile: the engine doesn't see what allows it/);
+    expect(g.question?.kind).toBe('may');
+    expect(g.question?.text).toMatch(/Cog from exile \(601\.3\)/);
   });
 
   it('printed warp: the exiled card has the permission, from the turn after', () => {

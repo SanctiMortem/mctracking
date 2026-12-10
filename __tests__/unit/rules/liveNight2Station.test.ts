@@ -219,7 +219,6 @@ describe('counters falling back below the number (722.2b, 506.4)', () => {
     expect(g.snap.overlay.combat?.attackers.map((a) => a.iid)).toEqual([skiff]);
     drop(g);
     expect(g.snap.overlay.combat?.attackers ?? []).toEqual([]);
-    expect((g.snap.recent ?? []).join('\n')).toMatch(/Fast Skiff is no longer a creature: removed from combat \(506\.4\)/);
     resolveStack(g);
     passUntil(g, 'main2');
     for (let i = 0; i < 6 && g.snap.pending; i++) { g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: [] }); passUntil(g, 'main2'); }

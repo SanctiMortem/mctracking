@@ -397,7 +397,7 @@ export type Effect =
   | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean }
   /** Roll a die; the result is `{ ref: 'die_result' }`. `results` lists what each range does, when the card has a table. */
   | { kind: 'roll_die'; who: Who; sides: number; results?: { min: number; max: number; effects: Effect[] }[] }
-  | { kind: 'copy_spell'; what: ObjectSpec; newTargets?: boolean; times?: Amount; exceptions?: CopyExceptions }
+  | { kind: 'copy_spell'; /** Who copies it, and so controls the copy (707.10). Default: the player an enclosing "may" is about, else you. */ who?: Who; what: ObjectSpec; newTargets?: boolean; times?: Amount; exceptions?: CopyExceptions }
   | { kind: 'change_targets'; what: ObjectSpec; /** The new target, when the card names it. */ to?: ObjectSpec }
   | { kind: 'turn_face_up'; what: ObjectSpec }
   /** "Turn this face down" (701.x / 708.2a: a 2/2 creature with no name, types or abilities; it may be turned up for its morph / disguise cost). */
@@ -497,7 +497,7 @@ export type TriggerEvent =
   | { on: 'searches_library'; who: 'you' | 'opponent' | 'any' }
   /** "Whenever a mana ability of … resolves" (605): `{ ref: 'mana_produced' }` is the mana it made. */
   | { on: 'mana_ability_resolves'; what: ObjectSpec }
-  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec }
+  | { on: 'blocks' | 'becomes_blocked'; what: ObjectSpec; /** "blocks a creature": once for each attacker it blocks (509.3b), not once for the block (509.3a). */ perAttacker?: boolean }
   /** "Whenever you attack" (with at least `min` creatures). */
   | { on: 'attack_declared'; who: 'you' | 'opponent' | 'any'; min?: number; /** Triggers once for each player attacked. */ perPlayerAttacked?: boolean; /** "Whenever this and at least N other creatures attack": this creature is one of the attackers (`min` counts it). */ withThis?: boolean }
   /** "When this Class becomes level N." */

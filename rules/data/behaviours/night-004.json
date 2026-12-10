@@ -1168,7 +1168,8 @@
         "on": "blocks",
         "what": {
          "quantifier": "this"
-        }
+        },
+        "perAttacker": true
        },
        "effects": [
         {

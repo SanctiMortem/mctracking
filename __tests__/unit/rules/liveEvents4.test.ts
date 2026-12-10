@@ -89,9 +89,12 @@ describe('the first such spell each turn has cascade', () => {
     settle(g);
     byHand(g, { type: 'move', seat: 0, iids: [zaps[1], zaps[2]], to: 'exile' });
     g.act({ kind: 'cast', seat: 0, iid: zaps[1], pay: { self: true } });
+    // (601.3: moved to exile by hand, nothing the engine sees lets it be cast from there: asked, and the player says a card does.)
+    g.act({ kind: 'answer', seat: 0, answer: true });
     expect(g.snap.stack.items).toHaveLength(2);
     settle(g, (q) => (q.kind === 'may' ? false : true));
     g.act({ kind: 'cast', seat: 0, iid: zaps[2], pay: { self: true } });
+    g.act({ kind: 'answer', seat: 0, answer: true });
     expect(g.snap.stack.items).toHaveLength(1);
   });
 });

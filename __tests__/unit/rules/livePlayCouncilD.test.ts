@@ -96,3 +96,55 @@ describe("PC-24: cascade's rest go to the bottom in a random order, and the log 
     expect(line).toMatch(/^Put Ant, Xerus, Yak and 1 more on the bottom of the library in a random order$/);
   });
 });
+
+describe('PC-40: {S} is paid only with mana from a snow source (107.4h)', () => {
+  const cards: Record<string, CardSpec> = {
+    ...CARDS, Sled: ['Snow Creature — Dog', '', ['2', '2'], 2], 'Snow Forest': ['Basic Snow Land — Forest', '({T}: Add {G}.)', undefined, 0],
+  };
+  const recs = { ...RECORDS, Sled: rec('Sled', [{ kind: 'activated', isManaAbility: false, costs: [{ kind: 'mana', mana: '{S}' }], effects: [{ kind: 'gain_life', who: 'you', amount: 1 } as Effect] }]) };
+  const run = (land: string) => {
+    const g = table(cards, [['Sled', land]], recs);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Sled')], to: 'battlefield' }, { type: 'move', seat: 0, iids: [g.hand(land)], to: 'battlefield' });
+    // (The Sled itself is snow, so the "no snow permanent" case uses a plain creature below.)
+    g.act({ kind: 'start' });
+    return g;
+  };
+
+  it('with a snow permanent: the ability is paid, and a note asks the player to check the snow mana', () => {
+    const g = run('Snow Forest');
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Sled')[0], index: 0, pay: { sources: [{ iid: g.field('Snow Forest')[0], index: 0 }] } });
+    expect(g.stackNames()).toEqual(['Sled']);
+    expect(notes(g)).toMatch(/must come from a snow source \(107\.4h\)/);
+  });
+
+  it('with no snow permanent at all: refused, with the rule', () => {
+    const plain = { ...cards, Sled: ['Creature — Dog', '', ['2', '2'], 2] as CardSpec };
+    const g = table(plain, [['Sled', 'Forest']], recs);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Sled')], to: 'battlefield' }, { type: 'move', seat: 0, iids: [g.hand('Forest')], to: 'battlefield' });
+    g.act({ kind: 'start' });
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: g.field('Sled')[0], index: 0, pay: { sources: [{ iid: g.field('Forest')[0], index: 0 }] } })).toMatch(/107\.4h/);
+  });
+});
+
+describe('PC-46: a permanent that enters as a copy of a Saga gets its lore counter as it enters (707.2, 714.3a)', () => {
+  it('the copy has one lore counter, like the Saga it copies', () => {
+    const cards: Record<string, CardSpec> = {
+      ...CARDS, Tale: ['Enchantment — Saga', '', undefined, 2], Glass: ['Enchantment', '', undefined, 3],
+    };
+    const recs = {
+      ...RECORDS,
+      Tale: rec('Tale', []),
+      // "You may have this enter as a copy of any enchantment on the battlefield."
+      Glass: rec('Glass', [{ kind: 'replacement', effect: { kind: 'enters_as_copy', of: { quantifier: 'a', types: ['enchantment'] }, optional: true } } as never]),
+    };
+    const g = table(cards, [['Tale', 'Glass']], recs);
+    g.act({ kind: 'start' });
+    cast(g, 'Tale'); settle(g);
+    const tale = g.field('Tale')[0];
+    expect(g.t.cards[tale].counters.lore).toBe(1);
+    cast(g, 'Glass'); settle(g, (q) => (q.kind === 'choose_objects' ? [tale] : true));
+    const glass = g.t.players[0].zones.battlefield.find((i) => i !== tale)!;
+    expect(g.t.cards[glass].copyOf).toBeTruthy();
+    expect(g.t.cards[glass].counters.lore).toBe(1);
+  });
+});

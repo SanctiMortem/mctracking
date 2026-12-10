@@ -301,12 +301,14 @@ describe('a cast abandoned while its target is chosen is taken back (601.2, 730.
     expect(g.t.cards[pinger].tapped).toBe(false);
   });
 
-  it('a cost the engine cannot put back (a sacrifice): cancel stays a by-hand step, said in words', () => {
+  it('a sacrifice cost: the target is asked before the cost is paid (601.2c), so cancelling there loses nothing', () => {
     const g = setup();
+    const bears = g.field('Bear').length;
     g.act({ kind: 'activate', seat: 0, iid: g.field('Altar')[0], index: 0 });
-    for (let i = 0; i < 3 && g.snap.pending && g.snap.pending.kind !== 'targets'; i++) g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear')[0]] });
-    expect(g.snap.pending?.kind).toBe('targets');
+    expect(g.question?.text).toMatch(/choose a target/);
     g.act({ kind: 'cancel', seat: 0 });
-    expect(g.snap.stuck?.what).toMatch(/choose a target/);
+    expect(g.snap.stuck).toBeUndefined();
+    expect(g.stackNames()).toEqual([]);
+    expect(g.field('Bear')).toHaveLength(bears);
   });
 });
