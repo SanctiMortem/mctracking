@@ -145,3 +145,7 @@ Goal: the 511 cards of the app's 12 new decks (list: `rules/data/generated/new-c
 6. Hearthhull's 8+ trigger rechecks its counters on resolution (should not); record is in `app-024.json`.
 7. A Vehicle that is not a creature still carries its printed P/T in its characteristics (station cards do not).
 8. The simulated games' `hidden-info` and `mana-unpaid` flags were read and judged referee false positives or bot payments, not proven so.
+
+## Rules council, 2026-12-10
+
+The engine was compared with the Comprehensive Rules section by section: see `docs/RULES_COUNCIL.md` (the map, 257 findings with the reviewer's verdict, the rulings where author and reviewer differed, what is still different or by hand, decisions left for the owner, and the eleven batches shipped). The fixes' phone-path tests are `__tests__/unit/rules/council*.test.ts` (one file per block). Before changing a rule's behaviour, look its number up in that doc: the reason for the current behaviour is usually there. The largest things still open: battles, banding, miracle, suspend, mutate, day and night, Case solving, a draw by agreement, and exact mana for payments made while resolving.
