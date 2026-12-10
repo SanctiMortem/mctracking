@@ -558,6 +558,8 @@ export interface TableRules {
   cantWin(seat: SeatId): string | null;
   /** Why this player can't pay that much life (119.4, 119.8), or null. */
   cantPayLife?(seat: SeatId, n: number): string | null;
+  /** What stops this player's life total from going up (delta > 0) or down (119.7–8), or null. */
+  cantChangeLife?(seat: SeatId, delta: number): string | null;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
@@ -573,6 +575,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     search: (seat) => searchRule(view, behaviourOf, seat),
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
     cantPayLife: (seat, n) => cantPayLife(view, behaviourOf, seat, n),
+    cantChangeLife: (seat, delta) => { const s = delta ? playerCant(view, behaviourOf, seat, ['life_change', delta > 0 ? 'gain_life' : 'lose_life']) : null; return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
     cascadePuts: (seat) => liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'as_you_cascade' && s.certain && s.controller === seat ? [{ put: s.effect.put, tapped: !!s.effect.tapped, source: ruleSource(view, s) }] : [])),
   };

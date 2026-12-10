@@ -2107,7 +2107,13 @@ class Live {
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
           break;
         }
-        case 'mill': out.push({ type: 'mill', seat, count: num(c.amount, 'cards to mill') }); break;
+        case 'mill': {
+          // 701.17b: a cost to mill more cards than the library holds can't be paid.
+          const n = num(c.amount, 'cards to mill'), has = this.table.players[seat]?.zones.library.length ?? 0;
+          if (n > has) throw new Error(`${name}: only ${has} card${has === 1 ? '' : 's'} in the library, ${n} can't be milled to pay for it (701.17b)`);
+          out.push({ type: 'mill', seat, count: n });
+          break;
+        }
         case 'reveal': {
           // "Reveal a … card from your hand" as a cost (701.20): only fitting cards; it stays in hand.
           if (c.what.zone && c.what.zone !== 'hand') { manual.push('reveal the card'); break; }
@@ -2514,6 +2520,8 @@ class Live {
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
     const wereOnStack = new Set(this.stack.items.map((i) => i.id));
     for (const e of r.stackEvents) this.stack = applyStack(this.stack, e);
+    // 701.27g: a permanent that transformed isn't transformed again by its own abilities that were already on the stack.
+    for (const e of r.tableEvents) if (e.type === 'transform' && this.stack.items.some((x) => x.kind !== 'spell' && x.source.iid === e.iid)) this.stack = applyStack(this.stack, { type: 'transformed', iid: e.iid });
     // 707.10c: copies whose controller chose new targets as they were made.
     const freshCopies = this.stack.items.filter((i) => !wereOnStack.has(i.id));
     for (const ct of r.copyTargets ?? []) {
@@ -3459,6 +3467,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
               if (new Set(a).size !== a.length || a.some((x) => !q.among.includes(x)) || a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Discard ${q.min} card${q.min === 1 ? '' : 's'} from your hand (514.1)`);
             }
           }
+          // 701.23d: a search for simply "a card" finds one when there is one (only a stated quality may fail to find, 701.23b).
+          if (prior.pending?.seat === action.seat) {
+            const q = prior.private?.[String(action.seat)]?.question;
+            if (q?.kind === 'search' && q.min && Array.isArray(action.answer) && new Set((action.answer as unknown[]).map(String).filter((x) => q.among.includes(x))).size < q.min) throw new Error(`Find ${q.min === 1 ? 'a card' : `${q.min} cards`}: a search for any card can't find nothing (701.23d)`);
+          }
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
           live.skipIdle();
@@ -3602,7 +3615,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|stays where it is \(400\.4a\)$/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries/i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

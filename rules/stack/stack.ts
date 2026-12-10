@@ -63,6 +63,8 @@ export interface StackItem {
   copy?: boolean;
   /** For a copy: how it differs from the spell it copies ("except it isn't legendary", 707.10): the token a copy of a permanent spell becomes has these. */
   copyExceptions?: import('../behaviour/types').CopyExceptions;
+  /** An ability whose source permanent transformed while this was on the stack (701.27g): it won't transform it again. */
+  sourceTransformed?: boolean;
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
@@ -148,6 +150,8 @@ export type StackEvent =
   /** The step changed: clear passes, active player gets priority (117.3a). */
   | { type: 'new_step'; activeSeat: SeatId; seats?: SeatId[] }
   /** A player lost or conceded (800.4a): their spells and abilities leave the stack, they stop getting priority. */
+  /** A permanent transformed (701.27g): its abilities already on the stack won't transform it again. */
+  | { type: 'transformed'; iid: string }
   | { type: 'player_left'; seat: SeatId; /** The cards that player owns: a spell that is one of them leaves the stack too, whoever cast it. */ owned?: string[] }
   /** These objects left the zone they were in (400.7): items that target them keep the target, marked as gone (608.2b). */
   | { type: 'targets_left'; iids: string[] }
@@ -380,6 +384,10 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       }
       s.passed = [];
       if (s.priority !== null) s.priority = activePriority(s);
+      break;
+    }
+    case 'transformed': {
+      s.items = s.items.map((x) => (x.kind !== 'spell' && x.source.iid === event.iid && !x.sourceTransformed ? { ...x, sourceTransformed: true } : x));
       break;
     }
     case 'player_left': {

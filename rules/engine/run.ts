@@ -169,7 +169,7 @@ function applyRecorded(t: TableState, e: TableEvent): TableState {
 }
 
 /**
- * Regeneration (701.15): a permanent with a regeneration shield that would be destroyed isn't; the
+ * Regeneration (701.19): a permanent with a regeneration shield that would be destroyed isn't; the
  * shield is used up, the permanent is tapped, its damage is removed and it leaves combat (614.8).
  */
 function regenerate(events: TableEvent[], view: EngineView, notes: string[], behaviourOf?: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
@@ -189,7 +189,7 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[], beh
       const c = view.table.cards[iid];
       if (!c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });
       overlayEvents.push({ type: 'regen_used', iid }, { type: 'heal', iid }, { type: 'leave_combat', iids: [iid] });
-      notes.push(`${publicName(view.table, iid)} regenerated: tapped, its damage removed, out of combat (701.15)`);
+      notes.push(`${publicName(view.table, iid)} regenerated: tapped, its damage removed, out of combat (701.19)`);
     }
   }
   return { events: out, overlayEvents };
@@ -564,7 +564,7 @@ export function settle(
     for (const e of overlayEv) overlay = applyOverlay(overlay, e);
     // 603.7c: "whenever … this turn" delayed triggers stop when their time ends (cleanup, end of combat, your next turn).
     for (const e of overlayEv) for (const dl of overlay.delayed ?? []) if (delayedEnds(dl, e, out.table)) overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
-    // 701.15 / 614.8: regeneration replaces destruction.
+    // 701.19 / 614.8: regeneration replaces destruction.
     const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf);
     events = regen.events;
     for (const e of regen.overlayEvents) overlay = applyOverlay(overlay, e);
