@@ -45,7 +45,7 @@ export interface RulesOverlay {
    */
   exiledWith?: Record<string, string>;
   /** When each permanent entered the battlefield: turn (summoning sickness, 302.6) and order (timestamps, 613.7). */
-  entered?: Record<string, { turn: number; seq: number }>;
+  entered?: Record<string, { turn: number; seq: number; /** The event it entered in: equal for permanents that entered together (704.5k's tie). */ at?: number }>;
   /** The current combat (rules/engine/combat.ts). */
   combat?: CombatState | null;
   /** The combat that ended this turn, kept until cleanup so every phone can still see what it dealt. */
@@ -495,7 +495,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     }
     case 'entered': {
       const entered = { ...(o.entered ?? {}) };
-      e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k }; });
+      e.iids.forEach((iid, k) => { entered[iid] = { turn: e.turn, seq: seq * 100 + k, at: seq }; });
       return { ...o, seq, entered };
     }
     case 'combat':
