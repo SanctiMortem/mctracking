@@ -2612,12 +2612,16 @@ class Live {
    * and in the declare attackers / blockers steps when they are in that combat (attacked, or a
    * planeswalker or battle of theirs is) — each time only if they could act. Anything put on the stack
    * still gives everyone their priority, and a raised hand always stops.
+   * Combat damage and end of combat (510.3, 511.1) carry on by themselves unless a hand is raised, except
+   * between the first-strike and the regular damage (510.4): there the players in the combat stop as after blocks.
    */
   stopsHere(seat: SeatId, step: Step): boolean {
+    const between = step === 'combat_damage' && needsSecondDamageStep(this.view);
+    if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
     if (seat !== this.table.activeSeat) {
       const combat = this.snap.overlay.combat;
       const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && this.table.cards[a.planeswalker]?.controller === seat));
-      const window = step === 'beginning_of_combat' || step === 'end' || ((step === 'declare_attackers' || step === 'declare_blockers') && inCombat);
+      const window = step === 'beginning_of_combat' || step === 'end' || ((step === 'declare_attackers' || step === 'declare_blockers' || between) && inCombat);
       if (!window) return false;
     }
     return canAct(this.view, this.behaviourOf, seat);
@@ -2683,11 +2687,21 @@ class Live {
     throw new CombatAsk(q);
   }
 
-  /** Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. */
+  /**
+   * Everyone passes in an empty step (nothing on the stack, nothing asked): the step ends. These steps
+   * give priority all the same (508.2, 510.3, 511.1): a raised hand is that player's next priority, and
+   * between first-strike and regular combat damage (510.4) whoever could act gets a real stop.
+   */
   private autoPass() {
     tick('passing through empty steps');
     if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length || this.stack.priority === null) return;
-    for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) this.stack = applyStack(this.stack, { type: 'pass', seat: this.stack.priority });
+    const step = this.table.step;
+    const stops = !this.snap.overlay.combatEnded && (step === 'declare_attackers' || step === 'combat_damage' || step === 'end_of_combat');
+    for (let k = 0; k < this.stack.seats.length && this.stack.priority !== null && !this.stack.stepEnded; k++) {
+      const p = this.stack.priority;
+      if (stops && (this.holding(p) || (step === 'combat_damage' && (p !== this.table.activeSeat || this.snap.endingTurn !== this.table.turn) && this.stopsHere(p, step)))) return;
+      this.stack = applyStack(this.stack, { type: 'pass', seat: p });
+    }
     if (this.stack.stepEnded) this.nextStep([]);
   }
 
@@ -2794,8 +2808,11 @@ class Live {
     if (!combat?.attackers.length) return [];
     const chars = charsFor(this.view, this.behaviourOf);
     const out: BlockDecl[] = [];
-    const seatOf = (a: { defender: SeatId; planeswalker?: string }) => (a.planeswalker ? chars(a.planeswalker)?.controller ?? a.defender : a.defender);
-    const defenders = [...new Set(combat.attackers.map(seatOf))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost);
+    // 508.5: the defending player is whoever was attacked, or controlled the attacked planeswalker when it was declared (506.4c).
+    const seatOf = (a: { defender: SeatId; planeswalker?: string }) => a.defender;
+    // 802.4: defending players declare in turn order, starting after the active player (101.4).
+    const after = (d: SeatId) => (d - this.table.activeSeat + this.table.players.length) % this.table.players.length;
+    const defenders = [...new Set(combat.attackers.map(seatOf))].filter((d) => d !== GOLDFISH && this.table.players[d] && !this.table.players[d].lost).sort((x, y) => after(x) - after(y));
     for (const d of defenders) {
       const at = combat.attackers.filter((a) => seatOf(a) === d).map((a) => a.iid);
       // 509.1a: only untapped creatures that could block at least one attacker on their own are offered; none → no question.
@@ -3044,7 +3061,8 @@ export function rulesStep(table: TableState, action: RulesAction, behaviourOf: B
     return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers, action.answer], current, rng);
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
-  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind)) return { events: [], error: 'Answer the question first' };
+  // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind) && !(action.kind === 'hold' && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current, rng);
 }
 
@@ -3106,7 +3124,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
         case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x, action.color); break;
         case 'pass': live.pass(action.seat); live.skipIdle(); break;
-        case 'hold': live.hold(action.seat, action.on ?? true); break;
+        case 'hold': live.hold(action.seat, action.on ?? true); live.reaskCombat(); break;
         case 'resolve_all': {
           // At a table every player gets priority for each item (117.3d): solo only.
           if (live.table.players.length > 1) throw new Error('Resolve all is for a solo table: everyone gets priority for each item');

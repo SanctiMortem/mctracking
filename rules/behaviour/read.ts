@@ -1475,6 +1475,11 @@ function readTrigger(head: string): TriggerEvent | null {
     const o = readObject(m[1]);
     return o ? { on: m[2] === 'blocks' ? 'blocks' : 'becomes_blocked', what: o } : null;
   }
+  // 509.3b: "blocks a creature" triggers once for each attacker it blocks.
+  if ((m = h.match(/^Whenever (.+?) blocks a creature$/))) {
+    const o = readObject(m[1]);
+    return o ? { on: 'blocks', what: o, perAttacker: true } : null;
+  }
   if ((m = h.match(/^Whenever (.+?) deals (combat )?damage to (an opponent|a player|a creature)$/)) && !(m[2] && m[3] === 'a player')) {
     const o = readObject(m[1]);
     return o ? { on: 'deals_damage', what: o, to: m[3] === 'an opponent' ? 'opponent' : m[3] === 'a player' ? 'player' : 'creature', ...(m[2] ? { combat: true } : {}) } : null;
@@ -1762,9 +1767,22 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
     if (o) return st({ kind: 'cant', what: o, action: 'activate_abilities' });
   }
   // Propaganda, Ghostly Prison (508.1d: a cost to attack, per attacking creature).
-  if ((m = l.match(/^Creatures can't attack you(?: or planeswalkers you control)? unless their controller pays ((?:\{[^}]+\})+) for each (?:creature they control that's attacking you|of those creatures)$/))) {
-    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: m[1] }], per: { quantifier: 'each', types: ['creature'], controller: 'that_player', is: ['attacking'], attackingWhom: 'you' } } });
+  if ((m = l.match(/^Creatures can't attack you( or planeswalkers you control)? unless their controller pays ((?:\{[^}]+\})+) for each (?:creature they control that's attacking you|of those creatures)$/))) {
+    // "… or planeswalkers you control": attacking those is charged too (otherwise only attacks on the player, 506.2).
+    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', ...(m[1] ? { detail: 'or_planeswalkers' } : {}), unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: m[2] }], per: { quantifier: 'each', types: ['creature'], controller: 'that_player', is: ['attacking'], attackingWhom: 'you' } } });
   }
+  // 508.1c: "Creatures with flying can't attack you or planeswalkers you control."
+  if ((m = l.match(/^Creatures(?: with ([a-z]+(?: [a-z]+)?))? can't attack you( or planeswalkers you control)?$/))) {
+    return st({ kind: 'cant', what: { quantifier: 'each', types: ['creature'], ...(m[1] ? { hasKeyword: m[1] } : {}) }, action: 'attack_you', ...(m[2] ? { detail: 'or_planeswalkers' } : {}) });
+  }
+  // 508.1c, 509.1b: a cap on the whole declaration ("No more than one creature can attack each combat").
+  if ((m = l.match(/^No more than (one|two|three) creatures? can (attack|block) each combat$/))) {
+    const limit = readNumber(m[1]) as number;
+    return st(m[2] === 'attack' ? { kind: 'cant', action: 'attack', limit } : { kind: 'cant', who: 'each_player', action: 'block', limit });
+  }
+  // 508.1d, 509.1c: requirements on the creature itself.
+  if ((m = l.match(/^this(?: creature)? (attacks|blocks) each combat if able$/i))) return st({ kind: 'must', what: { quantifier: 'this' }, action: m[1] === 'attacks' ? 'attack' : 'block' });
+  if (/^this(?: creature)? must be blocked if able$/i.test(l)) return st({ kind: 'must', what: { quantifier: 'this' }, action: 'be_blocked' });
   if ((m = l.match(/^(Players|Your opponents) can't gain life$/))) return st({ kind: 'cant', who: m[1] === 'Players' ? 'each_player' : 'each_opponent', action: 'gain_life' });
   // Crucible of Worlds, Courser of Kruphix; "You may look at the top card of your library any time."
   if ((m = l.match(/^You may play lands from (your graveyard|the top of your library)$/))) {

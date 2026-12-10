@@ -446,7 +446,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, combat: {
         ...o.combat,
         attackers: o.combat.attackers.filter((a) => !gone.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => !gone.has(b)) })),
-        blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b))),
+        blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b)).map(([b, at]) => [b, at.filter((x) => !gone.has(x))])),
       } };
     }
     case 'extra_combat':
