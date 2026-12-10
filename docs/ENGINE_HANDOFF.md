@@ -110,3 +110,38 @@ New tools:
 - **Event:** `token_art { seat, defId, imageNormal, imageSmall }` sets the picture on the def, so every token of that kind at the table shows it and piles are untouched. Validated: only Scryfall card image URLs, only by a seat with a face-up, non-copy token of that def. No log line, never an undo step (server `lastGroup` skips it; solo paints the earlier states too). `diffView` now re-sends defs that changed. A replayed `token_art` for a def that no longer exists does nothing.
 - **Change art…:** on a token's card menu (controller only): the same-name prints, the ones that fit first, plus "Plain card".
 - **Tests:** `__tests__/unit/game/tokenArt.test.ts`; smoke has two `[token art]` checks.
+
+## New decks push, 2026-12-10 (night 2)
+
+Goal: the 511 cards of the app's 12 new decks (list: `rules/data/generated/new-cards-dec9.txt`) play through the engine.
+
+**State after it.** Card lab over 1,617 deck cards: 1,470 clean (was 1,288), 0 crashed. The 511 new cards: 420 clean (was 236); of the 91 others, 27 are only refused on the lab's bare board (correct refusals) and 64 carry a specific by-hand note. ~2,010 engine tests, tsc baseline unchanged (23 in a worktree), 1,707 records (46 of them reviewed drafts, see below). Per deck, clean of total: Toph Hardheaded Teacher 80/86, Raph & Mikey 69/83, Toph Greatest Earthbender 86/89, Aerid Konstrari 74/88, Goldwaker 81/93, Tuvasa 82/90, Ingris Stingerquill 71/84, Tannuk 60/67, Ozai 70/85, Kolodin 69/80, Toph First Metalbender 87/92, Hearthhull 85/91. The lab total dipped a few cards when the councils' new honest notes merged (shuffle-during-resolution, battles, suspend).
+
+**Council.** `rules/data/behaviours/night2-001…015.json`: 211 records, each written by one agent and checked by a second; 134 more reader readings were confirmed as they stood. Cards blocked on vocabulary keep their entry in `disputed.json` AND now play from the council's reviewed draft in `rules/data/partial/night2.json` (see the end of `rules/COUNCIL.md`): only the missing piece is by hand.
+
+**Mechanics added** (tests: `__tests__/unit/rules/liveNight2*.test.ts`, made-up cards, phone path):
+- Firebending N (702.189), exhaust (702.177), mana that can't be spent on something, kept mana that changes colour (500.5), crew power, unearth's exile, "can't play lands", any-kind counters, X carried to an enters trigger (107.3m) — `liveNight2.test.ts`.
+- Predefined tokens Lander, Mutagen, Vibranium, Heartwood; custom Vehicle tokens can be crewed; token type lines (card types before the dash, the name is not a subtype).
+- Rooms: unlock costs changed by a static, "fully unlocked" triggers — `liveNight2Rooms`.
+- Excess damage (amount and trigger filter) — `liveNight2Excess`.
+- "Those tokens plus an additional token", attack taxes that count something, `cant.planeswalkers` — `liveNight2TokensTax`. Behaviour change: plain "can't attack you" no longer covers planeswalkers; a battle is never covered.
+- Alternative-cost-paid conditions, total power and toughness, conditional enters-with-counters, "damage can't be prevented", enters-tapped effects — `liveNight2Small`.
+- 22 gaps the reviewers found (record right, table wrong) — `liveNight2Gaps1`, `liveNight2Gaps2`: cost changes on activated abilities, equip with a non-mana cost or a quality, cycling X, "the next spell is free" used up, devour, two hideaways, hidden lands played as land plays, last-known "was attacking", "any other target", suspend and target-dependent cost reductions now say "by hand" instead of being silent.
+- Station (702.184, 722): a Spacecraft is a creature with its box's P/T exactly at its number of charge counters; leaves combat when it stops being one (506.4) — `liveNight2Station`.
+- Warp granted to cards in hand, and casting a warped card from exile as a tracked permission (702.185) — `liveNight2WarpGrant`.
+- From the commander scenes — `liveNight2SceneFixA`, `liveNight2SceneFixC`: "that spell" on a cast trigger, "if you do" only when it happened, mana actually spent (asks when the player paid by hand), earthbend on a nonland, "any target" on what a permanent is now (115.4), later instructions see tokens the same resolution made (608.2c), damage by a creature that left (608.2h), a cancelled target choice takes the cast back.
+- `each_other_opponent` resolves; "that much" after cards were moved; lethal damage on an animated artifact or land (704.5g on current types).
+
+**Real-card proof.** Scene scripts for all 12 commanders (throwaway, reports kept outside the repo) and six four-player simulated games (seeds 201-206, two per deck), run before and after the fixes.
+
+**Smoke locally:** `table-server/.dev.vars` must exist (copy `.dev.vars.example`), and use a free port: `npx wrangler dev --port 8791 --ip 127.0.0.1`, then `SMOKE_PORT=8791 ../node_modules/.bin/tsx scripts/rules-smoke.cts`.
+
+**Open after this push**
+1. Not tried on real phones.
+2. Still by hand on new cards (each has a specific note; full list per deck in the session note `new-decks-not-clean.md`): piles, "end the turn", cast-a-card-now-paying-costs, harness, the Ring tempts you, Cases, boast twice, suspend, battles, Roxanne's token and mana, "creature that saddled it this turn", a few one-off wordings.
+3. Underpaid casts are accepted with a note (deliberate, manual-first), including a commander recast with too few lands.
+4. A card in exile with no permission the engine sees can still be cast, with a note (not refused: the engine can't see every permission).
+5. Tokens added by a doubler or "plus an additional token" are not seen by later instructions of the same resolution; token copies neither.
+6. Hearthhull's 8+ trigger rechecks its counters on resolution (should not); record is in `app-024.json`.
+7. A Vehicle that is not a creature still carries its printed P/T in its characteristics (station cards do not).
+8. The simulated games' `hidden-info` and `mana-unpaid` flags were read and judged referee false positives or bot payments, not proven so.
