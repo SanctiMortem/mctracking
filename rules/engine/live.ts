@@ -38,7 +38,7 @@ import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, c
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
-import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded } from './altCosts';
+import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords } from './keywordAbilities';
@@ -1397,7 +1397,7 @@ class Live {
     if (info.face === 1 && (!backDef || !isModalDfc(this.table.defs[card.defId]))) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'}: only its front face can be cast (712.8a)`);
     if (backDef && /\bLand\b/.test((backDef.typeLine ?? '').split(' — ')[0])) throw new Error(`${backDef.name} is a land: play it, don't cast it (305.9)`);
     // (601.3b: cast bestowed it is an Aura spell, not a creature spell: timing and flash permissions look at that, 702.103b.)
-    if (!duringResolution && !twoHalves) this.checkTiming(seat, iid, { kind: 'cast', ...(backDef ? { typeLine: backDef.typeLine ?? '', half: 1 } : info.alt === 'bestow' ? { typeLine: `${(this.table.defs[card.defId]?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` } : {}) });
+    if (!duringResolution && !twoHalves) this.checkTiming(seat, iid, { kind: 'cast', ...(backDef ? { typeLine: backDef.typeLine ?? '', half: 1 } : info.alt === 'bestow' ? { typeLine: `${(this.table.defs[card.defId]?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` } : info.alt === 'sneak' ? { typeLine: 'Instant' } /* 702.190a: any time you could cast an instant (the step is checked with the cost) */ : {}) });
     // "You may cast that card" (an impulse draw, a card exiled from someone's library): a grant covers it wherever it is.
     const grant = this.grantFor(seat, iid);
     const zone = (Object.keys(this.table.players[seat].zones) as ZoneId[])
@@ -1408,6 +1408,8 @@ class Live {
     if (zone === 'library' && !duringResolution) this.permissionFor(seat, iid, zone, 'cast');
     // 702.185a: a card its own warp ability exiled is cast by its owner only once the turn it was exiled has ended.
     if (zone === 'exile' && grant?.warped && !duringResolution && (grant.turn ?? 0) >= this.table.turn) throw new Error(`${nameOfCard(this.table, iid)}: it was exiled by warp this turn — its owner may cast it once this turn has ended (702.185a)`);
+    // 702.170d: a plotted card is cast only on a later turn, in its owner's main phase, with an empty stack.
+    if (zone === 'exile' && grant?.plotted && !duringResolution && ((grant.turn ?? 0) >= this.table.turn || this.table.activeSeat !== seat || !/^main/.test(this.table.step ?? '') || this.stack.items.length)) throw new Error(`${nameOfCard(this.table, iid)}: a plotted card is cast in your own main phase with an empty stack, on a later turn than it became plotted (702.170d)`);
     // (601.3: a card exiled some other way has no warp permission, 702.185b: the player is asked below, like any cast from exile.)
     const def = this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
@@ -1584,6 +1586,13 @@ class Live {
       const n = a.length ? Number((a[0] ?? '').slice(1)) : NaN;
       cast.gift = opps.includes(n) ? n : null;
     }
+    // 702.175a: offspring — "you may pay an additional [cost] as you cast this spell"; paid, it makes a 1/1 token copy of itself as it enters.
+    const offspring = hasKeyword('offspring');
+    const offspringMana = offspring?.kind === 'keyword' && /^(\{[^}]+\})+$/.test((offspring.param ?? '').trim()) ? offspring.param!.trim() : null;
+    if (offspring?.kind === 'keyword' && cast.offspring === undefined) {
+      if (!offspringMana) this.note(`${def.name}: the engine can't charge its offspring cost (${offspring.param ?? 'see the card'}) — to use it, pay it by hand and, when it enters, create a token that's a copy of it except it's 1/1 (702.175a)`);
+      else cast.offspring = !!this.choose({ kind: 'pay', seat, costs: `the offspring cost ${offspringMana}`, text: `${who}: pay ${def.name}'s offspring cost ${offspringMana}? (When it enters, you create a 1/1 token copy of it, 702.175a)` });
+    }
     // 601.2b/f: additional mana chosen as it's cast: kicker (702.33), escalate (702.120: each mode beyond the
     // first), spree (702.172: each chosen mode's own cost); offering (702.48) takes a sacrificed permanent's cost off.
     const extras: ExtraCost[] = [];
@@ -1598,6 +1607,7 @@ class Live {
         if (m) extras.push({ mana: m.repeat(cast.kicked), label: cast.kicked > 1 ? `kicked ${cast.kicked} times` : 'kicker' });
         else this.note(`${def.name}: pay the kicker cost by hand (${kicker.param ?? 'see the card'})`);
       }
+      if (cast.offspring && offspringMana) extras.push({ mana: offspringMana, label: 'offspring' });
       // 702.56a: replicate: its cost may be paid any number of times as it is cast; a cast trigger copies it once for each.
       const rep = kw('replicate');
       if (rep) {
@@ -1642,6 +1652,15 @@ class Live {
     // 118.9: "the next creature spell you cast this turn can be cast without paying its mana cost" is this one: used up now, free or paid.
     const nextFree = nextFreeCasts(this.view, seat, iid);
     if (nextFree.length) this.snap = { ...this.snap, overlay: nextFree.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
+    // 702.190a: sneak: an unblocked creature you control goes back to its owner's hand as part of the cost; what it was attacking is kept (702.190b).
+    delete cast.sneakAttacks;
+    if (altPick?.alt === 'sneak') {
+      const unblocked = (this.snap.overlay.combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat);
+      if (!unblocked.length) throw new Error(`${def.name}: you need an unblocked attacker to return (702.190a)`);
+      const back = unblocked.length === 1 ? unblocked[0] : unblocked.find((a) => a.iid === (this.choose({ kind: 'choose_objects', seat, among: unblocked.map((a) => a.iid), min: 1, max: 1, text: `${who}: sneak ${def.name} — return which unblocked attacker to its owner's hand? (702.190a)` }) as string[])[0]) ?? unblocked[0];
+      cast.sneakAttacks = { defender: back.defender, ...(back.planeswalker ? { planeswalker: back.planeswalker } : {}) };
+      bargain.push({ type: 'move', seat: this.table.cards[back.iid].owner, iids: [back.iid], to: 'hand' });
+    }
     // 702.143a: a foretold card is turned face up as it's cast.
     if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
     // 601.2c: targets before costs, when a cost takes a permanent away (it may be the target).
@@ -2242,6 +2261,7 @@ class Live {
           if (!can.length || can.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: ${crewLike ? `you need untapped creatures with total power ${need} or more to ${c.name} it (${c.name === 'crew' ? '702.122a' : '702.171a'})` : 'you need another untapped creature to tap (702.184a)'}`);
           const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: crewLike ? can.length : 1, text: `${who}: ${crewLike ? `${c.name} ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}` }) as string[];
           const ids = [...new Set(a.filter((x) => can.includes(x)))].slice(0, crewLike ? can.length : 1);
+          if (!crewLike && !ids.length) throw new Error(`${name}: station — tap one other untapped creature you control (702.184a)`);
           if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, ${c.name} needs ${need} (${c.name === 'crew' ? '702.122a' : '702.171a'})`);
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
           break;
@@ -2618,6 +2638,8 @@ class Live {
         // 702.176a: its impending cost was paid: it enters with N time counters. 702.146a: disturbed, it enters transformed.
         const time = top.cast?.alt === 'impending' ? impendingCounters(this.behaviourOf, this.table.cards[src].copyOf ?? this.table.cards[src].defId) : 0;
         if (time) tableEvents.push({ type: 'counter', seat: top.controller, iid: src, kind: 'time', delta: time });
+        // 702.190b: its sneak cost was paid: it enters tapped (and attacking, below).
+        if (top.cast?.alt === 'sneak') tableEvents.push({ type: 'tap', seat: top.controller, iids: [src], tapped: true });
         if ((top.cast?.alt === 'disturb' || top.cast?.face === 1) && this.table.cards[src].faceIndex === 0) tableEvents.push({ type: 'transform', seat: top.controller, iid: src });
         // An Aura spell enters attached to its target (303.4b).
         const onto = top.effects[0]?.kind === 'attach' && !unbestowed ? (top.targets.t0 ?? []).find((t): t is { iid: string } => 'iid' in t) : undefined;
@@ -2738,6 +2760,25 @@ class Live {
     if (top.kind === 'spell' && top.cast?.alt === 'warp' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
       this.note(`${top.source.name} was warped: it is exiled at the next end step, and its owner may cast it from exile on a later turn (702.185a)`);
+    }
+    // 702.175a: "When this permanent enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1."
+    if (top.kind === 'spell' && top.cast?.offspring && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
+      const name = `${top.source.name} (offspring)`;
+      this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `offspring:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' }, exceptions: { power: 1, toughness: 1 } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'offspring' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] }]);
+    }
+    // 702.160a: cast prototyped, the permanent has the prototype's mana cost, colour and size: copiable values (a copy of it has them too).
+    if (top.kind === 'spell' && top.cast?.alt === 'prototype' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
+      const proto = prototypeOf(this.behaviourOf, this.table.cards[src].copyOf ?? this.table.cards[src].defId);
+      if (proto) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'copy_exceptions', iid: src, exceptions: { power: proto.power, toughness: proto.toughness, colors: proto.colors, manaCost: proto.mana } }) };
+    }
+    // 702.190b: its sneak cost was paid: it is attacking what the returned creature attacked (506.3a: only while that combat goes on).
+    if (top.kind === 'spell' && top.cast?.alt === 'sneak' && top.cast.sneakAttacks && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
+      const now = this.snap.overlay.combat;
+      const to = top.cast.sneakAttacks;
+      if (now && /\bCreature\b/.test(charsFor(this.view, this.behaviourOf)(src)?.typeLine ?? '') && !this.table.players[to.defender]?.lost) {
+        this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'combat', combat: { ...now, attackers: [...now.attackers, { iid: src, defender: to.defender, ...(to.planeswalker ? { planeswalker: to.planeswalker } : {}), blockedBy: [], blocked: false }] } }) };
+        this.note(`${top.source.name}: sneak — it enters tapped and attacking (702.190b)`);
+      } else this.note(`${top.source.name}: sneak — it enters tapped; it isn't attacking (506.3a)`);
     }
     // 702.109a: dashed, it has haste and returns to its owner's hand at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'dash' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {

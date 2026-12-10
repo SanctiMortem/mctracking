@@ -59,7 +59,7 @@ const STRUCTS: Record<string, Fields> = {
   StatFilter: { stat: `${STAT}|'power_and_toughness'`, op: CMP, value: 'Amount' },
   StatTotal: { op: CMP, value: 'Amount' },
   SharedWith: { with: 'ObjectSpec' },
-  CopyExceptions: { notLegendary: 'boolean?', addTypes: 'string[]?', addSubtypes: 'string[]?', power: 'Amount?', toughness: 'Amount?', keywords: 'string[]?', counters: 'CounterGrant?', abilities: 'Ability[]?', colors: 'string[]?', noManaCost: 'boolean?' },
+  CopyExceptions: { notLegendary: 'boolean?', addTypes: 'string[]?', addSubtypes: 'string[]?', power: 'Amount?', toughness: 'Amount?', keywords: 'string[]?', counters: 'CounterGrant?', abilities: 'Ability[]?', colors: 'string[]?', noManaCost: 'boolean?', manaCost: 'string?' },
   CounterGrant: { counter: 'string', amount: 'Amount' },
   GrantsSpell: { keywords: 'string[]?', cantBeCountered: 'boolean?', entersWith: 'EntersWith?' },
   EntersWith: { counter: 'string', amount: 'Amount', ifSpell: 'ObjectSpec?' },

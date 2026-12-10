@@ -248,6 +248,8 @@ export interface MayPlay {
   extra?: string;
   /** 702.185a: the card was exiled by its own warp ability on turn `turn`: its owner may cast it while it stays exiled, once that turn has ended. */
   warped?: boolean;
+  /** 702.170d: the card became plotted on turn `turn`: its owner may cast it free, at sorcery speed, on a later turn. */
+  plotted?: boolean;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */

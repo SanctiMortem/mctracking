@@ -41,7 +41,7 @@ const describeCost = (c: Cost): string => {
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak'] as const;
 
 /** 702.103b: what a spell cast bestowed targets: it is an Aura with enchant creature. */
 export const BESTOW_TARGET: ObjectSpec = { quantifier: 'target', types: ['creature'] };
@@ -61,6 +61,15 @@ export function impendingCounters(behaviourOf: BehaviourOf, defId: string): numb
     if (m) return Number(m[1]);
   }
   return 0;
+}
+
+/** 702.160a: a prototype card's second set of values, from its keyword ("Prototype {3}{R}{R} — 2/2"): mana cost, colours (from that cost, 202.2), power and toughness. */
+export function prototypeOf(behaviourOf: BehaviourOf, defId: string): { mana: string; colors: string[]; power: number; toughness: number } | null {
+  for (const a of behaviourOf(defId)?.faces[0].abilities ?? []) {
+    const m = a.kind === 'keyword' && a.name.toLowerCase() === 'prototype' ? (a.param ?? '').match(/^((?:\{[^}]+\})+)\s*[—-]\s*(\d+)\/(\d+)$/) : null;
+    if (m) return { mana: m[1], colors: Object.entries({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' }).flatMap(([c, n]) => (new RegExp(`\\{[^}]*${c}[^}]*\\}`).test(m[1]) ? [n] : [])), power: Number(m[2]), toughness: Number(m[3]) };
+  }
+  return null;
 }
 
 /** The alternative costs `seat` could cast this card with right now. */
@@ -119,6 +128,11 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
           out.push({ alt: 'evoke', label: `Evoke ${rest.length ? `(${[...(m === '{0}' ? [] : [m]), ...rest.map(describeCost)].join(', ')})` : m} (sacrificed when it enters)`, mana: m, costs: rest });
         }
       }
+      // 702.160a: prototyped: its other mana cost, colour and size, on the stack and on the battlefield.
+      const proto = k === 'prototype' && !inYard ? prototypeOf(behaviourOf, card.copyOf ?? card.defId) : null;
+      if (proto) out.push({ alt: 'prototype', label: `Prototype ${proto.mana} (a ${proto.power}/${proto.toughness})`, mana: proto.mana, costs: [] });
+      // 702.190a: sneak: in your declare blockers step, for this cost and returning an unblocked creature you control to its owner's hand.
+      if (k === 'sneak' && mana && inHand && view.table.step === 'declare_blockers' && view.table.activeSeat === seat && !!view.overlay.combat?.attackers.some((x) => !x.blocked && view.table.cards[x.iid]?.controller === seat)) out.push({ alt: 'sneak', label: `Sneak ${mana} (return an unblocked attacker to its owner's hand; it enters tapped and attacking)`, mana, costs: [] });
       // 702.146a: disturb: cast transformed from the graveyard for this cost.
       if (k === 'disturb' && mana && inYard) out.push({ alt: 'disturb', label: `Disturb ${mana}`, mana, costs: [] });
     }
