@@ -1131,7 +1131,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return seat !== undefined && live.includes(seat) ? [seat] : null;
       }
       // "defending player" / "the player it's attacking": the player the attack trigger is about.
-      case 'defending_player': if (context.player !== undefined && table.players[context.player]?.lost) return []; return context.player !== undefined && live.includes(context.player) ? [context.player] : null;
+      case 'defending_player': if (context.defender !== undefined) return table.players[context.defender]?.lost ? [] : live.includes(context.defender) ? [context.defender] : null; if (context.player !== undefined && table.players[context.player]?.lost) return []; return context.player !== undefined && live.includes(context.player) ? [context.player] : null;
       case 'target_player':
       case 'target_opponent': return (legal[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []));
       case 'its_controller': {
