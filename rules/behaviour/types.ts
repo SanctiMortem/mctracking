@@ -216,7 +216,9 @@ export type Amount =
       /** How many different permanents this resolution put counters on ("if you put +1/+1 counters on five Dragons this way"). */
       | 'permanents_countered_this_way'
       /** The number of colours in your commanders' colour identity (903.4). */
-      | 'commander_identity_colors'; of?: ObjectSpec | Who }
+      | 'commander_identity_colors'
+      /** How much unspent mana that player has now ("as long as you have six or more unspent mana"). */
+      | 'unspent_mana'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
   | { sum: Amount[] }
   | { text: string };
@@ -645,6 +647,12 @@ export type StaticEffect =
    * saddle cost (702.122a, 702.171a). `only`: just one of the two.
    */
   | { kind: 'crew_power'; what: ObjectSpec; plus?: number; useToughness?: boolean; only?: 'crew' | 'saddle' }
+  /**
+   * `who` doesn't lose unspent mana as steps and phases end (a replacement of 500.5's emptying). `becomes`:
+   * "that mana becomes red instead" (a mana symbol: "{R}", "{C}"); `only`: just mana of these symbols
+   * ("you don't lose unspent red mana": ["{R}"]).
+   */
+  | { kind: 'keep_mana'; who: Who; becomes?: string; only?: string[] }
   | { kind: 'unparsed'; text: string };
 
 export type ReplacementEffect =

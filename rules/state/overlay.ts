@@ -77,6 +77,8 @@ export interface RulesOverlay {
    * lifelink and commander damage have somewhere to go. Not a player of the table.
    */
   goldfish?: { life: number; poison: number };
+  /** Unspent mana each seat has floating now (pool and tied mana together), for "as long as you have six or more unspent mana". Kept by the live engine. */
+  unspent?: Record<string, number>;
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */

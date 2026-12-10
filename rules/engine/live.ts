@@ -53,7 +53,7 @@ import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objIn
 import type { CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { applyPayHelp, offeringChoices, payHelps, spellCost, type ExtraCost } from './costs';
-import { addPool, manaCostValue, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
+import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
@@ -68,6 +68,13 @@ import { activationCost, powerUpKey } from './timing';
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
 /** The steps of the combat phase (506.1): mana kept "until end of combat" stays through these. */
 const COMBAT_STEPS = new Set<string>(['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
+/** How much unspent mana each seat has (plain pool and mana with strings attached), or undefined when nobody has any. */
+function unspentOf(snap: Pick<RulesSnapshot, 'pool' | 'tied'>): Record<string, number> | undefined {
+  const out: Record<string, number> = {};
+  for (const [seat, p] of Object.entries(snap.pool ?? {})) { const n = poolTotal(p); if (n) out[seat] = (out[seat] ?? 0) + n; }
+  for (const [seat, list] of Object.entries(snap.tied ?? {})) for (const t of list) { const n = poolTotal(t.mana); if (n) out[seat] = (out[seat] ?? 0) + n; }
+  return Object.keys(out).length ? out : undefined;
+}
 const STEP_INDEX = Object.fromEntries(STEPS.map((s, i) => [s, i])) as Record<Step, number>;
 const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 
@@ -332,7 +339,11 @@ class Live {
     this.snap = { ...snap, notes: [], private: {} };
   }
 
-  get view() { return { table: this.table, overlay: this.snap.overlay }; }
+  get view() {
+    // The unspent mana of each seat rides on the overlay (conditions and statics read it there).
+    const unspent = unspentOf(this.snap);
+    return { table: this.table, overlay: unspent || this.snap.overlay.unspent ? { ...this.snap.overlay, unspent } : this.snap.overlay };
+  }
   get stack() { return this.snap.stack; }
   /** The "can't" rules in force now, for targets and resolutions (rules/engine/restrictions.ts). */
   get rules() { return tableRules(this.view, this.behaviourOf, this.snap.stack.items); }
@@ -2451,14 +2462,36 @@ class Live {
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.table = r.table;
     this.sayUnsure(r.unsure);
-    // 106.4: mana pools empty at the end of each step and phase.
-    if (this.snap.pool) this.snap = { ...this.snap, pool: {} };
+    // 106.4: mana pools empty at the end of each step and phase …
+    // … unless something says that player doesn't lose it ("if you would lose unspent mana, that mana becomes
+    // red instead"; "you don't lose unspent red mana as steps and phases end").
+    const keepers = this.snap.pool || this.snap.tied ? activeStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'keep_mana' ? [{ e: s.effect, seat: s.controller }] : [])) : [];
+    const keptOf = (seat: SeatId, mana: ManaPool): ManaPool => {
+      const out: ManaPool = {};
+      const mine = keepers.filter((k) => (k.e.who === 'you' ? k.seat === seat : k.e.who === 'each_player' ? true : k.e.who === 'each_opponent' ? k.seat !== seat : false));
+      for (const key of MANA_KEYS) {
+        const n = mana[key] ?? 0;
+        if (!n) continue;
+        const rule = mine.find((k) => !k.e.only || k.e.only.includes(`{${key}}`));
+        if (!rule) continue;
+        const to = (rule.e.becomes ? (rule.e.becomes.replace(/[{}]/g, '') as ManaKey) : key);
+        out[MANA_KEYS.includes(to) ? to : key] = (out[MANA_KEYS.includes(to) ? to : key] ?? 0) + n;
+      }
+      return out;
+    };
+    if (this.snap.pool) this.snap = { ...this.snap, pool: keepers.length ? Object.fromEntries(Object.entries(this.snap.pool).map(([k, p]) => [k, keptOf(Number(k), p)]).filter(([, p]) => poolTotal(p as ManaPool))) : {} };
     // … except mana that says it stays ("until end of turn, you don't lose this mana as steps and phases end").
     if (this.snap.tied) {
       const turnOver = r.advance.newTurn || this.table.turn !== turnBefore;
-      const kept = Object.fromEntries(Object.entries(this.snap.tied).map(([k, list]) => [k, list.filter((t) => t.persists && !(turnOver && t.persists === 'end_of_turn') && !(t.persists === 'end_of_turn' && t.turn !== this.table.turn)
+      const stays = (t: TiedMana) => !!t.persists && !(turnOver && t.persists === 'end_of_turn') && !(t.persists === 'end_of_turn' && t.turn !== this.table.turn)
         // "Until end of combat" (firebending, 702.189a): gone once the combat phase is over.
-        && !(t.persists === 'this_combat' && (turnOver || !COMBAT_STEPS.has(this.table.step))))]).filter(([, list]) => (list as TiedMana[]).length));
+        && !(t.persists === 'this_combat' && (turnOver || !COMBAT_STEPS.has(this.table.step)));
+      // Mana with strings attached that would be lost is kept the same way (it keeps its strings).
+      const kept = Object.fromEntries(Object.entries(this.snap.tied).map(([k, list]) => [k, list.flatMap((t) => {
+        if (stays(t)) return [t];
+        const m = keepers.length ? keptOf(Number(k), t.mana) : {};
+        return poolTotal(m) ? [{ ...t, mana: m }] : [];
+      })]).filter(([, list]) => (list as TiedMana[]).length));
       const { tied: _t, ...restSnap } = this.snap;
       void _t;
       this.snap = Object.keys(kept).length ? { ...restSnap, tied: kept } : restSnap;
@@ -3038,6 +3071,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const st = live.snap.stack;
     const stack = st.history.length > MAX_HISTORY || st.fixes.length > MAX_HISTORY ? { ...st, history: st.history.slice(-MAX_HISTORY), fixes: st.fixes.slice(-MAX_HISTORY) } : st;
     const snap: RulesSnapshot = { ...live.snap, stack, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
+    // The count of unspent mana beside the table is the one of this moment.
+    const unspent = unspentOf(snap);
+    if (unspent || snap.overlay.unspent) { const { unspent: _u, ...o } = snap.overlay; void _u; snap.overlay = (unspent ? { ...o, unspent } : o) as RulesSnapshot['overlay']; }
     // What this step revealed is public now, and only now (701.20).
     const shown = events.flatMap((e) => (e.type === 'reveal' ? [e] : []));
     if (shown.length) snap.revealed = { n: (prior.revealed?.n ?? 0) + 1, seat: shown[shown.length - 1].seat, iids: [...new Set(shown.flatMap((e) => e.iids))] };

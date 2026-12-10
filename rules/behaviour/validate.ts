@@ -88,7 +88,7 @@ const AMOUNT_BY_KEY: Record<string, Fields> = {
   thisTurn: { thisTurn: 'TriggerEvent', total: `'mana_value'|'power'|'damage'?` },
   countPlayers: { countPlayers: `'opponents'|'players'`, where: 'Condition?' },
   ref: {
-    ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'`,
+    ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'unspent_mana'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'`,
     of: 'ObjectSpec / Who?',
   },
   multiply: { multiply: 'Amount', by: 'number', round: `'down'|'up'?` },
@@ -287,6 +287,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       attack_despite_defender: { what: 'ObjectSpec', whom: `'attacked_you_last_turn'?` },
       assign_as_unblocked: { what: 'ObjectSpec' },
       no_max_hand_size: { who: 'Who' },
+      keep_mana: { who: 'Who', becomes: 'string?', only: 'string[]?' },
       counters_remain: {},
       hand_size: { who: 'Who', delta: 'number?', set: 'number?' },
       extra_land: { who: 'Who', amount: 'number' },

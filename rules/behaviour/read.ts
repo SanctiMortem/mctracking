@@ -1564,6 +1564,9 @@ export function readCondition(text: string): Condition {
     const o = readObject(`each ${m[1]}`);
     if (o) return { kind: 'compare', left: { countOf: { ...o, quantifier: 'each', controller: 'any_opponent' } }, op: '>', right: { countOf: { ...o, quantifier: 'each', controller: 'you' } } };
   }
+  // "you have six or more unspent mana".
+  m = text.match(/^you have (\w+) or more unspent mana$/i);
+  if (m && NUMBER_WORDS[m[1].toLowerCase()] !== undefined) return { kind: 'compare', left: { ref: 'unspent_mana', of: 'you' }, op: '>=', right: NUMBER_WORDS[m[1].toLowerCase()] };
   // "this is the fourth time this ability has resolved this turn".
   m = text.match(/^this is the (first|second|third|fourth|fifth|sixth|seventh) time this ability has resolved this turn$/i);
   if (m) return { kind: 'compare', left: { ref: 'times_resolved_this_turn' }, op: '==', right: ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'].indexOf(m[1].toLowerCase()) + 1 };
@@ -1633,6 +1636,8 @@ function stepCondition(words: string, yours = false): Condition {
 }
 
 /** Statics and replacements written as whole sentences. Tried before triggers and costs. */
+const MANA_OF_COLOUR: Record<string, string> = { white: '{W}', blue: '{U}', black: '{B}', red: '{R}', green: '{G}', colorless: '{C}' };
+
 function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   const l = line.replace(/\.$/, '');
   const st = (effect: StaticEffect): Ability[] => [staticAbility(effect)];
@@ -1640,6 +1645,12 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   if (/^As you cascade, you may put a land card from among the exiled cards onto the battlefield( tapped)?$/i.test(l)) return st({ kind: 'as_you_cascade', put: { quantifier: 'a', noun: 'card', types: ['land'] }, ...(/ tapped$/i.test(l) ? { tapped: true } : {}) });
   let m: RegExpMatchArray | null;
   if (/^You have no maximum hand size$/.test(l)) return st({ kind: 'no_max_hand_size', who: 'you' });
+  // 500.5 replaced: "If you would lose unspent mana, that mana becomes red instead." / "You don't lose unspent red mana as steps and phases end."
+  m = l.match(/^If you would lose unspent mana, that mana becomes (white|blue|black|red|green|colorless) instead$/i);
+  if (m) return st({ kind: 'keep_mana', who: 'you', becomes: MANA_OF_COLOUR[m[1].toLowerCase()] });
+  m = l.match(/^You don't lose unspent (white|blue|black|red|green|colorless) mana as steps and phases end$/i);
+  if (m) return st({ kind: 'keep_mana', who: 'you', only: [MANA_OF_COLOUR[m[1].toLowerCase()]] });
+  if (/^You don't lose unspent mana as steps and phases end$/i.test(l)) return st({ kind: 'keep_mana', who: 'you' });
   // The Aura that brings a creature card back ("enchant creature card in a graveyard"): this line is what
   // the engine does as that Aura enters (return the card under your control, attach, sacrifice it when the
   // Aura leaves), so it adds no ability of its own.

@@ -5,6 +5,8 @@
  *  - 111.10h/u/v/w/x: the predefined Powerstone, Lander, Mutagen, Vibranium and Heartwood tokens;
  *    mana that "can't be spent to cast a nonartifact spell" pays for anything else (106.6).
  *  - 702.122a / 702.171a: "crews Vehicles as though its power were N greater", "… using its toughness".
+ *  - 500.5 replaced: "if you would lose unspent mana, that mana becomes red instead"; "as long as you have six
+ *    or more unspent mana".
  *  - 702.189: firebending N adds N {R} as the creature attacks; the mana stays until end of combat.
  */
 import type { CardDef } from '@/game';
@@ -195,5 +197,59 @@ describe('crewing with more than its power (702.122a)', () => {
     crew(g, 'Ox');
     settle(g);
     expect(g.t.cards[g.field('Ox')[0]].tapped).toBe(true);
+  });
+});
+
+describe('unspent mana that is not lost (500.5 replaced)', () => {
+  const CARDS = {
+    ...BASE,
+    King: ['Legendary Creature — Human Noble', 'If you would lose unspent mana, that mana becomes red instead.\nThis creature has flying and indestructible as long as you have six or more unspent mana.', ['7', '7'], 6, '{4}{R}{R}'] as CardSpec,
+    Keeper: ['Enchantment', "You don't lose unspent red mana as steps and phases end."] as CardSpec,
+    Mountain: ['Basic Land — Mountain', '({T}: Add {R}.)'] as CardSpec,
+    Spark: ['Instant', 'Draw a card.', undefined, 2, '{R}{R}'] as CardSpec,
+  };
+  const tap = (g: LiveTable, name: string, n: number) => g.field(name).filter((i) => !g.t.cards[i].tapped).slice(0, n).forEach((iid) => g.act({ kind: 'activate', seat: 0, iid, index: 0 }));
+  const nextStep = (g: LiveTable) => { const step = g.t.step; for (let i = 0; i < 6 && g.t.step === step; i++) { if (g.snap.pending) g.act({ kind: 'answer', seat: g.snap.pending.seat, answer: [] }); else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 }); } };
+
+  it('the reader knows the three sentences', () => {
+    const g = new LiveTable(CARDS, [['King', 'Keeper'], ['Bear']]);
+    expect(g.behaviourOf('King')!.faces[0].abilities).toEqual([
+      { kind: 'static', effect: { kind: 'keep_mana', who: 'you', becomes: '{R}' } },
+      { kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'this' }, keywords: ['flying', 'indestructible'], layer: '6' }, condition: { kind: 'compare', left: { ref: 'unspent_mana', of: 'you' }, op: '>=', right: 6 } },
+    ]);
+    expect(g.behaviourOf('Keeper')!.faces[0].abilities).toEqual([{ kind: 'static', effect: { kind: 'keep_mana', who: 'you', only: ['{R}'] } }]);
+  });
+
+  it('green mana left as the step ends becomes red and stays; without the card it is lost', () => {
+    const g = new LiveTable(CARDS, [['King', 'Forest', 'Forest', 'Spark'], ['Bear']]).put(0, 'King', 'Forest', 'Forest').act({ kind: 'start' });
+    tap(g, 'Forest', 2);
+    expect(pool(g)).toEqual({ G: 2 });
+    nextStep(g);
+    expect(g.t.step).not.toBe('main1');
+    expect(pool(g)).toEqual({ R: 2 });
+    const plain = new LiveTable(CARDS, [['Forest', 'Forest', 'Spark'], ['Bear']]).put(0, 'Forest', 'Forest').act({ kind: 'start' });
+    tap(plain, 'Forest', 2);
+    nextStep(plain);
+    expect(pool(plain)).toEqual({});
+  });
+
+  it('"you don\'t lose unspent red mana" keeps red and loses the rest', () => {
+    const g = new LiveTable(CARDS, [['Keeper', 'Forest', 'Mountain', 'Spark'], ['Bear']]).put(0, 'Keeper', 'Forest', 'Mountain').act({ kind: 'start' });
+    tap(g, 'Forest', 1); tap(g, 'Mountain', 1);
+    expect(pool(g)).toEqual({ G: 1, R: 1 });
+    nextStep(g);
+    expect(pool(g)).toEqual({ R: 1 });
+  });
+
+  it('"as long as you have six or more unspent mana" follows the pool', () => {
+    const lands = ['Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest'];
+    const g = new LiveTable(CARDS, [['King', ...lands, 'Spark'], ['Bear']]).put(0, 'King', ...lands).act({ kind: 'start' });
+    tap(g, 'Forest', 5);
+    expect(g.snap.overlay.unspent).toEqual({ 0: 5 });
+    tap(g, 'Forest', 1);
+    expect(g.snap.overlay.unspent).toEqual({ 0: 6 });
+    nextStep(g);
+    expect(pool(g)).toEqual({ R: 6 });
+    expect(g.snap.overlay.unspent).toEqual({ 0: 6 });
   });
 });
