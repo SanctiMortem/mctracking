@@ -96,7 +96,7 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 | PC-35 | question | "Search your library and/or graveyard": one unlabelled list, the library always searched and shuffled | 701.23 | 1005 A | open: not reproduced |
 | PC-36 | option | A land with "activate only if you control five or more lands" stays refused while another permanent gives it a second mana ability | 602.5b | 1003 A | open: the pay sheet now skips the restricted ability (PC-02); whether the granted one is then offered was not checked |
 | PC-37 | option | A spell's "sacrifice a creature" cost was asked before its target | 601.2c, 601.2h | 1006 A | open: not reproduced (no wrong state) |
-| PC-38 | wording | A Saga's sacrifice note cites 714.4 | 715.4 | 1006 A | open: not checked |
+| PC-38 | wording | A Saga's sacrifice note cites 714.4 | 715.4 | 1006 A | fixed with PC-73 (the note now cites 715.4) |
 | PC-39 | option | Cards in the graveyard of a player who left the game were still there to be targeted (one was exiled) | 800.4a | 1007 A+B | fixed: "PC-39 …" (`livePlayCouncilC`): their graveyard, exile and command zone leave with them |
 | PC-40 | option | A snow cost {S} was paid with mana from a non-snow land | 107.4h | 1007 A+B | fixed in part: "PC-40 …" (2 tests, `livePlayCouncilD`): refused when the player controls no snow permanent; otherwise a note asks the player to check, because the pool doesn't remember which mana is snow |
 | PC-41 | option | "Up to X targets" with X=4 offered one target | 601.2b-c | 1007 A+B | fixed: "PC-41 …" (3 tests, `livePlayCouncilF`), on the phone path; the sandbox still reads 1 |
@@ -182,7 +182,20 @@ Reports: `rules/data/generated/judge-sim/seed-N/judge-A.md` and `judge-B.md` (lo
 | 1 | `a51d5ee` | `77e0f958-8a30-4a97-8939-b10e241b9003` | `4140d409-0085-476a-9a56-98cc8bb11756` | PC-01..PC-24 (21 fixed) |
 | 2 | `aeb01c7` | `556d6157-1270-41f7-a853-e27cb99d3ea1` | `6c89dee9-2e60-4902-a4d0-cc05e4a07855` | PC-39..PC-51 |
 | 3 | `700211f` | `f5313f04-4f88-4426-8ba8-d5b0d2f9e852` | `b8b18553-8dc1-4909-b423-9e0f4aa2dd4b` | PC-59..PC-67 |
+| 4 | `5178024` | `1bd8e64d-26a4-456e-95d4-fcf13e30e8ff` | `345b80d1-d655-4ae3-9516-a31029869a50` | PC-71, PC-73, PC-78..PC-83 |
 
 ## Not done
 
-(see the final section of this file once the night is over)
+Where the night stopped (2026-12-10), exactly:
+
+- **The judges' reports are not clean yet.** The last five games (1014 to 1018) still brought 2, 0, 2, 2 and 0 new wrong-game-state findings. Game 1015 was the only one where neither judge found a wrong state, a wrong option or a missing question. More games would find more.
+- **Totals.** 17 games judged by two judges each (1002 to 1018; 1001 was calibration only), every one of the 31 decks in two judged games, two two-player games, two three-player games. 90 ledger entries: 52 fixed, 2 fixed in part, 34 open, 1 that stopped happening after other sessions' merges (PC-62), 1 that is the deck list and not the engine (PC-89). By kind: wrong game state 25 found, all fixed but PC-62; hidden information 4 found, 3 fixed, 1 open (PC-32, seen once by one judge and not reproduced); wrong option 25 found, 14 fixed, 1 in part, 10 open; missing question 7 found, 2 fixed, 5 open; wording 26 found, 9 fixed, 1 in part, 16 open; left by hand 2, open.
+- **Open because they are Gabo's call, not bugs to fix alone:** a payment that falls short is accepted with a "pay it by hand" note, even when the player could not have paid (PC-52, PC-86); empty priority windows are skipped (PC-88); a replacement order is asked once and remembered (PC-68); the engine sets the attack itself after three refused tries (PC-75).
+- **Open because they are not small:** "other targets" that mean "other than the first target" (PC-72); miracle (PC-53); a face-down permanent that is not a creature is still called "Face-down creature N" (PC-77); most of the wording list.
+- **Single-judge findings not reproduced in a scene:** PC-55, PC-57, PC-74, PC-84, PC-90 are open and unproven either way. The fixes of this night were for findings both judges made, or that the record plus the code already proved.
+- **Never exercised by the simulated players, so never judged:** face-down play (morph, manifest, disguise, cloak: game 1016 had the deck and never played a card face down), cascade in the second cascade game, a goaded creature with a choice of players in a two-player game, a commander that keeps its counters between zones, casting from the top of the library, ninjutsu, "may play until your next end step" being used. The simulated player does not cast from the library top and no longer taps a face-down permanent for mana.
+- **No long game.** Game 1018 was asked for 40 rounds and ended on turn 17; the longest game was 44 turns (1005).
+- **Not replayed after its fixes:** only game 1005 was replayed (after batch 1). The other fixes are held by their tests, not by a replay of the game that found them.
+- **Tests that could not be shown to fail without the fix:** PC-41 to PC-45 (the fix agent did not revert shared files); PC-62 passes without any edit.
+- **Timing test.** `__tests__/unit/hooks/allWillBeOne.test.tsx` failed twice on its time limit while other sessions loaded the machine (load average above 40) and passes alone; it was not changed.
+- **Not tried on real phones.** Everything here was checked through the phone path in tests and by the table server's smoke test, not on two devices.
