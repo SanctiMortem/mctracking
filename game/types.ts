@@ -217,6 +217,8 @@ export interface CastInfo {
   ownAlt?: boolean;
   /** Rules engine: cast from a graveyard or exile through the card's own "you may cast this card from …" (601.3). */
   ownPermission?: boolean;
+  /** With `alt`, when the card has that way of casting at more than one cost (printed warp and a granted warp): the cost chosen (118.9a). */
+  altCost?: string;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

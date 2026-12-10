@@ -138,6 +138,22 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       }
     }
   }
+  // "[Some] cards in your hand have warp [cost]" (a permanent's static ability gives the keyword to cards in its
+  // controller's hand, 113.6): each covered card may be cast for that cost, exactly as with printed warp
+  // (702.185a). Judged on the card as it is in the hand (its types, its colours).
+  if (view.table.players[seat]?.zones.hand.includes(iid)) {
+    const me = objInfo(view.table, iid);
+    for (const s of me ? activeStatics(view, behaviourOf) : []) {
+      const e = s.effect;
+      if (e.kind !== 'grant_all' || e.what.zone !== 'hand' || s.controller !== seat || !e.abilities?.length) continue;
+      if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
+      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+      for (const a of e.abilities) {
+        const mana = a.kind === 'keyword' && a.name.toLowerCase() === 'warp' && a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
+        if (mana && !out.some((o) => o.alt === 'warp' && o.mana === mana)) out.push({ alt: 'warp', label: `Warp ${mana} (${from})`, mana, costs: [] });
+      }
+    }
+  }
   // "You may cast spells from your hand without paying their mana costs" (a permanent's standing permission).
   const free = freeCast(view, behaviourOf, seat, iid);
   if (free) out.push({ alt: 'other', label: `Without paying its mana cost (${free.source}${free.oncePerTurn ? ', once each turn' : ''})`, mana: '{0}', costs: [] });

@@ -36,7 +36,7 @@ const COLORS = ['white', 'blue', 'black', 'red', 'green', 'colorless', 'multicol
 const SUBTYPES = ['plains', 'island', 'swamp', 'mountain', 'forest', 'desert', 'gate', 'cave', 'treasure', 'food', 'clue', 'aura', 'equipment', 'vehicle', 'saga'];
 /** Capitalised words that start sentences and are not creature types. */
 const NOT_A_TYPE = new Set(['players', 'player', 'opponents', 'opponent', 'you', 'your', 'they', 'it', 'its', 'damage', 'each', 'all', 'that', 'those', 'these', 'this', 'if', 'when', 'whenever', 'at', 'as', 'until', 'counters', 'abilities', 'mana', 'life', 'spells', 'cards', 'tokens', 'other', 'another', 'target', 'up', 'any', 'creatures', 'permanents', 'lands', 'artifacts', 'enchantments', 'planeswalkers', 'nontoken', 'noncreature', 'nonland', 'legendary', 'basic', 'snow', 'tapped', 'untapped', 'attacking', 'blocking', 'enchanted', 'equipped', 'face-down', 'face-up', 'white', 'blue', 'black', 'red', 'green', 'colorless', 'multicolored', 'commander', 'instant', 'sorcery', 'the', 'a', 'an', 'one', 'two', 'three', 'activated', 'triggered', 'historic', 'modified']);
-const SELF = /\bthis (?:creature|artifact|land|enchantment|permanent|spell|equipment|aura|vehicle|planeswalker|card|saga|battle)\b/gi;
+const SELF = /\bthis (?:creature|artifact|land|enchantment|permanent|spell|equipment|aura|vehicle|planeswalker|card|saga|battle|spacecraft|planet)\b/gi;
 
 /** Replace the card's own name and "this creature"-style references with "this". */
 export function normaliseSelf(text: string, cardName: string, typeLine = ''): string {
@@ -2343,7 +2343,25 @@ export function readCard(card: ReaderCard, ctx: ReaderContext): CardBehaviour {
       const lines = groupModes(abilityLines(normaliseSelf(f.text ?? '', f.name, f.type ?? '')));
       // Classes (716): "{cost}: Level N" gains the level (a sorcery-speed activated ability); the lines after it work from that level on.
       let level = 0;
+      // Station cards (722.2): "N+ | …" opens a station symbol; that line and the ones after it (up to the next symbol)
+      // are abilities the permanent has only with N or more charge counters on it.
+      let station: number | null = null;
+      const isStation = /^station\b/im.test(f.text ?? '');
       const abilities = lines.flatMap((l): Ability[] => {
+        const sym = isStation ? l.match(/^(\d+)\+ \| ([\s\S]+)$/) : null;
+        if (sym) station = Number(sym[1]);
+        if (isStation && station !== null) {
+          const text = sym ? sym[2] : l;
+          const charged: Condition = { kind: 'compare', left: { counters: 'charge', on: { quantifier: 'this' } }, op: '>=', right: station };
+          const read = readLine(text, isSpell, ctx);
+          const words = read.filter((x) => x.kind === 'keyword').map((x) => (x.kind === 'keyword' ? `${x.name}${x.param ? ` ${x.param}` : ''}`.toLowerCase() : ''));
+          const rest = read.filter((x) => x.kind !== 'keyword');
+          const held = rest.map((x): Ability | null => (x.kind === 'static' && !x.condition ? { ...x, condition: charged }
+            : x.kind === 'activated' && !x.restriction ? { ...x, restriction: charged }
+            : x.kind === 'triggered' && !x.condition ? { ...x, condition: charged, conditionOnTrigger: true } : null));
+          if (held.some((x) => x === null) || read.some((x) => x.kind === 'keyword' && x.cost)) return [{ kind: 'unparsed', text: l }];
+          return [...(words.length ? [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'this' }, keywords: words, layer: '6' }, condition: charged } as Ability] : []), ...(held as Ability[])];
+        }
         const up = /\bClass\b/.test(f.type ?? '') ? l.match(/^((?:\{[^}]+\})+): Level (\d+)$/) : null;
         if (up) {
           level = Number(up[2]);
