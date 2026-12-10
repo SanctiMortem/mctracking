@@ -1870,6 +1870,8 @@ class Live {
     const was = publicName(this.table, iid);
     this.tapSources(seat, pay);
     this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short, for: { kind: 'face_up', iid } });
+    // 116.3: the player who took the special action gets priority afterwards, once its triggers are on the stack.
+    this.stack = { ...this.stack, actor: seat };
     const events: TableEvent[] = [{ type: 'flip', seat, iid, faceDown: false }];
     if (up.how === 'megamorph') events.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
     this.settleWith(events, [], [{ kind: 'turned_face_up', obj: objInfo(this.table, iid)! }]);
@@ -3582,7 +3584,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
       ...stack,
       items: stack.items.map(item), pendingTriggers: stack.pendingTriggers.map(item),
       history: stack.history.map((h) => ({ ...h, item: item(h.item), by: h.by === 'engine' ? h.by : sw(h.by) })),
-      mustOrder: stack.mustOrder.map(sw), priority: stack.priority === null ? null : sw(stack.priority),
+      mustOrder: stack.mustOrder.map(sw), priority: stack.priority === null ? null : sw(stack.priority), ...(stack.actor !== undefined ? { actor: sw(stack.actor) } : {}),
       passed: stack.passed.map(sw), activeSeat: sw(stack.activeSeat), seats: stack.seats.map(sw),
     },
     ...(snap.pending ? { pending: { ...snap.pending, seat: sw(snap.pending.seat) } } : {}),

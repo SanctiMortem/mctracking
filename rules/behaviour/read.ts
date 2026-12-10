@@ -794,10 +794,11 @@ const EFFECT_READERS: Reader[] = [
   },
   (s) => {
     const COLOR = '(?:white|blue|black|red|green|colorless)';
-    const m = s.match(new RegExp(`^(?:(its controller|you) )?creates? (\\w+) (\\d+|X)\\/(\\d+|X) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) ((?:(?:artifact|enchantment|land) )*)creature tokens?(?: with ((?:${TOKEN_KEYWORDS})(?:(?:, and |, | and )(?:${TOKEN_KEYWORDS}))*))?$`, 'i'));
+    const m = s.match(new RegExp(`^(?:(its controller|you|target opponent|target player) )?creates? (\\w+) (\\d+|X)\\/(\\d+|X) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) ((?:(?:artifact|enchantment|land) )*)creature tokens?(?: with ((?:${TOKEN_KEYWORDS})(?:(?:, and |, | and )(?:${TOKEN_KEYWORDS}))*))?$`, 'i'));
     if (!m) return null;
     m.shift();
-    const owner: Who = m[0]?.toLowerCase() === 'its controller' ? 'controller_of_target' : 'you';
+    // 111.2: the player the effect names creates the token and owns it.
+    const owner: Who = m[0]?.toLowerCase() === 'its controller' ? 'controller_of_target' : m[0]?.toLowerCase() === 'target opponent' ? 'target_opponent' : m[0]?.toLowerCase() === 'target player' ? 'target_player' : 'you';
     m.shift();
     m.unshift('');
     const amount = readNumber(m[1]);
@@ -813,11 +814,26 @@ const EFFECT_READERS: Reader[] = [
       },
     };
   },
+  // 111.4: "create NAME, a legendary 1/1 red Hamster creature token with trample": its own name, its subtypes apart.
   (s) => {
-    const m = s.match(/^(?:(its controller|you) )?creates? (\w+) (tapped )?(Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk|Shard) tokens?$/i);
+    const COLOR = '(?:white|blue|black|red|green|colorless)';
+    const m = s.match(new RegExp(`^create ([A-Z][\\w' -]*?), an? (legendary )?(\\d+)\\/(\\d+) ((?:${COLOR}(?:,? and |, | ))*)([A-Z][\\w ]*?) ((?:(?:artifact|enchantment) )*)creature token(?: with ((?:${TOKEN_KEYWORDS})(?:(?:, and |, | and )(?:${TOKEN_KEYWORDS}))*))?$`));
+    if (!m) return null;
+    return {
+      kind: 'create_token', who: 'you', amount: 1,
+      token: {
+        name: m[1], power: m[3], toughness: m[4],
+        ...(m[5].trim() ? { colors: m[5].trim().split(/,? and |, | /).filter((c) => c && c !== 'colorless') } : {}),
+        types: [...(m[2] ? ['legendary'] : []), ...(m[7] ? m[7].trim().toLowerCase().split(' ') : []), 'creature', ...m[6].split(' ')],
+        ...(m[8] ? { keywords: m[8].toLowerCase().split(/, and |, | and /) } : {}),
+      },
+    };
+  },
+  (s) => {
+    const m = s.match(/^(?:(its controller|you|target opponent|target player) )?creates? (\w+) (tapped )?(Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk|Shard|Lander|Mutagen|Vibranium|Heartwood) tokens?$/i);
     const amount = m && readNumber(m[2]);
     if (!m || amount === null) return null;
-    const owner: Who = m[1]?.toLowerCase() === 'its controller' ? 'controller_of_target' : 'you';
+    const owner: Who = m[1]?.toLowerCase() === 'its controller' ? 'controller_of_target' : m[1]?.toLowerCase() === 'target opponent' ? 'target_opponent' : m[1]?.toLowerCase() === 'target player' ? 'target_player' : 'you';
     const name = capitalFirst(m[4].toLowerCase());
     return { kind: 'create_token', who: owner, amount, token: { name, types: [name === 'Shard' ? 'enchantment' : 'artifact', name], ...(m[3] ? { tapped: true } : {}) } };
   },
@@ -1142,6 +1158,17 @@ function guardThatMuch(effects: Effect[], ok: boolean): Effect[] {
     if (['unparsed', 'discard', 'sacrifice', 'mill', 'destroy', 'exile', 'may'].includes(out.kind)) blocked = true;
     return out;
   });
+}
+
+/**
+ * 608.2d: "You may [do something]." as the whole instruction of a spell or an activated ability is the
+ * player's choice as it resolves: the effects are wrapped in a "may", so the player is asked. (A trigger
+ * keeps `optional` on the ability.) Several sentences are left as read: which ones the "may" covers isn't known here.
+ */
+function readEffectsAsking(text: string): Effect[] {
+  const r = readEffects(text);
+  if (!r.optional || !r.effects.length || /\.\s+\S/.test(text.trim()) || r.effects.some((e) => e.kind === 'unparsed' || e.kind === 'may')) return r.effects;
+  return [{ kind: 'may', who: 'you', effects: r.effects }];
 }
 
 export function readEffects(text: string): { effects: Effect[]; optional: boolean } {
@@ -2277,7 +2304,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
     // "Discard this" / "Exile this from your hand": activated from hand (channel and friends).
     if (costs.some((c) => c.kind === 'discard' && c.what?.quantifier === 'this') || /Exile this from your hand/i.test(line.slice(0, colon))) extra.zone = 'hand';
     if (/Exile this from your graveyard/i.test(line.slice(0, colon))) extra.zone = 'graveyard';
-    const effects = guardThatMuch(resolveIt(readEffects(rest).effects, false), false);
+    const effects = guardThatMuch(resolveIt(readEffectsAsking(rest), false), false);
     // Rule 605.1a: could add mana, has no target, isn't a loyalty ability. A rider ("… deals 1 damage to you") doesn't change that.
     const addsMana = (e: Effect): boolean => e.kind === 'add_mana' || (e.kind === 'if' && e.then.every(addsMana) && !!e.else?.every(addsMana));
     const isManaAbility =
@@ -2307,7 +2334,7 @@ export function readLine(rawLine: string, isSpell: boolean, ctx: ReaderContext):
       const cost = readCosts(capitalFirst(extra[1]));
       return [{ kind: 'spell', effects: [], additionalCosts: cost }];
     }
-    const { effects } = readEffects(line);
+    const effects = readEffectsAsking(line);
     return [{ kind: 'spell', effects: guardThatMuch(resolveIt(effects, false, true), false) }];
   }
 

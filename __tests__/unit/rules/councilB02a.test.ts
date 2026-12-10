@@ -156,6 +156,137 @@ describe('111.6, 113.6k, 113.7a: tokens are not cards; abilities and their sourc
   });
 });
 
+describe('117.3c / 116.3: the player who acted gets priority, also after the triggers it caused', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Herald: ['Creature — Bird', 'Whenever a player casts a spell, you gain 1 life.', ['1', '1'], 2],
+    Sip: ['Instant', 'You gain 1 life.', undefined, 1, '{W}'],
+    Lurker: ['Creature — Beast', 'Morph {1}{G}\nWhen this creature is turned face up, draw a card.', ['3', '3'], 4, '{3}{G}'],
+  };
+  /** Seat 0's main phase, empty stack: seat 1 raised a hand, seat 0 passes, seat 1 has priority. */
+  const toSeat1 = (g: G) => {
+    g.act({ kind: 'start' });
+    g.act({ kind: 'hold', seat: 1 });
+    g.act({ kind: 'pass', seat: 0 });
+    expect(g.snap.stack.priority).toBe(1);
+  };
+
+  it('a non-active player casts a spell and the active player\'s cast trigger goes on the stack: the caster has priority', () => {
+    const g = table(CARDS, [['Herald'], ['Sip']], {});
+    g.put(0, 'Herald');
+    toSeat1(g);
+    cast(g, 'Sip', 1);
+    expect(g.stackNames()).toEqual(['Sip', 'Herald']);
+    expect(g.snap.stack.priority).toBe(1);
+    // Once they pass, it goes on in turn order, and after a resolution the active player has it (117.3b).
+    g.act({ kind: 'pass', seat: 1 });
+    expect(g.snap.stack.priority).toBe(0);
+    g.act({ kind: 'pass', seat: 0 });
+    expect(g.stackNames()).toEqual(['Sip']);
+    expect(g.snap.stack.priority).toBe(0);
+  });
+
+  it('a non-active player turns a creature face up and its trigger goes on the stack: that player has priority', () => {
+    const g = table(CARDS, [[], ['Lurker']], {});
+    g.put(1, 'Lurker');
+    const iid = g.field('Lurker', 1)[0];
+    setup(g, { type: 'flip', seat: 1, iid, faceDown: true });
+    toSeat1(g);
+    g.act({ kind: 'turn_face_up', seat: 1, iid, pay: { self: true } });
+    expect(g.stackNames()).toEqual(['Lurker']);
+    expect(g.snap.stack.priority).toBe(1);
+  });
+});
+
+describe('117.3d / 116.2b: the table never passes for a player who could act', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Lurker: ['Creature — Beast', 'Morph {1}{G}', ['3', '3'], 4, '{3}{G}'],
+    'Rider // Quick Trick': ['Creature — Knight // Instant — Adventure', 'Vigilance\n//\nYou gain 2 life.', ['2', '2'], 2, '{1}{W} // {W}'],
+    Omen: ['Instant', 'You gain 3 life.\nForetell {W}', undefined, 3, '{2}{W}'],
+  };
+  /** Seat 0 passes in its first main phase with nothing to do: where does the turn stop, and for whom? */
+  const stop = (g: G) => { g.act({ kind: 'pass', seat: 0 }); return [g.t.step, g.snap.stack.priority]; };
+
+  it('control: an opponent with only a sorcery-speed creature in hand is passed for', () => {
+    const g = table(CARDS, [[], ['Bear']], {});
+    g.act({ kind: 'start' });
+    expect(stop(g)[0]).toBe('main2');
+  });
+
+  it('a face-down creature that can be turned face up is something to do', () => {
+    const g = table(CARDS, [[], ['Lurker']], {});
+    g.put(1, 'Lurker');
+    setup(g, { type: 'flip', seat: 1, iid: g.field('Lurker', 1)[0], faceDown: true });
+    g.act({ kind: 'start' });
+    expect(stop(g)).toEqual(['beginning_of_combat', 1]);
+  });
+
+  it('an instant Adventure on a creature card in hand is something to do', () => {
+    const g = table(CARDS, [[], ['Rider // Quick Trick']], {});
+    g.act({ kind: 'start' });
+    expect(stop(g)).toEqual(['beginning_of_combat', 1]);
+  });
+
+  it('a foretold instant in exile is something to do', () => {
+    const g = table(CARDS, [[], ['Omen']], {});
+    setup(g, { type: 'move', seat: 1, iids: [g.hand('Omen', 1)], to: 'exile', faceDown: true });
+    g.act({ kind: 'start' });
+    expect(stop(g)).toEqual(['beginning_of_combat', 1]);
+  });
+});
+
+describe('the text reader: "you may" in a spell (608.2d) and token texts (111.2, 111.4, 111.10)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Ponder: ['Sorcery', 'You may draw a card.', undefined, 1, '{U}'],
+    Landing: ['Sorcery', 'Create a Lander token.', undefined, 1, '{G}'],
+    Haunt: ['Sorcery', 'Target opponent creates a 1/1 colorless Spirit creature token.', undefined, 1, '{B}'],
+    Summon: ['Sorcery', 'Create Rex, a legendary 6/6 red Dragon creature token with flying.', undefined, 6, '{4}{R}{R}'],
+  };
+
+  it('"You may draw a card." as a spell asks, and "no" draws nothing', () => {
+    const g = table(CARDS, [['Ponder', 'Ponder'], []], {});
+    g.act({ kind: 'start' });
+    cast(g, 'Ponder');
+    g.act({ kind: 'pass', seat: 0 }); g.act({ kind: 'pass', seat: 1 });
+    expect(g.question?.kind).toBe('may');
+    answer(g, false);
+    expect(names(g, 'hand', 0)).toEqual(['Ponder']);
+    cast(g, 'Ponder');
+    settle(g, () => true);
+    expect(names(g, 'hand', 0)).toEqual(['Forest']);
+  });
+
+  it('a predefined token of the newer kinds is made with its ability', () => {
+    const g = table(CARDS, [['Landing'], []], {});
+    g.act({ kind: 'start' });
+    cast(g, 'Landing');
+    settle(g, first);
+    const [lander] = g.field('Lander');
+    expect(g.t.defs[g.t.cards[lander].defId].typeLine).toBe('Token Artifact — Lander');
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('"target opponent creates": the token is that player\'s (111.2)', () => {
+    const g = table(CARDS, [['Haunt'], []], {});
+    g.act({ kind: 'start' });
+    cast(g, 'Haunt');
+    settle(g, first);
+    const [spirit] = g.field('Spirit', 1);
+    expect(g.t.cards[spirit]).toMatchObject({ owner: 1, controller: 1, isToken: true });
+    expect(g.field('Spirit', 0)).toEqual([]);
+  });
+
+  it('"create NAME, a legendary … Dragon creature token with flying": named, a Dragon, flying', () => {
+    const g = table(CARDS, [['Summon'], []], {});
+    g.act({ kind: 'start' });
+    cast(g, 'Summon');
+    settle(g, first);
+    const [rex] = g.field('Rex');
+    expect(g.t.defs[g.t.cards[rex].defId].typeLine).toBe('Token Legendary Creature — Dragon');
+    expect(chars(g, rex)).toMatchObject({ power: 6, toughness: 6 });
+    expect(chars(g, rex)?.keywords).toContain('flying');
+  });
+});
+
 describe('115.7: changing targets and choosing new targets', () => {
   const CARDS: Record<string, CardSpec> = {
     Slay: ['Instant', 'Destroy target creature.', undefined, 2, '{1}{B}'],
