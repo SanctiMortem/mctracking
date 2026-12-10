@@ -1331,6 +1331,14 @@ function readTrigger(head: string): TriggerEvent | null {
   }
   // Rooms (709.5h): the door this line is printed on gets unlocked (the catalog says which door).
   if (/^When you unlock this door$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'this' } };
+  // 709.5i: "whenever you fully unlock a Room": a Room you control gets its second unlocked designation.
+  if (/^When(?:ever)? you fully unlock a Room$/i.test(h)) return { on: 'unlocked', what: { quantifier: 'a', subtypes: ['Room'], controller: 'you' }, fully: true };
+  // "Whenever A and whenever B": one ability, either event (603.2).
+  if ((m = h.match(/^(When(?:ever)? .+?) and (when(?:ever)? .+)$/))) {
+    const a = readTrigger(m[1]);
+    const b = readTrigger(m[2][0].toUpperCase() + m[2].slice(1));
+    return a && b ? { on: 'any_of', events: [a, b] } : null;
+  }
   // 708.8: "When this is turned face up", "Whenever a permanent you control is turned face up".
   if ((m = h.match(/^When(?:ever)? (.+?) is turned face up$/))) {
     const o = readObject(m[1]);
@@ -1704,6 +1712,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   }
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
+  }
+  // 709.5e: the cost of the special action that unlocks a Room's door.
+  if ((m = l.match(/^Unlock costs (you|your opponents) pay cost \{(\d+)\} (less|more)$/))) {
+    return st({ kind: 'unlock_cost_change', delta: `${m[3] === 'less' ? '-' : '+'}{${m[2]}}`, who: m[1] === 'you' ? 'you' : 'opponent' });
   }
   if ((m = l.match(/^(?:(.+?) s|S)pells (you|your opponents) cast( with mana value (\d+) or (greater|less))? cost \{(\d+)\} (less|more) to cast$/))) {
     const r = m[1] ? readObject(`each ${m[1]} spell`) : { quantifier: 'each' as const, noun: 'spell' as const };

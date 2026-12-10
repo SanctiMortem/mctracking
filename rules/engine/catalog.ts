@@ -117,7 +117,7 @@ export function asRoom(b: CardBehaviour, def: CardDef): CardBehaviour {
   if (layoutOf(def) !== 'room' || b.faces.length !== 2) return b;
   const abilities = b.faces.flatMap((f, door) => f.abilities.map((a) => {
     if (a.kind !== 'triggered' && a.kind !== 'activated' && a.kind !== 'static' && a.kind !== 'replacement') return a;
-    return a.kind === 'triggered' && a.event.on === 'unlocked' ? { ...a, door, event: { ...a.event, door } } : { ...a, door };
+    return a.kind === 'triggered' && a.event.on === 'unlocked' && !a.event.fully ? { ...a, door, event: { ...a.event, door } } : { ...a, door };
   }));
   return { ...b, faces: [{ ...b.faces[0], name: def.name, abilities }] } as CardBehaviour;
 }
