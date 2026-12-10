@@ -28,7 +28,7 @@ import { activeStatics, covers, type ActiveStatic } from './statics';
 import { evalAmount } from './conditions';
 import { modifyDamage, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
-import { excessDamage } from './excess';
+import { excessDamage, lifelinkGain } from './excess';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
 export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean }
@@ -1003,7 +1003,7 @@ export function dealDamage(
     }
     out.gameEvents.push({ kind: 'damage', source, combat, amount, ...(target ? { toObj: target } : {}), ...(excess > 0 ? { excess } : {}) });
   }
-  if (has(source, 'lifelink')) out.tableEvents.push({ type: 'life', seat: source.controller, delta: amount }); // 702.15b
+  if (has(source, 'lifelink')) lifelinkGain(out.tableEvents, source.controller, source.iid, amount); // 702.15b; one gain per source (120.3f)
 }
 
 /** The player who last hurt `seat`, for "Killed by". */

@@ -436,7 +436,7 @@ class Live {
     // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
     for (const e of s.happened) {
       if (e.kind !== 'leaves' || !e.obj.iid || !this.stack.items.some((i) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki)) continue;
-      const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}) };
+      const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}), ...(e.obj.keywords ? { keywords: e.obj.keywords } : {}) };
       this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki ? { ...i, context: { ...(i.context ?? {}), srcLki: was } } : i)) };
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
@@ -1482,6 +1482,9 @@ class Live {
     // 702.103b: cast bestowed, it is an Aura enchantment spell (not a creature spell).
     const castType = cast.alt === 'bestow' ? `${(def.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` : backDef?.typeLine ?? half?.typeLine ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
     const castCost = backDef ? null : half ? half.manaCost : ownManaCost(def);
+    // 118.6, 118.6a: a card known to have no mana cost (an empty one, not {0}) can't be cast by paying it: only for an
+    // alternative cost or "without paying its mana cost". (A cost the table doesn't know, null, is left to the player.)
+    if (!duringResolution && !cast.free && !cast.alt && !(grant as { cost?: string } | undefined)?.cost && !info.faceDown && !backDef && !half && def.manaCost === '' && !def.manaValue && !/\bLand\b/.test((def.typeLine ?? '').split(' — ')[0])) throw new Error(`${def.name}: it has no mana cost, so it can't be cast by paying one — only for an alternative cost or when an effect lets you cast it without paying its mana cost (118.6)`);
     const castValue = backDef ? (backDef.manaCost ? halfManaValue(backDef.manaCost) : undefined) : half ? halfManaValue(half.manaCost) : def.manaValue;
     // 709.3b, 712.6e: the colours of the half or face being cast (a fused spell has both halves', 709.4d).
     const castColors = backDef ? backDef.colors ?? (backDef.manaCost ? costColors(backDef.manaCost) : def.colors ?? []) : half ? costColors(half.manaCost) : def.colors ?? [];

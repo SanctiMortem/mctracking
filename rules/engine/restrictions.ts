@@ -14,6 +14,7 @@ import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types'
 import type { StackItem } from '../stack/stack';
 import { charsFor } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, activeStatics, covers, type ActiveStatic } from './statics';
 
@@ -525,6 +526,20 @@ export function freeCast(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   return null;
 }
 
+/** 118.9: "you may pay … rather than pay the mana cost for spells you cast": the alternative costs permanents give this spell of `seat`'s. */
+export function grantedAltCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { costs: Extract<StaticEffect, { kind: 'alt_cost' }>['costs']; source: string }[] {
+  const zone = zoneOfCard(view, iid);
+  const out: { costs: Extract<StaticEffect, { kind: 'alt_cost' }>['costs']; source: string }[] = [];
+  for (const s of liveStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'alt_cost' || !e.what || e.what.quantifier === 'this' || e.condition !== undefined || !s.certain || s.controller !== seat || s.sourceIid === iid) continue;
+    if (e.what.zone && e.what.zone !== zone) continue;
+    if (spellFits(view, { ...e.what, zone: undefined }, iid, seat, s, zone, true) !== true) continue;
+    out.push({ costs: e.costs, source: ruleSource(view, s) });
+  }
+  return out;
+}
+
 /**
  * 118.9: "The next creature spell you cast this turn can be cast without paying its mana cost": the
  * one-shot permissions (by `seq`) this spell is "the next" one for. Casting it uses them up, free or paid.
@@ -562,6 +577,10 @@ export interface TableRules {
   cantChangeLife?(seat: SeatId, delta: number): string | null;
   /** A target `by` can't choose: a player with hexproof or shroud, a permanent under a "can't be the target" rule. */
   untargetable(t: { seat: SeatId } | { iid: string } | { stackId: string }, by: SeatId): boolean;
+  /** Why a spell or ability with these qualities can't target this player (protection, "hexproof from": 702.16b), or null. Asked again as it resolves (608.2b). */
+  playerShield?(seat: SeatId, by: SeatId, src: QualitySource | null): string | null;
+  /** What stops this kind of counter from being put on this permanent (122.5: then it can't be moved there either), or null. */
+  countersBarred?(iid: string, counter: string): string | null;
   /** "As you cascade, you may put a land card from among the exiled cards onto the battlefield": one entry per permanent of this seat that says so. */
   cascadePuts?(seat: SeatId): { put: ObjectSpec; tapped: boolean; source: string }[];
   /** Why this seat can't play a land now (305.2b no land play left, 305.3 not their turn, "you can't play lands"), or null. */
@@ -576,6 +595,8 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     cantWin: (seat) => { const s = playerCant(view, behaviourOf, seat, ['win']); return s ? ruleSource(view, s) : null; },
     cantPayLife: (seat, n) => cantPayLife(view, behaviourOf, seat, n),
     cantChangeLife: (seat, delta) => { const s = delta ? playerCant(view, behaviourOf, seat, ['life_change', delta > 0 ? 'gain_life' : 'lose_life']) : null; return s ? ruleSource(view, s) : null; },
+    playerShield: (seat, by, src) => (view.table.players[seat] ? playerProtected(view, behaviourOf, seat, by, src) : null),
+    countersBarred: (iid, counter) => { const s = countersBarred(view, behaviourOf, iid, counter); return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
     cascadePuts: (seat) => liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'as_you_cascade' && s.certain && s.controller === seat ? [{ put: s.effect.put, tapped: !!s.effect.tapped, source: ruleSource(view, s) }] : [])),
   };

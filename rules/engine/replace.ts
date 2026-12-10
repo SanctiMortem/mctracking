@@ -353,6 +353,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         // "Can't have -1/-1 counters put on it": the counters aren't put (614.17).
         const barred = countersBarred(ctx.view, ctx.behaviourOf, e.iid, e.kind);
         if (barred) { ctx.notes.push(`${nameOf(table, e.iid)} can't have ${e.kind} counters put on it (${ruleSource(ctx.view, barred)})`); break; }
+        // 122.1c, 122.1j: counters with a rule of their own that the engine doesn't run: said, never silent.
+        if (e.kind === 'shield') ctx.notes.push(`${nameOf(table, e.iid)} got a shield counter: the engine doesn't apply it — if an effect would destroy it or damage would be dealt to it, remove one shield counter instead, by hand (122.1c)`);
+        if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
         const target = chars(e.iid);
         const steps = multiplies(reps, 'counters')
           .filter((r) => !r.effect.counter || r.effect.counter === e.kind)
@@ -378,6 +381,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         // engine knows), "if you would get counters" (`to`: who gets them).
         if (e.delta <= 0) { out.push(e); break; }
         const kind = e.type === 'poison' ? 'poison' : e.kind;
+        // 122.1i, 729.1: rad counters have a trigger of their own that the engine doesn't run: said, never silent.
+        if (kind === 'rad') ctx.notes.push(`${table.players[e.seat]?.name ?? 'That player'} got rad counters: at the beginning of their precombat main phase they mill that many cards, and for each nonland card milled lose 1 life and remove one rad counter — the engine doesn't do it, do it by hand (729.1)`);
         const steps = multiplies(reps, 'counters')
           .filter((r) => (!r.effect.counter || r.effect.counter === kind) && !r.effect.filter)
           .filter((r) => {
