@@ -96,6 +96,8 @@ export interface CardInstance {
    * `become_copy` (Clone) or when a token copies a copy; cleared when it changes zones.
    */
   copyOf?: string;
+  /** Rules engine: the face this card itself had up before it took the face of the double-faced permanent it copies (707.8); it comes back when the copy ends. */
+  ownFace?: number;
   /** Rules engine: it became monstrous (701.37b); stays until it leaves the battlefield. */
   monstrous?: true;
   /** Goaded by these seats (701.15): until each one's next turn, it attacks each combat if able, and not them if able. */
