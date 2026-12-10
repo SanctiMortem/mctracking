@@ -393,7 +393,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       else ctx.notes.push(`${nameOf(table, iid)}: put its starting loyalty counters on it by hand (306.5b)`);
     }
     // Keywords that change how a permanent enters (riot, 702.136a): rules/engine/keywordAbilities.ts.
-    out.push(...keywordEntryEvents(iid, me, ctx));
+    out.push(...keywordEntryEvents(iid, me, { ...ctx, entering: entered }));
     // 106.6: counters the mana spent on the spell says it enters with ("for each time it's been cast from the command zone").
     for (const w of ctx.castOf?.[iid]?.entersWith ?? []) {
       const n = evalAmount(w.amount as Amount, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, context: { iid }, cast: ctx.castOf![iid] });
