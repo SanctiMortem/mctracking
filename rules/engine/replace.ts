@@ -752,7 +752,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
       // "The next time …": one event only. What it prevents is the damage as the effects ordered before it leave it (616.1).
       if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
       const used = ctx.used;
-      steps.push({ label: `${x.sourceName ?? x.reflect ?? 'A prevention effect'} (prevent it this once)`, apply: () => 0, ...(x.reflect ? { gain: 1 as const } : {}), used: (prevented) => { used.push({ seq: x.seq, amount: prevented, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) }); } });
+      steps.push({ label: `${x.sourceName ?? x.reflect ?? 'A prevention effect'} (prevent it this once)`, apply: () => 0, gain: x.reflect ? 1 : -1, used: (prevented) => { used.push({ seq: x.seq, amount: prevented, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) }); } });
       continue;
     }
     const all = x.amount === 'all' || x.amount === undefined;

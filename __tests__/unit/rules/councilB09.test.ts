@@ -22,6 +22,9 @@ const CARDS: Record<string, CardSpec> = {
   Grow: ['Instant', ''],
   Aegis: ['Instant', ''],
   Amplifier: ['Enchantment', '', undefined, 3],
+  Mirrorward: ['Instant', ''],
+  Halo: ['Enchantment', '', undefined, 4],
+  Blast: ['Instant', 'Blast deals 4 damage to any target.'],
   Voider: ['Enchantment', '', undefined, 2],
   Eater: ['Enchantment', '', undefined, 6],
   Vault: ['Enchantment', '', undefined, 2],
@@ -64,6 +67,9 @@ const records: Record<string, CardBehaviour> = {
   Grow: spell('Grow', [{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: 3 }]),
   // A shield: the next 3 damage to you this turn.
   Aegis: spell('Aegis', [{ kind: 'prevent_damage', to: 'you', amount: 3, duration: 'end_of_turn' }]),
+  // Prevent all damage to you this turn; gain that much life. / Prevent half the damage dealt to you, rounded up.
+  Mirrorward: spell('Mirrorward', [{ kind: 'prevent_damage', to: 'you', amount: 'all', duration: 'end_of_turn', then: [{ kind: 'gain_life', who: 'you', amount: { ref: 'damage_prevented' } }] } as never]),
+  Halo: rec('Halo', [{ kind: 'replacement', effect: { kind: 'prevent', damageTo: { quantifier: 'a', noun: 'permanent', controller: 'you', orPlayer: 'you' }, half: 'up' } }]),
   Amplifier: rec('Amplifier', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'damage', factor: 2, who: 'any' } }]),
   // Two "exile it instead" for opponents' cards: one adds a counter, one remembers what it exiled.
   Voider: rec('Voider', [exileInstead([{ kind: 'add_counters', what: { quantifier: 'that' }, counter: 'void', amount: 1 }])]),
@@ -179,6 +185,23 @@ describe('616.1: the affected player chooses which effect applies first when the
   it('… doubler first: 4 damage, the shield takes 3 of it', () => {
     const { g } = shocked('Amplifier');
     expect(life(g)[0]).toBe(39);
+  });
+
+  it('a prevention with a follow-up and my own partial prevention: I choose; the follow-up one first counts all of the damage (615.5)', () => {
+    const run = (first: string) => {
+      const g = table(CARDS, [['Mirrorward', 'Halo'], ['Blast']], records);
+      g.put(0, 'Halo');
+      g.act({ kind: 'start' });
+      cast(g, 'Mirrorward'); settle(g);
+      giveSeat1Priority(g);
+      const asked: Q[] = [];
+      cast(g, 'Blast', 1, [{ seat: 0 }]);
+      settle(g, ordering(g, asked, first));
+      expect(asked.map((q) => [q.seat, options(q)])).toEqual([[0, ['Mirrorward (prevent all)', 'Halo (prevent half, rounded up)']]]);
+      return life(g)[0];
+    };
+    expect(run('Mirrorward')).toBe(44);
+    expect(run('Halo')).toBe(42);
   });
 
   const destroyed = (first: string) => {
