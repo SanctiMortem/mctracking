@@ -203,6 +203,8 @@ export interface PlayerEffect {
   next?: boolean;
   /** "The next spell they cast this turn has cascade": keywords the next spell this player casts has; used up by that cast. */
   nextSpell?: string[];
+  /** "Lands you control enter tapped this turn": permanents fitting this (seen from this player) enter tapped while the effect lasts. */
+  entersTapped?: import('../behaviour/types').ObjectSpec;
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */

@@ -535,6 +535,15 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       if (e.kind === 'enters_prepared' && r.sourceIid === iid) out.push({ type: 'choose', seat: c.controller, iid, key: 'prepared', value: '1' });
       if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; break; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
+        // 614.12: "… if you cast it from your hand", "if you do": judged as it enters, from the spell it was
+        // (a permanent that wasn't cast — put onto the battlefield, a token — gets nothing).
+        if (e.condition !== undefined) {
+          const ci = ctx.castOf?.[iid];
+          const aboutCast = typeof e.condition === 'object' && ['cast_from_hand', 'cast_from_graveyard', 'was_cast', 'cast_this_way', 'alt_cost_paid', 'kicked'].includes(e.condition.kind);
+          const ok = !ci && aboutCast && ctx.castOf ? false : evalCondition(e.condition, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ci ? { cast: ci } : {}) });
+          if (ok === false) continue;
+          if (ok === null) { ctx.notes.push(`${nameOf(table, iid)}: enters with ${e.counter} counters only if its condition holds — check it and add them by hand`); continue; }
+        }
         // Another permanent's rule ("each other creature you control enters with counters equal to THIS creature's
         // toughness"): "this" is the permanent that says so, "that" the one entering.
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
@@ -701,7 +710,9 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     steps.push({ label: `${pe.source ?? 'an effect'} (×${pe.damageFactor})`, apply: (n) => (n <= 0 ? n : n * pe.damageFactor!) });
   }
   // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
-  const unpreventable = combat && activeStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && s.effect.action === 'have_combat_damage_prevented'
+  const unpreventable = activeStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
+    // "Damage can't be prevented this turn" (615.12): combat or not, from any source (or the sources it names).
+    || s.effect.action === 'have_damage_prevented')
     && (!s.effect.what || covers(s.effect.what, source as ObjInfo, s) === true));
   const prevents = unpreventable ? [] : [
     ...reps.filter((r) => r.effect.kind === 'prevent').map((r) => ({ r, e: r.effect as Extract<ReplacementEffect, { kind: 'prevent' }> })),

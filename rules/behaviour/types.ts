@@ -102,7 +102,7 @@ export interface ObjectSpec {
   owner?: 'you' | 'opponent' | 'any' | 'that_player' | 'target_player';
   zone?: Zone;
   /** "with power 4 or greater", "with mana value 3 or less". */
-  stat?: { stat: 'power' | 'toughness' | 'mana_value'; op: Comparison; value: Amount };
+  stat?: { stat: 'power' | 'toughness' | 'mana_value' | /** Its power and toughness added together ("with total power and toughness 5 or less"). */ 'power_and_toughness'; op: Comparison; value: Amount };
   /** States that must hold. */
   is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected')[];
   /** "with a +1/+1 counter on it". */
@@ -257,7 +257,11 @@ export type Condition =
   | { kind: 'last_turn'; event: TriggerEvent }
   | { kind: 'and' | 'or'; of: Condition[] }
   | { kind: 'not'; of: Condition }
-  | { kind: 'text'; text: string };
+  | { kind: 'text'; text: string }
+  /** "If the {cost} cost was paid": the spell was cast for the card's own printed alternative cost (118.9), not for its mana cost or another permission's. */
+  | { kind: 'alt_cost_paid' }
+  /** "If you do" after "you may cast this card from your graveyard …": it was cast through this card's own permission to be cast from there, not another card's. */
+  | { kind: 'cast_this_way' };
 
 /**
  * Predefined tokens (Treasure, Food, Clue, Blood, Map, …: rule 111.10) are given by name and types only;
@@ -471,7 +475,9 @@ export type Effect =
   | { kind: 'random_counter'; what: ObjectSpec; among: string[] }
   /** "The next spell `who` casts this turn has cascade": keywords for that one spell, as it is cast. */
   | { kind: 'next_spell'; who: Who; keywords: string[] }
-  | { kind: 'unparsed'; text: string };
+  | { kind: 'unparsed'; text: string }
+  /** "Lands you control enter tapped this turn": for a while, permanents fitting `what` (seen from this effect's controller) enter tapped (a replacement effect a resolving spell or ability makes, 614.1c). */
+  | { kind: 'enter_tapped'; what: ObjectSpec; duration: Duration };
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */
 export type TriggerEvent =
@@ -567,7 +573,9 @@ export type StaticEffect =
         /** "Assigns no combat damage" (510.1: it's in combat but deals none). */
         | 'assign_combat_damage'
         /** "You can't play lands" (with `who`): 305.2's land plays are barred, whatever would allow one. */
-        | 'play_lands';
+        | 'play_lands'
+        /** "Damage can't be prevented" (615.12): all damage, or with `what` the damage those sources would deal; prevention effects and protection don't reduce it. */
+        | 'have_damage_prevented';
       during?: 'your_turn' | 'opponents_turns' | 'combat';
       /** "can't be blocked by …": the creatures that can't do the blocking. */
       by?: ObjectSpec;
@@ -672,7 +680,7 @@ export type ReplacementEffect =
       /** "you may pay 2 life / reveal a Plains card; if you don't, it enters tapped". */
       unlessPays?: Cost[];
     }
-  | { kind: 'enters_with_counters'; what?: ObjectSpec; counter: string; amount: Amount }
+  | { kind: 'enters_with_counters'; what?: ObjectSpec; counter: string; amount: Amount; /** "… if you cast it from your hand", "if you do [cast it this way]": only when this holds as it enters (614.12); how it was cast is the spell it was. */ condition?: Condition }
   /** "Lands you control enter untapped." */
   | { kind: 'enters_untapped'; what: ObjectSpec }
   /** "If this is in your opening hand, you may begin the game with it on the battlefield." */

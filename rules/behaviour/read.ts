@@ -169,6 +169,13 @@ export function readObject(phrase: string): ObjectSpec | null {
       p = p.slice(0, st.index);
       again = true;
     }
+    // "… with total power and toughness 5 or less": the two added together.
+    const tot = p.match(/ with total power and toughness (\d+) or (greater|less)$/);
+    if (tot) {
+      spec.stat = { stat: 'power_and_toughness', op: tot[2] === 'greater' ? '>=' : '<=', value: Number(tot[1]) };
+      p = p.slice(0, tot.index);
+      again = true;
+    }
     for (const [re, set] of suffixes) {
       if (re.test(p)) {
         set(spec);
@@ -613,6 +620,14 @@ const EFFECT_READERS: Reader[] = [
   (s): Effect | null => {
     const m = s.match(/^(?:you may )?play (an|two|three) additional lands? this turn$/i);
     return m ? { kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number, duration: 'end_of_turn' } : null;
+  },
+  // "Damage can't be prevented this turn" (615.12).
+  (s): Effect | null => (/^damage can't be prevented this turn$/i.test(s) ? { kind: 'rule', rule: { kind: 'cant', action: 'have_damage_prevented' }, duration: 'end_of_turn' } : null),
+  // "Lands you control enter tapped this turn" (614.1c).
+  (s): Effect | null => {
+    const m = s.match(/^(.+?) enter tapped this turn$/i);
+    const o = m && readObject(m[1]);
+    return o ? { kind: 'enter_tapped', what: { ...o, quantifier: 'each' }, duration: 'end_of_turn' } : null;
   },
   (s): Effect | null => {
     const m = s.match(/^(.+?) can't (block|be blocked) this turn$/i);
@@ -1817,6 +1832,10 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   }
   if ((m = l.match(/^this enters with (\w+) ([+-]1\/[+-]1|\w+) counters? on it$/)) && readNumber(m[1]) !== null) {
     return rp({ kind: 'enters_with_counters', counter: m[2].toLowerCase(), amount: readNumber(m[1])! });
+  }
+  // "This enters with an indestructible counter on it if you cast it from your hand" (614.12).
+  if ((m = l.match(/^this enters with (an?|\w+) ([+-]1\/[+-]1|\w+) counters? on it if you cast it from your hand$/)) && (/^an?$/.test(m[1]) || readNumber(m[1]) !== null)) {
+    return rp({ kind: 'enters_with_counters', counter: m[2].toLowerCase(), amount: /^an?$/.test(m[1]) ? 1 : readNumber(m[1])!, condition: { kind: 'cast_from_hand' } });
   }
   // Clone: "You may have this enter as a copy of any creature on the battlefield[, except it's an artifact in addition to its other types]."
   if ((m = l.match(/^(You may have )?this (?:enter|enters) as a copy of (?:any|an?) (.+?) on the battlefield(?:, except (?:it's|it is) an? (\w+) in addition to its other types)?$/))) {
