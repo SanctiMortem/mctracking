@@ -286,9 +286,10 @@ export type Question =
   /**
    * Search a library (701.19): pick up to `max` of `among` (the cards that fit; `unsure` ones
    * the engine couldn't judge). Answer with the chosen ids; the first goes to `to`, the rest
-   * to `restTo` when there is one (Cultivate). Picking none is always allowed.
+   * to `restTo` when there is one (Cultivate). Picking none is always allowed, except with `min`: a search for
+   * simply "a card" must find that many (701.23d).
    */
-  | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; to: string; restTo?: string; text: string }
+  | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; min?: number; to: string; restTo?: string; text: string }
   /** "X": the value chosen when it was cast or activated (the table doesn't record casting). */
   | { kind: 'number'; seat: SeatId; text: string }
   /**
@@ -339,6 +340,8 @@ export interface KeywordHelpers {
   countersNow: (iid: string, kind: string) => number;
   keywordEvent: (seat: SeatId, name: string, iid?: string) => void;
   fits: (iid: string, spec: ObjectSpec, controller: SeatId) => boolean;
+  /** Create a token that's a copy of a permanent; "that token" / "it" for the item's later effects is the new one. */
+  copyToken: (seat: SeatId, iid: string) => string;
 }
 
 class NeedsAnswer {
@@ -1689,6 +1692,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     table, me, item, ctx, out, library, moved, legal,
     ask, manual, amount, players, objects, moveEach, zoneNow, mintTokens, countersNow, keywordEvent,
     fits: (iid, spec, controller) => fits(iid, spec, controller),
+    // 701.36a: the token a keyword action made is what "that token" means afterwards (608.2c), as for "create".
+    copyToken: (seat, iid) => {
+      const before = out.tableEvents.reduce((k, ev) => k + (ev.type === 'token_create' ? Math.max(1, ev.count) : ev.type === 'copy' ? 1 : 0), 0);
+      out.tableEvents.push({ type: 'copy', seat, iid });
+      lastAffected = '@created';
+      createdNow = [`c${table.nextIid + before}`];
+      return createdNow[0];
+    },
   };
 
   /**
@@ -2374,7 +2385,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const still = (x: string) => zonesToSearch.includes(zoneNow(x) as ZoneId) && (zoneNow(x) !== 'library' || !topCards || topCards.has(x));
         const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };
         const to = e.to === 'library_top' ? 'library' : e.to;
-        const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${seatName(seat)}: search for ${searchWords(n, !!e.upTo, `${describeSpec(e.what).split(' ')[0]} ${[...(e.what.supertypes ?? []), ...(e.what.subtypes?.length ? [orList(e.what.subtypes)] : []), describeSpec(e.what).replace(/^\S+ /, '')].join(' ')}`)}` });
+        // 701.23d: a search for simply "a card" / "three cards" (no stated quality) must find that many, or as many as there are.
+        const must = !e.upTo && (e.what.noun ?? 'card') === 'card' && Object.keys(e.what).every((k) => ['quantifier', 'count', 'noun', 'zone', 'owner', 'controller'].includes(k)) ? Math.min(n, c.fit.length + c.unsure.length) : 0;
+        const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, ...(must > 0 ? { min: must } : {}), to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), text: `${seatName(seat)}: search for ${searchWords(n, !!e.upTo, `${describeSpec(e.what).split(' ')[0]} ${[...(e.what.supertypes ?? []), ...(e.what.subtypes?.length ? [orList(e.what.subtypes)] : []), describeSpec(e.what).replace(/^\S+ /, '')].join(' ')}`)}` });
         if (a === undefined) return manual(`search your library for ${describeSpec(e.what)} → ${e.to.replace('_', ' ')}${e.tapped ? ' tapped' : ''}${e.shuffle ? ', then shuffle' : ''}`);
         let picked = (a as string[]).filter((iid) => c.fit.includes(iid) || c.unsure.includes(iid)).slice(0, n);
         // "that each have different names": a second card with a name already picked isn't taken.
@@ -3158,6 +3171,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const iid of iids) {
           const c = table.cards[iid];
           if (!c || zoneNow(iid) !== 'battlefield' || (table.defs[c.defId]?.faces?.length ?? 0) < 2) continue;
+          // 701.27e: a face that is an instant or sorcery can't be turned up on the battlefield (a modal card's other half).
+          if (/\b(instant|sorcery)\b/i.test((table.defs[c.defId]?.faces?.[c.faceIndex === 0 ? 1 : 0]?.typeLine ?? '').split(' — ')[0])) continue;
+          // 701.27g: its own ability doesn't transform it when it has transformed since that ability went on the stack.
+          if (iid === item.source.iid && item.kind !== 'spell' && (item.sourceTransformed || out.tableEvents.some((x) => x.type === 'transform' && x.iid === iid))) continue;
           out.tableEvents.push({ type: 'transform', seat: c.controller, iid });
           // "As this transforms into …": part of the transformation itself (no trigger, nothing to respond to).
           const extra = ctx.asTransforms?.(iid) ?? [];
@@ -3508,6 +3525,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!other || other.length !== 1) return manual('exchange life totals (with whom?)');
           const a = lifeNow(who[0]), b = lifeNow(other[0]);
           if (a === b || who[0] === other[0]) return;
+          // 701.12a / 119.7–8: a player who can't gain (or lose) the life needed can't make the exchange: none of it happens.
+          const stuck = [who[0], other[0]].find((p) => ctx.rules?.cantChangeLife?.(p, p === who[0] ? b - a : a - b));
+          if (stuck !== undefined) { tally.did = false; return manual(`nothing is exchanged: ${seatName(stuck)}'s life total can't go ${(stuck === who[0]) === (b > a) ? 'up' : 'down'} (${ctx.rules!.cantChangeLife!(stuck, stuck === who[0] ? b - a : a - b)}, 701.12a)`); }
           life(who[0], b - a);
           life(other[0], a - b);
           return;
@@ -3522,6 +3542,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (tough === undefined) return manual('exchange your life total with its toughness');
         const was = lifeNow(who[0]);
         if (was === tough) return;
+        const stopped = ctx.rules?.cantChangeLife?.(who[0], tough - was);
+        if (stopped) { tally.did = false; return manual(`nothing is exchanged: a life total can't go ${tough > was ? 'up' : 'down'} (${stopped}, 701.12g)`); }
         life(who[0], tough - was);
         out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid, toughness: was, until: 'permanent', by: me, turn: table.turn, source: item.source.iid } });
         return;

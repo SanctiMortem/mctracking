@@ -878,7 +878,7 @@ export function QuestionBody({ q, state, answer, engine }: { q: Question; state:
     case 'search': {
       const among = q.kind === 'search' ? [...q.among, ...q.unsure] : q.among;
       const max = q.max;
-      const min = q.kind === 'search' ? 0 : q.min;
+      const min = q.kind === 'search' ? q.min ?? 0 : q.min;
       return (
         <>
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>

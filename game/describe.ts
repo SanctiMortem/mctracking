@@ -50,7 +50,8 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'draw':
       return event.count === 1 ? 'Drew a card' : `Drew ${plural(event.count, 'card')}`;
     case 'mill':
-      return `Milled ${plural(event.count, 'card')}`;
+      // 701.17b: as many as the library held.
+      return `Milled ${plural(Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count), 'card')}`;
     case 'move': {
       const from = event.iids.length > 0 ? locate(before, event.iids[0])?.zone : undefined;
       // Entering face down (manifest, cloak) or cast face down (morph, disguise): nobody reads its name.
