@@ -47,6 +47,8 @@ export class Referee {
   /** Permanents the untap step rightly left tapped (exerted, stunned). */
   private keptTapped = new Set<string>();
   private handAtTurnStart = new Map<SeatId, number>();
+  /** Names shown to everyone this turn (cascade, discover, explore): saying them is no leak even if another player hides a card of that name. */
+  private spokenThisTurn = new Set<string>();
   /** Cards that were face up in a public zone during the step being checked. */
   private publicThisStep = new Set<string>();
 
@@ -85,6 +87,7 @@ export class Referee {
     if (after.turn !== this.turnSeen) {
       this.turnSeen = after.turn;
       this.landsThisTurn.clear();
+      this.spokenThisTurn.clear();
       this.drewThisTurn.clear();
       for (const p of after.players) this.handAtTurnStart.set(p.seat, p.zones.hand.length);
     }
@@ -183,7 +186,7 @@ export class Referee {
       const asked = s?.pending?.text ?? '';
       if (s?.pending && /\b(cascade|discover)\b.*\bexiled\b|\bexplore\b/i.test(asked)) {
         const owner = after.players[s.pending.seat];
-        for (const iid of owner?.zones.library ?? []) { const n = this.nameOf(after, iid); if (asked.includes(n)) this.revealedNames.add(`${owner.seat}:${n}`); }
+        for (const iid of owner?.zones.library ?? []) { const n = this.nameOf(after, iid); if (asked.includes(n)) { this.revealedNames.add(`${owner.seat}:${n}`); this.spokenThisTurn.add(n); } }
       }
       // Names of cards secret from this viewer, mentioned in what its phone shows.
       const secret = this.secretNames(after, view, viewer, this.engine.view(viewer) === view ? before : before);
@@ -218,7 +221,7 @@ export class Referee {
       for (const z of HIDDEN) for (const iid of p.zones[z]) {
         if (this.revealed.has(iid) || this.publicThisStep.has(iid)) continue;
         const n = this.nameOf(t, iid);
-        if (this.revealedNames.has(`${p.seat}:${n}`)) continue;
+        if (this.revealedNames.has(`${p.seat}:${n}`) || this.spokenThisTurn.has(n)) continue;
         if (!visible.has(n)) out.add(n);
       }
     }

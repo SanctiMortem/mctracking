@@ -15,7 +15,7 @@ import { commanderTax } from '@/game/core';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
-import { activationCost, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { activationCost, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
@@ -362,6 +362,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
+        // 602.5b: "Activate only if you control five or more lands", "only once each turn": not a source while that doesn't hold.
+        if (view && activationProblem(view, catalog.behaviourOf, SEAT, iid, c.faceIndex, index, a, b?.name)) return;
         // 106.6: mana that may only be spent on something else isn't a source for this cost.
         if (view && !manaUsableFor(view, catalog.behaviourOf, SEAT, iid, a.effects, payFor)) return;
         // Counted on the table as it is ("{G} for each Elf you control": Elvish Archdruid makes 5 with 5 Elves).

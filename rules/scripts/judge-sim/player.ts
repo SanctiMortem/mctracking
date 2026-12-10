@@ -15,7 +15,7 @@ import type { SeatId, TableState } from '@/game/types';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
-import { landsLeft, timingProblem } from '@/rules/engine/timing';
+import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
@@ -117,6 +117,8 @@ export class SeatPlayer {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
         if (out.some((o) => o.iid === iid)) return;
+        // 602.5b, as the phone's pay sheet: not a source while its "activate only if" doesn't hold.
+        if (activationProblem(ev, this.behaviourOf, this.seat, iid, c.faceIndex, index, a, b?.name)) return;
         // Counted now (Elvish Archdruid: one {G} per Elf), like the phone's pay sheet.
         const makes = abilityMana(ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
@@ -349,7 +351,7 @@ export class SeatPlayer {
   /** A land an effect lets me play from somewhere else (exile, the top of my library), while I have a land drop. */
   private grantedLand(view: TableState, s: RulesSnapshot): RulesAction | null {
     for (const m of s.overlay.mayPlay ?? []) {
-      if (m.seat !== this.seat || m.mode !== 'play') continue;
+      if (m.seat !== this.seat || m.mode !== 'play' || landsLeft(this.ev(view), this.behaviourOf, this.seat) <= 0) continue;
       for (const iid of m.iids) {
         if (!view.cards[iid] || isPlaceholder(iid) || this.refused.has(`land:${iid}`)) continue;
         if (!/\bLand\b/.test(frontType(view.defs[view.cards[iid].defId]?.typeLine))) continue;

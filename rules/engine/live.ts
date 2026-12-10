@@ -1378,7 +1378,7 @@ class Live {
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
     // 702.143a: a foretold card is turned face up as it's cast.
     if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
-    const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name) : [];
+    const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name, undefined, undefined, undefined, pay?.sources) : [];
     // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
     // engine works out, unless it's free or the player paid their own way (then their word: unknown).
     if (cast.manaSpent === undefined && !duringResolution) {
@@ -1388,7 +1388,7 @@ class Live {
     // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
     // is "that creature" for the spell (Life's Legacy draws its power).
-    const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name, undefined, cast.x) : [];
+    const additional = spell?.kind === 'spell' && spell.additionalCosts?.length && !duringResolution ? this.payCosts(seat, iid, spell.additionalCosts, def.name, undefined, cast.x, undefined, pay?.sources) : [];
     // "As an additional cost to cast this spell, …" written on a permanent card as a rule about its own cost
     // (a kind of cost the engine can't charge yet, like behold): said, never skipped in silence.
     if (!duringResolution) for (const x of b?.faces[0]?.abilities ?? []) {
@@ -1689,7 +1689,7 @@ class Live {
    * loyalty, milling, tapping other permanents. Choices (which creature to sacrifice, which card to
    * discard) are asked. Returns the table events that pay them; what the engine can't pay is noted.
    */
-  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment, x?: number, payFor?: PayFor): TableEvent[] {
+  private payCosts(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment, x?: number, payFor?: PayFor, /** The mana sources of the payment, when `pay` itself isn't passed (a spell's additional costs). */ sources: Payment['sources'] = pay?.sources): TableEvent[] {
     const out: TableEvent[] = [];
     const who = this.table.players[seat]?.name;
     const card = this.table.cards[iid];
@@ -1705,8 +1705,16 @@ class Live {
     // Spells on the stack wait in their owner's hand (601.2a): they aren't in the hand to pay with.
     const onStackCards = new Set(this.stack.items.flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : [])));
     // (The battlefield is one zone: a permanent you took control of sits in its owner's list, and is yours to pay with.)
+    // 601.2g-h: a mana source that is sacrificed for its mana (a Treasure) is gone before the other costs are paid:
+    // it can't also be what is sacrificed, exiled or tapped for this cost.
+    const spentForMana = new Set((sources ?? []).filter((src) => {
+      const sc = this.table.cards[src.iid];
+      const ab = sc ? this.behaviourOf(sc.copyOf ?? sc.defId)?.faces[sc.faceIndex]?.abilities[src.index] : undefined;
+      return ab?.kind === 'activated' && ab.costs.some((k) => k.kind === 'sacrifice' && k.what.quantifier === 'this');
+    }).map((src) => src.iid));
     const fitting = (spec: ObjectSpec, zone: ZoneId) => (zone === 'battlefield' ? this.table.players.flatMap((p) => p.zones.battlefield) : this.table.players[seat].zones[zone] ?? []).filter((x) => {
       if (spec.quantifier === 'another' && x === iid) return false;
+      if (zone === 'battlefield' && spentForMana.has(x)) return false;
       if (zone === 'hand' && (x === iid || onStackCards.has(x))) return false;
       const o = zone === 'battlefield' ? chars(x) : objInfo(this.table, x);
       if (!o || (zone === 'battlefield' && this.table.cards[x].controller !== seat)) return false;
