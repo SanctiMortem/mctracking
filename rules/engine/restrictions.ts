@@ -447,6 +447,27 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
 }
 
 /**
+ * Casting this card from a graveyard or exile: does its own "you may cast this card from …" cover it now,
+ * and which other cards' permissions do too (the counter of "if you do" belongs to its own only).
+ */
+export function ownPlayFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): { own: boolean; others: string[] } {
+  const p = view.table.players[seat];
+  const zone = p?.zones.graveyard.includes(iid) ? 'graveyard' : p?.zones.exile.includes(iid) ? 'exile' : null;
+  const o = zone ? objInfo(view.table, iid) : null;
+  const out = { own: false, others: [] as string[] };
+  if (!zone || !o) return out;
+  for (const s of liveStatics(view, behaviourOf)) {
+    const e = s.effect;
+    if (e.kind !== 'play_from' || !s.certain || e.zone !== zone || e.using || !whoCoversSeat(e.who, seat, s.controller)) continue;
+    if (e.ownTurnOnly && view.table.activeSeat !== seat) continue;
+    if (!playFromFits(e.what, o, s)) continue;
+    if (s.sourceIid === iid && e.what.quantifier === 'this') out.own = true;
+    else out.others.push(ruleSource(view, s));
+  }
+  return out;
+}
+
+/**
  * "You may play cards exiled with this" (a permanent's static ability, 607.2a): the permission it gives
  * `seat` for this card now, in the shape of an effect's "you may play that card" (the card may sit in
  * another player's exile). null when no such ability covers it.

@@ -1169,7 +1169,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (['a', 'chosen', 'another', 'up_to', 'one_or_more', 'any_number'].includes(spec.quantifier)) {
       const among = pool.filter((iid) => fits(iid, { ...spec, zone }, chooser) && !(spec.quantifier === 'another' && iid === item.source.iid) && !(verb === 'sacrifice' && ctx.rules?.cantSacrifice(iid)));
       // "up to X, where X is …": the number worked out now.
-      const computed = spec.countAmount !== undefined ? amount(spec.countAmount) : undefined;
+      // ("Sacrifice X lands": a count of X is the spell's X, 107.3.)
+      const computed = spec.countAmount !== undefined ? amount(spec.countAmount) : spec.count === 'X' ? amount('X') : undefined;
       if (computed === null) return null;
       const n = computed !== undefined ? Math.max(0, computed) : spec.quantifier === 'any_number' ? among.length : typeof spec.count === 'number' ? spec.count : 1;
       if (n === 0) return [];
@@ -2601,6 +2602,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // ("Your opponents can't cast noncreature spells this turn" names the players and describes the spells:
         // still a rule about players. "Spells you control can't be countered this turn": about its controller's spells.)
         const aboutSpells = !!what && typeof what === 'object' && what.noun === 'spell';
+        // 615.12: "damage can't be prevented this turn": a rule about the game, not about any object or player; kept for its duration.
+        if (!what && !ruleWho && e.rule.kind === 'cant' && e.rule.action === 'have_damage_prevented') { out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } }); return; }
         if (!ruleWho && aboutSpells) { out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name, ...(e.next ? { next: true } : {}) } }); return; }
         if ((!what || typeof what !== 'object' || aboutSpells) && ruleWho) {
           const who = players(ruleWho, i);
@@ -2831,6 +2834,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who) return manual(`damage to ${e.who.replace(/_/g, ' ')} is multiplied by ${e.factor} ${e.duration.replace(/_/g, ' ')}`);
         for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, damageFactor: e.factor, ...(e.permanentsToo ? { damagePermanentsToo: true } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+        return;
+      }
+      case 'enter_tapped': {
+        // 614.1c, 614.12: for a while, those permanents enter tapped ("you control" is this effect's controller).
+        out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, entersTapped: e.what, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
         return;
       }
       case 'extra_land': {

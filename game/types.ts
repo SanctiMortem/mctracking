@@ -211,6 +211,10 @@ export interface CastInfo {
   /** Rules engine: the creatures tapped to convoke it (702.51), and each one's creature types as it was cast (['*']: every type). */
   convoked?: string[];
   convokedTypes?: Record<string, string[]>;
+  /** Rules engine: cast for the card's own printed "you may pay … rather than pay this spell's mana cost" (118.9). */
+  ownAlt?: boolean;
+  /** Rules engine: cast from a graveyard or exile through the card's own "you may cast this card from …" (601.3). */
+  ownPermission?: boolean;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';

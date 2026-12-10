@@ -548,6 +548,10 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'was_cast': return castInfo(env) ? true : notCast(env);
     // 702.148a: cast for its cleave cost.
     case 'cleave_paid': { const ci = castInfo(env); return ci ? ci.alt === 'cleave' : notCast(env); }
+    // 118.9: cast for the card's own printed alternative cost (noted as it was cast).
+    case 'alt_cost_paid': { const ci = castInfo(env); return ci ? !!ci.ownAlt : notCast(env); }
+    // Cast through the card's own permission to be cast from where it was (noted as it was cast).
+    case 'cast_this_way': { const ci = castInfo(env); return ci ? !!ci.ownPermission : notCast(env); }
     case 'text': return evalWords(c.text, env);
     default:
       // Facts the table doesn't record (exerted, suspected, saddled, a gift promised, bargained, cleave paid,

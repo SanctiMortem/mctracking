@@ -56,7 +56,7 @@ const OBJECT_SPEC: Fields = {
 
 const STRUCTS: Record<string, Fields> = {
   ObjectSpec: OBJECT_SPEC,
-  StatFilter: { stat: STAT, op: CMP, value: 'Amount' },
+  StatFilter: { stat: `${STAT}|'power_and_toughness'`, op: CMP, value: 'Amount' },
   StatTotal: { op: CMP, value: 'Amount' },
   SharedWith: { with: 'ObjectSpec' },
   CopyExceptions: { notLegendary: 'boolean?', addTypes: 'string[]?', addSubtypes: 'string[]?', power: 'Amount?', toughness: 'Amount?', keywords: 'string[]?', counters: 'CounterGrant?', abilities: 'Ability[]?', colors: 'string[]?', noManaCost: 'boolean?' },
@@ -112,6 +112,8 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       last_turn: { event: 'TriggerEvent' },
       and: { of: 'Condition[]' }, or: { of: 'Condition[]' }, not: { of: 'Condition' },
       text: { text: 'string' },
+      alt_cost_paid: {},
+      cast_this_way: {},
     },
   },
   Effect: {
@@ -199,6 +201,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       delayed: { event: 'TriggerEvent', effects: 'Effect[]', repeatsUntil: 'Duration?' },
       choose_modes: { min: 'number', max: 'number', modes: 'Effect[][]', allIf: 'Condition?', notChosenThisTurn: 'boolean?', modeCosts: 'string[]?' },
       next_spell: { who: 'Who', keywords: 'string[]' },
+      enter_tapped: { what: 'ObjectSpec', duration: 'Duration' },
       random_counter: { what: 'ObjectSpec', among: 'string[]' },
       unparsed: { text: 'string' },
     },
@@ -273,7 +276,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       cost_change: { what: 'ObjectSpec', delta: 'string', extraCosts: 'Cost[]?', who: `${PLAYER3}?`, per: 'Amount?', condition: 'Condition?', coloredOnly: 'boolean?', minimum: 'number?' },
       cant: {
         what: 'ObjectSpec?', who: 'Who?',
-        action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'|'play_lands'`,
+        action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'|'play_lands'|'have_damage_prevented'`,
         during: `'your_turn'|'opponents_turns'|'combat'?`, by: 'ObjectSpec?', whom: 'ObjectSpec?', unless: 'UnlessPay?', detail: 'string?', counter: 'string?', limit: 'number?',
       },
       goaded: { what: 'ObjectSpec' },
@@ -310,7 +313,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
     tag: 'kind',
     kinds: {
       enters_tapped: { what: 'ObjectSpec?', unless: 'Condition?', unlessPays: 'Cost[]?' },
-      enters_with_counters: { what: 'ObjectSpec?', counter: 'string', amount: 'Amount' },
+      enters_with_counters: { what: 'ObjectSpec?', counter: 'string', amount: 'Amount', condition: 'Condition?' },
       enters_untapped: { what: 'ObjectSpec' },
       opening_hand: { optional: 'boolean' },
       search_limit: { who: PLAYER3, top: 'number' },
