@@ -2,7 +2,7 @@
  * Rules council, block B07 (603 triggered abilities, 604 static abilities, 608 resolving, 609 effects,
  * 610 one-shot effects): what the review agreed with, each pinned on the phone path with made-up cards.
  */
-import { board, cast, life, names, notes, rec, settle, setup, spell, table, type CardSpec, type LiveTable, type Q } from './liveZonesKit';
+import { board, cast, chars, life, names, notes, rec, settle, setup, spell, table, type CardSpec, type LiveTable, type Q } from './liveZonesKit';
 
 /** Answers: the named cards when objects are asked for (else the fewest allowed), yes to "you may". */
 const pick = (g: LiveTable, ...prefer: string[]) => (q: Q): unknown => {
@@ -328,5 +328,122 @@ describe('B07-06: changeling works in every zone (604.3)', () => {
     settle(g, (q) => { if (q.kind === 'choose_objects') { offered = q.among.map((i) => nameOf(g, i)); return q.among.slice(0, 1); } return pick(g)(q); });
     expect(offered).toEqual(['Shifter']);
     expect(board(g)[0].battlefield).toEqual(['Shifter 1/1 changeling']);
+  });
+});
+
+describe('B07-08: a modal trigger and its modes with no legal target (603.3c)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Chooser: ['Creature — Human', 'When this creature enters, choose one —\n• Destroy target artifact.\n• You gain 3 life.', ['2', '2'], 2],
+    Breaker: ['Creature — Human', 'When this creature enters, choose one —\n• Destroy target artifact.\n• Destroy target enchantment.', ['2', '2'], 2],
+  };
+  const toModes = (g: LiveTable) => { for (let i = 0; i < 6 && !g.snap.pending && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 }); };
+
+  it('the mode with no legal target is refused as an answer; the other one works', () => {
+    const g = table(CARDS, [['Chooser'], []]);
+    g.act({ kind: 'start' });
+    cast(g, 'Chooser');
+    toModes(g);
+    expect(g.question?.kind).toBe('choose_modes');
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: ['0'] as never })).toMatch(/no legal target/);
+    g.act({ kind: 'answer', seat: 0, answer: ['1'] as never });
+    settle(g, pick(g));
+    expect(life(g)).toEqual([43, 40]);
+  });
+
+  it('no mode can be chosen: the trigger never goes on the stack, and a note says so', () => {
+    const g = table(CARDS, [['Breaker'], []]);
+    g.act({ kind: 'start' });
+    cast(g, 'Breaker');
+    toModes(g);
+    expect(g.snap.pending).toBeFalsy();
+    expect(g.stackNames()).toEqual([]);
+    expect(board(g)[0].battlefield).toEqual(['Breaker 2/2']);
+    expect(notes(g)).toMatch(/Breaker: no mode has a legal target/);
+  });
+
+  it('with a legal target the same trigger goes on the stack and resolves', () => {
+    const g = table(CARDS, [['Breaker'], ['Relic']]);
+    g.put(1, 'Relic');
+    g.act({ kind: 'start' });
+    cast(g, 'Breaker');
+    toModes(g);
+    expect(g.question?.kind).toBe('choose_modes');
+    g.act({ kind: 'answer', seat: 0, answer: ['0'] as never });
+    settle(g, pick(g, 'Relic'));
+    expect(names(g, 'graveyard', 1)).toEqual(['Relic']);
+  });
+});
+
+describe('B07-09: "loses all abilities" as the reader reads it (603.6b, 613.1f)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Singer: ['Creature — Human Bard', 'Flying\nWhenever another creature dies, you gain 1 life.', ['2', '2'], 2],
+    Herald: ['Creature — Human', 'When this creature enters, you gain 2 life.', ['2', '2'], 2],
+    Hush: ['Instant', 'All creatures lose all abilities until end of turn.'],
+    Muzzle: ['Enchantment — Aura', 'Enchant creature\nEnchanted creature loses all abilities and has base power and toughness 1/1.'],
+    Mask: ['Enchantment — Aura', 'Enchant creature\nEnchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 0/3 named Plain Clerk.'],
+    Shell: ['Enchantment — Aura', 'Enchant creature\nEnchanted creature is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card types, and creature types.'],
+    Keeper: ['Creature — Human', 'When this creature enters, target creature an opponent controls loses all abilities for as long as this creature remains on the battlefield.', ['1', '1'], 2],
+    Silence: ['Enchantment', 'All creatures lose all abilities.'],
+  };
+
+  it('a spell: the creatures there as it resolves have no abilities this turn; one that enters later keeps its own (611.2c)', () => {
+    const g = table(CARDS, [['Hush', 'Singer', 'Herald', 'Murder', 'Elf'], []]);
+    g.put(0, 'Singer', 'Elf');
+    g.act({ kind: 'start' });
+    cast(g, 'Hush'); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Elf 1/1', 'Singer 2/2']);
+    cast(g, 'Murder', 0, [g.field('Elf')[0]]); settle(g);
+    expect(life(g)).toEqual([40, 40]);
+    cast(g, 'Herald'); settle(g);
+    expect(life(g)).toEqual([42, 40]);
+  });
+
+  it('an Aura: no abilities and base 1/1 while it is attached', () => {
+    const g = table(CARDS, [['Muzzle', 'Singer', 'Murder', 'Elf'], []]);
+    g.put(0, 'Singer', 'Elf');
+    g.act({ kind: 'start' });
+    cast(g, 'Muzzle', 0, [g.field('Singer')[0]]); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Elf 1/1', 'Muzzle on:Singer', 'Singer 1/1']);
+    cast(g, 'Murder', 0, [g.field('Elf')[0]]); settle(g);
+    expect(life(g)).toEqual([40, 40]);
+  });
+
+  it('an Aura that also makes it something else: the types and colours named replace its own', () => {
+    const g = table(CARDS, [['Mask', 'Singer'], []]);
+    g.put(0, 'Singer');
+    g.act({ kind: 'start' });
+    cast(g, 'Mask', 0, [g.field('Singer')[0]]); settle(g);
+    const c = chars(g, g.field('Singer')[0])!;
+    expect([c.typeLine, c.power, c.toughness, c.keywords, [...(c.colors ?? [])].sort()]).toEqual(['Creature — Citizen', 0, 3, [], ['G', 'W']]);
+    // The new name has no place in the record: the players are told.
+    expect(notes(g)).toMatch(/Mask/);
+  });
+
+  it('"… and has indestructible, and it loses all other abilities, card types, and creature types"', () => {
+    const g = table(CARDS, [['Shell', 'Singer'], []]);
+    g.put(0, 'Singer');
+    g.act({ kind: 'start' });
+    cast(g, 'Shell', 0, [g.field('Singer')[0]]); settle(g);
+    const c = chars(g, g.field('Singer')[0])!;
+    expect([c.typeLine, c.power, c.toughness, c.keywords]).toEqual(['Artifact Creature — Insect', 0, 1, ['indestructible']]);
+  });
+
+  it('"for as long as this remains on the battlefield": the abilities come back when the source leaves', () => {
+    const g = table(CARDS, [['Keeper', 'Murder'], ['Singer']]);
+    g.put(1, 'Singer');
+    g.act({ kind: 'start' });
+    cast(g, 'Keeper'); settle(g, pick(g, 'Singer'));
+    expect(board(g)[1].battlefield).toEqual(['Singer 2/2']);
+    cast(g, 'Murder', 0, [g.field('Keeper')[0]]); settle(g);
+    expect(board(g)[1].battlefield).toEqual(['Singer 2/2 flying']);
+  });
+
+  it('a static ability: a creature that enters under it has no enter trigger (603.6b)', () => {
+    const g = table(CARDS, [['Silence', 'Herald'], []]);
+    g.put(0, 'Silence');
+    g.act({ kind: 'start' });
+    cast(g, 'Herald'); settle(g);
+    expect(board(g)[0].battlefield).toEqual(['Herald 2/2', 'Silence']);
+    expect(life(g)).toEqual([40, 40]);
   });
 });

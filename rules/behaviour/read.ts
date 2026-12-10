@@ -739,6 +739,14 @@ const EFFECT_READERS: Reader[] = [
     const duration = !m[2] ? 'permanent' : /end of turn/i.test(m[2]) ? 'end_of_turn' : 'while_source_on_battlefield';
     return o ? { kind: 'gain_control', what: o, duration } : null;
   },
+  // "All creatures lose all abilities until end of turn", "it loses all abilities for as long as this remains on the
+  // battlefield" (613.1f; the ones affected are fixed as it resolves, 611.2c).
+  (s): Effect | null => {
+    const m = s.match(/^(.+?) loses? all abilities(?: and (?:has|have) base power and toughness (\d+)\/(\d+))? (until end of turn|for as long as this remains on the battlefield)$/i);
+    if (!m) return null;
+    const o = /^(it|that creature|that permanent)$/i.test(m[1]) ? { quantifier: 'that' as const } : readObject(m[1]);
+    return o ? { kind: 'becomes', what: o, loseAbilities: true, ...(m[2] ? { power: Number(m[2]), toughness: Number(m[3]) } : {}), duration: /end of turn/i.test(m[4]) ? 'end_of_turn' : 'while_source_on_battlefield' } : null;
+  },
   // "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."
   (s): Effect | null => {
     const m = s.match(/^until end of turn, (.+?) loses all abilities and becomes an? (white|blue|black|red|green|colorless)? ?(\w+) with base power and toughness (\d+)\/(\d+)$/i);
@@ -1713,6 +1721,29 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
       if (m[3]) o.stat = { stat: 'mana_value', op: m[5] === 'greater' ? '>=' : '<=', value: Number(m[4]) };
       return st({ kind: 'cost_change', what: o, delta: `${m[7] === 'less' ? '-' : '+'}{${m[6]}}`, who: m[2] === 'you' ? 'you' : 'opponent' });
     }
+  }
+  // 613.1f: "Enchanted creature loses all abilities [and has base power and toughness 1/1]", "Creatures your opponents control lose all abilities".
+  if ((m = l.match(/^(.+?) loses? all abilities(?: and (?:have|has) base power and toughness (\d+)\/(\d+))?$/))) {
+    const o = readObject(m[1]);
+    if (o && !/target/.test(o.quantifier)) return [...st({ kind: 'grant_all', what: o, keywords: [], removeAll: true, layer: '6' }), ...(m[2] ? st({ kind: 'set_pt', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7b' }) : [])];
+  }
+  // "Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1
+  // [named …] [in addition to its other types]", and "… is an Insect artifact creature with base power and toughness 0/1
+  // and has indestructible, and it loses all other abilities, card types, and creature types": types (layer 4), colours (5),
+  // no abilities (6), base power and toughness (7b). Without "in addition", the types named replace the ones it had.
+  if ((m = l.match(/^(.+?) loses all abilities and is an? (.+?) with base power and toughness (\d+)\/(\d+)( named .+?)?( in addition to its other types)?$/))
+    ?? (m = l.match(/^(.+?) is an? (.+?) with base power and toughness (\d+)\/(\d+)()() and has ([a-z ]+?), and it loses all other abilities, card types, and creature types$/))) {
+    const o = readObject(m[1]);
+    const words = m[2].split(/\s+/).filter((w) => w !== 'and');
+    const colors = words.filter((w) => COLORS.includes(w));
+    const types = words.filter((w) => CARD_TYPES.includes(w));
+    const subtypes = words.filter((w) => !COLORS.includes(w) && !CARD_TYPES.includes(w));
+    if (o && !/target/.test(o.quantifier) && types.length && subtypes.every((w) => /^[A-Z]/.test(w))) return [
+      ...st({ kind: 'animate', what: o, ...(m[6] ? { addTypes: types, addSubtypes: subtypes } : { setTypes: types, setSubtypes: subtypes }), ...(colors.length ? { colors } : {}), power: Number(m[3]), toughness: Number(m[4]), loseAbilities: true, layer: '4' }),
+      ...(m[7] ? st({ kind: 'grant_all', what: o, keywords: m[7].split(/, and |, | and /), layer: '6' }) : []),
+      // A new name has no place in the record yet: said, so the players know.
+      ...(m[5] ? [{ kind: 'unparsed' as const, text: `${m[1]} is${m[5]}.` }] : []),
+    ];
   }
   // 613.4b: "Creatures you control have base power and toughness 4/4" / "… each equal to the number of creatures you control".
   if ((m = l.match(/^(.+?) (?:have|has) base power and toughness (?:(\d+)\/(\d+)|each equal to (.+))$/))) {

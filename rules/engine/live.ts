@@ -609,6 +609,15 @@ class Live {
   }
 
   private pushTriggers(triggered: Triggered[]) {
+    // 603.3c: a modal trigger none of whose modes can be chosen is removed: it never goes on the stack.
+    triggered = triggered.filter((t) => {
+      const ab = t.behaviour.faces[t.face]?.abilities[t.index];
+      const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
+      if (!modal || modal.kind !== 'choose_modes' || modal.min <= 0) return true;
+      if (modal.modes.length - Object.keys(this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length)).length >= modal.min) return true;
+      this.note(`${t.behaviour.name}: no mode has a legal target, so the trigger does nothing (700.2a, 603.3c)`);
+      return false;
+    });
     if (!triggered.length) return;
     // (An "if" the engine couldn't judge is asked of the controller as the trigger resolves, 603.4: no note for it here.)
     this.note(...triggered.flatMap((t) => t.caveats.filter((c) => !c.startsWith('only if:')).map((c) => `${t.behaviour.name}: ${c}`)));
@@ -623,7 +632,7 @@ class Live {
       // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
       const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
       const free = modal.modes.length - Object.keys(unavailable).length;
-      if (free < modal.min) { this.note(`${t.behaviour.name}: no mode has a legal target, so the trigger does nothing (700.2a, 603.3c)`); return []; }
+      if (free < modal.min) return [];
       const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
       return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]);
     };

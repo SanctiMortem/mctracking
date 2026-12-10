@@ -2218,8 +2218,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           run(e.effects, false);
           // "If you do" is true only when the action was done (a search that finds nothing was still a search).
           if (first?.kind === 'discard' && tally.cards_discarded_this_way === discardedBefore) tally.did = false;
-          if (first?.kind === 'search') tally.did = true;
-          if (tally.did !== false) { if (e.ifDo) run(e.ifDo, false); } else if (e.ifNot) run(e.ifNot, false);
+          if (tally.did !== false || first?.kind === 'search_library') { if (e.ifDo) run(e.ifDo, false); } else if (e.ifNot) run(e.ifNot, false);
         }
         else if (e.ifNot) run(e.ifNot, false);
         return;
