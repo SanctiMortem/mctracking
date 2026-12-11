@@ -42,6 +42,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { useTheme } from '@/contexts/ThemeContext';
 import { usePlayerFlip } from '@/components/match/PlayerSection';
 import type { AppTheme } from '@/styles/themes/types';
+import { imageSource } from '@/components/ui/imageSource';
 
 // ─── Death messages — 30+ flavour variants ─────────────────────────────────────
 const DEATH_MESSAGES = [
@@ -251,7 +252,7 @@ export function PlayerDashboard({
       {artCrop && (
         <View style={[styles.artBackdropWrap, fadePart]} pointerEvents="none">
           <Image
-            source={{ uri: artCrop }}
+            source={imageSource(artCrop)}
             style={[styles.artBackdrop, bright && styles.artBackdropBright]}
             resizeMode="cover"
           />

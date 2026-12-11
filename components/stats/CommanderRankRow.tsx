@@ -12,6 +12,7 @@ import type { Commander } from '@/db/index';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+import { imageSource } from '@/components/ui/imageSource';
 
 interface CommanderRankRowProps {
   rank: number;
@@ -40,7 +41,7 @@ export function CommanderRankRow({ rank, commander, matches, win_rate_pct, onPre
       </View>
       <View style={styles.artThumb}>
         {commander.artCrop ? (
-          <Image source={{ uri: commander.artCrop }} style={styles.artImg} resizeMode="cover" />
+          <Image source={imageSource(commander.artCrop)} style={styles.artImg} resizeMode="cover" />
         ) : (
           <View style={styles.artImg} />
         )}

@@ -35,6 +35,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { DecklistCard } from '@/services/decklists';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+import { imageSource } from '@/components/ui/imageSource';
 
 interface DecklistSectionProps {
   deckId: string;
@@ -235,7 +236,7 @@ export function DecklistSection({ deckId, moxfieldUrl }: DecklistSectionProps) {
             <ScrollView contentContainerStyle={styles.modalContent}>
               {selected?.card?.image_url ? (
                 <Image
-                  source={{ uri: selected.card.image_url }}
+                  source={imageSource(selected.card.image_url)}
                   style={styles.modalImage}
                   resizeMode="contain"
                 />

@@ -12,6 +12,7 @@ import type { Commander, Deck } from '@/db/index';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+import { imageSource } from '@/components/ui/imageSource';
 
 interface DeckRankRowProps {
   rank: number;
@@ -51,7 +52,7 @@ export function DeckRankRow({
       </View>
       <View style={styles.artThumb}>
         {artCrop ? (
-          <Image source={{ uri: artCrop }} style={styles.artImg} resizeMode="cover" />
+          <Image source={imageSource(artCrop)} style={styles.artImg} resizeMode="cover" />
         ) : (
           <View style={styles.artImg} />
         )}

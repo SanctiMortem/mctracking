@@ -15,6 +15,7 @@ import type { Commander, Deck } from '@/db/index';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+import { imageSource } from '@/components/ui/imageSource';
 
 export type PodiumDeckEntry = {
   deck: Deck;
@@ -93,7 +94,7 @@ function PodiumColumn({ entry, rank, onPress }: PodiumColumnProps) {
       >
         <View style={[styles.artCard, { height: ART_HEIGHT[rank] }]}>
           {artCrop ? (
-            <Image source={{ uri: artCrop }} style={styles.artImage} resizeMode="cover" />
+            <Image source={imageSource(artCrop)} style={styles.artImage} resizeMode="cover" />
           ) : (
             <View style={styles.artPlaceholder} />
           )}

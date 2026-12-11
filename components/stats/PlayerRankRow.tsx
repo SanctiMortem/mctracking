@@ -16,6 +16,7 @@ import { signedOneDecimal } from '@/services/stats2/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+import { imageSource } from '@/components/ui/imageSource';
 
 interface PlayerRankRowProps {
   ranking: PlayerRanking;
@@ -68,7 +69,7 @@ export function PlayerRankRow({
       </View>
 
       {showArt ? (
-        <Image source={{ uri: topDeckArtCrop! }} style={styles.avatarArt} resizeMode="cover" />
+        <Image source={imageSource(topDeckArtCrop!)} style={styles.avatarArt} resizeMode="cover" />
       ) : (
         <View style={[styles.avatarInit, isPodium && styles.avatarInitPodium]}>
           <Text style={[styles.avatarText, isPodium && styles.avatarTextPodium]}>

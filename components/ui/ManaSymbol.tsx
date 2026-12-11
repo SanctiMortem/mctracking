@@ -11,6 +11,7 @@
  * identity renders the 'C' (colorless) pip.
  */
 import { Image, View } from 'react-native';
+import { imageSource } from '@/components/ui/imageSource';
 
 export type ManaColor = 'W' | 'U' | 'B' | 'R' | 'G' | 'C';
 
@@ -40,7 +41,7 @@ export function ManaSymbol({ color, size = 'sm' }: ManaSymbolProps) {
   const diameter = SIZE_MAP[size];
   return (
     <Image
-      source={{ uri: symbolUri(color, diameter) }}
+      source={imageSource(symbolUri(color, diameter))}
       style={{ width: diameter, height: diameter }}
       accessibilityLabel={`Mana ${color}`}
     />

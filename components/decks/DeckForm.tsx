@@ -38,6 +38,7 @@ import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
+import { imageSource } from '@/components/ui/imageSource';
 
 // ─── Scryfall autocomplete input ──────────────────────────────────────────────
 
@@ -139,7 +140,7 @@ function CommanderPicker({ label, selected, onSelect, placeholder }: CommanderPi
       {selected && (
         <View style={pickerStyles.selectedRow}>
           {selected.artCrop ? (
-            <Image source={{ uri: selected.artCrop }} style={pickerStyles.selectedArt} />
+            <Image source={imageSource(selected.artCrop)} style={pickerStyles.selectedArt} />
           ) : (
             <View style={[pickerStyles.selectedArt, pickerStyles.selectedArtFallback]} />
           )}

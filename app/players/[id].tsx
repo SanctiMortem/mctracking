@@ -40,6 +40,7 @@ import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
+import { imageSource } from '@/components/ui/imageSource';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -131,7 +132,7 @@ export default function PlayerProfileScreen() {
       {bgArt && (
         <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
           <Image
-            source={{ uri: bgArt }}
+            source={imageSource(bgArt)}
             style={[StyleSheet.absoluteFillObject, styles.bgImage]}
             resizeMode="cover"
           />

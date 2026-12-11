@@ -12,6 +12,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
+import { imageSource } from '@/components/ui/imageSource';
 
 export const CARD_RATIO = 680 / 488;
 
@@ -88,9 +89,9 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
       {faceDown ? <CardBack width={width} /> : uri ? (
         <>
-          <Image source={{ uri }} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
+          <Image source={imageSource(uri)} style={{ width, height, borderRadius: radius }} resizeMode="cover" />
           {sharpUri ? (
-            <Image source={{ uri: sharpUri }} style={[StyleSheet.absoluteFill, { width, height, borderRadius: radius }]} resizeMode="cover" />
+            <Image source={imageSource(sharpUri)} style={[StyleSheet.absoluteFill, { width, height, borderRadius: radius }]} resizeMode="cover" />
           ) : null}
         </>
       ) : (

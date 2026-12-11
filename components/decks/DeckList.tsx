@@ -20,6 +20,7 @@ import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
+import { imageSource } from '@/components/ui/imageSource';
 
 interface DeckListProps {
   decks: DeckWithCommanders[];
@@ -92,7 +93,7 @@ function DeckRow({
       {/* Commander art thumbnail */}
       <View style={[styles.thumb, isArchived && styles.thumbArchived]}>
         {artSrc ? (
-          <Image source={{ uri: artSrc }} style={styles.thumbImg} />
+          <Image source={imageSource(artSrc)} style={styles.thumbImg} />
         ) : (
           <View style={[styles.thumbImg, styles.thumbFallback]} />
         )}

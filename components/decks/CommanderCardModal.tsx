@@ -22,6 +22,7 @@ import { apiFetch } from '@/services/api';
 import type { CommanderCardView } from '@/services/decklists';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+import { imageSource } from '@/components/ui/imageSource';
 
 type CardsResponse = { success: true; data: { commanders: CommanderCardView[] } };
 
@@ -84,7 +85,7 @@ export function useCommanderCardViewer(deckId: string): CommanderCardViewer {
         <Pressable style={styles.sheet} onPress={() => {}}>
           <ScrollView contentContainerStyle={styles.content}>
             {card?.image_url ? (
-              <Image source={{ uri: card.image_url }} style={styles.image} resizeMode="contain" />
+              <Image source={imageSource(card.image_url)} style={styles.image} resizeMode="contain" />
             ) : null}
             <Text style={styles.name}>{card?.name ?? selected?.name}</Text>
             {loading ? (

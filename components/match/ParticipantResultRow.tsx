@@ -27,6 +27,7 @@ import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
+import { imageSource } from '@/components/ui/imageSource';
 
 interface ParticipantResultRowProps {
   participation: ParticipationDetail;
@@ -143,7 +144,7 @@ export function ParticipantResultRow({ participation, isWinner, turnCount, turnT
       >
         {commander.artCrop ? (
           <View style={styles.artWrap} pointerEvents="none">
-            <Image source={{ uri: commander.artCrop }} style={styles.art} resizeMode="cover" />
+            <Image source={imageSource(commander.artCrop)} style={styles.art} resizeMode="cover" />
             <View style={styles.artScrim} />
           </View>
         ) : null}
