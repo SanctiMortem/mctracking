@@ -66,7 +66,12 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     if (!tries) check(s.ok, `setup ${s.status}`);
     [a, b] = [new Phone('u0'), new Phone('u1')];
     await a.connect(id); await b.connect(id);
+    // Push (build 1.1.0): a phone registers a token and says it went to the background; the table carries on.
+    b.ws.send(JSON.stringify({ t: 'push', token: 'ExponentPushToken[smoketest00000000]', locale: 'es', enabled: true }));
+    b.ws.send(JSON.stringify({ t: 'app', state: 'background' }));
+    b.ws.send(JSON.stringify({ t: 'push', token: 'not a token' }));
     for (const p of [a, b]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    if (!tries) check(b.ws.readyState === 1, '[push] a token, the background and a bad token: the seat stays connected and acts');
     const r0 = await b.act({ kind: 'rules', action: { kind: 'start' } });
     if (!tries) check(r0.t === 'reject', `seat 1 can't start the engine (${r0.reason})`);
     const r1 = await a.act({ kind: 'rules', action: { kind: 'start' } });

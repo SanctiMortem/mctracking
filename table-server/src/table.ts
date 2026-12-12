@@ -9,8 +9,10 @@
  *   `synced` flag for the copy to Neon.
  * - Sockets use the hibernation API: the object sleeps between messages and
  *   each socket remembers its seat in its attachment.
- * - One alarm does two jobs: flush to Neon ~10 s after activity, and abandon
- *   the match after 14 idle days.
+ * - One alarm does three jobs: flush to Neon ~10 s after activity, abandon
+ *   the match after 14 idle days, and send a due push notification.
+ * - Push (src/push.ts): each phone registers its Expo token over its socket;
+ *   tokens live in this object's storage only (no Neon table).
  */
 import { DurableObject } from 'cloudflare:workers';
 
@@ -23,6 +25,18 @@ import { rulesPlug } from '../../rules/engine/server';
 import { devAuthAllowed, sameSecret, userIdFromToken } from './auth';
 import type { Env } from './env';
 import { abandonMatch, writeInitialState, writeSeatConnections, writeTableEvents, type SeatConnection } from './neon';
+import {
+  decidePush,
+  EXPO_PUSH_URL,
+  expoMessage,
+  expoSender,
+  parseRegistration,
+  trackWait,
+  waitOf,
+  type SeatPush,
+  type SeatSent,
+  type TrackedWait,
+} from './push';
 
 const FLUSH_MS = 10_000;
 const RETRY_MS = 60_000;
@@ -37,6 +51,8 @@ interface Attachment {
   device: string | null;
   devAuth: boolean;
   openedAt: number;
+  /** The app is in the foreground (the phone says so; true until it says otherwise). */
+  fg?: boolean;
 }
 
 interface Meta {
@@ -59,7 +75,11 @@ export interface SetupSeat {
 type ClientMessage =
   | { t: 'hello'; token: string; lastSeq?: number; device?: string; seat?: number }
   | { t: 'act'; id: string; action: ClientAction }
-  | { t: 'ping' };
+  | { t: 'ping' }
+  /** Push notifications for this seat (build 1.1.0+): an Expo token, or off. */
+  | { t: 'push'; token?: string; locale?: string; enabled?: boolean }
+  /** The app went to the background or came back. */
+  | { t: 'app'; state: 'active' | 'background' };
 
 /** Messages that are not table updates. */
 type ControlMessage =
@@ -278,6 +298,8 @@ export class Table extends DurableObject<Env> {
     }
     if (msg.t === 'act') return this.act(ws, att.seat!, msg);
     if (msg.t === 'ping') return this.send(ws, { t: 'pong' });
+    if (msg.t === 'push') return this.registerPush(att.seat!, msg);
+    if (msg.t === 'app') return this.appState(ws, att, msg.state === 'background');
   }
 
   private async hello(ws: WebSocket, att: Attachment, msg: Extract<ClientMessage, { t: 'hello' }>) {
@@ -307,7 +329,7 @@ export class Table extends DurableObject<Env> {
     }
 
     const device = typeof msg.device === 'string' ? msg.device.slice(0, 100) : null;
-    ws.serializeAttachment({ ...att, authed: true, seat: seat.seat, device } satisfies Attachment);
+    ws.serializeAttachment({ ...att, authed: true, seat: seat.seat, device, fg: true } satisfies Attachment);
     // Reconnect = a fresh view of the table (always right, whatever was missed).
     this.send(ws, engine.welcome(seat.seat));
 
@@ -316,6 +338,8 @@ export class Table extends DurableObject<Env> {
     this.put('seatsDirty', dirty);
     await this.scheduleFlush();
     this.broadcastPresence();
+    this.setAway(seat.seat, null);
+    await this.pushUpdate();
   }
 
   private async act(ws: WebSocket, seat: number, msg: Extract<ClientMessage, { t: 'act' }>) {
@@ -346,6 +370,7 @@ export class Table extends DurableObject<Env> {
       const out = messages.get(a.seat);
       if (out) this.send(sock, out);
     }
+    if (!rejected) await this.pushUpdate();
   }
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {
@@ -357,10 +382,12 @@ export class Table extends DurableObject<Env> {
     this.broadcastPresence(ws);
     // The last phone left: copy to Neon now rather than in 10 s.
     if (this.connectedSeats(ws).length === 0) await this.flush();
+    await this.seatLeft(ws);
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
     this.broadcastPresence(ws);
+    await this.seatLeft(ws);
   }
 
   private connectedSeats(except?: WebSocket): number[] {
@@ -393,9 +420,121 @@ export class Table extends DurableObject<Env> {
   // ─── Neon copy and idle timeout ─────────────────────────────────────────────
 
   private async scheduleFlush() {
-    const due = Date.now() + FLUSH_MS;
+    await this.lowerAlarm(Date.now() + FLUSH_MS);
+  }
+
+  /** The alarm rings at `at` or earlier. */
+  private async lowerAlarm(at: number) {
     const current = await this.ctx.storage.getAlarm();
-    if (current === null || current > due) await this.ctx.storage.setAlarm(due);
+    if (current === null || current > at) await this.ctx.storage.setAlarm(at);
+  }
+
+  /** Sets the alarm, but never later than a push that is due. */
+  private async setAlarmKeepingPush(at: number) {
+    const due = this.get<number>('pushDue');
+    await this.ctx.storage.setAlarm(due ? Math.min(at, due) : at);
+  }
+
+  // ─── Push notifications (src/push.ts) ───────────────────────────────────────
+
+  private registerPush(seat: number, msg: unknown) {
+    const reg = parseRegistration(msg);
+    if (!reg) return;
+    const regs = this.get<Record<string, SeatPush>>('pushRegs') ?? {};
+    regs[seat] = reg;
+    this.put('pushRegs', regs);
+  }
+
+  private async appState(ws: WebSocket, att: Attachment, background: boolean) {
+    ws.serializeAttachment({ ...att, fg: !background } satisfies Attachment);
+    this.setAway(att.seat!, background ? Date.now() : null);
+    await this.pushTick();
+  }
+
+  /** A socket closed: if that seat has no other phone here, it is away from now. */
+  private async seatLeft(ws: WebSocket) {
+    const a = ws.deserializeAttachment() as Attachment | null;
+    if (!a?.authed || a.seat === null || this.connectedSeats(ws).includes(a.seat)) return;
+    this.setAway(a.seat, Date.now());
+    await this.pushTick(Date.now(), ws);
+  }
+
+  private setAway(seat: number, since: number | null) {
+    const away = this.get<Record<string, number>>('pushAway') ?? {};
+    if (since === null) {
+      if (!(seat in away)) return;
+      delete away[seat];
+    } else {
+      away[seat] = since;
+    }
+    this.put('pushAway', away);
+  }
+
+  /** Seats with a phone connected and in the foreground. */
+  private presentSeats(except?: WebSocket): Set<number> {
+    const seats = new Set<number>();
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === except) continue;
+      const a = sock.deserializeAttachment() as Attachment | null;
+      if (a?.authed && a.seat !== null && a.fg !== false) seats.add(a.seat);
+    }
+    return seats;
+  }
+
+  /** The table changed: whom does it wait on now? Then send or schedule. */
+  private async pushUpdate() {
+    const engine = this.load();
+    if (!engine) return;
+    const prev = this.get<TrackedWait>('pushWait');
+    const epoch = this.get<number>('pushEpoch') ?? 0;
+    const next = trackWait(prev, waitOf(engine.state), Date.now(), epoch);
+    if (next !== prev) {
+      this.put('pushWait', next);
+      if (next) this.put('pushEpoch', next.epoch);
+    }
+    await this.pushTick();
+  }
+
+  /** Sends the notification for the current wait if it is due, or sets the alarm for when it will be. */
+  private async pushTick(now = Date.now(), except?: WebSocket) {
+    const meta = this.meta();
+    const wait = this.get<TrackedWait>('pushWait');
+    if (this.get<number>('pushDue') !== null) this.put('pushDue', null);
+    if (!meta || meta.status !== 'live' || !wait || this.env.PUSH_OFF === 'true') return;
+    const regs = this.get<Record<string, SeatPush>>('pushRegs') ?? {};
+    const sent = this.get<Record<string, SeatSent>>('pushSent') ?? {};
+    const away = this.get<Record<string, number>>('pushAway') ?? {};
+    const reg = regs[wait.seat];
+    const decision = decidePush({
+      now,
+      wait,
+      reg,
+      present: this.presentSeats(except).has(wait.seat),
+      awaySince: away[wait.seat],
+      last: sent[wait.seat],
+    });
+    if (decision.do === 'later') {
+      this.put('pushDue', decision.at);
+      await this.lowerAlarm(decision.at);
+      return;
+    }
+    if (decision.do !== 'send' || !reg) return;
+    // Written down before sending: a retried alarm never sends the same wait twice.
+    sent[wait.seat] = { at: now, turn: wait.turn, epoch: wait.epoch };
+    this.put('pushSent', sent);
+    const host = this.load()?.seats.find((s) => s.seat === 0)?.name;
+    const send = expoSender((input, init) => fetch(input, init), this.env.PUSH_URL || EXPO_PUSH_URL, this.env.EXPO_ACCESS_TOKEN);
+    const result = await send(expoMessage(meta.matchId, reg, decision.kind, host));
+    if (result === 'gone') {
+      // DeviceNotRegistered: the app was removed or the token replaced. Forget it.
+      const latest = this.get<Record<string, SeatPush>>('pushRegs') ?? {};
+      if (latest[wait.seat]?.token === reg.token) {
+        delete latest[wait.seat];
+        this.put('pushRegs', latest);
+      }
+    } else if (result === 'error') {
+      console.warn(`[table ${meta.matchId}] push to seat ${wait.seat} failed`);
+    }
   }
 
   /** Returns true when nothing is left to copy. */
@@ -441,6 +580,8 @@ export class Table extends DurableObject<Env> {
   async alarm(): Promise<void> {
     const meta = this.meta();
     if (!meta) return;
+    const pushDue = this.get<number>('pushDue');
+    if (pushDue !== null && pushDue <= Date.now()) await this.pushTick();
     const done = await this.flush();
     const now = Date.now();
     if (meta.status === 'live' && now - meta.lastActivity >= IDLE_MS) {
@@ -449,7 +590,7 @@ export class Table extends DurableObject<Env> {
           await abandonMatch(this.env.DATABASE_URL, meta.matchId);
         } catch (e) {
           console.error(`[table ${meta.matchId}] could not abandon the match`, e);
-          await this.ctx.storage.setAlarm(now + RETRY_MS);
+          await this.setAlarmKeepingPush(now + RETRY_MS);
           return;
         }
       }
@@ -460,6 +601,6 @@ export class Table extends DurableObject<Env> {
       }
       return;
     }
-    await this.ctx.storage.setAlarm(done ? meta.lastActivity + IDLE_MS : now + RETRY_MS);
+    await this.setAlarmKeepingPush(done ? meta.lastActivity + IDLE_MS : now + RETRY_MS);
   }
 }

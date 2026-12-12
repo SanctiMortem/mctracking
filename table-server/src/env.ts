@@ -12,4 +12,10 @@ export interface Env {
   DATABASE_URL?: string;
   /** 'true' only in .dev.vars: accept `dev:<userId>` tokens from localhost. */
   DEV_AUTH?: string;
+  /** 'true': never send push notifications (tokens are still kept). */
+  PUSH_OFF?: string;
+  /** Another address for the Expo push API (a local fake in tests). Default: Expo's. */
+  PUSH_URL?: string;
+  /** Only if "enhanced push security" is turned on for the Expo project. */
+  EXPO_ACCESS_TOKEN?: string;
 }
