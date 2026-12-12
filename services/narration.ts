@@ -18,7 +18,7 @@
  *
  * ANL-006, RCP-001, RCP-003, RCP-005 (experimental)
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import {
   matchEventAnnotations,
@@ -28,11 +28,15 @@ import {
   narrationApprovals,
   narrationFlags,
   participations,
+  recapReports,
   players,
 } from '@/db/schema';
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
 import { db } from '@/services/db';
 import { canViewMatch } from '@/services/matches';
+import { deleteMatchTranscripts, purgeExpiredTranscripts } from '@/services/recordings';
+import { quotesForPublish } from '@/services/recording/publishQuotes';
+import { canPublishEarly, isReviewFinished, publishEarlyFrom } from '@/services/recording/transcriptRules';
 
 export type NarrationAnnotation = {
   event_id: string;
@@ -81,6 +85,13 @@ export type Narration = {
   /** One entry per account player seated in the match. */
   approvals: { player: string; approved: boolean }[];
   i_approved: boolean;
+  /**
+   * M2: the caller wrote this draft (the recording player) and may publish it without waiting for
+   * every approval, from `publish_from` on (24 h after the draft was saved). Null for anyone else
+   * and once published.
+   */
+  publish_from: string | null;
+  can_publish: boolean;
   roast: NarrationRoast | null;
 };
 
@@ -141,6 +152,82 @@ async function seatedAccounts(matchId: string): Promise<{ userId: string; name: 
   return out;
 }
 
+/**
+ * The review is finished: publish, then delete the transcript (D1). Order matters with no
+ * transactions: publish first, so a failed delete is retried by the next read / the daily cron and
+ * never leaves an unpublished draft without its transcript.
+ */
+/**
+ * R-A6: before a recap goes to the pod, keep quotes only of account players who approved it.
+ * Re-runnable (a second pass finds nothing to remove), so a failure before the status update is
+ * fixed by the next publish attempt.
+ */
+async function scrubQuotesForPublish(matchId: string): Promise<void> {
+  const [narration] = await db.select().from(matchNarrations).where(eq(matchNarrations.matchId, matchId)).limit(1);
+  if (!narration || narration.status === 'published') return;
+  const approvals = await db
+    .select({ userId: narrationApprovals.userId })
+    .from(narrationApprovals)
+    .where(eq(narrationApprovals.matchId, matchId));
+  const approvedUsers = new Set(approvals.map((a) => a.userId));
+  const seats = await db
+    .select({ id: participations.id, userId: players.accountUserId, name: players.name })
+    .from(participations)
+    .innerJoin(players, eq(participations.playerId, players.id))
+    .where(eq(participations.matchId, matchId));
+  const approvedSeats = seats.filter((s) => s.userId && approvedUsers.has(s.userId));
+  const annotations = await db
+    .select({
+      id: matchEventAnnotations.id,
+      sourceParticipationId: matchEventAnnotations.sourceParticipationId,
+      evidenceQuote: matchEventAnnotations.evidenceQuote,
+    })
+    .from(matchEventAnnotations)
+    .where(eq(matchEventAnnotations.matchId, matchId));
+  const out = quotesForPublish({
+    approvedParticipationIds: new Set(approvedSeats.map((s) => s.id)),
+    approvedNames: new Set(approvedSeats.map((s) => s.name)),
+    annotations,
+    headline: narration.headline,
+    narrative: narration.narrative,
+    keyMoments: narration.keyMoments,
+    rulesDebates: narration.rulesDebates,
+    speakers: narration.speakers,
+  });
+  if (out.clearQuoteIds.length > 0) {
+    await db
+      .update(matchEventAnnotations)
+      .set({ evidenceQuote: null })
+      .where(inArray(matchEventAnnotations.id, out.clearQuoteIds));
+  }
+  // Text only; updatedAt is left alone (it measures how long the draft was visible).
+  await db
+    .update(matchNarrations)
+    .set({
+      headline: out.headline,
+      narrative: out.narrative,
+      keyMoments: out.keyMoments,
+      rulesDebates: out.rulesDebates,
+      speakers: out.speakers,
+    })
+    .where(eq(matchNarrations.matchId, matchId));
+}
+
+async function publishAndForget(matchId: string): Promise<void> {
+  await scrubQuotesForPublish(matchId);
+  await db
+    .update(matchNarrations)
+    .set({ status: 'published', updatedAt: new Date() })
+    .where(eq(matchNarrations.matchId, matchId));
+  try {
+    await deleteMatchTranscripts(matchId);
+    await purgeExpiredTranscripts();
+  } catch {
+    // Server older than migration 0020 (no transcript table) or a transient failure: the cron retries.
+    console.warn('[narration] transcript delete failed', matchId);
+  }
+}
+
 type Access =
   | { notFound: true }
   | { narration: typeof matchNarrations.$inferSelect | null; canReview: boolean; seats: { userId: string; name: string }[] };
@@ -154,11 +241,20 @@ async function loadAccess(userId: string, matchId: string): Promise<Access> {
   const seats = await seatedAccounts(matchId);
   const canReview = match.createdBy === userId || seats.some((s) => s.userId === userId);
 
-  const [narration] = await db
+  let [narration] = await db
     .select()
     .from(matchNarrations)
     .where(eq(matchNarrations.matchId, matchId))
     .limit(1);
+  // M2 hard cap (RCP-004, D1): 10 days after the match the draft publishes as it stands, flagged
+  // parts left out as on every read, and the transcript is deleted.
+  if (narration && narration.status !== 'published') {
+    const due = isReviewFinished({ seatedUserIds: [], approvedUserIds: [], matchEndedAt: match.endedAt, now: new Date() });
+    if (due.finished) {
+      await publishAndForget(matchId);
+      narration = { ...narration, status: 'published' };
+    }
+  }
   // Draft: only the match creator and account players who sat in the match.
   const visible = narration && (narration.status === 'published' || canReview) ? narration : null;
   return { narration: visible, canReview, seats };
@@ -230,6 +326,7 @@ async function buildNarration(
     can_review: access.canReview,
     approvals: access.seats.map((s) => ({ player: s.name, approved: approved.has(s.userId) })),
     i_approved: approved.has(userId),
+    ...publishFields(userId, narration),
     roast: roast
       ? {
           length: roast.length === 'long' ? 'long' : 'short',
@@ -286,6 +383,32 @@ export async function unflagMyNarrationParts(userId: string, matchId: string): P
   return fresh(userId, matchId);
 }
 
+function publishFields(userId: string, n: typeof matchNarrations.$inferSelect) {
+  if (n.status === 'published' || n.createdBy !== userId) return { publish_from: null, can_publish: false };
+  const draftSince = n.updatedAt ?? n.createdAt;
+  return {
+    publish_from: publishEarlyFrom(draftSince).toISOString(),
+    can_publish: canPublishEarly({ isRecorder: true, draftSince, now: new Date() }),
+  };
+}
+
+/**
+ * M2: the player who recorded (wrote the draft) publishes it after it has been visible for 24 h,
+ * with the flagged parts left out as always; then the transcript is deleted (review finished).
+ */
+export async function publishNarrationEarly(userId: string, matchId: string): Promise<NarrationWriteResult> {
+  const access = await loadAccess(userId, matchId);
+  if ('notFound' in access || !access.narration) return { notFound: true };
+  const n = access.narration;
+  if (n.status === 'published') return fresh(userId, matchId);
+  if (n.createdBy !== userId) return { forbidden: true };
+  if (!canPublishEarly({ isRecorder: true, draftSince: n.updatedAt ?? n.createdAt, now: new Date() })) {
+    return { invalid: 'The draft can be published 24 hours after it was shared' };
+  }
+  await publishAndForget(matchId);
+  return fresh(userId, matchId);
+}
+
 /** Approve (or take back approval of) the draft; publishes once everyone seated has approved. */
 export async function setNarrationApproval(
   userId: string,
@@ -305,10 +428,7 @@ export async function setNarrationApproval(
       .where(eq(narrationApprovals.matchId, matchId));
     const have = new Set(rows.map((r) => r.userId));
     if (access.seats.every((s) => have.has(s.userId))) {
-      await db
-        .update(matchNarrations)
-        .set({ status: 'published', updatedAt: new Date() })
-        .where(eq(matchNarrations.matchId, matchId));
+      await publishAndForget(matchId);
     }
   } else {
     await db
@@ -353,5 +473,25 @@ export async function deleteRoast(userId: string, matchId: string): Promise<Narr
     if (!access.canReview && roast.createdBy !== userId) return { forbidden: true };
     await db.delete(matchRoasts).where(eq(matchRoasts.matchId, matchId));
   }
+  return fresh(userId, matchId);
+}
+
+export const REPORT_KINDS = ['recap', 'roast', ...FLAG_KINDS] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+
+/**
+ * M2 (R-A4): report AI output to the developer. Anyone who can see the recap may report it. Only the
+ * part's kind and key are stored, never its text; the log line names ids only.
+ */
+export async function reportNarrationPart(
+  userId: string,
+  matchId: string,
+  kind: ReportKind,
+  key: string,
+): Promise<NarrationWriteResult> {
+  const access = await loadAccess(userId, matchId);
+  if ('notFound' in access || !access.narration) return { notFound: true };
+  await db.insert(recapReports).values({ matchId, kind, key, userId });
+  console.warn('[narration] recap reported', matchId, kind, key);
   return fresh(userId, matchId);
 }
