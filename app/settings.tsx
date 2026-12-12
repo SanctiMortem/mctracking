@@ -39,6 +39,7 @@ import { forgetAiOnThisPhone } from '@/services/labs/aiKeys';
 import { RecordingStorageRow } from '@/components/recording/RecordingStorageRow';
 import { stopRecording } from '@/services/recording/recorder';
 import { purgeRecordingData } from '@/services/recording/purge';
+import { forgetPushOnThisPhone } from '@/services/push';
 
 // ─────────────────────────────────────────────
 // SegmentedPicker — language + life total + theme
@@ -314,6 +315,7 @@ export default function SettingsScreen() {
               );
               await forgetAiOnThisPhone();
               await purgeRecordingData().catch(() => {});
+              await forgetPushOnThisPhone();
               await signOut();
               router.replace('/auth');
             } catch (e) {
@@ -338,6 +340,7 @@ export default function SettingsScreen() {
             await forgetAiOnThisPhone();
             // R-D4: local audio and transcripts go with the keys.
             await purgeRecordingData().catch(() => {});
+            await forgetPushOnThisPhone();
             await signOut();
             router.replace('/auth');
           } catch {

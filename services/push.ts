@@ -141,6 +141,21 @@ export async function getPushToken(): Promise<string | null> {
   }
 }
 
+/**
+ * Sign-out and account deletion (R-PUSH3): invalidate this phone's push token, so tables that
+ * still hold it get DeviceNotRegistered on the next send and forget it (table-server push.ts).
+ * The next sign-in asks for a fresh token when a table is joined. Never throws.
+ */
+export async function forgetPushOnThisPhone(): Promise<void> {
+  const N = notificationsModule();
+  if (!N) return;
+  try {
+    await N.unregisterForNotificationsAsync();
+  } catch {
+    // no token to forget
+  }
+}
+
 // ─── A tapped notification ───────────────────────────────────────────────────
 
 /** The live table a notification opens, from its data (`{type:'table', matchId}`), or null. */

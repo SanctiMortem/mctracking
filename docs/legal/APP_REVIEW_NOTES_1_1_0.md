@@ -17,7 +17,7 @@ Rules that drive this file (read 2026-12-11):
 
 ## 1. App Store Connect → App Review Information → Notes (EN)
 
-Paste as is after filling the `<…>` fields. Must stay under 4,000 bytes (this block: 3,425 bytes, counted 2026-12-11).
+Paste as is after filling the `<…>` fields. Must stay under 4,000 bytes (this block: 3,678 bytes with the placeholders, recounted 2026-12-11 after the steps were matched to the build).
 
 **Review account:** `docs/legal/APP_STORE_SUBMISSION_TEXT.md` has **no** review-account wording (checked 2026-12-11; it covers content rights, copyright, URLs and age rating only). Use the review account already entered in App Store Connect → App Review Information → Sign-in information (and in Play Console → App access). Its email and password go in those fields, not in the notes below.
 
@@ -41,13 +41,13 @@ HOW TO TEST
 1. Sign in with the review account in Sign-in information.
 2. Settings > Features > AI features: turn on, read the consent screen, tap "Turn on AI features".
 3. In Settings > Features paste the Claude key <REVIEW_ANTHROPIC_KEY> and the Deepgram key <REVIEW_DEEPGRAM_KEY>. Each shows "Connected". Keys are stored only on the device, so they are given here and not attached to the account. They are review-only keys with low spending limits; please use them only for this review.
-4. Home > New match > pick the "Review pod" and 2+ players > turn on "Record for AI recap" > Continue > allow microphone > read the table screen > tap "Everyone at the table agrees - start recording".
-5. Talk for a minute (e.g. "I attack Alex with my commander for 5"), tap -5 on a player, then tap the red Recording indicator to Pause and Resume.
-6. End the match (pick a winner). Processing: Transcribing > Analyzing > Draft ready (1-3 min on Wi-Fi). Open the match to review the recap; hide any part, then approve. The transcript is deleted once all players approve.
-7. Settings > Recorded audio shows 0 MB after processing.
+4. Home > New match > pick the "Review pod" and 2+ players > start the match. In the match screen header tap "Record" > (first time) read the microphone screen > Continue > allow microphone > read the table screen > tap "Everyone at the table agrees - start recording". "Say yes out loud now" shows for 5 seconds.
+5. Talk for a minute (e.g. "I attack Alex with my commander for 5"), tap -5 on a player, then tap the red Recording indicator to Pause and tap again to Resume.
+6. End the match (pick a winner). The results screen shows "AI recap": Transcribing > Writing the recap > Draft ready (1-3 min on Wi-Fi). Open the match to review the recap; hide any part, then approve. The transcript is deleted once all players approve (or when the recording player publishes after 24 hours, or at 10 days).
+7. Settings > Data > "Recorded audio on this phone" shows none after processing.
 Demo video of the full flow: <VIDEO_URL>
 
-PUSH: Settings > Notifications > "Your turn" asks for permission only when turned on. The app works fully without it.
+PUSH: Settings > Labs > "Game notifications" asks for permission only when turned on. The app works fully without it.
 
 Privacy policy (updated for 1.1.0): https://mctracker-about-agency.vercel.app/privacy
 Terms: https://mctracker-about-agency.vercel.app/terms
@@ -59,7 +59,7 @@ Before submitting:
 - [ ] **Revoke both review keys after approval** (Apple and Google), and create new ones for each later review. ⚖️ Deepgram (§1.3) and Anthropic forbid sharing credentials; a short-lived, capped key for review is Gabo's call (D4).
 - [ ] Review account: reusable, no 2FA, with the "Review pod" and 2+ players (Apple 2.1(a); Play App access). 🔧 create the pod if it does not exist.
 - [ ] Record the demo video (also used for Play's foreground-service declaration).
-- [ ] 🔧 Confirm every Settings path, button label and the processing steps match the shipped build.
+- [ ] 🔧 Confirm every Settings path, button label and the processing steps match the shipped build. (2026-12-11, recorder branch: steps 4-7 and the PUSH line rewritten to the built flow — Record button in the match header, not a setup toggle; Recorded audio under Settings > Data; Game notifications under Labs. Re-count the bytes: limit 4,000.)
 - [ ] Publish the new privacy policy and the Terms page first (both URLs above must load).
 
 ### Google Play → App content → App access (EN)
@@ -197,7 +197,7 @@ Léelo en voz alta o muestra esta pantalla a todos:
 
 - Indicator label: **EN** "● Recording · tap to pause" / "❚❚ Paused · tap to resume" — **ES** "● Grabando · toca para pausar" / "❚❚ En pausa · toca para seguir".
 - On Resume after more than 10 minutes paused: **EN** "Still OK with everyone? New players at the table need to be told." [Resume] [Stay paused] — **ES** "¿Siguen todos de acuerdo? Avisa a quien se haya sumado a la mesa." [Seguir grabando] [Seguir en pausa]
-- Android foreground notification: **EN** "Recording the table for the AI recap · Tap to pause" — **ES** "Grabando la mesa para el resumen con IA · Toca para pausar".
+- Android foreground notification: **EN** "Recording the table for the AI recap · Tap to pause" — **ES** "Grabando la mesa para el resumen con IA · Toca para pausar". *Built as* title "Recording the table for the AI recap" / "Grabando la mesa para el resumen con IA", text "Open the match to pause" / "Abre la partida para pausar" (tapping opens the app; it does not pause by itself), plus the system's Stop button (patches/expo-audio).
 
 ---
 

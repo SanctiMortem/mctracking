@@ -39,6 +39,8 @@ jest.mock('@/constants/i18n', () => ({ __esModule: true, default: { changeLangua
 const mockPurge = jest.fn(async () => {});
 jest.mock('@/services/recording/purge', () => ({ purgeRecordingData: () => mockPurge() }));
 jest.mock('@/services/recording/recorder', () => ({ stopRecording: jest.fn(async () => {}) }));
+const mockForgetPush = jest.fn(async () => {});
+jest.mock('@/services/push', () => ({ forgetPushOnThisPhone: () => mockForgetPush() }));
 jest.mock('@/components/recording/RecordingStorageRow', () => ({ RecordingStorageRow: () => null }));
 
 import { Alert } from 'react-native';
@@ -144,6 +146,7 @@ describe('sign-out forgets the AI keys', () => {
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(keysAtSignOut).toEqual([false, false]);
     expect(mockPurge).toHaveBeenCalled(); // R-D4: local audio and transcripts too
+    expect(mockForgetPush).toHaveBeenCalled(); // R-PUSH3: the push token is invalidated
     alert.mockRestore();
   });
 });
