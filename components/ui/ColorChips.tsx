@@ -15,12 +15,12 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
 
 const COLOR_DEFS: { code: MtgColor; label: string; bg: string; fg: string; stroke?: string }[] = [
-  { code: 'W', label: 'W', bg: '#f5f0d0', fg: '#1c1102' },
+  { code: 'W', label: 'W', bg: '#f5f0d0', fg: '#15171c' },
   { code: 'U', label: 'U', bg: '#3a7bd5', fg: '#ffffff' },
   { code: 'B', label: 'B', bg: '#000000', fg: '#ffffff', stroke: 'rgba(255,255,255,0.25)' },
   { code: 'R', label: 'R', bg: '#d4380d', fg: '#ffffff' },
   { code: 'G', label: 'G', bg: '#2d7d2d', fg: '#ffffff' },
-  { code: 'C', label: 'C', bg: '#9ca3af', fg: '#1c1102' },
+  { code: 'C', label: 'C', bg: '#9ca3af', fg: '#15171c' },
 ];
 
 interface ColorChipsProps {

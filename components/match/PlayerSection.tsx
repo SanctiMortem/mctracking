@@ -272,7 +272,7 @@ const createStyles = (t: AppTheme) => ({
     backgroundColor: t.colors.background.secondary,
     overflow: 'hidden' as const,
     borderWidth: 1,
-    borderColor: 'rgba(238, 191, 115, 0.40)',
+    borderColor: t.colors.accent.primary + '66',
   },
   frameActive: {
     borderColor: t.colors.accent.primary,
@@ -292,7 +292,7 @@ const createStyles = (t: AppTheme) => ({
   frameExp: {
     borderWidth: 1.5,
     borderRadius: 10,
-    borderColor: 'rgba(238, 191, 115, 0.30)',
+    borderColor: t.colors.accent.primary + '4d',
     // One step lighter than the classic frame, so a frame without art is
     // not a flat dark block.
     backgroundColor: t.colors.background.surface,

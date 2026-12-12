@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 
-// Fonts — "The Mystic Archive" design system
+// Fonts — every family any theme or the display-font picker can ask for
 import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Manrope_400Regular, Manrope_500Medium } from '@expo-google-fonts/manrope';
 import { BigShouldersDisplay_600SemiBold, BigShouldersDisplay_700Bold } from '@expo-google-fonts/big-shoulders-display';
@@ -45,7 +45,8 @@ import { AccountPlayerProvider, useAccountPlayer } from '@/contexts/AccountPlaye
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
-import { colors, spacing } from '@/styles/tokens';
+import { spacing } from '@/styles/tokens';
+import { defaultTheme } from '@/styles/themes';
 import type { AppTheme } from '@/styles/themes/types';
 
 // Keep splash visible while fonts load
@@ -374,6 +375,18 @@ function AuthGate() {
   );
 }
 
+/** Android paints the status bar; it follows the theme the player picked. */
+function ThemedStatusBar() {
+  const { theme } = useTheme();
+  return (
+    <StatusBar
+      style="light"
+      translucent={Platform.OS !== 'android'}
+      backgroundColor={Platform.OS === 'android' ? theme.colors.background.primary : undefined}
+    />
+  );
+}
+
 export default function RootLayout() {
   const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
 
@@ -399,7 +412,7 @@ export default function RootLayout() {
   }, []);
 
   const [fontsLoaded, fontError] = useFonts({
-    // Mystic Archive
+    // Sans families (bundled; no current theme uses them)
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
     Manrope_400Regular,
@@ -432,8 +445,8 @@ export default function RootLayout() {
 
   if (!fontsLoaded && !fontError) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.accent.primary} size="large" />
+      <View style={{ flex: 1, backgroundColor: defaultTheme.colors.background.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={defaultTheme.colors.accent.primary} size="large" />
       </View>
     );
   }
@@ -445,11 +458,7 @@ export default function RootLayout() {
           <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
             <GuestProvider>
               <AccountPlayerProvider>
-                <StatusBar
-                  style="light"
-                  translucent={Platform.OS !== 'android'}
-                  backgroundColor={Platform.OS === 'android' ? colors.background.primary : undefined}
-                />
+                <ThemedStatusBar />
                 <AuthGate />
               </AccountPlayerProvider>
             </GuestProvider>

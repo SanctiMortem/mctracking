@@ -2,9 +2,8 @@
  * AppTheme — shared type for all skins.
  *
  * Every theme exports an object conforming to this interface.
- * The shape mirrors the original `styles/tokens.ts` exports so that
- * existing code can migrate from static imports to `useTheme()` with
- * zero structural changes.
+ * Colours, fonts, radii and shadows live only in the themes. `styles/tokens.ts`
+ * keeps what no theme changes: spacing, motion and Magic's five colours.
  */
 
 // ─── Color Tokens ────────────────────────────────────────────────────────────
@@ -155,6 +154,25 @@ export interface AppTheme {
   shadows: ThemeShadows;
   typography: ThemeTypography;
   radius: ThemeRadius;
+  /** Optional extras a theme can switch on. Absent means off. */
+  effects?: ThemeEffects;
 }
 
-export type ThemeId = 'mystic-archive' | 'justice-of-the-light';
+// ─── Effects ─────────────────────────────────────────────────────────────────
+
+export interface ThemeEffects {
+  /**
+   * A slow band of light that crosses a few key gold elements (the primary
+   * button, the active player's panel). Only for themes whose accent is a
+   * metal. The player can still switch it off in Settings, and it never runs
+   * with the system "reduce motion" setting on. See components/ui/ShineSweep.
+   */
+  shine?: {
+    /** Colour of the light band (drawn with a soft transparent edge). */
+    color: string;
+    /** Peak opacity of the band, 0-1. */
+    opacity: number;
+  };
+}
+
+export type ThemeId = 'justice-of-the-light' | 'dragonfire-hoard';

@@ -1,1 +1,1 @@
-export { colors, mtgColors, motion, radius, shadows, spacing, typography } from './tokens';
+export { mtgColors, motion, spacing } from './tokens';

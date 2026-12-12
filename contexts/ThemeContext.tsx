@@ -2,7 +2,11 @@
  * ThemeContext — provides the active skin's tokens to the entire app.
  *
  * Persists the user's theme choice in SecureStore.
- * Defaults to "justice-of-the-light" on first launch.
+ * Defaults to "justice-of-the-light" on first launch, and whenever the saved
+ * id is one the app no longer offers (the retired "mystic-archive").
+ *
+ * Also persists whether the theme's shine effect (ThemeEffects.shine) is
+ * allowed. On by default; it only does anything in a theme that defines it.
  *
  * Also persists an optional "display font" override (italic serif) so the
  * user can opt-in to Cormorant Garamond instead of the default NotoSerif
@@ -17,11 +21,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import * as SecureStore from 'expo-secure-store';
 
 import type { AppTheme, ThemeId } from '@/styles/themes/types';
-import { themes } from '@/styles/themes';
+import { DEFAULT_THEME_ID, resolveThemeId, themes } from '@/styles/themes';
 
 const STORAGE_KEY = 'mtg_theme_id';
 const DISPLAY_FONT_KEY = 'mtg_display_font_id';
-const DEFAULT_THEME: ThemeId = 'justice-of-the-light';
+const SHINE_KEY = 'mtg_theme_shine';
+const DEFAULT_THEME: ThemeId = DEFAULT_THEME_ID;
 
 export type DisplayFontId = 'noto-serif' | 'cormorant-garamond';
 
@@ -46,6 +51,9 @@ interface ThemeContextValue {
   setThemeId: (id: ThemeId) => void;
   displayFontId: DisplayFontId;
   setDisplayFontId: (id: DisplayFontId) => void;
+  /** The player's switch for the theme's shine effect. */
+  shineEnabled: boolean;
+  setShineEnabled: (on: boolean) => void;
   ready: boolean;
 }
 
@@ -55,6 +63,8 @@ const ThemeCtx = createContext<ThemeContextValue>({
   setThemeId: () => {},
   displayFontId: DEFAULT_DISPLAY_FONT,
   setDisplayFontId: () => {},
+  shineEnabled: true,
+  setShineEnabled: () => {},
   ready: false,
 });
 
@@ -77,19 +87,21 @@ function applyDisplayFontOverride(base: AppTheme, displayFontId: DisplayFontId):
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeId, setThemeIdState] = useState<ThemeId>(DEFAULT_THEME);
   const [displayFontId, setDisplayFontIdState] = useState<DisplayFontId>(DEFAULT_DISPLAY_FONT);
+  const [shineEnabled, setShineEnabledState] = useState(true);
   const [ready, setReady] = useState(false);
 
   // Load persisted theme + display font on mount in parallel.
   useEffect(() => {
     (async () => {
       try {
-        const [storedTheme, storedFont] = await Promise.all([
+        const [storedTheme, storedFont, storedShine] = await Promise.all([
           SecureStore.getItemAsync(STORAGE_KEY),
           SecureStore.getItemAsync(DISPLAY_FONT_KEY),
+          SecureStore.getItemAsync(SHINE_KEY),
         ]);
-        if (storedTheme && storedTheme in themes) {
-          setThemeIdState(storedTheme as ThemeId);
-        }
+        // A retired or unknown id (e.g. "mystic-archive") resolves to the default.
+        setThemeIdState(resolveThemeId(storedTheme));
+        if (storedShine === '0') setShineEnabledState(false);
         if (storedFont && (VALID_DISPLAY_FONTS as string[]).includes(storedFont)) {
           setDisplayFontIdState(storedFont as DisplayFontId);
         }
@@ -111,6 +123,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     SecureStore.setItemAsync(DISPLAY_FONT_KEY, id).catch(() => {});
   }, []);
 
+  const setShineEnabled = useCallback((on: boolean) => {
+    setShineEnabledState(on);
+    SecureStore.setItemAsync(SHINE_KEY, on ? '1' : '0').catch(() => {});
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme: applyDisplayFontOverride(themes[themeId], displayFontId),
@@ -118,9 +135,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setThemeId,
       displayFontId,
       setDisplayFontId,
+      shineEnabled,
+      setShineEnabled,
       ready,
     }),
-    [themeId, displayFontId, setThemeId, setDisplayFontId, ready],
+    [themeId, displayFontId, setThemeId, setDisplayFontId, shineEnabled, setShineEnabled, ready],
   );
 
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;

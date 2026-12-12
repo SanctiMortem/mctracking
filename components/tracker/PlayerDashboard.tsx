@@ -37,6 +37,7 @@ import { useFrameExperiment } from '@/components/match/frameExperiment';
 import { Image, type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { GHPressable } from '@/components/ui/GHPressable';
+import { ShineSweep } from '@/components/ui/ShineSweep';
 import { useTranslation } from 'react-i18next';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -443,6 +444,8 @@ export function PlayerDashboard({
           </View>
         )}
       </View>
+      {/* A faint band of light crosses the panel of the player whose turn it is (themes with shine only). */}
+      <ShineSweep active={timerActive && !isDead} period={7000} duration={1500} strength={0.4} />
     </View>
   );
 }
@@ -670,7 +673,7 @@ const createStyles = (t: AppTheme) => ({
   // ── Divider ──
   divider: {
     width: DIVIDER_WIDTH,
-    backgroundColor: '#A8B2C1',
+    backgroundColor: t.colors.text.tertiary,
     marginVertical: 6,
   },
 

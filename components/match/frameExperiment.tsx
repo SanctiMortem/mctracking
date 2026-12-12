@@ -39,6 +39,8 @@
 import { Component, createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Text } from 'react-native';
 
+import { useTheme } from '@/contexts/ThemeContext';
+
 export interface Box {
   w: number;
   h: number;
@@ -159,14 +161,22 @@ export class FrameExperimentBoundary extends Component<
     if (this.state.error === null) return this.props.children;
     return (
       <FrameExperimentContext.Provider value={OFF}>
-        <Text
-          numberOfLines={2}
-          style={{ color: '#e8c06a', fontSize: 11, textAlign: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
-        >
-          New frames hit an error and are off for this match: {this.state.error}
-        </Text>
+        <FrameErrorNote message={this.state.error} />
         {this.props.children}
       </FrameExperimentContext.Provider>
     );
   }
+}
+
+/** The boundary is a class, so the themed text lives in its own component. */
+function FrameErrorNote({ message }: { message: string }) {
+  const { theme } = useTheme();
+  return (
+    <Text
+      numberOfLines={2}
+      style={{ color: theme.colors.status.warning, fontSize: 11, textAlign: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
+    >
+      New frames hit an error and are off for this match: {message}
+    </Text>
+  );
 }

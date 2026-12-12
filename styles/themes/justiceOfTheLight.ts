@@ -60,9 +60,9 @@ export const justiceOfTheLight: AppTheme = {
       focus: '#e9c400',           // gold focus ring
     },
     surfaceVariant: '#1e2636',    // chips, tags — dark steel blue
+    onSurfaceVariant: '#8a95a8',
     priority: '#b388ff',          // virtual table: priority / owes an action — violet, apart from gold and the five colours
     onPriority: '#10141a',
-    onSurfaceVariant: '#8a95a8',
   },
 
   shadows: {
@@ -156,5 +156,9 @@ export const justiceOfTheLight: AppTheme = {
     xl: 8,
     xxl: 12,
     round: 999,
+  },
+
+  effects: {
+    shine: { color: '#fff8d8', opacity: 0.34 },
   },
 };

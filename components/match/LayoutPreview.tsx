@@ -186,8 +186,8 @@ const createThumbStyles = (t: AppTheme) => ({
     borderRadius: 4,
     overflow: 'hidden',
     borderWidth: 1.5,
-    borderColor: '#1a2B45',
-    backgroundColor: '#A8B2C1',
+    borderColor: t.colors.background.primary,
+    backgroundColor: t.colors.text.tertiary,
   },
   thumbSelected: {
     borderColor: t.colors.accent.primary,
@@ -205,9 +205,9 @@ const createThumbStyles = (t: AppTheme) => ({
   },
   full: {
     flex: 1,
-    backgroundColor: '#A8B2C1',
+    backgroundColor: t.colors.text.tertiary,
     borderWidth: 0.5,
-    borderColor: '#1a2B45',
+    borderColor: t.colors.background.primary,
   },
   row: {
     flex: 1,
@@ -218,15 +218,15 @@ const createThumbStyles = (t: AppTheme) => ({
   },
   half: {
     flex: 1,
-    backgroundColor: '#A8B2C1',
+    backgroundColor: t.colors.text.tertiary,
     borderWidth: 0.5,
-    borderColor: '#1a2B45',
+    borderColor: t.colors.background.primary,
   },
   third: {
     flex: 1,
-    backgroundColor: '#A8B2C1',
+    backgroundColor: t.colors.text.tertiary,
     borderWidth: 0.5,
-    borderColor: '#1a2B45',
+    borderColor: t.colors.background.primary,
   },
 });
 
@@ -446,7 +446,7 @@ const createStyles = (t: AppTheme) => ({
     borderRadius: t.radius.lg,
     overflow: 'hidden',
     borderWidth: 1.5,
-    borderColor: '#1a2B45',
+    borderColor: t.colors.background.primary,
   },
   fullRow: {
     flex: 1,
@@ -458,9 +458,9 @@ const createStyles = (t: AppTheme) => ({
   },
   slot: {
     flex: 1,
-    backgroundColor: '#A8B2C1',
+    backgroundColor: t.colors.text.tertiary,
     borderWidth: 1,
-    borderColor: '#1a2B45',
+    borderColor: t.colors.background.primary,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -492,7 +492,7 @@ const createStyles = (t: AppTheme) => ({
     position: 'absolute',
     bottom: 3,
     left: 5,
-    color: '#1a2B45',
+    color: t.colors.background.primary,
     fontSize: t.typography.size.label - 1,
     fontWeight: t.typography.weight.bold,
     letterSpacing: t.typography.letterSpacing.wide,
@@ -502,7 +502,7 @@ const createStyles = (t: AppTheme) => ({
     bottom: 3,
     right: 5,
     maxWidth: '55%',
-    color: '#1a2B45',
+    color: t.colors.background.primary,
     fontSize: t.typography.size.caption,
     fontWeight: t.typography.weight.medium,
     textAlign: 'right',

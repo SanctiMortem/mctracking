@@ -33,7 +33,9 @@ import { LayoutPreview } from '@/components/match/LayoutPreview';
 import { useGuestTracker } from '@/hooks/useGuestTracker';
 import { DEFAULT_SLOT_ROTATIONS, LAYOUT_VARIANTS } from '@/hooks/useMatchSetup';
 import { spacing } from '@/styles/tokens';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { ShineSweep } from '@/components/ui/ShineSweep';
 import type { AppTheme } from '@/styles/themes/types';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -62,6 +64,7 @@ function defaultRotationsFor(variant: string): number[] {
 }
 
 function CasualSetup({ onStart, onBack }: SetupProps) {
+  const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -243,6 +246,7 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
           accessibilityLabel={t('guest.startTrackerLabel')}
         >
           <Text style={styles.submitBtnText}>{t('guest.startTracking')}</Text>
+          <ShineSweep borderRadius={theme.radius.xl} />
         </Pressable>
       </View>
     </SafeAreaView>

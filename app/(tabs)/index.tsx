@@ -35,6 +35,7 @@ import { useGroups } from '@/hooks/useGroups';
 import { useHome } from '@/hooks/useHome';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { ShineSweep } from '@/components/ui/ShineSweep';
 import type { AppTheme } from '@/styles/themes/types';
 import { spacing } from '@/styles/tokens';
 import { useEffect, useState } from 'react';
@@ -276,6 +277,7 @@ export default function HomeScreen() {
           accessibilityRole="button"
         >
           <Text style={styles.newMatchText}>{t('match.newMatch')}</Text>
+          <ShineSweep borderRadius={theme.radius.lg} />
         </Pressable>
 
         {/* ── Casual / untracked match (in-memory, not saved) ── */}
