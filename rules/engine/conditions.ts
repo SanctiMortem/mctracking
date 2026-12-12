@@ -254,23 +254,6 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'life_gained_this_turn': return one === null ? null : lifeThisTurn(env, one, 1);
       case 'life_lost_this_turn': return one === null ? null : lifeThisTurn(env, one, -1);
       case 'that_much': case 'mana_produced': return env.context?.amount ?? null;
-      // 903.4: the colours in the colour identity of that player's commander(s).
-      case 'commander_identity_colors': {
-        if (one === null) return null;
-        const cmds = Object.values(env.table.cards).filter((c) => c.commander && c.owner === one);
-        const colors = new Set<string>();
-        for (const c of cmds) {
-          const d = env.table.defs[c.defId];
-          if (!d) return null;
-          const identity = (d as { colorIdentity?: string[] }).colorIdentity;
-          if (identity) { identity.forEach((x) => colors.add(x)); continue; }
-          // No identity on the card data: its colours plus the mana symbols in its cost and text (903.4).
-          for (const x of d.colors ?? []) colors.add(x);
-          const texts = [d.manaCost ?? '', d.oracleText ?? '', ...(d.faces ?? []).flatMap((f) => [(f as { manaCost?: string | null }).manaCost ?? '', f.oracleText ?? ''])].join(' ').replace(/\([^)]*\)/g, '');
-          for (const m of texts.matchAll(/\{([^}]+)\}/g)) for (const part of m[1].toUpperCase().split('/')) if ('WUBRG'.includes(part) && part.length === 1) colors.add(part);
-        }
-        return colors.size;
-      }
       case 'commander_casts': {
         // "for each time it's been cast from the command zone": that commander's own count.
         if (typeof a.of === 'object' && a.of.quantifier === 'that') {
