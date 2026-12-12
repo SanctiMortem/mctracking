@@ -405,3 +405,19 @@ Choices made without asking (Gabo away), each with its reason:
 5. Close the match (win). On results the **AI recap** card shows Transcribing n of m → Writing the recap → Draft ready.
 6. Match detail shows the draft recap with "Written by AI…" and the "quotes are kept" note. Every seated account player approves → the recap is published.
 7. Confirm deletion: no `match-recordings` folder content (Settings line reads "No recorded audio"), and in the DB `select count(*) from match_transcripts where match_id = '<id>'` is 0. Also try: abandon a recorded match → audio gone at once; sign out mid-recording → nothing left.
+
+## Trial integration `integration/1-1-0-preview` (2026-12-11)
+
+Cut from `claude/recorder-m2-cf8573` at 2bb5a3c, then merged `claude/match-fixes-copy-mdfc-hold-pass-6c86c7` (08fc71e) and `claude/theme-default-new-theme-shine` (d8bd222). Not merged anywhere, not pushed.
+
+Conflicts and how they were resolved:
+- match fixes: **none** (`app/_layout.tsx`, locales, `table-server/scripts/rules-smoke.cts` merged on their own).
+- theme: **`app/labs.tsx` only**. The theme side still had the Labs API-key cards and added the Gold shine card; the 1.1.0 side had moved keys to Settings → Features. Kept Virtual table, Rules engine, Game notifications, then Gold shine; dropped the old key cards; `Pressable` import added. `app/settings.tsx`, `app/_layout.tsx` and the locale files merged on their own and parse.
+
+Checks on the merged tree:
+- `npx jest --watchAll=false rules game table hooks i18n settings theme recording account`: 255 suites passed (1 skipped), 2,600 tests passed, 9 skipped, 8 todo.
+- `npx tsc --noEmit -p .`: 23 errors = the baseline; `table-server` typecheck clean.
+- `scripts/push-smoke.cts`: all good. `scripts/retention-smoke.cts`: 8/8.
+- `scripts/rules-smoke.cts`: **3 failures, all in the `[flow]` block** (Ana passed for on a Shock that targets her; Hold: All stop; Pass ends Hold: All). The same 3 fail on `claude/match-fixes-copy-mdfc-hold-pass-6c86c7` alone, so the merge did not cause them; left for the match-fixes owner (`rules/`, `game/` were not touched here).
+- `npx expo export` iOS (entry-fdf4a3c…hbc, 9.7 MB) and Android (entry-123a91e…hbc, 9.8 MB): built.
+- Noticed in passing: `rules/engine/conditions.ts` has two `case 'commander_identity_colors'` clauses (esbuild warns; the second is dead). Present on every branch.
