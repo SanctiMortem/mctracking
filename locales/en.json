@@ -939,7 +939,28 @@
       "label": "Hold my next priority: stop for me next time, even if the game would pass",
       "labelOn": "Holding your next priority. Tap to lower your hand",
       "you": "You'll get a stop at your next priority",
-      "others": "Hand raised: {{names}}"
+      "others": "Hand raised: {{names}}",
+      "next": "Next",
+      "all": "All",
+      "title": "Hold priority",
+      "subtitle": "The table stops for you even where it would pass for you. Everyone sees your raised hand.",
+      "nextHint": "Stop at my next priority, then back to normal",
+      "allHint": "Stop at every priority until I tap Pass or turn it off",
+      "off": "Off",
+      "offHint": "Lower my hand",
+      "youAll": "You hold every priority"
+    },
+    "pass": {
+      "pass": "Pass",
+      "once": "Pass once",
+      "onceLabel": "Pass this priority and keep holding every priority",
+      "levelLabel": "What the table passes for you",
+      "levelTitle": "Pass for me",
+      "levelSubtitle": "Kept for this game. The table always stops for you on your turn, when you are attacked and when you must choose.",
+      "casts": "Pass all casts and triggers",
+      "castsHint": "The game keeps moving; hold when you want to respond",
+      "targeted": "Pass until something targets me",
+      "targetedHint": "Also stop when a spell or ability targets you, your permanents or your spells"
     }
   }
 }

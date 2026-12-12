@@ -42,6 +42,8 @@ const nameOf = (state: TableState, iid: string) => viewerName(state, iid);
 export function RulesBar({ state, rules, onStack }: { state: TableState; rules: RulesControls; onStack: () => void }) {
   const styles = useThemedStyles(createStyles);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [holdMenu, setHoldMenu] = useState(false);
+  const [levelMenu, setLevelMenu] = useState(false);
   // At a table, only the active player moves the turn on; the others pass priority.
   const notMyTurn = state.players.length > 1 && state.activeSeat !== SEAT;
   const { snap } = rules;
@@ -51,10 +53,15 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   const myPriority = snap.stack.priority === SEAT;
   // At a table: whose tap the game is waiting for (passing priority, 117.3d).
   const waitingFor = snap.stack.priority === null ? 'Stack empty' : `Waiting for ${state.players[snap.stack.priority]?.name ?? 'a player'} to pass`;
-  // "Hold my next priority" (a raised hand): mine, and the other players' (public, like "hold on" in paper).
-  const holds = snap.holds ?? [];
+  // "Hold" (a raised hand): for my next priority or every one; mine, and the other players' (public, like "hold on" in paper).
+  const holds = [...(snap.holds ?? []), ...(snap.holdAll ?? [])];
+  const holdAllMine = (snap.holdAll ?? []).includes(SEAT);
   const holdingMine = holds.includes(SEAT);
-  const othersHolding = holds.filter((x) => x !== SEAT).map((x) => state.players[x]?.name).filter(Boolean) as string[];
+  const othersHolding = [...new Set(holds.filter((x) => x !== SEAT))].map((x) => state.players[x]?.name).filter(Boolean) as string[];
+  // The table's auto-pass (table games): passes for me on casts and triggers; my pass level is kept for the game.
+  const flow = snap.flow === 'auto' && state.players.length > 1;
+  const level = snap.passLevel?.[String(SEAT)] === 'targeted' ? 'targeted' : 'casts';
+  const passLabel = items ? (flow ? tw('pass.pass') : 'Resolve') : notMyTurn ? 'Pass' : 'Next step';
   // Solo: the goldfish the engine attacks (life, poison, the most commander damage it took from one commander).
   const fish = snap.overlay.goldfish;
   // Floating mana (106.4): a helper; it empties every step.
@@ -71,7 +78,7 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
             : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
             : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
             : myPriority ? 'Your priority' : waitingFor}
-          {holdingMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
+          {holdAllMine ? ` · ${tw('hold.youAll')}` : holdingMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
           {othersHolding.length ? ` · ${tw('hold.others', { names: othersHolding.join(', ') })}` : ''}
           {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
         </Text>
@@ -83,9 +90,9 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
           </Pressable>
         ) : null}
       </View>
-      {state.players.length > 1 && !myPriority ? (
-        <BarButton label={holdingMine ? `✋ ${tw('hold.buttonOn')}` : `✋ ${tw('hold.button')}`} a11y={holdingMine ? tw('hold.labelOn') : tw('hold.label')} active={holdingMine}
-          onPress={() => rules.act({ kind: 'hold', seat: SEAT, on: !holdingMine })} />
+      {state.players.length > 1 ? (
+        <BarButton label={`✋ ${holdAllMine ? tw('hold.all') : holdingMine ? tw('hold.next') : tw('hold.button')}`} a11y={holdingMine ? tw('hold.labelOn') : tw('hold.label')} active={holdingMine}
+          onPress={() => setHoldMenu(true)} />
       ) : null}
       <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />
       <BarButton label={`Stack · ${items}`} onPress={onStack} />
@@ -93,21 +100,39 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
         <BarButton primary label="Answer" onPress={() => rules.showPrompt(true)} />
       ) : items ? (
         <>
-          <BarButton primary label="Resolve" onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+          {holdAllMine && myPriority ? (
+            <BarButton label={tw('pass.once')} a11y={tw('pass.onceLabel')} onPress={() => rules.act({ kind: 'pass', seat: SEAT, keep: true })} disabled={!!snap.pending} />
+          ) : null}
+          <BarButton primary label={passLabel} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} onLongPress={flow ? () => setLevelMenu(true) : undefined} disabled={!myPriority || !!snap.pending} />
           {/* Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question. */}
           {state.players.length === 1 && items > 1 ? (
             <BarButton label={`All ${items}`} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
           ) : null}
         </>
       ) : (
-        <BarButton primary label={notMyTurn ? 'Pass' : 'Next step'} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} disabled={!myPriority || !!snap.pending} />
+        <>
+          {holdAllMine && myPriority ? (
+            <BarButton label={tw('pass.once')} a11y={tw('pass.onceLabel')} onPress={() => rules.act({ kind: 'pass', seat: SEAT, keep: true })} disabled={!!snap.pending} />
+          ) : null}
+          <BarButton primary label={passLabel} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} onLongPress={flow ? () => setLevelMenu(true) : undefined} disabled={!myPriority || !!snap.pending} />
+        </>
       )}
+      {flow ? <BarButton label={level === 'targeted' ? '▾ 🎯' : '▾'} a11y={tw('pass.levelLabel')} onPress={() => setLevelMenu(true)} /> : null}
       <BarButton label="End turn" onPress={() => {
         // In the end step or cleanup, or with nothing left you could do, it just goes; else it asks once.
         const late = state.step === 'end' || state.step === 'cleanup';
         if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
         else setConfirmEnd(true);
       }} disabled={notMyTurn || !!items || !!snap.pending} />
+      <Panel visible={holdMenu} title={tw('hold.title')} subtitle={tw('hold.subtitle')} onClose={() => setHoldMenu(false)}>
+        <Row label={tw('hold.next')} hint={tw('hold.nextHint')} selected={holdingMine && !holdAllMine} onPress={() => { setHoldMenu(false); rules.act({ kind: 'hold', seat: SEAT, mode: 'next' }); }} />
+        <Row label={tw('hold.all')} hint={tw('hold.allHint')} selected={holdAllMine} onPress={() => { setHoldMenu(false); rules.act({ kind: 'hold', seat: SEAT, mode: 'all' }); }} />
+        {holdingMine ? <Row label={tw('hold.off')} hint={tw('hold.offHint')} onPress={() => { setHoldMenu(false); rules.act({ kind: 'hold', seat: SEAT, on: false }); }} /> : null}
+      </Panel>
+      <Panel visible={levelMenu} title={tw('pass.levelTitle')} subtitle={tw('pass.levelSubtitle')} onClose={() => setLevelMenu(false)}>
+        <Row label={tw('pass.casts')} hint={tw('pass.castsHint')} selected={level === 'casts'} onPress={() => { setLevelMenu(false); rules.act({ kind: 'pass_level', seat: SEAT, level: 'casts' }); }} />
+        <Row label={tw('pass.targeted')} hint={tw('pass.targetedHint')} selected={level === 'targeted'} onPress={() => { setLevelMenu(false); rules.act({ kind: 'pass_level', seat: SEAT, level: 'targeted' }); }} />
+      </Panel>
       <Panel visible={confirmEnd} title="End your turn?" subtitle={`You're in ${state.step ? STEP_LABEL[state.step] : 'this step'}; the remaining steps will pass.`} onClose={() => setConfirmEnd(false)}>
         <Row primary label="End turn" onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
         <Row label="Not yet" onPress={() => setConfirmEnd(false)} />
@@ -116,10 +141,11 @@ export function RulesBar({ state, rules, onStack }: { state: TableState; rules: 
   );
 }
 
-function BarButton({ label, onPress, primary, disabled, a11y, active }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
+function BarButton({ label, onPress, onLongPress, primary, disabled, a11y, active }: { label: string; onPress: () => void; onLongPress?: () => void; primary?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active } : undefined}
+    // Disabled, a long press still opens its menu (the pass level), a tap does nothing.
+    <Pressable onPress={disabled ? undefined : onPress} onLongPress={onLongPress} disabled={disabled && !onLongPress} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={{ ...(active !== undefined ? { selected: active } : {}), ...(disabled ? { disabled: true } : {}) }}
       style={({ pressed }) => [styles.btn, (primary || active) && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.btnText, (primary || active) && styles.btnTextPrimary]} numberOfLines={1}>{label}</Text>
     </Pressable>
@@ -925,6 +951,12 @@ export function PriorityAlert({ state, rules }: { state: TableState; rules: Rule
           <Pressable style={[styles.alertBtn, styles.btnPrimary]} onPress={() => rules.act({ kind: 'pass', seat: SEAT })} accessibilityRole="button" accessibilityLabel="Pass">
             <Text style={[styles.alertBtnText, styles.btnTextPrimary]}>Pass</Text>
           </Pressable>
+          {/* Holding every priority: pass this one and keep holding (a plain Pass ends Hold: All). */}
+          {(rules.snap.holdAll ?? []).includes(SEAT) ? (
+            <Pressable style={styles.alertBtn} onPress={() => rules.act({ kind: 'pass', seat: SEAT, keep: true })} accessibilityRole="button" accessibilityLabel={tw('pass.onceLabel')}>
+              <Text style={styles.alertBtnText}>{tw('pass.once')}</Text>
+            </Pressable>
+          ) : null}
           <Pressable style={styles.alertBtn} onPress={() => setFolded(key)} accessibilityRole="button" accessibilityLabel="Respond">
             <Text style={styles.alertBtnText}>Respond</Text>
           </Pressable>

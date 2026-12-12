@@ -32,9 +32,11 @@ it('Hold: on another player\'s priority the bar offers "hold my next priority" a
   g.act({ kind: 'start' });
   const c = controls(g);
   render(<RulesBar state={g.t} rules={c} onStack={() => {}} />);
+  // Hold opens Next / All (AUTO_PASS_DESIGN §9).
   fireEvent.press(screen.getByLabelText(/Hold my next priority/));
-  expect(c.act).toHaveBeenCalledWith({ kind: 'hold', seat: 0, on: true });
-  // Raised: the button reads Holding and lowers the hand; Ana's raised hand shows to Gabo.
+  fireEvent.press(screen.getByText('Next'));
+  expect(c.act).toHaveBeenCalledWith({ kind: 'hold', seat: 0, mode: 'next' });
+  // Raised: the button says so; Ana's raised hand shows to Gabo.
   screen.unmount();
   const h = new LiveTable(CARDS, [['Heal'], ['Heal']]);
   h.t = { ...h.t, activeSeat: 1 };

@@ -96,3 +96,18 @@ New tools:
 9. **Unverified coverage:** about 110 ordinary counter cards, foretell and impulse-exile cards and a few others never got a real-card scene (listed at the end of `docs/JUDGE_ROUND3_ZONES.md`). No deck uses banding, skulk, fear, storm, monarch, initiative or day/night, so those are untested.
 10. **Waiting list:** `rules/data/behaviours/disputed.json` still has ~220 entries for cards outside the decks; only deck cards were audited.
 11. Still open from before: solo combat "one of four attackers dealt damage" (not reproduced), The Chain Veil (no record), council not automatic, performance on very large boards.
+
+## Table auto-pass, copies, double-faced lands (2026-12-11)
+
+From Gabo's live game. **Auto-pass:** table games now start with `flow: 'auto'`. The engine passes
+for everyone on casts, abilities and triggers, and stops on your main phases, after you cast or
+activate, when you're attacked, for any question, and when you hold (Next or All). Pass ends All;
+"Pass once" keeps it. There is a pass level "until something targets me". Stops with an empty stack
+read public facts only. See `docs/AUTO_PASS_DESIGN.md` §9. **Copies:** a permanent that is a copy is
+drawn as the copied card with a "Copy" mark (`shownDef` in `game/faceDown.ts`), its menu words come
+from the copied card, opponents' views carry the copied def, and two "until end of turn" copies
+ending together return it to what it was first (`rules/engine/turn.ts`). **Modal double-faced
+lands:** the menu reads the front face (real defs have a joined "Instant // Land" type line), offers
+"Cast <front>" and "Play as land: <face>" (greyed out with why), and the engine refuses a
+transforming card's land back (712.8a).
+

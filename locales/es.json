@@ -939,7 +939,28 @@
       "label": "Guardar mi próxima prioridad: parar por mí la próxima vez, aunque el juego pasaría",
       "labelOn": "Guardando tu próxima prioridad. Toca para bajar la mano",
       "you": "Tendrás una parada en tu próxima prioridad",
-      "others": "Mano levantada: {{names}}"
+      "others": "Mano levantada: {{names}}",
+      "next": "Siguiente",
+      "all": "Todas",
+      "title": "Guardar prioridad",
+      "subtitle": "La mesa para por ti aunque pasaría por ti. Todos ven tu mano levantada.",
+      "nextHint": "Parar en mi próxima prioridad y volver a lo normal",
+      "allHint": "Parar en cada prioridad hasta que toque Pasar o lo apague",
+      "off": "Apagado",
+      "offHint": "Bajar la mano",
+      "youAll": "Guardas cada prioridad"
+    },
+    "pass": {
+      "pass": "Pasar",
+      "once": "Pasar una vez",
+      "onceLabel": "Pasar esta prioridad y seguir guardando cada prioridad",
+      "levelLabel": "Qué pasa la mesa por ti",
+      "levelTitle": "Pasar por mí",
+      "levelSubtitle": "Se guarda para esta partida. La mesa siempre para por ti en tu turno, cuando te atacan y cuando debes elegir.",
+      "casts": "Pasar todos los hechizos y disparos",
+      "castsHint": "El juego sigue; guarda prioridad cuando quieras responder",
+      "targeted": "Pasar hasta que algo me haga objetivo",
+      "targetedHint": "También parar cuando un hechizo o habilidad te hace objetivo a ti, a tus permanentes o a tus hechizos"
     }
   }
 }
