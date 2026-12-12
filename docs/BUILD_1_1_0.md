@@ -421,3 +421,10 @@ Checks on the merged tree:
 - `scripts/rules-smoke.cts`: **3 failures, all in the `[flow]` block** (Ana passed for on a Shock that targets her; Hold: All stop; Pass ends Hold: All). The same 3 fail on `claude/match-fixes-copy-mdfc-hold-pass-6c86c7` alone, so the merge did not cause them; left for the match-fixes owner (`rules/`, `game/` were not touched here).
 - `npx expo export` iOS (entry-fdf4a3c…hbc, 9.7 MB) and Android (entry-123a91e…hbc, 9.8 MB): built.
 - Noticed in passing: `rules/engine/conditions.ts` has two `case 'commander_identity_colors'` clauses (esbuild warns; the second is dead). Present on every branch.
+
+### Re-run after the match-fixes smoke fix (match-fixes af8decf merged, no conflicts)
+- jest (same set): 256 suites passed (1 skipped), 2,602 tests passed.
+- `npx tsc --noEmit -p .`: 23 = baseline; `table-server` typecheck clean.
+- `scripts/rules-smoke.cts`: ALL GOOD three runs in a row (the `[flow]` failures were the smoke assuming who wins the opening roll, fixed on match-fixes ea3070c). The duplicate `commander_identity_colors` case is gone (af8decf).
+- `scripts/push-smoke.cts`: ALL GOOD. `scripts/retention-smoke.cts`: 8/8.
+- `npx expo export`: iOS (entry-7fbf93d…hbc, 9.7 MB) and Android (entry-7eee289…hbc, 9.8 MB) built.
