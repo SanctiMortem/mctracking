@@ -675,3 +675,94 @@ export const tableSeats = pgTable(
   },
   (table) => [uniqueIndex('table_seats_match_seat_unique').on(table.matchId, table.seat)],
 );
+
+// ─────────────────────────────────────────────
+// match_recordings — M2: one phone recording one match (REC-002)
+// Metadata only. There is no audio column anywhere in this schema: audio
+// stays on the recording phone and goes from there to the recording
+// player's own Deepgram account (ADR-009).
+// status: recording | handed_off | transcribing | analyzing | draft | failed | cancelled
+// ─────────────────────────────────────────────
+export const matchRecordings = pgTable(
+  'match_recordings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    userId: text('user_id').notNull(), // Clerk user ID of the recording player
+    // When "Everyone at the table agrees — start recording" was tapped
+    consentedAt: timestamp('consented_at').notNull(),
+    status: text('status').notNull().default('recording'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [index('match_recordings_match_id_idx').on(table.matchId)],
+);
+
+// ─────────────────────────────────────────────
+// recording_segments — M2: when each local audio file started and ended
+// (REC-002, REC-004). Times are wall-clock, the same clock as match_events.
+// A paused stretch is simply the gap between two segments.
+// ─────────────────────────────────────────────
+export const recordingSegments = pgTable(
+  'recording_segments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    recordingId: uuid('recording_id').notNull().references(() => matchRecordings.id),
+    segmentIndex: integer('segment_index').notNull(),
+    startedAt: timestamp('started_at').notNull(),
+    endedAt: timestamp('ended_at'),
+  },
+  (table) => [uniqueIndex('recording_segments_unique').on(table.recordingId, table.segmentIndex)],
+);
+
+// ─────────────────────────────────────────────
+// match_transcripts — M2: TEMPORARY text of one segment (TRN-002, D1)
+// Kept only until the review is finished (the recap is published), then
+// deleted; `delete_after` (match end + 10 days) is the hard cap, enforced by
+// services/recordings.ts on every read and by the daily cron route.
+// Readable only by the player who recorded it.
+// ─────────────────────────────────────────────
+export interface TranscriptUtterance {
+  /** Wall-clock ms (same clock as match_events.created_at). */
+  start: number;
+  end: number;
+  /** Namespaced per recording: "r<recording short id>:<deepgram speaker>". */
+  speaker: string;
+  text: string;
+}
+
+export const matchTranscripts = pgTable(
+  'match_transcripts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    recordingId: uuid('recording_id').notNull().references(() => matchRecordings.id),
+    segmentIndex: integer('segment_index').notNull(),
+    utterances: jsonb('utterances').$type<TranscriptUtterance[]>().notNull(),
+    deleteAfter: timestamp('delete_after').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('match_transcripts_segment_unique').on(table.recordingId, table.segmentIndex),
+    index('match_transcripts_match_id_idx').on(table.matchId),
+    index('match_transcripts_delete_after_idx').on(table.deleteAfter),
+  ],
+);
+
+// ─────────────────────────────────────────────
+// recap_reports — M2 (R-A4, Play AI-generated content policy): a player reports AI output to the
+// developer. Only WHICH part (kind + key) and who; never the text itself.
+// kind: 'recap' (the whole recap, key 'all') | 'paragraph' | 'moment' | 'debate' | 'event' | 'roast'
+// ─────────────────────────────────────────────
+export const recapReports = pgTable(
+  'recap_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    kind: text('kind').notNull(),
+    key: text('key').notNull(),
+    userId: text('user_id').notNull(), // Clerk user ID of the reporter
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('recap_reports_match_id_idx').on(table.matchId)],
+);

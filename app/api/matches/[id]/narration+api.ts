@@ -8,6 +8,10 @@
  *             { action: 'flag', kind, key }   hide a part for everyone
  *             { action: 'unflag_mine' }       bring back the parts I hid
  *             { action: 'approve' | 'unapprove' }
+ *             { action: 'publish' }          M2: the recording player, 24 h after the draft
+ *             { action: 'report', kind, key }  M2 (R-A4): tell the developer; no text sent
+ *   PUT   → M2: the recording player's phone stores the draft it just wrote
+ *           with its own Claude key (replaces an earlier draft; JSON only)
  *
  * ANL-006, RCP-001, RCP-003 (experimental)
  */
@@ -15,12 +19,18 @@ import { getAuth } from '@/services/auth';
 import {
   FLAG_KINDS,
   type FlagKind,
+  REPORT_KINDS,
+  type ReportKind,
+  publishNarrationEarly,
+  reportNarrationPart,
   flagNarrationPart,
   getNarration,
   setNarrationApproval,
   unflagMyNarrationParts,
 } from '@/services/narration';
 import { narrationWriteResponse } from '@/services/narrationResponse';
+import { readJsonBody, recordingResponse } from '@/services/recordingResponse';
+import { parseRecapPayload, saveRecapFromPhone } from '@/services/recordings';
 import { getRouteParam } from '@/services/route-params';
 
 export async function GET(req: Request) {
@@ -61,8 +71,18 @@ export async function POST(req: Request) {
       }
       return narrationWriteResponse(await flagNarrationPart(userId, id, kind, key));
     }
-    case 'unflag_mine':
+    case 'report': {
+      const kind = body.kind as ReportKind;
+      const key = typeof body.key === 'string' ? body.key.trim() : '';
+      if (!REPORT_KINDS.includes(kind) || !key || key.length > 64) {
+        return Response.json({ error: 'BAD_REQUEST', message: 'report needs a valid kind and key' }, { status: 400 });
+      }
+      return narrationWriteResponse(await reportNarrationPart(userId, id, kind, key));
+    }
+        case 'unflag_mine':
       return narrationWriteResponse(await unflagMyNarrationParts(userId, id));
+    case 'publish':
+      return narrationWriteResponse(await publishNarrationEarly(userId, id));
     case 'approve':
       return narrationWriteResponse(await setNarrationApproval(userId, id, true));
     case 'unapprove':
@@ -70,4 +90,18 @@ export async function POST(req: Request) {
     default:
       return Response.json({ error: 'BAD_REQUEST', message: 'Unknown action' }, { status: 400 });
   }
+}
+
+export async function PUT(req: Request) {
+  const { userId } = await getAuth(req);
+  if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const id = getRouteParam(req, 'id');
+  if (!id) return Response.json({ error: 'BAD_REQUEST', message: 'Missing id' }, { status: 400 });
+
+  const read = await readJsonBody(req);
+  if ('error' in read) return read.error;
+  const payload = parseRecapPayload(read.body);
+  if (typeof payload === 'string') return Response.json({ error: 'BAD_REQUEST', message: payload }, { status: 400 });
+  return recordingResponse(await saveRecapFromPhone(userId, id, payload));
 }
