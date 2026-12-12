@@ -9,13 +9,14 @@
  * Reads the board's state, where this phone's own seat is seat 0 (see OpponentStrip).
  */
 import { Feather } from '@expo/vector-icons';
-import { memo, type ReactNode, useEffect, useState } from 'react';
+import { memo, type ReactNode, useContext, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { TableEvent, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
+import { HitFloat, DamageHits, useCombatLook } from './combatLook';
 import { BoardCard } from './BoardCard';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
 import { OpponentStrip } from './OpponentStrip';
@@ -55,6 +56,8 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const marks = turnMarks(state);
+  const calm = useCombatLook() === 'calm';
+  const hits = useContext(DamageHits);
   const me = state.players[SEAT];
   const others = state.players.filter((p) => p.seat !== SEAT);
   const cmdr = commanderDamageLines(state, SEAT);
@@ -84,6 +87,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
                   <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
                   <Text style={styles.life}>{p.life}</Text>
                 </View>
+                {calm && hits.get(`seat:${p.seat}`) ? <HitFloat key={hits.get(`seat:${p.seat}`)!.key} n={hits.get(`seat:${p.seat}`)!.n} /> : null}
                 <View style={styles.line}>
                   <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('players.poison', { n: p.poison }) : tw('players.cards', { n: hand })}</Text>
                   {p.lost ? <Text style={styles.small}>{tw('players.lost')}</Text>
@@ -99,6 +103,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
       <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && others.length > 0 && styles.chipHalf, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
         <Feather name="heart" size={14} color={T.accent} />
         <Text style={styles.lifeValue}>{me.life}</Text>
+        {calm && hits.get(`seat:${SEAT}`) ? <HitFloat key={hits.get(`seat:${SEAT}`)!.key} n={hits.get(`seat:${SEAT}`)!.n} /> : null}
         {me.poison > 0 ? (
           <>
             <Feather name="droplet" size={13} color={T.danger} />

@@ -10,6 +10,7 @@ import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
+import { HitFloat, useCombatLook, useHit } from './combatLook';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
 import { imageSource } from '@/components/ui/imageSource';
@@ -69,6 +70,10 @@ interface Props {
 
 export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types }: Props) {
   const styles = useThemedStyles(createStyles);
+  const calm = useCombatLook() === 'calm';
+  // Damage just dealt to this card floats over it (calm look; never on a peek or the dragged ghost).
+  const hitNow = useHit(card?.iid ?? '');
+  const hit = peek || large ? null : hitNow;
   const height = width * CARD_RATIO;
   const faceDown = !!card?.faceDown && !peek;
   // Face down (708): the card back, with what everyone can see on it: its 2/2 (and counters, pumps),
@@ -161,7 +166,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       ) : null}
       {pt ? (
         <View style={[styles.ptWrap, { right: width * 0.035, bottom: width * 0.035 }]} pointerEvents="none">
-          {pt.damage ? <Text style={[styles.ptDamage, { fontSize: Math.max(8, Math.min(12, width * 0.15)) }]}>{`${pt.damage} dmg`}</Text> : null}
+          {pt.damage ? <Text style={[styles.ptDamage, calm && styles.ptDamageCalm, { fontSize: Math.max(8, Math.min(12, width * 0.15)) }]}>{`${pt.damage} dmg`}</Text> : null}
           {/* Over the printed P/T box (bottom right), in another colour when it's higher or lower than printed. */}
           <View style={[styles.ptBadge, { minWidth: width * 0.24 }, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
             <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
@@ -174,6 +179,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
         </View>
       ) : null}
       {combat ? <CombatBadge combat={combat} width={width} radius={radius} name={face.name} /> : null}
+      {hit && calm ? <HitFloat key={hit.key} n={hit.n} size={Math.max(12, Math.min(22, width * 0.28))} /> : null}
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
   );
@@ -182,12 +188,13 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
 /** An attacker's red frame and badge ("→ Ana", "Blocked by Bear"), or a blocker's badge ("Blocking Cobra"). */
 function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Props['combat']>; width: number; radius: number; name: string }) {
   const styles = useThemedStyles(createStyles);
+  const calm = useCombatLook() === 'calm';
   const attacker = combat.role === 'attacker';
   return (
     <>
-      {attacker ? <View style={[styles.attackFrame, { borderRadius: radius }]} pointerEvents="none" /> : <View style={[styles.blockFrame, { borderRadius: radius }]} pointerEvents="none" />}
-      <View style={[styles.combatBadge, attacker ? styles.attackBadge : styles.blockBadge]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? 'attacking, ' : ''}${combat.label}`}>
-        <Text style={[styles.combatText, attacker && styles.attackText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]} numberOfLines={2}>
+      {attacker ? <View style={[styles.attackFrame, calm && styles.attackFrameCalm, { borderRadius: radius }]} pointerEvents="none" testID={calm ? 'attack-frame-calm' : 'attack-frame'} /> : <View style={[styles.blockFrame, calm && styles.blockFrameCalm, { borderRadius: radius }]} pointerEvents="none" />}
+      <View style={[styles.combatBadge, attacker ? (calm ? styles.attackBadgeCalm : styles.attackBadge) : (calm ? styles.blockBadgeCalm : styles.blockBadge)]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? 'attacking, ' : ''}${combat.label}`}>
+        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]} numberOfLines={2}>
           {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
         </Text>
       </View>
@@ -232,6 +239,13 @@ const createStyles = tableStyles((T) => ({
   sick: { position: 'absolute', top: 2, right: 2, paddingHorizontal: 3, borderRadius: 5, backgroundColor: T.overlay },
   sickText: { fontFamily: T.fontMedium, color: T.muted, fontStyle: 'italic' },
   attackFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 3, borderColor: T.danger },
+  // Calm (Labs "Combat damage display", the default): the theme's gold, thinner; quiet badges.
+  attackFrameCalm: { borderWidth: 2, borderColor: T.accent },
+  blockFrameCalm: { borderColor: T.muted },
+  attackBadgeCalm: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.accent },
+  blockBadgeCalm: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.line },
+  attackTextCalm: { color: T.accent },
+  ptDamageCalm: { color: T.text, backgroundColor: T.overlay },
   blockFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 2, borderColor: T.text, borderStyle: 'dashed' },
   combatBadge: { position: 'absolute', left: 2, right: 2, top: '38%', alignItems: 'center', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 5 },
   attackBadge: { backgroundColor: T.danger },

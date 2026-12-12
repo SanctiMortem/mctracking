@@ -57,31 +57,45 @@ describe('the damage plan, on every phone', () => {
     expect(during.zIndex).toBeGreaterThan(25);
   });
 
-  it("Gabo's phone, before damage: the plan in lines", () => {
+  const rows = () => screen.getAllByTestId('combat-row').map((r) => r.props.accessibilityLabel as string);
+  const totals = () => screen.getAllByTestId('combat-total').map((r) => [r.props.children].flat(5).map((c: any) => (typeof c === 'string' ? c : c?.props?.children ?? '')).join(''));
+
+  it("Gabo's phone, before damage: one row per attacker — whom, blocked by, damage each way — and Ana's life after", () => {
     const g = dividing();
     render(<CombatPanel state={g.t} behaviourOf={g.behaviourOf} />);
     expect(screen.getByText('⚔ Combat · you attack')).toBeTruthy();
     expect(screen.getByText('Before damage')).toBeTruthy();
-    for (const l of ['Maw deals 2 to Bear', 'Maw: 2 tramples over to Ana', 'Unblocked: Kaalia deals 2 to Ana', 'Bear deals 2 to Maw']) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
+    expect(rows()).toEqual(['Maw. Ana, blocked by Bear, Bear. 6 out, 4 back. Died: —', 'Kaalia. Ana · unblocked. 2 out. Died: —']);
+    expect(totals()).toEqual(['Ana · took 4 · life 40 → 36']);
   });
 
-  it("Ana's phone: the same plan, 'you' for her", () => {
+  it("Ana's phone: the same table, 'you' for her", () => {
     const g = dividing();
     render(<CombatPanel state={anaView(g.t)} behaviourOf={g.behaviourOf} />);
     expect(screen.getByText('⚔ Combat · Gabo attacks')).toBeTruthy();
-    expect(screen.getByText('Maw: 2 tramples over to you')).toBeTruthy();
-    expect(screen.getByText('Unblocked: Kaalia deals 2 to you')).toBeTruthy();
+    expect(rows()[1]).toBe('Kaalia. you · unblocked. 2 out. Died: —');
+    expect(totals()).toEqual(['you · took 4 · life 40 → 36']);
   });
 
-  it('after damage: what was dealt, with the division Gabo chose', () => {
+  it('after damage: what was dealt and what died (both Bears, gone from the board but still named)', () => {
     const g = dividing();
     g.act({ kind: 'answer', seat: 0, answer: [3, 3, 0] });
     expect(g.t.step).toBe('main2');
     render(<CombatPanel state={anaView(g.t)} behaviourOf={g.behaviourOf} />);
     expect(screen.getByText('⚔ Last combat')).toBeTruthy();
-    expect(screen.getAllByText('Maw dealt 3 to Bear')).toHaveLength(2);
-    expect(screen.getByText('Unblocked: Kaalia dealt 2 to you')).toBeTruthy();
+    expect(screen.getByText('Dealt')).toBeTruthy();
+    expect(rows()).toEqual(['Maw. you, blocked by Bear, Bear. 6 out, 4 back. Died: Bear, Bear', 'Kaalia. you · unblocked. 2 out. Died: —']);
     expect(screen.queryByText('Before damage')).toBeNull();
+  });
+
+  it("tapping a row opens that card's details; names wrap, never cut (no numberOfLines)", () => {
+    const g = dividing();
+    const onOpen = jest.fn();
+    render(<CombatPanel state={g.t} behaviourOf={g.behaviourOf} onOpen={onOpen} />);
+    fireEvent.press(screen.getAllByTestId('combat-row')[0]);
+    expect(onOpen).toHaveBeenCalledWith(g.field('Maw')[0]);
+    expect(screen.getByText('Tap a row to see the card')).toBeTruthy();
+    for (const t of screen.UNSAFE_getAllByType(require('react-native').Text)) expect(t.props.numberOfLines).toBeUndefined();
   });
 
   it('the divide sheet: starts at the engine division; trample short blocks Confirm', () => {

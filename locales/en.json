@@ -878,6 +878,30 @@
     "unavailable": "This card could not be loaded. Try again in a moment."
   },
   "table": {
+    "combat": {
+      "titleYou": "Combat · you attack",
+      "titleThem": "Combat · {{name}} attacks",
+      "titleLast": "Last combat",
+      "before": "Before damage",
+      "dealt": "Dealt",
+      "attacker": "Attacker",
+      "against": "Against",
+      "damage": "Damage",
+      "died": "Died",
+      "blockedBy": "blocked by {{names}}",
+      "unblocked": "unblocked",
+      "dealtShort": "{{n}} out",
+      "takenShort": "{{n}} back",
+      "you": "you",
+      "players": "Players",
+      "took": "took {{n}}",
+      "commander": "{{n}} commander",
+      "life": "life {{from}} → {{to}}",
+      "lifeNow": "life {{n}}",
+      "tapHint": "Tap a row to see the card",
+      "fold": "Fold the combat display",
+      "show": "Show combat"
+    },
     "tokenArt": {
       "changeArt": "Change art…",
       "changeArtHint": "another printed token",

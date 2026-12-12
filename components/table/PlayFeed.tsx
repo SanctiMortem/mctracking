@@ -16,6 +16,7 @@ import { snapshotOf } from '@/rules/engine/live';
 
 import { BoardCard } from './BoardCard';
 import { tableStyles } from './Sheet';
+import { Z } from './layers';
 
 export interface Play {
   id: string;
@@ -113,7 +114,7 @@ const PlayCard = memo(function PlayCard({ play, state, onDone, onOpen }: { play:
 });
 
 const createStyles = tableStyles((T) => ({
-  feed: { position: 'absolute' as const, left: 8, top: 120, gap: 6, zIndex: 25 },
+  feed: { position: 'absolute' as const, left: 8, top: 120, gap: 6, zIndex: Z.feed },
   item: { borderRadius: 10, backgroundColor: T.panel, borderWidth: 1, borderColor: T.accent, padding: 6, maxWidth: 200 },
   press: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   caption: { fontFamily: T.fontMedium, color: T.text, fontSize: 12, flexShrink: 1 },

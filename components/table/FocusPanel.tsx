@@ -22,6 +22,7 @@ import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
 import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
 import { ZONE_LABEL } from './TableSheets';
+import { Z } from './layers';
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
 
@@ -249,7 +250,7 @@ const createStyles = tableStyles((T) => ({
     backgroundColor: T.panel,
     borderBottomWidth: 1,
     borderBottomColor: T.line,
-    zIndex: 20,
+    zIndex: Z.details,
   },
   cardColumn: { alignItems: 'center' as const, justifyContent: 'center' as const },
   side: { flex: 1, minWidth: 0, gap: 8 },

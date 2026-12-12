@@ -189,3 +189,10 @@ Labs switch **Play against the computer** (shown only with Virtual table + Rules
 - **Narrow bottom bar** (< 430 pt portrait): `compact` turn buttons, an icon for the pass setting, the zones button without words. Test in `holdPassBar`.
 - **Combat summary**: top right during the game, scrolls, above the hand arc; at game over a centred card on top (`CombatPanel over`). Test in `damagePlanUi`.
 - **Land-mana triggers**: every one applies (already so in `manaFromTapping`); regression tests in `manaTriggers` (Resurgent + Wake + Heartbeat = 4; a landfall mana trigger + Resurgent = 3).
+
+## Table round 2 from Gabo's phone (2026-12-12)
+
+- **Layers**: `components/table/layers.ts` holds every table overlay's z-order; card details (FocusPanel) are the top layer on the table, CardPeek is the last Modal rendered. `combatLayers.test` fails on a stray zIndex number in components/table.
+- **Combat table**: `combatTable.ts` (pure) → CombatPanel: one row per attacker (piles of identical unblocked attackers merged, ×N), against / blocked by, damage out and back, died; a line per player hit (took, commander, life). Rows open the card (CardPeek). Words in `table.combat` (EN/ES).
+- **Combat damage display** (Labs, `services/labs/combatDisplay.ts`): calm by default (gold frames, `HitFloat` "−N" over the card or player chip from new dealt lines, `useDamageHits`), classic = the old red. `combatLook.tsx`.
+- **Card drag vs pinch**: `dragIntent.ts` (pure) decides; DraggableCard's pan is `manualActivation`; a second finger (on the card, or anywhere: the camera's pinch counts fingers into `useCameraFingers`) fails a pending drag or cuts one under way (the card snaps back, no drop).

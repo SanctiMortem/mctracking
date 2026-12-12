@@ -878,6 +878,30 @@
     "unavailable": "No se pudo cargar esta carta. Inténtalo de nuevo en un momento."
   },
   "table": {
+    "combat": {
+      "titleYou": "Combate · atacas tú",
+      "titleThem": "Combate · ataca {{name}}",
+      "titleLast": "Último combate",
+      "before": "Antes del daño",
+      "dealt": "Daño hecho",
+      "attacker": "Atacante",
+      "against": "Contra",
+      "damage": "Daño",
+      "died": "Murió",
+      "blockedBy": "bloqueado por {{names}}",
+      "unblocked": "sin bloquear",
+      "dealtShort": "{{n}} hecho",
+      "takenShort": "{{n}} recibido",
+      "you": "ti",
+      "players": "Jugadores",
+      "took": "recibió {{n}}",
+      "commander": "{{n}} de comandante",
+      "life": "vida {{from}} → {{to}}",
+      "lifeNow": "vida {{n}}",
+      "tapHint": "Toca una fila para ver la carta",
+      "fold": "Plegar el combate",
+      "show": "Ver el combate"
+    },
     "tokenArt": {
       "changeArt": "Cambiar arte…",
       "changeArtHint": "otra ficha impresa",

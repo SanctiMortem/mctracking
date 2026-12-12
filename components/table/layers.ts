@@ -1,0 +1,24 @@
+/**
+ * The table's layers, bottom to top, in one place (Gabo, 2026-12-12: the combat notice covered a card's
+ * details and their close button). Everything here lives inside the table area; sheets and pickers are
+ * Modals and sit above all of it, with the card peek (CardPeek) rendered last so it comes up over them.
+ *
+ *   battlefield (the camera's world)
+ *   rails and the turn label · the stack's top · the play feed and the closed hand · the open hand
+ *   the combat notice · small pop-ups (zones, pass setting) · the game-over combat card
+ *   card details (FocusPanel) — always the top layer on the table
+ *   the dragged card's ghost (only while a finger holds it)
+ */
+export const Z = {
+  rail: 22,
+  turnLabel: 22,
+  stackTop: 24,
+  feed: 25,
+  handStrip: 25,
+  handFan: 30,
+  combat: 32,
+  pop: 40,
+  combatOver: 45,
+  details: 60,
+  ghost: 1000,
+} as const;
