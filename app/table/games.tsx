@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
@@ -22,6 +22,8 @@ export default function TableGamesScreen() {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  // Opened from a pod's screen: that pod is chosen for the new table.
+  const params = useLocalSearchParams<{ group_id?: string }>();
   const insets = useSafeAreaInsets();
   const { getToken, userId } = useAuth();
   // Clerk's getToken identity is unstable — hold it in a ref, never in deps.
@@ -49,7 +51,7 @@ export default function TableGamesScreen() {
 
   // ── New table ──────────────────────────────────────────────────────────────
   const { groups } = useGroups();
-  const [groupId, setGroupId] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<string | null>(params.group_id ?? null);
   useEffect(() => {
     if (!groupId && groups.length > 0) setGroupId(groups[0].group.id);
   }, [groups, groupId]);

@@ -161,7 +161,48 @@ export async function listOpenTables(userId: string): Promise<OpenTable[]> {
     .where(and(eq(players.accountUserId, userId), eq(matches.mode, 'table'), eq(matches.status, 'in_progress')));
   const ids = [...new Set(mine.map((m) => m.matchId))];
   if (ids.length === 0) return [];
+  return [...(await tablesWithSeats(ids, userId)).values()];
+}
 
+export type PodTable = OpenTable & {
+  status: 'in_progress' | 'completed';
+  endedAt: string | null;
+  /** The viewer has a seat: they can open (resume) it. */
+  mine: boolean;
+};
+
+const POD_TABLES_SHOWN = 30;
+
+/**
+ * A pod's table games, in progress and finished (abandoned ones are left out), newest first.
+ * Only for pod members: the caller checks membership first (`getMembership`, as the pod's members
+ * and decks routes do). A table game made without a pod has no `group_id` and is in no pod.
+ * Still a Labs test: this does not put table games in stats or the match history.
+ */
+export async function listPodTables(groupId: string, userId: string): Promise<PodTable[]> {
+  const rows = await db
+    .select({ id: matches.id, status: matches.status, endedAt: matches.endedAt })
+    .from(matches)
+    .where(and(eq(matches.groupId, groupId), eq(matches.mode, 'table'), inArray(matches.status, ['in_progress', 'completed'])))
+    .orderBy(desc(matches.createdAt))
+    .limit(POD_TABLES_SHOWN);
+  if (rows.length === 0) return [];
+  const withSeats = await tablesWithSeats(rows.map((r) => r.id), userId);
+  return rows
+    .filter((r) => withSeats.has(r.id))
+    .map((r) => {
+      const t = withSeats.get(r.id)!;
+      return {
+        ...t,
+        status: r.status as PodTable['status'],
+        endedAt: r.endedAt ? r.endedAt.toISOString() : null,
+        mine: t.seats.some((x) => x.isMe),
+      };
+    });
+}
+
+/** The seats of these table games (names, decks, which one is the viewer's), newest game first. */
+async function tablesWithSeats(ids: string[], userId: string): Promise<Map<string, OpenTable>> {
   const rows = await db
     .select({
       matchId: matches.id,
@@ -190,5 +231,5 @@ export async function listOpenTables(userId: string): Promise<OpenTable[]> {
     t.seats.push({ seat: r.seat, name: r.name, deckName: r.deckName, isMe: r.accountUserId === userId });
     out.set(r.matchId, t);
   }
-  return [...out.values()];
+  return out;
 }

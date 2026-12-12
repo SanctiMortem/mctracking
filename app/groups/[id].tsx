@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { PodTableGames } from '@/components/groups/PodTableGames';
 import { usePodMembers, type PodMemberData } from '@/hooks/usePodMembers';
 import { useGroups } from '@/hooks/useGroups';
 import { useAccountPlayer } from '@/contexts/AccountPlayerContext';
@@ -183,6 +184,8 @@ export default function PodDetailScreen() {
           renderItem={renderMember}
           contentContainerStyle={styles.listContent}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
+          // Labs "Virtual table" only: nothing at all (no row, no request) with it off.
+          ListFooterComponent={id ? <PodTableGames groupId={id} /> : null}
           onRefresh={refresh}
           refreshing={loading}
         />

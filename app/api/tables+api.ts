@@ -7,9 +7,12 @@
  *   address the phones open.
  * GET /api/tables
  *   Table games in progress where you have a seat.
+ * GET /api/tables?group_id=<pod>
+ *   That pod's table games (in progress and finished), for pod members only (403 otherwise).
  */
 import { getAuth } from '@/services/auth';
-import { createTableGame, listOpenTables, type CreateTableInput } from '@/services/tables';
+import { getMembership } from '@/services/groups';
+import { createTableGame, listOpenTables, listPodTables, type CreateTableInput } from '@/services/tables';
 
 export async function POST(req: Request) {
   const { userId } = await getAuth(req);
@@ -59,7 +62,14 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   const { userId } = await getAuth(req);
   if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  const groupId = new URL(req.url).searchParams.get('group_id');
   try {
+    if (groupId !== null) {
+      if (!/^[0-9a-f-]{36}$/i.test(groupId)) return Response.json({ error: 'BAD_REQUEST', message: 'group_id' }, { status: 400 });
+      // The same pod-membership check as the pod's members and decks routes.
+      if (!(await getMembership(groupId, userId))) return Response.json({ error: 'FORBIDDEN', message: 'Not a member of this group' }, { status: 403 });
+      return Response.json({ success: true, data: await listPodTables(groupId, userId) });
+    }
     return Response.json({ success: true, data: await listOpenTables(userId) });
   } catch (e) {
     console.error('[GET /api/tables]', e);
