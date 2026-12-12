@@ -878,6 +878,8 @@
       "ok": "OK"
     },
     "cast": {
+      "playAsLand": "Jugar como tierra: {{name}}",
+      "castFace": "Lanzar {{name}}",
       "backFace": "la cara de atrás ·",
       "backFaceByHand": "la cara de atrás · paga su coste a mano",
       "needsPermission": "solo si una carta te deja lanzarla desde aquí (601.3): el motor te preguntará",

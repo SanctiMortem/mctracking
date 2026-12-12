@@ -23,7 +23,7 @@ import { tw } from '@/components/table/words';
 import { altCosts, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
-import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf } from '@/rules/engine/halves';
+import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf, ownTypeLine } from '@/rules/engine/halves';
 import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { spellCost, unlockCost } from '@/rules/engine/costs';
@@ -637,7 +637,13 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const out: CardAction[] = [];
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
-    const isLand = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
+    // A double-faced card is its front face everywhere but the battlefield (712.8a): "Instant // Land"
+    // is an instant in the hand, not a land. Split / adventure cards: the joined line or the permanent half.
+    const frontType = def?.faces?.[0]?.typeLine ?? ownTypeLine(def);
+    const isLand = /\bLand\b/.test(frontType.split(' — ')[0]);
+    // 712.3 / 712.12: a modal double-faced card with a land face may be played as that face; a transforming one may not (712.8a).
+    const mdfc = !!def?.faces && def.faces.length === 2 && isModalDfc(def);
+    const landFace = (k: number) => mdfc && /\bLand\b/.test((def!.faces![k]?.typeLine ?? '').split(' — ')[0]);
     const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
     // "You may play lands from your graveyard", "you may play lands and cast spells from the top of your library".
     if (zone && zone !== 'hand' && zone !== 'battlefield' && !onStack) {
@@ -649,7 +655,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (zone && zone !== 'battlefield' && (zone !== 'library' || grant) && !onStack) {
       // 716.3d: a land exiled on an adventure is played from there (a land drop), by the player who cast its Adventure.
       const landAway = isLand && zone === 'exile' && !grant && (s.adventures ?? []).includes(iid) && card.owner === SEAT;
-      if (isLand && (zone === 'hand' || grant?.mode === 'play' || landAway)) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
+      if (isLand && (zone === 'hand' || grant?.mode === 'play' || landAway)) { const d = why({ kind: 'land' }); out.push({ label: landFace(1) ? tw('cast.playAsLand', { name: def!.faces![0].name }) : 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, ...(landFace(1) ? { face: 0 } : {}) }); } }); }
       // 305.9, 716.3: a land with an Adventure: the land is played, its Adventure is cast as a spell.
       const landTrip = isLand && layoutOf(def) === 'adventure' && b?.faces.length === 2 && !landAway ? halvesOf(def)?.[1] : undefined;
       if (landTrip && (zone === 'hand' || grant)) {
@@ -659,12 +665,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       // 712.12: a modal double-faced card with a land back face can be played as that land.
       const back = def?.faces?.[1];
       // (From exile too when an effect says "you may play that card": either face, 712.12. Not from a graveyard: there it is only its front face, 712.8a.)
-      if (!isLand && (zone === 'hand' || grant?.mode === 'play') && back && /\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
+      // Shown greyed out with why when the land drop is used or it isn't the time (305.1-2), never hidden.
+      if ((zone === 'hand' || grant?.mode === 'play') && back && landFace(1)) {
         const d = why({ kind: 'land' });
-        out.push({ label: `Play ${back.name} (land)`, hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
+        out.push({ label: tw('cast.playAsLand', { name: back.name }), hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
       }
       if (!isLand) {
-        const d = why({ kind: 'cast' });
+        // A modal double-faced card's front is cast at its own face's timing (an instant // land at instant speed).
+        const d = why(mdfc ? { kind: 'cast', typeLine: frontType } : { kind: 'cast' });
         const dPlain = d;
         // 601.3: from a graveyard or exile a card is cast only when something lets you; with nothing the engine sees, the button says so (the engine then asks).
         const unseen = (zone === 'graveyard' || zone === 'exile') && !grant && !playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, 'cast')
@@ -692,7 +700,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
           if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · ${isOmen(def) ? tw('cast.omenThen') : `then exiled, to cast ${halves[0].name} later`}`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
         } else if (halves && layout === 'room') {
           halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
-        } else out.push({ label: 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        } else out.push({ label: mdfc ? tw('cast.castFace', { name: def!.faces![0].name }) : 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
         // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
         if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
           const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });
