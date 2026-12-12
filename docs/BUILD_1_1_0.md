@@ -277,12 +277,32 @@ pnpm push-smoke      # in table-server, in another terminal
 ## M2 recorder progress (branch `claude/recorder-m2-cf8573`)
 
 Resume from here if a run is interrupted. Design: ADR-009 / ADR-010 in `docs/planning/07_ARCHITECTURE.md`.
+Code: `services/recording/*` (phone), `services/recordings.ts` + routes under `app/api/matches/[id]/` (server),
+`components/recording/*`, `app/match/[id]/record.tsx`. Tests: `__tests__/unit/services/recording/` (65).
 
-- [x] Schema + hand-written migration `docs/migrations/0020_match_recordings.sql` (not applied anywhere)
-- [x] Server: recordings / segments / transcripts / recap-input routes, PUT narration, transcript deleted at publish and at the 10-day cap (+ daily cron)
-- [ ] Phone: recorder service (5-minute files, pause, background), local store, deletion rules
-- [ ] Phone: Deepgram client (`mip_opt_out=true`), retry, transcript upload, audio deleted on success
-- [ ] Phone: Claude analysis with the player's key, draft saved
-- [ ] UI: tell-your-table screen, indicator, pipeline card, recap "quotes are kept" line, launch sweep
-- [ ] `purgeRecordingData()` for sign-out / account deletion (called by the settings session)
-- [ ] Tests, typecheck, `expo export` iOS + Android
+Done:
+- [x] Schema + hand-written migration `docs/migrations/0020_match_recordings.sql` (**not applied anywhere**)
+- [x] Server: `recordings`, `transcripts`, `recap-input` routes, `PUT narration`; JSON only, 2 MB cap; transcript deleted when the recap publishes, at the 10-day cap on read, and by the daily cron (`vercel.json` crons, needs `CRON_SECRET` in Vercel)
+- [x] Phone: recorder (AAC mono 32 kbps, ~5-minute files cut only in the foreground, pause, interruption → paused, background audio / Android FGS), local store in the private cache folder
+- [x] Phone: Deepgram client (`mip_opt_out=true` on every request, key only to api.deepgram.com), backoff retry, audio deleted the moment Deepgram answers, text kept locally only until the server stored it
+- [x] Phone: Claude analysis with the player's key (`claude-opus-5-5`, one call, strict JSON, validated), draft saved
+- [x] UI: Record button + indicator in the tracker header, tell-your-table screen (+ mic pre-screen, Android notification permission, key test, 5-second "say yes" banner), pipeline card on results and match detail, launch sweep (72 h + leftovers prompt), recap "AI-written" label and "quotes are kept" note
+- [x] `purgeRecordingData()` (`services/recording/purge.ts`); also called automatically when the app sees a sign-out
+- [x] `deleteRecordingRows(userId, matchIds)` in `services/recordings.ts` for the account-deletion code
+- [x] `npx tsc --noEmit -p .` = 23 errors (baseline); `npx expo export` iOS + Android bundles build
+
+Left (other session / owner / device):
+- [ ] Settings session: mount `<RecordingStorageRow />` (components/recording) in Settings → AI features; call `purgeRecordingData()` in sign-out and account deletion; call `deleteRecordingRows(userId, personalMatchIds)` in `services/account.ts` before deleting matches
+- [ ] Apply migration 0020 to `mtg-tracker-prod` before the server deploy; set `CRON_SECRET` in Vercel
+- [ ] Phone test on a real iPhone and Android (see the report / below)
+- [ ] Not built: REC-006 first phone stopping when another takes over, ANL-005 relabel, RCP-004 rewrite at publish, R-A4 "Report this recap", Wi-Fi-only default, custom Android notification text
+
+### Phone test (each platform, 1.1.0 dev or store build)
+
+1. Settings → AI features on (consent), connect both keys. Start an account match.
+2. Tracker header shows **● Record**. Tap it → tell-your-table → **Everyone agrees** → mic prompt (first time) → Android: notification prompt → "Say yes out loud now" for 5 s → back to the tracker with the red **● Recording** pill and a running clock. Android: a "Recording audio" notification is shown.
+3. Lock the screen for 10 minutes, talking at the table. Unlock: the pill is still red and the clock counts ~10 minutes more.
+4. Tap the pill: it turns grey (Paused). Tap again → menu → Resume.
+5. Close the match (win). On results the **AI recap** card shows Transcribing n of m → Writing the recap → Draft ready.
+6. Match detail shows the draft recap with "Written by AI…" and the "quotes are kept" note. Every seated account player approves → the recap is published.
+7. Confirm deletion: no `match-recordings` folder content (Settings line reads "No recorded audio"), and in the DB `select count(*) from match_transcripts where match_id = '<id>'` is 0. Also try: abandon a recorded match → audio gone at once; sign out mid-recording → nothing left.

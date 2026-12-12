@@ -5,7 +5,7 @@
  * Shown full-screen on the tracker phone every time a recording starts (and so again after the app
  * was restarted mid-match, and on a takeover phone). Recording starts only on the deliberate
  * "Everyone at the table agrees" tap; then the screen asks everyone to say yes out loud, so the
- * table's agreement is on the recording.
+ * table's agreement is on the recording (5-second banner, docs/legal/APP_REVIEW_NOTES_1_1_0.md §5).
  *
  * Before the first system microphone prompt a one-button explanation is shown (HIG pre-alert).
  * Android also needs notifications on, because its microphone foreground service shows one.
@@ -45,6 +45,13 @@ export default function RecordScreen() {
     if (router.canDismiss()) router.dismiss();
     else router.replace(`/match/${id}/tracker` as never);
   }, [router, id]);
+
+  // "Say yes out loud now" stays 5 seconds, then the tracker comes back (the button skips the wait).
+  useEffect(() => {
+    if (stage !== 'sayYes') return;
+    const timer = setTimeout(close, 5000);
+    return () => clearTimeout(timer);
+  }, [stage, close]);
 
   // The gate can close while this screen is open (keys removed elsewhere): leave.
   useEffect(() => {

@@ -466,3 +466,23 @@ export async function saveRecapFromPhone(
     .where(and(eq(matchRecordings.matchId, matchId), eq(matchRecordings.userId, userId)));
   return { data: { saved: true } };
 }
+
+// ─── Account deletion (for services/account.ts, owned by the settings session) ──
+
+/**
+ * Removes recording rows that would otherwise survive an account deletion or block it with foreign
+ * keys. Call BEFORE deleting matches: `matchIds` = the matches being hard-deleted; plus everything
+ * the user recorded anywhere. Sequential, re-runnable (no transactions on Neon HTTP).
+ */
+export async function deleteRecordingRows(userId: string, matchIds: string[]): Promise<void> {
+  const own = await db.select({ id: matchRecordings.id }).from(matchRecordings).where(eq(matchRecordings.userId, userId));
+  const ofMatches =
+    matchIds.length > 0
+      ? await db.select({ id: matchRecordings.id }).from(matchRecordings).where(inArray(matchRecordings.matchId, matchIds))
+      : [];
+  const ids = [...new Set([...own, ...ofMatches].map((r) => r.id))];
+  if (ids.length === 0) return;
+  await db.delete(matchTranscripts).where(inArray(matchTranscripts.recordingId, ids));
+  await db.delete(recordingSegments).where(inArray(recordingSegments.recordingId, ids));
+  await db.delete(matchRecordings).where(inArray(matchRecordings.id, ids));
+}

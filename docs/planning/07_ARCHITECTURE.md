@@ -340,6 +340,34 @@ Los cambios de vida/poison/commander damage se mantienen en estado local (React 
 - ✅ Crash recovery: si la app crashea, los eventos ya persistidos permiten reconstruir el estado
 - ⚠️ Requiere reconexión para persistir — modo offline degrada (BR-AUTH-01 + §8 Offline)
 
+### ADR-009: M2 — keys on the phone, audio never on our server, transcript only until the review ends
+
+| Attribute | Value |
+| --- | --- |
+| **Date** | 2026-12-11 |
+| **Status** | Accepted ✅ (Gabo's decisions D1–D3, docs/planning/M2/PRIVACY_REQUIREMENTS.md §5) |
+| **Issues** | ADR-009, REC-002, REC-004, TRN-001, TRN-002, RCP-004 |
+
+**Decision:**
+1. The Claude and Deepgram keys live only in the phone's secure storage and go only to their own provider. The recording player's keys are the only ones used for a recording.
+2. Only the phone that taps "Everyone at the table agrees" records. Audio is written to local ~5-minute AAC files in the app's private cache folder (excluded from backups) and uploaded from the phone straight to Deepgram (`mip_opt_out=true`) when the match is closed. **No audio ever reaches our server** and no route accepts anything but JSON.
+3. Each file is deleted the moment Deepgram returns its text. The text is kept on the phone only until our server has stored it. Cancel / abandon deletes all audio at once; leftovers are deleted 72 hours after recording; sign-out and account deletion delete everything (`purgeRecordingData`).
+4. Our server stores recording metadata (consent time, segment times, status) and the transcript **text** in `match_transcripts`, readable only by the player who recorded. It is deleted as soon as the review is finished (every seated account player approved → the recap publishes), and at the latest 10 days after the match (on every read, and by the daily `/api/cron/purge-transcripts`). At that deadline the draft also publishes as it stands, flagged parts left out.
+5. The analysis runs on the recording phone with the recording player's Claude key; the result (recap, annotations with short evidence quotes, speaker map with evidence) is stored on our server with the match and **kept** (D2).
+6. Settled hypotheses: H1 — no rewrite step at publish in this version: flagged parts are hidden from every read, so publishing never needs the transcript. H2 — the transcript's hard deadline is 10 days after the match, enforced on the server.
+
+**Alternatives considered:** transcript on the phone only (strongest promise, but cross-phone hand-off could not be merged) — rejected by D1; server-side proxy for keys — rejected (keys would reach us).
+
+### ADR-010: M2 — analysis model, call shape, validation
+
+| Attribute | Value |
+| --- | --- |
+| **Date** | 2026-12-11 |
+| **Status** | Accepted ✅ |
+| **Source** | SPIKE-001 runs of 2026-11-26 (scripts/spike-narration/out, not in git) |
+
+**Decision:** one Messages API call per match does speaker mapping, attribution and the narrative together (the shape that explained 89/90 and 18/18 log entries in the spike, at about $0.28–0.48 per hour of audio). Model `claude-opus-5-5` (same as the spike and the existing report/roast code), effort `high`, `output_config.format` = strict JSON schema; the phone validates the JSON again (`parseAnalysis`) and retries an invalid answer once. An annotation is stored only when attributed, not `unknown`, confidence ≥ 0.6, and its event and player really belong to the match. Long matches are not chunked yet (the longest spike match fit in one call with room to spare); revisit if a match exceeds the context window.
+
 ---
 
 ## RBAC — Matriz de Permisos por Módulo
