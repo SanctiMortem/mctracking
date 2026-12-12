@@ -8,6 +8,7 @@
  *             { action: 'flag', kind, key }   hide a part for everyone
  *             { action: 'unflag_mine' }       bring back the parts I hid
  *             { action: 'approve' | 'unapprove' }
+ *             { action: 'publish' }          M2: the recording player, 24 h after the draft
  *             { action: 'report', kind, key }  M2 (R-A4): tell the developer; no text sent
  *   PUT   → M2: the recording player's phone stores the draft it just wrote
  *           with its own Claude key (replaces an earlier draft; JSON only)
@@ -20,6 +21,7 @@ import {
   type FlagKind,
   REPORT_KINDS,
   type ReportKind,
+  publishNarrationEarly,
   reportNarrationPart,
   flagNarrationPart,
   getNarration,
@@ -79,6 +81,8 @@ export async function POST(req: Request) {
     }
         case 'unflag_mine':
       return narrationWriteResponse(await unflagMyNarrationParts(userId, id));
+    case 'publish':
+      return narrationWriteResponse(await publishNarrationEarly(userId, id));
     case 'approve':
       return narrationWriteResponse(await setNarrationApproval(userId, id, true));
     case 'unapprove':

@@ -7,6 +7,9 @@
  *    account player approved), the transcript rows are deleted;
  *  - hard cap: 10 days after the match ended, whether or not anybody reviewed. At that moment the
  *    draft also publishes as it stands, with every flagged part left out (RCP-004).
+ *  - or earlier, when the player who recorded taps Publish after the draft has been visible to
+ *    everyone for at least 24 hours (Gabo's choice, PRIVACY_REQUIREMENTS §5): one absent player
+ *    can't hold the transcript for 10 days, but nobody publishes before the others could look;
  *  - evidence quotes attached to the recap (annotations, speaker evidence) are kept with the recap.
  */
 import type { TranscriptUtterance } from '@/db/schema';
@@ -22,6 +25,18 @@ export function transcriptDeleteAfter(matchEndedAt: Date | null, now: Date): Dat
 
 export function isTranscriptExpired(deleteAfter: Date, now: Date): boolean {
   return deleteAfter.getTime() <= now.getTime();
+}
+
+/** A draft can be published by the player who recorded it this long after it became visible. */
+export const PUBLISH_EARLY_AFTER_MS = DAY_MS;
+
+/** When the recording player may tap Publish: 24 h after the draft was saved (draftSince). */
+export function publishEarlyFrom(draftSince: Date): Date {
+  return new Date(draftSince.getTime() + PUBLISH_EARLY_AFTER_MS);
+}
+
+export function canPublishEarly(input: { isRecorder: boolean; draftSince: Date; now: Date }): boolean {
+  return input.isRecorder && input.now.getTime() >= publishEarlyFrom(input.draftSince).getTime();
 }
 
 /**

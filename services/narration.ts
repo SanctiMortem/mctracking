@@ -35,7 +35,7 @@ import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
 import { db } from '@/services/db';
 import { canViewMatch } from '@/services/matches';
 import { deleteMatchTranscripts, purgeExpiredTranscripts } from '@/services/recordings';
-import { isReviewFinished } from '@/services/recording/transcriptRules';
+import { canPublishEarly, isReviewFinished, publishEarlyFrom } from '@/services/recording/transcriptRules';
 
 export type NarrationAnnotation = {
   event_id: string;
@@ -84,6 +84,13 @@ export type Narration = {
   /** One entry per account player seated in the match. */
   approvals: { player: string; approved: boolean }[];
   i_approved: boolean;
+  /**
+   * M2: the caller wrote this draft (the recording player) and may publish it without waiting for
+   * every approval, from `publish_from` on (24 h after the draft was saved). Null for anyone else
+   * and once published.
+   */
+  publish_from: string | null;
+  can_publish: boolean;
   roast: NarrationRoast | null;
 };
 
@@ -261,6 +268,7 @@ async function buildNarration(
     can_review: access.canReview,
     approvals: access.seats.map((s) => ({ player: s.name, approved: approved.has(s.userId) })),
     i_approved: approved.has(userId),
+    ...publishFields(userId, narration),
     roast: roast
       ? {
           length: roast.length === 'long' ? 'long' : 'short',
@@ -314,6 +322,32 @@ export async function unflagMyNarrationParts(userId: string, matchId: string): P
   await db
     .delete(narrationFlags)
     .where(and(eq(narrationFlags.matchId, matchId), eq(narrationFlags.createdBy, userId)));
+  return fresh(userId, matchId);
+}
+
+function publishFields(userId: string, n: typeof matchNarrations.$inferSelect) {
+  if (n.status === 'published' || n.createdBy !== userId) return { publish_from: null, can_publish: false };
+  const draftSince = n.updatedAt ?? n.createdAt;
+  return {
+    publish_from: publishEarlyFrom(draftSince).toISOString(),
+    can_publish: canPublishEarly({ isRecorder: true, draftSince, now: new Date() }),
+  };
+}
+
+/**
+ * M2: the player who recorded (wrote the draft) publishes it after it has been visible for 24 h,
+ * with the flagged parts left out as always; then the transcript is deleted (review finished).
+ */
+export async function publishNarrationEarly(userId: string, matchId: string): Promise<NarrationWriteResult> {
+  const access = await loadAccess(userId, matchId);
+  if ('notFound' in access || !access.narration) return { notFound: true };
+  const n = access.narration;
+  if (n.status === 'published') return fresh(userId, matchId);
+  if (n.createdBy !== userId) return { forbidden: true };
+  if (!canPublishEarly({ isRecorder: true, draftSince: n.updatedAt ?? n.createdAt, now: new Date() })) {
+    return { invalid: 'The draft can be published 24 hours after it was shared' };
+  }
+  await publishAndForget(matchId);
   return fresh(userId, matchId);
 }
 

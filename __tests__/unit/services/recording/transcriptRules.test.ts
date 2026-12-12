@@ -75,3 +75,14 @@ describe('transcript shape', () => {
     expect(merged.map((u) => u.text)).toEqual(['a', 'b']);
   });
 });
+
+describe('publish early (recording player, 24 h)', () => {
+  const { canPublishEarly, publishEarlyFrom } = require('@/services/recording/transcriptRules');
+  const since = new Date('2026-12-01T10:00:00Z');
+  it('opens 24 h after the draft was shared, for the recorder only', () => {
+    expect(publishEarlyFrom(since).toISOString()).toBe('2026-12-02T10:00:00.000Z');
+    expect(canPublishEarly({ isRecorder: true, draftSince: since, now: new Date('2026-12-02T09:59:59Z') })).toBe(false);
+    expect(canPublishEarly({ isRecorder: true, draftSince: since, now: new Date('2026-12-02T10:00:00Z') })).toBe(true);
+    expect(canPublishEarly({ isRecorder: false, draftSince: since, now: new Date('2026-12-09T10:00:00Z') })).toBe(false);
+  });
+});

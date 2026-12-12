@@ -1161,7 +1161,11 @@
     "reportPart": "Reportar",
     "reportTitle": "¿Reportar al desarrollador de la app?",
     "reportBody": "Solo envía qué parte reportas (sin texto) para que el desarrollador revise contenido de IA ofensivo o incorrecto.",
-    "reportSent": "Gracias, el reporte se envió."
+    "reportSent": "Gracias, el reporte se envió.",
+    "publishNow": "Publicar ahora",
+    "publishTitle": "¿Publicar este resumen?",
+    "publishBody": "Se comparte con el grupo tal como está, sin las partes que alguien ocultó. Después, el texto de la grabación se borra de nuestro servidor.",
+    "publishFrom": "Grabaste esta partida: puedes publicar el resumen a partir de {{time}} sin esperar todas las aprobaciones."
   },
   "aiConsent": {
     "title": "¿Activar las funciones de IA?",

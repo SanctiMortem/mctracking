@@ -1161,7 +1161,11 @@
     "reportPart": "Report",
     "reportTitle": "Report to the app's developer?",
     "reportBody": "Sends only which part you report (no text) so the developer can look into offensive or wrong AI output.",
-    "reportSent": "Thanks, the report was sent."
+    "reportSent": "Thanks, the report was sent.",
+    "publishNow": "Publish now",
+    "publishTitle": "Publish this recap?",
+    "publishBody": "It goes to the pod as it is now, without the parts anyone hid. The text of the recording is then deleted from our server.",
+    "publishFrom": "You recorded this match: you can publish the recap from {{time}} without waiting for every approval."
   },
   "aiConsent": {
     "title": "Turn on AI features?",

@@ -38,6 +38,8 @@ export type NarrationReview = {
   flag: (kind: FlagKind, key: string) => void;
   unflagMine: () => void;
   setApproved: (approved: boolean) => void;
+  /** M2: the recording player publishes 24 h after the draft was shared (review finished). */
+  publish: () => void;
   roast: (length: RoastLength, log: RoastLogLine[]) => void;
   deleteRoast: () => void;
   /** M2 (R-A4): report AI output to the developer (sends kind + key only, never text). */
@@ -131,6 +133,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
       unflagMine: () => void run(() => send('narration', 'POST', { action: 'unflag_mine' })),
       setApproved: (approved) =>
         void run(() => send('narration', 'POST', { action: approved ? 'approve' : 'unapprove' })),
+      publish: () => void run(() => send('narration', 'POST', { action: 'publish' })),
       roast: (length, log) =>
         void run(async () => {
           const current = narrationRef.current;
@@ -326,6 +329,26 @@ export function NarrationRecap({
                   Only the players can see a draft. It is published to the pod when everyone has approved.
                 </Text>
               </>
+            )}
+            {isDraft && narration.publish_from && (
+              narration.can_publish ? (
+                <TouchableOpacity
+                  style={[styles.button, styles.buttonQuiet]}
+                  onPress={() =>
+                    Alert.alert(i18n.t('recording.publishTitle'), i18n.t('recording.publishBody'), [
+                      { text: i18n.t('common.cancel'), style: 'cancel' },
+                      { text: i18n.t('recording.publishNow'), onPress: review.publish },
+                    ])
+                  }
+                  disabled={review.busy}
+                >
+                  <Text style={[styles.buttonText, styles.buttonTextQuiet]}>{i18n.t('recording.publishNow')}</Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={styles.meta}>
+                  {i18n.t('recording.publishFrom', { time: new Date(narration.publish_from).toLocaleString() })}
+                </Text>
+              )
             )}
           </View>
         )}
