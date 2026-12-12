@@ -878,6 +878,8 @@
       "ok": "OK"
     },
     "cast": {
+      "playAsLand": "Play as land: {{name}}",
+      "castFace": "Cast {{name}}",
       "backFace": "the back face ·",
       "backFaceByHand": "the back face · pay its cost by hand",
       "needsPermission": "only if a card lets you cast it from here (601.3): the engine will ask",
@@ -946,13 +948,19 @@
       "shieldCounter": "the next damage or destruction removes one instead",
       "finalityCounter": "exiled if it would die"
     },
+    "copy": {
+      "badge": "Copy",
+      "a11y": "A copy of {{name}}",
+      "really": "A copy, until it ends: really {{name}}"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",
       "label": "Hold my next priority: stop for me next time, even if the game would pass",
       "labelOn": "Holding your next priority. Tap to lower your hand",
       "you": "You'll get a stop at your next priority",
-      "others": "Hand raised: {{names}}"
+      "others": "Hand raised: {{names}}",
+      "youAll": "Holding every priority"
     },
     "bar": {
       "undo": "Undo",
@@ -1041,6 +1049,24 @@
       "yourPriority": "Your priority",
       "toAct": "{{name}} to act",
       "step": "Turn {{n}} · {{step}}"
+    },
+    "pass": {
+      "title": "When the game passes for you",
+      "casts": "Pass all casts and triggers (default)",
+      "castsHint": "Stops on your turn, when you're attacked and when you must answer",
+      "targeted": "Pass until something targets me",
+      "targetedHint": "Also stops when a spell or ability targets you or your things",
+      "next": "Hold next priority (once, then back to the default)",
+      "nextHint": "Stops for you once, even if the game would pass",
+      "all": "Hold every priority",
+      "allHint": "Stops at every priority until you tap Pass",
+      "a11y": "Pass setting: {{mode}}. Tap to change",
+      "face": {
+        "casts": "Auto",
+        "targeted": "Target",
+        "next": "Hold 1",
+        "all": "Hold all"
+      }
     }
   }
 }

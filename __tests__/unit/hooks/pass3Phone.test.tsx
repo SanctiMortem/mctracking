@@ -279,12 +279,69 @@ describe('a land on the back of a modal double-faced card', () => {
     const buried = t.take(PATH.name);
     act(() => { t.g().dispatch([{ type: 'move', seat: 0, iids: [exiled], to: 'exile' }, { type: 'move', seat: 0, iids: [buried], to: 'graveyard' }]); });
     const labels = (iid: string) => t.r().cardActions(iid).map((a) => a.label);
-    expect(labels(inHand)).toContain('Play Stone Path (land)');
-    expect(labels(buried)).not.toContain('Play Stone Path (land)');
-    expect(labels(exiled)).not.toContain('Play Stone Path (land)');
-    act(() => action(t, inHand, 'Play Stone Path (land)').onPress());
+    expect(labels(inHand)).toContain('Play as land: Stone Path');
+    expect(labels(buried)).not.toContain('Play as land: Stone Path');
+    expect(labels(exiled)).not.toContain('Play as land: Stone Path');
+    act(() => action(t, inHand, 'Play as land: Stone Path').onPress());
     expect(t.r().error).toBeNull();
     expect(t.g().state.players[0].zones.battlefield).toContain(inHand);
     expect(t.g().state.cards[inHand].faceIndex).toBe(1);
+  });
+
+  // As the deck loader builds them: the joined type line ("Instant // Land"), each face's own.
+  const AMBUSH: CardDef = { ...def('Thorn Ambush // Thorn Vale', 'Instant // Land', '', null, '{1}{G}'), faces: [{ ...face('Thorn Ambush', 'Instant', '{1}{G}'), oracleText: 'You gain 2 life.' }, { ...face('Thorn Vale', 'Land'), oracleText: 'Thorn Vale enters tapped.\n{T}: Add {G}.' }] };
+  const TWIN: CardDef = { ...def('Sun Path // Moon Path', 'Land // Land', '', null, ''), faces: [{ ...face('Sun Path', 'Land'), oracleText: '{T}: Add {W}.' }, { ...face('Moon Path', 'Land'), oracleText: '{T}: Add {U}.' }] };
+  const TURNING: CardDef = { ...def('Sunken Map // Sunken Vault', 'Enchantment // Land', '', null, '{1}{U}'), faces: [{ ...face('Sunken Map', 'Enchantment', '{1}{U}'), oracleText: 'At the beginning of your upkeep, you may transform this enchantment.' }, { ...face('Sunken Vault', 'Land'), oracleText: '{T}: Add {U}.' }] };
+
+  it('a real "Instant // Land" card: both "Cast Thorn Ambush" and "Play as land: Thorn Vale", the land enters tapped with its own face', async () => {
+    const t = await game([AMBUSH]);
+    t.nextTurn();
+    const iid = toHand(t, AMBUSH.name);
+    const labels = t.r().cardActions(iid).map((a) => a.label);
+    expect(labels).toEqual(expect.arrayContaining(['Cast Thorn Ambush', 'Play as land: Thorn Vale']));
+    expect(labels).not.toContain('Play land');
+    expect(action(t, iid, 'Cast Thorn Ambush').disabled).toBeUndefined();
+    act(() => action(t, iid, 'Play as land: Thorn Vale').onPress());
+    expect(t.r().error).toBeNull();
+    expect(t.g().state.cards[iid]).toMatchObject({ faceIndex: 1, tapped: true });
+  });
+
+  it('the land drop used, or not the time: the land option stays, greyed out with why (305.1-2); an instant front is still castable', async () => {
+    const t = await game([AMBUSH]);
+    t.nextTurn();
+    const iid = toHand(t, AMBUSH.name);
+    const forest = toHand(t, 'Forest');
+    act(() => { t.r().act({ kind: 'play_land', seat: 0, iid: forest }); });
+    const land = action(t, iid, 'Play as land: Thorn Vale');
+    expect(land.disabled).toMatch(/already played your land/);
+    expect(action(t, iid, 'Cast Thorn Ambush').disabled).toBeUndefined();
+  });
+
+  it('with a spell on the stack the land option is greyed out (305.1: main phase, empty stack)', async () => {
+    const t = await game([AMBUSH, RITE]);
+    t.nextTurn();
+    const iid = toHand(t, AMBUSH.name);
+    const rite = toHand(t, RITE.name);
+    act(() => { t.r().act({ kind: 'cast', seat: 0, iid: rite, pay: { self: true } }); });
+    expect(t.r().snap.stack.items).toHaveLength(1);
+    expect(action(t, iid, 'Play as land: Thorn Vale').disabled).toMatch(/stack is empty/);
+  });
+
+  it('a land // land card offers each face as a land; a transforming card with a land back is only its front (712.8a)', async () => {
+    const t = await game([TWIN, TURNING]);
+    t.nextTurn();
+    const twin = toHand(t, TWIN.name);
+    const turning = toHand(t, TURNING.name);
+    expect(t.r().cardActions(twin).map((a) => a.label)).toEqual(expect.arrayContaining(['Play as land: Sun Path', 'Play as land: Moon Path']));
+    const tl = t.r().cardActions(turning).map((a) => a.label);
+    expect(tl).toContain('Cast');
+    expect(tl.some((l) => /land/i.test(l))).toBe(false);
+    // The engine refuses it too.
+    let ok = true;
+    act(() => { ok = t.r().act({ kind: 'play_land', seat: 0, iid: turning, face: 1 }); });
+    expect(ok).toBe(false);
+    expect(t.r().error).toMatch(/712\.8a/);
+    act(() => action(t, twin, 'Play as land: Moon Path').onPress());
+    expect(t.g().state.cards[twin].faceIndex).toBe(1);
   });
 });

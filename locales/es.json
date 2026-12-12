@@ -878,6 +878,8 @@
       "ok": "OK"
     },
     "cast": {
+      "playAsLand": "Jugar como tierra: {{name}}",
+      "castFace": "Lanzar {{name}}",
       "backFace": "la cara de atrás ·",
       "backFaceByHand": "la cara de atrás · paga su coste a mano",
       "needsPermission": "solo si una carta te deja lanzarla desde aquí (601.3): el motor te preguntará",
@@ -946,13 +948,19 @@
       "shieldCounter": "el próximo daño o destrucción quita uno en su lugar",
       "finalityCounter": "se exilia si fuera a morir"
     },
+    "copy": {
+      "badge": "Copia",
+      "a11y": "Una copia de {{name}}",
+      "really": "Una copia, mientras dure: en realidad {{name}}"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",
       "label": "Guardar mi próxima prioridad: parar por mí la próxima vez, aunque el juego pasaría",
       "labelOn": "Guardando tu próxima prioridad. Toca para bajar la mano",
       "you": "Tendrás una parada en tu próxima prioridad",
-      "others": "Mano levantada: {{names}}"
+      "others": "Mano levantada: {{names}}",
+      "youAll": "Reteniendo cada prioridad"
     },
     "bar": {
       "undo": "Deshacer",
@@ -1041,6 +1049,24 @@
       "yourPriority": "Tu prioridad",
       "toAct": "Le toca a {{name}}",
       "step": "Turno {{n}} · {{step}}"
+    },
+    "pass": {
+      "title": "Cuándo el juego pasa por ti",
+      "casts": "Pasar todos los hechizos y disparos (por defecto)",
+      "castsHint": "Para en tu turno, cuando te atacan y cuando debes responder",
+      "targeted": "Pasar hasta que algo me haga objetivo",
+      "targetedHint": "También para cuando un hechizo o habilidad te hace objetivo a ti o a tus cosas",
+      "next": "Retener la próxima prioridad (una vez, luego vuelve al defecto)",
+      "nextHint": "Para por ti una vez, aunque el juego pasaría",
+      "all": "Retener cada prioridad",
+      "allHint": "Para en cada prioridad hasta que toques Pasar",
+      "a11y": "Ajuste de pase: {{mode}}. Toca para cambiar",
+      "face": {
+        "casts": "Auto",
+        "targeted": "Objetivo",
+        "next": "Retener 1",
+        "all": "Retener todo"
+      }
     }
   }
 }

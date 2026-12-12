@@ -1,6 +1,6 @@
 /**
  * Item 14: on a phone whose player isn't active, End turn is greyed and the main button passes priority.
- * The two turn buttons live in the bottom bar (TurnButtons); the step line (RulesBar) says who holds a hand up.
+ * The turn buttons live in the bottom bar (TurnButtons); the step line (RulesBar) says who holds a hand up.
  */
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -31,22 +31,18 @@ it("Gabo's own turn: End turn and Next step are his", () => {
   expect(screen.getByLabelText('Next step')).toBeTruthy();
 });
 
-it('Hold: on another player\'s priority the small button is "hold my next priority" (End turn\'s place); the step line shows raised hands', () => {
+it("no separate Hold button: on another player's priority End turn keeps its place (greyed); the step line shows raised hands", () => {
   const g = new LiveTable(CARDS, [['Heal'], ['Heal']]);
   g.t = { ...g.t, activeSeat: 1 };
   g.act({ kind: 'start' });
-  const c = controls(g);
-  render(<Bars g={g} c={c} />);
-  expect(screen.queryByLabelText('End turn')).toBeNull();
-  fireEvent.press(screen.getByLabelText(/Hold my next priority/));
-  expect(c.act).toHaveBeenCalledWith({ kind: 'hold', seat: 0, on: true });
-  // Raised: the button reads Holding and lowers the hand; Ana's raised hand shows to Gabo.
+  render(<Bars g={g} c={controls(g)} />);
+  expect(screen.getByLabelText('End turn').props.accessibilityState?.disabled).toBe(true);
+  expect(screen.queryByLabelText(/Hold my next priority/)).toBeNull();
   screen.unmount();
   const h = new LiveTable(CARDS, [['Heal'], ['Heal']]);
   h.t = { ...h.t, activeSeat: 1 };
   h.act({ kind: 'start' }).act({ kind: 'hold', seat: 0 });
   const r = render(<Bars g={h} c={controls(h)} />);
-  expect(r.getByLabelText(/Holding your next priority/)).toBeTruthy();
   expect(r.getByText(/You'll get a stop at your next priority/)).toBeTruthy();
   r.unmount();
   const k = new LiveTable(CARDS, [['Heal'], ['Heal']]);
