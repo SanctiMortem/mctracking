@@ -190,7 +190,15 @@ async function setRecordingMode(on: boolean) {
   if (!audio) return;
   await audio.setAudioModeAsync(
     on
-      ? { allowsRecording: true, allowsBackgroundRecording: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }
+      ? {
+          // iOS refuses allowsRecording / shouldPlayInBackground unless playsInSilentMode is true
+          // (expo-audio validateAudioMode); without it every start failed as "microphone".
+          playsInSilentMode: true,
+          allowsRecording: true,
+          allowsBackgroundRecording: true,
+          shouldPlayInBackground: true,
+          interruptionMode: 'doNotMix',
+        }
       : { allowsRecording: false, allowsBackgroundRecording: false, shouldPlayInBackground: false },
   );
 }
