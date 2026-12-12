@@ -10,6 +10,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 
 import type { TableState } from '@/game';
+import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { snapshotOf } from '@/rules/engine/live';
 
@@ -104,7 +105,7 @@ const PlayCard = memo(function PlayCard({ play, state, onDone, onOpen }: { play:
   return (
     <Animated.View style={[styles.item, { opacity: fade, transform: [{ translateX }] }]}>
       <Pressable onPress={() => play.iid && onOpen(play.iid)} disabled={!play.iid} accessibilityRole="button" accessibilityLabel={play.caption} style={styles.press}>
-        {card ? <BoardCard def={state.defs[card.defId]} card={card} width={64} /> : null}
+        {card ? <BoardCard def={shownDef(state, card)} card={card} width={64} /> : null}
         <Text style={styles.caption} numberOfLines={3}>{play.caption}</Text>
       </Pressable>
     </Animated.View>

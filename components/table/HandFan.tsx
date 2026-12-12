@@ -11,6 +11,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { TableState } from '@/game';
+import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
@@ -122,7 +123,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
               ]}
             >
               <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} dragUpOnly>
-                <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={cardW} peek large selected={lifted || picked} />
+                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={cardW} peek large selected={lifted || picked} />
               </DraggableCard>
             </View>
           );

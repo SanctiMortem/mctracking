@@ -26,6 +26,7 @@ import {
   type TableState,
   type ZoneId,
 } from '@/game';
+import { shownDef } from '@/game/faceDown';
 import { useGoldfish, type LogLine, type SoloPersist } from '@/hooks/useGoldfish';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
@@ -241,7 +242,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, header, onEnd, ru
   const lookup = useCallback(
     (iid: string) => {
       const card = state.cards[iid];
-      return { card, def: card ? state.defs[card.defId] : undefined };
+      return { card, def: card ? shownDef(state, card) : undefined };
     },
     [state],
   );
@@ -870,15 +871,15 @@ function Mat({
             {tucked[id] && state.cards[tucked[id]] ? (
               <View style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} pointerEvents="none"
                 accessibilityLabel={mine ? `Hidden under it: ${state.defs[state.cards[tucked[id]].defId]?.name ?? 'a card'}` : 'A card hidden under it'}>
-                <BoardCard def={state.defs[state.cards[tucked[id]].defId]} card={state.cards[tucked[id]]} width={CARD_W * 0.6} peek={mine} />
+                <BoardCard def={shownDef(state, state.cards[tucked[id]])} card={state.cards[tucked[id]]} width={CARD_W * 0.6} peek={mine} />
               </View>
             ) : null}
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
-                <FieldCard card={state.cards[aid]} def={state.defs[state.cards[aid].defId]} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+                <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
               </View>
             ))}
-            <FieldCard card={card} def={state.defs[card.defId]} selected={id === focused} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard card={card} def={shownDef(state, card)} selected={id === focused} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}
@@ -972,16 +973,16 @@ function Dock({ state, locked, onLibrary, onZone, onCommander, onNextTurn, onDra
       <View style={styles.dockPiles}>
         <Pile zone="library" label="Library" count={me.zones.library.length} width={pileW} onPress={onLibrary}>
           {me.topRevealed && libTop ? (
-            <BoardCard def={state.defs[state.cards[libTop].defId]} card={state.cards[libTop]} width={pileW} />
+            <BoardCard def={shownDef(state, state.cards[libTop])} card={state.cards[libTop]} width={pileW} />
           ) : me.zones.library.length ? (
             <CardBack width={pileW} />
           ) : null}
         </Pile>
         <Pile zone="graveyard" label="Graveyard" count={me.zones.graveyard.length} width={pileW} onPress={() => onZone('graveyard')} emptyIcon="trash-2">
-          {gy ? <BoardCard def={state.defs[state.cards[gy].defId]} card={state.cards[gy]} width={pileW} /> : null}
+          {gy ? <BoardCard def={shownDef(state, state.cards[gy])} card={state.cards[gy]} width={pileW} /> : null}
         </Pile>
         <Pile zone="exile" label="Exile" count={me.zones.exile.length} width={pileW} onPress={() => onZone('exile')} emptyIcon="slash">
-          {ex ? <BoardCard def={state.defs[state.cards[ex].defId]} card={state.cards[ex]} width={pileW} /> : null}
+          {ex ? <BoardCard def={shownDef(state, state.cards[ex])} card={state.cards[ex]} width={pileW} /> : null}
         </Pile>
         <CommandPile state={state} width={pileW} onOpen={onCommander} />
       </View>
@@ -1072,7 +1073,7 @@ function CommandPile({ state, width, onOpen }: { state: TableState; width: numbe
       <View style={[styles.pileSlot, styles.commandSlot, { minWidth: width, height: width * CARD_RATIO }]}>
         {ids.map((id) => (
           <DraggableCard key={id} iid={id} width={Math.max(w * 1.6, 64)} onTap={onOpen} onLongPress={onOpen}>
-            <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={w} />
+            <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={w} />
           </DraggableCard>
         ))}
         {tax > 0 ? (
@@ -1181,7 +1182,7 @@ function Hand({
         {ids.map((id, i) => (
           <View key={id} style={[styles.handCard, { left: 12 + i * step }]}>
             <DraggableCard iid={id} width={cardW} onTap={onTap} onLongPress={onTap} draggable={draggable}>
-              <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} />
+              <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} />
             </DraggableCard>
           </View>
         ))}

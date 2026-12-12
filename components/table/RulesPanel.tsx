@@ -8,7 +8,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
-import { viewerName } from '@/game/faceDown';
+import { viewerName, shownDef } from '@/game/faceDown';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -197,7 +197,7 @@ export function CardPeek({ state, rules }: { state: TableState; rules: RulesCont
   const p = rules.peek;
   if (!p) return null;
   const card = p.iid ? state.cards[p.iid] : undefined;
-  const def = card ? state.defs[card.defId] : undefined;
+  const def = card ? shownDef(state, card) : undefined;
   return (
     <Panel visible title={def?.name ?? p.name ?? 'Card'} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
       <View style={styles.peekCard}>{card && def ? <BoardCard def={def} card={card} width={220} large peek /> : null}</View>
@@ -218,7 +218,7 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
         <View key={it.id} style={[styles.item, k === 0 && styles.itemTop]}>
           <Pressable style={styles.itemHead} onPress={() => rules.showPeek(stackPeek(state, rules, it, `${it.kind === 'spell' ? 'Spell' : it.kind === 'triggered' ? 'Trigger' : 'Ability'} · ${state.players[it.controller]?.name ?? ''}`))}
             accessibilityRole="button" accessibilityLabel={`${it.text}: show the card`}>
-            {it.source.iid && state.cards[it.source.iid] ? <BoardCard def={state.defs[state.cards[it.source.iid].defId]} card={state.cards[it.source.iid]} width={44} /> : null}
+            {it.source.iid && state.cards[it.source.iid] ? <BoardCard def={shownDef(state, state.cards[it.source.iid])} card={state.cards[it.source.iid]} width={44} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={styles.rowText}>{it.text}</Text>
               {targetWords(state, it.targets) ? <Text style={styles.hint}>{targetWords(state, it.targets)}</Text> : null}
@@ -979,7 +979,7 @@ export function StackTop({ state, rules }: { state: TableState; rules: RulesCont
       <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
         {/* A tap anywhere on the card shows it large (the Done button or a tap outside comes back). */}
         <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
-          {card ? <BoardCard def={state.defs[card.defId]} card={card} width={70} /> : null}
+          {card ? <BoardCard def={shownDef(state, card)} card={card} width={70} /> : null}
           <View style={{ flex: 1 }}>
             <Text style={styles.topCaption} numberOfLines={4}>{caption}</Text>
             <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>

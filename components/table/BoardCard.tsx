@@ -12,6 +12,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
+import { tw } from './words';
 
 export const CARD_RATIO = 680 / 488;
 
@@ -80,6 +81,8 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const counters = card ? counterIcons(card) : [];
   const iconSize = Math.max(8, Math.min(13, width * 0.15));
   const radius = width * 0.05;
+  // A copy (707.2): drawn as the card it copies, with a small mark so the table knows it is one.
+  const isCopy = !!card?.copyOf && !faceDown && def?.id === card.copyOf;
 
   return (
     <View style={[{ width, height }, dimmed && styles.dimmed]}>
@@ -112,6 +115,11 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           ) : null}
         </View>
       )}
+      {isCopy ? (
+        <View style={[styles.copyBadge, { bottom: width * 0.03 }]} pointerEvents="none" accessibilityLabel={tw('copy.a11y', { name: face.name })} testID="copy-badge">
+          <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) }]}>{tw('copy.badge')}</Text>
+        </View>
+      ) : null}
       {card?.isToken && uri ? (
         <View style={styles.tokenBadge}>
           <Text style={styles.badgeText}>T</Text>
@@ -231,6 +239,7 @@ const createStyles = tableStyles((T) => ({
     borderWidth: 3,
     borderColor: T.accent,
   },
+  copyBadge: { position: 'absolute', left: 2, backgroundColor: T.overlay, borderWidth: 1, borderColor: T.accent, borderRadius: 6, paddingHorizontal: 4 },
   tokenBadge: {
     position: 'absolute',
     top: 2,

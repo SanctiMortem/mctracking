@@ -4,6 +4,7 @@
  * With the rules engine on it's the layer-7 result (rules/engine/characteristics.ts); off, it's
  * the printed P/T plus +1/+1 and -1/-1 counters.
  */
+import { shownDef } from '@/game/faceDown';
 import type { CardDef, CardInstance, TableState } from '@/game';
 import { computeChars, type PtStep } from '@/rules/engine/characteristics';
 import type { BehaviourOf } from '@/rules/engine/run';
@@ -51,7 +52,7 @@ export function cardPt(def: CardDef | undefined, card: Pick<CardInstance, 'count
 
 export function ptOf(state: TableState, iid: string, engine?: PtEngine): PtView | null {
   const card = state.cards[iid];
-  const def = card ? state.defs[card.defId] : undefined;
+  const def = card ? shownDef(state, card) : undefined;
   if (!card || !def) return null;
   let steps: PtStep[];
   let power: number | undefined, toughness: number | undefined, damage = 0;

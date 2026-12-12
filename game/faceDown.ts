@@ -30,6 +30,15 @@ export function faceDownName(state: TableState, iid: string): string | null {
   return `Face-down creature ${n || 1}`;
 }
 
+/**
+ * The card a permanent shows: the card it is a copy of (707.2: Clone, Scion of the Ur-Dragon) when
+ * that def is at hand, else its own. Face-down cards show their own (hidden) def.
+ */
+export function shownDef(state: TableState, card: { defId: string; copyOf?: string; faceDown?: boolean } | undefined) {
+  if (!card) return undefined;
+  return (card.copyOf && !card.faceDown ? state.defs[card.copyOf] : undefined) ?? state.defs[card.defId];
+}
+
 /** The name everyone may read: the card's name, or "Face-down creature N". */
 export function publicName(state: TableState, iid: string, fallback = 'a card'): string {
   const c = state.cards[iid];
