@@ -88,7 +88,7 @@ describe('Hold', () => {
     expect(g.t.players[0].life).toBe(50);
   });
 
-  it('All: stops at every priority ("Pass once" keeps it); a plain Pass ends it', () => {
+  it('All: stops at every priority (a pass with keep holds on); a plain Pass ends it, with one more stop (Next)', () => {
     const g = start([['Heal', 'Heal', 'Heal'], []]);
     g.act({ kind: 'hold', seat: 1, mode: 'all' });
     const heals = g.t.players[0].zones.hand.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Heal');
@@ -104,6 +104,7 @@ describe('Hold', () => {
     g.act({ kind: 'pass', seat: 0 });
     g.act({ kind: 'pass', seat: 1 });
     expect(g.snap.holdAll).toBeUndefined();
+    expect(g.snap.holds).toEqual([1]); // one more stop, then the default
     expect(g.snap.stack.items).toHaveLength(0);
     expect(g.t.players[0].life).toBe(55);
   });

@@ -3125,13 +3125,14 @@ class Live {
     this.note(!on ? `${who} lowers their hand` : mode === 'all' ? `${who} holds every priority` : `${who} asks to hold their next priority`);
   }
 
-  /** A player tapped Pass: back to the table's default, so Hold: All ends (a Hold: Next they raised stays for their next priority). */
+  /**
+   * A player tapped Pass: back to the table's default, so Hold: All ends. Their very next priority still
+   * stops (it becomes Hold: Next, shown on the button), so they see what the pass did: Scion of the
+   * Ur-Dragon's two activations, pass, and the stop comes with the second one still on the stack.
+   */
   passedByHand(seat: SeatId) {
     if (!(this.snap.holdAll ?? []).includes(seat)) return;
-    const all = (this.snap.holdAll ?? []).filter((x) => x !== seat);
-    const { holdAll: _a, ...rest } = this.snap;
-    void _a;
-    this.snap = { ...rest, ...(all.length ? { holdAll: all } : {}) };
+    this.hold(seat, true, 'next');
   }
 
   /** The seat's pass level, kept for the game. */

@@ -111,7 +111,7 @@ describe('Scion of the Ur-Dragon: two copies in a row (707.2, 113.7a)', () => {
   });
 
   // With the table's auto-pass (AUTO_PASS_DESIGN §9) the opponent is passed for throughout.
-  it.each([['All', 'all'], ['Next', 'next']] as const)('with the table\'s auto-pass and Hold %s: priority comes back between the two copies', (_label, mode) => {
+  it.each([['All', 'all'], ['Next', 'next']] as const)('with the table\'s auto-pass and Hold %s and a plain Pass: priority comes back between the two copies', (_label, mode) => {
     const { g, scion } = table('auto');
     const own = activateIndex(g, scion);
     if (mode === 'all') g.act({ kind: 'hold', seat: 0, mode: 'all' });
@@ -119,7 +119,7 @@ describe('Scion of the Ur-Dragon: two copies in a row (707.2, 113.7a)', () => {
     g.act({ kind: 'activate', seat: 0, iid: scion, index: own, pay: { self: true } });
     expect(g.snap.stack.priority).toBe(0); // 117.3c: he keeps priority after activating
     if (mode === 'next') g.act({ kind: 'hold', seat: 0, mode: 'next' });
-    g.act({ kind: 'pass', seat: 0, keep: true });
+    g.act({ kind: 'pass', seat: 0 });
     pick(g, 'Ember Wyrm');
     expect(g.snap.stack.items).toHaveLength(1);
     expect(g.snap.stack.priority).toBe(0);
