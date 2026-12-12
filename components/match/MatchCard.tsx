@@ -17,7 +17,6 @@ import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAccountPlayer } from '@/contexts/AccountPlayerContext';
 
-const LEFT_STRIPE_NEUTRAL = '#A8B2C1';
 const LEFT_STRIPE_WIDTH = 4;
 
 function didAccountPlayerWin(summary: MatchSummary, accountPlayerId: string | null): boolean {
@@ -40,11 +39,13 @@ function deriveOutcome(summary: MatchSummary): Outcome {
 
 type OutcomeStyle = { label: string; bg: string; fg: string };
 
-function getOutcomeStyles(accentPrimary: string): Record<Outcome, OutcomeStyle> {
+function getOutcomeStyles(theme: AppTheme): Record<Outcome, OutcomeStyle> {
+  const accentPrimary = theme.colors.accent.primary;
+  const info = theme.colors.status.info;
   return {
     win:       { label: 'Win',       bg: accentPrimary + '33', fg: accentPrimary },
-    draw:      { label: 'Draw',      bg: '#5a8abf22',          fg: '#5a8abf' },
-    abandoned: { label: 'Abandoned', bg: '#6b5c4c22',          fg: '#a08c7c' },
+    draw:      { label: 'Draw',      bg: info + '22', fg: info },
+    abandoned: { label: 'Abandoned', bg: theme.colors.surfaceVariant, fg: theme.colors.onSurfaceVariant },
   };
 }
 
@@ -102,11 +103,11 @@ export function MatchCard({ summary, onPress, onDelete }: MatchCardProps) {
   const { accountPlayer } = useAccountPlayer();
 
   const outcome = deriveOutcome(summary);
-  const OUTCOME_STYLES = getOutcomeStyles(theme.colors.accent.primary);
+  const OUTCOME_STYLES = getOutcomeStyles(theme);
   const style = OUTCOME_STYLES[outcome];
   const stripeColor = didAccountPlayerWin(summary, accountPlayer?.id ?? null)
     ? theme.colors.accent.primary
-    : LEFT_STRIPE_NEUTRAL;
+    : theme.colors.text.tertiary;
   const duration = formatMatchDuration(summary.match.createdAt, summary.match.endedAt);
   const dateTime = formatDateTime(summary.match.endedAt ?? summary.match.createdAt);
   const subject = headerSubject(summary);

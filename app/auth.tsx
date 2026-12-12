@@ -5,7 +5,7 @@
  * Supports: Email/Password, Google OAuth, Apple Sign In (iOS only), Magic Link.
  * Post-auth: bootstraps user_settings via GET /auth/session, then navigates to Home.
  *
- * Design: "The Mystic Archive" dark theme — surface card, WUBRG accent.
+ * Design: dark theme from the active skin — surface card, WUBRG accent.
  * BR-AUTH-01: Guest mode bypasses auth.
  * BR-AUTH-02: user_settings created on first login via bootstrap call.
  * BR-AUTH-05: Email already registered with another provider → inline error.

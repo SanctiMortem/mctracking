@@ -1,13 +1,13 @@
 /**
  * LABS — hidden screen for experimental features: the virtual table (solo and table games), its
- * rules engine and game notifications.
+ * rules engine, game notifications and the theme's Gold shine choice.
  *
  * Reached by long-pressing the version line on the About screen. English only. Since build 1.1.0
  * the other former Labs switches (new player frames, new stats, Killed by, AI features and the API
  * keys) live in Settings → Features, with the same device flags (services/featureSwitches.ts).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 
@@ -22,7 +22,64 @@ import {
 } from '@/services/labs/aiKeys';
 import { isGameNotificationsEnabled, pushAvailable, setGameNotificationsEnabled } from '@/services/push';
 import { spacing } from '@/styles/tokens';
-import type { AppTheme } from '@/styles/themes/types';
+import type { AppTheme, GoldShineMode } from '@/styles/themes/types';
+
+// ─── Gold shine (self-contained Labs block) ──────────────────────────────────
+// How the theme's gold catches light: off, a static feathered metal look, or
+// the moving band. Stored by ThemeContext; drawn by components/ui/GoldFinish.
+const GOLD_SHINE_CHOICES: { value: GoldShineMode; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'feathered', label: 'Feathered' },
+  { value: 'band', label: 'Moving band' },
+];
+
+function GoldShineCard() {
+  const { theme, goldShine, setGoldShine } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const c = theme.colors;
+  if (!theme.effects?.shine) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Gold shine</Text>
+      <Text style={styles.muted}>
+        A test of how the gold highlights catch light. Feathered is still: the gold reads as metal with a soft glow.
+        Moving band sweeps a band of light across the main buttons and the active player now and then.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: spacing[2] }} accessibilityRole="radiogroup">
+        {GOLD_SHINE_CHOICES.map((choice) => {
+          const on = goldShine === choice.value;
+          return (
+            <Pressable
+              key={choice.value}
+              onPress={() => setGoldShine(choice.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                paddingVertical: spacing[2],
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                borderColor: on ? c.accent.primary : c.border.default,
+                backgroundColor: on ? c.accent.primary : c.background.elevated,
+              }}
+            >
+              <Text
+                style={{
+                  color: on ? c.accent.onPrimary : c.text.primary,
+                  fontFamily: theme.typography.fontFamily.bodyMedium,
+                  fontSize: theme.typography.size['body-sm'],
+                }}
+              >
+                {choice.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 export default function LabsScreen() {
   const { theme } = useTheme();
@@ -121,6 +178,8 @@ export default function LabsScreen() {
             </View>
           ) : null}
         </View>
+
+        <GoldShineCard />
       </ScrollView>
     </SafeAreaView>
   );

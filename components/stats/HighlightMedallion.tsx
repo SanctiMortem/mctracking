@@ -21,9 +21,9 @@ interface HighlightMedallionProps {
 
 export function HighlightMedallion({ iconName, size = 130 }: HighlightMedallionProps) {
   const { theme } = useTheme();
-  const amber = theme.colors.accent.primary;          // #eebf73 (mystic archive)
+  const amber = theme.colors.accent.primary;          // the theme's gold
   const amberFaint = amber + '55';
-  const innerDark = theme.colors.background.primary;  // deep navy
+  const innerDark = theme.colors.background.primary;  // the theme's base
   const innerLight = theme.colors.background.surface; // a shade lighter
 
   // Geometry — all in a 100×100 viewBox; render at any `size` and SVG scales.

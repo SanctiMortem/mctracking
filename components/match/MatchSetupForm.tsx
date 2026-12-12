@@ -37,6 +37,7 @@ import { DeckPickerModal } from './DeckPickerModal';
 import { LayoutPreview } from './LayoutPreview';
 import { PlayerSelectorChip } from './PlayerSelectorChip';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { GoldFill, useGoldGlow } from '@/components/ui/GoldFinish';
 import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -56,6 +57,7 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
   const { theme } = useTheme();
 
   const styles = useThemedStyles(createStyles);
+  const goldGlow = useGoldGlow();
 
   const { t } = useTranslation();
   const { activeContext } = useGroupContext();
@@ -372,7 +374,7 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
         <Pressable
           onPress={handleSubmit}
           disabled={!isValid || isSubmitting}
-          style={[styles.submitBtn, (!isValid || isSubmitting) && styles.submitBtnDisabled]}
+          style={[styles.submitBtn, isValid && !isSubmitting ? goldGlow : styles.submitBtnDisabled]}
           accessibilityRole="button"
           accessibilityState={{ disabled: !isValid || isSubmitting }}
         >
@@ -383,6 +385,7 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
               {t('match.startMatch')}
             </Text>
           )}
+          {isValid && !isSubmitting && <GoldFill borderRadius={theme.radius.xl} />}
         </Pressable>
       </View>
 
