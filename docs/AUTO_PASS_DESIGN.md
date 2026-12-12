@@ -1,7 +1,7 @@
 # Auto-Pass: Stops, Response Windows and Shortcuts
 
 > **Date:** 2026-12-03
-> **Status:** design, not built; needs play-testing before code. Follows the "Not done yet → Auto-pass" bullet in `docs/STACK_DESIGN.md` §6. Needs the Phase 2 table server (`docs/VIRTUAL_TABLE_PLAN.md`). The engine pieces it sits on are built: the stack and priority (E2), turn structure (E1) and combat (E4).
+> **Status:** §1–8 are the original design. What was built (2026-12-11, simpler than §2's stop table) is §9. Follows the "Not done yet → Auto-pass" bullet in `docs/STACK_DESIGN.md` §6. Needs the Phase 2 table server (`docs/VIRTUAL_TABLE_PLAN.md`). The engine pieces it sits on are built: the stack and priority (E2), turn structure (E1) and combat (E4).
 
 ## 1. The problem and the goals
 
@@ -249,3 +249,54 @@ Run with the pod, four phones, at least ten games per phase. Log everything from
 | **P2: Shortcuts** | Go to combat, Attack with these, No blocks, End my turn, Pass until my turn; path chips for interrupting | E4 combat (built) |
 
 Ship each phase behind Labs and measure before the next one. If P0 alone gets close to the targets, P1 can stay small.
+
+## 9. What was built (2026-12-11)
+
+Gabo asked for something simpler than §2's per-step stop table. It is built in the engine, so the
+table server runs it and it works while a phone sleeps. Table games started from now on get it
+(`start` with `flow: 'auto'`, sent by the host's phone; `snap.flow`). Solo tables and games
+started before keep the older behaviour (only empty steps pass by themselves).
+
+**Default.** The engine passes for every player on every cast, ability and trigger, so the game
+keeps moving. It stops for a player:
+- on their own turn's main phases with an empty stack (as before);
+- right after they cast or activate something (117.3c: they keep priority, `snap.justActed`), so
+  they can add more, as with Scion of the Ur-Dragon activated twice;
+- when they are attacked: in the declare attackers step, before blocks, if they hold any card or
+  have something on the table they could use; then the blockers question;
+- whenever something asks them (targets, a search, a choice, a "may", a payment, an order). These
+  are questions, not priority, so they are never passed.
+A trigger that needs no input goes on the stack and resolves without stopping anyone.
+
+**One control.** There is no separate Hold button. The big Pass button is the one tap; a small
+chevron segment beside it shows the current setting (*Auto*, *Target*, *Hold 1*, *Hold all*). A tap
+on the segment pops the settings up above it, the same way the zones button pops the piles, with
+the current one marked:
+- *Pass all casts and triggers* (default; `pass_level` `casts`);
+- *Pass until something targets me* (`pass_level` `targeted`: also stop when the top of the stack
+  targets the player, a permanent of theirs or a spell of theirs, and isn't theirs). Only offered
+  when the table runs the auto-pass;
+- *Hold next priority* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
+  is used up;
+- *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority until they tap Pass.
+Picking a level from a hold lowers the hand first. A raised hand is public as before (the step line
+says "Holding every priority" / "Hand raised: …").
+
+**Pass** passes and goes back to the default: under *Hold every priority* the tap ends All but
+leaves one *Next* stop, so the player still gets the very next priority (this is what lets the
+Scion combo run under All: Pass after the second activation resolves the first, and the player is
+asked again before the second resolves). The engine still accepts `pass` with `keep: true` (pass and
+keep All); no button sends it.
+
+**Privacy.** With an empty stack, the table decides stops from public facts only: the stack, raised
+hands, pass levels, hand *size*, and `canAct(…, { publicOnly: true })`, which reads the battlefield,
+graveyard and command zone but never the hand. So how long the table waits never tells what a hand
+holds. Older games still use the full `canAct`, which reads the hand.
+
+Every auto-pass is still a real `pass` in turn order, logged and undoable. Code: `skipIdle`,
+`stopsHere` and `stopsOnStack` in `rules/engine/live.ts`; UI in `TurnButtons` / `PassSetting` and the status in `RulesBar` (`components/table/RulesPanel.tsx`).
+Tests: `__tests__/unit/rules/liveFlowPass.test.ts`, `__tests__/unit/hooks/holdPassBar.test.tsx`,
+and the Scion combo in `__tests__/unit/rules/liveScionCopy.test.ts`.
+
+Not built from §2–7: response windows with timers, Wait, "Too fast?", shortcuts, per-step settings.
+

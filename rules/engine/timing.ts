@@ -289,7 +289,7 @@ export function loyaltyUsedThisTurn(view: EngineView, iid: string): number {
 export function loyaltyAllowance(view: EngineView, seat: SeatId): number {
   const twice = view.table.players.flatMap((p) => p.zones.battlefield).some((x) => {
     const c = view.table.cards[x];
-    return c?.controller === seat && /activate the loyalty abilities of planeswalkers you control twice each turn/i.test(view.table.defs[c.defId]?.oracleText ?? '');
+    return c?.controller === seat && /activate the loyalty abilities of planeswalkers you control twice each turn/i.test(view.table.defs[c.copyOf ?? c.defId]?.oracleText ?? '');
   });
   return twice ? 2 : 1;
 }

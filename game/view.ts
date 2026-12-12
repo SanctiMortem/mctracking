@@ -115,6 +115,9 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
           cards[iid] = card;
           const def = state.defs[card.defId];
           if (def) defs[def.id] = def;
+          // A permanent that is a copy (707.2) shows the copied card: its def is as public as the permanent.
+          const copied = card.copyOf && !card.faceDown ? state.defs[card.copyOf] : undefined;
+          if (copied) defs[copied.id] = copied;
         }
         return iid;
       });

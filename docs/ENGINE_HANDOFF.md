@@ -149,3 +149,19 @@ Goal: the 511 cards of the app's 12 new decks (list: `rules/data/generated/new-c
 ## Rules council, 2026-12-10
 
 The engine was compared with the Comprehensive Rules section by section: see `docs/RULES_COUNCIL.md` (the map, 257 findings with the reviewer's verdict, the rulings where author and reviewer differed, what is still different or by hand, decisions left for the owner, and the eleven batches shipped). The fixes' phone-path tests are `__tests__/unit/rules/council*.test.ts` (one file per block). Before changing a rule's behaviour, look its number up in that doc: the reason for the current behaviour is usually there. The largest things still open: battles, banding, miracle, suspend, mutate, day and night, Case solving, a draw by agreement, and exact mana for payments made while resolving.
+
+## Copies, MDFC lands, table auto-pass (2026-12-11)
+
+- **Copies (707.2, 903.3).** A card with `copyOf` is drawn and named as the copied card everywhere
+  (`shownDef` in `game/faceDown.ts`; `viewFor` sends the copied def to every seat) with a "Copy"
+  badge; menus, replacements and oracle checks read `copyOf ?? defId`. Nested copies end as the
+  original at cleanup (oldest `was` wins). Commander status stays. Tests: `liveScionCopy`,
+  `copyOnPhone`.
+- **MDFC with a land face (712.8a).** From the hand: "Cast <front>" and "Play as land: <land face>",
+  greyed with a reason when not allowed; transforming DFCs never get the land option. Tests:
+  `liveMdfcLand`, `pass3Phone`.
+- **Table auto-pass.** Table games start with `flow: 'auto'`: the engine passes casts and triggers
+  for everyone, stopping on your own turn, when attacked, when asked, and right after you cast
+  (117.3c, `justActed`). One Pass control: the big button passes; its chevron sets Auto / Targeted /
+  Hold next / Hold all. Pass under Hold all leaves one Next stop. Every auto-pass is a real `pass`.
+  Details in `docs/AUTO_PASS_DESIGN.md` §9; tests `liveFlowPass`, `holdPassBar`, smoke `[flow]`.

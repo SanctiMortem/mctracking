@@ -14,6 +14,7 @@ import {
   type TableState,
   type ZoneId,
 } from '@/game';
+import { shownDef } from '@/game/faceDown';
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
@@ -72,7 +73,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const loc = iid ? locate(state, iid) : null;
   if (!iid || !card || !loc) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
 
-  const def = state.defs[card.defId];
+  const def = shownDef(state, card);
   const face = faceOf(def, card.faceIndex);
   const zone = loc.zone;
   const under = zone === 'battlefield' && card.controller === SEAT ? (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden?.[iid] : undefined;
@@ -302,8 +303,8 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
           const c = state.cards[item];
           const isSel = selected === item;
           return (
-            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly ? 'face-down card' : state.defs[c.defId]?.name}>
-              <BoardCard def={state.defs[c.defId]} card={c} width={cardWidth} peek={!readOnly} selected={isSel} />
+            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly ? 'face-down card' : shownDef(state, c)?.name}>
+              <BoardCard def={shownDef(state, c)} card={c} width={cardWidth} peek={!readOnly} selected={isSel} />
             </Pressable>
           );
         }}
@@ -395,7 +396,7 @@ export function LookTop({ state, count, dispatch, onClose }: LookTopProps) {
         const c = state.cards[row.iid];
         return (
           <View key={row.iid} style={styles.lookRow}>
-            <BoardCard def={state.defs[c.defId]} card={c} width={72} peek />
+            <BoardCard def={shownDef(state, c)} card={c} width={72} peek />
             <View style={{ flex: 1, gap: 6 }}>
               <View style={styles.lookHead}>
                 <Text style={styles.lookName} numberOfLines={1}>{state.defs[c.defId]?.name}</Text>
@@ -468,7 +469,7 @@ export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableS
   const kinds = [...new Set([...PRESET_COUNTERS, ...Object.keys(card.counters)])];
   const bump = (kind: string, delta: number) => dispatch({ type: 'counter', seat: SEAT, iid, kind, delta });
   return (
-    <Sheet visible title="Counters" subtitle={state.defs[card.defId]?.name} onClose={onClose}>
+    <Sheet visible title="Counters" subtitle={shownDef(state, card)?.name} onClose={onClose}>
       {kinds.map((kind) => (
         <View key={kind} style={styles.counterRow}>
           <Text style={styles.counterName}>{kind}</Text>

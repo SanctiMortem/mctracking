@@ -250,7 +250,12 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         }
       }
       // 707.2 with a duration: a permanent that became a copy "until end of turn" is itself again.
+      // Two copy effects on one permanent ending together (Scion of the Ur-Dragon activated twice): it goes
+      // back to what it was before the first of them, not to the first copy (each remembered what it replaced).
+      const back = new Set<string>();
       for (const c of endingCopies(view?.overlay, { type: 'cleanup', seat, turn })) {
+        if (back.has(c.iid)) continue;
+        back.add(c.iid);
         if (!table.players.some((p) => p.zones.battlefield.includes(c.iid))) continue;
         tableEvents.push({ type: 'become_copy', seat, iid: c.iid, of: c.was });
         overlayEvents.push({ type: 'copy_exceptions', iid: c.iid, exceptions: null });
