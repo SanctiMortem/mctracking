@@ -35,7 +35,7 @@ import { useGroups } from '@/hooks/useGroups';
 import { useHome } from '@/hooks/useHome';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { ShineSweep } from '@/components/ui/ShineSweep';
+import { GoldFill, useGoldGlow } from '@/components/ui/GoldFinish';
 import type { AppTheme } from '@/styles/themes/types';
 import { spacing } from '@/styles/tokens';
 import { useEffect, useState } from 'react';
@@ -172,6 +172,7 @@ export default function HomeScreen() {
   const { isTablet, contentMaxWidth, contentPadding, scale } = useResponsive();
   const [contextModalVisible, setContextModalVisible] = useState(false);
   const { theme } = useTheme();
+  const goldGlow = useGoldGlow();
   const styles = useThemedStyles(createStyles);
 
   // Sync groups into context so switcher modal has fresh data
@@ -273,11 +274,11 @@ export default function HomeScreen() {
         {/* ── Primary CTA ── */}
         <Pressable
           onPress={() => router.push('/match/setup')}
-          style={({ pressed }) => [styles.newMatchButton, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.newMatchButton, goldGlow, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
         >
           <Text style={styles.newMatchText}>{t('match.newMatch')}</Text>
-          <ShineSweep borderRadius={theme.radius.lg} />
+          <GoldFill borderRadius={theme.radius.lg} />
         </Pressable>
 
         {/* ── Casual / untracked match (in-memory, not saved) ── */}

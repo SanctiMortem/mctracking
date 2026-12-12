@@ -159,6 +159,6 @@ export const justiceOfTheLight: AppTheme = {
   },
 
   effects: {
-    shine: { color: '#fff8d8', opacity: 0.34 },
+    shine: { color: '#fff8d8', opacity: 0.34, light: '#fff6b0', dark: '#9a8200' },
   },
 };

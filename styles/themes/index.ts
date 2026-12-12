@@ -1,4 +1,4 @@
-export type { AppTheme, ThemeId, ThemeColors, ThemeShadows, ThemeTypography, ThemeRadius, ThemeEffects } from './types';
+export type { AppTheme, ThemeId, ThemeColors, ThemeShadows, ThemeTypography, ThemeRadius, ThemeEffects, GoldShineMode } from './types';
 export { justiceOfTheLight } from './justiceOfTheLight';
 export { dragonfireHoard } from './dragonfireHoard';
 

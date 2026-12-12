@@ -162,17 +162,26 @@ export interface AppTheme {
 
 export interface ThemeEffects {
   /**
-   * A slow band of light that crosses a few key gold elements (the primary
-   * button, the active player's panel). Only for themes whose accent is a
-   * metal. The player can still switch it off in Settings, and it never runs
-   * with the system "reduce motion" setting on. See components/ui/ShineSweep.
+   * How the theme's gold catches light. Only for themes whose accent is a
+   * metal. Nothing is drawn unless the player picks a look in Labs ("Gold
+   * shine"): Feathered is static (a gradient from `light` to `dark` on gold
+   * fills and outlines plus a soft glow), Moving band is a slow band of
+   * `color` crossing a few key elements (never with "reduce motion" on).
+   * See components/ui/GoldFinish and components/ui/ShineSweep.
    */
   shine?: {
-    /** Colour of the light band (drawn with a soft transparent edge). */
+    /** Colour of the moving light band (drawn with a soft transparent edge). */
     color: string;
     /** Peak opacity of the band, 0-1. */
     opacity: number;
+    /** Feathered look: the lit edge of the metal. */
+    light: string;
+    /** Feathered look: the shaded edge of the metal. */
+    dark: string;
   };
 }
+
+/** The player's choice for ThemeEffects.shine (Labs > Gold shine). */
+export type GoldShineMode = 'off' | 'feathered' | 'band';
 
 export type ThemeId = 'justice-of-the-light' | 'dragonfire-hoard';

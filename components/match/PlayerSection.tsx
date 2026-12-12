@@ -38,6 +38,7 @@ import { type LayoutChangeEvent, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { GoldFrame } from '@/components/ui/GoldFinish';
 import { useTheme } from '@/contexts/ThemeContext';
 import { MAX_FRAME_ASPECT, MAX_FRAME_STRETCH, useFrameExperiment } from './frameExperiment';
 import type { AppTheme } from '@/styles/themes/types';
@@ -175,6 +176,7 @@ export function PlayerSection({ children, rotation = 0, isActive = false, style 
             {/* Glow first, so it sits UNDER the name, counters and buttons
                 and never washes out their text. */}
             {isActive && <ActiveGlow width={frameW} height={frameH} color={theme.colors.accent.primary} />}
+            {isActive && <GoldFrame borderRadius={8} innerGlow={false} />}
             <View
               style={[
                 styles.content,
@@ -216,6 +218,7 @@ export function PlayerSection({ children, rotation = 0, isActive = false, style 
           <FlipContext.Provider value={flipCtx}>{children}</FlipContext.Provider>
         </View>
       )}
+      {isActive && <GoldFrame />}
     </View>
   );
 }

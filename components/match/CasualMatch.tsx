@@ -35,7 +35,7 @@ import { DEFAULT_SLOT_ROTATIONS, LAYOUT_VARIANTS } from '@/hooks/useMatchSetup';
 import { spacing } from '@/styles/tokens';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { ShineSweep } from '@/components/ui/ShineSweep';
+import { GoldFill, useGoldGlow } from '@/components/ui/GoldFinish';
 import type { AppTheme } from '@/styles/themes/types';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -65,6 +65,7 @@ function defaultRotationsFor(variant: string): number[] {
 
 function CasualSetup({ onStart, onBack }: SetupProps) {
   const { theme } = useTheme();
+  const goldGlow = useGoldGlow();
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -241,12 +242,12 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
       <View style={styles.footer}>
         <Pressable
           onPress={handleStart}
-          style={styles.submitBtn}
+          style={[styles.submitBtn, goldGlow]}
           accessibilityRole="button"
           accessibilityLabel={t('guest.startTrackerLabel')}
         >
           <Text style={styles.submitBtnText}>{t('guest.startTracking')}</Text>
-          <ShineSweep borderRadius={theme.radius.xl} />
+          <GoldFill borderRadius={theme.radius.xl} />
         </Pressable>
       </View>
     </SafeAreaView>

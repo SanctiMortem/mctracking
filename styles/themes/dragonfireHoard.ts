@@ -120,6 +120,6 @@ export const dragonfireHoard: AppTheme = {
   radius: justiceOfTheLight.radius,
 
   effects: {
-    shine: { color: '#fff3d6', opacity: 0.38 },
+    shine: { color: '#fff3d6', opacity: 0.38, light: '#ffe6a8', dark: '#c2600f' },
   },
 };

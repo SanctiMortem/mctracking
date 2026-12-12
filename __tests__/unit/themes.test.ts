@@ -70,6 +70,18 @@ describe('themes', () => {
     },
   );
 
+  it.each(themeList.filter((t) => t.effects?.shine).map((t) => [t.label, t] as const))(
+    '%s: the gold shine has a band colour and a lit and a shaded gold',
+    (_label, theme) => {
+      const shine = theme.effects!.shine!;
+      expect(shine.opacity).toBeGreaterThan(0);
+      expect(shine.opacity).toBeLessThanOrEqual(0.5);
+      // Lit edge lighter than the theme's gold, shaded edge darker.
+      expect(luminance(shine.light)).toBeGreaterThan(luminance(theme.colors.accent.primary));
+      expect(luminance(shine.dark)).toBeLessThan(luminance(theme.colors.accent.primary));
+    },
+  );
+
   it.each(themeList.map((t) => [t.label, t] as const))('%s keeps turn (gold) and priority (violet) apart', (_label, theme) => {
     const hue = (hex: string) => {
       const h = hex.replace('#', '');

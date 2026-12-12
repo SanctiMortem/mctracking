@@ -141,7 +141,7 @@ export default function SettingsScreen() {
   const { contentMaxWidth, contentPadding } = useResponsive();
   const { settings, loading, error, saving, refresh, patchSetting } = useSettings();
   const { accountPlayer, setAccountPlayer } = useAccountPlayer();
-  const { theme, themeId, setThemeId, displayFontId, setDisplayFontId, shineEnabled, setShineEnabled } = useTheme();
+  const { theme, themeId, setThemeId, displayFontId, setDisplayFontId } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   const [signingOut, setSigningOut] = useState(false);
@@ -293,7 +293,6 @@ export default function SettingsScreen() {
     | { key: 'language' }
     | { key: 'theme' }
     | { key: 'display_font' }
-    | { key: 'shine' }
     | { key: 'player_name' }
     | { key: 'groups' }
     | { key: 'clear_history' }
@@ -318,7 +317,7 @@ export default function SettingsScreen() {
     },
     {
       title: t('settings.appearance'),
-      data: [{ key: 'theme' }, { key: 'display_font' }, { key: 'shine' }],
+      data: [{ key: 'theme' }, { key: 'display_font' }],
     },
     {
       title: t('settings.account'),
@@ -414,21 +413,6 @@ export default function SettingsScreen() {
                 onSelect={setDisplayFontId}
               />
             </SettingRowStack>
-          );
-
-        case 'shine':
-          // Only themes with a metal accent define the effect.
-          if (!theme.effects?.shine) return null;
-          return (
-            <SettingRow label={t('settings.shine')}>
-              <Switch
-                value={shineEnabled}
-                onValueChange={setShineEnabled}
-                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary }}
-                thumbColor={theme.colors.text.primary}
-                accessibilityLabel={t('settings.shine')}
-              />
-            </SettingRow>
           );
 
         case 'player_name':
@@ -545,8 +529,6 @@ export default function SettingsScreen() {
       router,
       themeId,
       setThemeId,
-      shineEnabled,
-      setShineEnabled,
     ],
   );
 

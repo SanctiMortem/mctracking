@@ -5,7 +5,7 @@
  * player's panel). It fills the parent, takes no touches and draws nothing
  * unless all of these hold:
  *   - the active theme defines `effects.shine` (themes with a metal accent),
- *   - the player has not switched shine off in Settings,
+ *   - the player picked "Moving band" in Labs > Gold shine,
  *   - the system "reduce motion" setting is off,
  *   - `active` is true and the screen is focused.
  *
@@ -51,9 +51,9 @@ interface ShineSweepProps {
 
 /** True when the shine effect may run right now (theme, player switch, reduce motion). */
 export function useShineAllowed(): boolean {
-  const { theme, shineEnabled } = useTheme();
+  const { theme, goldShine } = useTheme();
   const reduceMotion = useReduceMotion();
-  return !!theme.effects?.shine && shineEnabled && !reduceMotion;
+  return !!theme.effects?.shine && goldShine === 'band' && !reduceMotion;
 }
 
 export function ShineSweep(props: ShineSweepProps) {

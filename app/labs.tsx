@@ -45,7 +45,7 @@ import {
   testAiKey,
 } from '@/services/labs/aiKeys';
 import { spacing } from '@/styles/tokens';
-import type { AppTheme } from '@/styles/themes/types';
+import type { AppTheme, GoldShineMode } from '@/styles/themes/types';
 
 type Status =
   | { kind: 'none' }
@@ -178,6 +178,63 @@ function KeyCard({ provider }: { provider: (typeof PROVIDERS)[number] }) {
       <Pressable onPress={() => Linking.openURL(KEY_CONSOLE_URLS[provider.id])} hitSlop={8}>
         <Text style={styles.link}>Get a key ↗</Text>
       </Pressable>
+    </View>
+  );
+}
+
+// ─── Gold shine (self-contained Labs block) ──────────────────────────────────
+// How the theme's gold catches light: off, a static feathered metal look, or
+// the moving band. Stored by ThemeContext; drawn by components/ui/GoldFinish.
+const GOLD_SHINE_CHOICES: { value: GoldShineMode; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'feathered', label: 'Feathered' },
+  { value: 'band', label: 'Moving band' },
+];
+
+function GoldShineCard() {
+  const { theme, goldShine, setGoldShine } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const c = theme.colors;
+  if (!theme.effects?.shine) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Gold shine</Text>
+      <Text style={styles.muted}>
+        A test of how the gold highlights catch light. Feathered is still: the gold reads as metal with a soft glow.
+        Moving band sweeps a band of light across the main buttons and the active player now and then.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: spacing[2] }} accessibilityRole="radiogroup">
+        {GOLD_SHINE_CHOICES.map((choice) => {
+          const on = goldShine === choice.value;
+          return (
+            <Pressable
+              key={choice.value}
+              onPress={() => setGoldShine(choice.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                paddingVertical: spacing[2],
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                borderColor: on ? c.accent.primary : c.border.default,
+                backgroundColor: on ? c.accent.primary : c.background.elevated,
+              }}
+            >
+              <Text
+                style={{
+                  color: on ? c.accent.onPrimary : c.text.primary,
+                  fontFamily: theme.typography.fontFamily.bodyMedium,
+                  fontSize: theme.typography.size['body-sm'],
+                }}
+              >
+                {choice.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -364,6 +421,8 @@ export default function LabsScreen() {
             </View>
           ) : null}
         </View>
+
+        <GoldShineCard />
 
         <Text style={styles.sectionTitle}>Your API keys</Text>
         <Text style={styles.muted}>
