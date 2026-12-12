@@ -15,6 +15,7 @@
  * while its item is on the stack, then moves when it resolves, is countered or fizzles.
  */
 import { publicName } from '@/game/faceDown';
+import { twinsAmong } from '@/game/tokenGroups';
 import { faceUpCost } from './faceDown';
 import { apply, commanderTax } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
@@ -378,6 +379,12 @@ function fits(q: Question, a: Answer): boolean {
     case 'divide': return Array.isArray(a) && a.length === q.parts.length && a.every((n) => typeof n === 'number');
     case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
   }
+}
+
+/** A split of `total` identical tokens into `parts` counts: the answer if it adds up, else all to the first. */
+function splitAnswer(a: Answer, total: number, parts: number): number[] {
+  const ok = Array.isArray(a) && a.length === parts && a.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0) && (a as number[]).reduce((t, n) => t + n, 0) === total;
+  return ok ? (a as number[]) : Array.from({ length: parts }, (_, k) => (k === 0 ? total : 0));
 }
 
 /** 700.2: what is wrong with a list of modes given as an answer (the same mode twice, one that can't be chosen, too few or too many), or null. */
@@ -3263,11 +3270,25 @@ class Live {
         const all = picked.length <= 1 || together.length === 0 ? -1 : Number(this.askCombat({ kind: 'choose_option', seat, options: [...names.map((n) => `All attack ${n}`), 'Split them up'], text: `${who}: attack whom?` }));
         if (all >= 0 && all < together.length) decl = picked.map((iid) => ({ iid, ...together[all] }));
         else {
-          decl = picked.map((iid) => {
-            const mine = targets.filter((t) => optionsOf(iid).some((o) => same(o, t)));
-            const k = mine.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat, options: mine.map(label), text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
-            return { iid, ...mine[Math.min(Math.max(0, k), mine.length - 1)] };
-          });
+          decl = [];
+          // Identical tokens (shown as one pile) are split in one question: how many attack each player or planeswalker.
+          for (const group of twinsAmong(this.table, picked).values()) {
+            const mine = targets.filter((t) => group.every((iid) => optionsOf(iid).some((o) => same(o, t))));
+            if (group.length > 1 && mine.length > 1) {
+              const n = group.length;
+              const counts = splitAnswer(this.askCombat({ kind: 'divide', seat, total: n, parts: mine.map((t, k) => ({ id: t.planeswalker ?? `p${t.defender}#${k}`, label: label(t) })), preset: mine.map((_, k) => (k === 0 ? n : 0)), split: true, text: `${who}: ${n} ${nameOfCard(this.table, group[0])} attack — how many at each?` }), n, mine.length);
+              let at = 0;
+              counts.forEach((c, k) => { for (const iid of group.slice(at, at + c)) decl.push({ iid, ...mine[k] }); at += c; });
+              continue;
+            }
+            for (const iid of group) {
+              const own = targets.filter((t) => optionsOf(iid).some((o) => same(o, t)));
+              const k = own.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat, options: own.map(label), text: `${who}: ${nameOfCard(this.table, iid)} attacks whom?` }));
+              decl.push({ iid, ...own[Math.min(Math.max(0, k), own.length - 1)] });
+            }
+          }
+          // (In the order they were picked, as before.)
+          decl.sort((x, y) => picked.indexOf(x.iid) - picked.indexOf(y.iid));
         }
       }
       problems = declareAttackers(this.view, this.behaviourOf, decl, chars).problems;
@@ -3351,7 +3372,20 @@ class Live {
         const mine: BlockDecl[] = [];
         const again = problems.length ? `Not allowed: ${[...new Set(problems)].join('; ')}. ` : '';
         const blockers = (this.askCombat({ kind: 'choose_objects', seat: asker, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+        // Identical tokens blocking (one pile) that could each block any of the same attackers, one at a time: one
+        // question, how many block each attacker.
+        const split = new Set<string>();
+        for (const group of twinsAmong(this.table, blockers).values()) {
+          const legal = can.get(group[0])!;
+          if (group.length < 2 || legal.length < 2 || !group.every((b) => { const l = can.get(b)!; return l.length === legal.length && l.every((a) => legal.includes(a)) && blocksAllowed(this.view, this.behaviourOf, b, chars) <= 1; })) continue;
+          const n = group.length;
+          const counts = splitAnswer(this.askCombat({ kind: 'divide', seat: asker, total: n, parts: legal.map((a) => { const c = chars(a); return { id: a, label: `${nameOfCard(this.table, a)}${c?.power !== undefined ? ` ${c.power}/${c.toughness}` : ''}${c?.keywords.includes('menace') ? ' (menace)' : ''}` }; }), preset: legal.map((_, k) => (k === 0 ? n : 0)), split: true, text: `${who}: ${n} ${nameOfCard(this.table, group[0])} block — how many block each attacker?` }), n, legal.length);
+          let at = 0;
+          counts.forEach((c, k) => { for (const b of group.slice(at, at + c)) mine.push({ blocker: b, attacker: legal[k] }); at += c; });
+          for (const b of group) split.add(b);
+        }
         for (const b of blockers) {
+          if (split.has(b)) continue;
           const legal = can.get(b)!;
           const label = (a: string) => {
             const c = chars(a);

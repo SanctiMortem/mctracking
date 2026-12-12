@@ -6,7 +6,7 @@
  * attacking player divides damage it shows the engine's division, and the dealt lines show theirs.
  */
 import { memo, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { SeatId, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -42,12 +42,12 @@ export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, vi
   return { title: combat ? `Combat · ${done.attackingSeat === viewer ? 'you attack' : `${attacker} attacks`}` : 'Last combat', plan, dealt };
 }
 
-export const CombatPanel = memo(function CombatPanel({ state, behaviourOf }: { state: TableState; behaviourOf: BehaviourOf }) {
+export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over }: { state: TableState; behaviourOf: BehaviourOf; /** The game is over: the last combat's damage as a card on top of the table, centred and scrollable. */ over?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const lines = useMemo(() => combatPanelLines(state, behaviourOf), [state, behaviourOf]);
   const [folded, setFolded] = useState(false);
   if (!lines) return null;
-  if (folded) {
+  if (folded && !over) {
     return (
       <Pressable style={styles.chip} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel="Show combat">
         <Text style={styles.chipText}>{`⚔ ${lines.title}`}</Text>
@@ -55,30 +55,39 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf }: { s
     );
   }
   return (
-    <View style={styles.wrap} pointerEvents="box-none">
-      <View style={styles.card} accessibilityLabel={`${lines.title}. ${[...lines.plan, ...lines.dealt].join('. ')}`}>
+    // Above the table's layers (the hand arc, the stack, the play feed), never under them; a long list scrolls.
+    <View style={over ? styles.wrapOver : styles.wrap} pointerEvents="box-none" testID={over ? 'combat-over' : 'combat-panel'}>
+      <View style={[styles.card, over && styles.cardOver]} accessibilityLabel={`${lines.title}. ${[...lines.plan, ...lines.dealt].join('. ')}`}>
         <View style={styles.head}>
           <Text style={styles.title}>{`⚔ ${lines.title}`}</Text>
-          <Pressable onPress={() => setFolded(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fold the combat display"><Text style={styles.fold}>–</Text></Pressable>
+          {over ? null : <Pressable onPress={() => setFolded(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fold the combat display"><Text style={styles.fold}>–</Text></Pressable>}
         </View>
-        {lines.plan.length ? <Text style={styles.section}>Before damage</Text> : null}
-        {lines.plan.map((l, i) => <Text key={`p${i}`} style={styles.line}>{l}</Text>)}
-        {lines.dealt.length ? <Text style={styles.section}>Dealt</Text> : null}
-        {lines.dealt.map((l, i) => <Text key={`d${i}`} style={[styles.line, styles.dealt]}>{l}</Text>)}
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator>
+          {lines.plan.length ? <Text style={styles.section}>Before damage</Text> : null}
+          {lines.plan.map((l, i) => <Text key={`p${i}`} style={styles.line}>{l}</Text>)}
+          {lines.dealt.length ? <Text style={styles.section}>Dealt</Text> : null}
+          {lines.dealt.map((l, i) => <Text key={`d${i}`} style={[styles.line, !over && styles.dealt]}>{l}</Text>)}
+        </ScrollView>
       </View>
     </View>
   );
 });
 
 const createStyles = tableStyles((T) => ({
-  wrap: { position: 'absolute', left: 8, bottom: 8, maxWidth: 280, zIndex: 23 },
-  card: { padding: 8, borderRadius: 10, backgroundColor: T.panel, borderWidth: 2, borderColor: T.danger, gap: 2 },
+  // Top right: clear of the stack (top left), the play feed (left) and the hand arc with the commander (bottom left).
+  wrap: { position: 'absolute', right: 8, top: 8, maxWidth: 280, maxHeight: '55%', zIndex: 35 },
+  // Game over: centred on the table, over everything drawn there (the table area is already inside the safe area).
+  wrapOver: { position: 'absolute', left: 12, right: 12, top: 12, bottom: 12, alignItems: 'center', justifyContent: 'center', zIndex: 60 },
+  card: { padding: 8, borderRadius: 10, backgroundColor: T.panel, borderWidth: 2, borderColor: T.danger, gap: 2, flexShrink: 1 },
+  cardOver: { width: '100%', maxWidth: 460, maxHeight: '100%', padding: 12 },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  scrollBody: { gap: 2 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, fontFamily: T.fontMedium, color: T.danger, fontSize: 13 },
   fold: { color: T.muted, fontSize: 18 },
   section: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, marginTop: 4 },
   line: { fontFamily: T.font, color: T.text, fontSize: 13 },
   dealt: { color: T.muted },
-  chip: { position: 'absolute', left: 8, bottom: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: 23 },
+  chip: { position: 'absolute', right: 8, top: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: 35 },
   chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 12 },
 }));

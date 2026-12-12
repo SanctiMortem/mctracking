@@ -78,6 +78,8 @@ const SEAT = 0;
 /** Landscape (wider than tall): the zones down a left rail, the players, step and turn buttons down a right column. */
 const LEFT_RAIL_W = 64;
 const RIGHT_COL_W = 216;
+/** Below this width (portrait) the bottom bar goes compact: 430 is the widest iPhone; standard ones are 375–393. */
+const NARROW_BAR_W = 430;
 
 const ATTACHABLE = /\b(Aura|Equipment|Fortification)\b/;
 
@@ -412,13 +414,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       onMore={() => openCard(lifted)}
     />
   ) : null;
-  const turnArea = <TurnArea small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  // A narrow phone in portrait (iPhone mini / SE / standard): the bar's buttons tighten so all of them fit (Spanish too).
+  const narrow = !wide && winW < NARROW_BAR_W;
+  const turnArea = <TurnArea compact={narrow} small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
   // Portrait: one button for your zones; Library, Graveyard and Exile pop out above it in a line
   // (on a tap, and on their own while you drag a card).
-  const zoneButton = <ZonePop state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
+  const zoneButton = <ZonePop compact={narrow} state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
   // The width the hand has: the whole screen in portrait, the middle in landscape.
   const handW = wide ? winW - LEFT_RAIL_W - RIGHT_COL_W - insets.left - insets.right : winW;
   // The hand: closed, a small arc held in the table's bottom-left corner with the commander; open,
@@ -496,7 +500,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
-          {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} /> : null}
+          {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
           <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
           {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
           {handOpen ? null : handStrip}
@@ -1067,10 +1071,10 @@ function Piles({ state, vertical, extra, onLibrary, onZone, onMore }: { state: T
  * The turn's two buttons, by the thumb (bottom right in both orientations). With the rules engine on
  * they are the engine's (TurnButtons); with it off, or while it is stuck, Draw and Next turn by hand.
  */
-function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true }: { state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean }) {
+function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true, compact }: { state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const me = state.players[SEAT];
-  if (rules && !rules.stuck) return <TurnButtons state={state} rules={rules} small={small} />;
+  if (rules && !rules.stuck) return <TurnButtons state={state} rules={rules} small={small} compact={compact} />;
   return (
     <View style={styles.turnByHand}>
       {small ? <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} /> : null}
@@ -1084,7 +1088,7 @@ function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true }: { 
  * in a line, each with its top card and count (tap one to look into it); they also pop out on their
  * own while you drag a card, as drop targets.
  */
-function ZonePop({ state, onLibrary, onZone }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void }) {
+function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void; /** Narrow bar: the card and its count only (the words are in the accessibility label and the piles). */ compact?: boolean }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { draggingId } = useDrag() as ReturnType<typeof useDrag> & { draggingId?: { value: string } };
@@ -1124,12 +1128,12 @@ function ZonePop({ state, onLibrary, onZone }: { state: TableState; onLibrary: (
           <CardBack width={26} />
           <View style={styles.pileCount}><Text style={styles.pileCountText}>{me.zones.library.length}</Text></View>
         </View>
-        <View style={styles.zoneBtnText}>
+        {compact ? null : <View style={styles.zoneBtnText}>
           <Text style={styles.zoneBtnLabel}>{tw('bar.zones')}</Text>
           <Text style={styles.zoneBtnCounts} numberOfLines={1}>
             <Feather name="trash-2" size={10} color={T.muted} />{` ${me.zones.graveyard.length}  `}<Feather name="slash" size={10} color={T.muted} />{` ${me.zones.exile.length}`}
           </Text>
-        </View>
+        </View>}
       </Pressable>
     </View>
   );

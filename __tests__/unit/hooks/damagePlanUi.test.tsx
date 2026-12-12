@@ -37,6 +37,26 @@ function dividing() {
 }
 
 describe('the damage plan, on every phone', () => {
+  it('game over (Gabo, 2026-12-12): the last damage is a centred card above the table, its lines scroll, no fold', () => {
+    const g = dividing();
+    g.act({ kind: 'answer', seat: 0, answer: [3, 3, 0] });
+    const flat = (st: unknown) => Object.assign({}, ...([st].flat(4).filter(Boolean) as object[]));
+    const v = render(<CombatPanel state={g.t} behaviourOf={g.behaviourOf} over />);
+    const wrap = flat(screen.getByTestId('combat-over').props.style);
+    // Above the hand arc (25), the hand fan (30), the stack and the play feed: the highest layer on the table.
+    expect(wrap.zIndex).toBeGreaterThan(30);
+    expect([wrap.top, wrap.bottom, wrap.left, wrap.right]).toEqual([12, 12, 12, 12]);
+    expect(screen.UNSAFE_getAllByType(require('react-native').ScrollView).length).toBe(1);
+    expect(screen.queryByLabelText('Fold the combat display')).toBeNull();
+    expect(screen.getByText('Dealt')).toBeTruthy();
+    v.unmount();
+    // During the game: top right (clear of the hand arc and commander at the bottom left), above them too.
+    render(<CombatPanel state={g.t} behaviourOf={g.behaviourOf} />);
+    const during = flat(screen.getByTestId('combat-panel').props.style);
+    expect(during).toMatchObject({ right: 8, top: 8 });
+    expect(during.zIndex).toBeGreaterThan(25);
+  });
+
   it("Gabo's phone, before damage: the plan in lines", () => {
     const g = dividing();
     render(<CombatPanel state={g.t} behaviourOf={g.behaviourOf} />);
