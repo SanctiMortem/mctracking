@@ -94,6 +94,9 @@
       "esbuild",
       "bufferutil",
       "utf-8-validate"
-    ]
+    ],
+    "patchedDependencies": {
+      "expo-audio@55.0.18": "patches/expo-audio@55.0.18.patch"
+    }
   }
 }

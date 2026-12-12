@@ -13,6 +13,9 @@
  *   the match after 14 idle days, and send a due push notification.
  * - Push (src/push.ts): each phone registers its Expo token over its socket;
  *   tokens live in this object's storage only (no Neon table).
+ * - Retention (src/retention.ts, G15): once the table has ended or was abandoned
+ *   and everything is copied to Neon, the alarm deletes this object's storage,
+ *   leaving only a tombstone with no personal data. Tokens unused for 30 days go.
  */
 import { DurableObject } from 'cloudflare:workers';
 
@@ -24,6 +27,7 @@ import { rulesPlug } from '../../rules/engine/server';
 
 import { devAuthAllowed, sameSecret, userIdFromToken } from './auth';
 import type { Env } from './env';
+import { IDLE_MS, nextTokenExpiry, pruneTokens, storageStep, type SeatPushUsed, type Tombstone } from './retention';
 import { abandonMatch, writeInitialState, writeSeatConnections, writeTableEvents, type SeatConnection } from './neon';
 import {
   decidePush,
@@ -40,7 +44,6 @@ import {
 
 const FLUSH_MS = 10_000;
 const RETRY_MS = 60_000;
-const IDLE_MS = 14 * 24 * 60 * 60 * 1000;
 const HELLO_TIMEOUT_MS = 10_000;
 const MAX_MESSAGE_BYTES = 64 * 1024;
 const ACKS_KEPT = 100;
@@ -103,10 +106,7 @@ export class Table extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.sql.exec('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-    this.sql.exec(
-      'CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, entry TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0)',
-    );
+    this.createTables();
     // Answer pings without waking the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
@@ -128,6 +128,30 @@ export class Table extends DurableObject<Env> {
 
   private meta(): Meta | null {
     return this.get<Meta>('meta');
+  }
+
+  private createTables() {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    this.sql.exec(
+      'CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, entry TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0)',
+    );
+  }
+
+  /** Set after the storage was deleted: no names, no decks, no log, no tokens. */
+  private tombstone(): Tombstone | null {
+    return this.get<Tombstone>('tombstone');
+  }
+
+  /**
+   * G15: everything this table stored goes (Durable Object storage and alarm), then a tombstone
+   * is written so reconnecting phones hear "ended" and a late /setup cannot recreate it.
+   */
+  private async wipe(status: Tombstone['status']) {
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.engine = null;
+    this.createTables();
+    this.put('tombstone', { status, deletedAt: new Date().toISOString() } satisfies Tombstone);
   }
 
   /**
@@ -184,6 +208,7 @@ export class Table extends DurableObject<Env> {
       if (!sameSecret(req.headers.get('x-table-secret'), this.env.TABLE_SETUP_SECRET)) {
         return Response.json({ error: 'Forbidden' }, { status: 403 });
       }
+      if (this.tombstone()) return Response.json({ error: 'ENDED', message: 'This table has ended' }, { status: 409 });
       return this.setup(matchId, (await req.json()) as { seats: SetupSeat[] });
     }
 
@@ -198,13 +223,14 @@ export class Table extends DurableObject<Env> {
 
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     const meta = this.meta();
-    if (!meta) return new Response('No such table', { status: 404 });
-    if (meta.status !== 'live') {
+    const gone = this.tombstone();
+    if (!meta && !gone) return new Response('No such table', { status: 404 });
+    if (!meta || meta.status !== 'live') {
       // Tell the phone in words it understands, so it stops reconnecting.
       const pair = new WebSocketPair();
       const server = pair[1];
       server.accept();
-      server.send(JSON.stringify({ t: 'ended', reason: meta.status }));
+      server.send(JSON.stringify({ t: 'ended', reason: meta?.status ?? gone!.status }));
       server.close(4410, 'Table ended');
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
@@ -267,7 +293,7 @@ export class Table extends DurableObject<Env> {
     const meta = this.meta();
     if (!meta) return Response.json({ ok: true, missing: true });
     if (meta.status === 'live') this.put('meta', { ...meta, status: 'ended' });
-    await this.flush();
+    const done = await this.flush();
     for (const sock of this.ctx.getWebSockets()) {
       this.send(sock, { t: 'ended', reason });
       try {
@@ -276,6 +302,9 @@ export class Table extends DurableObject<Env> {
         // Already closed.
       }
     }
+    // G15: copied to Neon → the storage goes now; otherwise the alarm retries the copy, then deletes.
+    if (done) await this.wipe(meta.status === 'abandoned' ? 'abandoned' : 'ended');
+    else await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
     return Response.json({ ok: true });
   }
 
@@ -440,8 +469,8 @@ export class Table extends DurableObject<Env> {
   private registerPush(seat: number, msg: unknown) {
     const reg = parseRegistration(msg);
     if (!reg) return;
-    const regs = this.get<Record<string, SeatPush>>('pushRegs') ?? {};
-    regs[seat] = reg;
+    const regs = this.get<Record<string, SeatPushUsed>>('pushRegs') ?? {};
+    regs[seat] = { ...reg, usedAt: Date.now() };
     this.put('pushRegs', regs);
   }
 
@@ -584,7 +613,15 @@ export class Table extends DurableObject<Env> {
     if (pushDue !== null && pushDue <= Date.now()) await this.pushTick();
     const done = await this.flush();
     const now = Date.now();
-    if (meta.status === 'live' && now - meta.lastActivity >= IDLE_MS) {
+
+    // R-PUSH3: tokens not used for 30 days are dropped.
+    const regs = this.get<Record<string, SeatPushUsed>>('pushRegs') ?? {};
+    const sent = this.get<Record<string, SeatSent>>('pushSent') ?? {};
+    const pruned = pruneTokens(regs, sent, now);
+    if (pruned.changed) this.put('pushRegs', pruned.regs);
+
+    const step = storageStep({ status: meta.status, lastActivity: meta.lastActivity, now, synced: done });
+    if (step.do === 'abandon') {
       if (this.env.DATABASE_URL) {
         try {
           await abandonMatch(this.env.DATABASE_URL, meta.matchId);
@@ -599,8 +636,21 @@ export class Table extends DurableObject<Env> {
         this.send(sock, { t: 'ended', reason: 'idle' });
         sock.close(4410, 'Table ended');
       }
+      // G15: delete once everything is in Neon (now, or on a retry).
+      if (done) await this.wipe('abandoned');
+      else await this.ctx.storage.setAlarm(now + RETRY_MS);
       return;
     }
-    await this.setAlarmKeepingPush(done ? meta.lastActivity + IDLE_MS : now + RETRY_MS);
+    if (step.do === 'delete') {
+      await this.wipe(meta.status === 'abandoned' ? 'abandoned' : 'ended');
+      return;
+    }
+    if (step.do === 'retry') {
+      await this.ctx.storage.setAlarm(now + RETRY_MS);
+      return;
+    }
+    const tokenExpiry = nextTokenExpiry(pruned.regs, sent);
+    const next = done ? step.nextCheck : now + RETRY_MS;
+    await this.setAlarmKeepingPush(tokenExpiry ? Math.min(next, tokenExpiry) : next);
   }
 }

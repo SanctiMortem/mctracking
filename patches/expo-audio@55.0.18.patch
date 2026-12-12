@@ -1,0 +1,59 @@
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioRecordingService.kt b/android/src/main/java/expo/modules/audio/service/AudioRecordingService.kt
+index 2c9230336efc5c2ba9d5c6e5d35bd84a02dfd369..037a468a4e03d8c4ef70cc505da37f7173d65028 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioRecordingService.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioRecordingService.kt
+@@ -61,7 +61,7 @@ class AudioRecordingService : Service() {
+       if (notificationManager.getNotificationChannel(CHANNEL_ID) == null) {
+         val channel = NotificationChannel(
+           CHANNEL_ID,
+-          "Audio Recording",
++          getString(expo.modules.audio.R.string.expo_audio_recording_channel),
+           NotificationManager.IMPORTANCE_LOW
+         ).apply {
+           description = "Shows when audio is being recorded in the background"
+@@ -96,14 +96,14 @@ class AudioRecordingService : Service() {
+     }
+ 
+     return NotificationCompat.Builder(this, CHANNEL_ID)
+-      .setContentTitle("Recording audio")
+-      .setContentText("Tap to return to app")
++      .setContentTitle(getString(expo.modules.audio.R.string.expo_audio_recording_title))
++      .setContentText(getString(expo.modules.audio.R.string.expo_audio_recording_text))
+       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+       .setOngoing(true)
+       .setContentIntent(contentIntent)
+       .addAction(
+         android.R.drawable.ic_delete,
+-        "Stop",
++        getString(expo.modules.audio.R.string.expo_audio_recording_stop),
+         stopPendingIntent
+       )
+       .setCategory(NotificationCompat.CATEGORY_SERVICE)
+diff --git a/android/src/main/res/values/strings.xml b/android/src/main/res/values/strings.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..bced094e7a4ef1f2a18c0e0aeeb7c051d6c2ade8
+--- /dev/null
++++ b/android/src/main/res/values/strings.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- MTG Sliver Tracker (patches/expo-audio): the recording notification, R-I4. -->
++<resources>
++  <string name="expo_audio_recording_channel">Match recording</string>
++  <string name="expo_audio_recording_title">Recording the table for the AI recap</string>
++  <string name="expo_audio_recording_text">Open the match to pause</string>
++  <string name="expo_audio_recording_stop">Stop</string>
++</resources>
+diff --git a/android/src/main/res/values-es/strings.xml b/android/src/main/res/values-es/strings.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee4aedc740954bce1f18920292ee0caf243e60c7
+--- /dev/null
++++ b/android/src/main/res/values-es/strings.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- MTG Sliver Tracker (patches/expo-audio): la notificación de grabación, R-I4. -->
++<resources>
++  <string name="expo_audio_recording_channel">Grabación de partidas</string>
++  <string name="expo_audio_recording_title">Grabando la mesa para el resumen con IA</string>
++  <string name="expo_audio_recording_text">Abre la partida para pausar</string>
++  <string name="expo_audio_recording_stop">Detener</string>
++</resources>
