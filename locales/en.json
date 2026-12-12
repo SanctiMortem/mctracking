@@ -1186,5 +1186,24 @@
     "decline": "Not now",
     "privacy": "Privacy policy",
     "terms": "Terms"
+  },
+  "legal": {
+    "signUpBefore": "By tapping Create account, or continuing with Google or Apple, you agree to our ",
+    "signUpAfter": ".",
+    "termsLink": "Terms of Use",
+    "and": " and ",
+    "privacyLink": "Privacy Policy",
+    "sheetTitle": "Terms of Use",
+    "sheetBefore": "To keep using MTG Sliver Tracker with your account, please read and agree to our ",
+    "sheetAfter": ". You can read them again any time in Settings → About.",
+    "agreeAndContinue": "Agree and continue",
+    "signOutInstead": "Sign out instead",
+    "saveFailed": "Couldn't save your answer. Check your connection and try again.",
+    "connectBefore": "I agree to the ",
+    "connectAfter": ".",
+    "anthropicTerms": "Anthropic terms",
+    "deepgramTerms": "Deepgram terms",
+    "ourTerms": "MTG Sliver Tracker Terms of Use",
+    "agreeAndConnect": "Agree and connect"
   }
 }

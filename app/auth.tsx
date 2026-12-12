@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   Text,
@@ -30,6 +31,7 @@ import { AuthProviderButton } from '@/components/auth/AuthProviderButton';
 import { useGuest } from '@/contexts/GuestContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { PRIVACY_URL, TERMS_URL } from '@/services/legal/terms';
 import type { AppTheme } from '@/styles/themes/types';
 import { spacing } from '@/styles/tokens';
 
@@ -360,6 +362,20 @@ export default function AuthScreen() {
             </View>
           )}
 
+          {/* R-K9 (1): notice directly above the buttons that create an account. The binding tap
+              is the "Agree and continue" sheet every new account gets (components/legal/TermsGate). */}
+          <Text style={styles.termsNote}>
+            {t('legal.signUpBefore')}
+            <Text style={styles.termsLink} accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL)}>
+              {t('legal.termsLink')}
+            </Text>
+            {t('legal.and')}
+            <Text style={styles.termsLink} accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL)}>
+              {t('legal.privacyLink')}
+            </Text>
+            {t('legal.signUpAfter')}
+          </Text>
+
           {/* Google */}
           <AuthProviderButton
             label={t('auth.continueWithGoogle')}
@@ -625,6 +641,13 @@ const createStyles = (t: AppTheme) => ({
   dimmed: {
     opacity: 0.38,
   },
+  termsNote: {
+    color: t.colors.text.primary,
+    fontSize: t.typography.size['body-md'],
+    textAlign: 'center' as const,
+    marginBottom: spacing[3],
+  },
+  termsLink: { color: '#4ea1ff', textDecorationLine: 'underline' as const },
   footerNote: {
     color: t.colors.text.muted,
     fontSize: t.typography.size.caption,
