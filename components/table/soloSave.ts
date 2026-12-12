@@ -65,7 +65,7 @@ export function setSoloStore(s: SoloStore | null | undefined) {
 }
 
 /** A solo game is over when its player has lost: nothing to resume. */
-export const soloFinished = (state: TableState) => !!state.players[0]?.lost;
+export const soloFinished = (state: TableState) => !!state.players[0]?.lost || (state.players.length > 1 && state.players.every((p) => p.seat === 0 || p.lost));
 
 /** The saved game for this deck, or null (none, unreadable, or finished). */
 export async function loadSoloGame(deckId: string): Promise<SavedSolo | null> {

@@ -32,6 +32,7 @@ import {
   isLabsEnabled,
   isNewStatsEnabled,
   isRulesEngineEnabled,
+  isAiOpponentEnabled,
   isVirtualTableEnabled,
   maskKey,
   removeAiKey,
@@ -41,6 +42,7 @@ import {
   setLabsEnabled,
   setNewStatsEnabled,
   setRulesEngineEnabled,
+  setAiOpponentEnabled,
   setVirtualTableEnabled,
   testAiKey,
 } from '@/services/labs/aiKeys';
@@ -293,6 +295,15 @@ export default function LabsScreen() {
     setRulesEngineEnabled(value).catch(() => setRulesEngine(!value));
   }, []);
 
+  const [aiOpponent, setAiOpponent] = useState(false);
+  useEffect(() => {
+    isAiOpponentEnabled().then(setAiOpponent);
+  }, []);
+  const onToggleAiOpponent = useCallback((value: boolean) => {
+    setAiOpponent(value);
+    setAiOpponentEnabled(value).catch(() => setAiOpponent(!value));
+  }, []);
+
   const onToggleKilledBy = useCallback((value: boolean) => {
     setKilledBy(value);
     setKilledByEnabled(value).catch(() => setKilledBy(!value));
@@ -417,6 +428,25 @@ export default function LabsScreen() {
                 onValueChange={onToggleRulesEngine}
                 trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
                 thumbColor={rulesEngine ? theme.colors.accent.primary : theme.colors.text.muted}
+              />
+            </View>
+          ) : null}
+          {virtualTable && rulesEngine ? (
+            <View style={[styles.toggleRow, { marginTop: spacing[3] }]}>
+              <View style={styles.toggleText}>
+                <Text style={styles.cardTitle}>Play against the computer</Text>
+                <Text style={styles.muted}>
+                  "Play this deck solo" asks who you play against: nobody (as before), or the computer with one of
+                  your decks or your pods' decks, or a mirror match. The computer plays on this phone through the rules
+                  engine, one move at a time, with no internet and no cost. These games are practice: they never count
+                  in stats or history.
+                </Text>
+              </View>
+              <Switch
+                value={aiOpponent}
+                onValueChange={onToggleAiOpponent}
+                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+                thumbColor={aiOpponent ? theme.colors.accent.primary : theme.colors.text.muted}
               />
             </View>
           ) : null}

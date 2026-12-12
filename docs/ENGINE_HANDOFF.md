@@ -24,6 +24,7 @@ Remote Commander games on a virtual table, plus a rules engine that runs them. B
 | Screens | `app/table/[deckId].tsx` (solo, resume via expo-file-system), `app/table/live/[matchId].tsx` | |
 | Table server | `table-server/` | Cloudflare Durable Object, worker `sliver-table`, https://sliver-table.assegabriel.workers.dev (account assegabriel@gmail.com, secrets set). Runs the same engine. Starts after mulligans, only if the HOST has Labs Rules engine on |
 | Council | `rules/COUNCIL.md`, `rules/scripts/council.ts` | builds per-card records; not automatic yet |
+| AI opponent | `rules/ai/`, `hooks/useAiOpponent.ts`, `game/logText.ts` | solo "play against the computer"; runs on the phone, picks legal engine actions; see the section at the end |
 
 ## Test and diagnostic tools
 
@@ -31,6 +32,7 @@ Remote Commander games on a virtual table, plus a rules engine that runs them. B
 - Trigger bench: `npx tsx rules/scripts/trigger-bench.ts` (168/168).
 - Judge-sim: `npx tsx rules/scripts/judge-sim.ts --seed N` (add `--decks "A,B,C,D"`, `NODE_OPTIONS=--max-old-space-size=1536`). Probes in `rules/scripts/judge-sim/probes/`. Round 1: `docs/JUDGE_SIM_FINDINGS.md` (all 50 resolved). Round 2: `docs/JUDGE_SIM_ROUND2_FINDINGS.md`.
 - Solo sim / profiling: `npx tsx rules/scripts/solo-sim.ts`.
+- AI-vs-AI sim on the real app decks: `npx tsx rules/scripts/ai-sim.ts --games 62 --turns 40` (`--seed`, `--decks "A,B"`, `TRACE=1`). Needs `rules/data/generated` (app-decks.json + oracle bulk; gitignored, symlink it from the main checkout).
 - Table smoke: `table-server/scripts/rules-smoke.cts` (see ship step 2).
 - Judge-sim and bench data exports are gitignored; borrow from `.claude/worktrees/judge-sim-6e496f/rules/data/generated` and `.claude/worktrees/relaxed-lewin-7e7ba5` if missing.
 
@@ -165,3 +167,17 @@ The engine was compared with the Comprehensive Rules section by section: see `do
   (117.3c, `justActed`). One Pass control: the big button passes; its chevron sets Auto / Targeted /
   Hold next / Hold all. Pass under Hold all leaves one Next stop. Every auto-pass is a real `pass`.
   Details in `docs/AUTO_PASS_DESIGN.md` §9; tests `liveFlowPass`, `holdPassBar`, smoke `[flow]`.
+
+## AI opponent (2026-12-12)
+
+Labs switch **Play against the computer** (shown only with Virtual table + Rules engine on; SecureStore `labs_ai_opponent`, off by default). Opening a deck on the table then asks "Who do you play against?": Nobody, the computer with a mirror of your deck, or the computer with one of your decks or your pods' decks. Practice only: solo table games never reach stats or history.
+
+- **Where it runs.** Entirely on the phone, no server and no network: `useGoldfish` holds a two-seat local game (seat 1 is "Computer"), `useRulesEngine` starts the engine with `flow: 'auto'` for any multi-seat local game, and `useAiOpponent` plays seat 1 one action at a time (900 ms when the action shows in the log, 250 ms for quiet ones such as passes, 3 s after an undo). A resumed save with two seats resumes against the computer (`opponentOf` rebuilds its deck).
+- **The seam.** `rules/ai/types.ts` `Opponent { seat, decide(view), noteRefusal(key, turn), why }`. `decide` gets the seat's redacted view only (`viewFor`) and returns a `RulesAction` or null. A different brain (an LLM, a harder search) implements the same interface; `rules/ai/driver.ts` `aiStep` stays the safety net.
+- **Driver safety net.** `aiStep` tries the decided action, then (if asked) `defaultAnswer`, then cancel, pass, advance, and validates each by applying its events; a refused action is remembered (`noteRefusal`) and not tried again that turn. A per-window cap (`maxActionsPerWindow`) forces a pass. The AI can never leave the game waiting on it.
+- **What it does** (`rules/ai/player.ts`): mulligans (2–5 lands, at most two mulligans, `rules/ai/mulligan.ts`); one land a turn, preferring a new colour; ramp first until 6 lands; spells on curve scored by mana value, commander bonus, body, removal; removal at the opponent's most valuable permanent; burn kept for creatures (never thrown at a 40-life face); board wipes only when behind by `wipeMargin` creatures; equip; noncreature abilities; attacks when lethal through the best blocks, or with creatures nothing can kill or trade badly with, keeping blockers home when the swing back is dangerous; blocks that survive, kill, or trade, chump blocks only when the damage would bring it to 6 or less; a legal answer to every question kind.
+- **What it does not do**: nothing at instant speed (no responses, counterspells, combat tricks, flash), no abilities or spells the engine can't read (`unparsed`) or marks manual, no costs that sacrifice or discard other things, no X beyond what it can afford, no politics (one opponent only).
+- **Difficulty.** One level, `NORMAL` in `rules/ai/weights.ts`; `EASY` and `HARD` are sketched (randomness, skipDevelop, tradeRatio, chumpLife…) but not offered.
+- **Tests.** `__tests__/unit/rules/aiOpponent.test.ts` (one per decision), `aiSimulation.test.ts` (24 games with made-up decks, every game must end with a winner), `__tests__/unit/hooks/aiOpponentPhone.test.ts` (phone path: two seats, the log hides its hand, undo pause), `soloResume.test.tsx` (picker and resume).
+- **Sim result 2026-12-12** (62 games, real app decks, 40-turn cap): 62 wins, 0 stalls, 0 engine stuck, 0 exceptions; losses by life 43, commander damage 18, poison 1; 18 turns average; median game 1.8 s; worst single engine step 1.3 s.
+- **Open items**: the slowest games are engine time on big boards (one game 36 s); undoing past the engine start leaves the engine off (pre-existing `started` ref in `useRulesEngine`); earlier run hit the engine's own budget once resolving Scute Swarm's trigger (not reproduced after the change); the board state itself is the shared table view (cards in its hand show as backs).

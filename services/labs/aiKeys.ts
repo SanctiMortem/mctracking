@@ -147,6 +147,22 @@ export async function setRulesEngineEnabled(enabled: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(RULES_ENGINE);
 }
 
+const AI_OPPONENT = 'labs_ai_opponent';
+
+/** Virtual table, with the rules engine: "Play this deck solo" offers a computer opponent. Off by default. */
+export async function isAiOpponentEnabled(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(AI_OPPONENT)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function setAiOpponentEnabled(enabled: boolean): Promise<void> {
+  if (enabled) await SecureStore.setItemAsync(AI_OPPONENT, '1');
+  else await SecureStore.deleteItemAsync(AI_OPPONENT);
+}
+
 export type KeyTestResult = { ok: true } | { ok: false; message: string };
 
 const TEST_TIMEOUT_MS = 15_000;
