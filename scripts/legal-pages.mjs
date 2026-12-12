@@ -6,6 +6,11 @@
  *
  *   node scripts/legal-pages.mjs
  *
+ * The drafts carry the token `{{PUBLISHED}}` for the publication date. It is replaced with the date
+ * given as `--published=YYYY-MM-DD` (or PUBLISHED=YYYY-MM-DD); without one the token stays as a
+ * marked placeholder, so a page is never published with a guessed date:
+ *   node scripts/legal-pages.mjs --published=2026-12-20
+ *
  * Takes the "## ENGLISH" and "## ESPAÑOL" parts of each draft (not the drafting notes, the lawyer
  * checklist or the choices table), drops the drafting marks (⚖️ 🟨 🔧), and shows every `[[…]]`
  * as a highlighted placeholder: only Gabo can fill those (legal name, address, publication date).
@@ -18,10 +23,15 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+const PUBLISHED =
+  process.argv.find((a) => a.startsWith('--published='))?.split('=')[1] ?? process.env.PUBLISHED ?? null;
+if (PUBLISHED && !/^\d{4}-\d{2}-\d{2}$/.test(PUBLISHED)) throw new Error('--published must be YYYY-MM-DD');
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function inline(text) {
   let s = esc(text.replace(/\s*(⚖️|🟨|🔧)+/gu, '').trim());
+  s = s.replace(/\{\{PUBLISHED\}\}/g, PUBLISHED ?? '[[{{PUBLISHED}}]]');
   s = s.replace(/\[\[(.+?)\]\]/g, '<mark class="ph" title="To be filled in before publication">[[$1]]</mark>');
   s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
   s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');

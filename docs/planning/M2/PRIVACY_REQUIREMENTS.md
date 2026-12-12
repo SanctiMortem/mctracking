@@ -1,6 +1,6 @@
 # M2 — Privacy requirements for match recording and AI features (build 1.1.0)
 
-> **Status:** draft, 2026-12-11, updated the same day with Gabo's decisions (§5). **Not legal advice.** Items marked ⚖️ need a lawyer's confirmation. Items marked 🔧 depend on how the recorder and transcript end up being built; re-check them when REC-004 / TRN-001 / TRN-002 are done.
+> **Status:** draft, 2026-12-11, updated the same day with Gabo's decisions (§5) and a research pass that settled every open legal point (§7). **Not legal advice; not reviewed by a lawyer.** Limits of that research: `docs/legal/RECORDING_PRIVACY_ADDENDUM.md` → "What research can and cannot settle". Items marked 🔧 depend on how the recorder and transcript end up being built; re-check them when REC-004 / TRN-001 / TRN-002 are done. Items marked **[R2]** are product changes that came out of the research (§7.1).
 > **Build plan:** 1.1.0 is not submitted until the recorder and transcript are built, so every store text describes the finished feature.
 > **Scope:** "AI features" (moving from Labs to regular Settings in 1.1.0, off by default), the Claude and Deepgram key connections, "Record for AI recap", transcription, analysis, recap/review/roast, the AI stats report, and push notifications for "your turn".
 > **Companion files:** [`docs/legal/PRIVACY_POLICY_1_1_0_DRAFT.md`](../../legal/PRIVACY_POLICY_1_1_0_DRAFT.md) (full replacement policy) · [`docs/legal/TERMS_DRAFT.md`](../../legal/TERMS_DRAFT.md) · [`docs/legal/RECORDING_PRIVACY_ADDENDUM.md`](../../legal/RECORDING_PRIVACY_ADDENDUM.md) (law research + section-by-section changes) · [`docs/legal/APP_REVIEW_NOTES_1_1_0.md`](../../legal/APP_REVIEW_NOTES_1_1_0.md) · [`docs/legal/STORE_PRIVACY_ANSWERS_1_1_0.md`](../../legal/STORE_PRIVACY_ANSWERS_1_1_0.md)
@@ -68,7 +68,7 @@ Gabo wants to promise: (A) recording is 100% optional and off by default; (B) no
 | G4 | C | **Only the recording phone's keys are used.** Other players' voices go to the host's Deepgram and Anthropic accounts, not their own. "Each player connects their own keys" is true only in the sense that no key is ever shared or provided by us. | Change the wording: "The player who records uses their own Deepgram and Claude accounts. Everyone at the table is heard and sent to that player's accounts." Put it in the consent screen. | Wording (done in the drafts) |
 | G5 | B, D | **Deepgram keeps audio and may train on it by default.** The spike script `scripts/spike-narration/2-transcribe.ts` does not send `mip_opt_out`, so the two recorded game nights on 2026-11-26 were sent with Deepgram's default (retained for model improvement). | Send `mip_opt_out=true` on **every** Deepgram request (no extra cost on Pay-as-you-go/Growth since 2026-03-05, S-DG3). Add a test. Tell the people recorded on 2026-11-26 if Gabo wants to be thorough; Deepgram offers no self-service deletion that I found. | Must fix (R-K6) |
 | G6 | B | **Anthropic keeps API inputs/outputs up to 30 days** (2 years if flagged). "Nothing is kept" cannot cover the providers. | Promise only what we control; name the providers' retention in the policy and the consent screen. | Wording (done) |
-| G7 | A, consent | **One tap "Everyone agrees" on the host phone** is the only consent; guests without accounts cannot approve the recap (OQ3); people who sit down mid-game are not asked. | Keep the one-screen consent (practical) but: require the tap each match; show the "tell your table" text; let any player say "stop" via the big Pause; re-ask on hand-off (already REC-006); remind on Resume after a long pause. ⚖️ whether one tap on one phone is enough evidence of all-party consent. | Design (R-C3..C7) |
+| G7 | A, consent | **One tap "Everyone agrees" on the host phone** is the only consent; guests without accounts cannot approve the recap (OQ3); people who sit down mid-game are not asked. | Keep the one-screen consent (practical) but: require the tap each match; show the "tell your table" text; let any player say "stop" via the big Pause; re-ask on hand-off (already REC-006); remind on Resume after a long pause. Settled (§7): the read-aloud notice, the recorded spoken yes and the tap are the strongest evidence the App can collect; the developer's own basis for guests is legitimate interests / notice, not their consent. | Design (R-C3..C7) |
 | G8 | keys | **Keys survive sign-out and account deletion**: `handleSignOut` and the delete-account flow in `app/settings.tsx` do not call `removeAiKey`. On iOS, keychain items can also survive an uninstall. Default `keychainAccessible` lets the item move to a new phone through an encrypted backup. | Delete both keys on sign-out and account deletion; set `keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY`; on first launch after install, clear leftover keys (flag in AsyncStorage). | Must fix (R-K3..K5) |
 | G9 | deletion | **Account deletion ignores the AI tables.** `services/account.ts` deletes personal matches and their events but not `match_narrations`, `match_event_annotations`, `narration_flags`, `narration_approvals`, `match_roasts`, `stats_reports`. Those reference `matches` / `match_events` without cascade, so deleting a personal match that has a narration probably **fails** with a foreign-key error (not verified against the DB). | Delete those rows first (sequential, no transactions); delete the user's `stats_reports`; decide what happens to pod-match recaps that quote the deleted user (anonymise their name, remove quotes they said). | Must fix (R-D6) |
 | G10 | D | **Real audio and transcripts of friends are on Gabo's Mac** (`scripts/spike-narration/audio/*.m4a`, `out/`), and spike narrations were written to the prod DB by script. | **Decided (D5): keep for now.** Open item, not a requirement before submission. When they are deleted, delete the Mac files and the prod rows together. | Open item (not blocking) |
@@ -82,7 +82,7 @@ Gabo wants to promise: (A) recording is 100% optional and off by default; (B) no
 
 ## 3. Requirements checklist (testable)
 
-Legend: **Src** = source id from §6. ⚖️ = lawyer to confirm.
+Legend: **Src** = source id from §6. **[R2]** = product change from the research pass (§7.1).
 
 ### 3.1 Off by default and deliberate
 
@@ -97,10 +97,10 @@ Legend: **Src** = source id from §6. ⚖️ = lawyer to confirm.
 - [ ] **R-C1** The first time AI features are switched on, a full-screen **AI features consent** shows (copy in `APP_REVIEW_NOTES_1_1_0.md` §3): names Anthropic (Claude) and Deepgram, says what each receives, that it goes with the user's own accounts, what our server keeps (recap **with short quotes**, and the transcript until review ends, at most 10 days), and how to switch off. Two buttons: "Turn on AI features" / "Not now". Back/close = not now. No timer. *Test:* back gesture leaves it off. **Src:** S-AP1 5.1.2(i) "clearly disclose … third-party AI … obtain explicit permission"; S-GP3 prominent disclosure (in-app, normal flow, describes data and use, affirmative action, navigation away ≠ consent, no auto-dismiss).
 - [ ] **R-C2** The disclosure is its own screen: it is not mixed with unrelated text and not only in the privacy policy. **Src:** S-GP3.
 - [ ] **R-C3** The **microphone permission** is requested only when the user first turns on "Record for AI recap", right after a one-button pre-screen ("Continue") that explains why; never at launch. **Src:** S-AP4 HIG ("wait to request permission until people actually use an app feature"; pre-alert "only one button"); S-GP3 ("runtime permission requests must be immediately preceded by an in-app disclosure").
-- [ ] **R-C4** **Per match:** turning on recording shows the **table consent** screen ("tell your table" copy) on the tracker phone. Recording starts only after the deliberate "Everyone at the table agrees — start recording" tap. `consented_at` is stored. "Don't record" starts the match without recording. **Src:** S-AP1 2.5.14; recording-consent law (§4) ⚖️. The spoken script tells the table the text is kept until review (max 10 days) and the recap can quote them (D1, D2).
+- [ ] **R-C4** **Per match:** turning on recording shows the **table consent** screen ("tell your table" copy) on the tracker phone. Recording starts only after the deliberate "Everyone at the table is 16+ and agrees — start recording" tap. `consented_at` is stored. "Don't record" starts the match without recording. **Src:** S-AP1 2.5.14; recording-consent law (§4). The spoken script tells the table the text is kept until review (max 10 days) and the recap can quote them (D1, D2).
 - [ ] **R-C5** The table consent screen is shown **every match**, and again on hand-off (REC-006), and on Resume after the app was killed. **Src:** S-AP1 2.5.14; §4.
 - [ ] **R-C6** Consent screens exist in EN and ES and follow the device language. **Src:** S-GP3 ("clearly and unambiguously"); bilingual user base.
-- [ ] **R-C7** ~~Age statement~~ **Removed (D6):** no age check or 18+ statement in the app. The user brings their own key, which means the provider already accepted them as a customer; the app never supplies a key. What stays: the table consent tells the recording player not to record a child under 13 without a parent's agreement (this is about the people recorded, not the user's age) ⚖️. **Src:** COPPA (§4).
+- [ ] **R-C7** No age check for account holders (D6). **[R2]** The table consent screen requires that **everyone at the table is 16 or older** (button "Everyone at the table is 16+ and agrees — start recording"); there is no parental-agreement route. *Why:* strictest EU digital-consent age; a child's interests override legitimate interests (GDPR Art. 6(1)(f)); COPPA counts a child's voice audio as personal information and the audio exception does not fit this design (16 CFR 312.2, 312.5(c)(9); FTC FAQ H.6).
 
 ### 3.3 While recording
 
@@ -120,6 +120,8 @@ Legend: **Src** = source id from §6. ⚖️ = lawyer to confirm.
 - [ ] **R-D5** **Transcript (D1):** stored on our server (Neon, `match_transcripts`) only while the review is open, readable only by that match's players. It is deleted **as soon as the review is finished** — every account player has approved or the host published, after hidden parts are removed (RCP-004) — or **10 days after the match**, whichever comes first. The 10-day cap is enforced by a scheduled job, not only on read. The phone deletes its local copy once the server has it. *Test:* finish a review → row gone; leave one open → row gone at day 10. 🔧 **Src:** 5.1.1(i), S-GP3.
 - [ ] **R-D5b** The transcript never appears in API responses to anyone who is not a player of that match, never in pod views, and never in logs. 🔧
 - [ ] **R-D6** **Account deletion** removes quotes attributed to the user from pod recaps (🟨 my choice) and removes the user's AI rows: narrations/annotations/flags/approvals/roasts of matches being deleted, the user's `stats_reports`, and their approvals/flags elsewhere; it must not fail on foreign keys. *Test:* delete an account that has a personal match with a narration. **Src:** S-AP1 5.1.1(v); S-GP3 ("delete the user data associated with that app account").
+- [ ] **R-D9 [R2] Delete one person's lines on request.** Support can delete everything attributed to one speaker in a match (transcript and recap) for anyone who asks, with or without an account; account players can do it themselves by hiding. 🔧
+- [ ] **R-D10 [R2] Child found:** if anyone reports that a child under 16 was recorded, delete that match's whole transcript and recap. 🔧
 - [ ] **R-D7** Settings shows "Recorded audio on this phone: X MB" with "Delete all". **Src:** REC-007; 5.1.1(i).
 - [ ] **R-D8** Files are in the app-private documents folder with backup excluded (iOS `isExcludedFromBackup`, Android not in auto-backup rules). *Test:* check attribute / `backup_rules.xml`.
 
@@ -139,14 +141,17 @@ Legend: **Src** = source id from §6. ⚖️ = lawyer to confirm.
 - [ ] **R-K4** **Disconnect** (Remove) deletes the key from secure storage, turns off "Record for AI recap" for future matches, and stops any upload/analysis waiting on that key. It does not delete recaps already published (say so on the button sheet).
 - [ ] **R-K5** Sign-out, account deletion, and first launch after a reinstall clear both keys.
 - [ ] **R-K6** Every Deepgram request sends `mip_opt_out=true`. *Test:* unit test on the URL builder. **Src:** S-DG1, S-DG3.
-- [ ] **R-K7** We never ship, share, or proxy a key of our own for users. **Exception:** review-only keys given to Apple and Google reviewers (D4), revoked after approval. **Src:** S-DG2 §1.3/§2.4(m) (no credential sharing); S-AN4 (one key per user) ⚖️.
-- [ ] **R-K9** The key screen says, next to *Connect*: "By connecting a key you accept your provider's terms and our Terms." Connecting a key is how the user accepts the Terms for AI features (Gabo's position). **It does not replace the AI features consent screen (R-C1):** Apple 5.1.2(i) asks for explicit permission before data goes to a third-party AI, so that screen and its *Turn on* button stay.
-- [ ] **R-K8** Connecting keys is not a purchase: no in-app price, no unlock sold by us; the app just links to the providers' consoles. **Src:** S-AP1 3.1.1 (inferred: the key is the user's own credential, not a "license key" we sell) ⚖️/App Review.
+- [ ] **R-K7** We never ship, share, or proxy a key of our own for users, and **never give a key to store reviewers** (Deepgram Terms §1.3, §2.4; Anthropic key guidance). **[R2]** Review access is a developer-run **review connection** for the review account only (R-P4).
+- [ ] **R-K9** **[R2] Clickwrap acceptance.** (1) Sign-up: "By tapping **Create account**, you agree to our Terms of Use and Privacy Policy" directly above the button, body-size text, blue underlined links. (2) Existing users, first launch of 1.1.0: one-time sheet, **Agree and continue**. (3) Key connect: separate sheet, unticked box naming and linking the provider's terms and ours, **Agree and connect** disabled until ticked. (4) Store acceptance date + Terms version on the server per account. (5) Material changes to the Terms: same sheet again (no "continued use means acceptance"). The AI features consent screen (R-C1) stays separate. **Src:** Berman v. Freedom Financial (9th Cir. 2022); Keebaugh v. Warner Bros. (9th Cir. 2024); LFPC art. 90 fr. I.
+- [ ] **R-K8** Connecting keys is not a purchase: no in-app price, no unlock sold by us; the app just links to the providers' consoles. Settled: Guideline 3.1.1 is about unlocking features with licence keys sold outside IAP; the user's own provider key is not that. **Src:** S-AP1 3.1.1.
 
 ### 3.7 What reaches the AI and what comes back
 
 - [ ] **R-A1** Claude prompts must not ask for emotions, mood, or identity from voice; only game facts. **Src:** S-AN5 AUP (emotion recognition, biometric categorisation prohibited).
-- [ ] **R-A2** No voice profiles, embeddings or templates are created or stored by us; speaker mapping uses what was said only (brief F17). The texts must **not** claim Deepgram creates none (Deepgram publishes nothing either way, S-DG1). ⚖️ BIPA (§4).
+- [ ] **R-A2** No voice profiles, embeddings or templates are created or stored by us; speaker mapping uses what was said only (brief F17). The texts must **not** claim Deepgram creates none (Deepgram publishes nothing either way, S-DG1). BIPA (§4).
+- [ ] **R-A6 [R2] Quotes at publish.** When a recap is published, keep `evidence_quote` and speaker evidence only for speakers mapped to **account players who approved**; remove or reword (no quotation) everything else — guests, unmapped speakers, players who did not approve. *Why:* guests cannot review, object later or withdraw, and quotes outlive the 10-day window (GDPR Art. 6(1)(f) balancing; EDPB 02/2021 on non-registered users). 🔧
+- [ ] **R-A7 [R2] No profanity in AI output.** Roast and recap prompts forbid profanity and slurs, so the "Profanity or crude humour: None" age-rating answer stays true. Report stays available on every AI output (R-A4).
+- [ ] **R-A8 [R2] Read-aloud notice content.** The table screen script names the App and **About Agency**, says what is recorded, where it goes, that the text is kept at most 10 days, who can be quoted, that anyone can object or ask for deletion, and links the privacy policy (GDPR Art. 14 / EDPB 05/2020 para 64: the controller's identity; LFPDPPP art. 16 fr. II short notice).
 - [ ] **R-A3** Off-topic talk stays out of the recap (prompt rule + review flags). Players can flag any part; flagged parts disappear for everyone at once (already in `services/narration.ts`). **Src:** S-GP4 (AI-generated content: in-app reporting/flagging).
 - [ ] **R-A4** Add **"Report this recap"** (sends match id + part id to us, no text) next to Flag, so an offensive AI output can be reported to the developer in-app. **Src:** S-GP4 ("must contain in-app user reporting or flagging features").
 - [ ] **R-A5** Recaps and roasts are labelled as AI-written. **Src:** S-AN5 (disclose AI); good practice.
@@ -164,7 +169,7 @@ Legend: **Src** = source id from §6. ⚖️ = lawyer to confirm.
 - [ ] **R-P1** Replacement privacy policy (`PRIVACY_POLICY_1_1_0_DRAFT.md` → `public/privacy.html`, served at `/privacy`) and Terms (`TERMS_DRAFT.md` → new `public/terms.html`, served at `/terms` by `cleanUrls`; 404 today) live **before** submission; in-app links in Settings and on the consent screens. **Src:** S-AP1 5.1.1(i); S-GP3.
 - [ ] **R-P2** App Store App Privacy and Play Data safety updated (answers file). **Src:** S-AP2, S-GP1.
 - [ ] **R-P3** Play Console foreground-service declaration for `microphone` with a video (opt-in → permission → record → lock screen → notification). **Src:** S-GP2.
-- [ ] **R-P4** Review notes describe the finished feature and give reviewers working access: the existing review account + two review-only keys (Anthropic, Deepgram) with low spending limits, pasted in Settings → Features; a demo video. Keys live only on the device, so they go in the notes, not on the account. Gabo revokes both keys after approval (D4). **Src:** S-AP1 2.1, 2.3.1(a); S-GP5.
+- [ ] **R-P4** **[R2]** Review access: the existing review account gets a **review connection** — flagged by Clerk user id (server env), Claude calls go through our API with a key from a dedicated Anthropic "App Review" workspace (low monthly spend limit, 30-day key expiry); Deepgram uses a short-lived key minted by our API in a dedicated "App Review" project, so audio still goes phone → Deepgram. Routes refuse every other account. Archive / delete the review keys after approval. Fallback if not built: sample recap on a "Review sample" match + demo video, no keys. **Src:** S-AP1 2.1; S-GP5; Deepgram Terms §1.3, §2.4, §2.6; Anthropic Commercial Terms A.1.
 - [ ] **R-P5** Re-answer Play's content rating questionnaire for the update; keep target audience 13+ or older (not children). **Src:** S-GP6.
 
 ---
@@ -173,10 +178,10 @@ Legend: **Src** = source id from §6. ⚖️ = lawyer to confirm.
 
 See the law summary in [`RECORDING_PRIVACY_ADDENDUM.md` §0](../../legal/RECORDING_PRIVACY_ADDENDUM.md#0-recording-other-people--what-the-law-research-found) (with sources). The app's job, whatever the jurisdiction:
 
-1. Make **all-party consent** the rule, because several US states and many countries require it and the app cannot know where the table is ⚖️.
+1. Make **all-party consent** the rule, because several US states and many countries require it and the app cannot know where the table is. Strictest rule read: Washington RCW 9.73.030 (the announcement itself must be recorded) — met by the spoken yes after the tap.
 2. Make the recording player **say it out loud** ("tell your table") and tap a deliberate button that records that they did.
 3. Keep a **visible indicator** and an **easy pause** any player can use.
-4. Put the responsibility in the **terms**: the recording player confirms everyone agreed, will pause or stop if anyone objects, won't record children without a parent's OK, and is responsible for what they send with their own provider accounts.
+4. Put the responsibility in the **terms**: the recording player reads the notice, confirms everyone agreed and is 16 or older, will pause or stop if anyone objects, and is responsible for what they send with their own provider accounts.
 
 ---
 
@@ -187,11 +192,11 @@ Gabo answered all seven on 2026-12-11 (relayed by the parent session). D5 stays 
 | # | Decision | What Gabo decided | Where it lands |
 |---|---|---|---|
 | D1 | Where the transcript lives | **On our server** (Neon, `match_transcripts`, current design), only until the whole process is done — the players have reviewed the recap and decided what to keep — then deleted. **10 days after the match is the hard cap** if nobody finishes the review. | G1, R-D5, R-D5b; policy §8.5; consent screen; both store forms |
-| D2 | Evidence quotes and speaker evidence | **Keep them** and disclose it clearly. | G2; policy §8.5; consent screen; both store forms |
+| D2 | Evidence quotes and speaker evidence | **Keep them** and disclose it clearly. **Narrowed by research:** at publish, quotes stay only for account players who approved the recap (R-A6). | G2, R-A6; policy §8.5; consent screen; both store forms |
 | D3 | Leftover audio on the phone | **72 hours**, then deleted automatically. | G3, R-D3; policy §8.3 |
-| D4 | Review access | Review-only keys from Gabo's own Deepgram and Anthropic accounts with low spending limits. The reviewer signs in with the existing review account and pastes both keys from the notes in Settings → Features (keys live only on the device). Gabo revokes them after approval. | R-P4, R-K7; `APP_REVIEW_NOTES_1_1_0.md` §1 |
+| D4 | Review access | Gabo chose review-only keys from his own accounts. **Changed by research:** Deepgram's Terms forbid sharing credentials (§1.3, §2.4) and Anthropic advises never sharing a key, so reviewers get a developer-run **review connection** on the existing review account instead (R-P4); keys never leave our server or get pasted by reviewers. | R-P4, R-K7; `APP_REVIEW_NOTES_1_1_0.md` §1 |
 | D5 | Spike recordings and spike narrations | **Keep for now.** Open item, not a requirement before submission. | G10 |
-| D6 | Minimum age | **No age check in the app.** The user brings their own key, so the provider already accepted them as a customer; the app never supplies a key. Age gate removed from requirements and copy. | R-C7 (removed); Terms §8; lawyer note in `TERMS_DRAFT.md` |
+| D6 | Minimum age | **No age check for account holders.** The user brings their own key, so the provider already accepted them; the app never supplies a key. **Added by research:** nobody under 16 at a recorded table (R-C7). | R-C7; Terms §5.5; `TERMS_DRAFT.md` internal section |
 | D7 | Terms of Use | **Yes**, a short Terms page in EN and ES. Connecting your own key counts as accepting your provider's terms and ours; the explicit AI features consent screen stays because Apple 5.1.2(i) requires explicit permission. | `TERMS_DRAFT.md` → `public/terms.html` (`/terms`); R-K9 |
 
 **Build choices that were open — my choices** 🟨 (Gabo was away; written as I recommend, change if you disagree):
@@ -202,6 +207,38 @@ Gabo answered all seven on 2026-12-11 (relayed by the parent session). D5 stays 
 - **Quotes of a deleted user in pod recaps:** removed, with the name replaced by "Former player" (add to R-D6). *Why:* keeps the D2 disclosure honest for people who leave.
 
 ---
+
+## 7. Research pass on the open legal points (2026-12-11)
+
+Every former lawyer flag was researched and written into the texts as a decision following the strictest rule found. Not reviewed by a lawyer. Sources are cited in `PRIVACY_POLICY_1_1_0_DRAFT.md` and `TERMS_DRAFT.md` (internal sections) and in `APP_REVIEW_NOTES_1_1_0.md` §1.
+
+### 7.1 Product changes that came out of it [R2]
+
+1. **Review connection** instead of keys for reviewers (R-P4, R-K7).
+2. **Quotes at publish only of account players who approved** (R-A6).
+3. **Nobody under 16 at a recorded table** — consent button text (R-C7).
+4. **Read-aloud notice names About Agency** and links the policy (R-A8).
+5. **Delete one person's lines on request; delete a whole match recap if a child was recorded** (R-D9, R-D10).
+6. **Clickwrap acceptance** at sign-up, one-time sheet for existing users, tick-box + "Agree and connect" for keys, acceptance records, re-acceptance for material changes (R-K9).
+7. **No profanity** in roast/recap prompts (R-A7).
+8. **Store answers:** Apple age rating 9+, Google E10+/PEGI 7 with Users Interact, target audience 16–17 and 18+ (`STORE_PRIVACY_ANSWERS_1_1_0.md` §5a, §6a).
+9. Already listed before and still needed: live-table storage deletion (R-T1), account deletion of AI rows and of a deleted user's quotes (R-D6), `mip_opt_out=true` (R-K6), keys cleared on sign-out (R-K5).
+
+### 7.2 Short impact assessment (DPIA) and legitimate-interest test
+
+WP248 says two criteria usually require a DPIA; this processing meets at least two (highly personal data — private conversation at home; innovative technology — AI transcription and recap; possibly vulnerable people), so this section is the DPIA record. https://ec.europa.eu/newsroom/just/document.cfm?doc_id=47711
+
+| Step | Answer |
+|---|---|
+| What | Text of what people said at a game table (transcript, speaker labels per recording) and short quotes in an approved recap. No audio at About Agency. |
+| Whose | The account holder who records; other account players; guests without an account. Nobody under 16 (R-C7). |
+| Purpose | A recap and log explanations of a game the people at the table chose to play while recorded. |
+| Necessity | Transcript needed only during review: deleted when review finishes, max 10 days. Quotes kept only of account players who approved. Audio never leaves the user's phone except to the user's own Deepgram account, deleted on the phone once transcribed (max 72 h). |
+| Legal basis | Account holder: contract + explicit consent screen. Others (EU/UK): legitimate interests; Mexico: informed notice and right to object (LFPDPPP arts. 7, 17). Never for a child. |
+| Balancing (Art. 6(1)(f)) | Expectation: people are told aloud before recording and can stop it at any time. Impact: limited to game talk, short retention, quotes of non-consenting people removed. Safeguards: indicator, pause, objection, deletion on request, no voice profiles. Result: interests of guests do not override, given these safeguards. |
+| Risks and measures | Off-topic or sensitive talk → prompts keep only game facts, any player hides parts, transcript deleted. Children → under-16 rule, delete on knowledge. Re-identification by voice → no templates, labels per recording, never enable voice-ID. Leak → HTTPS, no transcript in logs (R-S3), players-only access (R-D5b). |
+| Residual risk | Low to medium; see the addendum's "What research can and cannot settle". |
+
 
 ## 6. Sources (all read 2026-12-11)
 
