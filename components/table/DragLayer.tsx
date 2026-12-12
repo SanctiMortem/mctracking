@@ -29,7 +29,9 @@ import Animated, {
 import type { CardDef, CardInstance } from '@/game';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import { useCameraGestures } from './TableCamera';
+import { useCameraFingers, useCameraGestures } from './TableCamera';
+import { dragIntent } from './dragIntent';
+import { Z } from './layers';
 
 export type DropZone = 'battlefield' | 'hand' | 'library' | 'graveyard' | 'exile' | 'command';
 
@@ -211,20 +213,75 @@ export const DraggableCard = memo(function DraggableCard({
   const { dragX, dragY, draggingId, begin, end, cancel } = useDrag();
   // On the table, touching a card is about the card, not moving the table.
   const cameraGestures = useCameraGestures();
+  // Every finger on the table, as its pinch counts them (a second finger may land off this card).
+  const tableFingers = useCameraFingers();
+  // Where and when the first finger came down (for dragIntent).
+  const downX = useSharedValue(0);
+  const downY = useSharedValue(0);
+  const downAt = useSharedValue(0);
+  // A drag under way that a second finger cut short: it snaps back, it never drops.
+  const cut = useSharedValue(false);
 
   const gesture = useMemo(() => {
+    // A second finger means a pinch: the card's tap, menu and drag all give way (dragIntent).
     const tap = Gesture.Tap()
       .maxDuration(300)
+      .onTouchesDown((e, m) => {
+        if (e.numberOfTouches > 1 || (tableFingers?.value ?? 0) > 1) m.fail();
+      })
+      .onTouchesMove((_e, m) => {
+        if ((tableFingers?.value ?? 0) > 1) m.fail();
+      })
       .onEnd((_e, success) => {
         if (success && onTap) runOnJS(onTap)(iid);
       });
     const long = Gesture.LongPress()
       .minDuration(350)
+      .onTouchesDown((e, m) => {
+        if (e.numberOfTouches > 1 || (tableFingers?.value ?? 0) > 1) m.fail();
+      })
+      .onTouchesMove((_e, m) => {
+        if ((tableFingers?.value ?? 0) > 1) m.fail();
+      })
       .onStart(() => {
         if (onLongPress) runOnJS(onLongPress)(iid);
       });
-    const base = Gesture.Pan().enabled(draggable).maxPointers(1);
-    const pan = (dragUpOnly ? base.activeOffsetY(-10).failOffsetX([-24, 24]) : base.minDistance(6))
+    // The drag starts by hand (manualActivation): after a clear move or a short hold, one finger only.
+    const pan = Gesture.Pan()
+      .enabled(draggable)
+      .manualActivation(true)
+      .onTouchesDown((e, m) => {
+        if (e.numberOfTouches > 1) {
+          if (draggingId.value === iid) {
+            // Under way: the card goes back and the table's pinch takes over.
+            cut.value = true;
+            draggingId.value = '';
+            runOnJS(cancel)();
+            m.end();
+          } else m.fail();
+          return;
+        }
+        cut.value = false;
+        const f = e.allTouches[0];
+        downX.value = f.absoluteX;
+        downY.value = f.absoluteY;
+        downAt.value = Date.now();
+      })
+      .onTouchesMove((e, m) => {
+        const f = e.allTouches[0];
+        const pointers = Math.max(e.numberOfTouches, tableFingers?.value ?? 0);
+        if (pointers > 1 && draggingId.value === iid) {
+          // A second finger elsewhere on the table while dragging: the card goes back, the pinch takes over.
+          cut.value = true;
+          draggingId.value = '';
+          runOnJS(cancel)();
+          m.end();
+          return;
+        }
+        const v = dragIntent({ pointers, elapsedMs: Date.now() - downAt.value, dx: f.absoluteX - downX.value, dy: f.absoluteY - downY.value, upOnly: dragUpOnly });
+        if (v === 'activate' && draggingId.value !== iid) m.activate();
+        else if (v === 'fail') m.fail();
+      })
       .onStart((e) => {
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
@@ -232,11 +289,13 @@ export const DraggableCard = memo(function DraggableCard({
         runOnJS(begin)(iid, width);
       })
       .onUpdate((e) => {
+        if (cut.value) return;
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
       })
-      .onEnd((e) => {
-        runOnJS(end)(iid, e.absoluteX, e.absoluteY);
+      .onEnd((e, success) => {
+        // Only a drag that finished drops the card; one a second finger cut short snaps back (onFinalize).
+        if (success && !cut.value) runOnJS(end)(iid, e.absoluteX, e.absoluteY);
       })
       .onFinalize((_e, success) => {
         if (!success && draggingId.value === iid) runOnJS(cancel)();
@@ -245,7 +304,7 @@ export const DraggableCard = memo(function DraggableCard({
       for (const g of [pan, long, tap]) g.blocksExternalGesture(...cameraGestures);
     }
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, dragUpOnly, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures]);
+  }, [iid, width, draggable, dragUpOnly, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers]);
 
   const style = useAnimatedStyle(() => ({ opacity: draggingId.value === iid ? 0.3 : 1 }));
 
@@ -258,5 +317,5 @@ export const DraggableCard = memo(function DraggableCard({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  ghost: { position: 'absolute', left: 0, top: 0, zIndex: 1000 },
+  ghost: { position: 'absolute', left: 0, top: 0, zIndex: Z.ghost },
 });

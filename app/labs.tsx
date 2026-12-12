@@ -22,6 +22,7 @@ import {
   setAiOpponentEnabled,
   setVirtualTableEnabled,
 } from '@/services/labs/aiKeys';
+import { getCombatDamageDisplay, setCombatDamageDisplay } from '@/services/labs/combatDisplay';
 import { isGameNotificationsEnabled, pushAvailable, setGameNotificationsEnabled } from '@/services/push';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme, GoldShineMode } from '@/styles/themes/types';
@@ -124,6 +125,15 @@ export default function LabsScreen() {
     setAiOpponentEnabled(value).catch(() => setAiOpponent(!value));
   }, []);
 
+  const [classicDamage, setClassicDamage] = useState(false);
+  useEffect(() => {
+    getCombatDamageDisplay().then((d) => setClassicDamage(d === 'classic'));
+  }, []);
+  const onToggleClassicDamage = useCallback((value: boolean) => {
+    setClassicDamage(value);
+    setCombatDamageDisplay(value ? 'classic' : 'calm').catch(() => setClassicDamage(!value));
+  }, []);
+
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title: 'Labs' }} />
@@ -186,6 +196,24 @@ export default function LabsScreen() {
                 onValueChange={onToggleAiOpponent}
                 trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
                 thumbColor={aiOpponent ? theme.colors.accent.primary : theme.colors.text.muted}
+              />
+            </View>
+          ) : null}
+          {virtualTable && rulesEngine ? (
+            <View style={[styles.toggleRow, { marginTop: spacing[3] }]}>
+              <View style={styles.toggleText}>
+                <Text style={styles.cardTitle}>Combat damage display: classic</Text>
+                <Text style={styles.muted}>
+                  Off (the new look): attackers get a thin gold frame, and the damage each card or player takes floats up
+                  over it as a number and fades. On: the red frames and badges from before. Either way the combat table
+                  keeps the full record. Takes effect the next time you open a table.
+                </Text>
+              </View>
+              <Switch
+                value={classicDamage}
+                onValueChange={onToggleClassicDamage}
+                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+                thumbColor={classicDamage ? theme.colors.accent.primary : theme.colors.text.muted}
               />
             </View>
           ) : null}

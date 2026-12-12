@@ -36,6 +36,8 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { tokenGroups } from './tokenGroups';
+import { Z } from './layers';
+import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './combatLook';
 import { ptOf, type PtView } from './pt';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
@@ -280,6 +282,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     [state, me, dispatch, camera, myMat, rules],
   );
 
+  // Labs "Combat damage display": calm (default) floats each hit's damage over what was hit.
+  const combatLook = useCombatLookSetting();
+  const hits = useDamageHits(state, !!rules && combatLook === 'calm');
   const lookup = useCallback(
     (iid: string) => {
       const card = state.cards[iid];
@@ -445,6 +450,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   );
 
   return (
+    <CombatLook.Provider value={combatLook}>
+    <DamageHits.Provider value={hits}>
     <DragProvider lookup={lookup} onDrop={onDrop}>
       <View style={[styles.screen, wide && styles.screenWide]}>
         {wide ? (
@@ -500,7 +507,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
-          {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
+          {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
           <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
           {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
           {handOpen ? null : handStrip}
@@ -587,7 +594,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <PaySheet state={state} rules={rules} /> : null}
       {rules ? <ManaSheet state={state} rules={rules} /> : null}
       {rules ? <ModifySheet state={state} rules={rules} visible={sheet.kind === 'modify'} onClose={close} dispatch={(events) => dispatch(events)} /> : null}
-      {rules ? <CardPeek state={state} rules={rules} /> : null}
       {rules ? <TapPicker state={state} rules={rules} onJustTap={toggleTap} /> : null}
       <ZoneBrowser
         state={state}
@@ -679,7 +685,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction danger label={tw('concede.confirm')} onPress={() => { dispatch({ type: 'player_lost', seat: SEAT, reason: 'conceded' }); close(); }} />
         <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
+      {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
+      {rules ? <CardPeek state={state} rules={rules} /> : null}
     </DragProvider>
+    </DamageHits.Provider>
+    </CombatLook.Provider>
   );
 }
 
@@ -1389,7 +1399,7 @@ const createStyles = tableStyles((T) => ({
   rightCol: { paddingLeft: 8, gap: 6, backgroundColor: T.panel, borderLeftWidth: 1, borderLeftColor: T.line },
   rightTurn: { alignItems: 'flex-end' },
   rightCard: { alignItems: 'stretch' },
-  zonePop: { position: 'absolute', left: -2, bottom: 54, gap: 6, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, zIndex: 40 },
+  zonePop: { position: 'absolute', left: -2, bottom: 54, gap: 6, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, zIndex: Z.pop },
   zoneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingLeft: 6, paddingRight: 8, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
   zoneBtnOpen: { borderColor: T.accent },
   zoneBtnCard: { width: 26 },
@@ -1527,7 +1537,7 @@ const createStyles = tableStyles((T) => ({
   hand: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, paddingTop: 2, backgroundColor: T.panel, borderTopWidth: 1, borderTopColor: T.line },
   handCards: { minWidth: 0, gap: 2 },
   // Over the table's bottom-left corner, no background: the board shows around it.
-  handOverlay: { position: 'absolute', left: 0, bottom: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, zIndex: 25 },
+  handOverlay: { position: 'absolute', left: 0, bottom: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 8, zIndex: Z.handStrip },
   handHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line },
   handLabel: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11 },
   handCard: { position: 'absolute', top: 0 },

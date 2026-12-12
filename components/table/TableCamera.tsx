@@ -27,6 +27,15 @@ const CameraGestures = createContext<GestureType[]>([]);
 export function useCameraGestures(): GestureType[] {
   return useContext(CameraGestures);
 }
+/**
+ * Fingers on the table right now, as the table's pinch counts them (every finger, on a card or not): a card
+ * reads it so a pinch that starts on a card zooms instead of dragging it, even when the second finger lands
+ * elsewhere (dragIntent). Null outside a camera.
+ */
+const CameraFingers = createContext<SharedValue<number> | null>(null);
+export function useCameraFingers(): SharedValue<number> | null {
+  return useContext(CameraFingers);
+}
 const FLY_MS = 280;
 
 export interface Box {
@@ -161,6 +170,8 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
   const startS = useSharedValue(1);
   const startWX = useSharedValue(0);
   const startWY = useSharedValue(0);
+  /** Fingers on the table (the pinch counts every one): cards read it (useCameraFingers). */
+  const fingers = useSharedValue(0);
 
   const handleLayout = useCallback(
     (e: LayoutChangeEvent) => {
@@ -220,6 +231,18 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       });
 
     const pinch = Gesture.Pinch()
+      .onTouchesDown((e) => {
+        fingers.value = e.numberOfTouches;
+      })
+      .onTouchesUp((e) => {
+        fingers.value = Math.max(0, e.allTouches.length - e.changedTouches.length);
+      })
+      .onTouchesCancelled(() => {
+        fingers.value = 0;
+      })
+      .onFinalize(() => {
+        fingers.value = 0;
+      })
       .onStart((e) => {
         touched.value = true;
         startS.value = scale.value;
@@ -264,7 +287,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       gesture: Gesture.Race(doubleTap, Gesture.Simultaneous(pan, pinch)),
       blockable: [pan, doubleTap] as GestureType[],
     };
-  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY, intent]);
+  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY, intent, fingers]);
 
   // Mouse wheel / trackpad zoom on web, centred on the pointer.
   const webRef = useRef<View | null>(null);
@@ -317,7 +340,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       <GestureDetector gesture={gesture}>
         <View style={StyleSheet.absoluteFill}>
           <Animated.View style={[styles.world, { width: ww, height: wh }, worldStyle]}>
-            <CameraGestures.Provider value={blockable}>{children}</CameraGestures.Provider>
+            <CameraGestures.Provider value={blockable}><CameraFingers.Provider value={fingers}>{children}</CameraFingers.Provider></CameraGestures.Provider>
           </Animated.View>
         </View>
       </GestureDetector>

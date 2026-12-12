@@ -32,6 +32,7 @@ import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
+import { Z } from './layers';
 
 const SEAT = 0;
 
@@ -1284,7 +1285,7 @@ const createStyles = (t: AppTheme) => ({
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },
   passSegText: { color: t.colors.text.primary, fontSize: 10, fontWeight: '600' as const, textAlign: 'center' as const },
-  passPop: { position: 'absolute' as const, right: 0, bottom: 58, width: 260, gap: 4, padding: 8, borderRadius: 12, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, zIndex: 40 },
+  passPop: { position: 'absolute' as const, right: 0, bottom: 58, width: 260, gap: 4, padding: 8, borderRadius: 12, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, zIndex: Z.pop },
   passPopTitle: { color: t.colors.text.muted, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 4 },
   passRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, padding: 8, borderRadius: 10 },
   passRowOn: { backgroundColor: t.colors.background.secondary },
@@ -1346,7 +1347,7 @@ const createStyles = (t: AppTheme) => ({
   choiceName: { color: t.colors.text.primary, fontSize: 11, textAlign: 'center' as const },
   choiceBig: { alignItems: 'center' as const, gap: 6, paddingVertical: 6 },
   peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
-  topWrap: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 260, zIndex: 24 },
+  topWrap: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 260, zIndex: Z.stackTop },
   topCard: { flexDirection: 'row' as const, gap: 6, padding: 6, borderRadius: 10, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
   topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, flex: 1 },
   topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
@@ -1362,7 +1363,7 @@ const createStyles = (t: AppTheme) => ({
   topChipInline: { maxWidth: 200, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.priority },
   stackTab: { alignSelf: 'flex-start' as const, marginTop: 6, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
   stackTabText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
-  topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: 24 },
+  topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: Z.stackTop },
   topChipText: { color: t.colors.onPriority, fontSize: 12, fontWeight: '800' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },

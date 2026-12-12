@@ -20,6 +20,7 @@ import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggableCard, useDrag } from './DragLayer';
 import { tableStyles } from './Sheet';
 import { fanCardWidth } from './tableLayout';
+import { Z } from './layers';
 
 /** How much of each covered card shows. */
 const SHOW = 0.46;
@@ -128,6 +129,6 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
 
 const createStyles = tableStyles(() => ({
   // Over the bottom of the table: no background, so the board shows around and above the cards.
-  wrap: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, zIndex: 30 },
+  wrap: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, zIndex: Z.handFan },
   slot: { position: 'absolute' as const },
 }));

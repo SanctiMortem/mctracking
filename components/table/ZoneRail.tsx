@@ -15,6 +15,7 @@ import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { commandersOf } from './OpponentStrip';
 import { tableStyles, useTableColors } from './Sheet';
 import { tw } from './words';
+import { Z } from './layers';
 
 const W = 40;
 
@@ -72,7 +73,7 @@ function Item({ label, count, icon, gold, a11y, onPress, children }: { label: st
 
 const createStyles = tableStyles((T) => ({
   // Below the stack card's place (top left), above the combat list's (bottom left).
-  rail: { position: 'absolute' as const, left: 0, top: 120, width: 60, paddingVertical: 6, gap: 4, alignItems: 'center' as const, backgroundColor: T.panel, borderWidth: 1, borderLeftWidth: 0, borderColor: T.line, borderTopRightRadius: 12, borderBottomRightRadius: 12, zIndex: 22 },
+  rail: { position: 'absolute' as const, left: 0, top: 120, width: 60, paddingVertical: 6, gap: 4, alignItems: 'center' as const, backgroundColor: T.panel, borderWidth: 1, borderLeftWidth: 0, borderColor: T.line, borderTopRightRadius: 12, borderBottomRightRadius: 12, zIndex: Z.rail },
   item: { width: 58, minHeight: 44, alignItems: 'center' as const, gap: 1, paddingVertical: 2 },
   slot: { width: W, height: Math.round(W * CARD_RATIO), borderRadius: 4, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'visible' as const },
   gold: { borderStyle: 'solid' as const, borderColor: T.accent },

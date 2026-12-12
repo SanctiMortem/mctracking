@@ -18,6 +18,7 @@ import { STEP_LABEL } from './RulesPanel';
 import { tableStyles } from './Sheet';
 import { turnMarks } from './turnMarks';
 import { tw } from './words';
+import { Z } from './layers';
 
 const SEAT = 0;
 
@@ -54,7 +55,7 @@ export const TurnLabel = memo(function TurnLabel({ state, noStep }: { state: Tab
 });
 
 const createStyles = tableStyles((T) => ({
-  wrap: { position: 'absolute' as const, top: 8, right: 8, alignItems: 'flex-end' as const, gap: 4, zIndex: 22, maxWidth: 200 },
+  wrap: { position: 'absolute' as const, top: 8, right: 8, alignItems: 'flex-end' as const, gap: 4, zIndex: Z.turnLabel, maxWidth: 200 },
   pill: { fontFamily: T.fontMedium, fontSize: 13, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' as const },
   turn: { backgroundColor: T.turn, color: T.onAccent },
   acting: { backgroundColor: T.priority, color: T.onPriority },
