@@ -100,15 +100,34 @@ export async function canViewMatch(userId: string, match: Match, matchId: string
 // Active-match helpers (exported for use in other services)
 // ─────────────────────────────────────────────
 
-/** Returns true if the deck is currently in an in_progress match. */
-export async function isDeckInActiveMatch(deckId: string): Promise<boolean> {
+/**
+ * Returns true if the deck is currently in an in_progress match.
+ *
+ * `liveOnly` counts live tracker matches only (mode 'paper') and ignores
+ * virtual table games: the one-live-match-per-deck rule (BR-MATCH-04) never
+ * looks at tables. Without it every in-progress match counts, which is what
+ * deleting a deck needs.
+ */
+export async function isDeckInActiveMatch(deckId: string, opts: { liveOnly?: boolean } = {}): Promise<boolean> {
+  const conditions = [eq(participations.deckId, deckId), eq(matches.status, 'in_progress')];
+  if (opts.liveOnly) conditions.push(ne(matches.mode, 'table'));
   const [row] = await db
     .select({ id: participations.id })
     .from(participations)
     .innerJoin(matches, eq(participations.matchId, matches.id))
-    .where(and(eq(participations.deckId, deckId), eq(matches.status, 'in_progress')))
+    .where(and(...conditions))
     .limit(1);
   return !!row;
+}
+
+/**
+ * Whether a new match of this mode is held to the one-in-progress-match-per-deck
+ * rule. Virtual table games are separate from the live tracker: a deck can sit
+ * at any number of tables and in a live match at the same time. Only a new live
+ * match is checked, and only against other live matches.
+ */
+export function deckRuleApplies(mode: 'paper' | 'table'): boolean {
+  return mode !== 'table';
 }
 
 /** Returns true if the player is currently in an in_progress match. */
@@ -146,7 +165,8 @@ export type CreateMatchResult =
  *  2. No duplicate deck_id in request (BR-MATCH-02)
  *  3. Deck ownership: personal match → deck.createdBy === userId;
  *     pod match → deck.createdBy must be a member of the group
- *  4. No deck already in an in_progress match (BR-MATCH-04)
+ *  4. Live matches only: no deck already in another in_progress live match
+ *     (BR-MATCH-04). Table games skip this and are never counted.
  *
  * If groupId is provided, the match is scoped to that pod.
  */
@@ -204,10 +224,13 @@ export async function createMatch(
     }
   }
 
-  // 4. Conflict — no deck already in a live match
-  for (const deckId of deckIds) {
-    if (await isDeckInActiveMatch(deckId)) {
-      return { deckInActiveMatch: deckId };
+  // 4. Conflict — no deck already in another live match. Table games are
+  //    not checked and do not count (deckRuleApplies).
+  if (deckRuleApplies(mode)) {
+    for (const deckId of deckIds) {
+      if (await isDeckInActiveMatch(deckId, { liveOnly: true })) {
+        return { deckInActiveMatch: deckId };
+      }
     }
   }
 
