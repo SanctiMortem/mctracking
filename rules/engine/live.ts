@@ -2047,6 +2047,8 @@ class Live {
     const land = (k: number) => /\bLand\b/.test((faces?.[k]?.typeLine ?? (k === 0 ? this.table.defs[card.defId]?.typeLine : '') ?? '').split(' — ')[0]);
     const want = face ?? (!land(0) && faces && faces.length > 1 && land(1) ? 1 : 0);
     if (!land(want)) throw new Error("That face isn't a land");
+    // 712.8a: a transforming double-faced card is only its front face outside the battlefield: it can't be played as its back.
+    if (want !== 0 && !isModalDfc(this.table.defs[card.defId])) throw new Error("Only its front face can be played: it is a transforming card, not a modal one (712.8a)");
     this.checkTiming(seat, iid, { kind: 'land' });
     // 305.1: from somewhere other than the hand only when something lets you (a Crucible, "play lands from the top of your library").
     if (zone !== 'hand') this.permissionFor(seat, iid, zone, 'play');

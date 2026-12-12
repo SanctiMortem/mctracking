@@ -859,6 +859,8 @@
   },
   "table": {
     "cast": {
+      "playAsLand": "Jugar como tierra: {{name}}",
+      "castFace": "Lanzar {{name}}",
       "backFace": "la cara de atrás ·",
       "backFaceByHand": "la cara de atrás · paga su coste a mano",
       "aftermathOnly": "Secuela: lanza esta mitad solo desde tu cementerio (702.127b)",
