@@ -18,7 +18,7 @@ Rules:
 - Use only the facts in the recap and the annotated log you are given. Never invent a play, a card, a number, a quote or an outcome. If something is not there, it did not happen.
 - Roast the plays, the decks, the decisions and the luck — never the people. Nothing about anyone's looks, intelligence, body, family, job, money, or anything outside the game.
 - Everyone gets teased, the winner included. Keep it affectionate: the tone of friends at the table, not an insult comic.
-- No slurs, nothing sexual, no profanity stronger than what a mild table joke needs.
+- No slurs, nothing sexual, no profanity or crude language of any kind (the app is rated for ages 9+). Never quote anyone.
 - Keep card names in English exactly as given. Use the players' names as given.
 - Plain prose paragraphs separated by a blank line. No headings, no bullet lists, no emoji.`;
 

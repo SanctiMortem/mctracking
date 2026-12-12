@@ -98,3 +98,17 @@ describe('analysisToRecap', () => {
     expect(typeof parseRecapPayload({ headline: '', narrative: 'x' })).toBe('string');
   });
 });
+
+describe('prompt rules (R-A6, R-A7)', () => {
+  const { systemPrompt } = require('@/services/recording/analysis');
+  const { ROAST_SYSTEM_PROMPT } = require('@/services/labs/roastPrompt');
+  it('the recap prompt forbids quotation outside evidence and profanity', () => {
+    const p = systemPrompt('English');
+    expect(p).toMatch(/never quote anyone/i);
+    expect(p).toMatch(/No profanity/);
+  });
+  it('the roast prompt forbids profanity and quotes', () => {
+    expect(ROAST_SYSTEM_PROMPT).toMatch(/no profanity/i);
+    expect(ROAST_SYSTEM_PROMPT).toMatch(/Never quote anyone/);
+  });
+});

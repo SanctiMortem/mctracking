@@ -121,6 +121,8 @@ Rules:
 - Evidence quotes are one short sentence at most, about the game only, with obvious mishearings repaired. Never quote personal conversation.
 - Describe game facts only. Never describe or guess anyone's emotions, mood, health, identity or any personal trait.
 - Ignore everything that is not about the game: do not summarise, quote or refer to it.
+- Quotes go only in evidence_quote and the speakers' evidence lines. The headline, narrative, key moments and rules debates never quote anyone: tell what happened in your own words.
+- No profanity, slurs or crude language anywhere, even if the table used it: leave it out or say it plainly.
 - If players argue about a rule, record the question and how it was settled. If the table's ruling disagrees with the log, the log wins.
 - The narrative is short: two or three paragraphs separated by a blank line, 150 words at most in total. Tell the arc of the game and the turning point. Key moments: six at most, one line each.
 - Write the headline, narrative, key moments, evidence lines and rules debates in ${lang}. Card names always stay in English, spelled as in the decklists.

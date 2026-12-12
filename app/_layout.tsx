@@ -40,6 +40,7 @@ import { WorkSans_400Regular, WorkSans_500Medium } from '@expo-google-fonts/work
 // i18n init (SETUP-006)
 import i18n, { resolveLanguage } from '../constants/i18n';
 import { useTableNotificationRouting } from '@/hooks/useTableNotificationRouting';
+import { TermsGate } from '@/components/legal/TermsGate';
 import { RecordingLaunchSweep } from '@/components/recording/RecordingLaunchSweep';
 import { GuestProvider, useGuest } from '@/contexts/GuestContext';
 import { GroupProvider } from '@/contexts/GroupContext';
@@ -321,6 +322,7 @@ function AuthGate() {
     {isSignedIn && <AccountPlayerSetupModal />}
     {/* M2: leftover audio on start (72 h rule) and nothing left behind after sign-out. */}
     <RecordingLaunchSweep active={!!isSignedIn && !isGuest} />
+    <TermsGate active={!!isLoaded && !!isSignedIn && !isGuest} />
     <Stack
       screenOptions={{
         headerShown: true,

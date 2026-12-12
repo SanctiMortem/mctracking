@@ -4,11 +4,15 @@
  * the key lives only on this phone, in its secure storage (services/labs/aiKeys.ts, ADR-009) and is sent
  * only to its own service.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@clerk/clerk-expo';
+
+import { ConnectKeySheet } from '@/components/legal/ConnectKeySheet';
+import { apiFetch } from '@/services/api';
 import { stopRecording } from '@/services/recording/recorder';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import {
@@ -52,6 +56,12 @@ export function AiKeyCard({ provider }: { provider: AiProvider }) {
   const [status, setStatus] = useState<Status>({ kind: 'none' });
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  // R-K9 (3): the key is saved only after "Agree and connect" (recorded on the server).
+  const [sheet, setSheet] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const { getToken } = useAuth();
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
 
   useEffect(() => {
     let cancelled = false;
@@ -78,10 +88,25 @@ export function AiKeyCard({ provider }: { provider: AiProvider }) {
     [provider, words],
   );
 
-  const onSave = useCallback(async () => {
+  const onSave = useCallback(() => {
+    if (!draft.trim()) return;
+    setSheetError(null);
+    setSheet(true);
+  }, [draft]);
+
+  const onAgree = useCallback(async () => {
     const key = draft.trim();
     if (!key) return;
     setBusy(true);
+    try {
+      const token = await getTokenRef.current();
+      await apiFetch('/api/legal/terms', 'POST', { context: `key:${provider}` }, token ?? undefined);
+    } catch {
+      setSheetError(t('legal.saveFailed'));
+      setBusy(false);
+      return;
+    }
+    setSheet(false);
     try {
       await saveAiKey(provider, key);
       setDraft('');
@@ -119,6 +144,14 @@ export function AiKeyCard({ provider }: { provider: AiProvider }) {
 
   return (
     <View style={styles.card}>
+      <ConnectKeySheet
+        provider={provider}
+        visible={sheet}
+        busy={busy}
+        error={sheetError}
+        onAgree={() => void onAgree()}
+        onCancel={() => setSheet(false)}
+      />
       <Text style={styles.cardTitle}>{name}</Text>
       <Text style={styles.muted}>{blurb}</Text>
 

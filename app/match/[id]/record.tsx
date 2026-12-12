@@ -113,11 +113,23 @@ export default function RecordScreen() {
             <Text style={styles.title}>{t('recording.tellTitle')}</Text>
             <Text style={styles.intro}>{t('recording.tellIntro')}</Text>
             <Text style={styles.quote}>{t('recording.tellQuote')}</Text>
-            {(['tellRule1', 'tellRule2', 'tellRule3', 'tellRule4'] as const).map((k) => (
-              <Text key={k} style={styles.rule}>
-                • {t(`recording.${k}`)}
-              </Text>
-            ))}
+            {(['tellRule1', 'tellRule2', 'tellRulePrivacy', 'tellRule3', 'tellRule4'] as const).map((k) =>
+              k === 'tellRulePrivacy' ? (
+                // R-A8: the notice links the privacy policy.
+                <Text
+                  key={k}
+                  style={[styles.rule, { textDecorationLine: 'underline' }]}
+                  onPress={() => void Linking.openURL('https://mctracker-about-agency.vercel.app/privacy')}
+                  accessibilityRole="link"
+                >
+                  • {t(`recording.${k}`)}
+                </Text>
+              ) : (
+                <Text key={k} style={styles.rule}>
+                  • {t(`recording.${k}`)}
+                </Text>
+              ),
+            )}
             <Pressable style={styles.primary} onPress={onAgree} accessibilityRole="button">
               <Text style={styles.primaryText}>{t('recording.tellAgree')}</Text>
             </Pressable>
