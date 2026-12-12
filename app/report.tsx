@@ -275,7 +275,7 @@ export default function ReportScreen() {
           <View style={styles.card}>
             <Text style={styles.body}>{t(`report.error.${phase.reason}`)}</Text>
             {phase.reason === 'no_key' || phase.reason === 'key_rejected' ? (
-              <TouchableOpacity onPress={() => router.push('/labs' as never)}>
+              <TouchableOpacity onPress={() => router.push('/settings' as never)}>
                 <Text style={styles.link}>{t('report.openLabs')}</Text>
               </TouchableOpacity>
             ) : (

@@ -398,7 +398,15 @@
     "deleteConfirmMessage": "Are you sure you want to delete \"{{name}}\"? All members will lose access.",
     "leaveError": "Could not leave pod",
     "deleteError": "Could not delete pod",
-    "you": "You"
+    "you": "You",
+    "tableGames": "Table games",
+    "tableGamesInProgress": "In progress",
+    "tableGamesFinished": "Finished",
+    "tableGamesNone": "No table games in this pod yet.",
+    "tableGamesStart": "Start a table game",
+    "tableGamesResume": "Resume",
+    "tableGamesView": "View",
+    "tableGamesError": "Could not load the table games."
   },
   "settings": {
     "title": "Settings",
@@ -439,7 +447,20 @@
     "deleteAccountAction": "Delete account",
     "deleteAccountError": "Could not delete account.",
     "aboutSection": "About",
-    "aboutAndLegal": "About & Legal"
+    "aboutAndLegal": "About & Legal",
+    "features": "Features",
+    "featureFrames": "New player frames",
+    "featureFramesHint": "Same number size and sidebar width for every player, brighter commander art and a glow on the active frame. On this device only.",
+    "featureNewStats": "New stats",
+    "featureNewStatsHint": "Rankings need a minimum number of matches and show wins vs expected; deck, head-to-head and player pages show more. On this device only; open the stats again to see the change.",
+    "featureKilledBy": "Killed by",
+    "featureKilledByHint": "When a player is marked dead, record who killed them (or self-inflicted). Optional, never blocks the match. Takes effect the next time you open a match.",
+    "featureAi": "AI features",
+    "featureAiHint": "Match narration, the stats report and the roast, written with your own Claude and Deepgram keys. On this device only.",
+    "aiKeysIntro": "AI features run on your own accounts. Keys are stored only in this phone's keychain and sent only to the service they belong to.",
+    "aiConsentTitle": "Turn on AI features?",
+    "aiConsentBody": "AI features send this match's log, and later the table recording if you turn it on, from this phone to Anthropic (Claude) and Deepgram, using your own keys. Nothing is sent until you connect a key and ask for a recap.",
+    "aiConsentAccept": "Turn on"
   },
   "about": {
     "title": "About & Legal",
@@ -730,7 +751,7 @@
     },
     "dataFailed": "Could not load your stats.",
     "retry": "Try again",
-    "openLabs": "Open Labs",
+    "openLabs": "Open Settings",
     "shape": "Deck shape",
     "curve": "Mana curve",
     "lands": "{{count}} lands",
@@ -793,8 +814,8 @@
       "decks": "By deck"
     },
     "error": {
-      "no_key": "Add your Claude API key in Labs to run the analysis.",
-      "key_rejected": "Claude rejected your API key. Check it in Labs.",
+      "no_key": "Add your Claude API key in Settings → Features to run the analysis.",
+      "key_rejected": "Claude rejected your API key. Check it in Settings → Features.",
       "rate_limited": "Claude is busy right now. Try again in a minute.",
       "declined": "Claude declined to write this report.",
       "cut_off": "The answer was cut off. Try again.",
@@ -1042,5 +1063,29 @@
       "toAct": "{{name}} to act",
       "step": "Turn {{n}} · {{step}}"
     }
+  },
+  "aiKeys": {
+    "anthropicName": "Claude (Anthropic)",
+    "anthropicBlurb": "Explains the match log and writes the recap.",
+    "deepgramName": "Deepgram",
+    "deepgramBlurb": "Turns the table recording into text.",
+    "deepgramPlaceholder": "Deepgram API key",
+    "notConnected": "Not connected",
+    "savedUntested": "Saved {{masked}}, not tested yet",
+    "connected": "Connected {{masked}}",
+    "replacePlaceholder": "Paste a new key to replace it",
+    "saveAndTest": "Save and test",
+    "test": "Test",
+    "remove": "Remove",
+    "getKey": "Get a key ↗",
+    "removeTitle": "Remove {{name}} key?",
+    "removeBody": "The key is deleted from this device.",
+    "saveFailed": "Could not save the key on this device.",
+    "errEmpty": "Enter a key first.",
+    "errRejected": "The key was rejected. Check that it was copied in full.",
+    "errRateLimited": "Rate limited. The key may be fine; try again in a minute.",
+    "errHttp": "The service answered with an error (HTTP {{status}}).",
+    "errTimeout": "The request timed out. Check your connection.",
+    "errNetwork": "Could not reach the service. Check your connection."
   }
 }

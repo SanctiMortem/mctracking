@@ -1059,7 +1059,7 @@ export default function MatchTrackerScreen() {
             framesAvailable ? (
               <View style={styles.framesRow}>
                 <View style={styles.framesRowText}>
-                  <Text style={styles.framesRowTitle}>New frames (Labs)</Text>
+                  <Text style={styles.framesRowTitle}>New frames</Text>
                   <Text style={styles.framesRowHint}>
                     Applies right away, for this match only. Switch off if a frame looks wrong.
                   </Text>

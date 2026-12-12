@@ -1,9 +1,10 @@
 /**
  * SCR-018 — Settings
- * Tracker prefs, match setup, language, account (groups, sign out).
+ * Tracker prefs, match setup, language, account (groups, sign out), features (former Labs
+ * switches and the AI keys, build 1.1.0: same device flags, see services/featureSwitches.ts).
  * Access: gear icon in SCR-002 header.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -31,6 +32,9 @@ import type { AppTheme } from '@/styles/themes/types';
 import { apiFetch } from '@/services/api';
 import { spacing } from '@/styles/tokens';
 import i18n, { resolveLanguage } from '@/constants/i18n';
+import { AI_PROVIDERS, AiKeyCard } from '@/components/settings/AiKeyCard';
+import { ensureAiConsent } from '@/services/aiConsent';
+import { FEATURE_SWITCHES, type FeatureId } from '@/services/featureSwitches';
 
 // ─────────────────────────────────────────────
 // SegmentedPicker — language + life total + theme
@@ -100,6 +104,36 @@ function SettingRowStack({ label, children }: { label: string; children: React.R
   );
 }
 
+function FeatureRow({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { theme } = useTheme();
+  return (
+    <View style={styles.row}>
+      <View style={styles.featureText}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        <Text style={styles.featureHint}>{hint}</Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary }}
+        thumbColor={theme.colors.text.primary}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
+
 function LinkRow({
   label,
   onPress,
@@ -150,6 +184,25 @@ export default function SettingsScreen() {
   const [savingName, setSavingName] = useState(false);
   const [clearingHistory, setClearingHistory] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+
+  // Features: device flags (former Labs switches), read once; null until read.
+  const [features, setFeatures] = useState<Partial<Record<FeatureId, boolean>>>({});
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(FEATURE_SWITCHES.map(async (f) => [f.id, await f.read()] as const)).then((pairs) => {
+      if (!cancelled) setFeatures(Object.fromEntries(pairs));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const handleFeature = useCallback(async (id: FeatureId, on: boolean) => {
+    const f = FEATURE_SWITCHES.find((x) => x.id === id)!;
+    // The first switch-on of AI features asks for consent first (services/aiConsent.ts).
+    if (id === 'ai' && on && !(await ensureAiConsent())) return;
+    setFeatures((s) => ({ ...s, [id]: on }));
+    f.write(on).catch(() => setFeatures((s) => ({ ...s, [id]: !on })));
+  }, []);
 
   // ── Handlers ──────────────────────────────
 
@@ -297,6 +350,9 @@ export default function SettingsScreen() {
     | { key: 'groups' }
     | { key: 'clear_history' }
     | { key: 'about' }
+    | { key: `feature_${FeatureId}` }
+    | { key: 'ai_keys_intro' }
+    | { key: `ai_key_${'anthropic' | 'deepgram'}` }
     | { key: 'signout' }
     | { key: 'delete_account' };
 
@@ -328,6 +384,14 @@ export default function SettingsScreen() {
       ],
     },
     {
+      title: t('settings.features'),
+      data: [
+        ...FEATURE_SWITCHES.map((f) => ({ key: `feature_${f.id}` as const })),
+        // The keys only matter with AI features on.
+        ...(features.ai ? [{ key: 'ai_keys_intro' as const }, ...AI_PROVIDERS.map((p) => ({ key: `ai_key_${p}` as const }))] : []),
+      ],
+    },
+    {
       title: t('settings.data'),
       data: [{ key: 'clear_history' }],
     },
@@ -340,6 +404,28 @@ export default function SettingsScreen() {
   const renderItem = useCallback(
     ({ item }: { item: SectionItem }) => {
       if (!settings) return null;
+
+      if (item.key.startsWith('feature_')) {
+        const f = FEATURE_SWITCHES.find((x) => `feature_${x.id}` === item.key)!;
+        return (
+          <FeatureRow
+            label={t(f.label)}
+            hint={t(f.hint)}
+            value={!!features[f.id]}
+            onChange={(on) => handleFeature(f.id, on)}
+          />
+        );
+      }
+      if (item.key === 'ai_keys_intro') {
+        return (
+          <View style={styles.rowStack}>
+            <Text style={styles.featureHint}>{t('settings.aiKeysIntro')}</Text>
+          </View>
+        );
+      }
+      if (item.key === 'ai_key_anthropic' || item.key === 'ai_key_deepgram') {
+        return <AiKeyCard provider={item.key === 'ai_key_anthropic' ? 'anthropic' : 'deepgram'} />;
+      }
 
       switch (item.key) {
         case 'swipe':
@@ -529,6 +615,8 @@ export default function SettingsScreen() {
       router,
       themeId,
       setThemeId,
+      features,
+      handleFeature,
     ],
   );
 
@@ -575,6 +663,8 @@ export default function SettingsScreen() {
         keyExtractor={(item) => item.key}
         renderItem={renderItem}
         stickySectionHeadersEnabled={false}
+        // A short list (about 20 rows with Features): render it whole.
+        initialNumToRender={40}
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionHeader}>{section.title}</Text>
         )}
@@ -677,6 +767,8 @@ function createStyles(t: AppTheme) {
       lineHeight: 24,
     },
     dangerText: { color: t.colors.status.error },
+    featureText: { flex: 1 as const, gap: 2, paddingRight: spacing[3] },
+    featureHint: { color: t.colors.text.muted, fontSize: t.typography.size['body-sm'] },
 
     nameEditRow: {
       flexDirection: 'row' as const,

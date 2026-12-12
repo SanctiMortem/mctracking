@@ -147,7 +147,9 @@ export async function setRulesEngineEnabled(enabled: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(RULES_ENGINE);
 }
 
-export type KeyTestResult = { ok: true } | { ok: false; message: string };
+/** `code` lets a translated screen word the failure; `message` is the English text (Labs, logs). */
+export type KeyTestFailure = 'empty' | 'rejected' | 'rate_limited' | 'http' | 'timeout' | 'network';
+export type KeyTestResult = { ok: true } | { ok: false; code: KeyTestFailure; message: string; status?: number };
 
 const TEST_TIMEOUT_MS = 15_000;
 
@@ -167,7 +169,7 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
  */
 export async function testAiKey(provider: AiProvider, key: string): Promise<KeyTestResult> {
   const trimmed = key.trim();
-  if (!trimmed) return { ok: false, message: 'Enter a key first.' };
+  if (!trimmed) return { ok: false, code: 'empty', message: 'Enter a key first.' };
 
   try {
     const res =
@@ -181,16 +183,17 @@ export async function testAiKey(provider: AiProvider, key: string): Promise<KeyT
 
     if (res.ok) return { ok: true };
     if (res.status === 401 || res.status === 403) {
-      return { ok: false, message: 'The key was rejected. Check that it was copied in full.' };
+      return { ok: false, code: 'rejected', message: 'The key was rejected. Check that it was copied in full.' };
     }
     if (res.status === 429) {
-      return { ok: false, message: 'Rate limited. The key may be fine — try again in a minute.' };
+      return { ok: false, code: 'rate_limited', message: 'Rate limited. The key may be fine — try again in a minute.' };
     }
-    return { ok: false, message: `The service answered with an error (HTTP ${res.status}).` };
+    return { ok: false, code: 'http', status: res.status, message: `The service answered with an error (HTTP ${res.status}).` };
   } catch (e) {
     const aborted = e instanceof Error && e.name === 'AbortError';
     return {
       ok: false,
+      code: aborted ? 'timeout' : 'network',
       message: aborted ? 'The request timed out. Check your connection.' : 'Could not reach the service. Check your connection.',
     };
   }

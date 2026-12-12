@@ -398,7 +398,15 @@
     "deleteConfirmMessage": "¿Estás seguro de que quieres eliminar \"{{name}}\"? Todos los miembros perderán acceso.",
     "leaveError": "No se pudo salir del pod",
     "deleteError": "No se pudo eliminar el pod",
-    "you": "Tú"
+    "you": "Tú",
+    "tableGames": "Partidas de mesa",
+    "tableGamesInProgress": "En curso",
+    "tableGamesFinished": "Terminadas",
+    "tableGamesNone": "Todavía no hay partidas de mesa en este grupo.",
+    "tableGamesStart": "Empezar una partida de mesa",
+    "tableGamesResume": "Continuar",
+    "tableGamesView": "Ver",
+    "tableGamesError": "No se pudieron cargar las partidas de mesa."
   },
   "settings": {
     "title": "Ajustes",
@@ -439,7 +447,20 @@
     "deleteAccountAction": "Eliminar cuenta",
     "deleteAccountError": "No se pudo eliminar la cuenta.",
     "aboutSection": "Acerca de",
-    "aboutAndLegal": "Acerca de y legal"
+    "aboutAndLegal": "Acerca de y legal",
+    "features": "Funciones",
+    "featureFrames": "Marcos de jugador nuevos",
+    "featureFramesHint": "Mismo tamaño de número y de barra lateral para cada jugador, arte del comandante más brillante y un brillo en el marco activo. Solo en este dispositivo.",
+    "featureNewStats": "Estadísticas nuevas",
+    "featureNewStatsHint": "Los rankings piden un mínimo de partidas y muestran victorias frente a las esperadas; las páginas de mazo, cara a cara y jugador muestran más. Solo en este dispositivo; vuelve a abrir las estadísticas para ver el cambio.",
+    "featureKilledBy": "Eliminado por",
+    "featureKilledByHint": "Cuando un jugador queda muerto, registra quién lo eliminó (o si fue autoinfligido). Opcional, nunca bloquea la partida. Se aplica la próxima vez que abras una partida.",
+    "featureAi": "Funciones de IA",
+    "featureAiHint": "Narración de la partida, el informe de estadísticas y el roast, escritos con tus propias claves de Claude y Deepgram. Solo en este dispositivo.",
+    "aiKeysIntro": "Las funciones de IA usan tus propias cuentas. Las claves se guardan solo en el llavero de este teléfono y se envían solo al servicio al que pertenecen.",
+    "aiConsentTitle": "¿Activar las funciones de IA?",
+    "aiConsentBody": "Las funciones de IA envían el registro de esta partida, y más adelante la grabación de la mesa si la activas, desde este teléfono a Anthropic (Claude) y Deepgram, con tus propias claves. No se envía nada hasta que conectes una clave y pidas un resumen.",
+    "aiConsentAccept": "Activar"
   },
   "about": {
     "title": "Acerca de y legal",
@@ -730,7 +751,7 @@
     },
     "dataFailed": "No se pudieron cargar tus estadísticas.",
     "retry": "Reintentar",
-    "openLabs": "Abrir Labs",
+    "openLabs": "Abrir Ajustes",
     "shape": "Forma del mazo",
     "curve": "Curva de maná",
     "lands": "{{count}} tierras",
@@ -793,8 +814,8 @@
       "decks": "Por mazo"
     },
     "error": {
-      "no_key": "Agrega tu clave de API de Claude en Labs para ejecutar el análisis.",
-      "key_rejected": "Claude rechazó tu clave de API. Revísala en Labs.",
+      "no_key": "Agrega tu clave de API de Claude en Ajustes → Funciones para ejecutar el análisis.",
+      "key_rejected": "Claude rechazó tu clave de API. Revísala en Ajustes → Funciones.",
       "rate_limited": "Claude está ocupado en este momento. Intenta de nuevo en un minuto.",
       "declined": "Claude no quiso escribir este análisis.",
       "cut_off": "La respuesta se cortó. Intenta de nuevo.",
@@ -1042,5 +1063,29 @@
       "toAct": "Le toca a {{name}}",
       "step": "Turno {{n}} · {{step}}"
     }
+  },
+  "aiKeys": {
+    "anthropicName": "Claude (Anthropic)",
+    "anthropicBlurb": "Explica el registro de la partida y escribe el resumen.",
+    "deepgramName": "Deepgram",
+    "deepgramBlurb": "Convierte la grabación de la mesa en texto.",
+    "deepgramPlaceholder": "Clave de API de Deepgram",
+    "notConnected": "Sin conectar",
+    "savedUntested": "Guardada {{masked}}, sin probar",
+    "connected": "Conectada {{masked}}",
+    "replacePlaceholder": "Pega una clave nueva para reemplazarla",
+    "saveAndTest": "Guardar y probar",
+    "test": "Probar",
+    "remove": "Quitar",
+    "getKey": "Obtener una clave ↗",
+    "removeTitle": "¿Quitar la clave de {{name}}?",
+    "removeBody": "La clave se borra de este dispositivo.",
+    "saveFailed": "No se pudo guardar la clave en este dispositivo.",
+    "errEmpty": "Primero escribe una clave.",
+    "errRejected": "La clave fue rechazada. Revisa que se haya copiado completa.",
+    "errRateLimited": "Límite de solicitudes. La clave puede estar bien; inténtalo en un minuto.",
+    "errHttp": "El servicio respondió con un error (HTTP {{status}}).",
+    "errTimeout": "La solicitud tardó demasiado. Revisa tu conexión.",
+    "errNetwork": "No se pudo contactar el servicio. Revisa tu conexión."
   }
 }

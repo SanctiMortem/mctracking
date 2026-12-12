@@ -70,8 +70,8 @@ export async function runRoast(
 }
 
 export const ROAST_FAILURE_TEXT: Record<ReportFailure, string> = {
-  no_key: 'Connect a Claude key in Labs to write a roast.',
-  key_rejected: 'Claude rejected the key saved in Labs. Check it there.',
+  no_key: 'Connect a Claude key in Settings → Features to write a roast.',
+  key_rejected: 'Claude rejected the key saved in Settings → Features. Check it there.',
   rate_limited: 'Claude is rate-limiting this key. Try again in a minute.',
   declined: 'Claude declined to write this one.',
   cut_off: 'The roast was cut off. Try the short one.',
