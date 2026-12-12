@@ -1,8 +1,9 @@
 /**
  * "Dragonfire Hoard" — a dragon's lair theme.
  *
- * Charcoal warmed with ember red for the surfaces, molten gold for the one
- * accent (the turn colour), deep crimson for outlines and chips, ivory text.
+ * Charcoal for the surfaces, molten gold for the one accent (the turn colour),
+ * dark bronze for outlines and chips, ivory text. Red is kept for danger only
+ * (low life, errors), after the first, redder version was turned down.
  * Colour and an original name only: no card art, frames, logos or symbols
  * (docs/legal/CONTENT_RIGHTS.md).
  *
@@ -25,25 +26,25 @@ export const dragonfireHoard: AppTheme = {
 
   colors: {
     background: {
-      primary: '#140c0d',         // the lair — charcoal with an ember cast
-      secondary: '#1c1112',       // player zones, sections
-      surface: '#261618',         // cards
-      elevated: '#331d20',        // list items, sheets, secondary buttons
-      overlay: 'rgba(20,12,13,0.88)',
+      primary: '#121110',         // the lair — warm charcoal
+      secondary: '#181615',       // player zones, sections
+      surface: '#201d1a',         // cards
+      elevated: '#2b2622',        // list items, sheets, secondary buttons
+      overlay: 'rgba(18,17,16,0.88)',
     },
     text: {
-      primary: '#f7ece3',         // warm ivory
-      secondary: '#e0bfae',       // pale copper — labels
-      tertiary: '#cdbcb2',        // ash — detail
-      muted: '#a0867e',           // dimmed metadata, placeholders (still AA)
-      inverse: '#140c0d',
+      primary: '#f5efe6',         // warm ivory
+      secondary: '#d9cbb8',       // pale copper — labels
+      tertiary: '#c8beb2',        // ash — detail
+      muted: '#9c9085',           // dimmed metadata, placeholders (still AA)
+      inverse: '#121110',
       link: '#ffb224',
     },
     accent: {
       primary: '#ffb224',         // molten gold — CTA, highlights, whose turn it is
       primaryAlt: '#f07f1c',      // ember orange — gradient end
       primaryContainer: '#7a2e12', // cooled metal — pressed/active
-      onPrimary: '#1c0d06',
+      onPrimary: '#1a1206',
       blue: mtgColors.blue,
       red: mtgColors.red,
       green: mtgColors.green,
@@ -65,15 +66,15 @@ export const dragonfireHoard: AppTheme = {
       info: '#74ace0',
     },
     border: {
-      subtle: '#8a323830',        // crimson at ~19% — section dividers
-      default: '#8a323866',       // crimson at 40% — card outlines
-      strong: '#8a3238',          // full crimson — prominent separators
+      subtle: '#6b5a3e30',        // bronze at ~19% — section dividers
+      default: '#6b5a3e66',       // bronze at 40% — card outlines
+      strong: '#6b5a3e',          // full bronze — prominent separators
       focus: '#ffb224',
     },
-    surfaceVariant: '#3a1b1f',    // chips, tags — dark crimson
-    onSurfaceVariant: '#bda297',
+    surfaceVariant: '#2e2a24',    // chips, tags — dark bronze
+    onSurfaceVariant: '#b8ab9b',
     priority: '#bd93ff',          // virtual table: priority / owes an action — violet, apart from gold and the five colours
-    onPriority: '#140c0d',
+    onPriority: '#121110',
   },
 
   shadows: {
