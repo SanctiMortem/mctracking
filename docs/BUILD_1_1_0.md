@@ -1,7 +1,7 @@
 # Native build 1.1.0: push for live tables + the base for M2 recording
 
-> Branch: `claude/native-1-1-0-push-mic-c44ae0` (prepared 2026-12-11). Nothing on it has been built,
-> submitted, deployed, migrated or merged.
+> Branch: `claude/native-1-1-0-push-mic-c44ae0`, on `develop` 58206c9 (prepared 2026-12-11). Nothing on
+> it has been built, submitted, deployed, migrated or merged.
 
 ## Why this branch must stay off `develop` until the binary is live
 
@@ -45,7 +45,54 @@ Android versionCode 4) would stop getting updates. The version bump lands on `de
 - `npx expo-doctor`: 18/20. The two failures predate this branch: patch versions behind SDK 55 latest
   (`npx expo install --fix` would align them; not done, to keep this build close to 1.0.2), and the
   local Xcode version, which is irrelevant on EAS.
-- `npx tsc --noEmit -p .`: 26 errors in this worktree before and after; none added.
+- `npx tsc --noEmit -p .`: 23 errors (the worktree baseline on `develop`) before and after; none added.
+
+## What changes for users in 1.1.0
+
+Everyone on 1.1.0 (not only Labs):
+
+- **Settings → Features** (new section, EN/ES): **New player frames**, **New stats**, **Killed by**, and
+  **AI features** with the two API key cards under it (Claude and Deepgram: save and test, test, remove,
+  "Get a key"; keys only in this phone's keychain). These are the **same device flags** as the Labs
+  switches (`labs_frame_experiment`, `labs_new_stats`, `labs_killed_by`, `labs_enabled`), so every
+  device keeps exactly what it had. New installs: all **off**, as before (open decision below). No API
+  route is gated on these flags: stats v2, narration, roast and sync (`?killers=1`) are only called by
+  devices with the switch on, so they keep working unchanged.
+- **First switch-on of AI features** goes through `services/aiConsent.ts` (`ensureAiConsent`): for now a
+  plain placeholder explanation with Cancel / Turn on. When `docs/planning/M2/PRIVACY_REQUIREMENTS.md`
+  and the `docs/legal/` consent copy land, replace `askAiConsent` there and bump `AI_CONSENT_VERSION`
+  (which also re-asks everyone who accepted the placeholder). People who already had AI features on
+  are not asked until they switch it off and on, or the version is bumped.
+- **Labs** (still hidden: long-press the version line on About) keeps only **Virtual table**, its
+  **Rules engine** and **Game notifications**. "Open Labs" in the stats report and "in Labs" in the
+  roast errors now point to Settings.
+
+Labs "Virtual table" only:
+
+- **Pod screen → Table games**: that pod's table games, in progress (Resume for your own seat) and
+  finished (opens the match), plus **Start a table game** (the table games screen with this pod chosen,
+  created with `group_id`). Server: `GET /api/tables?group_id=` with the pod-membership check the pod's
+  members and decks routes use (403 for others); a table made without a pod is in no pod. No schema
+  change. With the switch off, the pod screen is exactly as before (no section, no request). Table
+  games stay out of stats and the match history.
+- **Game notifications** (push, above).
+
+Tests: `__tests__/unit/settings/features.test.tsx` (old values kept for every switch, same keys
+written, consent asked once and a no turns nothing on, the screen shows stored values) and
+`__tests__/unit/groups/podTableGames.test.tsx` (non-member 403, member list, no section and no request
+with the switch off, resume / view / start).
+
+### Not ready for all users (decide before 1.1.0 goes out)
+
+- **New stats**: step B of `docs/STATS_REDESIGN_SPEC.md`. The signed-in stats screens have never been
+  run with it on (only the components with sample data); ratings are parked; the old-vs-new comparison
+  should be rerun before showing it to everyone. Step C (make it the default) is not done.
+- **Killed by**: live since 2026-11-27 but never tried in a real match.
+- **New player frames**: no known open bug; tried only by Gabo.
+- **AI features**: the consent is a placeholder; the privacy requirements and legal copy are not
+  written yet; narration from recordings needs the recorder (not built); the stats report and the roast
+  work with a Claude key. Keep it off by default until the real consent ships.
+- Defaults for new installs (all off) are Gabo's call: see open decisions.
 
 ## How push works
 
@@ -139,7 +186,9 @@ Code search: no recorder, audio or transcript-capture code under `app/`, `compon
    it is a go.
 3. Android notification icon: optional, a 96×96 all-white PNG for `expo-notifications` `icon`. Without
    it Android uses the app icon, which may show as a white blob in the status bar.
-4. iPad: the old app.json orientation keys never applied. Keep it that way, or add them to
+4. Defaults for new installs of the four Settings features: all off today, kept off. AI features must
+   stay off until the real consent screen ships; the other three are yours to choose.
+5. iPad: the old app.json orientation keys never applied. Keep it that way, or add them to
    app.config.ts on purpose.
 
 ## Checklist: only Gabo can do these
@@ -189,7 +238,7 @@ Code search: no recorder, audio or transcript-capture code under `app/`, `compon
 
 - [ ] The server change is backward compatible: 1.0.2 phones never send `push` or `app`, and with no
       token nothing is sent. It can be deployed before the binary by putting **only the
-      `table-server/` commit** on `develop` (cherry-pick d338d30; no version bump), then
+      `table-server/` commit** on `develop` (cherry-pick 786c802; no version bump), then
       `cd table-server && pnpm run deploy`. No new secret is required.
 
 ## Cut-over order
@@ -218,7 +267,7 @@ Code search: no recorder, audio or transcript-capture code under `app/`, `compon
 npx expo config --type public | grep -E "version|buildNumber|versionCode"
 npx expo-doctor
 APP_ENV=production npx expo prebuild --no-install && rm -rf ios android   # inspect, then remove
-npx tsc --noEmit -p .                                                     # 26 here, compare with develop
+npx tsc --noEmit -p .                                                     # 23 here, same as develop
 npx jest --watchAll=false --selectProjects unit --testPathPattern 'unit/(services|table)/push'
 cd table-server && npx tsc --noEmit -p . \
   && npx wrangler dev --port 8792 --ip 127.0.0.1 --var PUSH_OFF:false --var PUSH_URL:http://127.0.0.1:8799/push
