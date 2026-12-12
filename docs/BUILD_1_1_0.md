@@ -563,3 +563,12 @@ The worker deployed from `develop` 6d26188 is **enough to play**: it ignores the
 - **Vercel production:** `CRON_SECRET` and `REVIEW_USER_IDS` set; deployed with the empty commit `3ee945e` on `develop` (the dashboard Redeploy button did not start a deploy from the Browser pane).
 - **Play:** bundle `5 (1.1.0)` uploaded to the closed-testing draft with release notes. Still needed before it can be sent: the foreground-service (microphone) declaration's video link, the content rating questionnaire (IARC tick is Gabo's), then "Send for review" in Publishing overview. The only video is from an iPhone and does not show the Android notification; Google may ask for an Android one.
 - New App Store Connect banners: China mainland security assessment and AI-content declaration, due 2027-01-31 for existing apps.
+
+## Sent to Google (2026-12-12, lead session)
+
+- **Android 1.1.0 (versionCode 5, EAS `66046409`) sent for review** on the closed-testing track "Alpha", together with the Data safety update. Publishing overview shows "Changes in review"; Play first runs its quick checks (up to 15 minutes), then sends them. Managed publishing is off, so it reaches the closed testers as soon as Google approves.
+- **Microphone foreground-service declaration:** "Background audio input", video link https://youtu.be/8-dQ3l-7gE0 (unlisted, Gabo's channel; the joined review video, recorded on an iPhone, no Android notification shown). Google may ask for an Android recording.
+- **Sign in details** on Play carry the new review account password (Gabo typed it).
+- **Content rating:** NOT redone. A new questionnaire is started (email and "All Other App Types" filled); the IARC Terms of Use tick is Gabo's, then the answers in `docs/legal/STORE_PRIVACY_ANSWERS_1_1_0.md` §6a (expected E10+ / PEGI 7) and one more "send for review". The old rating stays in force meanwhile.
+- **After approval (step 6, not done):** tag `runtime-1.0.2` on `develop`, merge `integration/1-1-0-preview` into `develop`, push, first 1.1.0 OTA on `production`. iOS is on manual release: press Release in App Store Connect once approved.
+- **Open:** the review account has no pod or players; Apple's EU trader status is not declared; Play trader status is due Feb 2027.
